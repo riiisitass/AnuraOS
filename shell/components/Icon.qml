@@ -1,14 +1,18 @@
 import QtQuick
+import Quickshell
 import "../theme"
 
-// Íconos de línea propios (SVG en el código): no dependen de ninguna fuente ni
-// paquete de íconos. El color se inyecta en el SVG, así siguen a Theme.isDark.
+// Ícono del shell. Primero busca en el tema WhiteSur (shell.qml fija
+// `//@ pragma IconTheme WhiteSur-dark`); si el tema no lo tiene, dibuja un
+// trazo propio (SVG en el código) con el color del Theme.
 //
-//   Icon { name: "wifi"; size: Theme.iconSize }
+//   Icon { name: "wifi" }                 // nombre del shell → WhiteSur simbólico
+//   Icon { themeName: "steam"; size: 40 } // cualquier ícono del tema, a color
 Item {
     id: root
 
-    property string name: "wifi"
+    property string name: ""
+    property string themeName: themeNames[name] ?? ""
     property int size: Theme.iconSize
     property color color: Theme.textPrimary
     property real strokeWidth: 1.8
@@ -16,7 +20,25 @@ Item {
     implicitWidth: size
     implicitHeight: size
 
-    // Trazos en una grilla de 24×24 (stroke, sin relleno)
+    // Nombres del shell → íconos simbólicos de WhiteSur
+    readonly property var themeNames: ({
+        "wifi":          "network-wireless-signal-excellent-symbolic",
+        "wifi-off":      "network-wireless-offline-symbolic",
+        "offline":       "network-offline-symbolic",
+        "wired":         "network-wired-symbolic",
+        "bluetooth":     "bluetooth-active-symbolic",
+        "bluetooth-off": "bluetooth-disabled-symbolic",
+        "volume":        "audio-volume-high-symbolic",
+        "volume-low":    "audio-volume-low-symbolic",
+        "volume-off":    "audio-volume-muted-symbolic",
+        "bell":          "notification-symbolic",
+        "power":         "system-shutdown-symbolic",
+        "search":        "system-search-symbolic"
+    })
+
+    readonly property string _themePath: themeName ? Quickshell.iconPath(themeName, true) : ""
+
+    // Respaldo: trazos propios en una grilla de 24×24 (stroke, sin relleno)
     readonly property var paths: ({
         "wifi":       "M2.5 8.8a14 14 0 0 1 19 0M5.6 12.2a9.5 9.5 0 0 1 12.8 0M8.8 15.5a5 5 0 0 1 6.4 0M12 19.2h.01",
         "wifi-off":   "M2.5 8.8a14 14 0 0 1 19 0M5.6 12.2a9.5 9.5 0 0 1 12.8 0M8.8 15.5a5 5 0 0 1 6.4 0M12 19.2h.01M3 3l18 18",
@@ -29,7 +51,8 @@ Item {
         "volume-off": "M4 9h4l5-4v14l-5-4H4zM17 9.5l5 5M22 9.5l-5 5",
         "bell":       "M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20.5a2.2 2.2 0 0 0 4 0",
         "power":      "M12 3v8M6.3 6.6a8 8 0 1 0 11.4 0",
-        "bolt":       "M13 2L5 13h6l-1 9 8-11h-6z"
+        "bolt":       "M13 2L5 13h6l-1 9 8-11h-6z",
+        "search":     "M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13zM15.5 15.5L20.5 20.5"
     })
 
     function _svg() {
@@ -44,9 +67,14 @@ Item {
 
     Image {
         anchors.fill: parent
-        source: "data:image/svg+xml;utf8," + encodeURIComponent(root._svg())
+        source: root._themePath !== "" ? root._themePath
+              : root.paths[root.name] ? "data:image/svg+xml;utf8," + encodeURIComponent(root._svg())
+              : ""
         sourceSize: Qt.size(root.size * 2, root.size * 2)
+        fillMode: Image.PreserveAspectFit
         smooth: true
-        cache: true
+        mipmap: true
+        // Los simbólicos de WhiteSur vienen en un solo color: el estado apagado se marca con opacidad
+        opacity: root._themePath !== "" ? root.color.a : 1
     }
 }

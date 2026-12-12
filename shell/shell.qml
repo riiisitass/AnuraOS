@@ -1,4 +1,5 @@
 //@ pragma UseQApplication
+//@ pragma IconTheme WhiteSur-dark
 import Quickshell
 import Quickshell.Wayland
 import QtQuick
@@ -7,6 +8,8 @@ import "theme"
 import "components"
 
 import "modules/bar"
+import "modules/dock"
+import "modules/background"
 
 // RanitaxOS v2 · shell Liquid Glass
 // Ejecutar:  qs -p ~/RanitaxOS-v2/shell/shell.qml
@@ -15,6 +18,26 @@ ShellRoot {
     id: shellRoot
 
     property bool showDemo: Quickshell.env("RANITAX_DEMO") === "1"
+
+    // Fondo de pantalla en cada monitor (capa Background)
+    Variants {
+        model: Quickshell.screens
+        Background {
+            required property var modelData
+            screen: modelData
+        }
+    }
+
+    // Dock flotante en cada monitor
+    Variants {
+        model: Quickshell.screens
+        Dock {
+            required property var modelData
+            screen: modelData
+            onRibbitRequested: console.log("[dock] Ribbit / Inicio")
+            onLauncherRequested: console.log("[dock] lanzador")
+        }
+    }
 
     // Barra superior en cada monitor
     Variants {
