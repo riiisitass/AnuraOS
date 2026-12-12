@@ -11,6 +11,7 @@ import "../../services"
 OverlayWindow {
     id: win
     name: "launcher"
+    scrim: true
 
     readonly property var categories: [
         { label: "Todas",    match: [] },

@@ -20,6 +20,9 @@ PanelWindow {
     signal keyReleased(var event)
     property bool keyboard: true
     property bool fullScreen: false   // también tapa barra y dock (captura, sesión)
+    // Figma (Frames 8 y 11): el escritorio entero queda desenfocado y en penumbra.
+    // Un velo apenas opaco basta: la regla de capa de ranitax-overlay lo desenfoca.
+    property bool scrim: false
 
     // Franjas que quedan fuera (barra arriba, dock abajo)
     readonly property int topZone: fullScreen ? 0 : Theme.barMargin + Theme.barHeight
@@ -36,6 +39,13 @@ PanelWindow {
     visible: open || layer.opacity > 0.01
 
     mask: Region { x: 0; y: win.topZone; width: win.width; height: Math.max(0, win.height - win.topZone - win.bottomZone) }
+
+    Rectangle {
+        visible: win.scrim
+        anchors.fill: parent
+        color: Qt.alpha(Theme.glassBase, 0.38)
+        opacity: layer.opacity
+    }
 
     MouseArea {
         anchors.fill: parent
