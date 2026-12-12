@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# RanitaxOS: capturas de pantalla. zona = copiar una zona; completa = guardar la pantalla; editar = zona en Satty.
+set -o pipefail
+# Una sola captura a la vez: si Impr Pant se aprieta varias veces seguidas, las demás no abren otra capa de
+# selección encima. El bloqueo dura hasta que se copia/guarda la imagen o se cancela con Esc (slurp sale con error).
+# Los programas que quedan vivos en segundo plano (wl-copy sirve el portapapeles, Satty) no heredan el bloqueo (9>&-).
+lock="${XDG_RUNTIME_DIR:-/tmp}/ranitax-screenshot.lock"
+exec 9>"$lock" || exit 1
+flock -n 9 || exit 0
+pgrep -x slurp >/dev/null 2>&1 && exit 0
+dir=$(xdg-user-dir PICTURES 2>/dev/null || echo "$HOME/Imágenes")/Capturas
+mkdir -p "$dir"
+archivo="$dir/captura-$(date +%Y%m%d-%H%M%S).png"
+case ${1:-zona} in
+    zona)
+        zona=$(slurp) || exit 0
+        grim -g "$zona" - | wl-copy --type image/png 9>&- && notify-send -a RanitaxOS 'Captura copiada' 'Pégala con Ctrl+V' ;;
+    completa)
+        grim "$archivo" && wl-copy --type image/png < "$archivo" 9>&- &&
+            notify-send -a RanitaxOS -i "$archivo" 'Captura guardada' "$archivo" ;;
+    editar)
+        zona=$(slurp) || exit 0
+        grim -g "$zona" - | satty --filename - --output-filename "$archivo" --copy-command wl-copy --early-exit 9>&- ;;
+    *) echo "Uso: ranitax-screenshot zona|completa|editar" >&2; exit 2 ;;
+esac

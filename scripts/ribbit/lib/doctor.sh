@@ -1,0 +1,173 @@
+# shellcheck shell=bash
+# ribbit doctor [--tsv] [--completo]: una línea por comprobación; sale 1 si hay algún error.
+# --tsv: «estado<TAB>nombre<TAB>detalle» con estado ok|warn|err (lo lee la página Salud del centro).
+# --completo: incluye la prueba con prime-run, que despierta la NVIDIA.
+
+_DOC_ROJOS=0
+_DOC_TSV=0
+_doc() {  # <ok|warn|err> <nombre> <detalle>
+    [[ $1 == err ]] && _DOC_ROJOS=$((_DOC_ROJOS + 1))
+    if ((_DOC_TSV)); then
+        printf '%s\t%s\t%s\n' "$1" "$2" "${3//$'\t'/ }"
+        return
+    fi
+    local e
+    case $1 in ok) e='🟢' ;; warn) e='🟡' ;; *) e='🔴' ;; esac
+    printf '%s %s: %s\n' "$e" "$2" "$3"
+}
+
+_doc_renderer() { "$@" glxinfo -B 2>/dev/null | awk -F': ' '/OpenGL renderer string/{print $2; exit}'; }
+
+_doc_activo() {  # <unidad> <nombre>
+    if systemctl is-active --quiet "$1"; then _doc ok "$2" "activo"; else _doc err "$2" "el servicio $1 no está activo (sudo systemctl enable --now $1)"; fi
+}
+
+cmd_doctor() {
+    local completo=0 a dgpu='' r
+    for a in "$@"; do
+        case $a in
+            --tsv) _DOC_TSV=1 ;;
+            --completo) completo=1 ;;
+            *) ribbit_say err "Uso: ribbit doctor [--tsv] [--completo]"; exit 2 ;;
+        esac
+    done
+    dgpu=$(ribbit_dgpu) || dgpu=''
+
+    # Escritorio en la Radeon.
+    if ! command -v glxinfo >/dev/null; then
+        _doc warn "GPU del escritorio" "falta glxinfo (paquete mesa-utils)"
+    else
+        r=$(_doc_renderer)
+        if [[ -z $r ]]; then _doc warn "GPU del escritorio" "sin sesión gráfica: no se puede comprobar"
+        elif [[ $r =~ AMD|Radeon ]]; then _doc ok "GPU del escritorio" "$r"
+        else _doc err "GPU del escritorio" "$r (debería ser la Radeon: gasta más batería)"
+        fi
+    fi
+
+    # RTD3 antes que PRIME: la prueba con prime-run despierta la RTX.
+    if [[ -z $dgpu ]]; then
+        _doc warn "RTD3" "no aplica (no hay NVIDIA)"
+    else
+        local st=''
+        [[ -r $dgpu/power/runtime_status ]] && st=$(<"$dgpu/power/runtime_status")
+        if [[ $st == suspended ]]; then _doc ok "RTD3" "la NVIDIA está apagada mientras no se usa"
+        else _doc warn "RTD3" "la NVIDIA ($(basename "$dgpu")) está «${st:-desconocido}»: algo la usa o RTD3 no funciona"
+        fi
+    fi
+
+    if [[ -z $dgpu ]]; then
+        _doc warn "Módulo NVIDIA" "no aplica (no hay NVIDIA)"
+        _doc warn "GPU con PRIME" "no aplica (no hay NVIDIA)"
+    else
+        if [[ -r $RIBBIT_ROOT/proc/driver/nvidia/version ]]; then _doc ok "Módulo NVIDIA" "cargado"
+        else _doc err "Módulo NVIDIA" "no está cargado (¿kernel y módulo de distinta versión? ejecuta ribbit update)"
+        fi
+        # La prueba con prime-run despierta la NVIDIA: solo con --completo.
+        if ((!completo)); then
+            true
+        elif ! command -v prime-run >/dev/null || ! command -v glxinfo >/dev/null; then
+            _doc err "GPU con PRIME" "falta prime-run (nvidia-prime) o glxinfo (mesa-utils)"
+        else
+            r=$(_doc_renderer prime-run)
+            if [[ $r == *NVIDIA* ]]; then _doc ok "GPU con PRIME" "$r"
+            else _doc err "GPU con PRIME" "prime-run no usa la NVIDIA (${r:-sin respuesta})"
+            fi
+        fi
+    fi
+
+    if [[ -e $RIBBIT_ROOT/dev/ntsync ]]; then _doc ok "ntsync" "disponible"
+    else _doc err "ntsync" "falta /dev/ntsync (módulo ntsync sin cargar)"; fi
+
+    if command -v gamemoded >/dev/null; then _doc ok "gamemode" "instalado"
+    else _doc err "gamemode" "no está instalado (sudo pacman -S gamemode lib32-gamemode)"; fi
+
+    _doc_activo scx_loader.service "scx_loader"
+
+    if grep -q '^/dev/zram' "$RIBBIT_ROOT/proc/swaps" 2>/dev/null; then _doc ok "zram + swap" "swap en zram activo"
+    else _doc err "zram + swap" "no hay swap en zram (revisa /etc/systemd/zram-generator.conf)"; fi
+
+    _doc_activo grub-btrfsd.service "grub-btrfsd"
+
+    local yo
+    yo=$(id -un)
+    if pgrep -u "$yo" -f gnome-keyring-daemon >/dev/null; then _doc ok "Keyring" "gnome-keyring en marcha"
+    else _doc warn "Keyring" "gnome-keyring no está en marcha (¿sin sesión gráfica?)"; fi
+
+    if pgrep -u "$yo" -f xdg-desktop-portal >/dev/null; then _doc ok "Portales" "xdg-desktop-portal en marcha"
+    else _doc warn "Portales" "xdg-desktop-portal no está en marcha (¿sin sesión gráfica?)"; fi
+
+    local libre
+    libre=$(df -B1 --output=avail "$RIBBIT_ROOT/" 2>/dev/null | tail -1 | tr -d ' ')
+    if [[ $libre =~ ^[0-9]+$ ]] && ((libre >= 10 * 1024 ** 3)); then _doc ok "Espacio libre" "$((libre / 1024 ** 3)) GB en /"
+    else _doc err "Espacio libre" "menos de 10 GB en / (prueba ribbit clean)"; fi
+
+    if [[ ! -d $RIBBIT_ROOT/sys/firmware/efi ]]; then
+        _doc warn "Entrada EFI" "el equipo no arrancó en modo UEFI"
+    elif efibootmgr 2>/dev/null | grep -Eq '^Boot[0-9A-Fa-f]{4}\*? RanitaxOS([[:space:]]|$)'; then
+        _doc ok "Entrada EFI" "RanitaxOS está en el firmware"
+    else
+        _doc err "Entrada EFI" "no hay entrada «RanitaxOS» (reinstala GRUB con grub-install)"
+    fi
+
+    # Seguridad de arranque (informativo: nunca bloquea ni devuelve error).
+    # shellcheck source=secureboot.sh
+    source "$RIBBIT_LIB/secureboot.sh"
+    local sb_clave sb_texto firmas sin_firmar
+    IFS=$'\t' read -r sb_clave sb_texto < <(_sb_estado)
+    case $sb_clave in
+        activo-*) _doc ok "Secure Boot" "$sb_clave: $sb_texto" ;;
+        *) _doc warn "Secure Boot" "$sb_clave: $sb_texto" ;;
+    esac
+    firmas=$(_sb_archivos)
+    if [[ -n $firmas ]]; then
+        sin_firmar=$(grep -c $'\tsin-firmar$' <<<"$firmas")
+        if ((sin_firmar == 0)); then _doc ok "Firmas de arranque" "$(wc -l <<<"$firmas") archivo(s) firmados con sbctl"
+        else _doc warn "Firmas de arranque" "$sin_firmar archivo(s) sin firmar (sudo sbctl sign-all)"; fi
+    fi
+
+    if [[ -e $RIBBIT_ROOT/dev/tpmrm0 || -d $RIBBIT_ROOT/sys/class/tpm/tpm0 ]]; then
+        _doc ok "TPM 2.0" "disponible"
+    else
+        _doc warn "TPM 2.0" "no detectado (/dev/tpmrm0 ausente)"
+    fi
+
+    local vendor=''
+    [[ -r $RIBBIT_ROOT/sys/class/dmi/id/sys_vendor ]] && vendor=$(<"$RIBBIT_ROOT/sys/class/dmi/id/sys_vendor")
+    if [[ $vendor == *ASUS* ]]; then _doc_activo asusd.service "ASUS (asusd)"
+    else _doc warn "ASUS (asusd)" "no aplica (no es un portátil ASUS)"; fi
+
+    # Salud de la interfaz: ajustes válidos, claves conocidas y tema aplicable.
+    local cfg=${XDG_CONFIG_HOME:-$HOME/.config}/ranitax/settings.json
+    if [[ ! -f $cfg ]]; then
+        _doc ok "Ajustes de interfaz" "sin personalizar (se usan los de fábrica)"
+    elif ! python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$cfg" 2>/dev/null; then
+        _doc err "Ajustes de interfaz" "settings.json no es JSON válido: la interfaz lo ignora (bórralo o restáuralo)"
+    else
+        _doc ok "Ajustes de interfaz" "settings.json válido"
+    fi
+
+    if ! command -v ranitax-tema >/dev/null; then
+        _doc warn "Tema de interfaz" "falta ranitax-tema (paquete ranitax-interfaz)"
+    else
+        local tema_err
+        if tema_err=$(RANITAX_DEV=1 ranitax-tema check 2>&1); then
+            _doc ok "Tema de interfaz" "ranitax-tema aplica los ajustes actuales sin errores"
+        else
+            _doc err "Tema de interfaz" "${tema_err:-ranitax-tema check falló}"
+        fi
+    fi
+
+    local steam=${RIBBIT_STEAM:-$HOME/.local/share/Steam}
+    if [[ -z $dgpu ]]; then
+        _doc warn "Steam" "no aplica (no hay NVIDIA)"
+    elif [[ ! -d $steam/userdata ]]; then
+        _doc ok "Steam" "sin juegos de Steam que revisar"
+    else
+        local faltan
+        faltan=$(python3 "$RIBBIT_LIB/ribbit-steam-dgpu.py" "$steam" --check 2>/dev/null) || faltan='?'
+        if [[ $faltan == 0 ]]; then _doc ok "Steam" "todos los juegos usan la NVIDIA"
+        else _doc warn "Steam" "$faltan juego(s) sin la NVIDIA: cierra Steam y ejecuta ribbit steam dgpu"; fi
+    fi
+
+    ((_DOC_ROJOS == 0))
+}

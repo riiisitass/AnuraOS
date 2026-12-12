@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>RanitaxOS</vendor>
+  <action id="org.ranitax.ribbit">
+    <description>Run ribbit system maintenance</description>
+    <description xml:lang="es">Ejecutar el mantenimiento del sistema con ribbit</description>
+    <message>Authentication is required to change the system with ribbit</message>
+    <message xml:lang="es">Se necesita tu contraseña para modificar el sistema con ribbit</message>
+    <icon_name>system-software-update</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/ribbit</annotate>
+  </action>
+</policyconfig>

@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# RanitaxOS: Bluetooth viene apagado (ahorra batería, §3.3); al abrirlo la primera vez se activa el servicio.
+if ! systemctl is-active --quiet bluetooth.service; then
+    notify-send -a RanitaxOS 'Activando Bluetooth…' 'Pide tu contraseña una vez.'
+    pkexec systemctl enable --now bluetooth.service || exit 1
+fi
+exec blueman-manager

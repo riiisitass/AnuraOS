@@ -1,0 +1,96 @@
+# shellcheck shell=bash
+# ribbit: funciones comunes.
+
+RIBBIT_ROOT=${RIBBIT_ROOT:-/}
+RIBBIT_ROOT=${RIBBIT_ROOT%/}
+
+# ribbit_say <ok|warn|err|info> <mensaje>: con colores de la paleta solo si la salida es una terminal.
+ribbit_say() {
+    local nivel=$1; shift
+    local color=''
+    case $nivel in
+        ok) color='132;185;142' ;;    # #84b98e
+        warn) color='224;175;104' ;;  # #e0af68
+        err) color='247;118;142' ;;   # #f7768e
+        *) color='122;162;247' ;;     # #7aa2f7
+    esac
+    local fd=1
+    [[ $nivel == err || $nivel == warn ]] && fd=2
+    if [[ -t $fd && -z ${NO_COLOR:-} ]]; then
+        printf '\e[38;2;%sm› %s\e[0m\n' "$color" "$*" >&"$fd"
+    else
+        printf '› %s\n' "$*" >&"$fd"
+    fi
+}
+
+ribbit_die() { ribbit_say err "$1"; exit "${2:-1}"; }
+
+# ribbit_need_root "$@": si no es root, se vuelve a ejecutar con sudo (conservando la sesión de Hyprland).
+# RIBBIT_NO_ROOT=1 lo desactiva (tests).
+ribbit_need_root() {
+    [[ ${RIBBIT_NO_ROOT:-0} == 1 || $EUID -eq 0 ]] && return 0
+    # Si ya se relanzó con sudo y sigue sin ser root, no insistir (evita un bucle).
+    [[ ${RIBBIT_VIA_SUDO:-0} == 1 ]] && ribbit_die "sudo no dio permisos de administrador."
+    exec sudo --preserve-env=HYPRLAND_INSTANCE_SIGNATURE,XDG_RUNTIME_DIR         env RIBBIT_VIA_SUDO=1 "$(readlink -f "$0")" "$RIBBIT_CMD" "$@"
+}
+
+# Modo --progreso (update, secureboot activar): stdout solo con líneas TSV para la interfaz
+# (paso, log, aviso y «fin ok|err» al final).
+RIBBIT_PROGRESO=0
+
+ribbit_tsv() { local IFS=$'	'; printf '%s
+' "$*"; }
+
+ribbit_paso() {  # <clave> <texto>
+    if ((RIBBIT_PROGRESO)); then ribbit_tsv paso "$1" "$2"; else ribbit_say info "$2"; fi
+}
+
+ribbit_aviso() {
+    if ((RIBBIT_PROGRESO)); then ribbit_tsv aviso "$1"; else ribbit_say warn "$1"; fi
+}
+
+ribbit_paso_die() {
+    if ((RIBBIT_PROGRESO)); then ribbit_tsv fin err "$1"; exit 1; fi
+    ribbit_die "$1"
+}
+
+# Ejecuta un comando; con --progreso cada línea de su salida sale como «log».
+ribbit_run() {
+    if ((RIBBIT_PROGRESO)); then
+        "$@" 2>&1 | while IFS= read -r linea; do ribbit_tsv log "${linea//$'	'/ }"; done
+        return "${PIPESTATUS[0]}"
+    fi
+    "$@"
+}
+
+# Ejecuta un comando como el usuario que llamó a sudo o pkexec (paru y hyprctl no deben correr como root).
+ribbit_as_user() {
+    local usuario=${SUDO_USER:-}
+    [[ -z $usuario && -n ${PKEXEC_UID:-} ]] && usuario=$(id -nu "$PKEXEC_UID" 2>/dev/null)
+    if [[ $EUID -eq 0 && -n $usuario ]]; then
+        sudo -u "$usuario" env HYPRLAND_INSTANCE_SIGNATURE="${HYPRLAND_INSTANCE_SIGNATURE:-}" \
+            XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u "$usuario")}" "$@"
+    else
+        "$@"
+    fi
+}
+
+# Sesión en vivo de la ISO (archiso monta /run/archiso).
+ribbit_is_live() { [[ -d $RIBBIT_ROOT/run/archiso ]]; }
+
+ribbit_has_network() {
+    curl -fsSI --max-time 5 -o /dev/null https://geo.mirror.pkgbuild.com
+}
+
+# Carpeta PCI de la gráfica NVIDIA (vendor 0x10de, clase de pantalla 0x03xxxx); nunca una dirección fija.
+ribbit_dgpu() {
+    local d
+    for d in "$RIBBIT_ROOT"/sys/bus/pci/devices/*; do
+        [[ -r $d/vendor && -r $d/class ]] || continue
+        if [[ $(<"$d/vendor") == 0x10de && $(<"$d/class") == 0x03* ]]; then
+            echo "$d"
+            return 0
+        fi
+    done
+    return 1
+}

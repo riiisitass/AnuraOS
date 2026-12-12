@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# RanitaxOS: abre archivos .AppImage con doble clic (como un .exe en Windows).
+# Pregunta qué hacer, le da permiso de ejecución y lo abre. «Abrir y agregar al menú» lo mueve a
+# ~/Aplicaciones y crea su acceso en el menú de apps con el ícono que trae el propio AppImage.
+#   ranitax-appimage <archivo.AppImage>
+set -u
+f=${1:-}
+[[ -n $f && -f $f ]] || { echo "Uso: ranitax-appimage <archivo.AppImage>" >&2; exit 2; }
+f=$(readlink -f -- "$f")
+nombre=$(basename -- "$f")
+nombre=${nombre%.[Aa]pp[Ii]mage}
+nombre=${nombre%%-x86_64}
+
+aviso() { notify-send -a RanitaxOS -i application-x-executable "$@" 2>/dev/null || true; }
+
+abrir() {
+    chmod u+x -- "$1" || { aviso "No se pudo abrir «$nombre»" "No hay permiso para cambiar el archivo."; exit 1; }
+    cd -- "$(dirname -- "$1")" || exit 1
+    setsid -f "$1" >/dev/null 2>&1 </dev/null
+}
+
+# Crea ~/.local/share/applications/appimage-<id>.desktop con el ícono que trae el AppImage (.DirIcon).
+integrar() {
+    local app=$1 id datos tmp icono
+    id=$(printf '%s' "$nombre" | tr -c 'A-Za-z0-9._-' '-')
+    datos=${XDG_DATA_HOME:-$HOME/.local/share}
+    mkdir -p "$datos/applications" "$datos/icons/appimage"
+    icono=application-x-executable
+    tmp=$(mktemp -d) && (
+        cd "$tmp" || exit 1
+        timeout 30 "$app" --appimage-extract .DirIcon >/dev/null 2>&1 || exit 1
+        [[ -e squashfs-root/.DirIcon ]] || exit 1
+        cp -L squashfs-root/.DirIcon "$datos/icons/appimage/$id.png"
+    ) && icono="$datos/icons/appimage/$id.png"
+    [[ -n ${tmp:-} ]] && rm -rf -- "$tmp"
+    cat > "$datos/applications/appimage-$id.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=$nombre
+Comment=AppImage en $app
+Exec="$app" %U
+Icon=$icono
+Terminal=false
+Categories=Utility;
+X-Ranitax-AppImage=true
+EOF
+    update-desktop-database "$datos/applications" >/dev/null 2>&1 || true
+}
+
+op=$(printf '%s\n' "Abrir" "Abrir y agregar al menú de apps" "Cancelar" |
+    rofi -dmenu -i -no-custom -p "$nombre" -mesg "Es un programa descargado (AppImage). Ábrelo solo si confías en su origen." \
+         -theme-str 'window { width: 520px; } listview { lines: 3; }') || exit 0
+
+case $op in
+    "Abrir")
+        abrir "$f" ;;
+    "Abrir y agregar al menú de apps")
+        dest="$HOME/Aplicaciones"
+        mkdir -p "$dest"
+        if [[ $(dirname -- "$f") != "$dest" ]]; then
+            mv -n -- "$f" "$dest/" && f="$dest/$(basename -- "$f")"
+        fi
+        chmod u+x -- "$f"
+        integrar "$f"
+        aviso "«$nombre» está en el menú de apps" "El archivo quedó en ~/Aplicaciones."
+        abrir "$f" ;;
+    *) exit 0 ;;
+esac
