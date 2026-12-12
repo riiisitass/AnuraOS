@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import "."
 
 // Reloj único del shell. Un solo SystemClock para todos los módulos.
 // (Se llama Clock y no SystemClock para no tapar el tipo de Quickshell.)
@@ -10,7 +11,10 @@ Singleton {
     id: root
 
     readonly property date now: clock.date
-    readonly property string time: Qt.formatTime(now, "HH:mm")
+    // 12 h a mano: en Qt «h» solo pasa a 12 horas si el formato lleva AP, y AP sale en inglés
+    readonly property string time: Prefs.clock12h
+        ? (now.getHours() % 12 || 12) + Qt.formatTime(now, Prefs.clockSeconds ? ":mm:ss" : ":mm") + (now.getHours() < 12 ? " a. m." : " p. m.")
+        : Qt.formatTime(now, Prefs.clockSeconds ? "HH:mm:ss" : "HH:mm")
     // "ddd" en español trae punto ("vie."): se quita para la barra
     readonly property string day: _es.toString(now, "ddd").replace(".", "")
     readonly property string date: day + " " + Qt.formatDate(now, "dd")
@@ -21,6 +25,7 @@ Singleton {
 
     SystemClock {
         id: clock
-        precision: SystemClock.Minutes
+        // segundos solo si se piden: un tic por minuto ahorra CPU
+        precision: Prefs.clockSeconds ? SystemClock.Seconds : SystemClock.Minutes
     }
 }

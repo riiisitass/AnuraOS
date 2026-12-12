@@ -351,6 +351,7 @@ PanelWindow {
                                    + (SystemStatus.charging ? "-charging" : "") + "-symbolic"
                     }
                     Txt {
+                        visible: Prefs.batteryPercent
                         anchors.verticalCenter: parent.verticalCenter
                         text: Math.round(SystemStatus.battery * 100) + "%"
                         width: implicitWidth

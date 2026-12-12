@@ -27,7 +27,7 @@ PanelWindow {
     readonly property int topY: Theme.barMargin + Theme.barHeight + Theme.space6 + (Prefs.showTrash ? 96 + Theme.space2 : 0)
     readonly property int leftX: Theme.barMargin + Theme.space4
     color: "transparent"
-    visible: files.length > 0
+    visible: Prefs.showDesktopFiles && files.length > 0
     mask: Region { item: win.dragging ? full : grid }
     Item { id: full; anchors.fill: parent }
 

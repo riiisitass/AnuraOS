@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import "../theme"
+import "../services"
 
 // Ícono del shell. Primero busca en el tema WhiteSur (shell.qml fija
 // `//@ pragma IconTheme WhiteSur-dark`); si el tema no lo tiene, dibuja un
@@ -101,14 +102,16 @@ Item {
         const d = _symbolicDir(themeName)
         if (d) return "file:///usr/share/icons/" + _variant + "/" + d + "/" + themeName + ".svg"
         const p = Quickshell.iconPath(themeName, true)
-        if (themeName.endsWith("-symbolic") && !_variantFailed) return p.replace(/WhiteSur-(dark|light)/, _variant)
+        // simbólico: archivo de la variante que contrasta, desde el índice de WhiteSur
+        if (themeName.endsWith("-symbolic") && !_variantFailed) { const f = IconIndex.path(themeName, _lightGlyph); if (f) return f }
         // app sin ícono en el tema (paquetes buscados en la Tienda): ícono genérico, nunca un hueco vacío
         return p || (themeName.endsWith("-symbolic") ? "" : Quickshell.iconPath("application-x-executable", true))
     }
     // la otra variante no siempre tiene el archivo en la misma carpeta: si falla, la del sistema
-    property bool _variantFailed: false
-    onThemeNameChanged: _variantFailed = false
-    on_VariantChanged: _variantFailed = false
+    property int _try: 0
+    readonly property bool _variantFailed: _try >= 1
+    onThemeNameChanged: _try = 0
+    on_VariantChanged: _try = 0
 
     // Respaldo: trazos propios en una grilla de 24×24 (stroke, sin relleno)
     readonly property var paths: ({
@@ -146,7 +149,7 @@ Item {
         fillMode: Image.PreserveAspectFit
         smooth: true
         mipmap: true
-        onStatusChanged: if (status === Image.Error && !root._variantFailed) root._variantFailed = true
+        onStatusChanged: if (status === Image.Error && root._try < 1) root._try++
         // Los simbólicos de WhiteSur vienen en un solo color: el estado apagado se marca con opacidad
         opacity: root._themePath !== "" ? root.color.a : 1
     }
