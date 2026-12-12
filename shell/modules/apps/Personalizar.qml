@@ -480,6 +480,16 @@ AppWindow {
                 spacing: Theme.space3
                 SectionTitle { title: "Modos"; sub: "Cambia el comportamiento del sistema con un toque." }
                 ToggleRow { title: "Modo Juego"; sub: "Sin animaciones ni desenfoque mientras juegas"; checked: SystemStatus.gameMode; onToggled: on => SystemStatus.setGameMode(on) }
+                ToggleRow { title: "Modo Juego automático"; sub: "Se activa solo cuando un juego pasa a pantalla completa"; checked: Prefs.autoGameMode; onToggled: on => Prefs.set("autoGameMode", on) }
+                ToggleRow {
+                    title: "FPS en los juegos"; sub: "MangoHud sobre juegos Vulkan y OpenGL · se aplica al volver a entrar a la sesión"
+                    checked: Prefs.mangohud
+                    onToggled: on => {
+                        Prefs.set("mangohud", on)
+                        Quickshell.execDetached(["sh", "-c", 'd="${XDG_CONFIG_HOME:-$HOME/.config}/environment.d"; mkdir -p "$d"; if [ "$1" = 1 ]; then printf "MANGOHUD=1\\n" > "$d/90-ranitax-mangohud.conf"; else rm -f "$d/90-ranitax-mangohud.conf"; fi', "mangohud", on ? "1" : "0"])
+                        Notifs.toast("FPS en los juegos", on ? "Se verán al volver a entrar a la sesión" : "Desactivado al volver a entrar a la sesión", "input-gaming-symbolic")
+                    }
+                }
                 ToggleRow { title: "Luz nocturna"; sub: "Tonos cálidos para la noche"; checked: SystemStatus.nightLight; onToggled: on => SystemStatus.setNightLight(on) }
                 ToggleRow { title: "Modo Ligero"; sub: "Desactiva blur y sombras para ahorrar GPU"; checked: Prefs.lightMode; onToggled: on => Prefs.set("lightMode", on) }
             }

@@ -130,6 +130,8 @@ ShellRoot {
     DesktopIcons { screenRef: Quickshell.screens[0] }
     // tema de las apps GTK al día con el modo claro u oscuro
     readonly property var gtkSync: GtkSync
+    // Modo Juego automático con juegos en pantalla completa
+    readonly property var gameWatch: GameWatch
     Variants {
         model: Desk.widgets.map(w => w.id)
         DeskWidget {
