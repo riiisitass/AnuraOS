@@ -102,7 +102,8 @@ Item {
         if (d) return "file:///usr/share/icons/" + _variant + "/" + d + "/" + themeName + ".svg"
         const p = Quickshell.iconPath(themeName, true)
         if (themeName.endsWith("-symbolic") && !_variantFailed) return p.replace(/WhiteSur-(dark|light)/, _variant)
-        return p
+        // app sin ícono en el tema (paquetes buscados en la Tienda): ícono genérico, nunca un hueco vacío
+        return p || (themeName.endsWith("-symbolic") ? "" : Quickshell.iconPath("application-x-executable", true))
     }
     // la otra variante no siempre tiene el archivo en la misma carpeta: si falla, la del sistema
     property bool _variantFailed: false

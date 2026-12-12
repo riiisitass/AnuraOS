@@ -108,7 +108,7 @@ Singleton {
         Notifs.toast("Copiado al portapapeles", text.split("\n")[0], "edit-copy-symbolic")
     }
     function runInKitty(code) {
-        Quickshell.execDetached(["kitty", "--title", "Ribbit", "--hold", "sh", "-c", code])
+        Quickshell.execDetached(["kitty", "--class", "ranitax-tarea", "--title", "Ribbit", "--hold", "sh", "-c", code])
     }
 
     Timer { id: errorReset; interval: 2400; onTriggered: root.error = false }

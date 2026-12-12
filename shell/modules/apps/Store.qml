@@ -22,49 +22,75 @@ AppWindow {
     property var results: []                 // búsqueda real
     property var updates: []
 
-    function show() { open(); refresh() }
+    // cada vez que se abre: búsqueda limpia y foco en el buscador
+    function show() { query = ""; if (q) q.text = ""; open(); refresh(); focusLater.restart() }
+    Timer { id: focusLater; interval: 120; onTriggered: q.forceActiveFocus() }
     function refresh() { inst.running = true; count.running = true }
 
     readonly property var catalog: [
-        { n: "Discord", d: "Chat de voz y texto", src: "flatpak", id: "com.discordapp.Discord", c: "internet", icon: "discord", featured: true },
-        { n: "Flatseal", d: "Permisos de Flatpak", src: "flatpak", id: "com.github.tchx84.Flatseal", c: "sistema", icon: "com.github.tchx84.Flatseal", featured: true },
-        { n: "Spotify", d: "Música en streaming", src: "flatpak", id: "com.spotify.Client", c: "multimedia", icon: "spotify", featured: true },
-        { n: "Heroic", d: "Lanzador Epic / GOG", src: "flatpak", id: "com.heroicgameslauncher.hgl", c: "juegos", icon: "com.heroicgameslauncher.hgl" },
+        { n: "Discord", d: "Chat de voz y texto", src: "flatpak", id: "com.discordapp.Discord", alt: ["discord"], c: "internet", icon: "discord", featured: true },
+        { n: "Flatseal", d: "Permisos de Flatpak", src: "flatpak", id: "com.github.tchx84.Flatseal", alt: ["flatseal"], c: "sistema", icon: "com.github.tchx84.Flatseal", featured: true },
+        { n: "Spotify", d: "Música en streaming", src: "flatpak", id: "com.spotify.Client", alt: ["spotify", "spotify-launcher"], c: "multimedia", icon: "spotify", featured: true },
+        { n: "Heroic", d: "Lanzador Epic / GOG", src: "flatpak", id: "com.heroicgameslauncher.hgl", alt: ["heroic-games-launcher-bin", "heroic-games-launcher"], c: "juegos", icon: "com.heroicgameslauncher.hgl" },
         { n: "Lutris", d: "Juegos y launchers", src: "repo", id: "lutris", c: "juegos", icon: "lutris" },
         { n: "Steam", d: "Plataforma de juegos", src: "repo", id: "steam", c: "juegos", icon: "steam" },
-        { n: "Bottles", d: "Apps de Windows", src: "flatpak", id: "com.usebottles.bottles", c: "juegos", icon: "com.usebottles.bottles" },
-        { n: "GIMP", d: "Editor de imágenes", src: "flatpak", id: "org.gimp.GIMP", c: "multimedia", icon: "gimp" },
-        { n: "LibreOffice", d: "Suite de ofimática", src: "repo", id: "libreoffice-fresh", c: "trabajo", icon: "libreoffice-main" },
-        { n: "OBS Studio", d: "Grabación y streaming", src: "flatpak", id: "com.obsproject.Studio", c: "multimedia", icon: "com.obsproject.Studio" },
-        { n: "VS Code", d: "Editor de código", src: "repo", id: "code", c: "trabajo", icon: "code" },
+        { n: "Bottles", d: "Apps de Windows", src: "flatpak", id: "com.usebottles.bottles", alt: ["bottles"], c: "juegos", icon: "com.usebottles.bottles" },
+        { n: "GIMP", d: "Editor de imágenes", src: "flatpak", id: "org.gimp.GIMP", alt: ["gimp"], c: "multimedia", icon: "gimp" },
+        { n: "LibreOffice", d: "Suite de ofimática", src: "repo", id: "libreoffice-fresh", alt: ["libreoffice-still"], c: "trabajo", icon: "libreoffice-main" },
+        { n: "OBS Studio", d: "Grabación y streaming", src: "flatpak", id: "com.obsproject.Studio", alt: ["obs-studio"], c: "multimedia", icon: "com.obsproject.Studio" },
+        { n: "VS Code", d: "Editor de código", src: "repo", id: "code", alt: ["visual-studio-code-bin", "vscodium-bin"], c: "trabajo", icon: "code" },
         { n: "Rhythmbox", d: "Reproductor de música", src: "repo", id: "rhythmbox", c: "multimedia", icon: "rhythmbox" },
         { n: "Firefox", d: "Navegador web", src: "repo", id: "firefox", c: "internet", icon: "firefox" },
         { n: "Thunderbird", d: "Correo electrónico", src: "repo", id: "thunderbird", c: "internet", icon: "thunderbird" },
         { n: "VLC", d: "Reproductor de video", src: "repo", id: "vlc", c: "multimedia", icon: "vlc" },
-        { n: "Obsidian", d: "Notas en Markdown", src: "flatpak", id: "md.obsidian.Obsidian", c: "trabajo", icon: "md.obsidian.Obsidian" },
+        { n: "Obsidian", d: "Notas en Markdown", src: "flatpak", id: "md.obsidian.Obsidian", alt: ["obsidian"], c: "trabajo", icon: "md.obsidian.Obsidian" },
         { n: "GNOME Disks", d: "Discos y particiones", src: "repo", id: "gnome-disk-utility", c: "sistema", icon: "org.gnome.DiskUtility" },
-        { n: "Mission Center", d: "Monitor del sistema", src: "flatpak", id: "io.missioncenter.MissionCenter", c: "sistema", icon: "io.missioncenter.MissionCenter" }
+        { n: "Mission Center", d: "Monitor del sistema", src: "flatpak", id: "io.missioncenter.MissionCenter", alt: ["mission-center"], c: "sistema", icon: "io.missioncenter.MissionCenter" }
     ]
 
     readonly property var shown: {
         if (cat === "actualizaciones") return updates
         let l = query.trim().length > 1 ? results : catalog.filter(a => !a.featured || cat !== "inicio")
-        if (cat === "instaladas") l = catalog.filter(a => installed[a.id])
+        if (cat === "instaladas") l = catalog.filter(a => isInstalled(a))
         else if (cat !== "inicio" && query.trim().length <= 1) l = l.filter(a => a.c === cat)
         if (source !== "todos") l = l.filter(a => a.src === source)
         return l
     }
 
-    function install(a) {
-        const cmd = a.src === "flatpak" ? "flatpak install -y flathub " + a.id : "sudo pacman -S --needed " + a.id
-        Quickshell.execDetached(["kitty", "--title", "Ranitax Store · " + a.n, "sh", "-c", cmd + '; echo; echo "Listo. Puedes cerrar esta ventana."; read _'])
-        recheck.restart()
+    // instalada si está su id o alguno de sus paquetes alternativos (p. ej. Heroic del repo en vez de Flathub)
+    function isInstalled(a) { return !!installed[a.id] || (a.alt ?? []).some(x => !!installed[x]) }
+    // una instalación o desinstalación a la vez, en Kitty (ahí se pide la contraseña);
+    // al cerrarse Kitty se vuelve a leer qué está instalado (sin sondeo)
+    // sin base de paquetes descargada (live o recién instalado), la tienda busca en una copia propia
+    // del usuario (fakeroot, como checkupdates): buscar no pide contraseña ni actualiza el sistema a medias
+    readonly property string dbSh: 'db=/var/lib/pacman; if [ ! -s /var/lib/pacman/sync/core.db ] || [ ! -s /var/lib/pacman/sync/extra.db ]; then db="${XDG_CACHE_HOME:-$HOME/.cache}/ranitax-store/db"; mkdir -p "$db"; ln -sfn /var/lib/pacman/local "$db/local"; flock "$db/../lock" sh -c "[ -s \\"\\$1/sync/extra.db\\" ] || { rm -f \\"\\$1/db.lck\\"; fakeroot -- pacman -Sy --dbpath \\"\\$1\\" --logfile /dev/null >/dev/null 2>&1; }" sh "$db"; fi; '
+    property string busyId: ""
+    property string busyVerb: ""
+    function run(a, verb) {
+        if (busyId !== "") { Notifs.toast("Ranitax Store", "Espera a que termine " + busyVerb.toLowerCase() + " en curso", "dialog-information-symbolic"); return }
+        const f = a.src === "flatpak"
+        const cmd = verb === "Quitar"
+            ? (f ? 'flatpak uninstall -y "$1"' : 'sudo pacman -Rns "$1"')
+            : (f ? 'flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo 2>/dev/null; flatpak install -y flathub "$1"'
+                 : '[ -s /var/lib/pacman/sync/extra.db ] && pacman -Si "$1" >/dev/null 2>&1 || { echo "Actualizando la lista de paquetes…"; sudo pacman -Sy; }; sudo pacman -S --needed "$1"')
+        busyId = a.id; busyVerb = verb === "Quitar" ? "La desinstalación" : "La instalación"
+        runner.command = ["kitty", "--class", "ranitax-tarea", "--title", "Ranitax Store · " + a.n, "sh", "-c",
+            'echo "' + (verb === "Quitar" ? "Quitando" : "Instalando") + ' $2…"; echo; ' + cmd + '; r=$?; echo; if [ $r -eq 0 ]; then echo "Listo. Puedes cerrar esta ventana."; else echo "No se pudo completar (código $r)."; fi; read _',
+            "tienda", a.id, a.n]
+        runner.running = true
+    }
+    function install(a) { run(a, "Instalar") }
+    function uninstall(a) { run(a, "Quitar") }
+    Process {
+        id: runner
+        onExited: { win.busyId = ""; win.refresh() }
     }
     function launch(a) {
         const e = DesktopEntries.heuristicLookup(a.icon) ?? DesktopEntries.heuristicLookup(a.id) ?? DesktopEntries.heuristicLookup(a.n)
-        if (e) e.execute(); else Quickshell.execDetached(["sh", "-c", a.src === "flatpak" ? "flatpak run " + a.id : a.id])
+        if (e) e.execute()
+        else if (a.src === "flatpak") Quickshell.execDetached(["flatpak", "run", a.id])
+        else Quickshell.execDetached(["kitty", "--hold", "sh", "-c", 'command -v "$1" >/dev/null && exec "$1"; echo "$1 no tiene un programa con ese nombre; búscalo en el lanzador."', "abrir", a.id])  // apps de terminal (sin .desktop)
     }
-    Timer { id: recheck; interval: 15000; repeat: true; triggeredOnStart: false; property int n: 0; onTriggered: { win.refresh(); if (++n > 20) { stop(); n = 0 } } }
 
     Process {
         id: inst
@@ -73,13 +99,13 @@ AppWindow {
     }
     Process {
         id: count
-        command: ["sh", "-c", "a=$(pacman -Slq 2>/dev/null | wc -l); b=$(flatpak remote-ls --app flathub 2>/dev/null | wc -l); echo $((a+b))"]
-        stdout: StdioCollector { onStreamFinished: win.total = parseInt(text.trim()) || 0 }
+        command: ["sh", "-c", win.dbSh + "a=$(pacman --dbpath \"$db\" -Slq 2>/dev/null | wc -l); b=$(flatpak remote-ls --app flathub 2>/dev/null | wc -l); echo $((a+b))"]
+        stdout: StdioCollector { onStreamFinished: { win.total = parseInt(text.trim()) || 0; if (win.query.trim().length > 1) debounce.restart() } }  // con la lista ya bajada, repetir la búsqueda
     }
     Process {
         id: search
         property string q: ""
-        command: ["sh", "-c", 'pacman -Ss "$1" 2>/dev/null | paste - - | head -30 | sed "s/^[^/]*\\/\\([^ ]*\\) [^\\t]*\\t */R\\t\\1\\t/"; flatpak search --columns=name,application,description "$1" 2>/dev/null | head -30 | sed "s/^/F\\t/"', "sh", q]
+        command: ["sh", "-c", win.dbSh + 'pacman --dbpath "$db" -Ss "$1" 2>/dev/null | paste - - | head -30 | sed "s/^[^/]*\\/\\([^ ]*\\) [^\\t]*\\t */R\\t\\1\\t/"; flatpak search --columns=name,application,description "$1" 2>/dev/null | head -30 | sed "s/^/F\\t/"', "sh", search.q]
         stdout: StdioCollector {
             onStreamFinished: {
                 win.results = text.split("\n").filter(l => l.length).map(l => {
@@ -87,6 +113,9 @@ AppWindow {
                     return p[0] === "F" ? { n: p[1], id: p[2], d: p[3] ?? "", src: "flatpak", icon: p[2], c: "" }
                                         : { n: p[1], id: p[1], d: (p[2] ?? "").trim(), src: "repo", icon: p[1], c: "" }
                 }).filter(a => a.id)
+                const q = search.q.toLowerCase()
+                const mine = win.catalog.filter(a => a.n.toLowerCase().indexOf(q) >= 0 || a.d.toLowerCase().indexOf(q) >= 0)
+                win.results = mine.concat(win.results.filter(r => !mine.some(m => m.id === r.id || (m.alt ?? []).indexOf(r.id) >= 0)))
             }
         }
     }
@@ -127,7 +156,7 @@ AppWindow {
             anchors.bottom: parent.bottom
             width: parent.width; height: 48; radius: Theme.radiusMd
             text: count.running ? "Actualizando…" : "Actualizar catálogo"
-            onClicked: Quickshell.execDetached(["kitty", "--title", "Ranitax Store · catálogo", "sh", "-c", 'sudo pacman -Sy; flatpak update --appstream; echo; echo "Listo."; read _'])
+            onClicked: Quickshell.execDetached(["kitty", "--class", "ranitax-tarea", "--title", "Ranitax Store · catálogo", "sh", "-c", 'sudo pacman -Sy; flatpak update --appstream; echo; echo "Listo."; read _'])
         }
     }
 
@@ -217,9 +246,9 @@ AppWindow {
                         Column {
                             x: 72; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 80
                             Txt { width: parent.width; text: modelData.n; font.weight: Font.DemiBold; font.pixelSize: Theme.bodySize + 2 }
-                            Txt { width: parent.width; text: win.installed[modelData.id] ? "Instalada" : "Obtener"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+                            Txt { width: parent.width; text: win.busyId === modelData.id ? "Trabajando…" : win.isInstalled(modelData) ? "Abrir" : "Obtener"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
                         }
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.installed[modelData.id] ? win.launch(modelData) : win.install(modelData) }
+                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.isInstalled(modelData) ? win.launch(modelData) : win.install(modelData) }
                     }
                 }
             }
@@ -237,7 +266,8 @@ AppWindow {
             delegate: Item {
                 required property var modelData
                 width: grid.cellWidth; height: grid.cellHeight
-                readonly property bool isIn: !!win.installed[modelData.id] && !modelData.update
+                readonly property bool isIn: win.isInstalled(modelData) && !modelData.update
+                readonly property bool busy: win.busyId === modelData.id
                 Rectangle {
                     anchors.fill: parent; anchors.rightMargin: Theme.space6; anchors.bottomMargin: Theme.space6
                     radius: Theme.radiusLg
@@ -252,13 +282,24 @@ AppWindow {
                         anchors { left: ic.right; leftMargin: Theme.space3; bottom: parent.bottom; bottomMargin: Theme.space4 }
                         spacing: Theme.space2
                         Chip { visible: !parent.parent.parent.isIn; label: modelData.src === "flatpak" ? "Flatpak" : "Repo" }
-                        Chip { visible: parent.parent.parent.isIn; green: true; label: "Instalada"; width: 120 }
                     }
                     GlassButton {
+                        id: mainBtn
                         anchors { right: parent.right; rightMargin: Theme.space4; bottom: parent.bottom; bottomMargin: Theme.space3 }
                         width: 110; height: 36; radius: Theme.radiusXs + 2
-                        text: modelData.update ? "Actualizar" : parent.parent.isIn ? "Abrir" : "Instalar"
-                        onClicked: parent.parent.isIn ? win.launch(modelData) : win.install(modelData)
+                        accent: !parent.parent.isIn && !parent.parent.busy
+                        opacity: parent.parent.busy ? 0.6 : 1
+                        text: parent.parent.busy ? "Trabajando…" : modelData.update ? "Actualizar" : parent.parent.isIn ? "Abrir" : "Instalar"
+                        onClicked: if (!parent.parent.busy) { parent.parent.isIn ? win.launch(modelData) : win.install(modelData) }
+                    }
+                    // quitar una app instalada desde la tienda
+                    GlassButton {
+                        visible: parent.parent.isIn && !parent.parent.busy
+                        anchors { right: mainBtn.left; rightMargin: Theme.space2; bottom: mainBtn.bottom }
+                        width: 80; height: 36; radius: Theme.radiusXs + 2
+                        danger: true
+                        text: "Quitar"
+                        onClicked: win.uninstall(modelData)
                     }
                 }
             }
@@ -267,7 +308,7 @@ AppWindow {
             visible: grid.count === 0
             anchors.centerIn: grid
             width: implicitWidth
-            text: win.cat === "actualizaciones" ? (upd.running ? "Buscando actualizaciones…" : "Todo está al día") : search.running ? "Buscando…" : "No hay apps para mostrar"
+            text: win.cat === "actualizaciones" ? (upd.running ? "Buscando actualizaciones…" : "Todo está al día") : search.running ? "Buscando…" : count.running ? "Descargando la lista de apps…" : win.query.trim().length > 1 ? "Sin resultados para «" + win.query.trim() + "»" : "No hay apps para mostrar"
             color: Theme.textSecondary
         }
     }
