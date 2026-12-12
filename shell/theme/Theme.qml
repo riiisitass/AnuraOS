@@ -54,4 +54,21 @@ QtObject {
     readonly property int orbIsland:  28
     readonly property int orbCapsule: 44
     readonly property int orbPanel:   48
+
+    // ── Espaciado (múltiplos de 4) ──────────────────────────
+    readonly property int space1: 4
+    readonly property int space2: 8
+    readonly property int space3: 12
+    readonly property int space4: 16
+    readonly property int space6: 24
+
+    // ── Barra superior ──────────────────────────────────────
+    readonly property int barHeight: 44     // islas: dentro de 36–46 px
+    readonly property int barMargin: 12     // separación flotante del borde
+    readonly property int iconSize:  18
+    readonly property int hitSize:   36     // área clicable mínima
+
+    // Estados de interacción sobre vidrio
+    readonly property color hoverTint: isDark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.06)
+    readonly property color pressTint: isDark ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(0, 0, 0, 0.10)
 }

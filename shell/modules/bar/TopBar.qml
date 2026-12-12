@@ -1,0 +1,285 @@
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import "../../theme"
+import "../../components"
+import "../../services"
+
+// Barra superior de RanitaxOS: tres islas flotantes de Liquid Glass.
+//   Izquierda: marca Ranitax (abre el lanzador)
+//   Centro:    Isla Dinámica (reloj ↔ Ribbit AI con rebote elástico)
+//   Derecha:   estado del sistema (red, Bluetooth, volumen, batería, avisos, apagado)
+//
+// La ventana es transparente y solo las islas reciben clics (mask). El blur lo
+// pone Hyprland por el namespace "ranitax-bar" (hypr/glass.lua).
+PanelWindow {
+    id: bar
+
+    // ── API pública ─────────────────────────────────────────
+    property bool ribbitActive: false
+    property string ribbitText: "Ribbit · Procesando..."
+    signal launcherRequested()
+    signal popoverRequested(string name)   // "network" | "bluetooth" | "audio" | "battery" | "notifications" | "power" | "calendar"
+
+    // ── Capa ────────────────────────────────────────────────
+    WlrLayershell.namespace: "ranitax-bar"
+    WlrLayershell.layer: WlrLayer.Top
+    anchors { top: true; left: true; right: true }
+    color: "transparent"
+    // Espacio extra bajo las islas para la sombra; no se reserva.
+    implicitHeight: Theme.barMargin + Theme.barHeight + Theme.space6
+    exclusiveZone: Theme.barMargin + Theme.barHeight
+    mask: Region {
+        Region { item: leftIsland }
+        Region { item: centerIsland }
+        Region { item: rightIsland }
+    }
+
+    // ═════════════════ Isla izquierda ═════════════════
+    GlassPanel {
+        id: leftIsland
+        elevated: true
+        radius: Theme.radiusFull
+        x: Theme.barMargin
+        y: Theme.barMargin
+        height: Theme.barHeight
+        width: brand.implicitWidth + Theme.space1 * 2
+
+        IslandButton {
+            id: brand
+            x: Theme.space1
+            anchors.verticalCenter: parent.verticalCenter
+            padding: Theme.space1
+            onClicked: bar.launcherRequested()
+
+            Row {
+                spacing: Theme.space2
+                leftPadding: 0
+                rightPadding: Theme.space2
+
+                Rectangle {     // badge con el gradiente firma
+                    width: 28; height: 28
+                    radius: Theme.radiusFull
+                    anchors.verticalCenter: parent.verticalCenter
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0.0; color: Theme.accentPurple }
+                        GradientStop { position: 1.0; color: Theme.accentCyan }
+                    }
+                    Image {
+                        anchors.centerIn: parent
+                        width: 18; height: 18
+                        source: Qt.resolvedUrl("../../assets/ranita-white.svg")
+                        sourceSize: Qt.size(36, 36)
+                        smooth: true
+                    }
+                }
+                Txt {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Ranitax"
+                    width: implicitWidth
+                    font.pixelSize: Theme.bodySize + 2
+                    font.weight: Font.DemiBold
+                }
+            }
+        }
+    }
+
+    // ═════════════════ Isla central · Isla Dinámica ═════════════════
+    GlassPanel {
+        id: centerIsland
+        elevated: true
+        radius: Theme.radiusFull
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: Theme.barMargin
+        height: Theme.barHeight
+
+        readonly property real targetWidth: (bar.ribbitActive ? ribbitRow.implicitWidth : clockRow.implicitWidth)
+                                            + Theme.space6 * 2
+        width: targetWidth
+        Behavior on width {
+            SpringAnimation {
+                mass: Motion.springMass
+                spring: Motion.qtSpring
+                damping: Motion.qtDamping
+                epsilon: 0.25
+            }
+        }
+
+        Item {
+            anchors.fill: parent
+            clip: true
+
+            // Estado normal: reloj
+            Row {
+                id: clockRow
+                anchors.centerIn: parent
+                spacing: Theme.space2
+                opacity: bar.ribbitActive ? 0 : 1
+                scale: bar.ribbitActive ? 0.9 : 1
+                Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+                Behavior on scale { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
+
+                Txt {
+                    text: Clock.time
+                    width: implicitWidth
+                    font.pixelSize: Theme.bodySize + 2
+                    font.weight: Font.DemiBold
+                    font.features: { "tnum": 1 }
+                }
+                Txt {
+                    text: "·"
+                    width: implicitWidth
+                    color: Theme.textSecondary
+                }
+                Txt {
+                    text: Clock.date
+                    width: implicitWidth
+                    font.pixelSize: Theme.bodySize + 1
+                    color: Theme.textSecondary
+                }
+            }
+
+            // Estado Ribbit AI
+            Row {
+                id: ribbitRow
+                anchors.centerIn: parent
+                spacing: Theme.space3
+                opacity: bar.ribbitActive ? 1 : 0
+                scale: bar.ribbitActive ? 1 : 0.9
+                visible: opacity > 0
+                Behavior on opacity { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
+                Behavior on scale { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
+
+                RibbitOrb {
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: Theme.orbIsland
+                    state: "pensando"
+                }
+                Txt {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: bar.ribbitText
+                    width: Math.min(implicitWidth, 320)
+                    font.weight: Font.Medium
+                }
+                // Onda: 5 barras que suben y bajan desfasadas
+                Row {
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 3
+                    Repeater {
+                        model: 5
+                        Rectangle {
+                            id: wbar
+                            required property int index
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 3
+                            height: 16
+                            radius: 1.5
+                            color: Theme.accentPurple
+                            transformOrigin: Item.Center
+                            scale: 0.35
+                            SequentialAnimation on scale {
+                                running: bar.ribbitActive
+                                loops: Animation.Infinite
+                                PauseAnimation { duration: wbar.index * 90 }
+                                NumberAnimation { to: 1.0;  duration: Motion.ambient; easing.type: Motion.ambientEasing }
+                                NumberAnimation { to: 0.35; duration: Motion.ambient; easing.type: Motion.ambientEasing }
+                                PauseAnimation { duration: (4 - wbar.index) * 90 }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Clic de prueba: alterna reloj ↔ Ribbit
+        TapHandler { onTapped: bar.ribbitActive = !bar.ribbitActive }
+        HoverHandler { cursorShape: Qt.PointingHandCursor }
+    }
+
+    // ═════════════════ Isla derecha ═════════════════
+    GlassPanel {
+        id: rightIsland
+        elevated: true
+        radius: Theme.radiusFull
+        anchors.right: parent.right
+        anchors.rightMargin: Theme.barMargin
+        y: Theme.barMargin
+        height: Theme.barHeight
+        width: status.implicitWidth + Theme.space1 * 2
+
+        Row {
+            id: status
+            x: Theme.space1
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 0
+
+            IslandButton {
+                onClicked: bar.popoverRequested("network")
+                Icon {
+                    name: SystemStatus.netKind
+                    color: SystemStatus.online ? Theme.textPrimary : Theme.textSecondary
+                }
+            }
+            IslandButton {
+                visible: SystemStatus.btAvailable
+                onClicked: bar.popoverRequested("bluetooth")
+                Icon {
+                    name: SystemStatus.btEnabled ? "bluetooth" : "bluetooth-off"
+                    color: SystemStatus.btConnected > 0 ? Theme.accentCyan
+                         : SystemStatus.btEnabled ? Theme.textPrimary : Theme.textSecondary
+                }
+            }
+            IslandButton {
+                onClicked: bar.popoverRequested("audio")
+                Icon {
+                    name: SystemStatus.muted || SystemStatus.volume === 0 ? "volume-off"
+                        : SystemStatus.volume < 0.5 ? "volume-low" : "volume"
+                    color: SystemStatus.muted ? Theme.textSecondary : Theme.textPrimary
+                }
+            }
+            IslandButton {
+                visible: SystemStatus.hasBattery
+                onClicked: bar.popoverRequested("battery")
+                Row {
+                    spacing: Theme.space1 + 2
+                    BatteryGlyph {
+                        anchors.verticalCenter: parent.verticalCenter
+                        level: SystemStatus.battery
+                        charging: SystemStatus.charging
+                    }
+                    Txt {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: Math.round(SystemStatus.battery * 100) + "%"
+                        width: implicitWidth
+                        font.pixelSize: Theme.bodySize - 1
+                        font.weight: Font.Medium
+                        font.features: { "tnum": 1 }
+                    }
+                }
+            }
+
+            Rectangle {     // separador
+                width: 1; height: 18
+                anchors.verticalCenter: parent.verticalCenter
+                color: Theme.borderSpecular
+            }
+            Item { width: Theme.space1; height: 1 }
+
+            IslandButton {
+                onClicked: bar.popoverRequested("notifications")
+                Icon { name: "bell" }
+                Rectangle {     // punto de no leídas
+                    visible: SystemStatus.unread > 0
+                    x: Theme.iconSize - 5; y: 0
+                    width: 7; height: 7; radius: 3.5
+                    color: Theme.accentPurple
+                }
+            }
+            IslandButton {
+                onClicked: bar.popoverRequested("power")
+                Icon { name: "power" }
+            }
+        }
+    }
+}

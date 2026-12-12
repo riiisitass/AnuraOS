@@ -6,125 +6,146 @@ import QtQuick.Layouts
 import "theme"
 import "components"
 
-// RanitaxOS · demo de RibbitOrb y Liquid Glass
-// Ejecutar:  qs -p ~/ranitax-shell/shell.qml
-// Blur real del fondo (hyprland.conf):  layerrule = blur, ranitax-demo
+import "modules/bar"
+
+// RanitaxOS v2 · shell Liquid Glass
+// Ejecutar:  qs -p ~/RanitaxOS-v2/shell/shell.qml
+// Demo de RibbitOrb y tema:  RANITAX_DEMO=1 qs -p ~/RanitaxOS-v2/shell/shell.qml
 ShellRoot {
-    PanelWindow {
-        id: win
-        anchors { top: true; right: true }
-        margins { top: 24; right: 24 }
-        implicitWidth: 360
-        implicitHeight: card.implicitHeight
-        exclusiveZone: 0
-        color: "transparent"
-        WlrLayershell.namespace: "ranitax-demo"
-        WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+    id: shellRoot
 
-        Rectangle {
-            id: card
-            anchors.fill: parent
-            implicitHeight: col.implicitHeight + 48
-            radius: Theme.radiusLg
-            color: Theme.glassBase
-            border.width: 1
-            border.color: Theme.borderSpecular
-            Behavior on color { ColorAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
+    property bool showDemo: Quickshell.env("RANITAX_DEMO") === "1"
 
-            ColumnLayout {
-                id: col
+    // Barra superior en cada monitor
+    Variants {
+        model: Quickshell.screens
+        TopBar {
+            required property var modelData
+            screen: modelData
+            onLauncherRequested: console.log("[bar] lanzador")
+            onPopoverRequested: name => console.log("[bar] popover:", name)
+        }
+    }
+
+    // Panel de prueba de RibbitOrb y del cambio oscuro/claro
+    LazyLoader {
+        active: shellRoot.showDemo
+        PanelWindow {
+            id: win
+            anchors { top: true; right: true }
+            margins { top: Theme.barMargin * 2 + Theme.barHeight; right: Theme.barMargin }
+            implicitWidth: 360
+            implicitHeight: card.implicitHeight
+            exclusiveZone: 0
+            color: "transparent"
+            WlrLayershell.namespace: "ranitax-demo"
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+
+            Rectangle {
+                id: card
                 anchors.fill: parent
-                anchors.margins: 24
-                spacing: 16
+                implicitHeight: col.implicitHeight + 48
+                radius: Theme.radiusLg
+                color: Theme.glassBase
+                border.width: 1
+                border.color: Theme.borderSpecular
+                Behavior on color { ColorAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
 
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 12
-                    Text {
+                ColumnLayout {
+                    id: col
+                    anchors.fill: parent
+                    anchors.margins: 24
+                    spacing: 16
+
+                    RowLayout {
                         Layout.fillWidth: true
-                        text: "Ribbit AI"
-                        elide: Text.ElideRight
-                        verticalAlignment: Text.AlignVCenter
-                        font { family: Theme.fontUi; pixelSize: Theme.titleSize; weight: Font.DemiBold }
-                        color: Theme.textPrimary
-                    }
-                    // Alternar oscuro / claro
-                    Rectangle {
-                        Layout.preferredWidth: 96; Layout.preferredHeight: 36
-                        radius: Theme.radiusFull
-                        color: Theme.glassElevated
-                        border.width: 1; border.color: Theme.borderSpecular
+                        spacing: 12
                         Text {
-                            anchors.fill: parent
-                            horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                            text: Theme.isDark ? "Oscuro" : "Claro"
-                            font { family: Theme.fontUi; pixelSize: Theme.bodySize; weight: Font.Medium }
+                            Layout.fillWidth: true
+                            text: "Ribbit AI"
+                            elide: Text.ElideRight
+                            verticalAlignment: Text.AlignVCenter
+                            font { family: Theme.fontUi; pixelSize: Theme.titleSize; weight: Font.DemiBold }
                             color: Theme.textPrimary
                         }
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Theme.isDark = !Theme.isDark }
-                    }
-                }
-
-                // Orbe principal + tamaños de referencia
-                RowLayout {
-                    Layout.alignment: Qt.AlignHCenter
-                    spacing: 24
-                    RibbitOrb { id: orb; size: 112; interactive: true }
-                    ColumnLayout {
-                        spacing: 8
-                        RibbitOrb { size: Theme.orbIsland;  state: orb.state }
-                        RibbitOrb { size: Theme.orbCapsule; state: orb.state }
-                        RibbitOrb { size: Theme.orbPanel;   state: orb.state }
-                    }
-                }
-
-                Text {
-                    Layout.fillWidth: true
-                    horizontalAlignment: Text.AlignHCenter
-                    elide: Text.ElideRight
-                    text: "Estado: " + orb.state
-                    font { family: Theme.fontMono; pixelSize: Theme.monoSize }
-                    color: Theme.textSecondary
-                }
-
-                GridLayout {
-                    Layout.fillWidth: true
-                    columns: 3
-                    rowSpacing: 8; columnSpacing: 8
-
-                    Repeater {
-                        model: [
-                            { id: "quieto",      label: "Quieto",      tint: Theme.accentPurple },
-                            { id: "escuchando",  label: "Escuchando",  tint: Theme.accentCyan },
-                            { id: "pensando",    label: "Pensando",    tint: Theme.accentPurple },
-                            { id: "feliz",       label: "Feliz",       tint: Theme.success },
-                            { id: "alerta",      label: "Alerta",      tint: Theme.error },
-                            { id: "minimalista", label: "Minimalista", tint: Theme.accentCyan }
-                        ]
-                        delegate: Rectangle {
-                            required property var modelData
-                            readonly property bool active: orb.state === modelData.id
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 40
-                            radius: Theme.radiusMd
-                            color: active ? Qt.alpha(modelData.tint, 0.28) : Theme.glassElevated
-                            border.width: 1
-                            border.color: active ? modelData.tint : Theme.borderSpecular
-                            scale: tap.pressed ? 0.96 : 1.0
-                            Behavior on color { ColorAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
-                            Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
-
+                        // Alternar oscuro / claro
+                        Rectangle {
+                            Layout.preferredWidth: 96; Layout.preferredHeight: 36
+                            radius: Theme.radiusFull
+                            color: Theme.glassElevated
+                            border.width: 1; border.color: Theme.borderSpecular
                             Text {
                                 anchors.fill: parent
-                                anchors.margins: 4
                                 horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                                elide: Text.ElideRight
-                                text: modelData.label
+                                text: Theme.isDark ? "Oscuro" : "Claro"
                                 font { family: Theme.fontUi; pixelSize: Theme.bodySize; weight: Font.Medium }
                                 color: Theme.textPrimary
                             }
-                            MouseArea { id: tap; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: orb.state = modelData.id }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Theme.isDark = !Theme.isDark }
+                        }
+                    }
+
+                    // Orbe principal + tamaños de referencia
+                    RowLayout {
+                        Layout.alignment: Qt.AlignHCenter
+                        spacing: 24
+                        RibbitOrb { id: orb; size: 112; interactive: true }
+                        ColumnLayout {
+                            spacing: 8
+                            RibbitOrb { size: Theme.orbIsland;  state: orb.state }
+                            RibbitOrb { size: Theme.orbCapsule; state: orb.state }
+                            RibbitOrb { size: Theme.orbPanel;   state: orb.state }
+                        }
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignHCenter
+                        elide: Text.ElideRight
+                        text: "Estado: " + orb.state
+                        font { family: Theme.fontMono; pixelSize: Theme.monoSize }
+                        color: Theme.textSecondary
+                    }
+
+                    GridLayout {
+                        Layout.fillWidth: true
+                        columns: 3
+                        rowSpacing: 8; columnSpacing: 8
+
+                        Repeater {
+                            model: [
+                                { id: "quieto",      label: "Quieto",      tint: Theme.accentPurple },
+                                { id: "escuchando",  label: "Escuchando",  tint: Theme.accentCyan },
+                                { id: "pensando",    label: "Pensando",    tint: Theme.accentPurple },
+                                { id: "feliz",       label: "Feliz",       tint: Theme.success },
+                                { id: "alerta",      label: "Alerta",      tint: Theme.error },
+                                { id: "minimalista", label: "Minimalista", tint: Theme.accentCyan }
+                            ]
+                            delegate: Rectangle {
+                                required property var modelData
+                                readonly property bool active: orb.state === modelData.id
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 40
+                                radius: Theme.radiusMd
+                                color: active ? Qt.alpha(modelData.tint, 0.28) : Theme.glassElevated
+                                border.width: 1
+                                border.color: active ? modelData.tint : Theme.borderSpecular
+                                scale: tap.pressed ? 0.96 : 1.0
+                                Behavior on color { ColorAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+                                Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+
+                                Text {
+                                    anchors.fill: parent
+                                    anchors.margins: 4
+                                    horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                                    elide: Text.ElideRight
+                                    text: modelData.label
+                                    font { family: Theme.fontUi; pixelSize: Theme.bodySize; weight: Font.Medium }
+                                    color: Theme.textPrimary
+                                }
+                                MouseArea { id: tap; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: orb.state = modelData.id }
+                            }
                         }
                     }
                 }
