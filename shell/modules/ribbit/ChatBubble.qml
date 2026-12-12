@@ -1,0 +1,102 @@
+import QtQuick
+import "../../theme"
+import "../../components"
+import "../../services"
+
+// Burbuja del chat de Ribbit. Usuario: morado translúcido a la derecha.
+// Ribbit: vidrio oscuro a la izquierda; los bloques ```código``` salen en una
+// tarjeta oscura en mono con «Copiar» y «Ejecutar en Kitty».
+Item {
+    id: root
+
+    required property string role
+    required property string text
+    property real maxWidth: 300
+    readonly property bool mine: role === "user"
+    readonly property var parts: mine ? [{ code: false, text: text }] : Ribbit.segments(text)
+
+    width: parent ? parent.width : maxWidth
+    height: bubble.height
+
+    Rectangle {
+        id: bubble
+        anchors.right: root.mine ? parent.right : undefined
+        anchors.left: root.mine ? undefined : parent.left
+        width: Math.min(root.maxWidth, col.implicitW + Theme.space3 * 2)
+        height: col.implicitHeight + Theme.space3 * 2
+        radius: Theme.radiusMd
+        color: root.mine ? Qt.alpha(Theme.accentPurple, 0.32) : Theme.glassElevated
+        border.width: 1
+        border.color: root.mine ? Qt.alpha(Theme.accentPurple, 0.55) : Theme.borderSpecular
+
+        Column {
+            id: col
+            x: Theme.space3; y: Theme.space3
+            width: bubble.width - Theme.space3 * 2
+            spacing: Theme.space2
+            // Ancho natural del contenido (para burbujas cortas)
+            property real implicitW: {
+                let w = 0
+                for (let i = 0; i < children.length; i++) w = Math.max(w, children[i].naturalW || 0)
+                return w
+            }
+
+            Repeater {
+                model: root.parts
+
+                Loader {
+                    id: part
+                    required property var modelData
+                    width: col.width
+                    property real naturalW: modelData.code ? root.maxWidth : Math.min(root.maxWidth - Theme.space3 * 2, measure.advanceWidth + 2)
+                    sourceComponent: modelData.code ? codeCard : prose
+
+                    TextMetrics { id: measure; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize + 1; text: part.modelData.text }
+
+                    Component {
+                        id: prose
+                        Txt {
+                            text: part.modelData.text
+                            wrapMode: Text.WordWrap
+                            maximumLineCount: 400
+                            elide: Text.ElideNone
+                            textFormat: Text.PlainText
+                            font.pixelSize: Theme.bodySize + 1
+                            lineHeight: 1.15
+                        }
+                    }
+                    Component {
+                        id: codeCard
+                        Rectangle {
+                            height: code.implicitHeight + Theme.space3 * 2 + 36
+                            radius: Theme.radiusXs + 2
+                            color: Qt.rgba(5/255, 5/255, 13/255, 0.75)
+                            border.width: 1
+                            border.color: Theme.borderSpecular
+
+                            Txt {
+                                id: code
+                                x: Theme.space3; y: Theme.space3
+                                width: parent.width - Theme.space3 * 2
+                                text: part.modelData.text
+                                textFormat: Text.PlainText
+                                font.family: Theme.fontMono
+                                font.pixelSize: Theme.monoSize
+                                color: Theme.textMono
+                                wrapMode: Text.WrapAnywhere
+                                maximumLineCount: 200
+                                elide: Text.ElideNone
+                            }
+                            Row {
+                                anchors { right: parent.right; rightMargin: Theme.space2; bottom: parent.bottom; bottomMargin: Theme.space2 }
+                                spacing: Theme.space1
+                                GlassButton { height: 28; horizontalPadding: Theme.space2; text: "Copiar"; icon: "copy"; onClicked: Ribbit.copy(part.modelData.text) }
+                                GlassButton { height: 28; horizontalPadding: Theme.space2; text: "Ejecutar en Kitty"; icon: "terminal"; onClicked: Ribbit.runInKitty(part.modelData.text) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -33,7 +33,22 @@ Item {
         "volume-off":    "audio-volume-muted-symbolic",
         "bell":          "notification-symbolic",
         "power":         "system-shutdown-symbolic",
-        "search":        "system-search-symbolic"
+        "search":        "system-search-symbolic",
+        "lock":          "system-lock-screen-symbolic",
+        "suspend":       "system-suspend-symbolic",
+        "reboot":        "system-reboot-symbolic",
+        "copy":          "edit-copy-symbolic",
+        "terminal":      "utilities-terminal-symbolic",
+        "close":         "window-close-symbolic",
+        "clear":         "edit-clear-all-symbolic",
+        "refresh":       "view-refresh-symbolic",
+        "settings":      "preferences-system-symbolic",
+        "send":          "go-up-symbolic",
+        "pin":           "view-pin-symbolic",
+        "expand":        "sidebar-show-right-symbolic",
+        "speaker":       "audio-speakers-symbolic",
+        "headphones":    "audio-headphones-symbolic",
+        "wifi-device":   "network-wireless-symbolic"
     })
 
     // Carpeta de cada simbólico (igual en WhiteSur-dark y WhiteSur-light; comprobado en la VM).
@@ -51,7 +66,23 @@ Item {
         "audio-volume-muted-symbolic":       "status/16",
         "notification-symbolic":             "status/16",
         "system-shutdown-symbolic":          "actions/16",
-        "system-search-symbolic":            "actions/symbolic"
+        "system-search-symbolic":            "actions/symbolic",
+        "system-lock-screen-symbolic":       "actions/16",
+        "system-suspend-symbolic":           "actions/22",
+        "system-reboot-symbolic":            "actions/16",
+        "edit-copy-symbolic":                "actions/16",
+        "utilities-terminal-symbolic":       "apps/22",
+        "window-close-symbolic":             "actions/symbolic",
+        "edit-clear-all-symbolic":           "actions/symbolic",
+        "view-refresh-symbolic":             "actions/22",
+        "preferences-system-symbolic":       "apps/22",
+        "go-up-symbolic":                    "actions/24",
+        "mail-send-symbolic":                "actions/symbolic",
+        "view-pin-symbolic":                 "actions/symbolic",
+        "sidebar-show-right-symbolic":       "actions/symbolic",
+        "audio-speakers-symbolic":           "devices/symbolic",
+        "audio-headphones-symbolic":         "devices/symbolic",
+        "network-wireless-symbolic":         "devices/symbolic"
     })
     function _symbolicDir(n) {
         if (symbolicDirs[n]) return symbolicDirs[n]

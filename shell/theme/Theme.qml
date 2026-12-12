@@ -35,6 +35,7 @@ QtObject {
     readonly property color success: "#10B981"
     readonly property color warning: "#F59E0B"
     readonly property color error:   "#EF4444"
+    readonly property color textMono: "#B2F2D9"   // código en tarjetas oscuras
 
     // ── Radios ──────────────────────────────────────────────
     readonly property int radiusXs:   8

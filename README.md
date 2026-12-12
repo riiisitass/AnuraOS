@@ -4,11 +4,11 @@ Escritorio Liquid Glass para RanitaxOS: Quickshell (Qt 6 / QML) sobre Hyprland.
 
 | Carpeta | Contenido |
 |---|---|
-| `shell/` | Shell en Quickshell: `theme/` (Theme, Motion), `components/` (GlassPanel, RibbitOrb), orbes de Ribbit en `assets/ribbit/` |
+| `shell/` | Shell en Quickshell: `theme/`, `components/`, `services/` y `modules/` (barra, dock, fondo, lanzador, popovers, Ribbit AI) |
 | `hypr/` | Hyprland en Lua (>= 0.55): `hyprland.lua`, `animations.lua`, `glass.lua`, `keybinds.lua`; hypridle e hyprlock en hyprlang |
 | `scripts/` | `ribbit/` (CLI y `lib/`), `gpu/` (GPU híbrida), `desktop/` (capturas, portapapeles, luz nocturna…) |
 | `system/` | Archivos de `/etc` (NVIDIA, zram, red, scx, ufw, logind…) |
-| `assets/` | `wallpapers/` (Dunas y fondos), `branding/` (logo, plymouth, splash), `icons/` |
+| `assets/` | `wallpapers/` (Dunas día y noche, Cristal, Charca; los de v1 en `v1/`), `branding/` (logo horizontal, rana morada y blanca, plymouth), `icons/` |
 
 Diseño: Figma «37 · Hoja de Design Tokens».
 
@@ -19,6 +19,14 @@ ln -s "$PWD/hypr"/* ~/.config/hypr/
 mkdir -p ~/.config/ranitax && ln -s "$PWD/shell" ~/.config/ranitax/shell
 Hyprland --verify-config --config ~/.config/hypr/hyprland.lua
 qs -p ~/.config/ranitax/shell/shell.qml
+```
+
+## Atajos por IPC
+
+```sh
+qs -p ~/RanitaxOS-v2/shell/shell.qml ipc call overlay toggle launcher   # launcher, volume, network, notifications, power, ribbit-capsule, ribbit-panel
+qs -p ~/RanitaxOS-v2/shell/shell.qml ipc call ribbit ask "¿Cómo actualizo el sistema?"
+qs -p ~/RanitaxOS-v2/shell/shell.qml ipc call theme toggle
 ```
 
 ## Pendiente de adaptar

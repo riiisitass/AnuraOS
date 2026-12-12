@@ -1,0 +1,52 @@
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import "../theme"
+import "../services"
+
+// Ventana base de todos los overlays (lanzador, popovers, Ribbit).
+// - Abierta cuando Overlays.active === name (solo uno a la vez).
+// - Ocupa la pantalla entre la barra y el dock: un clic fuera de la tarjeta la cierra,
+//   y la barra y el dock siguen recibiendo clics (mask), así se puede saltar a otro overlay.
+// - Esc cierra. Teclado exclusivo mientras está abierta.
+// - Las tarjetas hijas usan `shown` para su animación (opacidad + resorte).
+PanelWindow {
+    id: win
+
+    required property string name
+    readonly property bool open: Overlays.active === name
+    readonly property bool shown: open
+    property bool keyboard: true
+
+    // Franjas que quedan fuera (barra arriba, dock abajo)
+    readonly property int topZone: Theme.barMargin + Theme.barHeight
+    readonly property int bottomZone: Theme.barMargin + Theme.dockHeight
+
+    default property alias content: layer.data
+
+    WlrLayershell.namespace: "ranitax-overlay"
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: open && keyboard ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    exclusionMode: ExclusionMode.Ignore
+    anchors { top: true; bottom: true; left: true; right: true }
+    color: "transparent"
+    visible: open || layer.opacity > 0.01
+
+    mask: Region { x: 0; y: win.topZone; width: win.width; height: Math.max(0, win.height - win.topZone - win.bottomZone) }
+
+    MouseArea {
+        anchors.fill: parent
+        onClicked: Overlays.close()
+    }
+
+    Item {
+        id: layer
+        anchors.fill: parent
+        opacity: win.open ? 1 : 0
+        focus: true
+        Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+        Keys.onEscapePressed: Overlays.close()
+    }
+
+    onOpenChanged: if (open) layer.forceActiveFocus()
+}

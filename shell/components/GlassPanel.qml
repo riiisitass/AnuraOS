@@ -76,6 +76,15 @@ Item {
         }
     }
 
+    // Absorbe los clics en zonas vacías de la tarjeta (los overlays cierran con clic fuera)
+    property bool blockInput: false
+    MouseArea {
+        anchors.fill: parent
+        enabled: root.blockInput
+        acceptedButtons: Qt.AllButtons
+        onWheel: wheel => wheel.accepted = true
+    }
+
     Item {
         id: body
         anchors.fill: parent

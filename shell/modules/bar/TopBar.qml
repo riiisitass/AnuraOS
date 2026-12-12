@@ -16,7 +16,7 @@ PanelWindow {
     id: bar
 
     // ── API pública ─────────────────────────────────────────
-    property bool ribbitActive: false
+    property bool ribbitActive: Ribbit.busy     // Ribbit pensando → la isla se expande
     property string ribbitText: "Ribbit · Procesando..."
     signal launcherRequested()
     signal popoverRequested(string name)   // "network" | "bluetooth" | "audio" | "battery" | "notifications" | "power" | "calendar"
@@ -69,7 +69,7 @@ PanelWindow {
                     Image {
                         anchors.centerIn: parent
                         width: 18; height: 18
-                        source: Qt.resolvedUrl("../../assets/ranita-white.svg")
+                        source: Qt.resolvedUrl("../../assets/rana-blanca.png")
                         sourceSize: Qt.size(36, 36)
                         smooth: true
                     }
@@ -192,8 +192,8 @@ PanelWindow {
             }
         }
 
-        // Clic de prueba: alterna reloj ↔ Ribbit
-        TapHandler { onTapped: bar.ribbitActive = !bar.ribbitActive }
+        // Clic: abre (o cierra) la cápsula de Ribbit AI
+        TapHandler { onTapped: Overlays.toggle(Ribbit.busy ? "ribbit-panel" : "ribbit-capsule") }
         HoverHandler { cursorShape: Qt.PointingHandCursor }
     }
 
@@ -270,7 +270,7 @@ PanelWindow {
                 onClicked: bar.popoverRequested("notifications")
                 Icon { name: "bell" }
                 Rectangle {     // punto de no leídas
-                    visible: SystemStatus.unread > 0
+                    visible: Notifs.count > 0
                     x: Theme.iconSize - 5; y: 0
                     width: 7; height: 7; radius: 3.5
                     color: Theme.accentPurple
