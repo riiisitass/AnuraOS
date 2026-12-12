@@ -266,7 +266,9 @@ done`, "deshacer"].concat(lastTrashed))
                 font.pixelSize: Theme.labelSize + 1
                 font.weight: Font.Medium
                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere   // corta en guiones y espacios antes que a mitad de palabra
-                maximumLineCount: 2
+                // nombre completo al pasar el mouse o al seleccionar; si no, dos líneas
+                maximumLineCount: hov.hovered || it.on ? 5 : 2
+                z: hov.hovered || it.on ? 5 : 0
                 elide: Text.ElideRight
                 style: Text.Raised
                 styleColor: Qt.rgba(0, 0, 0, 0.45)

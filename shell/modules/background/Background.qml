@@ -47,6 +47,9 @@ PanelWindow {
         onStatusChanged: if (status === Image.Ready) bg._a = false
         Behavior on opacity { NumberAnimation { duration: Motion.ambient * 2; easing.type: Motion.ambientEasing } }
     }
+    // terminado el fundido, la imagen que quedó oculta se suelta: un fondo decodificado menos en memoria (~7 MB a 1080p)
+    on_AChanged: freeHidden.restart()
+    Timer { id: freeHidden; interval: Motion.ambient * 2 + 200; onTriggered: { if (bg._a) imgB.source = ""; else imgA.source = "" } }
     Connections {
         target: imgA
         function onStatusChanged() { if (imgA.status === Image.Ready && imgA.source == bg.source) bg._a = true }
