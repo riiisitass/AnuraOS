@@ -32,7 +32,7 @@ PanelWindow {
         target: Notifs
         function onToastRequested(t) {
             // Con el centro de notificaciones abierto no hace falta el toast
-            if (Overlays.active === "notifications") return
+            if (Overlays.active === "control" || Notifs.doNotDisturb) return
             win.current = t
             win.showing = true
             life.restart()
@@ -118,7 +118,7 @@ PanelWindow {
 
         HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
         TapHandler {
-            onTapped: { win.showing = false; Overlays.open("notifications") }
+            onTapped: { win.showing = false; Overlays.open("control") }
         }
     }
 

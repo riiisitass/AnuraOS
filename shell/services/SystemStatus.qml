@@ -5,6 +5,7 @@ import Quickshell.Networking
 import Quickshell.Bluetooth
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
+import Quickshell.Io
 
 // Estado del sistema para la barra: red, Bluetooth, volumen y batería.
 // Todo sale de los servicios nativos de Quickshell (NetworkManager, BlueZ,
@@ -60,6 +61,87 @@ Singleton {
     readonly property bool charging: _bat?.state === UPowerDeviceState.Charging
                                      || _bat?.state === UPowerDeviceState.FullyCharged
 
-    // ── Notificaciones (placeholder hasta el módulo de notificaciones) ──
-    property int unread: 0
+    // ── Bluetooth: encender/apagar ──
+    function setBluetooth(on) { if (_adapter) _adapter.enabled = on }
+
+    // ── Brillo (brightnessctl; sin backlight queda hasBacklight = false) ──
+    property bool hasBacklight: false
+    property real brightness: 0                                     // 0..1
+    function setBrightness(v) {
+        v = Math.max(0.01, Math.min(1, v)); brightness = v
+        Quickshell.execDetached(["brightnessctl", "-q", "set", Math.round(v * 100) + "%"])
+    }
+    Process {
+        running: true
+        command: ["sh", "-c", "ls /sys/class/backlight 2>/dev/null | grep -q . && brightnessctl -m"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const f = text.trim().split(",")
+                if (f.length >= 4) { root.hasBacklight = true; root.brightness = parseInt(f[3]) / 100 }
+            }
+        }
+    }
+
+    // ── Luz nocturna (hyprsunset) y Modo juego (sin animaciones ni blur) ──
+    property bool nightLight: false
+    function setNightLight(on) {
+        nightLight = on
+        Quickshell.execDetached(["sh", "-c", on ? "pgrep -x hyprsunset >/dev/null || exec hyprsunset -t 4000" : "pkill -x hyprsunset"])
+    }
+    property bool gameMode: false
+    function setGameMode(on) {
+        gameMode = on
+        const v = on ? "false" : "true"
+        Quickshell.execDetached(["hyprctl", "dispatch",
+            "function() hl.config({ animations = { enabled = " + v + " }, decoration = { blur = { enabled = " + v + " } } }) end"])
+    }
+    Process {
+        running: true
+        command: ["pgrep", "-x", "hyprsunset"]
+        onExited: code => root.nightLight = code === 0
+    }
+
+    // ── Tiempo encendido, CPU y RAM (para el dashboard) ──
+    property int uptimeMin: 0
+    property real cpu: 0          // 0..1
+    property real ram: 0          // 0..1
+    property real ramUsedGb: 0
+    property real ramTotalGb: 0
+    property var _cpuPrev: null
+    property bool sampling: false // el dashboard lo activa mientras se ve
+    Timer {
+        interval: 2000; repeat: true; triggeredOnStart: true
+        running: true
+        onTriggered: { upFile.reload(); if (root.sampling) { statFile.reload(); memFile.reload() } }
+    }
+    FileView {
+        id: upFile; path: "/proc/uptime"
+        onLoaded: root.uptimeMin = Math.floor(parseFloat(text()) / 60)
+    }
+    FileView {
+        id: statFile; path: "/proc/stat"
+        onLoaded: {
+            const f = text().split("\n")[0].trim().split(/\s+/).slice(1).map(Number)
+            const idle = f[3] + (f[4] || 0), total = f.reduce((a, b) => a + b, 0)
+            if (root._cpuPrev) {
+                const dt = total - root._cpuPrev.total, di = idle - root._cpuPrev.idle
+                root.cpu = dt > 0 ? 1 - di / dt : 0
+            }
+            root._cpuPrev = { total: total, idle: idle }
+        }
+    }
+    FileView {
+        id: memFile; path: "/proc/meminfo"
+        onLoaded: {
+            const kv = {}
+            for (const l of text().split("\n")) { const m = l.match(/^(\w+):\s+(\d+)/); if (m) kv[m[1]] = parseInt(m[2]) }
+            root.ramTotalGb = kv.MemTotal / 1048576
+            root.ramUsedGb = (kv.MemTotal - kv.MemAvailable) / 1048576
+            root.ram = 1 - kv.MemAvailable / kv.MemTotal
+        }
+    }
+    function uptimeText() {
+        const h = Math.floor(uptimeMin / 60), m = uptimeMin % 60
+        return h > 0 ? h + "h " + m + "m" : m + "m"
+    }
 }

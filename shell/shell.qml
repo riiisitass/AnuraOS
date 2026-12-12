@@ -16,6 +16,7 @@ import "modules/popovers"
 import "modules/ribbit"
 import "modules/osd"
 import "modules/clipboard"
+import "modules/control"
 import "services"
 
 // RanitaxOS v2 · shell Liquid Glass
@@ -65,7 +66,7 @@ ShellRoot {
             required property var modelData
             screen: modelData
             onLauncherRequested: Overlays.toggle("launcher")
-            onPopoverRequested: name => Overlays.toggle(name === "audio" ? "volume" : name === "battery" ? "power" : name)
+            onPopoverRequested: name => Overlays.toggle({ audio: "volume", battery: "control", notifications: "control", power: "session", calendar: "dashboard" }[name] ?? name)
         }
     }
 
@@ -73,9 +74,9 @@ ShellRoot {
     Launcher {}
     VolumePopover {}
     NetworkPopover {}
-    NotificationsPopover {}
-    PowerPopover {}
-    CalendarPopover {}
+    ControlCenter {}
+    IslandDashboard {}
+    SessionMenu {}
     RibbitCapsule {}
     RibbitPanel {}
     RibbitWelcome {}
