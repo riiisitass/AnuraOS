@@ -27,5 +27,5 @@ cmd_steam() {
     fi
     local args=("$steam")
     ((quiet)) && args+=(--quiet)
-    python3 "$RIBBIT_LIB/ribbit-steam-dgpu.py" "${args[@]}" || ribbit_die "No se pudieron cambiar las opciones de lanzamiento de Steam."
+    python3 "$(ribbit_dgpu_py)" "${args[@]}" || ribbit_die "No se pudieron cambiar las opciones de lanzamiento de Steam."
 }

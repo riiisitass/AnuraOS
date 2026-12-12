@@ -94,3 +94,13 @@ ribbit_dgpu() {
     done
     return 1
 }
+
+# Ubicación de ribbit-steam-dgpu.py: en el repo vive en scripts/gpu/ (junto a
+# ranitax-dgpu-run); instalado, junto al resto en $RIBBIT_LIB o /usr/lib/ribbit.
+ribbit_dgpu_py() {
+    local c
+    for c in "$RIBBIT_LIB/ribbit-steam-dgpu.py" "$RIBBIT_LIB/../../gpu/ribbit-steam-dgpu.py" /usr/lib/ribbit/ribbit-steam-dgpu.py; do
+        [[ -f $c ]] && { printf '%s\n' "$c"; return 0; }
+    done
+    return 1
+}

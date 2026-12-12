@@ -164,7 +164,7 @@ cmd_doctor() {
         _doc ok "Steam" "sin juegos de Steam que revisar"
     else
         local faltan
-        faltan=$(python3 "$RIBBIT_LIB/ribbit-steam-dgpu.py" "$steam" --check 2>/dev/null) || faltan='?'
+        faltan=$(python3 "$(ribbit_dgpu_py)" "$steam" --check 2>/dev/null) || faltan='?'
         if [[ $faltan == 0 ]]; then _doc ok "Steam" "todos los juegos usan la NVIDIA"
         else _doc warn "Steam" "$faltan juego(s) sin la NVIDIA: cierra Steam y ejecuta ribbit steam dgpu"; fi
     fi

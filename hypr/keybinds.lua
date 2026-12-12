@@ -1,20 +1,23 @@
 -- RanitaxOS v2 · atajos
--- Las acciones del shell irán por IPC de Quickshell cuando existan los módulos:
---   qs -p ~/.config/ranitax/shell/shell.qml ipc call shell <función>
+-- Las acciones del shell van por IPC de Quickshell (un solo proceso qs):
+--   qs -p ~/.config/ranitax/shell/shell.qml ipc call <destino> <función> [args]
 
 local mod = RANITAX.mod
 local terminal = "kitty"
 local files = "thunar"
-local function shell(fn) return hl.dsp.exec_cmd("qs -p ~/.config/ranitax/shell/shell.qml ipc call shell " .. fn) end
+local qs = "qs -p ~/.config/ranitax/shell/shell.qml ipc call "
+local function overlay(name) return hl.dsp.exec_cmd(qs .. "overlay toggle " .. name) end
 
 -- Sistema
-hl.bind(mod .. " + SUPER_L", shell("launcher"), { release = true })
+hl.bind(mod .. " + SUPER_L", overlay("launcher"), { release = true })
+hl.bind(mod .. " + Space", overlay("launcher"))
 hl.bind(mod .. " + Return", hl.dsp.exec_cmd(terminal))
 hl.bind(mod .. " + E", hl.dsp.exec_cmd(files))
 hl.bind(mod .. " + L", hl.dsp.exec_cmd("loginctl lock-session"))
 hl.bind(mod .. " + SHIFT + M", hl.dsp.exit())
-hl.bind(mod .. " + X", shell("session"))
-hl.bind(mod .. " + SHIFT + A", shell("ribbit"))
+hl.bind(mod .. " + X", overlay("power"))
+hl.bind(mod .. " + A", overlay("ribbit-capsule"))
+hl.bind(mod .. " + SHIFT + A", overlay("ribbit-panel"))
 hl.bind(mod .. " + F1", hl.dsp.exec_cmd("ranitax-keys"))
 
 -- Ventanas
@@ -37,15 +40,15 @@ hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 hl.bind("Print", hl.dsp.exec_cmd("ranitax-screenshot zona"))
 hl.bind("SHIFT + Print", hl.dsp.exec_cmd("ranitax-screenshot completa"))
 hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd("ranitax-screenshot editar"))
-hl.bind(mod .. " + V", hl.dsp.exec_cmd("ranitax-clipboard"))
+hl.bind(mod .. " + V", overlay("clipboard"))
 
 -- Multimedia
 hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true })
 hl.bind("XF86AudioLowerVolume",  hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),      { locked = true, repeating = true })
 hl.bind("XF86AudioMute",         hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),     { locked = true })
 hl.bind("XF86AudioMicMute",      hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),   { locked = true })
-hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("brightnessctl set 5%+"), { locked = true, repeating = true })
-hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl set 5%-"), { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("brightnessctl set 5%+ && " .. qs .. "osd brightness"), { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl set 5%- && " .. qs .. "osd brightness"), { locked = true, repeating = true })
 hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
 hl.bind("XF86AudioNext",  hl.dsp.exec_cmd("playerctl next"),       { locked = true })
 hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"),   { locked = true })
