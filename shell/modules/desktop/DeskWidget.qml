@@ -335,7 +335,7 @@ PanelWindow {
                 anchors.bottom: parent.bottom
                 width: parent.width; height: 40
                 radius: Theme.radiusXs + 2
-                color: Qt.rgba(0, 0, 0, 0.25)
+                color: Theme.hoverTint
                 border.width: 1; border.color: ti.activeFocus ? Qt.alpha(Theme.accentPurple, 0.6) : Theme.borderSpecular
                 Txt { id: plus; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "+"; color: Theme.accentPurple; font.pixelSize: Theme.bodySize + 4 }
                 TextInput {
