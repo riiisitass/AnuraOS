@@ -14,6 +14,8 @@ import "modules/background"
 import "modules/launcher"
 import "modules/popovers"
 import "modules/ribbit"
+import "modules/osd"
+import "modules/clipboard"
 import "services"
 
 // RanitaxOS v2 · shell Liquid Glass
@@ -76,6 +78,9 @@ ShellRoot {
     RibbitCapsule {}
     RibbitPanel {}
     RibbitWelcome {}
+    ClipboardPopover {}
+    Osd { id: osd }
+    Toast {}
 
     // qs -p ~/RanitaxOS-v2/shell/shell.qml ipc call overlay toggle launcher
     IpcHandler {
@@ -214,5 +219,15 @@ ShellRoot {
                 }
             }
         }
+    }
+
+    IpcHandler {
+        target: "osd"
+        function brightness(): void { osd.showBrightness() }
+        function volume(): void { osd.show("volume", SystemStatus.volume, SystemStatus.muted) }
+    }
+    IpcHandler {
+        target: "toast"
+        function show(summary: string, body: string): void { Notifs.toast(summary, body, "") }
     }
 }

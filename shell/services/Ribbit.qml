@@ -103,7 +103,10 @@ Singleton {
         return out.filter(s => s.text.length > 0)
     }
 
-    function copy(text) { Quickshell.execDetached(["wl-copy", "--", text]) }
+    function copy(text) {
+        Quickshell.execDetached(["wl-copy", "--", text])
+        Notifs.toast("Copiado al portapapeles", text.split("\n")[0], "edit-copy-symbolic")
+    }
     function runInKitty(code) {
         Quickshell.execDetached(["kitty", "--title", "Ribbit", "--hold", "sh", "-c", code])
     }
