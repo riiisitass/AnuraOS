@@ -19,6 +19,9 @@ hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })
 hl.on("hyprland.start", function()
     hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE XDG_DATA_DIRS")
     -- Polkit: el agente es el shell (modules/polkit), no hace falta hyprpolkitagent
+    -- mismo cursor (Bibata) en Hyprland, en las apps GTK/Qt y en XWayland: antes las flechas de
+    -- redimensionar salían del tema por defecto, más chicas y de otro estilo
+    hl.exec_cmd("hyprctl setcursor Bibata-Modern-Classic 24")
     hl.exec_cmd("hypridle")
     hl.exec_cmd("qs -p ~/.config/ranitax/shell/shell.qml")
     hl.exec_cmd("wl-paste --type text --watch cliphist store")
@@ -49,8 +52,11 @@ hl.config({
             inactive_border = RANITAX.border,
         },
         layout = "dwindle",
+        -- agrandar desde el borde: zona de agarre más ancha que el borde de 1 px y
+        -- flechas de redimensionar al pasar por encima (también en las esquinas)
         resize_on_border = true,
-        extend_border_grab_area = 12,
+        extend_border_grab_area = 16,
+        hover_icon_on_border = true,
     },
     decoration = {
         rounding = 14, -- Theme.radiusMd
@@ -62,7 +68,8 @@ hl.config({
         shadow = { enabled = true, range = 32, offset = "0 12", color = RANITAX.shadow },
     },
     dwindle = { preserve_split = true },
-    cursor = { no_warps = true },
+    -- el cursor se esconde al escribir y vuelve al mover el mouse
+    cursor = { no_warps = true, hide_on_key_press = true },
     misc = {
         disable_hyprland_logo = true,
         disable_splash_rendering = true,

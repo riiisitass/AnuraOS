@@ -18,6 +18,7 @@ if command -v gsettings >/dev/null; then
     gsettings set org.gnome.desktop.interface icon-theme "$ico"
     gsettings set org.gnome.desktop.interface font-name "Inter 10"
     gsettings set org.gnome.desktop.interface cursor-theme "Bibata-Modern-Classic"
+    gsettings set org.gnome.desktop.interface cursor-size 24
     gsettings set org.gnome.desktop.wm.preferences button-layout ":"
 fi
 for v in 3.0 4.0; do

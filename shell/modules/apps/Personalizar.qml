@@ -429,9 +429,35 @@ AppWindow {
                 width: parent.width * 0.6; height: visible ? implicitHeight : 0
                 spacing: Theme.space3
                 SectionTitle { title: "Menú Inicio"; sub: "El lanzador que abre la rana o Super." }
-                ToggleRow { title: "Abrir con la tecla Super"; sub: "Al soltar Super se abre el lanzador"; checked: true; onToggled: {} }
-                ToggleRow { title: "Preguntar a Ribbit con «?»"; sub: "Escribe ? y tu pregunta en el buscador"; checked: true; onToggled: {} }
-                GlassButton { icon: "search"; text: "Abrir el lanzador"; onClicked: { win.visible = false; Overlays.open("launcher") } }
+                // antes estos dos interruptores no hacían nada
+                ToggleRow { title: "Abrir con la tecla Super"; sub: "Al soltar Super se abre el lanzador (Super+Espacio funciona siempre)"; checked: Prefs.superLauncher; onToggled: on => Prefs.set("superLauncher", on) }
+                ToggleRow { title: "Preguntar a Ribbit con «?»"; sub: "Escribe ? y tu pregunta en el buscador"; checked: Prefs.askWithQuestion; onToggled: on => Prefs.set("askWithQuestion", on) }
+                Row {
+                    spacing: Theme.space2
+                    GlassButton { icon: "search"; text: "Abrir el lanzador"; onClicked: { win.visible = false; Overlays.open("launcher") } }
+                    GlassButton {
+                        themeIcon: "edit-clear-history-symbolic"; text: "Borrar Frecuentes"
+                        visible: Object.keys(Prefs.launches).length > 0
+                        onClicked: { Prefs.set("launches", {}); Notifs.toast("Frecuentes borradas", "El lanzador vuelve a aprender qué usas", "edit-clear-history-symbolic") }
+                    }
+                }
+                // apps ocultas desde el lanzador (clic derecho › Ocultar)
+                Txt { visible: Prefs.hiddenApps.length > 0; width: parent.width; text: "Apps ocultas"; font.weight: Font.DemiBold; topPadding: Theme.space2 }
+                Repeater {
+                    model: Prefs.hiddenApps
+                    Rectangle {
+                        required property string modelData
+                        readonly property var entry: DesktopEntries.byId(modelData)
+                        width: parent.width; height: 44; radius: Theme.radiusMd
+                        color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
+                        Icon { id: hi; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; themeName: parent.entry ? parent.entry.icon : "application-x-executable"; size: 24 }
+                        Txt { anchors { left: hi.right; leftMargin: Theme.space3; right: showBtn.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                              text: parent.entry ? parent.entry.name : parent.modelData; elide: Text.ElideRight }
+                        GlassButton { id: showBtn; anchors { right: parent.right; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
+                                      height: 32
+                                      text: "Mostrar"; onClicked: Prefs.set("hiddenApps", Prefs.hiddenApps.filter(x => x !== parent.modelData)) }
+                    }
+                }
             }
 
             // ════ Escritorio ════

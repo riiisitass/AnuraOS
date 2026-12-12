@@ -15,22 +15,41 @@ OverlayWindow {
 
     readonly property var categories: [
         { label: "Todas",    match: [] },
+        { label: "Frecuentes", match: [], frequent: true },
         { label: "Juegos",   match: ["Game"] },
         { label: "Internet", match: ["Network", "WebBrowser", "Email", "Chat"] },
         { label: "Sistema",  match: ["System", "Settings", "Utility", "TerminalEmulator", "FileManager"] }
     ]
     property int category: 0
 
+    // utilidades técnicas que vienen con otros paquetes y llenan la grilla (siguen instaladas),
+    // el instalador repetido (queda «Instalar RanitaxOS») y las que ocultó el usuario
+    readonly property var clutter: ["lftp", "lstopo", "qv4l2", "qvidcap", "stoken-gui", "stoken-gui-small",
+        "thunar-bulk-rename", "thunar-settings", "thunar-volman-settings", "xfce4-about", "qt6ct",
+        "kvantummanager", "calamares", "vim", "avahi-discover", "bssh", "bvnc", "electron", "cmake-gui"]
     readonly property var allApps: DesktopEntries.applications.values
-        .filter(e => !e.noDisplay)
+        .filter(e => !e.noDisplay && !clutter.includes(e.id) && !Prefs.hiddenApps.includes(e.id))
         .slice().sort((a, b) => a.name.localeCompare(b.name, "es"))
 
     function norm(s) { return (s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "") }
 
     readonly property string query: search.text.trim()
-    readonly property bool askMode: search.text.startsWith("?")
+    readonly property bool askMode: Prefs.askWithQuestion && search.text.startsWith("?")
+    // calculadora: «=2*(3+4)» o una cuenta sola («12/5»); Enter copia el resultado
+    readonly property string calc: {
+        let t = query.replace(/^=\s*/, "").replace(/,/g, ".").replace(/x/gi, "*").replace(/\^/g, "**")
+        if (!t || !/^[\d\s.+\-*/%()]+$/.test(t) || !/\d/.test(t) || (!query.startsWith("=") && !/[+\-*/%^]/.test(t.slice(1)))) return ""
+        try {
+            const v = Function('"use strict"; return (' + t + ')')()
+            if (typeof v !== "number" || !isFinite(v)) return ""
+            return (Math.round(v * 1e10) / 1e10).toLocaleString(Qt.locale("es_CL"), "f", -128).replace(/(,\d*?)0+$/, "$1").replace(/,$/, "")
+        } catch (e) { return "" }
+    }
+    function uses(e) { return Prefs.launches[e.id] || 0 }
     readonly property var results: {
-        if (askMode) return []
+        if (askMode || calc) return []
+        if (categories[category].frequent && !query)
+            return allApps.filter(e => uses(e) > 0).sort((a, b) => uses(b) - uses(a)).slice(0, 24)
         const cat = categories[category].match
         const q = norm(query)
         const scored = []
@@ -43,7 +62,10 @@ OverlayWindow {
                        || (e.keywords || []).some(k => norm(k).includes(q))) ? 2 : -1
             if (s >= 0) scored.push({ e: e, s: s })
         }
-        return scored.sort((a, b) => a.s - b.s).map(x => x.e)
+        // a igual coincidencia, primero las que más usas
+        if (!q) return scored.map(x => x.e)          // ya vienen por nombre
+        // el sort de QML no es estable: el desempate por nombre evita que el orden salga revuelto
+        return scored.sort((a, b) => (a.s - b.s) || (uses(b.e) - uses(a.e)) || a.e.name.localeCompare(b.e.name, "es")).map(x => x.e)
     }
 
     readonly property string userName: {
@@ -56,6 +78,7 @@ OverlayWindow {
 
     function launch(e) {
         if (!e) return
+        Prefs.countLaunch(e.id)
         e.execute()
         Overlays.close()
     }
@@ -81,7 +104,13 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
         Ribbit.draft = search.text.replace(/^\?\s*/, "")
         Overlays.open("ribbit-capsule")
     }
-    function submit() { askMode ? askRibbit() : launch(results[grid.currentIndex]) }
+    function submit() {
+        if (calc) {
+            Quickshell.execDetached(["wl-copy", "--", calc.replace(/\./g, "").replace(",", ".")])
+            Notifs.toast("Resultado copiado", query.replace(/^=\s*/, "") + " = " + calc, "accessories-calculator-symbolic")
+            Overlays.close()
+        } else askMode ? askRibbit() : launch(results[grid.currentIndex])
+    }
     function openSettings() {
         Overlays.app("personalizar", "resumen")
     }
@@ -123,7 +152,8 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
                 Txt {
                     anchors.fill: parent
                     visible: search.text === ""
-                    text: "Buscar apps y archivos..."
+                    // antes decía «y archivos», pero no busca archivos
+                    text: "Buscar apps · =2+2 para calcular · ? para Ribbit AI"
                     color: Theme.textSecondary
                     font.pixelSize: Theme.bodySize + 2
                 }
@@ -134,6 +164,15 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
                 Keys.onRightPressed: event => { if (cursorPosition === text.length) grid.moveCurrentIndexRight(); else event.accepted = false }
                 Keys.onLeftPressed: event => { if (cursorPosition === text.length && grid.currentIndex > 0) grid.moveCurrentIndexLeft(); else event.accepted = false }
                 Keys.onTabPressed: win.category = (win.category + 1) % win.categories.length
+                Keys.onBacktabPressed: win.category = (win.category + win.categories.length - 1) % win.categories.length
+                // Esc con texto lo borra; vacío, cierra
+                Keys.onEscapePressed: event => { if (text !== "") text = ""; else event.accepted = false }
+                Keys.onPressed: event => {
+                    if (event.key === Qt.Key_PageDown) { grid.currentIndex = Math.min(grid.count - 1, grid.currentIndex + 18); event.accepted = true }
+                    else if (event.key === Qt.Key_PageUp) { grid.currentIndex = Math.max(0, grid.currentIndex - 18); event.accepted = true }
+                    else if (event.key === Qt.Key_Home && event.modifiers & Qt.ControlModifier) { grid.currentIndex = 0; event.accepted = true }
+                    else if (event.key === Qt.Key_End && event.modifiers & Qt.ControlModifier) { grid.currentIndex = grid.count - 1; event.accepted = true }
+                }
             }
         }
 
@@ -224,6 +263,9 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
                     horizontalAlignment: Text.AlignHCenter
                     text: cell.modelData.name
                     font.weight: Font.Medium
+                    wrapMode: Text.WordWrap
+                    maximumLineCount: 2
+                    elide: Text.ElideRight
                 }
                 HoverHandler { id: cellHover; cursorShape: Qt.PointingHandCursor }
                 TapHandler { id: cellTap; onTapped: win.launch(cell.modelData) }
@@ -247,16 +289,28 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
             width: grid.width
             spacing: Theme.space3
             visible: win.results.length === 0
-            RibbitOrb { anchors.horizontalCenter: parent.horizontalCenter; size: 64; state: win.askMode ? "escuchando" : "quieto" }
+            // resultado de la calculadora
+            Txt {
+                visible: win.calc !== ""
+                width: parent.width; horizontalAlignment: Text.AlignHCenter
+                text: "= " + win.calc
+                font.pixelSize: 44; font.weight: Font.DemiBold; font.features: { "tnum": 1 }
+                elide: Text.ElideRight
+            }
+            RibbitOrb { visible: win.calc === ""; anchors.horizontalCenter: parent.horizontalCenter; size: 64; state: win.askMode ? "escuchando" : "quieto" }
             Txt {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter
-                text: win.askMode ? "Enter para preguntar a Ribbit AI" : "Sin resultados para «" + win.query + "»"
+                text: win.calc ? "Enter para copiar el resultado"
+                    : win.askMode ? "Enter para preguntar a Ribbit AI"
+                    : win.categories[win.category].frequent && !win.query ? "Aún no abres apps desde aquí: las que más uses aparecerán en Frecuentes"
+                    : "Sin resultados para «" + win.query + "»"
                 font.weight: Font.Medium
+                elide: Text.ElideRight
             }
             Txt {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter
-                visible: !win.askMode
-                text: "Escribe ? al inicio para preguntarle a Ribbit AI"
+                visible: !win.askMode && !win.calc && win.query !== ""
+                text: "Escribe ? al inicio para preguntarle a Ribbit AI, o búscala en la Ranitax Store"
                 color: Theme.textSecondary
                 font.pixelSize: Theme.labelSize + 1
             }
@@ -281,6 +335,7 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
                     model: [
                         { t: "Abrir", i: "media-playback-start-symbolic", a: () => win.launch(appMenu.entry) },
                         { t: appMenu.entry && Pins.has(appMenu.entry.id) ? "Quitar del dock" : "Fijar en el dock", i: "view-pin-symbolic", a: () => Pins.toggle(appMenu.entry.id) },
+                        { t: "Ocultar del lanzador", i: "view-conceal-symbolic", a: () => { const e = appMenu.entry; Prefs.set("hiddenApps", Prefs.hiddenApps.concat([e.id])); Notifs.toast("Oculta del lanzador", e.name + " · se vuelve a mostrar en Personalizar › Menú Inicio", "view-conceal-symbolic") } },
                         { t: "Desinstalar…", i: "user-trash-symbolic", a: () => win.uninstall(appMenu.entry), danger: true }
                     ]
                     Rectangle {
@@ -339,7 +394,7 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
                 anchors { left: avatar.right; leftMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                 width: 200
                 Txt { width: parent.width; text: win.userName; font.weight: Font.DemiBold }
-                Txt { width: parent.width; text: "En línea"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+                Txt { width: parent.width; text: win.allApps.length + " apps instaladas"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
             }
 
             Row {

@@ -89,6 +89,12 @@ cp -r system/plymouth/ranitax-glass "$R/usr/share/plymouth/themes/"
 install -d "$R/usr/share/grub/themes/ranitax-glass"
 cp -r system/grub/ranitax-glass/{fondo.png,logo.png,icons,theme.txt} system/grub/ranitax-glass/*_*.png "$R/usr/share/grub/themes/ranitax-glass/"
 cp -r system/calamares/branding/ranitax-glass "$R/usr/share/calamares/branding/"
+# cursor por defecto del usuario (el del sistema es de default-cursors y apunta a Adwaita):
+# las apps XWayland y las que no leen XCURSOR_THEME también usan Bibata
+install -Dm644 /dev/stdin "$R/etc/skel/.icons/default/index.theme" <<'CUR'
+[Icon Theme]
+Inherits=Bibata-Modern-Classic
+CUR
 install -Dm644 system/etc/sddm.conf.d/ranitax-sddm.conf "$R/etc/sddm.conf.d/10-ranitax-glass.conf"
 install -Dm644 iso/ranitax-glass/ranitax-glass.hook "$R/usr/share/libalpm/hooks/ranitax-glass.hook"
 install -Dm755 iso/ranitax-glass/ajustes "$R/usr/lib/ranitax-glass/ajustes"

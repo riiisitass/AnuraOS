@@ -161,6 +161,8 @@ ShellRoot {
         function toggle(name: string): void { Overlays.toggle(name) }
         function open(name: string): void { Overlays.open(name) }
         function close(): void { Overlays.close() }
+        // tecla Super suelta: abre el lanzador si está permitido en Personalizar
+        function superKey(): void { if (Prefs.superLauncher) Overlays.toggle("launcher") }
     }
     IpcHandler {
         target: "ribbit"
