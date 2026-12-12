@@ -18,7 +18,7 @@ hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })
 
 hl.on("hyprland.start", function()
     hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE XDG_DATA_DIRS")
-    hl.exec_cmd("systemctl --user start hyprpolkitagent")
+    -- Polkit: el agente es el shell (modules/polkit), no hace falta hyprpolkitagent
     hl.exec_cmd("hypridle")
     hl.exec_cmd("qs -p ~/.config/ranitax/shell/shell.qml")
     hl.exec_cmd("wl-paste --type text --watch cliphist store")

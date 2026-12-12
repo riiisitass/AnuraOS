@@ -1,0 +1,165 @@
+import QtQuick
+import Quickshell
+import Quickshell.Services.Polkit
+import "../../theme"
+import "../../components"
+import "../../services"
+
+// Autenticación requerida (Figma Frame 22): el shell es el agente de Polkit.
+// Candado con gradiente, mensaje de la app, la cuenta, campo de contraseña con
+// ojo para mostrarla, Cancelar y Autenticar. Si la contraseña falla, avisa y
+// deja reintentar.
+OverlayWindow {
+    id: win
+    name: "polkit"
+    fullScreen: true
+
+    readonly property var flow: agent.flow
+    property bool reveal: false
+
+    PolkitAgent {
+        id: agent
+        onAuthenticationRequestStarted: { win.reveal = false; pass.text = ""; Overlays.open("polkit") }
+    }
+    Connections {
+        target: win.flow
+        ignoreUnknownSignals: true
+        function onAuthenticationSucceeded() { if (Overlays.active === "polkit") Overlays.close() }
+        function onAuthenticationRequestCancelled() { if (Overlays.active === "polkit") Overlays.close() }
+        function onAuthenticationFailed() { pass.text = ""; shake.restart() }
+        function onIsResponseRequiredChanged() { if (win.flow && win.flow.isResponseRequired) pass.forceActiveFocus() }
+    }
+    // Esc / clic fuera también cancelan la solicitud
+    onOpenChanged: if (!open && flow && !flow.isCompleted) flow.cancelAuthenticationRequest()
+
+    function submit() { if (flow && pass.text !== "") { flow.submit(pass.text) } }
+
+    Rectangle { anchors.fill: parent; color: Qt.rgba(0, 0, 0, 0.45) }
+
+    GlassPanel {
+        id: card
+        elevated: true
+        blockInput: true
+        radius: Theme.radiusLg + 4
+        width: 440
+        height: col.implicitHeight + Theme.space6 * 2
+        anchors.centerIn: parent
+        opacity: win.shown ? 1 : 0
+        property real s: win.shown ? 1 : 0.94
+        scale: s
+        Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+        Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: Motion.qtEpsilon } }
+
+        transform: Translate { id: tr }
+        SequentialAnimation {
+            id: shake
+            loops: 2
+            NumberAnimation { target: tr; property: "x"; to: -10; duration: 50 }
+            NumberAnimation { target: tr; property: "x"; to: 10; duration: 80 }
+            NumberAnimation { target: tr; property: "x"; to: 0; duration: 50 }
+        }
+
+        Column {
+            id: col
+            x: Theme.space6; y: Theme.space6
+            width: card.width - Theme.space6 * 2
+            spacing: Theme.space4
+
+            Rectangle {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: 72; height: 72; radius: 20
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: Theme.accentPurple }
+                    GradientStop { position: 1.0; color: Theme.accentCyan }
+                }
+                Icon { anchors.centerIn: parent; themeName: "system-lock-screen-symbolic"; size: 30; color: "white" }
+            }
+            Column {
+                width: parent.width
+                spacing: 4
+                Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Autenticación requerida"; font.pixelSize: Theme.titleSize; font.weight: Font.DemiBold }
+                Txt {
+                    width: parent.width; horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap; maximumLineCount: 3
+                    text: win.flow?.message || "Una aplicación necesita privilegios de administrador"
+                    color: Theme.textSecondary
+                }
+            }
+
+            // cuenta
+            Rectangle {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: who.implicitWidth + 30 + Theme.space4 * 2
+                height: 40; radius: 20
+                color: Theme.hoverTint
+                border.width: 1; border.color: Theme.borderSpecular
+                Rectangle {
+                    x: 6; anchors.verticalCenter: parent.verticalCenter
+                    width: 28; height: 28; radius: 14
+                    color: Theme.accentPurple
+                    Image { anchors.centerIn: parent; width: 18; height: 18; source: Qt.resolvedUrl("../../assets/rana-blanca.png"); sourceSize: Qt.size(36, 36) }
+                }
+                Txt {
+                    id: who
+                    x: 44; anchors.verticalCenter: parent.verticalCenter
+                    width: implicitWidth
+                    text: win.flow?.selectedIdentity?.displayName ?? (Quickshell.env("USER") || "root")
+                    font.weight: Font.Medium
+                }
+            }
+
+            // contraseña
+            Rectangle {
+                width: parent.width
+                height: 48
+                radius: Theme.radiusMd
+                color: Qt.alpha(Theme.accentPurple, 0.1)
+                border.width: 1.5
+                border.color: win.flow?.supplementaryIsError ? Theme.error : Qt.alpha(Theme.accentPurple, pass.activeFocus ? 0.85 : 0.45)
+                Icon { id: lk; x: Theme.space4; anchors.verticalCenter: parent.verticalCenter; themeName: "system-lock-screen-symbolic"; size: 14; color: Theme.textSecondary }
+                TextInput {
+                    id: pass
+                    anchors { left: lk.right; leftMargin: Theme.space3; right: eye.left; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
+                    echoMode: win.reveal ? TextInput.Normal : TextInput.Password
+                    passwordCharacter: "•"
+                    color: Theme.textPrimary
+                    font.family: Theme.fontUi
+                    font.pixelSize: Theme.bodySize + 2
+                    font.letterSpacing: win.reveal ? 0 : 2
+                    clip: true
+                    focus: win.open
+                    onAccepted: win.submit()
+                    Txt {
+                        anchors.fill: parent
+                        visible: pass.text === ""
+                        text: (win.flow?.inputPrompt || "Contraseña").replace(/:\s*$/, "")
+                        color: Theme.textSecondary
+                    }
+                }
+                IslandButton {
+                    id: eye
+                    anchors { right: parent.right; rightMargin: Theme.space1; verticalCenter: parent.verticalCenter }
+                    onClicked: win.reveal = !win.reveal
+                    Icon { themeName: win.reveal ? "view-conceal-symbolic" : "view-reveal-symbolic"; size: 14; color: Theme.textSecondary }
+                }
+            }
+            Txt {
+                width: parent.width
+                visible: text !== ""
+                horizontalAlignment: Text.AlignHCenter
+                text: win.flow?.supplementaryMessage ?? ""
+                color: win.flow?.supplementaryIsError ? Theme.error : Theme.textSecondary
+                font.pixelSize: Theme.labelSize + 1
+            }
+
+            Row {
+                width: parent.width
+                spacing: Theme.space3
+                readonly property real half: (width - spacing) / 2
+                GlassButton { width: parent.half; height: 46; text: "Cancelar"; onClicked: Overlays.close() }
+                GlassButton { width: parent.half; height: 46; accent: true; text: "Autenticar"; onClicked: win.submit() }
+            }
+        }
+    }
+}
