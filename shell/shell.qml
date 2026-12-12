@@ -228,6 +228,6 @@ ShellRoot {
     }
     IpcHandler {
         target: "toast"
-        function show(summary: string, body: string): void { Notifs.toast(summary, body, "") }
+        function send(summary: string, body: string): void { Notifs.toast(summary, body, "") }
     }
 }

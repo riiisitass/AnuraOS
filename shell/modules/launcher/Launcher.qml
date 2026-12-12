@@ -50,8 +50,8 @@ OverlayWindow {
         return u.charAt(0).toUpperCase() + u.slice(1)
     }
 
-    onOpenChanged: if (open) { search.text = ""; category = 0; grid.currentIndex = 0; search.forceActiveFocus() }
-    onResultsChanged: grid.currentIndex = 0
+    onOpenChanged: if (open) { search.text = ""; category = 0; grid.currentIndex = 0; grid.positionViewAtBeginning(); search.forceActiveFocus() }
+    onResultsChanged: { grid.currentIndex = 0; grid.positionViewAtBeginning() }
 
     function launch(e) {
         if (!e) return
@@ -182,9 +182,10 @@ OverlayWindow {
                     anchors.fill: parent
                     anchors.margins: Theme.space1
                     radius: Theme.radiusMd
-                    color: cell.sel ? Qt.alpha(Theme.accentPurple, 0.14) : cellHover.hovered ? Theme.hoverTint : "transparent"
+                    // Frame 8: la celda activa es vidrio claro con borde especular
+                    color: cell.sel ? Theme.pressTint : cellHover.hovered ? Theme.hoverTint : "transparent"
                     border.width: cell.sel || cellHover.hovered ? 1 : 0
-                    border.color: cell.sel ? Qt.alpha(Theme.accentPurple, 0.45) : Theme.borderSpecular
+                    border.color: Theme.borderSpecular
                     Behavior on color { ColorAnimation { duration: Motion.fast } }
                 }
                 Icon {
