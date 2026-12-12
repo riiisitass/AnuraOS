@@ -23,6 +23,7 @@ import "modules/desktop"
 import "modules/wallpaper"
 import "modules/capture"
 import "modules/polkit"
+import "modules/setup"
 import "services"
 
 // RanitaxOS v2 · shell Liquid Glass
@@ -88,6 +89,7 @@ ShellRoot {
     WallpaperPicker {}
     Capture {}
     PolkitDialog {}
+    Setup { id: setup }
 
     // Escritorio: papelera y widgets en la pantalla principal
     DeskGrid { screenRef: Quickshell.screens[0] }
@@ -267,5 +269,9 @@ ShellRoot {
     IpcHandler {
         target: "capture"
         function start(): void { Overlays.capture() }
+    }
+    IpcHandler {
+        target: "setup"
+        function start(step: int): void { setup.step = step; Overlays.open("setup") }
     }
 }
