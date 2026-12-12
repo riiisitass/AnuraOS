@@ -88,6 +88,8 @@ PanelWindow {
     // ═════════════════ Isla central · Isla Dinámica ═════════════════
     GlassPanel {
         id: centerIsland
+        // con el widget de reloj en el escritorio se puede ocultar (salvo con Ribbit activo)
+        visible: !Desk.hideIslandClock || bar.ribbitActive
         elevated: true
         radius: Theme.radiusFull
         anchors.horizontalCenter: parent.horizontalCenter

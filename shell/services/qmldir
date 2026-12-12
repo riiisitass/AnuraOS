@@ -6,3 +6,6 @@ singleton Ribbit 1.0 Ribbit.qml
 singleton Notifs 1.0 Notifs.qml
 singleton Pins 1.0 Pins.qml
 singleton Media 1.0 Media.qml
+singleton Weather 1.0 Weather.qml
+singleton Focus 1.0 Focus.qml
+singleton Desk 1.0 Desk.qml

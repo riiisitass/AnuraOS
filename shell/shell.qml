@@ -19,6 +19,7 @@ import "modules/clipboard"
 import "modules/control"
 import "modules/keys"
 import "modules/switcher"
+import "modules/desktop"
 import "services"
 
 // RanitaxOS v2 · shell Liquid Glass
@@ -79,6 +80,19 @@ ShellRoot {
     ControlCenter {}
     IslandDashboard {}
     SessionMenu {}
+    DesktopMenu {}
+    WidgetPicker {}
+
+    // Escritorio: papelera y widgets en la pantalla principal
+    TrashIcon { screenRef: Quickshell.screens[0] }
+    Variants {
+        model: Desk.widgets.map(w => w.id)
+        DeskWidget {
+            required property string modelData
+            wid: modelData
+            screenRef: Quickshell.screens[0]
+        }
+    }
     KeysSheet {}
     Switcher { id: switcher }
     RibbitCapsule {}

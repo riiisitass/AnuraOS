@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import "../../theme"
+import "../../services"
 
 // Fondo de pantalla nativo (capa Background), en el mismo proceso que el shell.
 // Reemplaza a hyprpaper, que falla en la VM (GBM).
@@ -50,5 +51,15 @@ PanelWindow {
     Connections {
         target: imgA
         function onStatusChanged() { if (imgA.status === Image.Ready && imgA.source == bg.source) bg._a = true }
+    }
+
+    // Clic derecho en el escritorio libre: menú contextual (Frame 7) donde se hizo clic
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.RightButton | Qt.LeftButton
+        onClicked: m => {
+            if (m.button === Qt.RightButton) { Desk.menuAt = Qt.point(m.x, m.y); Overlays.open("desktop-menu") }
+            else if (Overlays.active !== "") Overlays.close()
+        }
     }
 }

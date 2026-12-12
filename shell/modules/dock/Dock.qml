@@ -86,16 +86,27 @@ PanelWindow {
                 Item {
                     id: slot
                     required property var modelData
+                    required property int index
                     readonly property bool hovered: hh.hovered
                     readonly property bool open: dock.isOpen(modelData)
+                    // Frame 6: separador entre Inicio/Ribbit y las apps
+                    readonly property bool sepAfter: index === 1 && dock.apps.length > 2
 
-                    width: Theme.dockTile
+                    width: Theme.dockTile + (sepAfter ? Theme.space4 + 2 : 0)
                     height: Theme.dockTile
+
+                    Rectangle {
+                        visible: slot.sepAfter
+                        x: Theme.dockTile + Theme.space2
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 2; height: Theme.dockTile * 0.7; radius: 1
+                        color: Theme.borderSpecular
+                    }
 
                     // Ícono animado: se eleva y crece con resorte
                     Item {
                         id: tile
-                        width: parent.width
+                        width: Theme.dockTile
                         height: parent.height
                         transformOrigin: Item.Bottom
 
