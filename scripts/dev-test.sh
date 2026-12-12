@@ -34,8 +34,9 @@ if [ -n "${OVERLAY:-}" ]; then
     grim /tmp/dev-test.png
 fi
 tail -1 /tmp/v2.log
-# Avisos de QML (fuera los del entorno de la VM: locale, BlueZ, portal, otro daemon de notificaciones)
-if grep -E "WARN|ERROR" /tmp/v2.log | grep -vE "locale|bluez|portal|dbus.integration|notifications"; then
+# Avisos de QML (fuera los del entorno de la VM: locale, BlueZ, portal, otro daemon de
+# notificaciones y la falta de GPU para dmabuf, que en la VM cae a SHM)
+if grep -E "WARN|ERROR" /tmp/v2.log | grep -vE "locale|bluez|portal|dbus.integration|notifications|dmabuf|Render format"; then
     echo "✗ Hay avisos en el log" >&2; exit 1
 fi
 echo "✓ Log limpio"

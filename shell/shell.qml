@@ -17,6 +17,8 @@ import "modules/ribbit"
 import "modules/osd"
 import "modules/clipboard"
 import "modules/control"
+import "modules/keys"
+import "modules/switcher"
 import "services"
 
 // RanitaxOS v2 · shell Liquid Glass
@@ -77,6 +79,8 @@ ShellRoot {
     ControlCenter {}
     IslandDashboard {}
     SessionMenu {}
+    KeysSheet {}
+    Switcher { id: switcher }
     RibbitCapsule {}
     RibbitPanel {}
     RibbitWelcome {}
@@ -231,5 +235,11 @@ ShellRoot {
     IpcHandler {
         target: "toast"
         function send(summary: string, body: string): void { Notifs.toast(summary, body, "") }
+    }
+    // Alt + Tab: abre el selector o pasa a la siguiente ventana
+    IpcHandler {
+        target: "switcher"
+        function next(): void { switcher.next(1) }
+        function prev(): void { switcher.next(-1) }
     }
 }

@@ -1,0 +1,178 @@
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import "../../theme"
+import "../../components"
+import "../../services"
+
+// Selector de ventanas (Figma Frame 28): coverflow 3D con la ventana elegida
+// al frente y las demás inclinadas a los lados; debajo, el ícono y el nombre.
+// Hyprland: Alt + Tab → `ipc call switcher next`. Con el selector abierto el
+// teclado es nuestro: Tab / Shift+Tab / flechas mueven, soltar Alt o Enter activa.
+OverlayWindow {
+    id: win
+    name: "switcher"
+
+    readonly property var windows: ToplevelManager.toplevels.values.slice()
+    property int current: 0
+
+    function next(step) {
+        if (!open) { current = windows.length > 1 ? 1 : 0; Overlays.open("switcher"); return }
+        if (windows.length) current = (current + step + windows.length) % windows.length
+    }
+    function activate() {
+        const w = windows[current]
+        Overlays.close()
+        if (w) w.activate()
+    }
+    function entryFor(w) { return w ? DesktopEntries.heuristicLookup(w.appId) : null }
+
+    onKeyPressed: event => {
+        if (event.key === Qt.Key_Tab || event.key === Qt.Key_Right) { next(1); event.accepted = true }
+        else if (event.key === Qt.Key_Backtab || event.key === Qt.Key_Left) { next(-1); event.accepted = true }
+        else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { activate(); event.accepted = true }
+    }
+    onKeyReleased: event => { if (event.key === Qt.Key_Alt && win.open) win.activate() }
+
+    // velo suave
+    Rectangle { anchors.fill: parent; color: Qt.rgba(0, 0, 0, 0.5) }
+
+    Item {
+        id: flow
+        anchors.fill: parent
+        opacity: win.shown ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+
+        Txt {
+            anchors.centerIn: parent
+            visible: win.windows.length === 0
+            width: implicitWidth
+            text: "No hay ventanas abiertas"
+            font.pixelSize: Theme.titleSize
+            font.weight: Font.Medium
+        }
+
+        Repeater {
+            model: win.windows
+            Item {
+                id: card
+                required property var modelData
+                required property int index
+                // posición relativa a la ventana elegida, con vuelta circular
+                readonly property int n: win.windows.length
+                readonly property real rel: {
+                    let r = index - win.current
+                    if (r > n / 2) r -= n
+                    if (r < -n / 2) r += n
+                    return r
+                }
+                readonly property bool front: rel === 0
+                visible: Math.abs(rel) <= 3
+                z: 10 - Math.abs(rel)
+                width: 600; height: 390
+                x: flow.width / 2 - width / 2 + (front ? 0 : Math.sign(rel) * (250 + (Math.abs(rel) - 1) * 130))
+                y: flow.height / 2 - height / 2 - 40
+                scale: front ? 1 : 0.78 - (Math.abs(rel) - 1) * 0.06
+                opacity: front ? 1 : 0.85 - (Math.abs(rel) - 1) * 0.2
+                Behavior on x { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.5 } }
+                Behavior on scale { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: Motion.qtEpsilon } }
+                transform: Rotation {
+                    origin.x: card.width / 2; origin.y: card.height / 2
+                    axis { x: 0; y: 1; z: 0 }
+                    angle: card.front ? 0 : -Math.sign(card.rel) * 32
+                    Behavior on angle { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
+                }
+
+                GlassPanel {
+                    anchors.fill: parent
+                    implicitWidth: 0; implicitHeight: 0   // tamaño del padre, sin depender del contenido
+                    elevated: true
+                    radius: Theme.radiusLg
+                    borderColor: card.front ? Theme.accentPurple : Theme.borderSpecular
+                    tint: Qt.rgba(0.05, 0.06, 0.1, 0.92)
+
+                    // barra de título
+                    Txt {
+                        x: Theme.space4; y: Theme.space3
+                        width: parent.width - 100
+                        text: card.modelData.title || card.modelData.appId
+                        font.pixelSize: Theme.labelSize + 1
+                        font.weight: Font.Medium
+                    }
+                    Row {
+                        anchors { right: parent.right; rightMargin: Theme.space4; top: parent.top; topMargin: Theme.space3 + 2 }
+                        spacing: 6
+                        Repeater {
+                            model: [Theme.success, Theme.warning, Theme.error]
+                            Rectangle { required property color modelData; width: 10; height: 10; radius: 5; color: modelData }
+                        }
+                    }
+                    // vista previa en vivo si el compositor la permite; si no, el ícono grande
+                    Rectangle {
+                        id: preview
+                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; top: parent.top; margins: Theme.space3; topMargin: 40 }
+                        radius: Theme.radiusMd
+                        color: Qt.rgba(0, 0, 0, 0.35)
+                        clip: true
+                        ScreencopyView {
+                            id: shot
+                            anchors.fill: parent
+                            captureSource: win.open && Math.abs(card.rel) <= 2 ? card.modelData : null
+                            live: false
+                        }
+                        Icon {
+                            anchors.centerIn: parent
+                            visible: !shot.hasContent
+                            themeName: win.entryFor(card.modelData)?.icon ?? "application-x-executable"
+                            size: 96
+                        }
+                    }
+                }
+                TapHandler { onTapped: { win.current = card.index; win.activate() } }
+            }
+        }
+
+        // ícono y nombre de la ventana elegida
+        Column {
+            visible: win.windows.length > 0
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: flow.height / 2 + 390 / 2 - 40 - 32
+            spacing: Theme.space3
+            Rectangle {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: 64; height: 64; radius: 18
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: Theme.accentPurple }
+                    GradientStop { position: 1.0; color: Qt.lighter(Theme.accentPurple, 1.25) }
+                }
+                Icon { anchors.centerIn: parent; size: 40; themeName: win.entryFor(win.windows[win.current])?.icon ?? "application-x-executable" }
+            }
+            Rectangle {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: nm.implicitWidth + Theme.space6 * 2
+                height: 36; radius: Theme.radiusXs + 2
+                color: Theme.glassElevated
+                border.width: 1; border.color: Theme.borderSpecular
+                Txt {
+                    id: nm
+                    anchors.centerIn: parent
+                    width: Math.min(implicitWidth, 400)
+                    text: win.entryFor(win.windows[win.current])?.name ?? (win.windows[win.current]?.appId ?? "")
+                    font.weight: Font.DemiBold
+                }
+            }
+        }
+
+        // leyenda
+        Rectangle {
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: parent.height - win.bottomZone - height - Theme.space6
+            width: legend.implicitWidth + Theme.space6 * 2
+            height: 40; radius: Theme.radiusMd
+            color: Theme.glassElevated
+            border.width: 1; border.color: Theme.borderSpecular
+            Txt { id: legend; anchors.centerIn: parent; width: implicitWidth; text: "Alt + Tab siguiente  ·  Shift + Tab anterior  ·  Esc cancelar"; font.pixelSize: Theme.labelSize + 1 }
+        }
+    }
+}
