@@ -3,7 +3,8 @@ import QtQuick
 import Quickshell
 
 // Coordinador de overlays: solo uno abierto a la vez.
-//   "" | "launcher" | "ribbit-capsule" | "ribbit-panel" | "network" | "volume" | "notifications" | "power"
+//   "" | "launcher" | "ribbit-capsule" | "ribbit-panel" | "ribbit-welcome" | "network" | "volume"
+//   | "notifications" | "power" | "clipboard"
 Singleton {
     id: root
 

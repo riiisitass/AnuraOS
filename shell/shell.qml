@@ -24,6 +24,10 @@ ShellRoot {
 
     property bool showDemo: Quickshell.env("RANITAX_DEMO") === "1"
 
+    // Overlay abierto (uno a la vez). La fuente de verdad es services/Overlays.qml,
+    // para que barra, dock y overlays lo lean y lo cambien sin pasar por aquí.
+    readonly property string activeOverlay: Overlays.active
+
     // qs -p ~/RanitaxOS-v2/shell/shell.qml ipc call theme toggle | dark | light
     IpcHandler {
         target: "theme"
@@ -71,6 +75,7 @@ ShellRoot {
     PowerPopover {}
     RibbitCapsule {}
     RibbitPanel {}
+    RibbitWelcome {}
 
     // qs -p ~/RanitaxOS-v2/shell/shell.qml ipc call overlay toggle launcher
     IpcHandler {
@@ -82,6 +87,7 @@ ShellRoot {
     IpcHandler {
         target: "ribbit"
         function ask(text: string): void { Ribbit.send(text); Overlays.open("ribbit-panel") }
+        function welcome(): void { Overlays.open("ribbit-welcome") }
     }
 
     // Panel de prueba de RibbitOrb y del cambio oscuro/claro
