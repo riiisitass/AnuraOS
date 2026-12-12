@@ -24,6 +24,11 @@ Singleton {
     function baseName(p) { return p.replace(/^.*\//, "").replace(/\.[^.]+$/, "") }
     function prettyName(p) { const b = baseName(p).replace(/[-_]+/g, " "); return b.charAt(0).toUpperCase() + b.slice(1) }
 
+    // hyprlock lee este enlace como fondo (hypr/hyprlock.conf)
+    function link() {
+        Quickshell.execDetached(["sh", "-c", 'mkdir -p ~/.local/state/ranitax-v2 && ln -sf "$1" ~/.local/state/ranitax-v2/fondo', "sh", source])
+    }
+    onSourceChanged: link()
     function set(p) {
         current = p
         if (accentFromWallpaper) applyAccent()
