@@ -11,6 +11,13 @@ Singleton {
     readonly property var list: server.trackedNotifications.values
     readonly property int count: list.length
 
+    // Toasts: el de una notificación nueva o uno interno del shell (Notifs.toast(...))
+    signal toastRequested(var t)     // { summary, body, icon, appName }
+    property bool doNotDisturb: false
+    function toast(summary, body, icon) {
+        toastRequested({ summary: summary, body: body || "", icon: icon || "", appName: "RanitaxOS" })
+    }
+
     function dismiss(n) { n.dismiss() }
     function clearAll() {
         const all = list.slice()
@@ -24,6 +31,10 @@ Singleton {
         bodyMarkupSupported: false
         actionsSupported: true
         imageSupported: true
-        onNotification: n => { n.tracked = true }
+        onNotification: n => {
+            n.tracked = true
+            if (!root.doNotDisturb)
+                root.toastRequested({ summary: n.summary, body: n.body, icon: n.appIcon || n.image || "", appName: n.appName })
+        }
     }
 }
