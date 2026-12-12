@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Services.Notifications
+import "."
 
 // Servidor de notificaciones del escritorio (org.freedesktop.Notifications).
 // Guarda las recibidas para el centro de notificaciones.
@@ -13,7 +14,8 @@ Singleton {
 
     // Toasts: el de una notificación nueva o uno interno del shell (Notifs.toast(...))
     signal toastRequested(var t)     // { summary, body, icon, appName }
-    property bool doNotDisturb: false
+    property bool doNotDisturb: Prefs.doNotDisturb
+    onDoNotDisturbChanged: if (Prefs.doNotDisturb !== doNotDisturb) Prefs.set("doNotDisturb", doNotDisturb)   // se recuerda al reiniciar
     function toast(summary, body, icon) {
         toastRequested({ summary: summary, body: body || "", icon: icon || "", appName: "RanitaxOS" })
     }
