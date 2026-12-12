@@ -1,0 +1,74 @@
+-- RanitaxOS v2 · Hyprland base (Hyprland >= 0.55 se configura solo en Lua; hyprland.conf ya no se acepta)
+-- Comprobar:  Hyprland --verify-config --config ~/.config/hypr/hyprland.lua
+-- Referencia de la API: /usr/share/hypr/stubs/hl.meta.lua
+
+local dir = (os.getenv("XDG_CONFIG_HOME") or (os.getenv("HOME") .. "/.config")) .. "/hypr/"
+local function load(name) dofile(dir .. name) end
+
+-- Paleta Liquid Glass (shell/theme/Theme.qml)
+RANITAX = {
+    purple = "rgb(8b5cf6)",
+    cyan   = "rgb(38bdf8)",
+    border = "rgba(ffffff24)", -- borderSpecular oscuro (0.14)
+    shadow = "rgba(00000073)", -- 0.45
+    mod    = "SUPER",
+}
+
+hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })
+
+hl.on("hyprland.start", function()
+    hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE XDG_DATA_DIRS")
+    hl.exec_cmd("systemctl --user start hyprpolkitagent")
+    hl.exec_cmd("hypridle")
+    hl.exec_cmd("qs -p ~/.config/ranitax/shell/shell.qml")
+    hl.exec_cmd("wl-paste --type text --watch cliphist store")
+    hl.exec_cmd("wl-paste --type image --watch cliphist store")
+end)
+
+hl.env("XCURSOR_THEME", "Bibata-Modern-Classic")
+hl.env("XCURSOR_SIZE", "24")
+hl.env("QT_QPA_PLATFORM", "wayland;xcb")
+hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
+hl.env("MOZ_ENABLE_WAYLAND", "1")
+hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
+if os.getenv("RANITAX_APPS_GL_SOFTWARE") == "1" then hl.env("LIBGL_ALWAYS_SOFTWARE", "1") end
+
+hl.config({
+    input = {
+        kb_layout = "latam",
+        follow_mouse = 1,
+        touchpad = { natural_scroll = true, tap_to_click = true },
+    },
+    general = {
+        gaps_in = 4,
+        gaps_out = 12,
+        border_size = 1,
+        col = {
+            active_border = { colors = { RANITAX.purple, RANITAX.cyan }, angle = 135 },
+            inactive_border = RANITAX.border,
+        },
+        layout = "dwindle",
+        resize_on_border = true,
+        extend_border_grab_area = 12,
+    },
+    decoration = {
+        rounding = 14, -- Theme.radiusMd
+        shadow = { enabled = true, range = 32, offset = "0 12", color = RANITAX.shadow },
+    },
+    dwindle = { preserve_split = true },
+    cursor = { no_warps = true },
+    misc = {
+        disable_hyprland_logo = true,
+        disable_splash_rendering = true,
+        force_default_wallpaper = 0,
+    },
+})
+
+load("animations.lua")
+load("glass.lua")
+load("keybinds.lua")
+
+hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
+
+-- Ajustes personales: si existe, se carga al final y manda sobre todo lo anterior.
+pcall(dofile, dir .. "user.lua")

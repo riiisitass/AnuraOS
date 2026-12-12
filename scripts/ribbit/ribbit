@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# ribbit: mantenimiento de RanitaxOS.
+# Códigos de salida: 0 = éxito, 1 = error del usuario o del entorno, 2 = uso incorrecto.
+# shellcheck source-path=SCRIPTDIR
+set -uo pipefail
+
+RIBBIT_LIB=${RIBBIT_LIB:-$(dirname "$(readlink -f "$0")")/lib}
+[[ -d $RIBBIT_LIB ]] || RIBBIT_LIB=/usr/lib/ribbit
+# shellcheck source=lib/common.sh
+source "$RIBBIT_LIB/common.sh" || { echo "ribbit: falta $RIBBIT_LIB/common.sh (reinstala ribbit)." >&2; exit 1; }
+
+ribbit_help() {
+    cat <<'AYUDA'
+ribbit: mantenimiento de RanitaxOS
+
+Uso: ribbit <subcomando> [opciones]
+
+  update [--from <carpeta>] [--progreso]
+                              Crea una instantánea y actualiza todo (pacman, AUR, Flatpak, firmware).
+                              Con --from, instala el repositorio [ranitax] copiado en un USB, sin internet.
+  clean                       Borra paquetes viejos de la caché, huérfanos, registros y instantáneas antiguas.
+  rollback [<id>]             Vuelve a una instantánea anterior (si arrancaste desde una, a esa).
+  snapshots [--tsv]           Lista las instantáneas (id, fecha, tipo, descripción).
+  doctor [--tsv] [--completo] Revisa el sistema: 🟢 bien, 🟡 aviso, 🔴 hay que arreglarlo.
+                              Con --completo, también prueba la NVIDIA con prime-run (la despierta).
+  gpu [hybrid|integrated]     Muestra o cambia el modo de la gráfica (integrated: el HDMI no da imagen).
+  fan [quiet|balanced|turbo]  Muestra o cambia el perfil de ventilador.
+  battery <50-100>            Limita la carga de la batería a ese porcentaje.
+  steam dgpu [--quiet]        Hace que los juegos de Steam usen la NVIDIA (con Steam cerrado).
+  boot-repair                 Vuelve a poner RanitaxOS primero en el arranque (si Windows lo cambió).
+  secureboot [--tsv]          Muestra el estado de Secure Boot y de las firmas de GRUB y los kernels.
+  secureboot activar [--progreso]
+                              En modo Setup, enrola las llaves de RanitaxOS (con las de Microsoft) y firma el arranque.
+  tienda catalogo --tsv | detalle <origen> <id> --tsv | instalar|desinstalar <origen> <id> [--progreso] | actualizar
+                              Datos y acciones de Ranitax Store (Flathub y el repositorio).
+  firewall allow <perfil>     Abre en el cortafuegos un perfil de «ufw app list».
+  anticheat <juego>           Consulta si el anticheat de un juego funciona en Linux.
+  theme reset                 Devuelve el tema de RanitaxOS (guarda antes una copia de tu ~/.config).
+  ia estado|recomendar [--tsv] | instalar [--progreso] | quitar
+                              Asistente con IA local: motor Ollama según la gráfica y modelo según la memoria.
+  help                        Muestra esta ayuda.
+AYUDA
+}
+
+cmd=${1:-help}
+(($#)) && shift
+case $cmd in
+    help | -h | --help) ribbit_help ;;
+    update | clean | rollback | snapshots | doctor | gpu | fan | battery | steam | boot-repair | secureboot | tienda | firewall | anticheat | theme | ia)
+        export RIBBIT_CMD=$cmd  # lo usa ribbit_need_root para volver a ejecutarse con sudo
+        case $cmd in
+            gpu | fan | battery) archivo=hw ;;
+            boot-repair) archivo=boot ;;
+            snapshots) archivo=rollback ;;
+            *) archivo=$cmd ;;
+        esac
+        # shellcheck source=/dev/null
+        source "$RIBBIT_LIB/$archivo.sh"
+        "cmd_${cmd//-/_}" "$@"
+        ;;
+    *)
+        ribbit_say err "No conozco el subcomando «$cmd»."
+        ribbit_help >&2
+        exit 2
+        ;;
+esac

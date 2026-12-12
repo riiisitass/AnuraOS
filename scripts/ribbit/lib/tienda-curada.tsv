@@ -1,0 +1,122 @@
+# Ranitax Store: apps del repositorio que se ofrecen y destacadas (Inicio).
+# origen	id	destacada	categoria	nombre	resumen	icono
+# En las filas de Flathub basta con el id: nombre, resumen e ícono salen del AppStream local.
+# «ocultar<TAB>paquete»: herramientas instaladas que no son apps para la sección Instaladas.
+# «coleccion<TAB>clave<TAB>título<TAB>id,id,…»: colecciones curadas de la portada (además de «destacados», que sale de la columna destacada).
+coleccion	esenciales	Esenciales RanitaxOS	libreoffice-fresh,code,vlc,gimp,qbittorrent
+coleccion	gaming	Gaming	steam,heroic-games-launcher-bin,lutris,prismlauncher,retroarch
+coleccion	creatividad	Creatividad	gimp,krita,inkscape,kdenlive,blender,audacity
+coleccion	navegadores	Navegadores	firefox,librewolf,chromium,vivaldi,falkon,torbrowser-launcher
+coleccion	estudiar	Para estudiar	libreoffice-fresh,xournalpp,anki,okular,obsidian,foliate,org.zotero.Zotero,org.geogebra.GeoGebra
+coleccion	streaming	Streaming	obs-studio,easyeffects,com.discordapp.Discord,kdenlive,audacity,qpwgraph
+coleccion	devkit	Dev kit	code,zed,kate,godot,dbeaver,meld
+coleccion	creadores	Creadores	krita,inkscape,blender,darktable,shotcut,ardour,scribus,org.musescore.MuseScore
+coleccion	retro	Retro y emuladores	retroarch,dolphin-emu,ppsspp,org.duckstation.DuckStation,net.pcsx2.PCSX2
+coleccion	comunicacion	Comunicación	com.discordapp.Discord,telegram-desktop,signal-desktop,element-desktop,thunderbird,us.zoom.Zoom
+repo	steam	1	juegos	Steam	Tienda y biblioteca de juegos de Valve	steam
+repo	heroic-games-launcher-bin	1	juegos	Heroic Games Launcher	Juegos de Epic, GOG y Amazon	heroic
+repo	lutris	1	juegos	Lutris	Biblioteca de juegos de cualquier origen	lutris
+repo	prismlauncher	0	juegos	Prism Launcher	Instancias de Minecraft con mods	org.prismlauncher.PrismLauncher
+repo	retroarch	0	juegos	RetroArch	Emuladores de consolas clásicas	retroarch
+repo	obs-studio	1	multimedia	OBS Studio	Graba y transmite la pantalla	com.obsproject.Studio
+repo	gimp	1	multimedia	GIMP	Editor de imágenes	gimp
+repo	krita	0	multimedia	Krita	Pintura y dibujo digital	krita
+repo	inkscape	0	multimedia	Inkscape	Gráficos vectoriales	org.inkscape.Inkscape
+repo	kdenlive	0	multimedia	Kdenlive	Editor de video	org.kde.kdenlive
+repo	blender	0	multimedia	Blender	Modelado, animación y render 3D	blender
+repo	audacity	0	multimedia	Audacity	Graba y edita audio	audacity
+repo	vlc	0	multimedia	VLC	Reproductor de video y música	vlc
+repo	telegram-desktop	0	internet	Telegram	Mensajería	org.telegram.desktop
+repo	thunderbird	0	internet	Thunderbird	Correo y calendario	thunderbird
+repo	qbittorrent	0	internet	qBittorrent	Descargas por BitTorrent	qbittorrent
+repo	libreoffice-fresh	1	trabajo	LibreOffice	Documentos, hojas de cálculo y presentaciones	libreoffice-main
+repo	code	0	trabajo	Code - OSS	Editor de código	com.visualstudio.code.oss
+repo	gparted	0	sistema	GParted	Editor de particiones	gparted
+repo	protonplus	0	juegos	ProtonPlus	Instala versiones de Proton y Wine para Steam, Lutris y Heroic	com.vysp3r.ProtonPlus
+repo	goverlay	0	juegos	GOverlay	Configura MangoHud: FPS, temperaturas y uso en los juegos	io.github.benjamimgois.goverlay
+repo	dolphin-emu	0	juegos	Dolphin	Emulador de GameCube y Wii	dolphin-emu
+repo	ppsspp	0	juegos	PPSSPP	Emulador de PSP	ppsspp
+repo	luanti	0	juegos	Luanti	Mundo de bloques para construir y explorar (antes Minetest)	luanti
+repo	supertuxkart	0	juegos	SuperTuxKart	Carreras de karts con amigos	supertuxkart
+repo	0ad	0	juegos	0 A.D.	Estrategia en tiempo real de la antigüedad	0ad
+repo	firefox	0	internet	Firefox	Navegador web de Mozilla	firefox
+repo	librewolf	0	internet	LibreWolf	Firefox con más privacidad, el navegador de RanitaxOS	librewolf
+repo	chromium	0	internet	Chromium	Navegador web de código abierto de Google	chromium-browser
+repo	vivaldi	0	internet	Vivaldi	Navegador muy configurable con correo y paneles	vivaldi
+repo	falkon	0	internet	Falkon	Navegador liviano de KDE	falkon
+repo	torbrowser-launcher	0	internet	Tor Browser	Navega de forma anónima por la red Tor	org.torproject.torbrowser-launcher
+repo	signal-desktop	0	internet	Signal	Mensajería privada con cifrado de extremo a extremo	signal-desktop
+repo	element-desktop	0	internet	Element	Chat y llamadas en la red abierta Matrix	io.element.Element
+repo	mumble	0	internet	Mumble	Chat de voz con poca latencia para jugar en grupo	mumble
+repo	mpv	0	multimedia	mpv	Reproductor de video liviano y potente	mpv
+repo	celluloid	0	multimedia	Celluloid	Reproductor de video sencillo basado en mpv	io.github.celluloid_player.Celluloid
+repo	elisa	0	multimedia	Elisa	Reproductor de música de KDE	elisa
+repo	strawberry	0	multimedia	Strawberry	Reproductor y organizador de tu música	strawberry
+repo	handbrake	0	multimedia	HandBrake	Convierte y comprime videos	fr.handbrake.ghb
+repo	shotcut	0	multimedia	Shotcut	Editor de video sencillo	org.shotcut.Shotcut
+repo	easyeffects	0	multimedia	Easy Effects	Ecualizador y efectos para el micrófono y los parlantes	com.github.wwmm.easyeffects
+repo	ardour	0	multimedia	Ardour	Estudio de grabación y mezcla de audio	ardour9
+repo	lmms	0	multimedia	LMMS	Haz música con sintetizadores y secuenciador	lmms
+repo	darktable	0	multimedia	darktable	Revela y edita fotos RAW	darktable
+repo	rawtherapee	0	multimedia	RawTherapee	Revelado de fotos RAW	rawtherapee
+repo	digikam	0	multimedia	digiKam	Organiza y edita tu colección de fotos	digikam
+repo	pinta	0	multimedia	Pinta	Dibujo y edición de imágenes simple	com.github.PintaProject.Pinta
+repo	kolourpaint	0	multimedia	KolourPaint	Dibujo sencillo, como Paint	kolourpaint
+repo	scribus	0	multimedia	Scribus	Maquetación de revistas, afiches y folletos	scribus
+repo	freecad	0	multimedia	FreeCAD	Modelado 3D paramétrico para diseño e ingeniería	org.freecad.FreeCAD
+repo	okular	0	trabajo	Okular	Lector de PDF y documentos	okular
+repo	xournalpp	0	trabajo	Xournal++	Toma apuntes a mano y anota PDF	com.github.xournalpp.xournalpp
+repo	calibre	0	trabajo	calibre	Biblioteca y lector de libros electrónicos	calibre-gui
+repo	foliate	0	trabajo	Foliate	Lector de libros electrónicos	com.github.johnfactotum.Foliate
+repo	obsidian	0	trabajo	Obsidian	Notas enlazadas en Markdown	obsidian
+repo	anki	0	trabajo	Anki	Tarjetas de memoria para estudiar	anki
+repo	apostrophe	0	trabajo	Apostrophe	Escritura sin distracciones en Markdown	org.gnome.gitlab.somas.Apostrophe
+repo	gnucash	0	trabajo	GnuCash	Finanzas personales y de pequeñas empresas	gnucash-icon
+repo	zed	0	trabajo	Zed	Editor de código rápido	zed
+repo	kate	0	trabajo	Kate	Editor de texto y código de KDE	kate
+repo	godot	0	trabajo	Godot	Motor para crear tus propios juegos	godot
+repo	dbeaver	0	trabajo	DBeaver	Administra bases de datos	dbeaver
+repo	meld	0	trabajo	Meld	Compara archivos y carpetas	org.gnome.Meld
+repo	keepassxc	0	sistema	KeePassXC	Gestor de contraseñas sin conexión	keepassxc
+repo	bleachbit	0	sistema	BleachBit	Libera espacio borrando cachés y temporales	bleachbit
+repo	filelight	0	sistema	Filelight	Qué ocupa espacio en tu disco, en un gráfico	filelight
+repo	baobab	0	sistema	Analizador de disco	Qué carpetas ocupan más espacio	org.gnome.baobab
+repo	gnome-disk-utility	0	sistema	Discos	Formatea, revisa y crea USB de arranque	org.gnome.DiskUtility
+repo	flameshot	0	sistema	Flameshot	Capturas de pantalla con anotaciones	org.flameshot.Flameshot
+repo	pavucontrol	0	sistema	Control de volumen	Volumen por app, entradas y salidas de audio	org.pulseaudio.pavucontrol
+repo	qpwgraph	0	sistema	qpwgraph	Conecta entradas y salidas de audio (PipeWire)	org.rncbc.qpwgraph
+repo	gnome-calculator	0	sistema	Calculadora	Calculadora científica y de conversión	org.gnome.Calculator
+flatpak	com.discordapp.Discord	1
+flatpak	com.spotify.Client	1
+flatpak	com.usebottles.bottles	1
+flatpak	net.davidotek.pupgui2	1
+flatpak	com.github.tchx84.Flatseal	1
+flatpak	org.onlyoffice.desktopeditors	0
+flatpak	org.zotero.Zotero	0
+flatpak	org.geogebra.GeoGebra	0
+flatpak	net.cozic.joplin_desktop	0
+flatpak	org.musescore.MuseScore	0
+flatpak	us.zoom.Zoom	0
+flatpak	com.slack.Slack	0
+flatpak	com.rtosta.zapzap	0
+flatpak	com.github.IsmaelMartinez.teams_for_linux	0
+flatpak	com.brave.Browser	0
+flatpak	com.google.Chrome	0
+flatpak	app.zen_browser.zen	0
+flatpak	org.localsend.localsend_app	0
+flatpak	io.github.flattool.Warehouse	0
+flatpak	org.gnome.World.PikaBackup	0
+flatpak	io.github.giantpinkrobots.varia	0
+flatpak	org.duckstation.DuckStation	0
+flatpak	net.pcsx2.PCSX2	0
+flatpak	io.github.ryubing.Ryujinx	0
+ocultar	calamares
+ocultar	gpsd
+ocultar	hwloc
+ocultar	stoken
+ocultar	v4l-utils
+ocultar	qt5ct
+ocultar	qt6ct
+ocultar	kvantum
+ocultar	avahi
+ocultar	cmake

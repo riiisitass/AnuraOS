@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# ranitax-dgpu-run: ejecuta un programa en la NVIDIA (prime-run) si hay una utilizable; si no, tal cual.
+# Utilizable = existe /dev/dri/ranitax-dgpu (regla udev de ranitax-settings) y el módulo está cargado.
+# No usa nvidia-smi: despertaría la RTX y anularía RTD3.
+# Uso: ranitax-dgpu-run <programa> [args]   (en Steam: ranitax-dgpu-run %command%)
+r=${RIBBIT_ROOT:-}
+r=${r%/}
+if [[ -e $r/dev/dri/ranitax-dgpu && -r $r/proc/driver/nvidia/version ]] && command -v prime-run >/dev/null; then
+    exec prime-run "$@"
+fi
+exec "$@"

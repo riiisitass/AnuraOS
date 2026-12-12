@@ -1,0 +1,9 @@
+[Steam-RemotePlay]
+title=Steam Remote Play
+description=Jugar en otros dispositivos con Steam Remote Play
+ports=27031:27036/udp|27036:27037/tcp
+
+[LocalSend]
+title=LocalSend
+description=Compartir archivos en la red local con LocalSend
+ports=53317/tcp|53317/udp

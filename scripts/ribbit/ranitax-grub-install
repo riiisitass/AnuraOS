@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# grub-install para RanitaxOS. En UEFI mete en grubx64.efi todos los módulos que usa el arranque: con
+# Secure Boot activo, GRUB entra en lockdown y no carga módulos del disco. Sin shim (llaves propias de sbctl),
+# --disable-shim-lock. Si el firmware bloquea o llena la NVRAM, reintenta con --no-nvram (y --removable solo si no
+# existe un BOOTX64.EFI previo de Windows). En BIOS es un grub-install normal.
+set -euo pipefail
+
+MODULOS=(
+    all_video bli boot btrfs cat chain configfile echo efifwsetup efinet ext2 fat font gettext gfxmenu gfxterm
+    gfxterm_background gzio halt help iso9660 jpeg keystatus loadenv loopback linux ls lsefi minicmd normal
+    ntfs part_gpt part_msdos password_pbkdf2 png probe reboot regexp search search_fs_file search_fs_uuid
+    search_label serial sleep smbios squash4 test true video xfs zstd cryptodisk luks luks2 gcry_rijndael
+    gcry_sha256 gcry_sha512 pbkdf2
+)
+
+is_efi=0
+has_no_nvram=0
+efi_dir=/boot/efi
+prev=""
+for a in "$@"; do
+    case $a in
+        --target=x86_64-efi) is_efi=1 ;;
+        --no-nvram) has_no_nvram=1 ;;
+        --efi-directory=*) efi_dir=${a#--efi-directory=} ;;
+    esac
+    [[ $prev == --target && $a == x86_64-efi ]] && is_efi=1
+    [[ $prev == --efi-directory ]] && efi_dir=$a
+    prev=$a
+done
+
+((is_efi)) || exec grub-install "$@"
+
+moddir=/usr/lib/grub/x86_64-efi
+mods_ok=()
+if [[ -d $moddir ]]; then
+    for m in "${MODULOS[@]}"; do
+        [[ -f $moddir/$m.mod ]] && mods_ok+=("$m")
+    done
+fi
+((${#mods_ok[@]})) || mods_ok=("${MODULOS[@]}")
+
+base=(grub-install --disable-shim-lock --modules="${mods_ok[*]}")
+
+# Respaldo en la ruta removible (EFI/BOOT/BOOTX64.EFI), nunca encima de uno ajeno (el de Windows). La marca
+# ranitax-respaldo dice que es nuestro: se actualiza al reinstalar y post-install y ribbit secureboot lo firman.
+respaldo() {  # siempre|si-es-nuestro
+    local modo=$1 hits=() ours=0
+    shift
+    if [[ -d $efi_dir ]]; then
+        shopt -s nullglob
+        hits=("$efi_dir"/[Ee][Ff][Ii]/[Bb][Oo][Oo][Tt]/[Bb][Oo][Oo][Tt][Xx]64.[Ee][Ff][Ii])
+        shopt -u nullglob
+    fi
+    if ((${#hits[@]})); then
+        [[ -f ${hits[0]%/*}/ranitax-respaldo ]] || return 0
+        ours=1
+    fi
+    [[ $modo == siempre ]] || ((ours)) || return 0
+    if "${base[@]}" --no-nvram --removable "$@"; then
+        mkdir -p "$efi_dir/EFI/BOOT" && touch "$efi_dir/EFI/BOOT/ranitax-respaldo" || true
+    fi
+}
+
+if "${base[@]}" "$@"; then
+    respaldo si-es-nuestro "$@"
+    exit 0
+else
+    rc=$?
+fi
+
+if ((has_no_nvram)); then
+    exit "$rc"
+fi
+
+echo "ranitax-grub-install: fallo al escribir en NVRAM UEFI; reintentando con --no-nvram." >&2
+"${base[@]}" --no-nvram "$@" || exit $?
+respaldo siempre "$@"
