@@ -9,7 +9,8 @@ local qs = "qs -p ~/.config/ranitax/shell/shell.qml ipc call "
 local function overlay(name) return hl.dsp.exec_cmd(qs .. "overlay toggle " .. name) end
 
 -- Sistema
-hl.bind(mod .. " + SUPER_L", overlay("launcher"), { release = true })
+-- soltar Super: el shell decide (se puede apagar en Personalizar › Menú Inicio)
+hl.bind(mod .. " + SUPER_L", hl.dsp.exec_cmd(qs .. "overlay superKey"), { release = true })
 hl.bind(mod .. " + Space", overlay("launcher"))
 hl.bind(mod .. " + Return", hl.dsp.exec_cmd(terminal))
 hl.bind(mod .. " + E", hl.dsp.exec_cmd(files))

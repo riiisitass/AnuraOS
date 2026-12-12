@@ -33,12 +33,23 @@ Singleton {
     property bool autoGameMode: true          // Modo Juego solo al jugar en pantalla completa
     property bool doNotDisturb: false
     property bool mangohud: false             // FPS y rendimiento sobre los juegos (MangoHud)
+    property var launches: ({})               // veces que se abrió cada app (lanzador: Frecuentes)
+    property var hiddenApps: []               // apps que el usuario ocultó del lanzador
+    property bool superLauncher: true         // soltar Super abre el lanzador
+    property bool askWithQuestion: true       // «?» en el lanzador pregunta a Ribbit
 
     readonly property string path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/ranitax-v2/prefs.json"
-    readonly property var keys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "autoHideWidgets", "widgetLayout", "sound", "displayName", "rounding", "gaps", "profile", "dimInactive", "lockMinutes", "showActiveApp", "showTrash", "snapGrid", "showDesktopFiles", "clockSeconds", "clock12h", "batteryPercent", "autoGameMode", "mangohud", "doNotDisturb"]
+    readonly property var keys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "autoHideWidgets", "widgetLayout", "sound", "displayName", "rounding", "gaps", "profile", "dimInactive", "lockMinutes", "showActiveApp", "showTrash", "snapGrid", "showDesktopFiles", "clockSeconds", "clock12h", "batteryPercent", "autoGameMode", "mangohud", "doNotDisturb", "launches", "hiddenApps", "superLauncher", "askWithQuestion"]
+    // solo estas cambian Hyprland: las demás no mandan un hyprctl cada vez
+    readonly property var visualKeys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "rounding", "gaps", "dimInactive"]
     property bool _loaded: false
 
-    function set(k, v) { root[k] = v; apply(); save() }
+    function set(k, v) { root[k] = v; if (visualKeys.includes(k)) apply(); save() }
+    function countLaunch(id) {
+        if (!id) return
+        const o = Object.assign({}, launches); o[id] = (o[id] || 0) + 1
+        set("launches", o)
+    }
     function save() {
         if (!_loaded) return
         const o = {}

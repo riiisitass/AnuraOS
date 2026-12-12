@@ -4,6 +4,7 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 import "../../theme"
 import "../../components"
+import "../../services"
 
 // Frame 23: al redimensionar una ventana flotante aparece su tamaño
 // («1200 × 720») bajo la esquina inferior derecha. Hyprland no emite un
@@ -32,22 +33,41 @@ PanelWindow {
     }
     Timer {
         // rápido si la ventana activa flota; lento si no (para enterarse de que ahora flota)
-        interval: (win.top?.lastIpcObject?.floating ?? false) ? 150 : 1500
+        interval: (win.top?.lastIpcObject?.floating ?? false) ? 200 : 1500
         repeat: true
-        running: win.top !== null
+        // en pantalla completa o en Modo Juego no hace falta (y ahorra CPU al jugar)
+        running: win.top !== null && !SystemStatus.gameMode && !(win.top?.lastIpcObject?.fullscreen ?? false)
         onTriggered: { Hyprland.refreshToplevels(); win.check() }
     }
     Timer { id: hide; interval: 1200 }
 
+    // contorno de la ventana mientras cambia de tamaño
+    Rectangle {
+        visible: chip.opacity > 0.01 && win.geo !== null
+        opacity: chip.opacity * 0.9
+        x: win.geo ? win.geo[0] - 2 : 0; y: win.geo ? win.geo[1] - 2 : 0
+        width: win.geo ? win.geo[2] + 4 : 0; height: win.geo ? win.geo[3] + 4 : 0
+        radius: Theme.radiusMd + 2
+        color: "transparent"
+        border.width: 2; border.color: Qt.alpha(Theme.accentPurple, 0.8)
+    }
     Rectangle {
         id: chip
         opacity: hide.running ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
-        x: win.geo ? win.geo[0] + win.geo[2] - width : 0
-        y: win.geo ? win.geo[1] + win.geo[3] + Theme.space3 : 0
-        width: dims.implicitWidth + Theme.space4 * 2; height: 28; radius: 14
+        // bajo la esquina inferior derecha; si no cabe (ventana hasta abajo), dentro de la ventana
+        x: win.geo ? Math.max(Theme.space2, Math.min(win.width - width - Theme.space2, win.geo[0] + win.geo[2] - width)) : 0
+        y: !win.geo ? 0 : win.geo[1] + win.geo[3] + Theme.space3 + height <= win.height - Theme.space2
+               ? win.geo[1] + win.geo[3] + Theme.space3 : win.geo[1] + win.geo[3] - height - Theme.space3
+        width: row.implicitWidth + Theme.space4 * 2; height: 28; radius: 14
         color: Qt.alpha(Theme.glassBase, 0.92)
         border.width: 1; border.color: Theme.borderSpecular
-        Txt { id: dims; anchors.centerIn: parent; width: implicitWidth; text: win.geo ? win.geo[2] + " × " + win.geo[3] : ""; font.pixelSize: Theme.labelSize; font.weight: Font.Medium; font.features: { "tnum": 1 } }
+        Row {
+            id: row
+            anchors.centerIn: parent
+            spacing: Theme.space2
+            Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "view-fullscreen-symbolic"; size: 14; color: Theme.textSecondary }
+            Txt { id: dims; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: win.geo ? win.geo[2] + " × " + win.geo[3] : ""; font.pixelSize: Theme.labelSize; font.weight: Font.Medium; font.features: { "tnum": 1 } }
+        }
     }
 }
