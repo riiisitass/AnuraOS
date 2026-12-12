@@ -14,7 +14,7 @@ PanelWindow {
     required property var screenRef
     screen: screenRef
 
-    property bool full: false
+    readonly property bool full: Desk.trashFull
 
     WlrLayershell.namespace: "ranitax-desktop"
     WlrLayershell.layer: WlrLayer.Bottom
@@ -27,11 +27,12 @@ PanelWindow {
     implicitHeight: 96
     color: "transparent"
 
-    Timer { interval: 5000; repeat: true; running: true; triggeredOnStart: true; onTriggered: check.running = true }
+    // estado de la papelera: lo vigila DesktopIcons con inotify (sin sondeo cada 5 s)
+    Timer { interval: 30000; repeat: true; running: true; triggeredOnStart: true; onTriggered: check.running = true }
     Process {
         id: check
         command: ["sh", "-c", 'ls -A "${XDG_DATA_HOME:-$HOME/.local/share}/Trash/files" 2>/dev/null | grep -q .']
-        onExited: code => win.full = code === 0
+        onExited: code => Desk.trashFull = code === 0
     }
 
     Rectangle {

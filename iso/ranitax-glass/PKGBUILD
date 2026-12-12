@@ -22,7 +22,7 @@ depends=(
   'brightnessctl' 'grim' 'slurp' 'wl-clipboard' 'cliphist' 'curl' 'jq' 'pacman-contrib' 'flatpak'
   'grub' 'plymouth' 'sddm'
   # Tema
-  'qt6ct' 'kvantum' 'adw-gtk-theme' 'whitesur-icon-theme' 'papirus-icon-theme' 'bibata-cursor-theme-bin'
+  'inotify-tools' 'qt6ct' 'kvantum' 'adw-gtk-theme' 'whitesur-icon-theme' 'papirus-icon-theme' 'bibata-cursor-theme-bin'
   'inter-font' 'ttf-jetbrains-mono-nerd' 'noto-fonts-emoji' 'noto-fonts' 'ttf-dejavu' 'wqy-microhei'
   # Gráficas
   'vulkan-radeon' 'lib32-vulkan-radeon' 'vulkan-intel' 'lib32-vulkan-intel' 'nvidia-prime'

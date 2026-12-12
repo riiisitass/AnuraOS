@@ -16,6 +16,7 @@ PanelWindow {
 
     WlrLayershell.namespace: "ranitax-wallpaper"
     WlrLayershell.layer: WlrLayer.Background
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; bottom: true; left: true; right: true }
     color: "black"
@@ -52,12 +53,41 @@ PanelWindow {
     }
 
     // Clic derecho en el escritorio libre: menú contextual (Frame 7) donde se hizo clic
+    // Izquierdo sin mover: deselecciona los íconos. Izquierdo arrastrando: recuadro de selección.
     MouseArea {
+        id: bgMouse
         anchors.fill: parent
         acceptedButtons: Qt.RightButton | Qt.LeftButton
+        focus: true
+        property point p0
+        property bool banding: false
+        property bool banded: false      // el clic que cierra un recuadro no deselecciona
+        onPressed: m => {
+            p0 = Qt.point(m.x, m.y); banding = false; banded = false
+            if (m.button === Qt.LeftButton) bgMouse.forceActiveFocus()
+        }
+        onPositionChanged: m => {
+            if (!(m.buttons & Qt.LeftButton)) return
+            if (!banding && Math.abs(m.x - p0.x) + Math.abs(m.y - p0.y) > 6) {
+                banding = true; banded = true; Desk.bandStarted(m.modifiers & Qt.ControlModifier)
+            }
+            if (banding) Desk.band = { x: Math.min(p0.x, m.x), y: Math.min(p0.y, m.y), width: Math.abs(m.x - p0.x), height: Math.abs(m.y - p0.y), add: !!(m.modifiers & Qt.ControlModifier) }
+        }
+        onReleased: { if (banding) { banding = false; Desk.band = null } }
         onClicked: m => {
             if (m.button === Qt.RightButton) { Desk.menuAt = Qt.point(m.x, m.y); Overlays.open("desktop-menu") }
             else if (Overlays.active !== "") Overlays.close()
+            else if (!banded) Desk.bandStarted(false)
         }
+        // Supr, F2, Enter, flechas y Ctrl+A con el escritorio enfocado: a los íconos
+        Keys.onPressed: e => Desk.iconKey(e.key, e.modifiers)
+    }
+    Rectangle {
+        visible: Desk.band !== null
+        x: Desk.band?.x ?? 0; y: Desk.band?.y ?? 0
+        width: Desk.band?.width ?? 0; height: Desk.band?.height ?? 0
+        radius: Theme.radiusXs
+        color: Qt.alpha(Theme.accentPurple, 0.16)
+        border.width: 1; border.color: Qt.alpha(Theme.accentPurple, 0.75)
     }
 }

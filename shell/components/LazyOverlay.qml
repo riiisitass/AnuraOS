@@ -1,0 +1,15 @@
+import QtQuick
+import Quickshell
+import "../services"
+
+// Overlay de uso ocasional: se crea al abrirlo y se libera 30 s después de cerrarlo.
+// Ahorra memoria y hace más liviano el arranque del shell.
+LazyLoader {
+    id: root
+    required property string name
+    property bool keep: false
+    active: keep || Overlays.active === name
+    readonly property bool _open: Overlays.active === name
+    on_OpenChanged: if (_open) { off.stop(); keep = true } else off.restart()
+    property Timer off: Timer { interval: 30000; onTriggered: root.keep = false }
+}

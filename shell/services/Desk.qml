@@ -25,6 +25,11 @@ Singleton {
     property point menuAt: Qt.point(0, 0)    // dónde se abrió el menú del escritorio
     // «Nueva carpeta»: DesktopIcons la deja en modo renombrar cuando aparece
     property string pendingRename: ""
+    // íconos del escritorio: recuadro de selección (pantalla) y teclas reenviadas desde el fondo
+    property var band: null                 // { x, y, width, height, add }
+    signal bandStarted(bool add)
+    signal iconKey(int key, int mods)
+    property bool trashFull: false
     function newFolder() {
         Quickshell.execDetached(["sh", "-c", 'd=$(xdg-user-dir DESKTOP 2>/dev/null); [ -d "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Escritorio"; mkdir -p "$d"; n="Carpeta nueva"; i=2; while [ -e "$d/$n" ]; do n="Carpeta nueva $i"; i=$((i+1)); done; mkdir "$d/$n" && echo "$n" > "${XDG_RUNTIME_DIR:-/tmp}/ranitax-carpeta-nueva"'])
         _nfArmed = true
