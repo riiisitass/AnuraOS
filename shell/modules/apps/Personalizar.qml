@@ -30,6 +30,20 @@ AppWindow {
         { id: "presets", t: "Presets" }
     ]
 
+    // cambio de sección: la página vuelve arriba y entra suave (opacidad + 10 px; barato en llvmpipe)
+    onPageChanged: { pageFlick.contentY = 0; pageIn.restart() }
+    ParallelAnimation {
+        id: pageIn
+        NumberAnimation { target: pages; property: "opacity"; from: 0; to: 1; duration: Motion.ambient; easing.type: Motion.fastEasing }
+        NumberAnimation { target: pageShift; property: "y"; from: 10; to: 0; duration: Motion.ambient; easing.type: Motion.fastEasing }
+    }
+    // ↑ ↓ en la ventana: sección anterior o siguiente
+    function stepPage(d) {
+        const ids = sections.filter(x => x.id).map(x => x.id)
+        const i = ids.indexOf(page)
+        page = ids[Math.max(0, Math.min(ids.length - 1, i + d))]
+    }
+
     sidebar: Flickable {
         anchors.fill: parent
         contentHeight: sideCol.height
@@ -44,7 +58,7 @@ AppWindow {
             Item {
                 required property var modelData
                 width: parent.width
-                height: modelData.h ? 34 : 40
+                height: modelData.h ? 24 : 34
                 Txt {
                     visible: !!modelData.h
                     anchors.bottom: parent.bottom; anchors.bottomMargin: 4
@@ -57,6 +71,7 @@ AppWindow {
                     radius: Theme.radiusXs + 2
                     readonly property bool on: win.page === modelData.id
                     color: on ? "transparent" : ma.containsMouse ? Theme.hoverTint : "transparent"
+                    Behavior on color { ColorAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
                     gradient: on ? sel : null
                     Gradient { id: sel; orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Qt.lighter(Theme.accentPurple, 1.25) } }
                     Txt { anchors.verticalCenter: parent.verticalCenter; x: Theme.space3; width: parent.width - x * 2; text: modelData.t ?? ""; color: parent.on ? "white" : Theme.textPrimary; font.weight: parent.on ? Font.DemiBold : Font.Normal }
@@ -133,9 +148,13 @@ AppWindow {
     component Bar: Rectangle { radius: 4; color: Theme.borderSpecular }
 
     Flickable {
+        id: pageFlick
         anchors.fill: parent
         anchors.margins: Theme.space6 + Theme.space2
         contentHeight: pages.height
+        focus: true
+        Keys.onUpPressed: win.stepPage(-1)
+        Keys.onDownPressed: win.stepPage(1)
         clip: true
         boundsBehavior: Flickable.StopAtBounds
 
@@ -143,6 +162,8 @@ AppWindow {
             id: pages
             width: parent.width
             height: Math.max(childrenRect.height, 10)
+            opacity: 1
+            transform: Translate { id: pageShift; y: 0 }
 
             // ════ Estilos y Cristal (Frame 12) ════
             Item {
@@ -288,18 +309,30 @@ AppWindow {
                     readonly property real cw: (width - spacing * 3) / 4
                     Repeater {
                         model: [["Fondo", Wallpaper.prettyName(Wallpaper.source), "fondo"], ["Cristal", Prefs.glass === "sutil" ? "Sutil" : Prefs.glass === "intenso" ? "Intenso" : "Liquid Glass", "estilos"],
-                                ["Modo", Theme.isDark ? "Oscuro" : "Claro", "fondo"], ["Widgets", Desk.widgets.length + " en el escritorio", "widgets"]]
+                                ["Modo", Theme.isDark ? "Oscuro" : "Claro", "fondo"], ["Widgets", Desk.widgets.length === 0 ? "Ninguno en el escritorio" : Desk.widgets.length === 1 ? "1 en el escritorio" : Desk.widgets.length + " en el escritorio", "widgets"]]
                         Rectangle {
                             required property var modelData
-                            width: parent.cw; height: 80; radius: Theme.radiusMd; color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
+                            width: parent.cw; height: 80; radius: Theme.radiusMd
+                            color: cardMa.containsMouse ? Theme.pressTint : Theme.hoverTint; border.width: 1
+                            border.color: cardMa.containsMouse ? Qt.alpha(Theme.accentPurple, 0.6) : Theme.borderSpecular
+                            Behavior on color { ColorAnimation { duration: Motion.fast } }
                             Column {
                                 anchors.verticalCenter: parent.verticalCenter; x: Theme.space4; width: parent.width - x * 2
                                 Txt { width: parent.width; text: modelData[0]; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
                                 Txt { width: parent.width; text: modelData[1]; font.weight: Font.DemiBold; font.pixelSize: Theme.bodySize + 2; elide: Text.ElideRight }
                             }
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.page = modelData[2] }
+                            MouseArea { id: cardMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.page = modelData[2] }
                         }
                     }
+                }
+                // accesos rápidos
+                Label { text: "Accesos rápidos" }
+                Flow {
+                    width: parent.width; spacing: Theme.space3
+                    GlassButton { height: 40; themeIcon: "preferences-desktop-wallpaper-symbolic"; text: "Cambiar fondo"; onClicked: { win.visible = false; Overlays.open("wallpapers") } }
+                    GlassButton { height: 40; themeIcon: Theme.isDark ? "weather-clear-symbolic" : "weather-clear-night-symbolic"; text: Theme.isDark ? "Pasar a modo claro" : "Pasar a modo oscuro"; onClicked: Theme.isDark = !Theme.isDark }
+                    GlassButton { height: 40; themeIcon: "view-app-grid-symbolic"; text: "Agregar widgets"; onClicked: { win.visible = false; Overlays.open("widgets") } }
+                    GlassButton { height: 40; themeIcon: "input-keyboard-symbolic"; text: "Atajos de teclado"; onClicked: { win.visible = false; Overlays.open("keys") } }
                 }
             }
 
@@ -384,7 +417,10 @@ AppWindow {
                 SectionTitle { title: "Barra de tareas"; sub: "Islas superiores y dock." }
                 ToggleRow { title: "Reloj en la Isla Dinámica"; sub: "Ocúltalo si usas el widget de reloj"; checked: !Desk.hideIslandClock; onToggled: on => Desk.setHideIslandClock(!on) }
                 ToggleRow { title: "App activa en la isla izquierda"; sub: "Muestra el nombre de la ventana enfocada"; checked: Prefs.showActiveApp; onToggled: on => Prefs.set("showActiveApp", on) }
-                ToggleRow { title: "Desenfoque del dock"; sub: ""; checked: Prefs.blurDock; onToggled: on => Prefs.set("blurDock", on) }
+                ToggleRow { title: "Desenfoque del dock"; sub: "El fondo se ve difuminado tras el dock"; checked: Prefs.blurDock; onToggled: on => Prefs.set("blurDock", on) }
+                ToggleRow { title: "Segundos en el reloj"; sub: "15:05:42 en la Isla Dinámica"; checked: Prefs.clockSeconds; onToggled: on => Prefs.set("clockSeconds", on) }
+                ToggleRow { title: "Reloj de 12 horas"; sub: "3:05 p. m. en vez de 15:05"; checked: Prefs.clock12h; onToggled: on => Prefs.set("clock12h", on) }
+                ToggleRow { title: "Porcentaje de batería"; sub: "Junto al ícono, en la isla derecha"; checked: Prefs.batteryPercent; onToggled: on => Prefs.set("batteryPercent", on) }
             }
 
             // ════ Menú Inicio ════
@@ -404,7 +440,8 @@ AppWindow {
                 width: parent.width * 0.6; height: visible ? implicitHeight : 0
                 spacing: Theme.space3
                 SectionTitle { title: "Escritorio"; sub: "Papelera, menú contextual y grilla." }
-                ToggleRow { title: "Papelera en el escritorio"; sub: ""; checked: Prefs.showTrash; onToggled: on => Prefs.set("showTrash", on) }
+                ToggleRow { title: "Papelera en el escritorio"; sub: "Doble clic la abre; arrastra archivos encima para borrarlos"; checked: Prefs.showTrash; onToggled: on => Prefs.set("showTrash", on) }
+                ToggleRow { title: "Archivos en el escritorio"; sub: "Muestra lo que hay en tu carpeta Escritorio"; checked: Prefs.showDesktopFiles; onToggled: on => Prefs.set("showDesktopFiles", on) }
                 ToggleRow { title: "Acomodar widgets a la grilla"; sub: "Al soltar un widget se pega a la celda más cercana"; checked: Prefs.snapGrid; onToggled: on => Prefs.set("snapGrid", on) }
             }
 
@@ -432,6 +469,7 @@ AppWindow {
                 spacing: Theme.space3
                 SectionTitle { title: "Notificaciones"; sub: "Avisos bajo la barra y en el Centro de Control." }
                 ToggleRow { title: "No molestar"; sub: "Silencia los avisos emergentes"; checked: Notifs.doNotDisturb; onToggled: on => Notifs.doNotDisturb = on }
+                GlassButton { themeIcon: "edit-clear-all-symbolic"; text: "Borrar todas las notificaciones"; onClicked: { Notifs.clearAll(); Notifs.toast("Notificaciones borradas", "El Centro de Control quedó vacío", "edit-clear-all-symbolic") } }
                 GlassButton { themeIcon: "preferences-system-notifications-symbolic"; text: "Probar un aviso"; onClicked: Notifs.toast("Así se ven los avisos", "Liquid Glass bajo la barra superior", "preferences-system-notifications-symbolic") }
             }
 

@@ -67,6 +67,11 @@ hl.config({
         disable_hyprland_logo = true,
         disable_splash_rendering = true,
         force_default_wallpaper = 0,
+        -- ventanas que no se ven (otro escritorio, minimizadas) se dibujan a 15 fps: menos CPU
+        render_unfocused_fps = 15,
+        -- arrastrar y redimensionar a mano sigue al mouse sin retraso
+        animate_mouse_windowdragging = false,
+        animate_manual_resizes = false,
     },
 })
 
