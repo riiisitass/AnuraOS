@@ -170,10 +170,11 @@ OverlayWindow {
                             width: parent.width - Theme.space4 * 2
                             Txt {
                                 width: parent.width
-                                text: Weather.temp !== "" ? Weather.temp : "Sin datos del clima"
-                                font.pixelSize: Theme.titleSize + 6; font.weight: Font.DemiBold
+                                // Figma: «12° Nublado» en una línea (el estado, corto: hasta la primera coma o «en»)
+                                text: Weather.temp !== "" ? Weather.temp + " " + Weather.desc.split(/,| en /)[0] : "Sin datos del clima"
+                                font.pixelSize: Theme.titleSize + 2; font.weight: Font.Bold
+                                elide: Text.ElideRight
                             }
-                            Txt { width: parent.width; visible: Weather.desc !== ""; text: Weather.desc; font.weight: Font.Medium }
                             Txt { width: parent.width; text: Weather.temp !== "" ? Weather.range : "Se necesita conexión a internet"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
                         }
                     }
