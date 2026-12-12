@@ -43,7 +43,13 @@ PanelWindow {
         x: Theme.barMargin
         y: Theme.barMargin
         height: Theme.barHeight
-        width: brand.implicitWidth + Theme.space1 * 2
+        width: brand.implicitWidth + Theme.space1 * 2 + (appRow.visible ? appRow.implicitWidth + Theme.space2 : 0)
+        Behavior on width { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.5 } }
+        clip: true
+
+        // Frame 21: la app enfocada a continuación de la marca
+        readonly property var active: ToplevelManager.activeToplevel
+        readonly property var activeEntry: active ? DesktopEntries.heuristicLookup(active.appId) : null
 
         IslandButton {
             id: brand
@@ -81,6 +87,27 @@ PanelWindow {
                     font.pixelSize: Theme.bodySize + 2
                     font.weight: Font.DemiBold
                 }
+            }
+        }
+
+        Row {
+            id: appRow
+            visible: leftIsland.active !== null && (leftIsland.activeEntry?.name ?? leftIsland.active?.appId ?? "") !== ""
+            anchors.left: brand.right
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: Theme.space2
+            rightPadding: Theme.space4
+            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 20; color: Theme.borderSpecular }
+            Icon {
+                anchors.verticalCenter: parent.verticalCenter
+                themeName: leftIsland.activeEntry?.icon ?? "application-x-executable"
+                size: 18
+            }
+            Txt {
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.min(implicitWidth, 220)
+                text: leftIsland.activeEntry?.name ?? leftIsland.active?.appId ?? ""
+                font.weight: Font.Medium
             }
         }
     }
