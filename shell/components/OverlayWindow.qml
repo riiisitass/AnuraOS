@@ -16,6 +16,7 @@ PanelWindow {
     required property string name
     readonly property bool open: Overlays.active === name
     readonly property bool shown: open
+    signal keyPressed(var event)      // teclas que el overlay no maneja
     property bool keyboard: true
 
     // Franjas que quedan fuera (barra arriba, dock abajo)
@@ -46,6 +47,7 @@ PanelWindow {
         focus: true
         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
         Keys.onEscapePressed: Overlays.close()
+        Keys.onPressed: event => win.keyPressed(event)
     }
 
     onOpenChanged: if (open) layer.forceActiveFocus()

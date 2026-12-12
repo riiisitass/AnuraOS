@@ -1,0 +1,69 @@
+import QtQuick
+import "../theme"
+import "../services"
+
+// Tarjeta del reproductor (Frames 9 y 10): carátula, título, artista,
+// progreso opcional y controles anterior / reproducir / siguiente.
+Rectangle {
+    id: root
+    property bool showProgress: false
+    property int artSize: 56
+
+    implicitHeight: artSize + Theme.space4 * 2
+    radius: Theme.radiusLg
+    color: Theme.hoverTint
+    border.width: 1
+    border.color: Theme.borderSpecular
+
+    Rectangle {
+        id: art
+        x: Theme.space4
+        anchors.verticalCenter: parent.verticalCenter
+        width: root.artSize; height: root.artSize
+        radius: Theme.radiusMd
+        clip: true
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0.0; color: Theme.accentPurple }
+            GradientStop { position: 1.0; color: Qt.lighter(Theme.accentPurple, 1.2) }
+        }
+        Icon { anchors.centerIn: parent; themeName: "audio-x-generic-symbolic"; size: root.artSize * 0.4; color: "white"; visible: cover.status !== Image.Ready }
+        Image {
+            id: cover
+            anchors.fill: parent
+            source: Media.art
+            fillMode: Image.PreserveAspectCrop
+            sourceSize: Qt.size(root.artSize * 2, root.artSize * 2)
+            visible: status === Image.Ready
+        }
+    }
+
+    Column {
+        anchors { left: art.right; leftMargin: Theme.space4; right: controls.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+        spacing: 3
+        Txt { width: parent.width; text: Media.title; font.pixelSize: Theme.bodySize + (root.showProgress ? 4 : 1); font.weight: Font.DemiBold }
+        Txt { width: parent.width; text: Media.artist; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+        Rectangle {
+            visible: root.showProgress
+            width: parent.width; height: 4; radius: 2
+            color: Theme.hoverTint
+            Rectangle {
+                width: parent.width * Media.progress; height: parent.height; radius: 2
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: Theme.accentPurple }
+                    GradientStop { position: 1.0; color: Theme.accentCyan }
+                }
+            }
+        }
+    }
+
+    Row {
+        id: controls
+        anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+        opacity: Media.active ? 1 : 0.4
+        IslandButton { onClicked: Media.previous(); Icon { themeName: "media-skip-backward-symbolic"; size: 16 } }
+        IslandButton { onClicked: Media.toggle(); Icon { themeName: Media.playing ? "media-playback-pause-symbolic" : "media-playback-start-symbolic"; size: 18 } }
+        IslandButton { onClicked: Media.next(); Icon { themeName: "media-skip-forward-symbolic"; size: 16 } }
+    }
+}

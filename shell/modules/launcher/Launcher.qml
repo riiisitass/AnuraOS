@@ -280,7 +280,7 @@ OverlayWindow {
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                 spacing: Theme.space2
                 GlassButton { icon: "settings"; text: "Ajustes"; onClicked: win.openSettings() }
-                GlassButton { icon: "power"; text: "Apagar"; onClicked: Overlays.open("power") }
+                GlassButton { icon: "power"; text: "Apagar"; onClicked: Overlays.open("session") }
             }
         }
     }
