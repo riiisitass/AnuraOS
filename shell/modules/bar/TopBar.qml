@@ -16,8 +16,9 @@ PanelWindow {
     id: bar
 
     // ── API pública ─────────────────────────────────────────
-    property bool ribbitActive: Ribbit.busy     // Ribbit pensando → la isla se expande
-    property string ribbitText: "Ribbit · Procesando..."
+    // Ribbit pensando o recién terminado → la isla se expande
+    property bool ribbitActive: Ribbit.busy || (Ribbit.happy && !Ribbit.panelOpen)
+    property string ribbitText: Ribbit.busy ? Ribbit.busyLabel : "Ribbit · Respuesta lista"
     signal launcherRequested()
     signal popoverRequested(string name)   // "network" | "bluetooth" | "audio" | "battery" | "notifications" | "power" | "calendar"
 
@@ -236,7 +237,8 @@ PanelWindow {
                 RibbitOrb {
                     anchors.verticalCenter: parent.verticalCenter
                     size: Theme.orbIsland
-                    state: "pensando"
+                    glow: false; reactive: false
+                    state: Ribbit.busy ? "pensando" : "feliz"
                 }
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter
@@ -261,7 +263,7 @@ PanelWindow {
                             transformOrigin: Item.Center
                             scale: 0.35
                             SequentialAnimation on scale {
-                                running: bar.ribbitActive
+                                running: Ribbit.busy
                                 loops: Animation.Infinite
                                 PauseAnimation { duration: wbar.index * 90 }
                                 NumberAnimation { to: 1.0;  duration: Motion.ambient; easing.type: Motion.ambientEasing }

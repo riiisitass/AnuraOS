@@ -1,5 +1,6 @@
 import QtQuick
 import "../theme"
+import "../services"
 
 // Orbe de Ribbit AI.
 //
@@ -28,6 +29,8 @@ Item {
 
     property int  size: 48
     property bool interactive: false
+    property bool glow: true             // halo del color del ánimo (apagado en el dock)
+    property bool reactive: true         // asiente con cada tecla de Ribbit
 
     state: "quieto"
     states: [
@@ -52,17 +55,63 @@ Item {
     })
     function _src(s) { return Qt.resolvedUrl(_sources[s] || _sources.quieto) }
 
-    readonly property bool _breathing: state === "quieto" || state === "escuchando"
-    readonly property bool _spinning:  state === "pensando"
+    // solo se anima si se ve: en el dock y paneles cerrados no gasta CPU
+    readonly property bool _live: visible && opacity > 0
+    readonly property bool _breathing: _live && (state === "quieto" || state === "escuchando")
+    readonly property bool _thinking:  _live && state === "pensando"
+    readonly property color _mood: state === "alerta" ? Theme.error
+                                 : state === "feliz" ? Theme.success
+                                 : state === "escuchando" ? Theme.accentCyan : Theme.accentPurple
+
+    // reacciones de una vez: salto al alegrarse, sacudida al fallar
+    onStateChanged: {
+        _swap()
+        if (state === "feliz" && _live) hop.restart()
+        else if (state === "alerta" && _live) shake.restart()
+    }
+    Connections {
+        target: root.reactive ? Ribbit : null
+        function onNudge() { if (root._live) nod.restart() }
+    }
 
     // ── Crossfade con doble Image ───────────────────────────
     // La capa oculta carga la nueva imagen y solo entra cuando está lista,
     // así no hay parpadeo aunque el decode tarde.
     property bool _frontActive: true
-    onStateChanged: {
+    function _swap() {
         const next = _frontActive ? back : front
         next.source = _src(state)
         if (next.status === Image.Ready) _frontActive = !_frontActive
+    }
+    Component.onCompleted: front.source = _src(state)
+
+    // Halo: tres círculos con poca opacidad imitan un brillo difuso (sin efectos caros)
+    Item {
+        id: halo
+        visible: root.glow && root.size >= 28
+        anchors.centerIn: parent
+        width: root.size; height: root.size
+        property real level: root.state === "pensando" ? 0.55 : root.state === "minimalista" ? 0 : root.state === "quieto" ? 0.22 : 0.45
+        opacity: level
+        Behavior on opacity { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
+        Repeater {
+            model: [1.0, 0.82, 0.64]
+            Rectangle {
+                required property var modelData
+                anchors.centerIn: parent
+                width: root.size * modelData; height: width; radius: width / 2
+                color: Qt.alpha(root._mood, 0.16 + (1 - modelData) * 0.35)
+                Behavior on color { ColorAnimation { duration: Motion.ambient } }
+            }
+        }
+        // late mientras piensa
+        SequentialAnimation on scale {
+            running: root._thinking && halo.visible
+            loops: Animation.Infinite
+            alwaysRunToEnd: true
+            NumberAnimation { from: 0.9; to: 1.12; duration: 700; easing.type: Easing.InOutSine }
+            NumberAnimation { from: 1.12; to: 0.9; duration: 700; easing.type: Easing.InOutSine }
+        }
     }
 
     // Capa 1: normalización (minimalista 0.88) + respuesta al hover
@@ -73,7 +122,11 @@ Item {
         height: root.size
 
         property real hover: 1.0
+        property real tilt: 0               // se inclina hacia el mouse
         scale: (root.state === "minimalista" ? 0.88 : 1.0) * hover
+        rotation: tilt
+        Behavior on tilt { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+        transform: Translate { id: jolt }   // salto y sacudida
 
         Behavior on hover {
             SpringAnimation {
@@ -97,29 +150,28 @@ Item {
                 NumberAnimation { from: 1.04; to: 1.0;  duration: Motion.ambient * 6; easing.type: Easing.InOutSine }
             }
 
-            RotationAnimation on rotation {
-                running: root._spinning
+            // Pensando: se balancea de lado a lado (antes giraba entero, y la rana quedaba de cabeza)
+            SequentialAnimation on rotation {
+                running: root._thinking
                 loops: Animation.Infinite
-                from: 0; to: 360
-                duration: 6000
+                NumberAnimation { to: 8;  duration: 520; easing.type: Easing.InOutSine }
+                NumberAnimation { to: -8; duration: 1040; easing.type: Easing.InOutSine }
+                NumberAnimation { to: 0;  duration: 520; easing.type: Easing.InOutSine }
             }
-            // Al salir de «pensando», vuelve a 0 con suavidad
             Connections {
                 target: root
-                function on_SpinningChanged() { if (!root._spinning) settle.start() }
+                function on_ThinkingChanged() { if (!root._thinking) settle.start() }
             }
             NumberAnimation {
                 id: settle
                 target: life; property: "rotation"
-                to: life.rotation > 180 ? 360 : 0
+                to: 0
                 duration: Motion.ambient; easing.type: Motion.ambientEasing
-                onFinished: life.rotation = 0
             }
 
             Image {
                 id: front
                 anchors.fill: parent
-                source: root._src("quieto")
                 sourceSize: Qt.size(root.size * 2, root.size * 2)
                 fillMode: Image.PreserveAspectFit
                 smooth: true; mipmap: true
@@ -142,13 +194,33 @@ Item {
         }
     }
 
+    // asentir (cada tecla), saltar (feliz) y sacudirse (alerta)
+    SequentialAnimation {
+        id: nod
+        NumberAnimation { target: jolt; property: "y"; to: root.size * 0.05; duration: 70; easing.type: Easing.OutQuad }
+        NumberAnimation { target: jolt; property: "y"; to: 0; duration: 160; easing.type: Easing.OutBack }
+    }
+    SequentialAnimation {
+        id: hop
+        NumberAnimation { target: jolt; property: "y"; to: -root.size * 0.22; duration: 180; easing.type: Easing.OutQuad }
+        NumberAnimation { target: jolt; property: "y"; to: 0; duration: 420; easing.type: Easing.OutBounce }
+    }
+    SequentialAnimation {
+        id: shake
+        loops: 2
+        NumberAnimation { target: jolt; property: "x"; to: -root.size * 0.07; duration: 55 }
+        NumberAnimation { target: jolt; property: "x"; to: root.size * 0.07; duration: 110 }
+        NumberAnimation { target: jolt; property: "x"; to: 0; duration: 55 }
+    }
+
     MouseArea {
         anchors.fill: parent
         enabled: root.interactive
         hoverEnabled: true
         cursorShape: root.interactive ? Qt.PointingHandCursor : Qt.ArrowCursor
-        onContainsMouseChanged: tune.hover = containsMouse ? 1.08 : 1.0
-        onPressed: tune.hover = 0.94
-        onReleased: tune.hover = containsMouse ? 1.08 : 1.0
+        onContainsMouseChanged: { tune.hover = containsMouse ? 1.08 : 1.0; if (!containsMouse) tune.tilt = 0 }
+        onPositionChanged: m => tune.tilt = (m.x / width - 0.5) * 14
+        onPressed: tune.hover = 0.92
+        onReleased: { tune.hover = containsMouse ? 1.08 : 1.0; hop.restart() }
     }
 }

@@ -9,12 +9,14 @@ OverlayWindow {
     id: win
     name: "ribbit-panel"
 
-    onOpenChanged: if (open) input.forceActiveFocus()
+    onOpenChanged: { Ribbit.panelOpen = open; if (open) input.forceActiveFocus() }
+    property int hist: -1                 // ↑/↓ recorren lo que ya preguntaste
 
     function submit() {
         const t = input.text.trim()
         if (!t) return
         input.text = ""
+        hist = -1
         Ribbit.send(t)
     }
 
@@ -64,6 +66,12 @@ OverlayWindow {
             Row {
                 id: closeBtn
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                // volver a preguntar lo último
+                IslandButton {
+                    visible: Ribbit.sent.length > 0 && !Ribbit.busy
+                    onClicked: Ribbit.retry()
+                    Icon { themeName: "view-refresh-symbolic"; size: 16 }
+                }
                 IslandButton {
                     visible: Ribbit.messages.count > 0
                     onClicked: Ribbit.clear()
@@ -90,6 +98,8 @@ OverlayWindow {
             boundsBehavior: Flickable.StopAtBounds
             model: Ribbit.messages
             onCountChanged: Qt.callLater(positionViewAtEnd)
+            // la respuesta en vivo crece: se sigue el final mientras escribe
+            onContentHeightChanged: if (Ribbit.streaming) Qt.callLater(positionViewAtEnd)
 
             delegate: ChatBubble {
                 width: chat.width
@@ -98,8 +108,8 @@ OverlayWindow {
 
             footer: Item {
                 width: chat.width
-                height: Ribbit.busy ? 40 : 0
-                visible: Ribbit.busy
+                height: Ribbit.busy && !Ribbit.streaming ? 40 : 0
+                visible: height > 0
                 Row {
                     anchors { left: parent.left; verticalCenter: parent.verticalCenter }
                     spacing: Theme.space2
@@ -162,16 +172,20 @@ OverlayWindow {
                 color: Theme.textPrimary
                 selectionColor: Qt.alpha(Theme.accentPurple, 0.5)
                 clip: true
-                onTextChanged: Ribbit.typing = text.length > 0
+                property int _len: 0
+                onTextChanged: { Ribbit.typing = text.length > 0; if (text.length > _len) Ribbit.nudge(); _len = text.length }
                 Keys.onReturnPressed: win.submit()
                 Keys.onEnterPressed: win.submit()
-                Txt { anchors.fill: parent; visible: !input.text; text: "Escribe un mensaje…"; color: Theme.textSecondary; font.pixelSize: Theme.bodySize + 1 }
+                Keys.onUpPressed: { const s = Ribbit.sent; if (!s.length) return; win.hist = win.hist < 0 ? s.length - 1 : Math.max(0, win.hist - 1); text = s[win.hist]; cursorPosition = text.length }
+                Keys.onDownPressed: { const s = Ribbit.sent; if (win.hist < 0) return; win.hist++; if (win.hist >= s.length) { win.hist = -1; text = "" } else text = s[win.hist]; cursorPosition = text.length }
+                Keys.onEscapePressed: event => { if (Ribbit.busy) Ribbit.stop(); else event.accepted = false }
+                Txt { anchors.fill: parent; visible: !input.text; text: Ribbit.busy ? "Esc para detener la respuesta" : "Escribe un mensaje…"; color: Theme.textSecondary; font.pixelSize: Theme.bodySize + 1 }
             }
             Rectangle {
                 id: send
                 anchors { right: parent.right; rightMargin: 5; verticalCenter: parent.verticalCenter }
                 width: 38; height: 38; radius: 19
-                opacity: input.text.trim() && !Ribbit.busy ? 1 : 0.45
+                opacity: Ribbit.busy || input.text.trim() ? 1 : 0.45
                 scale: st.pressed ? 0.92 : 1
                 Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
                 gradient: Gradient {
@@ -179,9 +193,10 @@ OverlayWindow {
                     GradientStop { position: 0.0; color: Theme.accentPurple }
                     GradientStop { position: 1.0; color: Theme.accentCyan }
                 }
-                Icon { anchors.centerIn: parent; themeName: "go-up-symbolic"; size: 18 }
+                // mientras responde, el botón detiene
+                Icon { anchors.centerIn: parent; themeName: Ribbit.busy ? "media-playback-stop-symbolic" : "go-up-symbolic"; size: Ribbit.busy ? 15 : 18; color: "white" }
                 HoverHandler { cursorShape: Qt.PointingHandCursor }
-                TapHandler { id: st; onTapped: win.submit() }
+                TapHandler { id: st; onTapped: Ribbit.busy ? Ribbit.stop() : win.submit() }
             }
         }
     }
