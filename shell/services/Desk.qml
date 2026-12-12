@@ -24,6 +24,15 @@ Singleton {
     property bool hideIslandClock: false
     property point menuAt: Qt.point(0, 0)    // dónde se abrió el menú del escritorio
 
+    // Grilla de acomodo (Frame 16): paso de 162 px; los widgets se pegan a ella
+    readonly property int step: 162
+    readonly property point origin: Qt.point(40, 72)
+    property var drag: null                  // { id, x, y, w, h } mientras se arrastra
+    function snap(x, y) {
+        return Qt.point(origin.x + Math.round((x - origin.x) / step) * step,
+                        origin.y + Math.round((y - origin.y) / step) * step)
+    }
+
     function has(id) { return widgets.some(w => w.id === id) }
     function info(id) { return catalog.find(c => c.id === id) }
     function toggle(id) {

@@ -42,7 +42,7 @@ hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
 hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
 -- Capturas
-hl.bind("Print", hl.dsp.exec_cmd("ranitax-screenshot zona"))
+hl.bind("Print", hl.dsp.exec_cmd(qs .. "capture start"))
 hl.bind("SHIFT + Print", hl.dsp.exec_cmd("ranitax-screenshot completa"))
 hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd("ranitax-screenshot editar"))
 hl.bind(mod .. " + V", overlay("clipboard"))

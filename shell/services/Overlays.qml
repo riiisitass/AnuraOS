@@ -9,6 +9,8 @@ Singleton {
     id: root
 
     property string active: ""
+    signal captureRequested()          // modules/capture congela la pantalla y se abre
+    function capture() { close(); captureRequested() }
 
     function open(name) { active = name }
     function close() { active = "" }

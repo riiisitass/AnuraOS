@@ -15,10 +15,7 @@ OverlayWindow {
     readonly property real cardX: width - cardWidth - Theme.barMargin
     property bool recording: false
 
-    function shot() {
-        Overlays.close()
-        Quickshell.execDetached(["sh", "-c", "sleep 0.3; command -v ranitax-screenshot >/dev/null && exec ranitax-screenshot zona || exec sh -c 'grim -g \"$(slurp)\" - | wl-copy'"])
-    }
+    function shot() { Overlays.capture() }
     function toggleRecord() {
         if (recording) {
             Quickshell.execDetached(["pkill", "-INT", "-x", "wf-recorder"])

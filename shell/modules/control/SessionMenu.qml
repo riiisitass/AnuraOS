@@ -11,6 +11,7 @@ import "../../services"
 OverlayWindow {
     id: win
     name: "session"
+    fullScreen: true
 
     readonly property string userName: {
         const u = Quickshell.env("USER") || "liveuser"

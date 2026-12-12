@@ -49,10 +49,15 @@ PanelWindow {
                 if (!pressed) return
                 const g = mapToGlobal(m.x, m.y)
                 win.dx = g.x - start.x; win.dy = g.y - start.y
+                Desk.drag = { id: win.wid, x: win.margins.left, y: win.margins.top, w: win.width, h: win.height }
             }
             onReleased: {
-                if (Math.abs(win.dx) + Math.abs(win.dy) > 2) Desk.move(win.wid, win.margins.left, win.margins.top)
+                if (Math.abs(win.dx) + Math.abs(win.dy) > 2) {
+                    const p = Desk.snap(win.margins.left, win.margins.top)
+                    Desk.move(win.wid, p.x, p.y)
+                }
                 win.dx = 0; win.dy = 0
+                Desk.drag = null
             }
             onClicked: m => { if (m.button === Qt.RightButton) Desk.toggle(win.wid) }
         }

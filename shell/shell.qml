@@ -21,6 +21,7 @@ import "modules/keys"
 import "modules/switcher"
 import "modules/desktop"
 import "modules/wallpaper"
+import "modules/capture"
 import "services"
 
 // RanitaxOS v2 · shell Liquid Glass
@@ -84,8 +85,10 @@ ShellRoot {
     DesktopMenu {}
     WidgetPicker {}
     WallpaperPicker {}
+    Capture {}
 
     // Escritorio: papelera y widgets en la pantalla principal
+    DeskGrid { screenRef: Quickshell.screens[0] }
     TrashIcon { screenRef: Quickshell.screens[0] }
     Variants {
         model: Desk.widgets.map(w => w.id)
@@ -257,5 +260,10 @@ ShellRoot {
         target: "switcher"
         function next(): void { switcher.next(1) }
         function prev(): void { switcher.next(-1) }
+    }
+    // Impr Pant: captura inteligente
+    IpcHandler {
+        target: "capture"
+        function start(): void { Overlays.capture() }
     }
 }

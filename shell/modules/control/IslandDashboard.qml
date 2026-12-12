@@ -142,7 +142,7 @@ OverlayWindow {
                                     width: parent.cw; height: 40; radius: Theme.radiusXs + 2
                                     themeIcon: modelData.i; text: modelData.t
                                     onClicked: {
-                                        if (modelData.a === "shot") { Overlays.close(); Quickshell.execDetached(["sh", "-c", "sleep 0.3; command -v ranitax-screenshot >/dev/null && exec ranitax-screenshot zona"]) }
+                                        if (modelData.a === "shot") Overlays.capture()
                                         else if (modelData.a === "rec") Overlays.open("control")
                                         else if (modelData.a === "term") { Overlays.close(); Quickshell.execDetached(["kitty"]) }
                                         else Notifs.doNotDisturb = !Notifs.doNotDisturb
