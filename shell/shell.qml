@@ -1,6 +1,7 @@
 //@ pragma UseQApplication
 //@ pragma IconTheme WhiteSur-dark
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
 import QtQuick.Layouts
@@ -18,6 +19,14 @@ ShellRoot {
     id: shellRoot
 
     property bool showDemo: Quickshell.env("RANITAX_DEMO") === "1"
+
+    // qs -p ~/RanitaxOS-v2/shell/shell.qml ipc call theme toggle | dark | light
+    IpcHandler {
+        target: "theme"
+        function toggle(): void { Theme.isDark = !Theme.isDark }
+        function dark(): void { Theme.isDark = true }
+        function light(): void { Theme.isDark = false }
+    }
 
     // Fondo de pantalla en cada monitor (capa Background)
     Variants {

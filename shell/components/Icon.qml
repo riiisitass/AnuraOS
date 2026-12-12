@@ -36,7 +36,36 @@ Item {
         "search":        "system-search-symbolic"
     })
 
-    readonly property string _themePath: themeName ? Quickshell.iconPath(themeName, true) : ""
+    // Carpeta de cada simbólico (igual en WhiteSur-dark y WhiteSur-light; comprobado en la VM).
+    // Con ruta real se puede elegir la variante según Theme.isDark: dark trae glifos
+    // claros (#f2f2f2) y light, oscuros (#363636).
+    readonly property var symbolicDirs: ({
+        "network-wireless-signal-excellent-symbolic": "status/22",
+        "network-wireless-offline-symbolic": "status/22",
+        "network-offline-symbolic":          "status/22",
+        "network-wired-symbolic":            "devices/symbolic",
+        "bluetooth-active-symbolic":         "status/22",
+        "bluetooth-disabled-symbolic":       "status/24",
+        "audio-volume-high-symbolic":        "status/22",
+        "audio-volume-low-symbolic":         "status/22",
+        "audio-volume-muted-symbolic":       "status/16",
+        "notification-symbolic":             "status/16",
+        "system-shutdown-symbolic":          "actions/16",
+        "system-search-symbolic":            "actions/symbolic"
+    })
+    function _symbolicDir(n) {
+        if (symbolicDirs[n]) return symbolicDirs[n]
+        if (n.startsWith("battery-level-")) return "status/symbolic"
+        return ""
+    }
+
+    // Simbólico conocido → archivo de la variante; resto (apps a color) → tema del sistema.
+    readonly property string _themePath: {
+        if (!themeName) return ""
+        const d = _symbolicDir(themeName)
+        if (d) return "file:///usr/share/icons/WhiteSur-" + (Theme.isDark ? "dark" : "light") + "/" + d + "/" + themeName + ".svg"
+        return Quickshell.iconPath(themeName, true)
+    }
 
     // Respaldo: trazos propios en una grilla de 24×24 (stroke, sin relleno)
     readonly property var paths: ({
