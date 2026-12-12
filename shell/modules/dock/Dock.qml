@@ -26,8 +26,12 @@ PanelWindow {
         { id: "store",    label: "Ranitax Store", theme: "system-software-install",   cmd: ["ranitax-store"], match: "ranitax-store|ranitax.store" }
     ]
 
+    // En la sesión live (Figma Frame 18) el dock suma «Instalar RanitaxOS»
+    readonly property bool live: Quickshell.env("USER") === "liveuser" || Quickshell.env("RANITAX_LIVE") === "1"
+    readonly property var liveApps: live ? [{ id: "installer", label: "Instalar RanitaxOS", theme: "system-software-install", cmd: ["sh", "-c", "pkexec calamares || sudo -E calamares"], match: "calamares" }] : []
+
     // Fijas + las que el usuario fijó desde el lanzador (Pins)
-    readonly property var apps: fixedApps.concat(Pins.ids.map(id => {
+    readonly property var apps: fixedApps.concat(liveApps).concat(Pins.ids.map(id => {
         const e = DesktopEntries.applications.values.find(x => x.id === id)
         return e ? { id: id, label: e.name, theme: e.icon || "application-x-executable", entry: e,
                      match: id.replace(/\.desktop$/, "").toLowerCase().replace(/[.]/g, "\\.") } : null
@@ -48,6 +52,7 @@ PanelWindow {
         if (app.entry) { app.entry.execute(); return }
         console.log("[dock] abrir:", app.label, app.cmd.join(" "))
         // Si el programa no está instalado, solo queda el aviso en el log.
+        if (app.id === "installer") { Quickshell.execDetached(app.cmd); return }
         Quickshell.execDetached(["sh", "-c", 'command -v "$1" >/dev/null && exec "$@" || echo "[dock] no instalado: $1" >&2', "dock"].concat(app.cmd))
     }
 

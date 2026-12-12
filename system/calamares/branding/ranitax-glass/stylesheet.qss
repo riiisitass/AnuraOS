@@ -1,0 +1,96 @@
+/* RanitaxOS v2 · instalador Liquid Glass (Figma Frame 18)
+   Fondo #1C1C26, tarjetas en vidrio, botones en píldora; el principal con el
+   gradiente morado. Botones de 44px de alto y textos con aire vertical. */
+
+#mainApp, QWidget#mainApp, QStackedWidget, QDialog {
+    background-color: #1C1C26;
+    color: #F2F2F5;
+    font-family: "Inter";
+    font-size: 14px;
+}
+
+QLabel {
+    color: #F2F2F5;
+    padding: 2px 0px;
+    qproperty-wordWrap: true;
+}
+QLabel#welcomeLabel, QLabel#mainTitle {
+    font-size: 26px;
+    font-weight: 700;
+    padding: 8px 0px;
+    qproperty-alignment: AlignCenter;
+}
+
+QPushButton {
+    background-color: rgba(255, 255, 255, 0.06);
+    color: #F2F2F5;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 22px;
+    padding: 10px 28px;
+    min-height: 24px;
+    min-width: 96px;
+    font-weight: 600;
+}
+QPushButton:hover { background-color: rgba(255, 255, 255, 0.10); }
+QPushButton:pressed { background-color: rgba(255, 255, 255, 0.16); }
+QPushButton:disabled { color: rgba(255, 255, 255, 0.35); background-color: rgba(255, 255, 255, 0.03); border-color: rgba(255, 255, 255, 0.08); }
+
+QPushButton:default, QPushButton[default="true"], #view-button-next {
+    color: #FFFFFF;
+    border: none;
+    background-color: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #6366F1, stop:1 #A855F7);
+}
+QPushButton:default:hover, #view-button-next:hover {
+    background-color: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #7C7FF5, stop:1 #B774F8);
+}
+
+QComboBox, QLineEdit, QSpinBox, QPlainTextEdit, QTextEdit {
+    background-color: rgba(255, 255, 255, 0.05);
+    color: #F2F2F5;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 12px;
+    padding: 10px 14px;
+    min-height: 24px;
+    selection-background-color: #8B5CF6;
+}
+QComboBox:focus, QLineEdit:focus { border-color: #8B5CF6; }
+QComboBox QAbstractItemView {
+    background-color: #24242F;
+    color: #F2F2F5;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+    selection-background-color: #8B5CF6;
+    padding: 6px;
+}
+
+QListView, QTreeView, QTableView {
+    background-color: rgba(255, 255, 255, 0.03);
+    alternate-background-color: rgba(255, 255, 255, 0.05);
+    color: #F2F2F5;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 12px;
+    selection-background-color: rgba(139, 92, 246, 0.45);
+    padding: 4px;
+}
+QHeaderView::section { background-color: transparent; color: #8E8E99; border: none; padding: 8px; }
+
+QCheckBox, QRadioButton { color: #F2F2F5; spacing: 10px; padding: 4px 0px; }
+QCheckBox::indicator, QRadioButton::indicator { width: 18px; height: 18px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, 0.3); background: transparent; }
+QCheckBox::indicator { border-radius: 5px; }
+QCheckBox::indicator:checked, QRadioButton::indicator:checked { background-color: #8B5CF6; border-color: #8B5CF6; }
+
+QProgressBar {
+    background-color: rgba(255, 255, 255, 0.08);
+    border: none;
+    border-radius: 3px;
+    max-height: 6px;
+    text-align: center;
+    color: transparent;
+}
+QProgressBar::chunk { border-radius: 3px; background-color: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #6366F1, stop:1 #A855F7); }
+
+QScrollBar:vertical { background: transparent; width: 10px; margin: 4px; }
+QScrollBar::handle:vertical { background: rgba(255, 255, 255, 0.18); border-radius: 3px; min-height: 30px; }
+QScrollBar::add-line, QScrollBar::sub-line { height: 0px; }
+
+QToolTip { background-color: #24242F; color: #F2F2F5; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 8px; padding: 6px 10px; }
