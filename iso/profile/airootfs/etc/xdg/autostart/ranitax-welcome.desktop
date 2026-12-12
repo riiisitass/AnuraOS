@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Bienvenida de RanitaxOS
+Exec=ranitax-live-welcome
+OnlyShowIn=Hyprland;
+NoDisplay=true

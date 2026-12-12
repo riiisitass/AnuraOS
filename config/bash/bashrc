@@ -1,0 +1,3 @@
+# RanitaxOS v2: bashrc de Kitty. Carga el ~/.bashrc del usuario y después el prompt Liquid Glass.
+[ -f ~/.bashrc ] && . ~/.bashrc
+. /usr/share/ranitax-glass/bash/ranitax-prompt.sh

@@ -13,6 +13,16 @@ Escritorio Liquid Glass para RanitaxOS: Quickshell (Qt 6 / QML) sobre Hyprland.
 
 Diseño: Figma «37 · Hoja de Design Tokens».
 
+## ISO
+
+```sh
+# en WSL, como builder (necesita el [ranitax] de la v1 en /srv/ranitax-repo)
+FAST=1 bash scripts/build-iso.sh     # → out/ranitaxos-v2-<fecha>-x86_64.iso (+ .sha256 y .sig)
+```
+
+`iso/profile` es el perfil de archiso; `iso/ranitax-glass` el paquete que lleva el shell, Hyprland, las configs y
+los temas, y reemplaza al escritorio de la v1 (ranitax-desktop, ranitax-interfaz, ranitax-hyprbars, ranitax-sddm-theme).
+
 ## Probar
 
 ```sh

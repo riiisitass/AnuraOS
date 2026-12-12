@@ -1,0 +1,3 @@
+#!/bin/sh
+# RanitaxOS (live): abre el instalador (Calamares) como root en la sesión gráfica actual.
+exec sudo --preserve-env=WAYLAND_DISPLAY,XDG_RUNTIME_DIR,XDG_SESSION_TYPE,QT_QPA_PLATFORM,DISPLAY,LANG,LIBGL_ALWAYS_SOFTWARE calamares "$@"

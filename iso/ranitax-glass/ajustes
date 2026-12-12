@@ -1,0 +1,19 @@
+#!/bin/sh
+# RanitaxOS v2 (gancho de pacman): el instalador de la v1 (ranitax-installer) nombra los temas «ranitax»;
+# aquí se cambian por los Liquid Glass y se generan las fuentes Inter de GRUB (.pf2).
+s=/etc/calamares/settings.conf
+[ -f "$s" ] && sed -i 's/^branding: .*/branding: ranitax-glass/' "$s"
+p=/usr/lib/ranitax/installer/post-install
+if [ -f "$p" ]; then
+    sed -i -e 's|plymouth/themes/ranitax/ranitax.plymouth|plymouth/themes/ranitax-glass/ranitax-glass.plymouth|' \
+           -e 's|plymouth-set-default-theme ranitax$|plymouth-set-default-theme ranitax-glass|' \
+           -e 's|grub/themes/ranitax/theme.txt|grub/themes/ranitax-glass/theme.txt|g' "$p"
+fi
+d=/usr/share/grub/themes/ranitax-glass
+inter=/usr/share/fonts/inter/InterVariable.ttf
+[ -f "$inter" ] || inter=$(fc-match -f '%{file}' Inter 2>/dev/null)
+if command -v grub-mkfont >/dev/null && [ -f "$inter" ] && [ -d "$d" ]; then
+    for t in 13 14 16; do grub-mkfont -s $t -n Inter -o "$d/inter-$t.pf2" "$inter" 2>/dev/null; done
+    for t in 16 26; do grub-mkfont -s $t -b -n Inter -o "$d/inter-bold-$t.pf2" "$inter" 2>/dev/null; done
+fi
+exit 0

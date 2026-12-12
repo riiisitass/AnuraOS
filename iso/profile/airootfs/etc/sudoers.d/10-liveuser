@@ -1,0 +1,2 @@
+# RanitaxOS (live): solo en el live. El instalador lo borra del sistema instalado.
+liveuser ALL=(ALL:ALL) NOPASSWD: ALL
