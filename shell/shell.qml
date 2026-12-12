@@ -75,6 +75,7 @@ ShellRoot {
     NetworkPopover {}
     NotificationsPopover {}
     PowerPopover {}
+    CalendarPopover {}
     RibbitCapsule {}
     RibbitPanel {}
     RibbitWelcome {}
