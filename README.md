@@ -7,7 +7,8 @@ Escritorio Liquid Glass para RanitaxOS: Quickshell (Qt 6 / QML) sobre Hyprland.
 | `shell/` | Shell en Quickshell: `theme/`, `components/`, `services/` y `modules/` (barra, dock, fondo, lanzador, popovers, Ribbit AI) |
 | `hypr/` | Hyprland en Lua (>= 0.55): `hyprland.lua`, `animations.lua`, `glass.lua`, `keybinds.lua`; hypridle e hyprlock en hyprlang |
 | `scripts/` | `ribbit/` (CLI y `lib/`), `gpu/` (GPU híbrida), `desktop/` (capturas, portapapeles, luz nocturna…) |
-| `system/` | Archivos de `/etc` (NVIDIA, zram, red, scx, ufw, logind…) |
+| `system/` | Archivos de `/etc` (NVIDIA, zram, red, scx, ufw, logind, SDDM…) y temas del sistema: `sddm/`, `plymouth/`, `grub/`, `calamares/` |
+| `config/` | Kitty, fastfetch y el prompt de bash (Frame 17) |
 | `assets/` | `wallpapers/` (Dunas día y noche, Cristal, Charca; los de v1 en `v1/`), `branding/` (logo horizontal, rana morada y blanca, plymouth), `icons/` |
 
 Diseño: Figma «37 · Hoja de Design Tokens».
@@ -35,4 +36,4 @@ Siguen llamando a la interfaz vieja (rofi, waybar, swaync o `qs -c ranitax`):
 `scripts/desktop/ranitax-{appimage,clipboard,keys,power-menu}`, `scripts/ribbit/lib/{hw,theme}.sh`.
 `ribbit-steam-dgpu.py` se movió a `scripts/gpu/`: `lib/steam.sh` y `lib/doctor.sh` lo buscan en `$RIBBIT_LIB`.
 
-La ISO y el instalador (Calamares) quedan para una fase posterior.
+El branding del instalador está en `system/calamares/branding/ranitax-glass`; la ISO arma el resto.

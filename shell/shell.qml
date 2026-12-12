@@ -84,7 +84,7 @@ ShellRoot {
     MusicPopover {}
     NetworkPopover {}
     ControlCenter {}
-    IslandDashboard {}
+    IslandDashboard { id: dashboard }
     SessionMenu {}
     DesktopMenu {}
     WidgetPicker {}
@@ -119,6 +119,7 @@ ShellRoot {
     ClipboardPopover {}
     Osd { id: osd }
     Toast {}
+    ResizeChip {}
 
     // qs -p ~/RanitaxOS-v2/shell/shell.qml ipc call overlay toggle launcher
     IpcHandler {
@@ -291,5 +292,13 @@ ShellRoot {
     IpcHandler {
         target: "anr"
         function warn(name: string, pid: int): void { anr.show(name, pid) }
+    }
+    IpcHandler {
+        target: "dashboard"
+        function tab(n: int): void { Overlays.open("dashboard"); dashboard.tab = n }
+    }
+    IpcHandler {
+        target: "dnd"
+        function toggle(): void { Notifs.doNotDisturb = !Notifs.doNotDisturb }
     }
 }

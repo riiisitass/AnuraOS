@@ -113,7 +113,7 @@ Singleton {
     Timer {
         interval: 2000; repeat: true; triggeredOnStart: true
         running: true
-        onTriggered: { upFile.reload(); if (root.sampling) { statFile.reload(); memFile.reload() } }
+        onTriggered: { upFile.reload(); if (root.sampling) { statFile.reload(); memFile.reload(); if (!extra.running) extra.running = true } }
     }
     FileView {
         id: upFile; path: "/proc/uptime"
@@ -127,6 +127,7 @@ Singleton {
             if (root._cpuPrev) {
                 const dt = total - root._cpuPrev.total, di = idle - root._cpuPrev.idle
                 root.cpu = dt > 0 ? 1 - di / dt : 0
+                root.cpuHistory = root.cpuHistory.concat([root.cpu]).slice(-40)
             }
             root._cpuPrev = { total: total, idle: idle }
         }
@@ -141,6 +142,46 @@ Singleton {
             root.ram = 1 - kv.MemAvailable / kv.MemTotal
         }
     }
+    // ── Frame 10B: temperaturas, GPU, disco, historial y perfil de energía ──
+    property var cpuHistory: []
+    property var gpuHistory: []
+    property int cpuTemp: 0
+    property real gpu: 0
+    property int gpuTemp: 0
+    property bool hasGpu: false
+    property real diskUsedGb: 0
+    property real diskTotalGb: 0
+    property string powerProfile: ""          // power-saver | balanced | performance ("" sin powerprofilesctl)
+    Process {
+        id: extra
+        command: ["sh", "-c", `
+t=0; for z in /sys/class/hwmon/hwmon*; do n=$(cat $z/name 2>/dev/null); case $n in coretemp|k10temp|zenpower|cpu_thermal) t=$(cat $z/temp1_input 2>/dev/null); break;; esac; done
+[ "$t" = 0 ] && t=$(cat /sys/class/thermal/thermal_zone0/temp 2>/dev/null || echo 0)
+g=""; gt=0
+for c in /sys/class/drm/card*/device; do [ -r $c/gpu_busy_percent ] && { g=$(cat $c/gpu_busy_percent); gt=$(cat $c/hwmon/hwmon*/temp1_input 2>/dev/null | head -1); break; }; done
+[ -z "$g" ] && command -v nvidia-smi >/dev/null && { set -- $(nvidia-smi --query-gpu=utilization.gpu,temperature.gpu --format=csv,noheader,nounits | tr -d ,); g=$1; gt=$(( $2 * 1000 )); }
+d=$(df -B1 --output=used,size / | tail -1)
+p=$(powerprofilesctl get 2>/dev/null)
+echo "$t|$g|$gt|$d|$p"`]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const f = text.trim().split("|")
+                root.cpuTemp = Math.round((parseInt(f[0]) || 0) / 1000)
+                root.hasGpu = f[1] !== ""
+                root.gpu = (parseInt(f[1]) || 0) / 100
+                root.gpuTemp = Math.round((parseInt(f[2]) || 0) / 1000)
+                root.gpuHistory = root.gpuHistory.concat([root.gpu]).slice(-40)
+                const d = (f[3] || "").trim().split(/\s+/).map(Number)
+                root.diskUsedGb = (d[0] || 0) / 1e9; root.diskTotalGb = (d[1] || 0) / 1e9
+                root.powerProfile = (f[4] || "").trim()
+            }
+        }
+    }
+    function setPowerProfile(p) {
+        powerProfile = p
+        Quickshell.execDetached(["powerprofilesctl", "set", p])
+    }
+
     function uptimeText() {
         const h = Math.floor(uptimeMin / 60), m = uptimeMin % 60
         return h > 0 ? h + "h " + m + "m" : m + "m"

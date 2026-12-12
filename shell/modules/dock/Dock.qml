@@ -28,7 +28,7 @@ PanelWindow {
 
     // En la sesión live (Figma Frame 18) el dock suma «Instalar RanitaxOS»
     readonly property bool live: Quickshell.env("USER") === "liveuser" || Quickshell.env("RANITAX_LIVE") === "1"
-    readonly property var liveApps: live ? [{ id: "installer", label: "Instalar RanitaxOS", theme: "system-software-install", cmd: ["sh", "-c", "pkexec calamares || sudo -E calamares"], match: "calamares" }] : []
+    readonly property var liveApps: live ? [{ id: "installer", label: "Instalar RanitaxOS", theme: "folder-download", cmd: ["sh", "-c", "pkexec calamares || sudo -E calamares"], match: "calamares" }] : []
 
     // Fijas + las que el usuario fijó desde el lanzador (Pins)
     readonly property var apps: fixedApps.concat(liveApps).concat(Pins.ids.map(id => {
