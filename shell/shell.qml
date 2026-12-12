@@ -22,6 +22,7 @@ import "modules/switcher"
 import "modules/desktop"
 import "modules/wallpaper"
 import "modules/capture"
+import "modules/polkit"
 import "services"
 
 // RanitaxOS v2 · shell Liquid Glass
@@ -86,6 +87,7 @@ ShellRoot {
     WidgetPicker {}
     WallpaperPicker {}
     Capture {}
+    PolkitDialog {}
 
     // Escritorio: papelera y widgets en la pantalla principal
     DeskGrid { screenRef: Quickshell.screens[0] }
