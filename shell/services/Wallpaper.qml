@@ -1,0 +1,73 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "../theme"
+
+// Fondo de pantalla: lista de imágenes (assets del shell + ~/Imágenes/Fondos),
+// el elegido, y el acento (fijo o tomado del fondo). Se guarda en
+// ~/.local/state/ranitax-v2/wallpaper.json.
+Singleton {
+    id: root
+
+    property var list: []                   // [{ path, name }]
+    property string current: ""             // ruta absoluta
+    property bool accentFromWallpaper: false
+    property color accent: Theme.accents[0]
+
+    readonly property string assetsDir: Quickshell.shellDir + "/../assets/wallpapers"
+    readonly property string fallback: assetsDir + "/" + (Theme.isDark ? "dunas-noche.jpg" : "dunas-dia.jpg")
+    readonly property string source: Quickshell.env("RANITAX_WALLPAPER") || current || fallback
+
+    // acento sugerido por fondo (por nombre); el resto usa el morado
+    readonly property var tones: ({ "dunas-noche": "#3B82F6", "dunas-dia": "#9CA3AF", "charca": "#4ADE80", "cristal": "#22D3EE", "noche": "#8B5CF6", "glass": "#22D3EE", "minimal": "#9CA3AF" })
+    function baseName(p) { return p.replace(/^.*\//, "").replace(/\.[^.]+$/, "") }
+    function prettyName(p) { const b = baseName(p).replace(/[-_]+/g, " "); return b.charAt(0).toUpperCase() + b.slice(1) }
+
+    function set(p) {
+        current = p
+        if (accentFromWallpaper) applyAccent()
+        save()
+    }
+    function setAccent(c) { accentFromWallpaper = false; accent = c; Theme.accentPurple = c; save() }
+    function setAccentFromWallpaper(on) { accentFromWallpaper = on; applyAccent(); save() }
+    function applyAccent() {
+        const c = accentFromWallpaper ? (tones[baseName(source)] || Theme.accents[0]) : accent
+        Theme.accentPurple = c
+    }
+
+    function rescan() { scan.running = true }
+    Component.onCompleted: rescan()
+    Process {
+        id: scan
+        command: ["sh", "-c", 'for d in "$1" "$1/v1" "$HOME/Imágenes/Fondos" "$HOME/Pictures/Wallpapers"; do ls -1 "$d" 2>/dev/null | grep -iE "\\.(jpe?g|png|webp)$" | sed "s|^|$d/|"; done', "sh", root.assetsDir]
+        stdout: StdioCollector {
+            onStreamFinished: root.list = text.split("\n").filter(l => l).map(p => ({ path: p, name: root.prettyName(p) }))
+        }
+    }
+
+    readonly property string path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/ranitax-v2/wallpaper.json"
+    property bool _loaded: false
+    function save() {
+        if (!_loaded) return
+        file.setText(JSON.stringify({ current: current, accent: accent.toString(), accentFromWallpaper: accentFromWallpaper, dark: Theme.isDark }))
+    }
+    Connections { target: Theme; function onIsDarkChanged() { root.save() } }
+    FileView {
+        id: file
+        path: root.path
+        printErrors: false
+        onLoaded: {
+            try {
+                const j = JSON.parse(text())
+                root.current = j.current || ""
+                root.accent = j.accent || Theme.accents[0]
+                root.accentFromWallpaper = !!j.accentFromWallpaper
+                if (j.dark !== undefined) Theme.isDark = j.dark
+                root.applyAccent()
+            } catch (e) {}
+            root._loaded = true
+        }
+        onLoadFailed: root._loaded = true
+    }
+}

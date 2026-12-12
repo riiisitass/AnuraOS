@@ -20,6 +20,7 @@ import "modules/control"
 import "modules/keys"
 import "modules/switcher"
 import "modules/desktop"
+import "modules/wallpaper"
 import "services"
 
 // RanitaxOS v2 · shell Liquid Glass
@@ -82,6 +83,7 @@ ShellRoot {
     SessionMenu {}
     DesktopMenu {}
     WidgetPicker {}
+    WallpaperPicker {}
 
     // Escritorio: papelera y widgets en la pantalla principal
     TrashIcon { screenRef: Quickshell.screens[0] }

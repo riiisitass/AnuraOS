@@ -9,7 +9,10 @@ QtObject {
     property bool isDark: true
 
     // ── Acentos ─────────────────────────────────────────────
-    readonly property color accentPurple: "#8B5CF6"
+    // Acento principal: morado por defecto; el selector de fondos puede cambiarlo
+    // por otro de la paleta aprobada (accents) o por el del fondo actual.
+    readonly property var accents: ["#8B5CF6", "#3B82F6", "#22D3EE", "#4ADE80", "#FB923C", "#9CA3AF"]
+    property color accentPurple: "#8B5CF6"
     readonly property color accentCyan:   "#38BDF8"
 
     // ── Superficies Liquid Glass ────────────────────────────
