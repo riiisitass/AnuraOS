@@ -68,6 +68,13 @@ QtObject {
     readonly property int iconSize:  18
     readonly property int hitSize:   36     // área clicable mínima
 
+    // ── Dock ────────────────────────────────────────────────
+    readonly property int dockHeight:   60     // píldora
+    readonly property int dockTile:     44     // área clicable de cada ícono (36–46)
+    readonly property int dockGlyph:    24
+    readonly property real dockHoverScale: 1.18
+    readonly property int dockHoverLift:   4
+
     // Estados de interacción sobre vidrio
     readonly property color hoverTint: isDark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.06)
     readonly property color pressTint: isDark ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(0, 0, 0, 0.10)

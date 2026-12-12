@@ -1,0 +1,187 @@
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import "../../theme"
+import "../../components"
+
+// Dock flotante de RanitaxOS: píldora de Liquid Glass centrada abajo.
+// Íconos con elevación elástica al pasar el mouse, pulsación, tooltip de vidrio
+// y punto de «app abierta» (ToplevelManager de Quickshell, protocolo wlr-foreign-toplevel).
+// Solo la píldora y el tooltip reciben clics (mask). Blur: namespace "ranitax-dock".
+PanelWindow {
+    id: dock
+
+    signal ribbitRequested()
+    signal launcherRequested()
+
+    // id, etiqueta, ícono de WhiteSur, comando y patrón de appId (para el punto de abierta)
+    property var apps: [
+        { id: "ribbit",   label: "Ribbit",        theme: "",                          cmd: [],                match: "" },
+        { id: "search",   label: "Buscar",        theme: "preferences-system-search", cmd: [],                match: "" },
+        { id: "browser",  label: "Navegador",     theme: "librewolf",                 cmd: ["librewolf"],     match: "librewolf|firefox|chromium|brave" },
+        { id: "files",    label: "Archivos",      theme: "thunar",                    cmd: ["thunar"],        match: "thunar|nautilus|dolphin" },
+        { id: "terminal", label: "Terminal",      theme: "kitty",                     cmd: ["kitty"],         match: "kitty" },
+        { id: "games",    label: "Juegos",        theme: "steam",                     cmd: ["steam"],         match: "steam" },
+        { id: "store",    label: "Ranitax Store", theme: "system-software-install",   cmd: ["ranitax-store"], match: "ranitax-store|ranitax.store" }
+    ]
+
+    // appIds de las ventanas abiertas, en minúsculas
+    readonly property var openIds: ToplevelManager.toplevels.values.map(t => (t.appId || "").toLowerCase())
+    function isOpen(app) {
+        if (!app.match) return false
+        const re = new RegExp(app.match)
+        return openIds.some(id => re.test(id))
+    }
+
+    function activate(app) {
+        if (app.id === "ribbit") { dock.ribbitRequested(); return }
+        if (app.id === "search") { dock.launcherRequested(); return }
+        console.log("[dock] abrir:", app.label, app.cmd.join(" "))
+        // Si el programa no está instalado, solo queda el aviso en el log.
+        Quickshell.execDetached(["sh", "-c", 'command -v "$1" >/dev/null && exec "$@" || echo "[dock] no instalado: $1" >&2', "dock"].concat(app.cmd))
+    }
+
+    // ── Capa ────────────────────────────────────────────────
+    WlrLayershell.namespace: "ranitax-dock"
+    WlrLayershell.layer: WlrLayer.Top
+    anchors.bottom: true
+    color: "transparent"
+    // Ancho de la píldora + aire para el ícono escalado; alto + espacio para el tooltip
+    implicitWidth: pill.width + Theme.space6 * 2
+    implicitHeight: Theme.barMargin + Theme.dockHeight + 64
+    exclusiveZone: Theme.barMargin + Theme.dockHeight
+    mask: Region {
+        Region { item: pill }
+        Region { item: tip.visible ? tip : null }
+    }
+
+    // ── Píldora ─────────────────────────────────────────────
+    GlassPanel {
+        id: pill
+        elevated: true
+        radius: Theme.radiusFull
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: Theme.barMargin
+        height: Theme.dockHeight
+        width: row.implicitWidth + Theme.space3 * 2
+
+        Row {
+            id: row
+            anchors.centerIn: parent
+            spacing: Theme.space2
+
+            Repeater {
+                model: dock.apps
+
+                Item {
+                    id: slot
+                    required property var modelData
+                    readonly property bool hovered: hh.hovered
+                    readonly property bool open: dock.isOpen(modelData)
+
+                    width: Theme.dockTile
+                    height: Theme.dockTile
+
+                    // Ícono animado: se eleva y crece con resorte
+                    Item {
+                        id: tile
+                        width: parent.width
+                        height: parent.height
+                        transformOrigin: Item.Bottom
+
+                        property real lift: slot.hovered ? -Theme.dockHoverLift : 0
+                        property real grow: tap.pressed ? 0.94 : slot.hovered ? Theme.dockHoverScale : 1.0
+                        y: lift
+                        scale: grow
+                        Behavior on lift { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.1 } }
+                        Behavior on grow { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: Motion.qtEpsilon } }
+
+                        // Ribbit: insignia con el gradiente firma (las apps traen su propio fondo en WhiteSur)
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: Theme.radiusMd
+                            visible: slot.modelData.id === "ribbit"
+                            gradient: Gradient {
+                                orientation: Gradient.Horizontal
+                                GradientStop { position: 0.0; color: Theme.accentPurple }
+                                GradientStop { position: 1.0; color: Theme.accentCyan }
+                            }
+                        }
+                        Image {
+                            visible: slot.modelData.id === "ribbit"
+                            anchors.centerIn: parent
+                            width: Theme.dockGlyph + 2; height: width
+                            source: Qt.resolvedUrl("../../assets/ranita-white.svg")
+                            sourceSize: Qt.size(width * 2, height * 2)
+                            smooth: true
+                        }
+                        // Ícono de app de WhiteSur, a todo el tamaño de la celda
+                        Icon {
+                            visible: slot.modelData.id !== "ribbit"
+                            anchors.centerIn: parent
+                            themeName: slot.modelData.theme
+                            size: Theme.dockTile
+                        }
+                    }
+
+                    // Punto de app abierta
+                    Rectangle {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.top: parent.bottom
+                        anchors.topMargin: 3
+                        width: slot.open ? 5 : 0
+                        height: 5
+                        radius: 2.5
+                        color: Theme.accentCyan
+                        opacity: slot.open ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+                        Behavior on width { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+                    }
+
+                    HoverHandler {
+                        id: hh
+                        cursorShape: Qt.PointingHandCursor
+                        onHoveredChanged: if (hovered) tip.show(slot)
+                                          else if (tip.owner === slot) tip.owner = null
+                    }
+                    TapHandler {
+                        id: tap
+                        onTapped: dock.activate(slot.modelData)
+                    }
+                }
+            }
+        }
+    }
+
+    // ── Tooltip ─────────────────────────────────────────────
+    GlassPanel {
+        id: tip
+        property Item owner: null
+        property string text: ""
+        function show(s) { owner = s; text = s.modelData.label }
+
+        elevated: true
+        shadow: false
+        radius: Theme.radiusFull
+        height: 28
+        width: tipText.implicitWidth + Theme.space3 * 2
+        visible: opacity > 0
+        opacity: owner ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+
+        // Centrado sobre el ícono, por encima de su elevación
+        x: owner ? Math.round(owner.mapToItem(dock.contentItem, owner.width / 2, 0).x - width / 2) : x
+        y: pill.y - height - Theme.space3 - Theme.dockHoverLift
+        Behavior on x { enabled: tip.opacity > 0; NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+
+        Txt {
+            id: tipText
+            anchors.centerIn: parent
+            text: tip.text
+            width: implicitWidth
+            font.pixelSize: Theme.labelSize + 1
+            font.weight: Font.Medium
+        }
+    }
+}

@@ -243,10 +243,10 @@ PanelWindow {
                 onClicked: bar.popoverRequested("battery")
                 Row {
                     spacing: Theme.space1 + 2
-                    BatteryGlyph {
+                    Icon {
                         anchors.verticalCenter: parent.verticalCenter
-                        level: SystemStatus.battery
-                        charging: SystemStatus.charging
+                        themeName: "battery-level-" + Math.min(100, Math.round(SystemStatus.battery * 10) * 10)
+                                   + (SystemStatus.charging ? "-charging" : "") + "-symbolic"
                     }
                     Txt {
                         anchors.verticalCenter: parent.verticalCenter
