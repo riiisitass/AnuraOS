@@ -53,6 +53,11 @@ hl.config({
     },
     decoration = {
         rounding = 14, -- Theme.radiusMd
+        -- Frame 21: la ventana activa resalta; las demás quedan un poco atenuadas
+        active_opacity = 1.0,
+        inactive_opacity = 0.94,
+        dim_inactive = true,
+        dim_strength = 0.12,
         shadow = { enabled = true, range = 32, offset = "0 12", color = RANITAX.shadow },
     },
     dwindle = { preserve_split = true },
