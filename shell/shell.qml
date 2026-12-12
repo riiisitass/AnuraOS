@@ -80,6 +80,7 @@ ShellRoot {
     // ── Overlays (uno a la vez: services/Overlays.qml) ──
     Launcher {}
     VolumePopover {}
+    MusicPopover {}
     NetworkPopover {}
     ControlCenter {}
     IslandDashboard {}
