@@ -19,10 +19,11 @@ PanelWindow {
     signal keyPressed(var event)      // teclas que el overlay no maneja
     signal keyReleased(var event)
     property bool keyboard: true
+    property bool fullScreen: false   // también tapa barra y dock (captura, sesión)
 
     // Franjas que quedan fuera (barra arriba, dock abajo)
-    readonly property int topZone: Theme.barMargin + Theme.barHeight
-    readonly property int bottomZone: Theme.barMargin + Theme.dockHeight
+    readonly property int topZone: fullScreen ? 0 : Theme.barMargin + Theme.barHeight
+    readonly property int bottomZone: fullScreen ? 0 : Theme.barMargin + Theme.dockHeight
 
     default property alias content: layer.data
 
