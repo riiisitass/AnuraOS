@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Hyprland
 import "../../theme"
 import "../../components"
 import "../../services"
@@ -13,7 +14,21 @@ OverlayWindow {
     id: win
     name: "switcher"
 
-    readonly property var windows: ToplevelManager.toplevels.values.slice()
+    // en orden de uso (la última usada primero): Alt+Tab una vez vuelve a la ventana anterior.
+    // Antes salían en el orden en que se abrieron.
+    property var mru: []
+    Connections {
+        target: Hyprland
+        function onActiveToplevelChanged() {
+            const t = Hyprland.activeToplevel?.wayland
+            if (t) win.mru = [t].concat(win.mru.filter(x => x !== t && ToplevelManager.toplevels.values.includes(x))).slice(0, 50)
+        }
+    }
+    readonly property var windows: {
+        const all = ToplevelManager.toplevels.values.slice()
+        const rank = t => { const i = mru.indexOf(t); return i < 0 ? 1000 : i }
+        return all.map((t, i) => ({ t: t, i: i })).sort((a, b) => (rank(a.t) - rank(b.t)) || (a.i - b.i)).map(x => x.t)
+    }
     property int current: 0
 
     function next(step) {
