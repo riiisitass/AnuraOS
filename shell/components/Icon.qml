@@ -33,9 +33,11 @@ Item {
     })
 
     function _svg() {
-        const c = "rgba(" + Math.round(color.r * 255) + "," + Math.round(color.g * 255) + ","
-                + Math.round(color.b * 255) + "," + color.a.toFixed(3) + ")"
+        // Qt SVG (perfil Tiny) no entiende rgba(): color en hex + stroke-opacity
+        const hex = v => ("0" + Math.round(v * 255).toString(16)).slice(-2)
+        const c = "#" + hex(color.r) + hex(color.g) + hex(color.b)
         return "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='" + c
+             + "' stroke-opacity='" + color.a.toFixed(3)
              + "' stroke-width='" + strokeWidth + "' stroke-linecap='round' stroke-linejoin='round'>"
              + "<path d='" + (paths[name] || "") + "'/></svg>"
     }
