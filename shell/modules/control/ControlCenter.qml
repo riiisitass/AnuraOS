@@ -13,18 +13,15 @@ OverlayWindow {
 
     readonly property int cardWidth: 520
     readonly property real cardX: width - cardWidth - Theme.barMargin
-    property bool recording: false
+    readonly property bool recording: SystemStatus.recording
+    // refresca «hace N min» mientras el panel está abierto
+    QtObject { id: clock; property bool tick: false }
+    Timer { interval: 30000; repeat: true; running: win.open; onTriggered: clock.tick = !clock.tick }
 
     function shot() { Overlays.capture() }
     function toggleRecord() {
-        if (recording) {
-            Quickshell.execDetached(["pkill", "-INT", "-x", "wf-recorder"])
-            Notifs.toast("Grabación guardada", "En ~/Videos", "media-record-symbolic")
-        } else {
-            Overlays.close()
-            Quickshell.execDetached(["sh", "-c", 'mkdir -p "$HOME/Videos"; exec wf-recorder -f "$HOME/Videos/grabacion-$(date +%Y%m%d-%H%M%S).mp4"'])
-        }
-        recording = !recording
+        if (!recording) Overlays.close()
+        SystemStatus.toggleRecord()
     }
 
     Item {
@@ -197,6 +194,8 @@ OverlayWindow {
                 radius: Theme.radiusLg
                 width: notifs.width
                 height: Math.max(72, nb.implicitHeight + Theme.space4 * 2)
+                // clic: la acción principal de la notificación (abrir el chat, el correo…)
+                TapHandler { onTapped: { const d = Notifs.defaultAction(n.modelData); if (d) { d(); Overlays.close() } } }
 
                 Rectangle {
                     id: badge
@@ -209,13 +208,14 @@ OverlayWindow {
                     }
                     Icon { anchors.centerIn: parent; size: 20; color: "white"; themeName: n.modelData.appIcon || "preferences-system-notifications-symbolic" }
                 }
+                HoverHandler { id: nHover }
                 Column {
                     id: nb
                     anchors { left: badge.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
                     spacing: 2
                     Row {
                         width: parent.width
-                        Txt { width: parent.width - nx.width; text: n.modelData.summary; font.weight: Font.DemiBold }
+                        Txt { width: parent.width - nx.width; text: n.modelData.summary; font.weight: Font.DemiBold; elide: Text.ElideRight }
                         IslandButton { id: nx; width: 24; height: 24; padding: 5; onClicked: Notifs.dismiss(n.modelData); Icon { name: "close"; size: 12; color: Theme.textSecondary } }
                     }
                     Txt {
@@ -224,9 +224,28 @@ OverlayWindow {
                         text: n.modelData.body
                         textFormat: Text.PlainText
                         wrapMode: Text.WordWrap
-                        maximumLineCount: 2
+                        maximumLineCount: nHover.hovered ? 8 : 2   // completa al pasar el mouse
+                        elide: Text.ElideRight
                         color: Theme.textSecondary
                         font.pixelSize: Theme.labelSize + 1
+                    }
+                    // app y hace cuánto
+                    Txt {
+                        width: parent.width
+                        text: [n.modelData.appName, Notifs.ago(n.modelData) + (clock.tick ? "" : "")].filter(x => x).join(" · ")
+                        color: Theme.textSecondary; opacity: 0.75
+                        font.pixelSize: Theme.labelSize - 1
+                        elide: Text.ElideRight
+                    }
+                    // botones de la notificación
+                    Row {
+                        spacing: Theme.space2
+                        topPadding: Theme.space1
+                        visible: Notifs.buttons(n.modelData).length > 0
+                        Repeater {
+                            model: Notifs.buttons(n.modelData)
+                            GlassButton { required property var modelData; height: 30; text: modelData.t; onClicked: modelData.a() }
+                        }
                     }
                 }
             }
