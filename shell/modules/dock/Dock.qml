@@ -130,7 +130,9 @@ PanelWindow {
                         RibbitOrb {
                             visible: slot.modelData.id === "ribbit"
                             anchors.centerIn: parent
-                            size: Theme.dockTile
+                            // el PNG del orbe trae aire alrededor y «minimalista» escala a 0.88:
+                            // se compensa para que pese igual que los íconos vecinos
+                            size: Theme.dockTile * 1.25
                             state: Ribbit.busy ? "pensando" : "minimalista"
                         }
                         Icon {
