@@ -18,14 +18,19 @@ hl.bind(mod .. " + SHIFT + M", hl.dsp.exit())
 hl.bind(mod .. " + X", overlay("session"))
 hl.bind(mod .. " + A", overlay("ribbit-capsule"))
 hl.bind(mod .. " + SHIFT + A", overlay("ribbit-panel"))
-hl.bind(mod .. " + F1", hl.dsp.exec_cmd("ranitax-keys"))
+hl.bind(mod .. " + F1", overlay("keys"))
+hl.bind(mod .. " + slash", overlay("keys"))
+hl.bind(mod .. " + Escape", overlay("session"))
+hl.bind(mod .. " + M", overlay("dashboard"))
+hl.bind(mod .. " + W", overlay("wallpapers"))
 
 -- Ventanas
 hl.bind(mod .. " + Q", hl.dsp.window.close())
 hl.bind("ALT + F4", hl.dsp.window.close())
 hl.bind(mod .. " + F", hl.dsp.window.fullscreen())
 hl.bind(mod .. " + T", hl.dsp.window.float({ action = "toggle" }))
-hl.bind("ALT + Tab", hl.dsp.window.cycle_next())
+hl.bind("ALT + Tab", hl.dsp.exec_cmd(qs .. "switcher next"))
+hl.bind("ALT + SHIFT + Tab", hl.dsp.exec_cmd(qs .. "switcher prev"))
 for _, d in ipairs({ "left", "right", "up", "down" }) do
     hl.bind(mod .. " + " .. d, hl.dsp.focus({ direction = d }))
 end

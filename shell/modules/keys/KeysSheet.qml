@@ -1,0 +1,108 @@
+import QtQuick
+import "../../theme"
+import "../../components"
+import "../../services"
+
+// Hoja de atajos de teclado (Figma Frame 30): tres columnas con las teclas
+// en fuente mono dentro de cápsulas. Super + / la abre; Esc o clic fuera cierra.
+OverlayWindow {
+    id: win
+    name: "keys"
+
+    readonly property var columns: [
+        { title: "SISTEMA / LANZADOR", items: [
+            { k: ["Super"], t: "Abrir lanzador" },
+            { k: ["Super", "Espacio"], t: "Abrir lanzador" },
+            { k: ["Super", "V"], t: "Historial del portapapeles" },
+            { k: ["Super", "L"], t: "Bloquear pantalla" },
+            { k: ["Super", "Esc"], t: "Cerrar sesión" }
+        ] },
+        { title: "VENTANAS", items: [
+            { k: ["Alt", "Tab"], t: "Cambiar ventana (Coverflow)" },
+            { k: ["Super", "Q"], t: "Cerrar ventana" },
+            { k: ["Super", "Arrastrar"], t: "Mover / acomodar ventana" },
+            { k: ["Super", "F"], t: "Pantalla completa" },
+            { k: ["Super", "T"], t: "Ventana flotante" }
+        ] },
+        { title: "HERRAMIENTAS RANITAX", items: [
+            { k: ["Super", "A"], t: "Ribbit AI" },
+            { k: ["Super", "W"], t: "Cambiar fondo de pantalla" },
+            { k: ["Print"], t: "Captura inteligente" },
+            { k: ["Super", "M"], t: "Música y widgets" },
+            { k: ["Super", "/"], t: "Esta hoja de atajos" }
+        ] }
+    ]
+
+    GlassPanel {
+        id: card
+        elevated: true
+        blockInput: true
+        radius: Theme.radiusLg + 4
+        width: 1120
+        height: body.implicitHeight + 48 * 2
+        anchors.centerIn: parent
+        opacity: win.shown ? 1 : 0
+        property real s: win.shown ? 1 : 0.95
+        scale: s
+        Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+        Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: Motion.qtEpsilon } }
+
+        Column {
+            id: body
+            x: 48; y: 48
+            width: card.width - 96
+            spacing: Theme.space6
+
+            Column {
+                width: parent.width
+                Txt { width: parent.width; text: "Atajos de teclado"; font.pixelSize: Theme.titleSize + 8; font.weight: Font.DemiBold }
+                Txt { width: parent.width; text: "Super + /  ·  o escribe «atajos» en el lanzador"; color: Theme.textSecondary }
+            }
+
+            Row {
+                width: parent.width
+                spacing: Theme.space6
+                Repeater {
+                    model: win.columns
+                    Column {
+                        id: colm
+                        required property var modelData
+                        width: (body.width - Theme.space6 * 2) / 3
+                        spacing: Theme.space4
+                        Txt { width: parent.width; text: colm.modelData.title; color: Theme.accentPurple; font.pixelSize: Theme.labelSize; font.weight: Font.Bold; font.letterSpacing: 0.6 }
+                        Repeater {
+                            model: colm.modelData.items
+                            Column {
+                                id: it
+                                required property var modelData
+                                width: colm.width
+                                spacing: Theme.space2
+                                Row {
+                                    spacing: Theme.space2
+                                    Repeater {
+                                        model: it.modelData.k
+                                        Row {
+                                            id: kr
+                                            required property string modelData
+                                            required property int index
+                                            spacing: Theme.space2
+                                            Txt { anchors.verticalCenter: parent.verticalCenter; visible: kr.index > 0; width: implicitWidth; text: "+"; color: Theme.textSecondary }
+                                            Rectangle {
+                                                width: Math.max(36, kt.implicitWidth + Theme.space4 * 2)
+                                                height: 32; radius: Theme.radiusXs
+                                                color: Qt.rgba(0, 0, 0, 0.3)
+                                                border.width: 1; border.color: Theme.borderSpecular
+                                                Txt { id: kt; anchors.centerIn: parent; width: implicitWidth; text: kr.modelData; font.family: Theme.fontMono; font.pixelSize: Theme.monoSize }
+                                            }
+                                        }
+                                    }
+                                }
+                                Txt { width: parent.width; text: it.modelData.t; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
