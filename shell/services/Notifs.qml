@@ -16,8 +16,11 @@ Singleton {
     signal toastRequested(var t)     // { summary, body, icon, appName }
     property bool doNotDisturb: Prefs.doNotDisturb
     onDoNotDisturbChanged: if (Prefs.doNotDisturb !== doNotDisturb) Prefs.set("doNotDisturb", doNotDisturb)   // se recuerda al reiniciar
-    function toast(summary, body, icon) {
-        toastRequested({ summary: summary, body: body || "", icon: icon || "", appName: "RanitaxOS" })
+    // extra (opcional): { image: ruta de una vista previa, actions: [{ t, a }], tap: función al hacer clic }
+    function toast(summary, body, icon, extra) {
+        const x = extra || {}
+        toastRequested({ summary: summary, body: body || "", icon: icon || "", appName: "RanitaxOS",
+                         image: x.image || "", actions: x.actions || [], tap: x.tap || null })
     }
 
     function dismiss(n) { n.dismiss() }
