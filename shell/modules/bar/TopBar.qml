@@ -300,6 +300,39 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 0
 
+            // Grabando: píldora roja con el tiempo; clic la detiene
+            Rectangle {
+                id: recPill
+                visible: SystemStatus.recording
+                anchors.verticalCenter: parent.verticalCenter
+                width: visible ? recRow.implicitWidth + Theme.space4 * 2 : 0
+                height: 30; radius: 15
+                color: Qt.alpha(Theme.error, recHover.hovered ? 0.3 : 0.18)
+                border.width: 1; border.color: Qt.alpha(Theme.error, 0.55)
+                property int secs: 0
+                Timer { interval: 1000; repeat: true; running: SystemStatus.recording; triggeredOnStart: true
+                        onTriggered: recPill.secs = Math.round((Date.now() - SystemStatus.recStart) / 1000) }
+                Row {
+                    id: recRow
+                    anchors.centerIn: parent
+                    spacing: Theme.space2
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 8; height: 8; radius: 4; color: Theme.error
+                        SequentialAnimation on opacity {
+                            running: SystemStatus.recording; loops: Animation.Infinite
+                            NumberAnimation { to: 0.3; duration: 700 } NumberAnimation { to: 1; duration: 700 }
+                        }
+                    }
+                    Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth
+                          text: recHover.hovered ? "Detener" : Math.floor(recPill.secs / 60) + ":" + String(recPill.secs % 60).padStart(2, "0")
+                          font.pixelSize: Theme.labelSize; font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
+                }
+                HoverHandler { id: recHover; cursorShape: Qt.PointingHandCursor }
+                TapHandler { onTapped: SystemStatus.toggleRecord() }
+            }
+            Item { visible: recPill.visible; width: Theme.space1; height: 1 }
+
             // Frame 23: con No molestar activo, una píldora al inicio de la isla
             Rectangle {
                 visible: Notifs.doNotDisturb

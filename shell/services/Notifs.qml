@@ -24,6 +24,20 @@ Singleton {
     }
 
     function dismiss(n) { n.dismiss() }
+    property var times: ({})                 // id → cuándo llegó (para «hace 5 min»)
+    function ago(n) {
+        const t = times[n.id]; if (!t) return ""
+        const m = Math.floor((Date.now() - t) / 60000)
+        return m < 1 ? "ahora" : m < 60 ? "hace " + m + " min" : "hace " + Math.floor(m / 60) + " h"
+    }
+    function buttons(n) {
+        return (n.actions || []).filter(a => a.identifier !== "default" && a.text).slice(0, 3)
+            .map(a => ({ t: a.text, a: () => a.invoke() }))
+    }
+    function defaultAction(n) {
+        const d = (n.actions || []).find(a => a.identifier === "default")
+        return d ? () => d.invoke() : null
+    }
     function clearAll() {
         const all = list.slice()
         for (const n of all) n.dismiss()
@@ -38,8 +52,11 @@ Singleton {
         imageSupported: true
         onNotification: n => {
             n.tracked = true
+            root.times[n.id] = Date.now()
             if (!root.doNotDisturb)
-                root.toastRequested({ summary: n.summary, body: n.body, icon: n.appIcon || n.image || "", appName: n.appName })
+                root.toastRequested({ summary: n.summary, body: n.body, icon: n.appIcon || n.image || "", appName: n.appName,
+                                      // los botones de la notificación (p. ej. «Responder», «Abrir») también en el aviso
+                                      actions: root.buttons(n), tap: root.defaultAction(n) })
         }
     }
 }

@@ -88,6 +88,34 @@ Singleton {
         nightLight = on
         Quickshell.execDetached(["sh", "-c", on ? "pgrep -x hyprsunset >/dev/null || exec hyprsunset -t 4000" : "pkill -x hyprsunset"])
     }
+    // ── Grabación de pantalla (wf-recorder) ──
+    // Vive aquí y no en el centro de control: ese panel se libera al cerrarse y perdía el estado
+    // (la grabación seguía y no había cómo detenerla).
+    property bool recording: rec.running
+    property double recStart: 0
+    property string recFile: ""
+    function toggleRecord() {
+        if (rec.running) { Quickshell.execDetached(["pkill", "-INT", "-x", "wf-recorder"]); return }
+        recStart = Date.now()
+        rec.running = true
+    }
+    Process {
+        id: rec
+        command: ["sh", "-c", 'command -v wf-recorder >/dev/null || { echo falta; exit 9; }; d=$(xdg-user-dir VIDEOS 2>/dev/null); [ -d "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Vídeos"; d="$d/Grabaciones"; mkdir -p "$d"; f="$d/Grabación $(date "+%Y-%m-%d a las %H.%M.%S").mp4"; echo "$f"; exec wf-recorder -f "$f" >/dev/null 2>&1']
+        stdout: SplitParser { onRead: l => { if (l !== "falta") root.recFile = l } }
+        onExited: code => {
+            if (code === 9) { Notifs.toast("Falta wf-recorder", "Instálalo para grabar la pantalla", "dialog-warning-symbolic"); return }
+            const f = root.recFile
+            if (!f) return
+            const secs = Math.round((Date.now() - root.recStart) / 1000)
+            Notifs.toast("Grabación guardada", "Vídeos › Grabaciones · " + Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0"), "media-record-symbolic",
+                { tap: () => Quickshell.execDetached(["xdg-open", f]),
+                  actions: [{ t: "Ver", a: () => Quickshell.execDetached(["xdg-open", f]) },
+                            { t: "Mostrar en la carpeta", a: () => Quickshell.execDetached(["thunar", f.replace(/\/[^\/]*$/, "")]) }] })
+            root.recFile = ""
+        }
+    }
+
     property bool gameMode: false
     // si el shell se reinició con Modo Juego puesto, Hyprland quedaba sin animaciones: se devuelven
     Component.onCompleted: Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.config({ animations = { enabled = true } }) end"])
