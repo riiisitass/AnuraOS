@@ -30,25 +30,58 @@ PanelWindow {
     readonly property bool live: Quickshell.env("USER") === "liveuser" || Quickshell.env("RANITAX_LIVE") === "1"
     readonly property var liveApps: live ? [{ id: "installer", label: "Instalar RanitaxOS", theme: "folder-download", cmd: ["sh", "-c", "pkexec calamares || sudo -E calamares"], match: "calamares" }] : []
 
-    // Fijas + las que el usuario fijó desde el lanzador (Pins)
-    readonly property var apps: fixedApps.concat(liveApps).concat(Pins.ids.map(id => {
-        const e = DesktopEntries.applications.values.find(x => x.id === id)
-        return e ? { id: id, label: e.name, theme: e.icon || "application-x-executable", entry: e,
-                     match: id.replace(/\.desktop$/, "").toLowerCase().replace(/[.]/g, "\\.") } : null
-    }).filter(x => x !== null))
-
-    // appIds de las ventanas abiertas, en minúsculas
-    readonly property var openIds: ToplevelManager.toplevels.values.map(t => (t.appId || "").toLowerCase())
-    function isOpen(app) {
-        if (!app.match) return false
-        const re = new RegExp(app.match)
-        return openIds.some(id => re.test(id))
+    function entryApp(e, id) {
+        return { id: id, label: e.name, theme: e.icon || "application-x-executable", entry: e,
+                 match: "^" + id.replace(/\.desktop$/, "").toLowerCase().replace(/[.]/g, "\\.") + "$" }
     }
+    // Fijas + las que el usuario fijó desde el lanzador (Pins)
+    readonly property var pinnedApps: fixedApps.concat(liveApps).concat(Pins.ids.map(id => {
+        const e = DesktopEntries.applications.values.find(x => x.id === id)
+        return e ? entryApp(e, id) : null
+    }).filter(x => x !== null))
+    // + las apps abiertas que no están fijas (como en macOS); al cerrarlas se van
+    readonly property var runningApps: {
+        const seen = {}, out = []
+        for (const t of ToplevelManager.toplevels.values) {
+            const id = (t.appId || "")
+            const low = id.toLowerCase()
+            if (!id || seen[low] || low === "org.quickshell" || low.startsWith("ranitax-")) continue
+            if (pinnedApps.some(a => a.match && new RegExp(a.match).test(low))) continue
+            seen[low] = true
+            const e = DesktopEntries.heuristicLookup(id)
+            out.push(e ? Object.assign(entryApp(e, id), { running: true })
+                       : { id: id, label: t.title || id, theme: low, running: true, match: "^" + low.replace(/[.]/g, "\\.") + "$" })
+        }
+        return out
+    }
+    readonly property var apps: pinnedApps.concat(runningApps)
 
+    // ventanas abiertas de una app
+    function windowsOf(app) {
+        if (!app.match) return []
+        const re = new RegExp(app.match)
+        return ToplevelManager.toplevels.values.filter(t => re.test((t.appId || "").toLowerCase()))
+    }
+    function isOpen(app) { return windowsOf(app).length > 0 }
+
+    // Si ya está abierta, trae su ventana al frente (y si ya está al frente, pasa a la siguiente);
+    // si no, la abre. Para otra ventana: clic del medio o «Nueva ventana».
     function activate(app) {
         if (app.id === "ribbit") { dock.ribbitRequested(); return }
         if (app.id === "start") { dock.launcherRequested(); return }
         if (app.id === "store") { Overlays.app("store"); return }
+        const w = windowsOf(app)
+        if (w.length) {
+            const i = w.findIndex(t => t.activated)
+            w[(i + 1) % w.length].activate()
+            return
+        }
+        launch(app)
+    }
+    property string launching: ""          // id que rebota hasta que abre su ventana
+    Timer { id: launchEnd; interval: 4000; onTriggered: dock.launching = "" }
+    function launch(app) {
+        launching = app.id; launchEnd.restart()
         if (app.entry) { app.entry.execute(); return }
         console.log("[dock] abrir:", app.label, app.cmd.join(" "))
         // Si el programa no está instalado, solo queda el aviso en el log.
@@ -68,6 +101,60 @@ PanelWindow {
     mask: Region {
         Region { item: pill }
         Region { item: tip.visible ? tip : null }
+    }
+
+    // ── Menú de una app (clic derecho) ──────────────────────
+    PopupWindow {
+        id: menu
+        property var app: null
+        property int wins: 0
+        function openFor(s) {
+            app = s.modelData; wins = s.wins
+            tip.owner = null
+            cx = s.mapToItem(dock.contentItem, s.width / 2, 0).x
+            visible = true
+        }
+        property real cx: 0
+        anchor.window: dock
+        // el alto depende de las opciones: se ancla por enlace para quedar siempre sobre el dock
+        anchor.rect.x: Math.round(cx - implicitWidth / 2)
+        anchor.rect.y: Math.round(pill.y - implicitHeight - Theme.space2)
+        grabFocus: true
+        color: "transparent"
+        implicitWidth: 230
+        implicitHeight: mcol.implicitHeight + Theme.space2 * 2
+        readonly property var items: !app ? [] : [
+            { t: menu.wins ? "Nueva ventana" : "Abrir", i: "window-new-symbolic", a: () => dock.launch(menu.app) },
+            { t: menu.wins > 1 ? "Cerrar " + menu.wins + " ventanas" : "Cerrar", i: "window-close-symbolic", show: menu.wins > 0,
+              a: () => dock.windowsOf(menu.app).forEach(t => t.close()) },
+            { t: Pins.has(menu.app.id) ? "Quitar del dock" : "Fijar en el dock", i: "view-pin-symbolic", show: !!menu.app.entry,
+              a: () => Pins.toggle(menu.app.id) }
+        ].filter(x => x.show !== false)
+        GlassPanel {
+            anchors.fill: parent; elevated: true; radius: Theme.radiusLg
+            tint: Qt.alpha(Theme.glassBase, 0.92)
+            Column {
+                id: mcol
+                x: Theme.space2; y: Theme.space2; width: parent.width - Theme.space4
+                Txt { width: parent.width; leftPadding: Theme.space3; topPadding: Theme.space1; bottomPadding: Theme.space2
+                      text: menu.app ? menu.app.label : ""; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                Repeater {
+                    model: menu.items
+                    Rectangle {
+                        required property var modelData
+                        width: mcol.width; height: 36; radius: Theme.radiusMd
+                        color: mh.hovered ? Theme.hoverTint : "transparent"
+                        Row {
+                            x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; spacing: Theme.space3
+                            Icon { anchors.verticalCenter: parent.verticalCenter; themeName: modelData.i; size: 16 }
+                            Txt { anchors.verticalCenter: parent.verticalCenter; width: 170; text: modelData.t; elide: Text.ElideRight }
+                        }
+                        HoverHandler { id: mh; cursorShape: Qt.PointingHandCursor }
+                        TapHandler { onTapped: { menu.visible = false; modelData.a() } }
+                    }
+                }
+            }
+        }
     }
 
     // ── Píldora ─────────────────────────────────────────────
@@ -94,9 +181,13 @@ PanelWindow {
                     required property var modelData
                     required property int index
                     readonly property bool hovered: hh.hovered
-                    readonly property bool open: dock.isOpen(modelData)
-                    // Frame 6: separador entre Inicio/Ribbit y las apps
-                    readonly property bool sepAfter: index === 1 && dock.apps.length > 2
+                    readonly property int wins: dock.windowsOf(modelData).length
+                    readonly property bool open: wins > 0
+                    readonly property bool focused: dock.windowsOf(modelData).some(t => t.activated)
+                    onOpenChanged: if (open && dock.launching === modelData.id) dock.launching = ""
+                    // Frame 6: separador entre Inicio/Ribbit y las apps, y antes de las abiertas sin fijar
+                    readonly property bool sepAfter: (index === 1 && dock.apps.length > 2)
+                        || (index === dock.pinnedApps.length - 1 && dock.runningApps.length > 0)
 
                     width: Theme.dockTile + (sepAfter ? Theme.space4 + 2 : 0)
                     height: Theme.dockTile
@@ -118,8 +209,18 @@ PanelWindow {
 
                         property real lift: slot.hovered ? -Theme.dockHoverLift : 0
                         property real grow: tap.pressed ? 0.94 : slot.hovered ? Theme.dockHoverScale : 1.0
-                        y: lift
+                        y: lift + bounce
                         scale: grow
+                        // rebote mientras la app abre
+                        property real bounce: 0
+                        SequentialAnimation on bounce {
+                            running: dock.launching === slot.modelData.id
+                            loops: Animation.Infinite
+                            alwaysRunToEnd: true
+                            NumberAnimation { to: -14; duration: 260; easing.type: Easing.OutQuad }
+                            NumberAnimation { to: 0; duration: 320; easing.type: Easing.OutBounce }
+                            PauseAnimation { duration: 120 }
+                        }
                         Behavior on lift { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.1 } }
                         Behavior on grow { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: Motion.qtEpsilon } }
 
@@ -170,18 +271,23 @@ PanelWindow {
                         }
                     }
 
-                    // Punto de app abierta
-                    Rectangle {
-                        anchors.horizontalCenter: parent.horizontalCenter
+                    // Puntos de app abierta: uno por ventana (hasta 3); la app al frente, alargado
+                    Row {
+                        x: (Theme.dockTile - width) / 2
                         anchors.top: parent.bottom
                         anchors.topMargin: 3
-                        width: slot.open ? 5 : 0
-                        height: 5
-                        radius: 2.5
-                        color: Theme.accentCyan
+                        spacing: 3
                         opacity: slot.open ? 1 : 0
                         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
-                        Behavior on width { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+                        Repeater {
+                            model: Math.max(1, Math.min(3, slot.wins))
+                            Rectangle {
+                                width: slot.focused && slot.wins === 1 ? 14 : 5
+                                height: 5; radius: 2.5
+                                color: slot.focused ? Theme.accentCyan : Qt.alpha(Theme.accentCyan, 0.6)
+                                Behavior on width { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+                            }
+                        }
                     }
 
                     HoverHandler {
@@ -194,6 +300,15 @@ PanelWindow {
                         id: tap
                         onTapped: dock.activate(slot.modelData)
                     }
+                    // clic del medio: otra ventana; clic derecho: menú
+                    TapHandler {
+                        acceptedButtons: Qt.MiddleButton
+                        onTapped: if (slot.modelData.id !== "start" && slot.modelData.id !== "ribbit") dock.launch(slot.modelData)
+                    }
+                    TapHandler {
+                        acceptedButtons: Qt.RightButton
+                        onTapped: if (slot.modelData.id !== "start" && slot.modelData.id !== "ribbit") menu.openFor(slot)
+                    }
                 }
             }
         }
@@ -204,7 +319,7 @@ PanelWindow {
         id: tip
         property Item owner: null
         property string text: ""
-        function show(s) { owner = s; text = s.modelData.label }
+        function show(s) { owner = s; text = s.modelData.label + (s.wins > 1 ? " · " + s.wins + " ventanas" : "") }
 
         elevated: true
         shadow: false
