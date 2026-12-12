@@ -13,3 +13,4 @@ singleton Wallpaper 1.0 Wallpaper.qml
 singleton Prefs 1.0 Prefs.qml
 singleton GtkSync 1.0 GtkSync.qml
 singleton IconIndex 1.0 IconIndex.qml
+singleton GameWatch 1.0 GameWatch.qml

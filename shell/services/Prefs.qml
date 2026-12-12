@@ -30,9 +30,11 @@ Singleton {
     property bool clockSeconds: false         // reloj de la isla con segundos
     property bool clock12h: false             // 3:05 p. m. en vez de 15:05
     property bool batteryPercent: true        // porcentaje junto al ícono de batería
+    property bool autoGameMode: true          // Modo Juego solo al jugar en pantalla completa
+    property bool mangohud: false             // FPS y rendimiento sobre los juegos (MangoHud)
 
     readonly property string path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/ranitax-v2/prefs.json"
-    readonly property var keys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "autoHideWidgets", "widgetLayout", "sound", "displayName", "rounding", "gaps", "profile", "dimInactive", "lockMinutes", "showActiveApp", "showTrash", "snapGrid", "showDesktopFiles", "clockSeconds", "clock12h", "batteryPercent"]
+    readonly property var keys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "autoHideWidgets", "widgetLayout", "sound", "displayName", "rounding", "gaps", "profile", "dimInactive", "lockMinutes", "showActiveApp", "showTrash", "snapGrid", "showDesktopFiles", "clockSeconds", "clock12h", "batteryPercent", "autoGameMode", "mangohud"]
     property bool _loaded: false
 
     function set(k, v) { root[k] = v; apply(); save() }
