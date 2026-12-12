@@ -52,7 +52,9 @@ OverlayWindow {
             color: Theme.textPrimary
             selectionColor: Qt.alpha(Theme.accentPurple, 0.5)
             clip: true
-            onTextChanged: Ribbit.typing = text.length > 0
+            property int _len: 0
+            onTextChanged: { Ribbit.typing = text.length > 0; if (text.length > _len) Ribbit.nudge(); _len = text.length }
+            Keys.onUpPressed: { const s = Ribbit.sent; if (s.length && !text) { text = s[s.length - 1]; cursorPosition = text.length } }
             Keys.onReturnPressed: win.submit()
             Keys.onEnterPressed: win.submit()
             Txt {

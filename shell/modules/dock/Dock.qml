@@ -150,7 +150,17 @@ PanelWindow {
                             // el PNG del orbe trae aire alrededor y «minimalista» escala a 0.88:
                             // se compensa para que pese igual que los íconos vecinos
                             size: Theme.dockTile * 1.25
-                            state: Ribbit.busy ? "pensando" : "minimalista"
+                            glow: false; reactive: false
+                            // piensa mientras responde y se alegra un momento al terminar
+                            state: Ribbit.busy ? "pensando" : Ribbit.happy ? "feliz" : "minimalista"
+                        }
+                        // respuesta sin leer (llegó con el panel cerrado)
+                        Rectangle {
+                            visible: slot.modelData.id === "ribbit" && Ribbit.unread
+                            x: parent.width - width - 2; y: 2
+                            width: 10; height: 10; radius: 5
+                            color: Theme.accentCyan
+                            border.width: 2; border.color: Theme.glassBase
                         }
                         Icon {
                             visible: slot.modelData.id !== "ribbit" && slot.modelData.id !== "start"
