@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import "../../theme"
 import "../../components"
 import "../../services"
@@ -23,65 +22,7 @@ OverlayWindow {
         return h < 6 ? "Buenas noches" : h < 12 ? "Buenos días" : h < 20 ? "Buenas tardes" : "Buenas noches"
     }
 
-    onOpenChanged: { SystemStatus.sampling = open; if (open) { tab = 0; weather.refresh() } }
-
-    // ── Clima (wttr.in, por ubicación de red; se refresca cada 30 min) ──
-    QtObject {
-        id: weather
-        property string temp: ""
-        property string desc: ""
-        property string range: ""
-        property string icon: "weather-overcast-symbolic"
-        property real fetched: 0
-        function refresh() {
-            if (Date.now() - fetched < 30 * 60 * 1000 && temp !== "") return
-            weatherProc.running = true
-        }
-    }
-    Process {
-        id: weatherProc
-        command: ["curl", "-sf", "--max-time", "6", "https://wttr.in/?format=j1&lang=es"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    const j = JSON.parse(text)
-                    const c = j.current_condition[0], d = j.weather[0]
-                    weather.temp = c.temp_C + "°"
-                    weather.desc = (c.lang_es && c.lang_es[0].value) || c.weatherDesc[0].value
-                    weather.range = "Máx " + d.maxtempC + "° · Mín " + d.mintempC + "°"
-                    const code = parseInt(c.weatherCode)
-                    weather.icon = code === 113 ? "weather-clear-symbolic"
-                                 : code === 116 ? "weather-few-clouds-symbolic"
-                                 : code >= 200 && code < 300 || code >= 386 ? "weather-storm-symbolic"
-                                 : [176, 263, 266, 293, 296, 299, 302, 305, 308, 353, 356, 359].includes(code) ? "weather-showers-symbolic"
-                                 : code >= 320 && code < 380 || code === 179 ? "weather-snow-symbolic"
-                                 : "weather-overcast-symbolic"
-                    weather.fetched = Date.now()
-                } catch (e) { weather.temp = "" }
-            }
-        }
-    }
-
-    // ── Pomodoro ──
-    QtObject {
-        id: pomo
-        property int total: 25 * 60
-        property int left: total
-        property bool running: false
-        property bool onBreak: false
-        function text() { return Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0") }
-        function reset() { running = false; onBreak = false; total = 25 * 60; left = total }
-    }
-    Timer {
-        interval: 1000; repeat: true; running: pomo.running
-        onTriggered: {
-            if (--pomo.left > 0) return
-            pomo.onBreak = !pomo.onBreak
-            pomo.total = (pomo.onBreak ? 5 : 25) * 60
-            pomo.left = pomo.total
-            Notifs.toast(pomo.onBreak ? "¡Hora de un descanso!" : "De vuelta al enfoque", pomo.onBreak ? "5 minutos de pausa" : "25 minutos de trabajo", "alarm-symbolic")
-        }
-    }
+    onOpenChanged: if (open) { tab = 0; Weather.refresh() }
 
     GlassPanel {
         id: card
@@ -219,7 +160,7 @@ OverlayWindow {
                         Row {
                             x: Theme.space4; y: Theme.space4
                             spacing: Theme.space3
-                            Icon { themeName: weather.icon; size: 22 }
+                            Icon { themeName: Weather.icon; size: 22 }
                             Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "Clima"; font.weight: Font.DemiBold }
                         }
                         Column {
@@ -228,11 +169,11 @@ OverlayWindow {
                             width: parent.width - Theme.space4 * 2
                             Txt {
                                 width: parent.width
-                                text: weather.temp !== "" ? weather.temp : "Sin datos del clima"
+                                text: Weather.temp !== "" ? Weather.temp : "Sin datos del clima"
                                 font.pixelSize: Theme.titleSize + 6; font.weight: Font.DemiBold
                             }
-                            Txt { width: parent.width; visible: weather.desc !== ""; text: weather.desc; font.weight: Font.Medium }
-                            Txt { width: parent.width; text: weather.temp !== "" ? weather.range : "Se necesita conexión a internet"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+                            Txt { width: parent.width; visible: Weather.desc !== ""; text: Weather.desc; font.weight: Font.Medium }
+                            Txt { width: parent.width; text: Weather.temp !== "" ? Weather.range : "Se necesita conexión a internet"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
                         }
                     }
                 }
@@ -291,14 +232,14 @@ OverlayWindow {
                         x: Theme.space6; anchors.verticalCenter: parent.verticalCenter
                         width: parent.width / 2
                         spacing: 4
-                        Txt { width: parent.width; text: pomo.onBreak ? "Descanso" : "Pomodoro"; color: Theme.textSecondary; font.weight: Font.Medium }
-                        Txt { width: parent.width; text: pomo.text(); font.pixelSize: 48; font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
+                        Txt { width: parent.width; text: Focus.onBreak ? "Descanso" : "Pomodoro"; color: Theme.textSecondary; font.weight: Font.Medium }
+                        Txt { width: parent.width; text: Focus.text; font.pixelSize: 48; font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
                     }
                     Row {
                         anchors { right: parent.right; rightMargin: Theme.space6; verticalCenter: parent.verticalCenter }
                         spacing: Theme.space2
-                        GlassButton { accent: !pomo.running; text: pomo.running ? "Pausar" : "Empezar"; onClicked: pomo.running = !pomo.running }
-                        GlassButton { text: "Reiniciar"; onClicked: pomo.reset() }
+                        GlassButton { accent: !Focus.running; text: Focus.running ? "Pausar" : "Empezar"; onClicked: Focus.running = !Focus.running }
+                        GlassButton { text: "Reiniciar"; onClicked: Focus.reset() }
                     }
                 }
             }

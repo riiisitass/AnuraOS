@@ -1,0 +1,80 @@
+import QtQuick
+import Quickshell
+import "../../theme"
+import "../../components"
+import "../../services"
+
+// Menú contextual del escritorio (Figma Frames 7 y 29): aparece donde se hizo
+// clic derecho. «Widgets ›» abre el selector de widgets al costado.
+OverlayWindow {
+    id: win
+    name: "desktop-menu"
+    keyboard: false
+
+    readonly property string desktopDir: Quickshell.env("HOME") + "/Escritorio"
+    function run(cmd) { Overlays.close(); Quickshell.execDetached(["sh", "-c", cmd]) }
+
+    readonly property var items: [
+        { t: "Widgets",                  i: "view-app-grid-symbolic",      sub: true, a: () => Overlays.open("widgets") },
+        { t: "Nueva carpeta",            i: "folder-new-symbolic",         a: () => win.run('d="$HOME/Escritorio"; [ -d "$d" ] || d="$HOME/Desktop"; mkdir -p "$d"; n="$d/Carpeta nueva"; i=2; while [ -e "$n" ]; do n="$d/Carpeta nueva $i"; i=$((i+1)); done; mkdir "$n" && exec thunar "$n"') },
+        { t: "Abrir terminal aquí",      i: "utilities-terminal-symbolic", a: () => win.run('exec kitty --directory "$HOME"') },
+        { sep: true },
+        { t: "Cambiar fondo de pantalla", i: "preferences-desktop-wallpaper-symbolic", a: () => Overlays.open("wallpapers") },
+        { t: "Personalizar",             i: "preferences-system-symbolic", a: () => win.run("for c in ranitax-ajustes nwg-look; do command -v $c >/dev/null && exec $c; done") }
+    ]
+
+    GlassPanel {
+        id: menu
+        elevated: true
+        blockInput: true
+        // menú sobre widgets y ventanas: vidrio más denso para que el texto de abajo no compita
+        tint: Qt.alpha(Theme.glassBase, 0.9)
+        radius: Theme.radiusLg
+        width: 290
+        height: col.implicitHeight + Theme.space2 * 2
+        x: Math.min(Desk.menuAt.x, win.width - width - Theme.space3)
+        y: Math.max(win.topZone, Math.min(Desk.menuAt.y, win.height - win.bottomZone - height - Theme.space3))
+        opacity: win.shown ? 1 : 0
+        transformOrigin: Item.TopLeft
+        property real s: win.shown ? 1 : 0.94
+        scale: s
+        Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+        Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: Motion.qtEpsilon } }
+
+        Column {
+            id: col
+            x: Theme.space2; y: Theme.space2
+            width: menu.width - Theme.space2 * 2
+            Repeater {
+                model: win.items
+                Item {
+                    id: it
+                    required property var modelData
+                    required property int index
+                    width: col.width
+                    height: modelData.sep ? 13 : Theme.hitSize + 4
+                    Rectangle {
+                        visible: !!it.modelData.sep
+                        anchors.centerIn: parent
+                        width: parent.width - Theme.space4; height: 1
+                        color: Theme.borderSpecular; opacity: 0.6
+                    }
+                    Rectangle {
+                        visible: !it.modelData.sep
+                        anchors.fill: parent
+                        radius: Theme.radiusXs + 2
+                        color: ih.hovered ? Qt.alpha(Theme.accentPurple, 0.18) : "transparent"
+                        border.width: ih.hovered ? 1 : 0
+                        border.color: Qt.alpha(Theme.accentPurple, 0.4)
+                        Icon { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; themeName: it.modelData.i ?? ""; size: 16 }
+                        Txt { x: 40; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 70; text: it.modelData.t ?? ""; font.weight: Font.Medium }
+                        Txt { visible: !!it.modelData.sub; anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                            width: implicitWidth; text: "›"; font.pixelSize: Theme.bodySize + 4; color: Theme.textSecondary }
+                        HoverHandler { id: ih; cursorShape: Qt.PointingHandCursor }
+                        TapHandler { onTapped: it.modelData.a() }
+                    }
+                }
+            }
+        }
+    }
+}

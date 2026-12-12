@@ -108,7 +108,8 @@ Singleton {
     property real ramUsedGb: 0
     property real ramTotalGb: 0
     property var _cpuPrev: null
-    property bool sampling: false // el dashboard lo activa mientras se ve
+    // solo se mide CPU/RAM mientras alguien lo muestra
+    readonly property bool sampling: Overlays.active === "dashboard" || Desk.has("perf")
     Timer {
         interval: 2000; repeat: true; triggeredOnStart: true
         running: true

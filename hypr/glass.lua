@@ -25,6 +25,6 @@ hl.config({
     },
 })
 
-for _, ns in ipairs({ "ranitax-bar", "ranitax-dock", "ranitax-overlay", "ranitax-demo" }) do
+for _, ns in ipairs({ "ranitax-bar", "ranitax-dock", "ranitax-overlay", "ranitax-widgets", "ranitax-demo" }) do
     hl.layer_rule({ name = "glass-" .. ns, match = { namespace = "^" .. ns .. "$" }, blur = true, ignore_alpha = 0 })
 end
