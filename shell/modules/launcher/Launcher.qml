@@ -4,14 +4,22 @@ import "../../theme"
 import "../../components"
 import "../../services"
 
-// Lanzador dividido (Figma Frame 24): búsqueda arriba, lista a la izquierda y
-// vista previa a la derecha. ↑/↓ mueven, Enter abre, Tab pasa a las acciones,
-// «? texto» lleva la pregunta a Ribbit AI, Esc cierra.
+// Menú Inicio / Lanzador (Figma Frame 8): buscador, píldoras de categoría,
+// grilla de 6 columnas con las apps reales y pie con usuario, Ajustes y Apagar.
+// Flechas mueven la selección, Enter abre, Tab cambia de categoría,
+// «? texto» + Enter pregunta a Ribbit AI, Esc cierra.
 OverlayWindow {
     id: win
     name: "launcher"
 
-    // ── Datos ───────────────────────────────────────────────
+    readonly property var categories: [
+        { label: "Todas",    match: [] },
+        { label: "Juegos",   match: ["Game"] },
+        { label: "Internet", match: ["Network", "WebBrowser", "Email", "Chat"] },
+        { label: "Sistema",  match: ["System", "Settings", "Utility", "TerminalEmulator", "FileManager"] }
+    ]
+    property int category: 0
+
     readonly property var allApps: DesktopEntries.applications.values
         .filter(e => !e.noDisplay)
         .slice().sort((a, b) => a.name.localeCompare(b.name, "es"))
@@ -22,24 +30,28 @@ OverlayWindow {
     readonly property bool askMode: search.text.startsWith("?")
     readonly property var results: {
         if (askMode) return []
+        const cat = categories[category].match
         const q = norm(query)
-        if (!q) return allApps
         const scored = []
         for (const e of allApps) {
+            if (cat.length && !(e.categories || []).some(c => cat.includes(c))) continue
+            if (!q) { scored.push({ e: e, s: 0 }); continue }
             const n = norm(e.name)
-            let s = n.startsWith(q) ? 0 : n.includes(q) ? 1
-                  : (norm(e.genericName).includes(q) || norm(e.comment).includes(q)
-                     || (e.keywords || []).some(k => norm(k).includes(q))) ? 2 : -1
+            const s = n.startsWith(q) ? 0 : n.includes(q) ? 1
+                    : (norm(e.genericName).includes(q) || norm(e.comment).includes(q)
+                       || (e.keywords || []).some(k => norm(k).includes(q))) ? 2 : -1
             if (s >= 0) scored.push({ e: e, s: s })
         }
         return scored.sort((a, b) => a.s - b.s).map(x => x.e)
     }
-    property int current: 0
-    readonly property var selected: results.length ? results[Math.min(current, results.length - 1)] : null
-    property int actionFocus: -1      // -1 lista · 0 Abrir · 1 Fijar
 
-    onResultsChanged: { current = 0; actionFocus = -1 }
-    onOpenChanged: if (open) { search.text = ""; current = 0; actionFocus = -1; search.forceActiveFocus() }
+    readonly property string userName: {
+        const u = Quickshell.env("USER") || "liveuser"
+        return u.charAt(0).toUpperCase() + u.slice(1)
+    }
+
+    onOpenChanged: if (open) { search.text = ""; category = 0; grid.currentIndex = 0; search.forceActiveFocus() }
+    onResultsChanged: grid.currentIndex = 0
 
     function launch(e) {
         if (!e) return
@@ -50,15 +62,19 @@ OverlayWindow {
         Ribbit.draft = search.text.replace(/^\?\s*/, "")
         Overlays.open("ribbit-capsule")
     }
+    function submit() { askMode ? askRibbit() : launch(results[grid.currentIndex]) }
+    function openSettings() {
+        Quickshell.execDetached(["sh", "-c", "for c in ranitax-ajustes nwg-look gnome-control-center; do command -v $c >/dev/null && exec $c; done"])
+        Overlays.close()
+    }
 
-    // ── Tarjeta ─────────────────────────────────────────────
     GlassPanel {
         id: card
         elevated: true
         blockInput: true
         radius: Theme.radiusLg
-        width: 720
-        height: 460
+        width: 860
+        height: Math.min(660, win.height - win.topZone - win.bottomZone - Theme.space6 * 2)
         anchors.centerIn: parent
         opacity: win.shown ? 1 : 0
         property real s: win.shown ? 1 : 0.95
@@ -66,218 +82,204 @@ OverlayWindow {
         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
         Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: Motion.qtEpsilon } }
 
-        // Búsqueda
-        Item {
-            id: header
-            x: Theme.space4; y: Theme.space4
-            width: parent.width - Theme.space4 * 2
-            height: 44
+        readonly property int pad: Theme.space6
 
-            Rectangle {
-                anchors.fill: parent
-                radius: Theme.radiusMd
-                color: Theme.hoverTint
-                border.width: 1
-                border.color: search.activeFocus ? Qt.alpha(Theme.accentPurple, 0.7) : Theme.borderSpecular
-            }
-            Icon {
-                id: lupa
-                anchors { left: parent.left; leftMargin: Theme.space3; verticalCenter: parent.verticalCenter }
-                name: "search"
-            }
+        // ── Buscador ──
+        Rectangle {
+            id: searchBox
+            x: card.pad; y: card.pad
+            width: card.width - card.pad * 2
+            height: 46
+            radius: Theme.radiusMd
+            color: Theme.hoverTint
+            border.width: 1
+            border.color: search.activeFocus ? Qt.alpha(Theme.accentPurple, 0.55) : Theme.borderSpecular
+            Icon { id: lupa; x: Theme.space4; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 18; color: Theme.textSecondary }
             TextInput {
                 id: search
-                anchors { left: lupa.right; leftMargin: Theme.space3; right: escChip.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                anchors { left: lupa.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
+                color: Theme.textPrimary
                 font.family: Theme.fontUi
                 font.pixelSize: Theme.bodySize + 2
-                color: Theme.textPrimary
-                selectionColor: Qt.alpha(Theme.accentPurple, 0.5)
                 clip: true
                 Txt {
                     anchors.fill: parent
-                    visible: !search.text
-                    text: "Buscar apps…  (escribe ? para preguntar a Ribbit)"
+                    visible: search.text === ""
+                    text: "Buscar apps y archivos..."
                     color: Theme.textSecondary
                     font.pixelSize: Theme.bodySize + 2
                 }
-                Keys.onPressed: ev => {
-                    if (ev.key === Qt.Key_Down) { win.actionFocus = -1; win.current = Math.min(win.current + 1, win.results.length - 1); list.positionViewAtIndex(win.current, ListView.Contain); ev.accepted = true }
-                    else if (ev.key === Qt.Key_Up) { win.actionFocus = -1; win.current = Math.max(win.current - 1, 0); list.positionViewAtIndex(win.current, ListView.Contain); ev.accepted = true }
-                    else if (ev.key === Qt.Key_Tab) { win.actionFocus = win.actionFocus >= 1 ? -1 : win.actionFocus + 1; ev.accepted = true }
-                    else if (ev.key === Qt.Key_Return || ev.key === Qt.Key_Enter) {
-                        if (win.askMode) win.askRibbit()
-                        else if (win.actionFocus === 1 && win.selected) Pins.toggle(win.selected.id)
-                        else win.launch(win.selected)
-                        ev.accepted = true
-                    }
-                }
-            }
-            Rectangle {
-                id: escChip
-                anchors { right: parent.right; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
-                width: escTxt.implicitWidth + Theme.space3; height: 24
-                radius: Theme.radiusXs
-                color: Theme.hoverTint
-                border.width: 1; border.color: Theme.borderSpecular
-                Txt { id: escTxt; anchors.centerIn: parent; text: "Esc"; width: implicitWidth; font.family: Theme.fontMono; font.pixelSize: Theme.labelSize; color: Theme.textSecondary }
+                Keys.onReturnPressed: win.submit()
+                Keys.onEnterPressed: win.submit()
+                Keys.onDownPressed: grid.moveCurrentIndexDown()
+                Keys.onUpPressed: grid.moveCurrentIndexUp()
+                Keys.onRightPressed: event => { if (cursorPosition === text.length) grid.moveCurrentIndexRight(); else event.accepted = false }
+                Keys.onLeftPressed: event => { if (cursorPosition === text.length && grid.currentIndex > 0) grid.moveCurrentIndexLeft(); else event.accepted = false }
+                Keys.onTabPressed: win.category = (win.category + 1) % win.categories.length
             }
         }
 
-        // Lista (izquierda)
-        ListView {
-            id: list
-            x: Theme.space4
-            y: header.y + header.height + Theme.space3
-            width: 300
-            height: footer.y - y - Theme.space2
+        // ── Categorías ──
+        Row {
+            id: pills
+            x: card.pad
+            anchors.top: searchBox.bottom
+            anchors.topMargin: Theme.space4
+            spacing: Theme.space2
+            Repeater {
+                model: win.categories
+                Rectangle {
+                    id: pill
+                    required property var modelData
+                    required property int index
+                    readonly property bool active: win.category === index
+                    width: lbl.implicitWidth + Theme.space4 * 2
+                    height: 32
+                    radius: 16
+                    color: active ? Theme.accentPurple : pillHover.hovered ? Theme.pressTint : Theme.hoverTint
+                    border.width: active ? 0 : 1
+                    border.color: Theme.borderSpecular
+                    Behavior on color { ColorAnimation { duration: Motion.fast } }
+                    Txt {
+                        id: lbl
+                        anchors.centerIn: parent
+                        width: implicitWidth
+                        text: pill.modelData.label
+                        font.weight: Font.Medium
+                        color: pill.active ? "white" : Theme.textPrimary
+                    }
+                    HoverHandler { id: pillHover; cursorShape: Qt.PointingHandCursor }
+                    TapHandler { onTapped: { win.category = pill.index; search.forceActiveFocus() } }
+                }
+            }
+        }
+
+        // ── Grilla ──
+        GridView {
+            id: grid
+            x: card.pad
+            anchors.top: pills.bottom
+            anchors.topMargin: Theme.space4
+            anchors.bottom: footerSep.top
+            anchors.bottomMargin: Theme.space3
+            width: card.width - card.pad * 2
+            cellWidth: Math.floor(width / 6)
+            cellHeight: 132
             clip: true
-            model: win.results
-            currentIndex: win.current
-            spacing: 2
             boundsBehavior: Flickable.StopAtBounds
+            model: win.results
             highlightFollowsCurrentItem: false
 
             delegate: Item {
-                id: rowItem
+                id: cell
                 required property var modelData
                 required property int index
-                readonly property bool sel: index === win.current
-                width: list.width
-                height: 40
+                readonly property bool sel: GridView.isCurrentItem
+                width: grid.cellWidth
+                height: grid.cellHeight
 
                 Rectangle {
                     anchors.fill: parent
-                    radius: Theme.radiusXs + 2
-                    color: rowItem.sel ? Qt.alpha(Theme.accentPurple, 0.22) : rowHover.hovered ? Theme.hoverTint : "transparent"
-                    border.width: rowItem.sel ? 1 : 0
-                    border.color: Qt.alpha(Theme.accentPurple, 0.55)
-                    Behavior on color { ColorAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+                    anchors.margins: Theme.space1
+                    radius: Theme.radiusMd
+                    color: cell.sel ? Qt.alpha(Theme.accentPurple, 0.14) : cellHover.hovered ? Theme.hoverTint : "transparent"
+                    border.width: cell.sel || cellHover.hovered ? 1 : 0
+                    border.color: cell.sel ? Qt.alpha(Theme.accentPurple, 0.45) : Theme.borderSpecular
+                    Behavior on color { ColorAnimation { duration: Motion.fast } }
                 }
                 Icon {
                     id: appIcon
-                    anchors { left: parent.left; leftMargin: Theme.space2; verticalCenter: parent.verticalCenter }
-                    themeName: rowItem.modelData.icon || "application-x-executable"
-                    size: 28
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: 24
+                    themeName: cell.modelData.icon || "application-x-executable"
+                    size: 52
+                    property real s: cellTap.pressed ? 0.92 : cellHover.hovered ? 1.06 : 1
+                    scale: s
+                    Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: Motion.qtEpsilon } }
                 }
                 Txt {
-                    anchors { left: appIcon.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
-                    text: rowItem.modelData.name
-                    font.weight: rowItem.sel ? Font.DemiBold : Font.Normal
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.top: appIcon.bottom
+                    anchors.topMargin: Theme.space3
+                    width: parent.width - Theme.space3 * 2
+                    horizontalAlignment: Text.AlignHCenter
+                    text: cell.modelData.name
+                    font.weight: Font.Medium
                 }
-                HoverHandler { id: rowHover }
-                TapHandler {
-                    onTapped: { win.current = rowItem.index; win.actionFocus = -1 }
-                    onDoubleTapped: win.launch(rowItem.modelData)
-                }
+                HoverHandler { id: cellHover; cursorShape: Qt.PointingHandCursor }
+                TapHandler { id: cellTap; onTapped: win.launch(cell.modelData) }
             }
+        }
 
+        // Sin resultados / modo Ribbit
+        Column {
+            anchors.centerIn: grid
+            width: grid.width
+            spacing: Theme.space3
+            visible: win.results.length === 0
+            RibbitOrb { anchors.horizontalCenter: parent.horizontalCenter; size: 64; state: win.askMode ? "escuchando" : "quieto" }
             Txt {
-                anchors.centerIn: parent
-                width: parent.width - Theme.space6
-                horizontalAlignment: Text.AlignHCenter
-                visible: win.results.length === 0
+                width: parent.width; horizontalAlignment: Text.AlignHCenter
                 text: win.askMode ? "Enter para preguntar a Ribbit AI" : "Sin resultados para «" + win.query + "»"
+                font.weight: Font.Medium
+            }
+            Txt {
+                width: parent.width; horizontalAlignment: Text.AlignHCenter
+                visible: !win.askMode
+                text: "Escribe ? al inicio para preguntarle a Ribbit AI"
                 color: Theme.textSecondary
+                font.pixelSize: Theme.labelSize + 1
             }
         }
 
-        // Separador vertical
+        // ── Pie ──
         Rectangle {
-            x: list.x + list.width + Theme.space3
-            y: list.y
-            width: 1; height: list.height
+            id: footerSep
+            x: card.pad
+            width: card.width - card.pad * 2
+            height: 1
+            anchors.bottom: footer.top
+            anchors.bottomMargin: Theme.space4
             color: Theme.borderSpecular
+            opacity: 0.6
         }
-
-        // Vista previa (derecha)
         Item {
-            id: preview
-            x: list.x + list.width + Theme.space6
-            y: list.y
-            width: card.width - x - Theme.space4
-            height: list.height
-
-            // Pregunta a Ribbit
-            Column {
-                anchors.centerIn: parent
-                width: parent.width
-                spacing: Theme.space3
-                visible: win.askMode
-                RibbitOrb { anchors.horizontalCenter: parent.horizontalCenter; size: 72; state: "escuchando" }
-                Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Preguntar a Ribbit AI"; font.pixelSize: Theme.titleSize - 4; font.weight: Font.DemiBold }
-                Txt {
-                    width: parent.width; horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap; maximumLineCount: 3
-                    text: search.text.replace(/^\?\s*/, "") || "Escribe tu pregunta después del «?»"
-                    color: Theme.textSecondary
-                }
-                GlassButton { anchors.horizontalCenter: parent.horizontalCenter; text: "Preguntar"; accent: true; onClicked: win.askRibbit() }
-            }
-
-            // App seleccionada
-            Column {
-                anchors.centerIn: parent
-                width: parent.width
-                spacing: Theme.space3
-                visible: !win.askMode && win.selected !== null
-
-                Icon {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    themeName: win.selected ? (win.selected.icon || "application-x-executable") : ""
-                    size: 96
-                }
-                Txt {
-                    width: parent.width; horizontalAlignment: Text.AlignHCenter
-                    text: win.selected ? win.selected.name : ""
-                    font.pixelSize: Theme.titleSize
-                    font.weight: Font.DemiBold
-                }
-                Txt {
-                    width: parent.width; horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap; maximumLineCount: 3
-                    text: win.selected ? (win.selected.comment || win.selected.genericName || "Aplicación") : ""
-                    color: Theme.textSecondary
-                }
-                Item { width: 1; height: Theme.space2 }
-                Row {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    spacing: Theme.space2
-                    GlassButton {
-                        text: "Abrir"; accent: true
-                        focused: win.actionFocus === 0
-                        onClicked: win.launch(win.selected)
-                    }
-                    GlassButton {
-                        readonly property bool pinned: win.selected ? Pins.has(win.selected.id) : false
-                        text: pinned ? "Quitar del dock" : "Fijar en el dock"
-                        icon: "pin"
-                        focused: win.actionFocus === 1
-                        onClicked: if (win.selected) Pins.toggle(win.selected.id)
-                    }
-                }
-            }
-        }
-
-        // Pie con atajos
-        Row {
             id: footer
-            anchors { left: parent.left; leftMargin: Theme.space4; bottom: parent.bottom; bottomMargin: Theme.space3 }
-            spacing: Theme.space4
-            height: 20
-            Repeater {
-                model: [["↵", "Abrir"], ["Tab", "Acciones"], ["?", "Preguntar a Ribbit AI"], ["Esc", "Cerrar"]]
-                Row {
-                    required property var modelData
-                    spacing: Theme.space1 + 2
-                    Rectangle {
-                        width: k.implicitWidth + Theme.space2; height: 20
-                        radius: 5
-                        color: Theme.hoverTint
-                        border.width: 1; border.color: Theme.borderSpecular
-                        Txt { id: k; anchors.centerIn: parent; text: modelData[0]; width: implicitWidth; font.family: Theme.fontMono; font.pixelSize: Theme.labelSize; color: Theme.textSecondary }
-                    }
-                    Txt { anchors.verticalCenter: parent.verticalCenter; text: modelData[1]; width: implicitWidth; font.pixelSize: Theme.labelSize + 1; color: Theme.textSecondary }
+            x: card.pad
+            width: card.width - card.pad * 2
+            height: 40
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: card.pad
+
+            Rectangle {
+                id: avatar
+                anchors.verticalCenter: parent.verticalCenter
+                width: 36; height: 36; radius: 18
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: Theme.accentPurple }
+                    GradientStop { position: 1.0; color: Theme.accentCyan }
                 }
+                Image {
+                    anchors.centerIn: parent
+                    width: 22; height: 22
+                    source: Qt.resolvedUrl("../../assets/rana-blanca.png")
+                    sourceSize: Qt.size(44, 44)
+                    smooth: true
+                }
+            }
+            Column {
+                anchors { left: avatar.right; leftMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                width: 200
+                Txt { width: parent.width; text: win.userName; font.weight: Font.DemiBold }
+                Txt { width: parent.width; text: "En línea"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+            }
+
+            Row {
+                anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                spacing: Theme.space2
+                GlassButton { icon: "settings"; text: "Ajustes"; onClicked: win.openSettings() }
+                GlassButton { icon: "power"; text: "Apagar"; onClicked: Overlays.open("power") }
             }
         }
     }
