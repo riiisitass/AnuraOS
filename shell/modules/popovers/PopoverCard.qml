@@ -10,6 +10,7 @@ OverlayWindow {
     property string title: ""
     property string titleIcon: ""
     property int cardWidth: 320
+    property bool centered: false     // bajo la isla central en vez de a la derecha
     default property alias body: column.data
 
     GlassPanel {
@@ -19,11 +20,11 @@ OverlayWindow {
         radius: Theme.radiusLg
         width: pop.cardWidth
         height: column.implicitHeight + Theme.space4 * 2
-        x: pop.width - width - Theme.barMargin
+        x: pop.centered ? (pop.width - width) / 2 : pop.width - width - Theme.barMargin
         y: Theme.barMargin + Theme.barHeight + Theme.space2
 
         opacity: pop.shown ? 1 : 0
-        transformOrigin: Item.TopRight
+        transformOrigin: pop.centered ? Item.Top : Item.TopRight
         property real s: pop.shown ? 1 : 0.94
         scale: s
         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }

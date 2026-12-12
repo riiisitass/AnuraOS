@@ -193,7 +193,9 @@ PanelWindow {
         }
 
         // Clic: abre (o cierra) la cápsula de Ribbit AI
-        TapHandler { onTapped: Overlays.toggle(Ribbit.busy ? "ribbit-panel" : "ribbit-capsule") }
+        // Clic izquierdo: menú de la isla (fecha y calendario). Clic derecho: Ribbit AI.
+        TapHandler { acceptedButtons: Qt.LeftButton; onTapped: bar.popoverRequested("calendar") }
+        TapHandler { acceptedButtons: Qt.RightButton; onTapped: Overlays.toggle(Ribbit.busy ? "ribbit-panel" : "ribbit-capsule") }
         HoverHandler { cursorShape: Qt.PointingHandCursor }
     }
 
