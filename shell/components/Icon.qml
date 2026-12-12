@@ -91,12 +91,23 @@ Item {
     }
 
     // Simbólico conocido → archivo de la variante; resto (apps a color) → tema del sistema.
+    // La variante sale del brillo del color pedido, no del modo: glifo claro → WhiteSur-dark
+    // (trazos blancos), glifo oscuro → WhiteSur-light. Así un ícono blanco sobre un botón
+    // de acento sigue blanco en modo claro.
+    readonly property bool _lightGlyph: (0.299 * color.r + 0.587 * color.g + 0.114 * color.b) > 0.5
+    readonly property string _variant: _lightGlyph ? "WhiteSur-dark" : "WhiteSur-light"
     readonly property string _themePath: {
         if (!themeName) return ""
         const d = _symbolicDir(themeName)
-        if (d) return "file:///usr/share/icons/WhiteSur-" + (Theme.isDark ? "dark" : "light") + "/" + d + "/" + themeName + ".svg"
-        return Quickshell.iconPath(themeName, true)
+        if (d) return "file:///usr/share/icons/" + _variant + "/" + d + "/" + themeName + ".svg"
+        const p = Quickshell.iconPath(themeName, true)
+        if (themeName.endsWith("-symbolic") && !_variantFailed) return p.replace(/WhiteSur-(dark|light)/, _variant)
+        return p
     }
+    // la otra variante no siempre tiene el archivo en la misma carpeta: si falla, la del sistema
+    property bool _variantFailed: false
+    onThemeNameChanged: _variantFailed = false
+    on_VariantChanged: _variantFailed = false
 
     // Respaldo: trazos propios en una grilla de 24×24 (stroke, sin relleno)
     readonly property var paths: ({
@@ -134,6 +145,7 @@ Item {
         fillMode: Image.PreserveAspectFit
         smooth: true
         mipmap: true
+        onStatusChanged: if (status === Image.Error && !root._variantFailed) root._variantFailed = true
         // Los simbólicos de WhiteSur vienen en un solo color: el estado apagado se marca con opacidad
         opacity: root._themePath !== "" ? root.color.a : 1
     }
