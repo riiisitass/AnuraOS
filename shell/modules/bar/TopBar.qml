@@ -51,7 +51,7 @@ PanelWindow {
         readonly property var active: ToplevelManager.activeToplevel
         readonly property var activeEntry: active ? DesktopEntries.heuristicLookup(active.appId) : null
         // ventanas del propio shell (Personalizar, Tienda…): su título, no «Quickshell»
-        readonly property string activeName: !active ? "" : (active.appId === "org.quickshell" ? (active.title || "RanitaxOS") : (activeEntry?.name ?? active.appId ?? ""))
+        readonly property string activeName: !active ? "" : (active.appId === "org.quickshell" || active.appId.startsWith("ranitax-") ? (active.title || "RanitaxOS") : (activeEntry?.name ?? active.appId ?? ""))
 
         IslandButton {
             id: brand

@@ -63,7 +63,7 @@ OverlayWindow {
     function uninstall(e) {
         if (!e) return
         Overlays.close()
-        Quickshell.execDetached(["kitty", "--title", "Desinstalar " + e.name, "sh", "-c", `
+        Quickshell.execDetached(["kitty", "--class", "ranitax-tarea", "--title", "Desinstalar " + e.name, "sh", "-c", `
 id="$1"; f=""
 for d in "$HOME/.local/share/applications" "$HOME/.local/share/flatpak/exports/share/applications" /var/lib/flatpak/exports/share/applications /usr/share/applications; do
     [ -f "$d/$id.desktop" ] && { f="$d/$id.desktop"; break; }
