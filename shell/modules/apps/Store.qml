@@ -193,6 +193,10 @@ AppWindow {
                     anchors { left: si.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
                     color: Theme.textPrimary; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize + 1
                     onTextChanged: win.query = text
+                    // Enter busca sin esperar; Esc borra la búsqueda (con el campo vacío, cierra la tienda)
+                    Keys.onReturnPressed: { debounce.stop(); if (win.query.trim().length > 1) { search.q = win.query.trim(); search.running = true } }
+                    Keys.onEnterPressed: Keys.onReturnPressed(event)
+                    Keys.onEscapePressed: event => { if (text !== "") text = ""; else event.accepted = false }
                     Txt { anchors.fill: parent; visible: q.text === ""; text: "Buscar aplicaciones"; color: Theme.textSecondary; verticalAlignment: Text.AlignVCenter }
                 }
             }
