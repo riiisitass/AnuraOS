@@ -30,8 +30,14 @@ Singleton {
     signal bandStarted(bool add)
     signal iconKey(int key, int mods)
     property bool trashFull: false
-    function newFolder() {
-        Quickshell.execDetached(["sh", "-c", 'd=$(xdg-user-dir DESKTOP 2>/dev/null); [ -d "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Escritorio"; mkdir -p "$d"; n="Carpeta nueva"; i=2; while [ -e "$d/$n" ]; do n="Carpeta nueva $i"; i=$((i+1)); done; mkdir "$d/$n" && echo "$n" > "${XDG_RUNTIME_DIR:-/tmp}/ranitax-carpeta-nueva"'])
+    // Pegar en el escritorio los archivos copiados (Thunar o Ctrl+C en el escritorio: text/uri-list)
+    function paste() {
+        Quickshell.execDetached(["sh", "-c", 'd=$(xdg-user-dir DESKTOP 2>/dev/null); [ -d "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Escritorio"; wl-paste -t text/uri-list 2>/dev/null | tr -d "\\r" | while read -r u; do case "$u" in file://*) p=$(python3 -c "import sys,urllib.parse;print(urllib.parse.unquote(sys.argv[1][7:]))" "$u"); [ -e "$p" ] && cp -rn -- "$p" "$d"/;; esac; done'])
+    }
+    function newFolder() { newItem("carpeta") }
+    // carpeta o documento de texto nuevo en el escritorio, con nombre libre y listo para renombrar
+    function newItem(kind) {
+        Quickshell.execDetached(["sh", "-c", 'd=$(xdg-user-dir DESKTOP 2>/dev/null); [ -d "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Escritorio"; mkdir -p "$d"; if [ "$1" = carpeta ]; then b="Carpeta nueva"; e=""; else b="Documento nuevo"; e=".txt"; fi; n="$b$e"; i=2; while [ -e "$d/$n" ]; do n="$b $i$e"; i=$((i+1)); done; if [ "$1" = carpeta ]; then mkdir "$d/$n"; else : > "$d/$n"; fi && echo "$n" > "${XDG_RUNTIME_DIR:-/tmp}/ranitax-carpeta-nueva"', "nuevo", kind])
         _nfArmed = true
         newFolderName.restart()
     }

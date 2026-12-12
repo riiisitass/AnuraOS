@@ -12,12 +12,19 @@ OverlayWindow {
     keyboard: false
 
     readonly property string desktopDir: Quickshell.env("HOME") + "/Escritorio"
+    // carpeta real del escritorio (xdg), la misma que muestran los íconos
+    readonly property string deskSh: 'd=$(xdg-user-dir DESKTOP 2>/dev/null); [ -d "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Escritorio"; '
+
     function run(cmd) { Overlays.close(); Quickshell.execDetached(["sh", "-c", cmd]) }
 
     readonly property var items: [
         { t: "Widgets",                  i: "view-app-grid-symbolic",      sub: true, a: () => Overlays.open("widgets") },
         { t: "Nueva carpeta",            i: "folder-new-symbolic",         a: () => { Overlays.close(); Desk.newFolder() } },
-        { t: "Abrir terminal aquí",      i: "utilities-terminal-symbolic", a: () => win.run('exec kitty --directory "$HOME"') },
+        { t: "Nuevo documento de texto", i: "document-new-symbolic",       a: () => { Overlays.close(); Desk.newItem("documento") } },
+        { t: "Pegar",                    i: "edit-paste-symbolic",         a: () => { Overlays.close(); Desk.paste() } },
+        // antes abría la carpeta personal: ahora el escritorio, como dice el menú
+        { t: "Abrir terminal aquí",      i: "utilities-terminal-symbolic", a: () => win.run(win.deskSh + 'exec kitty --directory "$d"') },
+        { t: "Abrir el escritorio en Archivos", i: "folder-open-symbolic", a: () => win.run(win.deskSh + 'exec thunar "$d"') },
         { sep: true },
         { t: "Cambiar fondo de pantalla", i: "preferences-desktop-wallpaper-symbolic", a: () => Overlays.open("wallpapers") },
         { t: "Personalizar",             i: "preferences-system-symbolic", a: () => Overlays.app("personalizar", "estilos") }

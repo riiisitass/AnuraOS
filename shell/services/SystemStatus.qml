@@ -89,6 +89,8 @@ Singleton {
         Quickshell.execDetached(["sh", "-c", on ? "pgrep -x hyprsunset >/dev/null || exec hyprsunset -t 4000" : "pkill -x hyprsunset"])
     }
     property bool gameMode: false
+    // si el shell se reinició con Modo Juego puesto, Hyprland quedaba sin animaciones: se devuelven
+    Component.onCompleted: Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.config({ animations = { enabled = true } }) end"])
     function setGameMode(on) {
         gameMode = on
         const v = on ? "false" : "true"

@@ -19,7 +19,8 @@ PanelWindow {
 
     WlrLayershell.namespace: "ranitax-desktop"
     WlrLayershell.layer: WlrLayer.Bottom
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+    // al renombrar, teclado exclusivo: así se puede escribir aunque se haya llegado desde el menú
+    WlrLayershell.keyboardFocus: renaming !== "" ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
     exclusionMode: ExclusionMode.Ignore
     // pantalla completa, pero solo la grilla recibe clics (mask); al arrastrar, toda la ventana,
     // para que el ícono se vea encima de la Papelera
@@ -89,6 +90,11 @@ PanelWindow {
         keys.forceActiveFocus()
     }
     function open(n) { Quickshell.execDetached(["sh", "-c", 'case "$1" in *.desktop) gio launch "$1" || xdg-open "$1";; *) xdg-open "$1";; esac', "abrir", path(n)]) }
+    function zipSel() {
+        const base = sel.length === 1 ? sel[0].replace(/\.[^.]*$/, "") || sel[0] : "Archivos"
+        Quickshell.execDetached(["sh", "-c", 'cd "$1" && shift && n="$1"; shift; z="$n.zip"; i=2; while [ -e "$z" ]; do z="$n $i.zip"; i=$((i+1)); done; bsdtar -a -cf "$z" -- "$@"', "zip", dir, base].concat(sel))
+        Notifs.toast("Comprimiendo", base + ".zip en el escritorio", "package-x-generic-symbolic")
+    }
     function trash(names) {
         if (!names.length) return
         Quickshell.execDetached(["gio", "trash", "--"].concat(names.map(path)))
@@ -112,10 +118,16 @@ done`, "deshacer"].concat(lastTrashed))
         lastTrashed = []
         refresh.restart()
     }
+    // Ctrl+C: copia los archivos (text/uri-list) para pegarlos en Thunar o en otra carpeta
+    function copySel() {
+        Quickshell.execDetached(["sh", "-c", 'for p in "$@"; do printf "file://%s\\r\\n" "$(python3 -c "import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))" "$p")"; done | wl-copy -t text/uri-list', "copiar"].concat(sel.map(path)))
+        Notifs.toast("Copiado", sel.length === 1 ? sel[0] : sel.length + " elementos", "edit-copy-symbolic")
+    }
     function rename(oldN, newN) {
         renaming = ""
         newN = newN.trim().replace(/\//g, "-")
         if (!newN || newN === oldN) return
+        if (files.some(f => f.name === newN)) { Notifs.toast("No se pudo renombrar", "Ya hay algo llamado «" + newN + "» en el escritorio", "dialog-warning-symbolic"); return }
         Quickshell.execDetached(["mv", "-n", "--", path(oldN), path(newN)])
         files = files.map(f => f.name === oldN ? { name: newN, dir: f.dir } : f)
         sel = [newN]
@@ -159,7 +171,9 @@ done`, "deshacer"].concat(lastTrashed))
             onStreamFinished: {
                 const l = text.split("\n").filter(x => x)
                 win.dir = l.shift() || ""
+                // carpetas primero y después por nombre, sin importar mayúsculas
                 const nf = l.map(x => ({ name: x.slice(2), dir: x[0] === "d" }))
+                    .sort((a, b) => (b.dir - a.dir) || a.name.localeCompare(b.name, "es", { sensitivity: "base" }))
                 if (JSON.stringify(nf) !== JSON.stringify(win.files)) win.files = nf
                 win.sel = win.sel.filter(n => nf.some(f => f.name === n))
                 // carpeta recién creada desde el menú del escritorio: se renombra en el acto
@@ -180,6 +194,9 @@ done`, "deshacer"].concat(lastTrashed))
         if (renaming !== "") return false
         if (key === Qt.Key_Delete) { trash(sel); return true }
         if (key === Qt.Key_Z && (mods & Qt.ControlModifier)) { undoTrash(); return true }
+        if (key === Qt.Key_C && (mods & Qt.ControlModifier) && sel.length) { copySel(); return true }
+        if (key === Qt.Key_V && (mods & Qt.ControlModifier)) { Desk.paste(); refresh.restart(); return true }
+        if (key === Qt.Key_F5) { refresh.restart(); return true }
         if (key === Qt.Key_F2 && sel.length === 1) { renaming = sel[0]; return true }
         if ((key === Qt.Key_Return || key === Qt.Key_Enter) && sel.length) { sel.forEach(open); return true }
         if (key === Qt.Key_Escape && sel.length) { sel = []; return true }
@@ -223,10 +240,23 @@ done`, "deshacer"].concat(lastTrashed))
                 border.color: it.on ? Qt.alpha(Theme.accentPurple, 0.7) : Theme.borderSpecular
             }
             Icon {
+                visible: !thumb.visible
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 8
                 themeName: win.iconFor(it.modelData)
                 size: 48
+            }
+            // miniatura de las imágenes (decodificada a 96 px, asíncrona)
+            Image {
+                id: thumb
+                visible: status === Image.Ready
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 8; width: 52; height: 48
+                source: win.iconFor(it.modelData) === "image-x-generic" && !it.modelData.name.toLowerCase().endsWith(".svg") ? "file://" + win.path(it.modelData.name) : ""
+                sourceSize: Qt.size(104, 96)
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true
+                cache: false
             }
             Txt {
                 visible: win.renaming !== it.modelData.name
@@ -235,7 +265,7 @@ done`, "deshacer"].concat(lastTrashed))
                 text: it.modelData.name
                 font.pixelSize: Theme.labelSize + 1
                 font.weight: Font.Medium
-                wrapMode: Text.WrapAnywhere
+                wrapMode: Text.WrapAtWordBoundaryOrAnywhere   // corta en guiones y espacios antes que a mitad de palabra
                 maximumLineCount: 2
                 elide: Text.ElideRight
                 style: Text.Raised
@@ -325,6 +355,8 @@ done`, "deshacer"].concat(lastTrashed))
                         { t: "Abrir", i: "document-open-symbolic", a: () => win.sel.forEach(win.open) },
                         { t: "Renombrar", i: "document-edit-symbolic", a: () => { if (win.sel.length === 1) win.renaming = win.sel[0] } },
                         { t: "Mostrar en Archivos", i: "folder-open-symbolic", a: () => Quickshell.execDetached(["thunar", win.dir]) },
+                        { t: "Copiar", i: "edit-copy-symbolic", a: () => win.copySel() },
+                        { t: "Comprimir en .zip", i: "package-x-generic-symbolic", a: () => win.zipSel() },
                         { t: "Copiar ruta", i: "edit-copy-symbolic", a: () => Quickshell.execDetached(["sh", "-c", 'printf %s "$1" | wl-copy', "copiar", win.sel.map(win.path).join("\n")]) },
                         { t: "Mover a la papelera", i: "user-trash-symbolic", a: () => win.trash(win.sel) }
                     ]
