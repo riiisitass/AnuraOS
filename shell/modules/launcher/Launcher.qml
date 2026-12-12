@@ -64,8 +64,7 @@ OverlayWindow {
     }
     function submit() { askMode ? askRibbit() : launch(results[grid.currentIndex]) }
     function openSettings() {
-        Quickshell.execDetached(["sh", "-c", "for c in ranitax-ajustes nwg-look gnome-control-center; do command -v $c >/dev/null && exec $c; done"])
-        Overlays.close()
+        Overlays.app("personalizar", "resumen")
     }
 
     GlassPanel {

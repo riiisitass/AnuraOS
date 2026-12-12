@@ -9,6 +9,8 @@ Singleton {
     id: root
 
     property string active: ""
+    signal appRequested(string name, string page)   // ventanas Personalizar / Store
+    function app(name, page) { close(); appRequested(name, page ?? "") }
     signal captureRequested()          // modules/capture congela la pantalla y se abre
     function capture() { close(); captureRequested() }
 

@@ -16,12 +16,14 @@ QtObject {
     readonly property color accentCyan:   "#38BDF8"
 
     // ── Superficies Liquid Glass ────────────────────────────
+    // Perfil de cristal (Personalizar › Estilos): Sutil +0.12, Liquid Glass 0, Intenso −0.14
+    property real glassOpacity: 0
     readonly property color glassBase: isDark
-        ? Qt.rgba(18/255, 18/255, 28/255, 0.72)
-        : Qt.rgba(245/255, 247/255, 252/255, 0.75)
+        ? Qt.rgba(18/255, 18/255, 28/255, 0.72 + glassOpacity)
+        : Qt.rgba(245/255, 247/255, 252/255, 0.75 + glassOpacity)
     readonly property color glassElevated: isDark
-        ? Qt.rgba(24/255, 24/255, 38/255, 0.80)
-        : Qt.rgba(1, 1, 1, 0.85)
+        ? Qt.rgba(24/255, 24/255, 38/255, 0.80 + glassOpacity)
+        : Qt.rgba(1, 1, 1, 0.85 + glassOpacity)
     readonly property color borderSpecular: isDark
         ? Qt.rgba(1, 1, 1, 0.14)
         : Qt.rgba(1, 1, 1, 0.65)

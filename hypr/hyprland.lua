@@ -22,6 +22,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("hypridle")
     hl.exec_cmd("qs -p ~/.config/ranitax/shell/shell.qml")
     hl.exec_cmd("wl-paste --type text --watch cliphist store")
+    hl.exec_cmd("ranitax-anr")
     hl.exec_cmd("wl-paste --type image --watch cliphist store")
 end)
 
@@ -68,6 +69,9 @@ hl.config({
         force_default_wallpaper = 0,
     },
 })
+
+-- Ventanas del shell (Personalizar, Ranitax Store): flotantes, centradas, tamaño del diseño
+hl.window_rule({ name = "ventanas-ranitax", match = { class = "^(org.quickshell)$", title = "^(Personalizar|Ranitax Store)$" }, float = true, center = true })
 
 load("animations.lua")
 load("glass.lua")

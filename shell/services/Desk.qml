@@ -43,6 +43,27 @@ Singleton {
         }
         save()
     }
+    // Distribución de widgets (Personalizar › Estilos): reacomoda los actuales
+    // en columna a la izquierda, a la derecha, en grilla, o los deja como están.
+    function arrange(mode) {
+        if (mode === "clean" || widgets.length === 0) return
+        const W = Quickshell.screens[0]?.width ?? 1920
+        let x = 40, y = 72, col = 0
+        widgets = widgets.map((w, i) => {
+            const c = info(w.id) ?? { w: 300, h: 200 }
+            let p
+            if (mode === "dashboard") {
+                p = { x: 40 + (i % 3) * (360 + 24), y: 72 + Math.floor(i / 3) * (380 + 24) }
+            } else {
+                if (y + c.h > 1000) { y = 72; col++ }
+                const px = mode === "izquierda" ? 40 + col * 380 : W - 40 - c.w - col * 380
+                p = { x: px, y: y }
+                y += c.h + 24
+            }
+            return { id: w.id, x: p.x, y: p.y }
+        })
+        save()
+    }
     function move(id, x, y) {
         widgets = widgets.map(w => w.id === id ? { id: id, x: Math.round(x), y: Math.round(y) } : w)
         save()

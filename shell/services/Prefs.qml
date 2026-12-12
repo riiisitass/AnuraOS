@@ -1,0 +1,65 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "../theme"
+
+// Preferencias de Personalizar: se guardan en ~/.local/state/ranitax-v2/prefs.json
+// y se aplican al momento (Theme, reglas de blur de Hyprland, animaciones).
+Singleton {
+    id: root
+
+    property string glass: "liquid"          // sutil | liquid | intenso
+    property bool blurWindows: true
+    property bool blurIslands: true
+    property bool blurDock: false
+    property bool lightMode: false            // Modo Ligero: sin blur ni sombras
+    property bool autoHideWidgets: true
+    property string widgetLayout: "clean"     // clean | izquierda | derecha | dashboard
+    property string sound: "original"
+    property string displayName: ""
+    property int rounding: 14
+    property int gaps: 12
+    property string profile: "trabajo"
+    property bool dimInactive: true
+    property int lockMinutes: 10
+    property bool showActiveApp: true
+    property bool showTrash: true
+    property bool snapGrid: true
+
+    readonly property string path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/ranitax-v2/prefs.json"
+    readonly property var keys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "autoHideWidgets", "widgetLayout", "sound", "displayName", "rounding", "gaps", "profile", "dimInactive", "lockMinutes", "showActiveApp", "showTrash", "snapGrid"]
+    property bool _loaded: false
+
+    function set(k, v) { root[k] = v; apply(); save() }
+    function save() {
+        if (!_loaded) return
+        const o = {}
+        keys.forEach(k => o[k] = root[k])
+        Quickshell.execDetached(["sh", "-c", 'mkdir -p "$(dirname "$1")" && printf %s "$2" > "$1"', "sh", path, JSON.stringify(o)])
+    }
+    function apply() {
+        Theme.glassOpacity = glass === "sutil" ? 0.12 : glass === "intenso" ? -0.14 : 0
+        const on = b => (b && !lightMode) ? "true" : "false"
+        const rule = (ns, b) => 'hl.layer_rule({ name = "glass-' + ns + '", match = { namespace = "^' + ns + '$" }, blur = ' + on(b) + ', ignore_alpha = 0 })'
+        const lua = "function() "
+            + "hl.config({ decoration = { rounding = " + rounding + ", blur = { enabled = " + on(true) + " }, shadow = { enabled = " + (lightMode ? "false" : "true") + " } }, general = { gaps_out = " + gaps + " } }) "
+            + "hl.config({ decoration = { dim_inactive = " + (dimInactive ? "true" : "false") + " } }) "
+            + "hl.window_rule({ name = 'ranitax-noblur', match = { class = '.*' }, no_blur = " + (blurWindows && !lightMode ? "false" : "true") + " }) "
+            + rule("ranitax-bar", blurIslands) + " " + rule("ranitax-dock", blurDock) + " "
+            + rule("ranitax-overlay", true) + " " + rule("ranitax-widgets", true)
+            + " end"
+        Quickshell.execDetached(["hyprctl", "dispatch", lua])
+    }
+
+    FileView {
+        path: root.path
+        printErrors: false
+        onLoaded: {
+            try { const o = JSON.parse(text()); root.keys.forEach(k => { if (o[k] !== undefined) root[k] = o[k] }) } catch (e) {}
+            root._loaded = true
+            root.apply()
+        }
+        onLoadFailed: root._loaded = true
+    }
+}

@@ -53,7 +53,7 @@ PanelWindow {
             }
             onReleased: {
                 if (Math.abs(win.dx) + Math.abs(win.dy) > 2) {
-                    const p = Desk.snap(win.margins.left, win.margins.top)
+                    const p = Prefs.snapGrid ? Desk.snap(win.margins.left, win.margins.top) : Qt.point(win.margins.left, win.margins.top)
                     Desk.move(win.wid, p.x, p.y)
                 }
                 win.dx = 0; win.dy = 0

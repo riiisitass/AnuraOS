@@ -44,6 +44,7 @@ PanelWindow {
     function activate(app) {
         if (app.id === "ribbit") { dock.ribbitRequested(); return }
         if (app.id === "start") { dock.launcherRequested(); return }
+        if (app.id === "store") { Overlays.app("store"); return }
         if (app.entry) { app.entry.execute(); return }
         console.log("[dock] abrir:", app.label, app.cmd.join(" "))
         // Si el programa no está instalado, solo queda el aviso en el log.
