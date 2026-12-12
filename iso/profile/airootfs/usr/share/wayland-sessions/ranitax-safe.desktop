@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=RanitaxOS (modo seguro)
+Comment=Solo el instalador, con renderizado por software (si el escritorio no arranca)
+Exec=env WLR_RENDERER=pixman cage -- ranitax-install
+Type=Application
+DesktopNames=cage

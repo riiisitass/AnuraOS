@@ -103,6 +103,9 @@ ShellRoot {
     // Escritorio: papelera y widgets en la pantalla principal
     DeskGrid { screenRef: Quickshell.screens[0] }
     TrashIcon { screenRef: Quickshell.screens[0] }
+    DesktopIcons { screenRef: Quickshell.screens[0] }
+    // tema de las apps GTK al día con el modo claro u oscuro
+    readonly property var gtkSync: GtkSync
     Variants {
         model: Desk.widgets.map(w => w.id)
         DeskWidget {

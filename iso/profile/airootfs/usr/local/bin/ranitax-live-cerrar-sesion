@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# RanitaxOS (live): cerrar sesión. Con el inicio automático, al terminar la sesión SDDM no siempre vuelve a mostrar
+# su pantalla (queda la consola negra con el cursor). Aquí se quita el inicio automático (el live vive en RAM: vuelve
+# al reiniciar) y se reinicia SDDM, que cierra la sesión y abre el inicio de sesión como al arrancar.
+# Ahí está «RanitaxOS (modo seguro)»; liveuser entra sin contraseña. El instalador borra este archivo.
+exec sudo -n systemd-run --no-block --collect --unit=ranitax-live-cerrar-sesion \
+    sh -c 'sleep 1; rm -f /etc/sddm.conf.d/00-live-autologin.conf; systemctl restart sddm.service'

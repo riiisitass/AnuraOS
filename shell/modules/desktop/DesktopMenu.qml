@@ -16,7 +16,7 @@ OverlayWindow {
 
     readonly property var items: [
         { t: "Widgets",                  i: "view-app-grid-symbolic",      sub: true, a: () => Overlays.open("widgets") },
-        { t: "Nueva carpeta",            i: "folder-new-symbolic",         a: () => win.run('d="$HOME/Escritorio"; [ -d "$d" ] || d="$HOME/Desktop"; mkdir -p "$d"; n="$d/Carpeta nueva"; i=2; while [ -e "$n" ]; do n="$d/Carpeta nueva $i"; i=$((i+1)); done; mkdir "$n" && exec thunar "$n"') },
+        { t: "Nueva carpeta",            i: "folder-new-symbolic",         a: () => { Overlays.close(); Desk.newFolder() } },
         { t: "Abrir terminal aquí",      i: "utilities-terminal-symbolic", a: () => win.run('exec kitty --directory "$HOME"') },
         { sep: true },
         { t: "Cambiar fondo de pantalla", i: "preferences-desktop-wallpaper-symbolic", a: () => Overlays.open("wallpapers") },

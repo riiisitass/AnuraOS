@@ -57,6 +57,8 @@ OverlayWindow {
             Rectangle {
                 required property int index
                 readonly property real a: index / 72 * Math.PI * 2
+                // sin puntos bajo los cuatro botones (arriba, abajo, izquierda, derecha)
+                visible: Math.abs(Math.sin(a * 2)) > 0.36
                 width: 3; height: 3; radius: 1.5
                 color: Theme.borderSpecular
                 x: win.c.x + Math.cos(a) * win.ring - 1.5

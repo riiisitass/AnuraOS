@@ -50,6 +50,8 @@ PanelWindow {
         // Frame 21: la app enfocada a continuación de la marca
         readonly property var active: ToplevelManager.activeToplevel
         readonly property var activeEntry: active ? DesktopEntries.heuristicLookup(active.appId) : null
+        // ventanas del propio shell (Personalizar, Tienda…): su título, no «Quickshell»
+        readonly property string activeName: !active ? "" : (active.appId === "org.quickshell" ? (active.title || "RanitaxOS") : (activeEntry?.name ?? active.appId ?? ""))
 
         IslandButton {
             id: brand
@@ -92,7 +94,7 @@ PanelWindow {
 
         Row {
             id: appRow
-            visible: Prefs.showActiveApp && leftIsland.active !== null && (leftIsland.activeEntry?.name ?? leftIsland.active?.appId ?? "") !== ""
+            visible: Prefs.showActiveApp && leftIsland.active !== null && leftIsland.activeName !== ""
             anchors.left: brand.right
             anchors.verticalCenter: parent.verticalCenter
             spacing: Theme.space2
@@ -106,7 +108,7 @@ PanelWindow {
             Txt {
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.min(implicitWidth, 220)
-                text: leftIsland.activeEntry?.name ?? leftIsland.active?.appId ?? ""
+                text: leftIsland.activeName
                 font.weight: Font.Medium
             }
         }

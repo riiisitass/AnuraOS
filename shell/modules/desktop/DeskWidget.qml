@@ -43,23 +43,26 @@ PanelWindow {
             anchors.fill: parent
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             cursorShape: pressed ? Qt.ClosedHandCursor : Qt.ArrowCursor
+            // En una capa de Wayland mapToGlobal no conoce la posición de la ventana, y la ventana se mueve
+            // durante el arrastre: el puntero en pantalla = local + margen actual de la ventana.
             property point start
-            onPressed: m => start = mapToGlobal(m.x, m.y)
+            onPressed: m => start = Qt.point(m.x + win.margins.left, m.y + win.margins.top)
             onPositionChanged: m => {
                 if (!pressed) return
-                const g = mapToGlobal(m.x, m.y)
+                const g = Qt.point(m.x + win.margins.left, m.y + win.margins.top)
                 win.dx = g.x - start.x; win.dy = g.y - start.y
                 Desk.drag = { id: win.wid, x: win.margins.left, y: win.margins.top, w: win.width, h: win.height }
             }
             onReleased: {
                 if (Math.abs(win.dx) + Math.abs(win.dy) > 2) {
-                    const p = Prefs.snapGrid ? Desk.snap(win.margins.left, win.margins.top) : Qt.point(win.margins.left, win.margins.top)
+                    let p = Prefs.snapGrid ? Desk.snap(win.margins.left, win.margins.top) : Qt.point(win.margins.left, win.margins.top)
+                    p = Desk.freeSpot(win.wid, p.x, p.y, win.width, win.height, win.screen ? win.screen.width : 1920, win.screen ? win.screen.height : 1080)
                     Desk.move(win.wid, p.x, p.y)
                 }
                 win.dx = 0; win.dy = 0
                 Desk.drag = null
             }
-            onClicked: m => { if (m.button === Qt.RightButton) Desk.toggle(win.wid) }
+            onClicked: m => { if (m.button === Qt.RightButton) { wmenu.at = Qt.point(m.x, m.y); wmenu.visible = true } }
         }
 
         Loader {
@@ -347,6 +350,36 @@ PanelWindow {
                     onAccepted: { Desk.addTask(text); text = "" }
                     Txt { anchors.fill: parent; visible: ti.text === ""; text: "Escribe una tarea, Enter"; color: Theme.textSecondary }
                 }
+            }
+        }
+    }
+
+    // clic derecho: menú del widget (antes lo quitaba sin preguntar)
+    PopupWindow {
+        id: wmenu
+        property point at: Qt.point(0, 0)
+        anchor.window: win
+        grabFocus: true          // un clic afuera o Esc lo cierran
+        anchor.rect.x: at.x
+        anchor.rect.y: at.y
+        implicitWidth: 220
+        implicitHeight: 38 + Theme.space2 * 2
+        color: "transparent"
+        GlassPanel {
+            anchors.fill: parent
+            elevated: true
+            tint: Qt.alpha(Theme.glassBase, 0.92)
+            radius: Theme.radiusLg
+            Rectangle {
+                x: Theme.space2; y: Theme.space2; width: parent.width - Theme.space4; height: 38; radius: Theme.radiusMd
+                color: qh.hovered ? Theme.hoverTint : "transparent"
+                Row {
+                    x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; spacing: Theme.space3
+                    Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "list-remove-symbolic"; size: 16; color: Theme.error }
+                    Txt { anchors.verticalCenter: parent.verticalCenter; width: 160; text: "Quitar del escritorio"; color: Theme.error; elide: Text.ElideRight }
+                }
+                HoverHandler { id: qh }
+                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { wmenu.visible = false; Desk.toggle(win.wid) } }
             }
         }
     }

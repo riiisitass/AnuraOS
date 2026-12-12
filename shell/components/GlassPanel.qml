@@ -41,7 +41,8 @@ Item {
 
         // Reflejo especular: degradado blanco que se apaga hacia el centro
         Rectangle {
-            visible: root.highlight
+            // en un panel casi circular la franja sobresale del círculo: ahí no va
+            visible: root.highlight && root.radius < Math.min(root.width, root.height) * 0.4
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: 1 }
             height: Math.min(parent.height / 2, 24)
             radius: Math.max(0, root.radius - 1)
