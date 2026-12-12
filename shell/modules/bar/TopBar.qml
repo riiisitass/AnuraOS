@@ -296,6 +296,24 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 0
 
+            // Frame 23: con No molestar activo, una píldora al inicio de la isla
+            Rectangle {
+                visible: Notifs.doNotDisturb
+                anchors.verticalCenter: parent.verticalCenter
+                width: visible ? dndRow.implicitWidth + Theme.space4 * 2 : 0
+                height: 30; radius: 15
+                color: Qt.alpha(Theme.error, 0.18)
+                border.width: 1; border.color: Qt.alpha(Theme.error, 0.45)
+                Row {
+                    id: dndRow
+                    anchors.centerIn: parent; spacing: Theme.space2
+                    Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "weather-clear-night-symbolic"; size: 12; color: Theme.textPrimary }
+                    Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "No molestar"; font.pixelSize: Theme.labelSize; font.weight: Font.Medium }
+                }
+                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Notifs.doNotDisturb = false }
+            }
+            Item { visible: Notifs.doNotDisturb; width: Theme.space2; height: 1 }
+
             IslandButton {
                 onClicked: bar.popoverRequested("network")
                 Icon {

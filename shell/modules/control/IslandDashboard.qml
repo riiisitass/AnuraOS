@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Bluetooth
 import "../../theme"
 import "../../components"
 import "../../services"
@@ -179,68 +180,220 @@ OverlayWindow {
                 }
             }
 
-            // ── Rendimiento ──
+            // ── Rendimiento (Frame 10B) ──
             Column {
                 id: rend
                 width: parent.width
-                spacing: Theme.space4
+                spacing: Theme.space3
                 visible: win.tab === 1
-                Repeater {
-                    model: [
-                        { t: "Procesador", v: () => SystemStatus.cpu, d: () => Math.round(SystemStatus.cpu * 100) + " %" },
-                        { t: "Memoria",    v: () => SystemStatus.ram, d: () => SystemStatus.ramUsedGb.toFixed(1) + " de " + SystemStatus.ramTotalGb.toFixed(1) + " GB" }
-                    ]
-                    Rectangle {
-                        required property var modelData
-                        width: rend.width; height: 84
-                        radius: Theme.radiusLg
-                        color: Theme.hoverTint
-                        border.width: 1; border.color: Theme.borderSpecular
-                        Txt { x: Theme.space4; y: Theme.space4; width: 200; text: modelData.t; font.weight: Font.DemiBold }
-                        Txt { anchors.right: parent.right; anchors.rightMargin: Theme.space4; y: Theme.space4; width: implicitWidth; text: modelData.d(); color: Theme.textSecondary; font.features: { "tnum": 1 } }
+                Txt { width: parent.width; text: "Rendimiento del sistema"; font.weight: Font.DemiBold; font.pixelSize: Theme.bodySize + 2 }
+                Grid {
+                    columns: 2; spacing: Theme.space3; width: parent.width
+                    readonly property real cw: (width - spacing) / 2
+                    // CPU y GPU: porcentaje grande, temperatura y línea de historial
+                    Repeater {
+                        model: [
+                            { t: "CPU", i: "cpu", v: () => SystemStatus.cpu, h: () => SystemStatus.cpuHistory, temp: () => SystemStatus.cpuTemp, ok: () => true },
+                            { t: "GPU", i: "gpu", v: () => SystemStatus.gpu, h: () => SystemStatus.gpuHistory, temp: () => SystemStatus.gpuTemp, ok: () => SystemStatus.hasGpu }
+                        ]
                         Rectangle {
-                            x: Theme.space4; y: 52
-                            width: parent.width - Theme.space4 * 2; height: 8; radius: 4
-                            color: Theme.hoverTint
+                            id: pc
+                            required property var modelData
+                            width: parent.cw; height: 132; radius: Theme.radiusLg
+                            color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
+                            Row {
+                                x: Theme.space4; y: Theme.space4; spacing: Theme.space2
+                                Icon { anchors.verticalCenter: parent.verticalCenter; themeName: pc.modelData.i === "cpu" ? "cpu-symbolic" : "video-display-symbolic"; size: 14 }
+                                Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: pc.modelData.t; font.weight: Font.DemiBold }
+                            }
                             Rectangle {
-                                width: Math.max(8, parent.width * modelData.v()); height: 8; radius: 4
-                                Behavior on width { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
-                                gradient: Gradient {
-                                    orientation: Gradient.Horizontal
-                                    GradientStop { position: 0.0; color: Theme.accentPurple }
-                                    GradientStop { position: 1.0; color: Theme.accentCyan }
+                                visible: pc.modelData.temp() > 0
+                                anchors.right: parent.right; anchors.rightMargin: Theme.space4; y: Theme.space4 - 2
+                                width: tl.implicitWidth + Theme.space4; height: 22; radius: 11
+                                color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
+                                Txt { id: tl; anchors.centerIn: parent; width: implicitWidth; text: pc.modelData.temp() + "°C"; font.pixelSize: Theme.labelSize - 1; color: Theme.textSecondary }
+                            }
+                            Txt {
+                                x: Theme.space4; y: 44; width: parent.width - x * 2
+                                text: pc.modelData.ok() ? Math.round(pc.modelData.v() * 100) + "%" : "—"
+                                font.pixelSize: 32; font.weight: Font.Bold; font.features: { "tnum": 1 }
+                            }
+                            Canvas {
+                                id: spark
+                                x: Theme.space4; y: 96; width: parent.width - Theme.space4 * 2; height: 24
+                                readonly property var pts: pc.modelData.h()
+                                onPtsChanged: requestPaint()
+                                onPaint: {
+                                    const c = getContext("2d"); c.reset()
+                                    const p = pts; if (p.length < 2) return
+                                    const g = c.createLinearGradient(0, 0, width, 0)
+                                    g.addColorStop(0, Theme.accentPurple); g.addColorStop(1, Qt.lighter(Theme.accentPurple, 1.4))
+                                    c.strokeStyle = g; c.lineWidth = 2; c.lineJoin = "round"; c.beginPath()
+                                    p.forEach((v, i) => { const x = i / 39 * width, y = height - 2 - v * (height - 4); i ? c.lineTo(x, y) : c.moveTo(x, y) })
+                                    c.stroke()
                                 }
                             }
                         }
                     }
+                    // RAM y disco: anillo con porcentaje
+                    Repeater {
+                        model: [
+                            { t: "RAM", v: () => SystemStatus.ram, d: () => SystemStatus.ramUsedGb.toFixed(1) + " / " + Math.round(SystemStatus.ramTotalGb) + " GB" },
+                            { t: "Disco", v: () => SystemStatus.diskTotalGb > 0 ? SystemStatus.diskUsedGb / SystemStatus.diskTotalGb : 0, d: () => Math.round(SystemStatus.diskUsedGb) + " / " + Math.round(SystemStatus.diskTotalGb) + " GB" }
+                        ]
+                        Rectangle {
+                            id: rc
+                            required property var modelData
+                            width: parent.cw; height: 112; radius: Theme.radiusLg
+                            color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
+                            Canvas {
+                                id: ring
+                                x: Theme.space4; anchors.verticalCenter: parent.verticalCenter
+                                width: 60; height: 60
+                                readonly property real v: rc.modelData.v()
+                                onVChanged: requestPaint()
+                                onPaint: {
+                                    const c = getContext("2d"); c.reset(); c.lineWidth = 6; c.lineCap = "round"
+                                    c.strokeStyle = Theme.hoverTint; c.beginPath(); c.arc(30, 30, 26, 0, Math.PI * 2); c.stroke()
+                                    c.strokeStyle = Theme.accentPurple; c.beginPath(); c.arc(30, 30, 26, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.01, v)); c.stroke()
+                                }
+                                Txt { anchors.centerIn: parent; width: implicitWidth; text: Math.round(ring.v * 100) + "%"; font.pixelSize: Theme.labelSize; font.weight: Font.DemiBold }
+                            }
+                            Column {
+                                anchors { left: ring.right; leftMargin: Theme.space4; right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                                Txt { width: parent.width; text: rc.modelData.t; font.weight: Font.DemiBold; font.pixelSize: Theme.bodySize + 1 }
+                                Txt { width: parent.width; text: rc.modelData.d(); color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+                            }
+                        }
+                    }
                 }
-                Txt { width: parent.width; text: "Encendido hace " + SystemStatus.uptimeText(); color: Theme.textSecondary }
+                Txt { width: parent.width; text: "Perfil de energía"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+                Rectangle {
+                    width: parent.width; height: 44; radius: 22
+                    color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
+                    opacity: SystemStatus.powerProfile === "" ? 0.5 : 1
+                    Row {
+                        anchors.fill: parent; anchors.margins: 4
+                        Repeater {
+                            model: [["power-saver", "Ahorro", "battery-level-50-symbolic"], ["balanced", "Equilibrado", "power-profile-balanced-symbolic"], ["performance", "Rendimiento", "power-profile-performance-symbolic"]]
+                            Rectangle {
+                                required property var modelData
+                                readonly property bool on: (SystemStatus.powerProfile || "balanced") === modelData[0]
+                                width: parent.width / 3; height: parent.height; radius: height / 2
+                                color: on ? "transparent" : "transparent"
+                                gradient: on ? pg : null
+                                Gradient { id: pg; orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Qt.lighter(Theme.accentPurple, 1.25) } }
+                                Row {
+                                    anchors.centerIn: parent; spacing: Theme.space2
+                                    Icon { anchors.verticalCenter: parent.verticalCenter; themeName: modelData[2]; size: 12; color: parent.parent.on ? "white" : Theme.textPrimary }
+                                    Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: modelData[1]; font.weight: parent.parent.on ? Font.DemiBold : Font.Normal; color: parent.parent.on ? "white" : Theme.textPrimary }
+                                }
+                                MouseArea { anchors.fill: parent; enabled: SystemStatus.powerProfile !== ""; cursorShape: Qt.PointingHandCursor; onClicked: SystemStatus.setPowerProfile(modelData[0]) }
+                            }
+                        }
+                    }
+                }
             }
 
-            // ── Widgets ──
+            // ── Widgets (Frame 10C) ──
             Column {
                 id: widgets
                 width: parent.width
-                spacing: Theme.space4
+                spacing: Theme.space3
                 visible: win.tab === 2
+                Txt { width: parent.width; text: "Widgets disponibles"; font.weight: Font.DemiBold; font.pixelSize: Theme.bodySize + 2 }
+                Row {
+                    width: parent.width; spacing: Theme.space3
+                    // calendario del mes
+                    Rectangle {
+                        id: calc
+                        width: (parent.width - parent.spacing) / 2; height: 196; radius: Theme.radiusLg
+                        color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
+                        readonly property date now: new Date()
+                        readonly property int first: (new Date(now.getFullYear(), now.getMonth(), 1).getDay() + 6) % 7
+                        readonly property int days: new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
+                        Txt { x: Theme.space4; y: Theme.space3; width: 140; text: { const m = Qt.locale("es_CL").standaloneMonthName(calc.now.getMonth()); return m.charAt(0).toUpperCase() + m.slice(1) } font.weight: Font.DemiBold }
+                        Txt { anchors.right: parent.right; anchors.rightMargin: Theme.space4; y: Theme.space3; width: implicitWidth; text: calc.now.getFullYear(); color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+                        Grid {
+                            x: Theme.space3; y: 38; columns: 7
+                            readonly property real cw: (calc.width - Theme.space3 * 2) / 7
+                            Repeater {
+                                model: ["L", "M", "X", "J", "V", "S", "D"]
+                                Txt { required property string modelData; width: parent.cw; height: 18; horizontalAlignment: Text.AlignHCenter; text: modelData; color: Theme.textSecondary; font.pixelSize: Theme.labelSize - 2 }
+                            }
+                            Repeater {
+                                model: calc.first + calc.days
+                                Item {
+                                    required property int index
+                                    readonly property int day: index - calc.first + 1
+                                    width: parent.cw; height: 21
+                                    Rectangle { anchors.centerIn: parent; width: 19; height: 19; radius: 10; visible: parent.day === calc.now.getDate(); color: Theme.accentPurple }
+                                    Txt { anchors.fill: parent; horizontalAlignment: Text.AlignHCenter; visible: parent.day > 0; text: parent.day; font.pixelSize: Theme.labelSize - 1; color: parent.day === calc.now.getDate() ? "white" : Theme.textPrimary }
+                                }
+                            }
+                        }
+                    }
+                    // notas: las primeras tareas del widget de Tareas
+                    Rectangle {
+                        width: (parent.width - parent.spacing) / 2; height: 196; radius: Theme.radiusLg
+                        color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
+                        Txt { x: Theme.space4; y: Theme.space3; width: 120; text: "Notas"; font.weight: Font.DemiBold }
+                        Column {
+                            x: Theme.space4; y: 44; width: parent.width - Theme.space4 * 2; spacing: Theme.space2
+                            Repeater {
+                                model: Desk.tasks.slice(0, 4)
+                                Row {
+                                    required property var modelData
+                                    required property int index
+                                    width: parent.width; spacing: Theme.space2
+                                    Rectangle {
+                                        width: 18; height: 18; radius: 5
+                                        color: modelData.done ? Theme.accentPurple : "transparent"
+                                        border.width: modelData.done ? 0 : 1.5; border.color: Theme.textSecondary
+                                        Icon { anchors.centerIn: parent; visible: modelData.done; themeName: "object-select-symbolic"; size: 10; color: "white" }
+                                        MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: Desk.toggleTask(index) }
+                                    }
+                                    Txt { width: parent.width - 26; text: modelData.text; color: modelData.done ? Theme.textSecondary : Theme.textPrimary; font.strikeout: modelData.done; font.pixelSize: Theme.labelSize + 1; elide: Text.ElideRight }
+                                }
+                            }
+                            Txt { visible: Desk.tasks.length === 0; width: parent.width; text: "Sin notas. Agrega tareas desde el widget de Tareas."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; wrapMode: Text.WordWrap; maximumLineCount: 3 }
+                        }
+                    }
+                }
+                // dispositivos con batería
                 Rectangle {
-                    width: parent.width; height: 170
-                    radius: Theme.radiusLg
-                    color: Theme.hoverTint
-                    border.width: 1; border.color: Theme.borderSpecular
-                    Column {
-                        x: Theme.space6; anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width / 2
-                        spacing: 4
-                        Txt { width: parent.width; text: Focus.onBreak ? "Descanso" : "Pomodoro"; color: Theme.textSecondary; font.weight: Font.Medium }
-                        Txt { width: parent.width; text: Focus.text; font.pixelSize: 48; font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
-                    }
+                    width: parent.width; height: 78; radius: Theme.radiusLg
+                    color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
+                    Txt { x: Theme.space4; y: Theme.space3; width: 200; text: "Dispositivos"; font.weight: Font.DemiBold }
                     Row {
-                        anchors { right: parent.right; rightMargin: Theme.space6; verticalCenter: parent.verticalCenter }
-                        spacing: Theme.space2
-                        GlassButton { accent: !Focus.running; text: Focus.running ? "Pausar" : "Empezar"; onClicked: Focus.running = !Focus.running }
-                        GlassButton { text: "Reiniciar"; onClicked: Focus.reset() }
+                        x: Theme.space4; y: 40; spacing: Theme.space6
+                        readonly property var devs: [{ n: "Este equipo", i: "computer-symbolic", v: SystemStatus.battery, ok: SystemStatus.hasBattery }]
+                            .concat(Bluetooth.devices.values.filter(d => d.connected && d.batteryAvailable).map(d => ({ n: d.name, i: "audio-headphones-symbolic", v: d.battery, ok: true })))
+                            .filter(d => d.ok)
+                        Repeater {
+                            model: parent.devs
+                            Row {
+                                required property var modelData
+                                spacing: Theme.space2
+                                Icon { anchors.verticalCenter: parent.verticalCenter; themeName: modelData.i; size: 14 }
+                                Column {
+                                    anchors.verticalCenter: parent.verticalCenter; spacing: 3
+                                    Txt { width: 130; text: modelData.n; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
+                                    Rectangle {
+                                        width: 130; height: 4; radius: 2; color: Theme.hoverTint
+                                        Rectangle { width: parent.width * modelData.v; height: 4; radius: 2; color: Theme.accentPurple }
+                                    }
+                                }
+                                Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: Math.round(modelData.v * 100) + "%"; font.pixelSize: Theme.labelSize; font.weight: Font.DemiBold }
+                            }
+                        }
+                        Txt { visible: parent.devs.length === 0; width: 300; text: "Sin dispositivos con batería"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
                     }
+                }
+                GlassButton {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: "+  Añadir o editar widgets"
+                    onClicked: Overlays.open("widgets")
                 }
             }
         }

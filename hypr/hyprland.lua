@@ -71,6 +71,7 @@ hl.config({
 })
 
 -- Ventanas del shell (Personalizar, Ranitax Store): flotantes, centradas, tamaño del diseño
+hl.window_rule({ name = "instalador", match = { class = "^(calamares|io.calamares.calamares)$" }, float = true, center = true, size = "1360 820" })
 hl.window_rule({ name = "ventanas-ranitax", match = { class = "^(org.quickshell)$", title = "^(Personalizar|Ranitax Store)$" }, float = true, center = true })
 
 load("animations.lua")
