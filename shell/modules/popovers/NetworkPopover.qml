@@ -1,97 +1,279 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
+import Quickshell.Bluetooth
 import "../../theme"
 import "../../components"
 import "../../services"
 
-// Estado de la red, interruptor de Wi-Fi y accesos rápidos.
+// Red (Figma Frame 32): conexión actual con un diagrama radial
+// (IP local, velocidad y señal alrededor del ícono), pestañas Wi-Fi /
+// Bluetooth y debajo el estado o la lista de redes y dispositivos.
 PopoverCard {
     id: pop
     name: "network"
     title: "Red"
+    cardWidth: 360
 
-    // Conexión actual
-    Item {
-        width: parent.width
-        height: 56
-        Rectangle {
-            anchors.fill: parent
-            radius: Theme.radiusMd
-            color: Theme.hoverTint
-            border.width: 1
-            border.color: Theme.borderSpecular
+    property int tab: 0
+    property var info: ({ ip: "—", speed: "—", signal: "—", security: "", ssid: "" })
+    property var networks: []           // [{ ssid, signal, security, inUse }]
+
+    onOpenChanged: if (open) { tab = 0; refresh() }
+    function refresh() { infoProc.running = true; listProc.running = true }
+
+    // ip local, velocidad y señal: sin dependencias más allá de iproute2 y nmcli
+    Process {
+        id: infoProc
+        command: ["sh", "-c", `
+            ip=$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \\([0-9.]*\\).*/\\1/p')
+            dev=$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* dev \\([^ ]*\\).*/\\1/p')
+            echo "ip=$ip"
+            if [ -d /sys/class/net/$dev/wireless ]; then
+                nmcli -t -f IN-USE,SSID,SIGNAL,RATE,SECURITY dev wifi 2>/dev/null | grep '^\\*' | head -1 | \
+                    awk -F: '{print "ssid="$2; print "signal="$3" %"; print "speed="$4; print "security="$5}'
+            else
+                s=$(cat /sys/class/net/$dev/speed 2>/dev/null); [ -n "$s" ] && [ "$s" -gt 0 ] 2>/dev/null && echo "speed=$s Mbps"
+                echo "signal=Cable"
+            fi`]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const o = { ip: "—", speed: "—", signal: "—", security: "", ssid: "" }
+                for (const l of text.split("\n")) {
+                    const i = l.indexOf("=")
+                    if (i > 0 && l.slice(i + 1) !== "") o[l.slice(0, i)] = l.slice(i + 1)
+                }
+                pop.info = o
+            }
         }
-        Rectangle {
-            id: badge
-            anchors { left: parent.left; leftMargin: Theme.space3; verticalCenter: parent.verticalCenter }
-            width: 36; height: 36; radius: 18
-            color: SystemStatus.online ? Qt.alpha(Theme.accentCyan, 0.22) : Theme.hoverTint
-            Icon { anchors.centerIn: parent; name: SystemStatus.netKind }
-        }
-        Column {
-            anchors { left: badge.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
-            spacing: 2
-            Txt { width: parent.width; text: SystemStatus.netLabel; font.weight: Font.DemiBold }
-            Txt {
-                width: parent.width
-                text: SystemStatus.wired ? "Conectado por cable"
-                    : SystemStatus.wifi ? "Wi-Fi · señal " + Math.round(SystemStatus.wifiStrength * 100) + "%"
-                    : "Sin conexión a internet"
-                color: SystemStatus.online ? Theme.success : Theme.textSecondary
-                font.pixelSize: Theme.labelSize + 1
+    }
+    Process {
+        id: listProc
+        command: ["sh", "-c", "nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY dev wifi list 2>/dev/null | head -n 12"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const seen = {}, out = []
+                for (const l of text.split("\n")) {
+                    const f = l.split(":")
+                    if (f.length < 4 || !f[1] || seen[f[1]]) continue
+                    seen[f[1]] = true
+                    out.push({ inUse: f[0] === "*", ssid: f[1], signal: parseInt(f[2]) || 0, security: f[3] })
+                }
+                pop.networks = out
             }
         }
     }
 
-    // Interruptor de Wi-Fi
-    Item {
-        width: parent.width
-        height: 40
-        visible: SystemStatus.hasWifi
-        Icon {
-            id: wi
-            anchors { left: parent.left; verticalCenter: parent.verticalCenter }
-            name: "wifi-device"
-        }
-        Txt {
-            anchors { left: wi.right; leftMargin: Theme.space3; right: sw.left; verticalCenter: parent.verticalCenter }
-            text: "Wi-Fi"
-        }
-        Rectangle {
-            id: sw
-            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-            width: 44; height: 24; radius: 12
-            color: SystemStatus.wifiEnabled ? Theme.accentPurple : Theme.hoverTint
-            border.width: 1; border.color: Theme.borderSpecular
-            Behavior on color { ColorAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
-            Rectangle {
-                width: 18; height: 18; radius: 9
-                anchors.verticalCenter: parent.verticalCenter
-                x: SystemStatus.wifiEnabled ? parent.width - width - 3 : 3
-                color: "white"
-                Behavior on x { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.1 } }
-            }
-            TapHandler { onTapped: SystemStatus.setWifi(!SystemStatus.wifiEnabled) }
-            HoverHandler { cursorShape: Qt.PointingHandCursor }
-        }
-    }
+    // Subtítulo: nombre de la red en morado
     Txt {
         width: parent.width
-        visible: !SystemStatus.hasWifi
+        topPadding: -Theme.space3
+        text: SystemStatus.wired ? "Conexión por cable" : pop.info.ssid || SystemStatus.netLabel
+        color: Theme.accentPurple
+        font.pixelSize: Theme.labelSize + 1
+        font.weight: Font.Medium
+    }
+
+    // ── Diagrama radial ──
+    Item {
+        id: diagram
+        width: parent.width
+        height: 190
+        readonly property point c: Qt.point(width / 2, height / 2)
+
+        // anillos guía
+        Repeater {
+            model: [150, 96]
+            Rectangle {
+                required property int modelData
+                x: diagram.c.x - modelData / 2; y: diagram.c.y - modelData / 2
+                width: modelData; height: modelData; radius: modelData / 2
+                color: "transparent"
+                border.width: 1
+                border.color: Qt.alpha(Theme.borderSpecular, 0.5)
+            }
+        }
+        // radios hacia las fichas
+        Repeater {
+            model: [ { x: -112, y: -50 }, { x: 112, y: -18 }, { x: 0, y: 70 } ]
+            Rectangle {
+                required property var modelData
+                readonly property real len: Math.sqrt(modelData.x * modelData.x + modelData.y * modelData.y)
+                x: diagram.c.x; y: diagram.c.y
+                width: len; height: 1
+                color: Qt.alpha(Theme.accentPurple, 0.55)
+                transformOrigin: Item.Left
+                rotation: Math.atan2(modelData.y, modelData.x) * 180 / Math.PI
+            }
+        }
+        Rectangle {
+            x: diagram.c.x - 26; y: diagram.c.y - 26
+            width: 52; height: 52; radius: 26
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: Theme.accentPurple }
+                GradientStop { position: 1.0; color: Qt.lighter(Theme.accentPurple, 1.25) }
+            }
+            Icon {
+                anchors.centerIn: parent; size: 22; color: "white"
+                themeName: SystemStatus.wired ? "network-wired-symbolic" : SystemStatus.online ? "network-wireless-signal-excellent-symbolic" : "network-offline-symbolic"
+            }
+        }
+        Repeater {
+            model: [
+                { t: "IP local",  v: () => pop.info.ip,     x: -112, y: -50 },
+                { t: "Velocidad", v: () => pop.info.speed,  x: 112,  y: -18 },
+                { t: "Señal",     v: () => pop.info.signal, x: 0,    y: 70 }
+            ]
+            Rectangle {
+                required property var modelData
+                width: Math.max(72, chipCol.implicitWidth + Theme.space3 * 2)
+                height: 44
+                x: diagram.c.x + modelData.x - width / 2
+                y: diagram.c.y + modelData.y - height / 2
+                radius: Theme.radiusXs + 2
+                color: Theme.glassElevated
+                border.width: 1; border.color: Theme.borderSpecular
+                Column {
+                    id: chipCol
+                    anchors.centerIn: parent
+                    Txt { width: implicitWidth; text: modelData.t; color: Theme.textSecondary; font.pixelSize: Theme.labelSize - 1 }
+                    Txt { width: implicitWidth; text: modelData.v(); font.pixelSize: Theme.labelSize + 1; font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
+                }
+            }
+        }
+    }
+
+    // ── Pestañas ──
+    Rectangle {
+        width: parent.width
+        height: 36
+        radius: Theme.radiusXs + 2
+        color: Theme.hoverTint
+        border.width: 1; border.color: Theme.borderSpecular
+        Row {
+            anchors.fill: parent
+            anchors.margins: 3
+            Repeater {
+                model: ["Wi-Fi", "Bluetooth"]
+                Rectangle {
+                    id: seg
+                    required property string modelData
+                    required property int index
+                    width: parent.width / 2
+                    height: parent.height
+                    radius: Theme.radiusXs
+                    gradient: pop.tab === index ? on : null
+                    color: "transparent"
+                    Gradient {
+                        id: on
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0.0; color: Theme.accentPurple }
+                        GradientStop { position: 1.0; color: Qt.lighter(Theme.accentPurple, 1.2) }
+                    }
+                    Txt {
+                        anchors.centerIn: parent; width: implicitWidth
+                        text: seg.modelData
+                        font.weight: Font.Medium
+                        font.pixelSize: Theme.labelSize + 1
+                        color: pop.tab === seg.index ? "white" : Theme.textSecondary
+                    }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pop.tab = seg.index }
+                }
+            }
+        }
+    }
+
+    // Estado de la conexión
+    Rectangle {
+        width: parent.width
+        height: 40
+        visible: pop.tab === 0
+        radius: Theme.radiusXs + 2
+        color: Theme.hoverTint
+        border.width: 1; border.color: Theme.borderSpecular
+        Txt {
+            x: Theme.space3; anchors.verticalCenter: parent.verticalCenter
+            width: parent.width - 50
+            text: !SystemStatus.online ? "Sin conexión"
+                : SystemStatus.wired ? "Conectado · Cable Ethernet"
+                : "Conectado · " + (pop.info.security ? "Seguridad " + pop.info.security : "Red abierta")
+            font.pixelSize: Theme.labelSize + 1
+        }
+        Icon {
+            anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+            themeName: SystemStatus.online ? "object-select-symbolic" : "network-offline-symbolic"
+            size: 16
+            color: SystemStatus.online ? Theme.success : Theme.textSecondary
+        }
+    }
+
+    // Redes Wi-Fi disponibles
+    Txt {
+        width: parent.width
+        visible: pop.tab === 0 && !SystemStatus.hasWifi
         text: "Este equipo no tiene adaptador Wi-Fi"
         color: Theme.textSecondary
         font.pixelSize: Theme.labelSize + 1
     }
+    Repeater {
+        model: pop.tab === 0 ? pop.networks.filter(n => !n.inUse).slice(0, 5) : []
+        Rectangle {
+            id: net
+            required property var modelData
+            width: pop.cardWidth - Theme.space4 * 2
+            height: 38
+            radius: Theme.radiusXs + 2
+            color: nh.hovered ? Theme.hoverTint : "transparent"
+            Icon { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; size: 16
+                themeName: "network-wireless-signal-" + (net.modelData.signal > 75 ? "excellent" : net.modelData.signal > 50 ? "good" : net.modelData.signal > 25 ? "ok" : "weak") + "-symbolic" }
+            Txt { x: 40; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 80; text: net.modelData.ssid }
+            Icon { anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                visible: net.modelData.security !== ""; themeName: "system-lock-screen-symbolic"; size: 12; color: Theme.textSecondary }
+            HoverHandler { id: nh; cursorShape: Qt.PointingHandCursor }
+            TapHandler {
+                onTapped: {
+                    Overlays.close()
+                    Quickshell.execDetached(["sh", "-c", 'nmcli dev wifi connect "$1" || exec kitty --title Red nmtui-connect "$1"', "sh", net.modelData.ssid])
+                }
+            }
+        }
+    }
+
+    // Dispositivos Bluetooth
+    Txt {
+        width: parent.width
+        visible: pop.tab === 1 && (!SystemStatus.btAvailable || btList.count === 0)
+        text: !SystemStatus.btAvailable ? "Este equipo no tiene Bluetooth"
+            : !SystemStatus.btEnabled ? "El Bluetooth está apagado" : "No hay dispositivos vinculados"
+        color: Theme.textSecondary
+        font.pixelSize: Theme.labelSize + 1
+    }
+    Repeater {
+        id: btList
+        model: pop.tab === 1 && SystemStatus.btEnabled ? Bluetooth.devices.values.filter(d => d.paired || d.connected) : []
+        Rectangle {
+            id: bt
+            required property var modelData
+            width: pop.cardWidth - Theme.space4 * 2
+            height: 40
+            radius: Theme.radiusXs + 2
+            color: bt.modelData.connected ? Qt.alpha(Theme.accentPurple, 0.14) : bh.hovered ? Theme.hoverTint : "transparent"
+            Icon { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; size: 16; themeName: (bt.modelData.icon || "bluetooth") + "-symbolic" }
+            Txt { x: 40; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 120; text: bt.modelData.name || bt.modelData.address }
+            Txt { anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                width: implicitWidth; text: bt.modelData.connected ? "Conectado" : "Conectar"
+                color: bt.modelData.connected ? Theme.success : Theme.accentPurple; font.pixelSize: Theme.labelSize }
+            HoverHandler { id: bh; cursorShape: Qt.PointingHandCursor }
+            TapHandler { onTapped: bt.modelData.connected = !bt.modelData.connected }
+        }
+    }
 
     Row {
+        width: parent.width
         spacing: Theme.space2
-        GlassButton {
-            text: "Buscar redes"; icon: "refresh"
-            onClicked: Quickshell.execDetached(["nmcli", "device", "wifi", "rescan"])
-        }
-        GlassButton {
-            text: "Configuración"; icon: "settings"
-            onClicked: { Quickshell.execDetached(["nm-connection-editor"]); Overlays.close() }
-        }
+        GlassButton { themeIcon: "view-refresh-symbolic"; text: "Buscar"; onClicked: { Quickshell.execDetached(["nmcli", "dev", "wifi", "rescan"]); pop.refresh() } }
+        GlassButton { themeIcon: "preferences-system-symbolic"; text: "Configuración"
+            onClicked: { Overlays.close(); Quickshell.execDetached(["sh", "-c", "command -v nm-connection-editor >/dev/null && exec nm-connection-editor || exec kitty nmtui"]) } }
     }
 }

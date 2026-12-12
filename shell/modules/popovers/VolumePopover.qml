@@ -1,85 +1,197 @@
 import QtQuick
 import Quickshell
+import Quickshell.Services.Pipewire
 import "../../theme"
 import "../../components"
 import "../../services"
 
-// Volumen general (PipeWire en tiempo real), silencio y salida de audio.
+// Mezclador de audio (Figma Frame 32): anillo con el volumen general
+// (rueda para cambiarlo, clic para silenciar) y pestañas
+// Salidas / Entradas / Apps, cada fila con su deslizador y su silencio.
 PopoverCard {
     id: pop
     name: "volume"
-    title: "Sonido"
+    title: "Mezclador de audio"
+    cardWidth: 360
 
-    // Volumen
-    Row {
+    property int tab: 2
+    readonly property var nodes: Pipewire.nodes.values.filter(n => n.audio)
+    readonly property var outputs: nodes.filter(n => n.isSink && !n.isStream)
+    readonly property var inputs: nodes.filter(n => !n.isSink && !n.isStream && (n.properties["media.class"] || "").startsWith("Audio/Source"))
+    readonly property var apps: nodes.filter(n => n.isStream && !n.isSink && (n.properties["media.class"] || "") === "Stream/Output/Audio")
+    readonly property var rows: [outputs, inputs, apps][tab]
+
+    PwObjectTracker { objects: pop.open ? pop.nodes : [] }
+
+    onOpenChanged: if (open) tab = apps.length ? 2 : 0
+
+    function label(n) {
+        const p = n.properties || {}
+        return p["application.name"] || n.description || n.nickname || n.name
+    }
+    function iconFor(n) {
+        if (tab === 0) return /head|auric/i.test(label(n)) ? "audio-headphones-symbolic" : "audio-speakers-symbolic"
+        if (tab === 1) return "audio-input-microphone-symbolic"
+        const p = n.properties || {}
+        return p["application.icon-name"] || (p["application.process.binary"] || "").toLowerCase() || "applications-multimedia"
+    }
+
+    // ── Anillo de volumen ──
+    Item {
+        width: parent.width
+        height: 150
+        Item {
+            id: dial
+            anchors.centerIn: parent
+            width: 136; height: 136
+            readonly property real v: SystemStatus.muted ? 0 : SystemStatus.volume
+
+            Canvas {
+                id: ring
+                anchors.fill: parent
+                property real v: dial.v
+                onVChanged: requestPaint()
+                Connections { target: Theme; function onIsDarkChanged() { ring.requestPaint() } }
+                onPaint: {
+                    const ctx = getContext("2d")
+                    ctx.reset()
+                    const r = width / 2 - 7, c = width / 2
+                    ctx.lineWidth = 10
+                    ctx.lineCap = "round"
+                    ctx.strokeStyle = Theme.hoverTint
+                    ctx.beginPath(); ctx.arc(c, c, r, 0, Math.PI * 2); ctx.stroke()
+                    if (v <= 0) return
+                    const g = ctx.createLinearGradient(0, 0, width, height)
+                    g.addColorStop(0, Theme.accentPurple)
+                    g.addColorStop(1, Theme.accentCyan)
+                    ctx.strokeStyle = g
+                    ctx.beginPath()
+                    ctx.arc(c, c, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, v))
+                    ctx.stroke()
+                }
+            }
+            Column {
+                anchors.centerIn: parent
+                Txt {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: implicitWidth
+                    text: SystemStatus.muted ? "—" : Math.round(SystemStatus.volume * 100) + "%"
+                    font.pixelSize: Theme.titleSize + 8
+                    font.weight: Font.DemiBold
+                    font.features: { "tnum": 1 }
+                }
+                Txt {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: implicitWidth
+                    text: SystemStatus.muted ? "Silenciado" : "Volumen"
+                    color: Theme.textSecondary
+                    font.pixelSize: Theme.labelSize
+                }
+            }
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: SystemStatus.toggleMute()
+                onWheel: w => SystemStatus.setVolume(SystemStatus.volume + (w.angleDelta.y > 0 ? 0.05 : -0.05))
+            }
+        }
+    }
+
+    // ── Pestañas ──
+    Rectangle {
         width: parent.width
         height: 36
-        spacing: Theme.space2
-
-        IslandButton {
-            anchors.verticalCenter: parent.verticalCenter
-            onClicked: SystemStatus.toggleMute()
-            Icon {
-                name: SystemStatus.muted || SystemStatus.volume === 0 ? "volume-off"
-                    : SystemStatus.volume < 0.5 ? "volume-low" : "volume"
+        radius: Theme.radiusXs + 2
+        color: Theme.hoverTint
+        border.width: 1; border.color: Theme.borderSpecular
+        Row {
+            anchors.fill: parent
+            anchors.margins: 3
+            Repeater {
+                model: ["Salidas", "Entradas", "Apps"]
+                Rectangle {
+                    id: seg
+                    required property string modelData
+                    required property int index
+                    width: parent.width / 3
+                    height: parent.height
+                    radius: Theme.radiusXs
+                    color: pop.tab === index ? Theme.accentPurple : "transparent"
+                    Behavior on color { ColorAnimation { duration: Motion.fast } }
+                    Txt {
+                        anchors.centerIn: parent; width: implicitWidth
+                        text: seg.modelData
+                        font.weight: Font.Medium
+                        font.pixelSize: Theme.labelSize + 1
+                        color: pop.tab === seg.index ? "white" : Theme.textSecondary
+                    }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pop.tab = seg.index }
+                }
             }
-        }
-        QSlider {
-            anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - 36 - 44 - Theme.space2 * 2
-            value: SystemStatus.volume
-            enabled_: !SystemStatus.muted
-            onMoved: v => SystemStatus.setVolume(v)
-        }
-        Txt {
-            anchors.verticalCenter: parent.verticalCenter
-            width: 44
-            horizontalAlignment: Text.AlignRight
-            text: SystemStatus.muted ? "Mudo" : Math.round(SystemStatus.volume * 100) + "%"
-            font.features: { "tnum": 1 }
-            color: Theme.textSecondary
         }
     }
 
-    Rectangle { width: parent.width; height: 1; color: Theme.borderSpecular }
-
-    Txt { width: parent.width; text: "SALIDA"; font.pixelSize: Theme.labelSize; font.weight: Font.Medium; color: Theme.textSecondary; font.letterSpacing: 0.6 }
-
-    Repeater {
-        model: SystemStatus.sinks
-        Item {
-            id: sinkRow
-            required property var modelData
-            readonly property bool active: SystemStatus.defaultSink === modelData
-            width: pop.cardWidth - Theme.space4 * 2
-            height: 40
-
-            Rectangle {
-                anchors.fill: parent
-                radius: Theme.radiusMd
-                color: sinkRow.active ? Qt.alpha(Theme.accentPurple, 0.20) : sh.hovered ? Theme.hoverTint : "transparent"
-                border.width: sinkRow.active ? 1 : 0
-                border.color: Qt.alpha(Theme.accentPurple, 0.5)
-                Behavior on color { ColorAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
-            }
-            Icon {
-                id: si
-                anchors { left: parent.left; leftMargin: Theme.space3; verticalCenter: parent.verticalCenter }
-                name: /head|auric|bluez/i.test(sinkRow.modelData.name + SystemStatus.sinkName(sinkRow.modelData)) ? "headphones" : "speaker"
-            }
-            Txt {
-                anchors { left: si.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
-                text: SystemStatus.sinkName(sinkRow.modelData)
-                font.weight: sinkRow.active ? Font.DemiBold : Font.Normal
-            }
-            HoverHandler { id: sh; cursorShape: Qt.PointingHandCursor }
-            TapHandler { onTapped: SystemStatus.setSink(sinkRow.modelData) }
-        }
-    }
     Txt {
         width: parent.width
-        visible: SystemStatus.sinks.length === 0
-        text: "No hay salidas de audio"
+        visible: pop.rows.length === 0
+        horizontalAlignment: Text.AlignHCenter
+        topPadding: Theme.space3; bottomPadding: Theme.space3
         color: Theme.textSecondary
+        text: ["No hay salidas de audio", "No hay micrófonos", "Ninguna app está sonando"][pop.tab]
+    }
+
+    Repeater {
+        model: pop.rows
+        Rectangle {
+            id: row
+            required property var modelData
+            readonly property bool isDefault: pop.tab === 0 ? modelData === Pipewire.defaultAudioSink
+                                              : pop.tab === 1 ? modelData === Pipewire.defaultAudioSource : false
+            width: pop.cardWidth - Theme.space4 * 2
+            height: 60
+            radius: Theme.radiusMd
+            color: row.isDefault ? Qt.alpha(Theme.accentPurple, 0.14) : Theme.hoverTint
+            border.width: 1
+            border.color: row.isDefault ? Qt.alpha(Theme.accentPurple, 0.45) : Theme.borderSpecular
+
+            Icon {
+                id: ri
+                x: Theme.space3; anchors.verticalCenter: parent.verticalCenter
+                themeName: pop.iconFor(row.modelData)
+                size: 18
+            }
+            Column {
+                anchors { left: ri.right; leftMargin: Theme.space3; right: mute.left; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
+                spacing: 2
+                Txt {
+                    width: parent.width
+                    text: pop.label(row.modelData)
+                    font.weight: Font.Medium
+                    MouseArea {
+                        anchors.fill: parent
+                        enabled: pop.tab < 2 && !row.isDefault
+                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: pop.tab === 0 ? (Pipewire.preferredDefaultAudioSink = row.modelData)
+                                                 : (Pipewire.preferredDefaultAudioSource = row.modelData)
+                    }
+                }
+                QSlider {
+                    width: parent.width
+                    implicitHeight: 20
+                    value: row.modelData.audio.muted ? 0 : row.modelData.audio.volume
+                    onMoved: v => { row.modelData.audio.muted = false; row.modelData.audio.volume = v }
+                }
+            }
+            IslandButton {
+                id: mute
+                anchors { right: parent.right; rightMargin: Theme.space1; verticalCenter: parent.verticalCenter }
+                onClicked: row.modelData.audio.muted = !row.modelData.audio.muted
+                Icon {
+                    size: 14
+                    themeName: row.modelData.audio.muted ? "audio-volume-muted-symbolic" : "audio-volume-high-symbolic"
+                    color: row.modelData.audio.muted ? Theme.error : Theme.textSecondary
+                }
+            }
+        }
     }
 }
