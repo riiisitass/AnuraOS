@@ -9,14 +9,14 @@ Singleton {
     readonly property var players: Mpris.players.values
     readonly property var player: players.find(p => p.isPlaying) ?? players[0] ?? null
     readonly property bool active: player !== null
-    readonly property string title: player?.trackTitle || "Nada sonando"
+    readonly property string title: player ? (player.trackTitle || (player.isPlaying ? "Reproduciendo" : "En pausa")) : "Nada sonando"
     readonly property string artist: {
         if (!player) return "Abre música o un video para verlo aquí"
         const a = player.trackArtist || ""
         return a + (a && player.identity ? " · " : "") + (player.identity || "")
     }
     readonly property bool playing: player?.isPlaying ?? false
-    readonly property real progress: player && player.length > 0 ? player.position / player.length : 0
+    readonly property real progress: player && player.length > 0 ? Math.min(1, player.position / player.length) : 0
     readonly property string art: player?.trackArtUrl || ""
     function toggle() { if (player?.canTogglePlaying) player.togglePlaying() }
     function next() { if (player?.canGoNext) player.next() }

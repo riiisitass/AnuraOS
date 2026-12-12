@@ -123,8 +123,11 @@ PanelWindow {
         y: Theme.barMargin
         height: Theme.barHeight
 
-        readonly property real targetWidth: (bar.ribbitActive ? ribbitRow.implicitWidth : clockRow.implicitWidth)
-                                            + Theme.space6 * 2
+        // Frame 19A: con música sonando la isla muestra carátula, título y ecualizador
+        readonly property bool music: Media.playing && !bar.ribbitActive
+        readonly property real targetWidth: bar.ribbitActive ? ribbitRow.implicitWidth + Theme.space6 * 2
+                                          : music ? musicRow.implicitWidth + Theme.space2 * 2
+                                          : clockRow.implicitWidth + Theme.space6 * 2
         width: targetWidth
         Behavior on width {
             SpringAnimation {
@@ -144,8 +147,8 @@ PanelWindow {
                 id: clockRow
                 anchors.centerIn: parent
                 spacing: Theme.space2
-                opacity: bar.ribbitActive ? 0 : 1
-                scale: bar.ribbitActive ? 0.9 : 1
+                opacity: bar.ribbitActive || centerIsland.music ? 0 : 1
+                scale: bar.ribbitActive || centerIsland.music ? 0.9 : 1
                 Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
                 Behavior on scale { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
 
@@ -166,6 +169,54 @@ PanelWindow {
                     width: implicitWidth
                     font.pixelSize: Theme.bodySize + 1
                     color: Theme.textSecondary
+                }
+            }
+
+            // Estado música (Frame 19A)
+            Row {
+                id: musicRow
+                anchors.verticalCenter: parent.verticalCenter
+                x: Theme.space2
+                spacing: Theme.space3
+                opacity: centerIsland.music ? 1 : 0
+                visible: opacity > 0
+                Behavior on opacity { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 32; height: 32; radius: Theme.radiusXs
+                    clip: true
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: Theme.accentPurple }
+                        GradientStop { position: 1.0; color: Theme.accentCyan }
+                    }
+                    Image { anchors.fill: parent; source: Media.art; sourceSize: Qt.size(64, 64); fillMode: Image.PreserveAspectCrop; visible: status === Image.Ready }
+                }
+                Column {
+                    anchors.verticalCenter: parent.verticalCenter
+                    Txt { width: Math.min(implicitWidth, 220); text: Media.title; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                    Txt { width: Math.min(implicitWidth, 220); text: Media.artist; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
+                }
+                Item { width: Theme.space4; height: 1 }
+                Row {
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 3
+                    rightPadding: Theme.space3
+                    Repeater {
+                        model: 4
+                        Rectangle {
+                            required property int index
+                            anchors.bottom: parent.bottom
+                            width: 3; radius: 1.5
+                            color: Theme.accentPurple
+                            height: 6
+                            SequentialAnimation on height {
+                                running: centerIsland.music
+                                loops: Animation.Infinite
+                                NumberAnimation { to: 16 - index * 2; duration: 260 + index * 70; easing.type: Easing.InOutSine }
+                                NumberAnimation { to: 5; duration: 260 + index * 70; easing.type: Easing.InOutSine }
+                            }
+                        }
+                    }
                 }
             }
 
@@ -223,7 +274,7 @@ PanelWindow {
 
         // Clic: abre (o cierra) la cápsula de Ribbit AI
         // Clic izquierdo: menú de la isla (fecha y calendario). Clic derecho: Ribbit AI.
-        TapHandler { acceptedButtons: Qt.LeftButton; onTapped: bar.popoverRequested("calendar") }
+        TapHandler { acceptedButtons: Qt.LeftButton; onTapped: centerIsland.music ? Overlays.toggle("music") : bar.popoverRequested("calendar") }
         TapHandler { acceptedButtons: Qt.RightButton; onTapped: Overlays.toggle(Ribbit.busy ? "ribbit-panel" : "ribbit-capsule") }
         HoverHandler { cursorShape: Qt.PointingHandCursor }
     }
