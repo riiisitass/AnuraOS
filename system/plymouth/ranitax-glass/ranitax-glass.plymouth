@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=RanitaxOS Liquid Glass
+Description=Arranque de RanitaxOS v2 (Figma Frame 31)
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/ranitax-glass
+ScriptFile=/usr/share/plymouth/themes/ranitax-glass/ranitax-glass.script

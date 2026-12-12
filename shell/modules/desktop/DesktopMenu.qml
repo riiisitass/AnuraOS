@@ -20,7 +20,7 @@ OverlayWindow {
         { t: "Abrir terminal aquí",      i: "utilities-terminal-symbolic", a: () => win.run('exec kitty --directory "$HOME"') },
         { sep: true },
         { t: "Cambiar fondo de pantalla", i: "preferences-desktop-wallpaper-symbolic", a: () => Overlays.open("wallpapers") },
-        { t: "Personalizar",             i: "preferences-system-symbolic", a: () => win.run("for c in ranitax-ajustes nwg-look; do command -v $c >/dev/null && exec $c; done") }
+        { t: "Personalizar",             i: "preferences-system-symbolic", a: () => Overlays.app("personalizar", "estilos") }
     ]
 
     GlassPanel {

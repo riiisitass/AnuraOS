@@ -19,7 +19,7 @@ PanelWindow {
     anchors { top: true; bottom: true; left: true; right: true }
     color: "transparent"
     mask: Region {}
-    visible: Desk.drag !== null || cells.opacity > 0.01
+    visible: Prefs.snapGrid && (Desk.drag !== null || cells.opacity > 0.01)
 
     readonly property var d: Desk.drag
     readonly property point center: d ? Qt.point(d.x + d.w / 2, d.y + d.h / 2) : Qt.point(-1000, -1000)

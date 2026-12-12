@@ -24,6 +24,7 @@ import "modules/wallpaper"
 import "modules/capture"
 import "modules/polkit"
 import "modules/setup"
+import "modules/apps"
 import "services"
 
 // RanitaxOS v2 · shell Liquid Glass
@@ -91,6 +92,13 @@ ShellRoot {
     Capture {}
     PolkitDialog {}
     Setup { id: setup }
+    Personalizar { id: personalizar }
+    Store { id: store }
+    Anr { id: anr }
+    Connections {
+        target: Overlays
+        function onAppRequested(name, page) { if (name === "store") store.show(); else personalizar.show(page) }
+    }
 
     // Escritorio: papelera y widgets en la pantalla principal
     DeskGrid { screenRef: Quickshell.screens[0] }
@@ -274,5 +282,14 @@ ShellRoot {
     IpcHandler {
         target: "setup"
         function start(step: int): void { setup.step = step; Overlays.open("setup") }
+    }
+    IpcHandler {
+        target: "app"
+        function personalizar(page: string): void { Overlays.app("personalizar", page) }
+        function store(): void { Overlays.app("store") }
+    }
+    IpcHandler {
+        target: "anr"
+        function warn(name: string, pid: int): void { anr.show(name, pid) }
     }
 }

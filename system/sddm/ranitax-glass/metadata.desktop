@@ -1,0 +1,11 @@
+[SddmGreeterTheme]
+Name=RanitaxOS Liquid Glass
+Description=Inicio de sesión de RanitaxOS v2 (Figma Frame 14)
+Author=RanitaxOS
+Type=sddm-theme
+Version=2.0
+Website=https://ranitaxos.workers.dev
+Screenshot=fondo.jpg
+MainScript=Main.qml
+ConfigFile=theme.conf
+QtVersion=6

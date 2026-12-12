@@ -1,0 +1,27 @@
+#!/bin/sh
+# ranitax-anr: vigila las ventanas de Hyprland y, si el proceso de una lleva
+# más de 6 s detenido (T) o trabado en espera de disco (D), muestra el aviso
+# «La aplicación no responde» del shell (modules/apps/Anr.qml).
+QS="qs -p ${RANITAX_SHELL:-$HOME/.config/ranitax/shell/shell.qml} ipc call"
+avisados=""
+while sleep 3; do
+    hyprctl clients -j 2>/dev/null | jq -r '.[] | "\(.pid)\t\(.class)"' | sort -u |
+    while IFS="$(printf '\t')" read -r pid clase; do
+        [ -r "/proc/$pid/stat" ] || continue
+        estado=$(awk '{print $3}' "/proc/$pid/stat")
+        f="${XDG_RUNTIME_DIR:-/tmp}/ranitax-anr.$pid"
+        case "$estado" in
+            T|D)
+                if [ -f "$f" ]; then
+                    if [ $(( $(date +%s) - $(cat "$f") )) -ge 6 ] && [ ! -f "$f.avisado" ]; then
+                        nombre=$(grep -l "StartupWMClass=$clase\|Exec=$clase" /usr/share/applications/*.desktop 2>/dev/null | head -1 | xargs -r sed -n 's/^Name=//p' | head -1)
+                        $QS anr warn "${nombre:-$clase}" "$pid" >/dev/null 2>&1
+                        touch "$f.avisado"
+                    fi
+                else
+                    date +%s > "$f"
+                fi ;;
+            *) rm -f "$f" "$f.avisado" ;;
+        esac
+    done
+done

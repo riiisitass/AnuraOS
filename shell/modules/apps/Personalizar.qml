@@ -1,0 +1,658 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "../../theme"
+import "../../components"
+import "../../services"
+
+// Personalizar (Figma Frames 12 y 27): ventana con lateral de secciones.
+// Estilos y Cristal, Fondo y colores, Acerca de y Presets siguen el diseño;
+// el resto usa las mismas piezas (filas con interruptor, tarjetas de opción).
+// Abrir: qs … ipc call app personalizar [sección]
+AppWindow {
+    id: win
+    heading: "Personalizar"
+
+    property string page: "estilos"
+    function show(p) { if (p) page = p; open() }
+
+    readonly property var sections: [
+        { id: "resumen", t: "Resumen" },
+        { h: "APARIENCIA" },
+        { id: "perfil", t: "Perfil" }, { id: "estilos", t: "Estilos" }, { id: "fondo", t: "Fondo y colores" },
+        { id: "ventanas", t: "Ventanas" }, { id: "bloqueo", t: "Bloqueo" },
+        { h: "ESCRITORIO" },
+        { id: "barra", t: "Barra de tareas" }, { id: "inicio", t: "Menú Inicio" }, { id: "escritorio", t: "Escritorio" },
+        { id: "widgets", t: "Widgets" }, { id: "notificaciones", t: "Notificaciones" }, { id: "modos", t: "Modos" }, { id: "sonidos", t: "Sonidos" },
+        { h: "SISTEMA" },
+        { id: "acerca", t: "Acerca de" },
+        { h: "COMUNIDAD" },
+        { id: "presets", t: "Presets" }
+    ]
+
+    sidebar: Flickable {
+        anchors.fill: parent
+        contentHeight: sideCol.height
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+      Column {
+        id: sideCol
+        width: parent.width
+        spacing: 2
+        Repeater {
+            model: win.sections
+            Item {
+                required property var modelData
+                width: parent.width
+                height: modelData.h ? 34 : 40
+                Txt {
+                    visible: !!modelData.h
+                    anchors.bottom: parent.bottom; anchors.bottomMargin: 4
+                    x: Theme.space3; width: parent.width - x
+                    text: modelData.h ?? ""; color: Theme.textSecondary; font.pixelSize: Theme.labelSize - 1; font.weight: Font.DemiBold; font.letterSpacing: 0.6
+                }
+                Rectangle {
+                    visible: !modelData.h
+                    anchors.fill: parent
+                    radius: Theme.radiusXs + 2
+                    readonly property bool on: win.page === modelData.id
+                    color: on ? "transparent" : ma.containsMouse ? Theme.hoverTint : "transparent"
+                    gradient: on ? sel : null
+                    Gradient { id: sel; orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Qt.lighter(Theme.accentPurple, 1.25) } }
+                    Txt { anchors.verticalCenter: parent.verticalCenter; x: Theme.space3; width: parent.width - x * 2; text: modelData.t ?? ""; color: parent.on ? "white" : Theme.textPrimary; font.weight: parent.on ? Font.DemiBold : Font.Normal }
+                    MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.page = modelData.id }
+                }
+            }
+        }
+      }
+    }
+
+    // ── piezas ──
+    component SectionTitle: Column {
+        property string title
+        property string sub
+        spacing: 4
+        width: parent.width
+        Txt { width: parent.width; text: parent.title; font.pixelSize: 30; font.weight: Font.Bold }
+        Txt { width: parent.width; text: parent.sub; color: Theme.textSecondary }
+    }
+    component Label: Txt { width: parent.width; font.pixelSize: Theme.bodySize + 3; font.weight: Font.DemiBold; topPadding: Theme.space2 }
+    component ToggleRow: Rectangle {
+        id: tr
+        property string title
+        property string sub
+        property bool checked
+        signal toggled(bool on)
+        width: parent.width; height: sub ? 56 : 48
+        radius: Theme.radiusMd
+        color: Theme.hoverTint
+        border.width: 1; border.color: Theme.borderSpecular
+        Column {
+            anchors { left: parent.left; leftMargin: Theme.space4; right: sw.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+            Txt { width: parent.width; text: tr.title; font.weight: Font.DemiBold }
+            Txt { visible: tr.sub !== ""; width: parent.width; text: tr.sub; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+        }
+        Switch { id: sw; anchors { right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter } checked: tr.checked; onToggled: on => tr.toggled(on) }
+    }
+    component SliderRow: Rectangle {
+        id: sr
+        property string title
+        property real value
+        property real from: 0
+        property real to: 1
+        property string suffix: ""
+        signal moved(real v)
+        width: parent.width; height: 64
+        radius: Theme.radiusMd
+        color: Theme.hoverTint
+        border.width: 1; border.color: Theme.borderSpecular
+        Txt { x: Theme.space4; y: Theme.space2 + 2; width: parent.width / 2; text: sr.title; font.weight: Font.DemiBold }
+        Txt { anchors.right: parent.right; anchors.rightMargin: Theme.space4; y: Theme.space2 + 2; width: implicitWidth; text: Math.round(sr.value) + sr.suffix; color: Theme.textSecondary }
+        QSlider { x: Theme.space4; y: 36; width: parent.width - Theme.space4 * 2; value: (sr.value - sr.from) / (sr.to - sr.from); onMoved: v => sr.moved(sr.from + v * (sr.to - sr.from)) }
+    }
+    component Option: Rectangle {
+        id: op
+        property bool on
+        property string title
+        property string sub
+        default property alias art: pv.data
+        signal picked()
+        radius: Theme.radiusMd
+        color: Theme.hoverTint
+        border.width: on ? 2 : 1
+        border.color: on ? Theme.accentPurple : Theme.borderSpecular
+        Rectangle { id: pv; x: Theme.space2; y: Theme.space2; width: parent.width - Theme.space4; height: parent.height - 62; radius: Theme.radiusXs + 2; color: Qt.rgba(0, 0, 0, 0.22); clip: true }
+        Txt { x: Theme.space3; y: parent.height - 50; width: parent.width - x * 2; text: op.title; font.weight: Font.DemiBold }
+        Txt { x: Theme.space3; y: parent.height - 30; width: parent.width - x * 2; text: op.sub; color: Theme.textSecondary; font.pixelSize: Theme.labelSize - 1 }
+        Rectangle {
+            visible: op.on; x: parent.width - 26; y: 8; width: 18; height: 18; radius: 9; color: Theme.accentPurple
+            Icon { anchors.centerIn: parent; themeName: "object-select-symbolic"; size: 10; color: "white" }
+        }
+        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: op.picked() }
+    }
+    component Bar: Rectangle { radius: 4; color: Theme.borderSpecular }
+
+    Flickable {
+        anchors.fill: parent
+        anchors.margins: Theme.space6 + Theme.space2
+        contentHeight: pages.height
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+
+        Item {
+            id: pages
+            width: parent.width
+            height: Math.max(childrenRect.height, 10)
+
+            // ════ Estilos y Cristal (Frame 12) ════
+            Item {
+                visible: win.page === "estilos"
+                width: parent.width; height: visible ? estL.height : 0
+                Column {
+                    id: estL
+                    width: parent.width * 0.52 - Theme.space6
+                    spacing: Theme.space3
+                    SectionTitle { title: "Estilos y Cristal"; sub: "Ajusta el material, el desenfoque y la distribución de tu escritorio." }
+                    Item { width: 1; height: Theme.space4 }
+                    Label { text: "Perfil de cristal" }
+                    Row {
+                        spacing: Theme.space3
+                        readonly property real cw: (estL.width - spacing * 2) / 3
+                        Repeater {
+                            model: [["sutil", "Sutil", "Menos blur, más nítido", 0.85], ["liquid", "Liquid Glass", "Equilibrio recomendado", 0.6], ["intenso", "Intenso", "Máxima translucidez", 0.35]]
+                            Option {
+                                required property var modelData
+                                width: parent.cw; height: 150
+                                on: Prefs.glass === modelData[0]; title: modelData[1]; sub: modelData[2]
+                                onPicked: Prefs.set("glass", modelData[0])
+                                Rectangle { x: 10; y: 14; width: parent.width * 0.6; height: 28; radius: 6; color: Qt.rgba(1, 1, 1, 0.5 - modelData[3] * 0.4) }
+                                Rectangle { x: parent.width * 0.55; y: 20; width: parent.width * 0.38; height: 18; radius: 5; color: Qt.rgba(1, 1, 1, 0.45 - modelData[3] * 0.35) }
+                            }
+                        }
+                    }
+                    Label { text: "Desenfoque por superficie" }
+                    Column {
+                        width: parent.width; spacing: 2
+                        ToggleRow { title: "Ventanas"; sub: "Blur tras ventanas y diálogos"; checked: Prefs.blurWindows; onToggled: on => Prefs.set("blurWindows", on) }
+                        ToggleRow { title: "Islas"; sub: "Blur tras las islas superiores"; checked: Prefs.blurIslands; onToggled: on => Prefs.set("blurIslands", on) }
+                        ToggleRow { title: "Dock"; sub: "Blur tras el dock inferior"; checked: Prefs.blurDock; onToggled: on => Prefs.set("blurDock", on) }
+                    }
+                    Label { text: "Opciones generales" }
+                    ToggleRow { title: "Modo Ligero"; sub: "Desactiva blur y sombras para ahorrar GPU"; checked: Prefs.lightMode; onToggled: on => Prefs.set("lightMode", on) }
+                    Row {
+                        width: parent.width; spacing: Theme.space3
+                        ToggleRow { width: (parent.width - parent.spacing) * 0.4; title: "Auto-ocultar widgets"; sub: ""; checked: Prefs.autoHideWidgets; onToggled: on => Prefs.set("autoHideWidgets", on) }
+                        Rectangle {
+                            width: (parent.width - parent.spacing) * 0.6; height: 48; radius: Theme.radiusMd
+                            color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
+                            Txt { x: Theme.space4; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 60; text: "Excepciones de opacidad"; font.weight: Font.DemiBold }
+                            Txt { anchors.right: parent.right; anchors.rightMargin: Theme.space4; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "›"; color: Theme.textSecondary; font.pixelSize: 18 }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.page = "ventanas" }
+                        }
+                    }
+                }
+                Column {
+                    x: parent.width * 0.52 + Theme.space6; y: 92
+                    width: parent.width * 0.48 - Theme.space6
+                    spacing: Theme.space3
+                    Label { text: "Distribución de widgets" }
+                    Grid {
+                        columns: 2; spacing: Theme.space3
+                        readonly property real cw: (parent.width - spacing) / 2
+                        Repeater {
+                            model: [["clean", "Clean"], ["izquierda", "Izquierda"], ["derecha", "Derecha"], ["dashboard", "Dashboard"]]
+                            Option {
+                                id: lo
+                                required property var modelData
+                                width: parent.cw; height: 170
+                                on: Prefs.widgetLayout === modelData[0]; title: modelData[1]; sub: ""
+                                onPicked: { Prefs.set("widgetLayout", modelData[0]); Desk.arrange(modelData[0]) }
+                                Bar { visible: lo.modelData[0] === "clean"; anchors.horizontalCenter: parent.horizontalCenter; y: 10; width: 40; height: 10 }
+                                Column {
+                                    visible: lo.modelData[0] === "izquierda" || lo.modelData[0] === "derecha"
+                                    x: lo.modelData[0] === "izquierda" ? 12 : parent.width - 52; y: 10; spacing: 6
+                                    Repeater { model: 3; Bar { width: 40; height: 14 } }
+                                }
+                                Grid {
+                                    visible: lo.modelData[0] === "dashboard"
+                                    anchors.centerIn: parent; columns: 2; spacing: 4
+                                    Repeater { model: 4; Bar { width: (lo.width - 40) / 2; height: 24 } }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ════ Fondo y colores ════
+            Column {
+                visible: win.page === "fondo"
+                width: parent.width; height: visible ? implicitHeight : 0
+                spacing: Theme.space3
+                SectionTitle { title: "Fondo y colores"; sub: "Elige el fondo, el color de acento y el modo." }
+                Item { width: 1; height: Theme.space2 }
+                Label { text: "Color de acento" }
+                Row {
+                    spacing: Theme.space3
+                    Repeater {
+                        model: Theme.accents
+                        Rectangle {
+                            required property string modelData
+                            width: 40; height: 40; radius: 20; color: modelData
+                            border.width: !Wallpaper.accentFromWallpaper && Qt.colorEqual(Theme.accentPurple, modelData) ? 3 : 0; border.color: Theme.textPrimary
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Wallpaper.setAccent(modelData) }
+                        }
+                    }
+                }
+                ToggleRow { title: "Colores del fondo"; sub: "El acento sigue al fondo de pantalla"; checked: Wallpaper.accentFromWallpaper; onToggled: on => Wallpaper.setAccentFromWallpaper(on) }
+                ToggleRow { title: "Modo oscuro"; sub: "Liquid Glass oscuro o claro"; checked: Theme.isDark; onToggled: on => Theme.isDark = on }
+                Label { text: "Fondo de pantalla" }
+                Flow {
+                    width: parent.width; spacing: Theme.space3
+                    Repeater {
+                        model: Wallpaper.list
+                        Rectangle {
+                            required property var modelData
+                            readonly property bool on: Wallpaper.source === modelData.path
+                            width: (parent.width - Theme.space3 * 3) / 4; height: width * 0.58; radius: Theme.radiusMd; clip: true
+                            color: "transparent"; border.width: on ? 3 : 1; border.color: on ? Theme.accentPurple : Theme.borderSpecular
+                            Image { anchors.fill: parent; anchors.margins: parent.border.width; source: "file://" + modelData.path; sourceSize.width: 400; fillMode: Image.PreserveAspectCrop; asynchronous: true }
+                            Rectangle {
+                                anchors { left: parent.left; bottom: parent.bottom; margins: Theme.space2 }
+                                width: wn.implicitWidth + Theme.space3; height: 22; radius: 11; color: Qt.rgba(0, 0, 0, 0.5)
+                                Txt { id: wn; anchors.centerIn: parent; width: implicitWidth; text: modelData.name; color: "white"; font.pixelSize: Theme.labelSize }
+                            }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Wallpaper.set(modelData.path) }
+                        }
+                    }
+                }
+                GlassButton { themeIcon: "folder-pictures-symbolic"; text: "Abrir el selector en carrusel"; onClicked: { win.visible = false; Overlays.open("wallpapers") } }
+            }
+
+            // ════ Resumen ════
+            Column {
+                visible: win.page === "resumen"
+                width: parent.width; height: visible ? implicitHeight : 0
+                spacing: Theme.space4
+                SectionTitle { title: "Resumen"; sub: "Tu escritorio de un vistazo." }
+                Rectangle {
+                    width: parent.width; height: 260; radius: Theme.radiusLg; clip: true; color: "transparent"
+                    Image { anchors.fill: parent; source: "file://" + Wallpaper.source; sourceSize.width: 1200; fillMode: Image.PreserveAspectCrop }
+                    Rectangle { x: 16; y: 14; width: 80; height: 16; radius: 8; color: Theme.glassBase }
+                    Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 14; width: 90; height: 16; radius: 8; color: Theme.glassBase }
+                    Rectangle { anchors.right: parent.right; anchors.rightMargin: 16; y: 14; width: 120; height: 16; radius: 8; color: Theme.glassBase }
+                    Rectangle { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 12; width: 200; height: 26; radius: 13; color: Theme.glassBase }
+                }
+                Grid {
+                    columns: 4; spacing: Theme.space3; width: parent.width
+                    readonly property real cw: (width - spacing * 3) / 4
+                    Repeater {
+                        model: [["Fondo", Wallpaper.prettyName(Wallpaper.source), "fondo"], ["Cristal", Prefs.glass === "sutil" ? "Sutil" : Prefs.glass === "intenso" ? "Intenso" : "Liquid Glass", "estilos"],
+                                ["Modo", Theme.isDark ? "Oscuro" : "Claro", "fondo"], ["Widgets", Desk.widgets.length + " en el escritorio", "widgets"]]
+                        Rectangle {
+                            required property var modelData
+                            width: parent.cw; height: 80; radius: Theme.radiusMd; color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
+                            Column {
+                                anchors.verticalCenter: parent.verticalCenter; x: Theme.space4; width: parent.width - x * 2
+                                Txt { width: parent.width; text: modelData[0]; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+                                Txt { width: parent.width; text: modelData[1]; font.weight: Font.DemiBold; font.pixelSize: Theme.bodySize + 2; elide: Text.ElideRight }
+                            }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.page = modelData[2] }
+                        }
+                    }
+                }
+            }
+
+            // ════ Perfil ════
+            Column {
+                visible: win.page === "perfil"
+                width: parent.width * 0.6; height: visible ? implicitHeight : 0
+                spacing: Theme.space3
+                SectionTitle { title: "Perfil"; sub: "Tu nombre y tu imagen en la sesión." }
+                Row {
+                    spacing: Theme.space4
+                    Rectangle {
+                        width: 96; height: 96; radius: 48
+                        gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Theme.accentCyan } }
+                        Image { anchors.centerIn: parent; width: 56; height: 56; source: Qt.resolvedUrl("../../assets/rana-blanca.png"); sourceSize: Qt.size(112, 112) }
+                    }
+                    Column {
+                        anchors.verticalCenter: parent.verticalCenter
+                        Txt { width: implicitWidth; text: Prefs.displayName || Quickshell.env("USER") || "liveuser"; font.pixelSize: Theme.titleSize; font.weight: Font.Bold }
+                        Txt { width: implicitWidth; text: "RanitaxOS · Arch Linux"; color: Theme.textSecondary }
+                    }
+                }
+                Label { text: "Nombre para mostrar" }
+                Rectangle {
+                    width: parent.width; height: 46; radius: Theme.radiusMd; color: Theme.hoverTint
+                    border.width: 1; border.color: nameIn.activeFocus ? Theme.accentPurple : Theme.borderSpecular
+                    TextInput {
+                        id: nameIn
+                        anchors.fill: parent; anchors.leftMargin: Theme.space4; anchors.rightMargin: Theme.space4
+                        verticalAlignment: TextInput.AlignVCenter
+                        text: Prefs.displayName; color: Theme.textPrimary; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize + 1
+                        onEditingFinished: Prefs.set("displayName", text)
+                    }
+                }
+                Label { text: "Perfil de uso" }
+                Row {
+                    spacing: Theme.space2
+                    Repeater {
+                        model: [["trabajo", "Trabajo y estudio"], ["gaming", "Gaming"], ["completo", "Completo"]]
+                        GlassButton { required property var modelData; text: modelData[1]; accent: Prefs.profile === modelData[0]; onClicked: Prefs.set("profile", modelData[0]) }
+                    }
+                }
+            }
+
+            // ════ Ventanas ════
+            Column {
+                visible: win.page === "ventanas"
+                width: parent.width * 0.6; height: visible ? implicitHeight : 0
+                spacing: Theme.space3
+                SectionTitle { title: "Ventanas"; sub: "Bordes, separación y desenfoque de las ventanas." }
+                SliderRow { title: "Redondeo de esquinas"; value: Prefs.rounding; from: 0; to: 28; suffix: " px"; onMoved: v => Prefs.set("rounding", Math.round(v)) }
+                SliderRow { title: "Separación del borde"; value: Prefs.gaps; from: 0; to: 32; suffix: " px"; onMoved: v => Prefs.set("gaps", Math.round(v)) }
+                ToggleRow { title: "Desenfoque tras ventanas"; sub: "Las ventanas translúcidas dejan ver el fondo difuminado"; checked: Prefs.blurWindows; onToggled: on => Prefs.set("blurWindows", on) }
+                ToggleRow { title: "Atenuar ventanas inactivas"; sub: "La ventana activa resalta sobre las demás"; checked: Prefs.dimInactive; onToggled: on => Prefs.set("dimInactive", on) }
+            }
+
+            // ════ Bloqueo ════
+            Column {
+                visible: win.page === "bloqueo"
+                width: parent.width * 0.6; height: visible ? implicitHeight : 0
+                spacing: Theme.space3
+                SectionTitle { title: "Bloqueo"; sub: "La pantalla de bloqueo usa tu fondo y muestra clima, música y rendimiento." }
+                Rectangle {
+                    width: parent.width; height: width * 0.5; radius: Theme.radiusLg; clip: true; color: "transparent"
+                    Image { anchors.fill: parent; source: "file://" + Wallpaper.source; sourceSize.width: 900; fillMode: Image.PreserveAspectCrop }
+                    Txt { x: 24; y: parent.height * 0.25; width: implicitWidth; text: Clock.time; color: "white"; font.pixelSize: 56; font.weight: Font.Bold }
+                    Column {
+                        anchors.right: parent.right; anchors.rightMargin: 20; y: 24; spacing: 8
+                        Repeater { model: 3; Rectangle { width: 150; height: 44; radius: 10; color: Qt.rgba(0.1, 0.1, 0.15, 0.6) } }
+                    }
+                    Rectangle { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 16; width: 200; height: 22; radius: 11; color: Qt.rgba(0.1, 0.1, 0.15, 0.6) }
+                }
+                SliderRow { title: "Bloquear tras inactividad"; value: Prefs.lockMinutes; from: 1; to: 60; suffix: " min"; onMoved: v => Prefs.set("lockMinutes", Math.round(v)) }
+                GlassButton { themeIcon: "system-lock-screen-symbolic"; text: "Bloquear ahora"; onClicked: Quickshell.execDetached(["sh", "-c", "pidof hyprlock || exec hyprlock"]) }
+            }
+
+            // ════ Barra de tareas ════
+            Column {
+                visible: win.page === "barra"
+                width: parent.width * 0.6; height: visible ? implicitHeight : 0
+                spacing: Theme.space3
+                SectionTitle { title: "Barra de tareas"; sub: "Islas superiores y dock." }
+                ToggleRow { title: "Reloj en la Isla Dinámica"; sub: "Ocúltalo si usas el widget de reloj"; checked: !Desk.hideIslandClock; onToggled: on => Desk.setHideIslandClock(!on) }
+                ToggleRow { title: "App activa en la isla izquierda"; sub: "Muestra el nombre de la ventana enfocada"; checked: Prefs.showActiveApp; onToggled: on => Prefs.set("showActiveApp", on) }
+                ToggleRow { title: "Desenfoque del dock"; sub: ""; checked: Prefs.blurDock; onToggled: on => Prefs.set("blurDock", on) }
+            }
+
+            // ════ Menú Inicio ════
+            Column {
+                visible: win.page === "inicio"
+                width: parent.width * 0.6; height: visible ? implicitHeight : 0
+                spacing: Theme.space3
+                SectionTitle { title: "Menú Inicio"; sub: "El lanzador que abre la rana o Super." }
+                ToggleRow { title: "Abrir con la tecla Super"; sub: "Al soltar Super se abre el lanzador"; checked: true; onToggled: {} }
+                ToggleRow { title: "Preguntar a Ribbit con «?»"; sub: "Escribe ? y tu pregunta en el buscador"; checked: true; onToggled: {} }
+                GlassButton { icon: "search"; text: "Abrir el lanzador"; onClicked: { win.visible = false; Overlays.open("launcher") } }
+            }
+
+            // ════ Escritorio ════
+            Column {
+                visible: win.page === "escritorio"
+                width: parent.width * 0.6; height: visible ? implicitHeight : 0
+                spacing: Theme.space3
+                SectionTitle { title: "Escritorio"; sub: "Papelera, menú contextual y grilla." }
+                ToggleRow { title: "Papelera en el escritorio"; sub: ""; checked: Prefs.showTrash; onToggled: on => Prefs.set("showTrash", on) }
+                ToggleRow { title: "Acomodar widgets a la grilla"; sub: "Al soltar un widget se pega a la celda más cercana"; checked: Prefs.snapGrid; onToggled: on => Prefs.set("snapGrid", on) }
+            }
+
+            // ════ Widgets ════
+            Column {
+                visible: win.page === "widgets"
+                width: parent.width * 0.6; height: visible ? implicitHeight : 0
+                spacing: Theme.space3
+                SectionTitle { title: "Widgets"; sub: "Activa los que quieras ver en el escritorio." }
+                Repeater {
+                    model: Desk.catalog
+                    ToggleRow {
+                        required property var modelData
+                        title: modelData.name; sub: modelData.desc ?? ""
+                        checked: Desk.has(modelData.id)
+                        onToggled: Desk.toggle(modelData.id)
+                    }
+                }
+            }
+
+            // ════ Notificaciones ════
+            Column {
+                visible: win.page === "notificaciones"
+                width: parent.width * 0.6; height: visible ? implicitHeight : 0
+                spacing: Theme.space3
+                SectionTitle { title: "Notificaciones"; sub: "Avisos bajo la barra y en el Centro de Control." }
+                ToggleRow { title: "No molestar"; sub: "Silencia los avisos emergentes"; checked: Notifs.doNotDisturb; onToggled: on => Notifs.doNotDisturb = on }
+                GlassButton { themeIcon: "preferences-system-notifications-symbolic"; text: "Probar un aviso"; onClicked: Notifs.toast("Así se ven los avisos", "Liquid Glass bajo la barra superior", "preferences-system-notifications-symbolic") }
+            }
+
+            // ════ Modos ════
+            Column {
+                visible: win.page === "modos"
+                width: parent.width * 0.6; height: visible ? implicitHeight : 0
+                spacing: Theme.space3
+                SectionTitle { title: "Modos"; sub: "Cambia el comportamiento del sistema con un toque." }
+                ToggleRow { title: "Modo Juego"; sub: "Sin animaciones ni desenfoque mientras juegas"; checked: SystemStatus.gameMode; onToggled: on => SystemStatus.setGameMode(on) }
+                ToggleRow { title: "Luz nocturna"; sub: "Tonos cálidos para la noche"; checked: SystemStatus.nightLight; onToggled: on => SystemStatus.setNightLight(on) }
+                ToggleRow { title: "Modo Ligero"; sub: "Desactiva blur y sombras para ahorrar GPU"; checked: Prefs.lightMode; onToggled: on => Prefs.set("lightMode", on) }
+            }
+
+            // ════ Sonidos ════
+            Column {
+                visible: win.page === "sonidos"
+                width: parent.width; height: visible ? implicitHeight : 0
+                spacing: Theme.space3
+                SectionTitle { title: "Sonidos"; sub: "El paquete de sonidos del escritorio." }
+                Grid {
+                    columns: 4; spacing: Theme.space3; width: parent.width
+                    readonly property real cw: (width - spacing * 3) / 4
+                    Repeater {
+                        model: [["original", "Original", "Campanas de cristal suaves."], ["cristal", "Cristal", "Campanitas brillantes y claras."],
+                                ["zen", "Zen", "Kalimba y madera."], ["espacial", "Espacial", "Sintetizadores con eco."],
+                                ["minimo", "Mínimo", "Toques cortos y sutiles."], ["burbujas", "Burbujas", "Burbujas de agua."],
+                                ["piano", "Piano", "Notas de piano suaves."], ["synthwave", "Synthwave", "Ochentero y con energía."]]
+                        Rectangle {
+                            required property var modelData
+                            readonly property bool on: Prefs.sound === modelData[0]
+                            width: parent.cw; height: 72; radius: Theme.radiusMd; color: Theme.hoverTint
+                            border.width: on ? 2 : 1; border.color: on ? Theme.accentPurple : Theme.borderSpecular
+                            Rectangle {
+                                id: pb; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; width: 36; height: 36; radius: 18
+                                color: parent.on ? Theme.accentPurple : Theme.pressTint
+                                Txt { anchors.centerIn: parent; anchors.horizontalCenterOffset: 1; width: implicitWidth; text: "▶"; color: parent.parent.on ? "white" : Theme.textPrimary }
+                            }
+                            Column {
+                                anchors { left: pb.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
+                                Txt { width: parent.width; text: modelData[1]; font.weight: Font.DemiBold }
+                                Txt { width: parent.width; text: modelData[2]; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
+                            }
+                            MouseArea {
+                                anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    Prefs.set("sound", modelData[0])
+                                    Quickshell.execDetached(["sh", "-c", 'f=/usr/share/ranitax/sonidos/"$1"/aviso.oga; [ -f "$f" ] || f=/usr/share/sounds/freedesktop/stereo/message.oga; pw-play "$f" 2>/dev/null || paplay "$f"', "sh", modelData[0]])
+                                }
+                            }
+                        }
+                    }
+                }
+                ToggleRow { title: "Sin sonidos"; sub: "Silencia los sonidos del escritorio"; checked: Prefs.sound === "ninguno"; onToggled: on => Prefs.set("sound", on ? "ninguno" : "original") }
+            }
+
+            // ════ Acerca de (Frame 12) ════
+            Item {
+                visible: win.page === "acerca"
+                width: parent.width; height: visible ? about.height : 0
+                SectionTitle { width: parent.width; title: "Acerca de"; sub: "Información del sistema y actualizaciones." }
+                Column {
+                    id: about
+                    width: parent.width
+                    topPadding: 110
+                    spacing: Theme.space3
+                    Rectangle {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: 120; height: 120; radius: 28
+                        gradient: Gradient { GradientStop { position: 0; color: Qt.lighter(Theme.accentPurple, 1.2) } GradientStop { position: 1; color: Theme.accentPurple } }
+                        Image { anchors.centerIn: parent; width: 84; height: 84; source: Qt.resolvedUrl("../../assets/rana-blanca.png"); sourceSize: Qt.size(168, 168) }
+                    }
+                    Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: "RanitaxOS"; font.pixelSize: 30; font.weight: Font.Bold }
+                    Rectangle {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: vl.implicitWidth + Theme.space6; height: 30; radius: Theme.radiusXs + 2
+                        color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
+                        Txt { id: vl; anchors.centerIn: parent; width: implicitWidth; text: "v2.0"; color: Theme.accentPurple; font.weight: Font.DemiBold }
+                    }
+                    Item { width: 1; height: Theme.space3 }
+                    Rectangle {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: 560; height: info.height + Theme.space2 * 2; radius: Theme.radiusMd
+                        color: Theme.glassElevated; border.width: 1; border.color: Theme.borderSpecular
+                        Column {
+                            id: info
+                            y: Theme.space2; x: Theme.space4; width: parent.width - Theme.space4 * 2
+                            Repeater {
+                                model: [["Shell", "RanitaxShell 2.0 (Wayland)"], ["Kernel", sysinfo.kernel], ["Compositor", sysinfo.hypr], ["Sitio web", "ranitaxos.workers.dev"]]
+                                Item {
+                                    required property var modelData
+                                    required property int index
+                                    width: parent.width; height: 46
+                                    Txt { anchors.verticalCenter: parent.verticalCenter; width: parent.width / 2; text: modelData[0]; color: Theme.textSecondary }
+                                    Txt {
+                                        anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                                        width: Math.min(implicitWidth, parent.width / 2); horizontalAlignment: Text.AlignRight
+                                        text: modelData[1]; font.weight: Font.DemiBold; elide: Text.ElideRight
+                                        color: index === 3 ? Qt.lighter(Theme.accentPurple, 1.3) : Theme.textPrimary
+                                        MouseArea { enabled: index === 3; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Qt.openUrlExternally("https://ranitaxos.workers.dev") }
+                                    }
+                                    Rectangle { visible: index < 3; anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.borderSpecular }
+                                }
+                            }
+                        }
+                    }
+                    Item { width: 1; height: Theme.space4 }
+                    Rectangle {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: ul.implicitWidth + 64; height: 48; radius: Theme.radiusMd
+                        gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Qt.lighter(Theme.accentPurple, 1.3) } }
+                        Row {
+                            anchors.centerIn: parent; spacing: Theme.space2
+                            Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "folder-download-symbolic"; size: 16; color: "white" }
+                            Txt { id: ul; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: upd.running ? "Buscando…" : "Buscar actualizaciones"; color: "white"; font.weight: Font.DemiBold }
+                        }
+                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: if (!upd.running) upd.running = true }
+                    }
+                    Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: sysinfo.updates; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+                }
+                QtObject {
+                    id: sysinfo
+                    property string kernel: "Linux"
+                    property string hypr: "Hyprland · Liquid Glass"
+                    property string updates: "Toca para buscar actualizaciones."
+                }
+                Process {
+                    running: win.visible && win.page === "acerca"
+                    command: ["sh", "-c", "uname -r; hyprctl version -j 2>/dev/null | sed -n 's/.*\"tag\": *\"v\\{0,1\\}\\([^\"]*\\)\".*/\\1/p' | head -1"]
+                    stdout: StdioCollector {
+                        onStreamFinished: {
+                            const l = text.trim().split("\n")
+                            sysinfo.kernel = "Linux " + (l[0] || "").replace(/-/, " · ")
+                            sysinfo.hypr = "Hyprland " + (l[1] ? l[1] + " " : "") + "· Liquid Glass"
+                        }
+                    }
+                }
+                Process {
+                    id: upd
+                    command: ["sh", "-c", "n=$( (checkupdates 2>/dev/null; flatpak remote-ls --updates 2>/dev/null) | grep -c .); echo $n"]
+                    stdout: StdioCollector {
+                        onStreamFinished: {
+                            const n = parseInt(text.trim()) || 0
+                            sysinfo.updates = n === 0 ? "Tu sistema está actualizado." : n + (n === 1 ? " actualización disponible: ábrela en Ranitax Store." : " actualizaciones disponibles: ábrelas en Ranitax Store.")
+                        }
+                    }
+                }
+            }
+
+            // ════ Presets de la comunidad (Frame 27) ════
+            Column {
+                visible: win.page === "presets"
+                width: parent.width; height: visible ? implicitHeight : 0
+                spacing: Theme.space6
+                Item {
+                    width: parent.width; height: 60
+                    SectionTitle { width: parent.width - 220; title: "Presets de la comunidad"; sub: "Explora, prueba e instala temas creados por la comunidad RanitaxOS." }
+                    Rectangle {
+                        anchors.right: parent.right
+                        width: sp.implicitWidth + 64; height: 44; radius: Theme.radiusMd
+                        gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Qt.lighter(Theme.accentPurple, 1.3) } }
+                        Row {
+                            anchors.centerIn: parent; spacing: Theme.space2
+                            Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "go-up-symbolic"; size: 14; color: "white" }
+                            Txt { id: sp; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "Subir mi preset"; color: "white"; font.weight: Font.DemiBold }
+                        }
+                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.exportPreset() }
+                    }
+                }
+                Row {
+                    spacing: Theme.space6
+                    readonly property real cw: (parent.width - spacing * 3) / 4
+                    Repeater {
+                        model: win.presets
+                        Rectangle {
+                            required property var modelData
+                            width: parent.cw; height: 420; radius: Theme.radiusLg; clip: true
+                            color: Theme.glassElevated; border.width: 1; border.color: Theme.borderSpecular
+                            Image { width: parent.width; height: 180; source: "file://" + Wallpaper.assetsDir + "/" + modelData.wall; sourceSize.width: 600; fillMode: Image.PreserveAspectCrop
+                                Rectangle { anchors.fill: parent; color: modelData.tint; opacity: modelData.tint === "transparent" ? 0 : 0.45 } }
+                            Column {
+                                x: Theme.space4; y: 196; width: parent.width - Theme.space4 * 2; spacing: 4
+                                Txt { width: parent.width; text: modelData.name; font.pixelSize: Theme.bodySize + 4; font.weight: Font.Bold }
+                                Txt { width: parent.width; text: modelData.by; color: Qt.lighter(Theme.accentPurple, 1.35); font.pixelSize: Theme.labelSize }
+                                Txt { width: parent.width; text: modelData.desc; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+                            }
+                            Row {
+                                anchors { bottom: parent.bottom; bottomMargin: Theme.space4; horizontalCenter: parent.horizontalCenter }
+                                spacing: Theme.space2
+                                GlassButton { width: (parent.parent.width - Theme.space4 * 2 - Theme.space2) / 2; height: 40; radius: Theme.radiusXs + 2; text: "Probar"; onClicked: win.applyPreset(modelData, false) }
+                                GlassButton { width: (parent.parent.width - Theme.space4 * 2 - Theme.space2) / 2; height: 40; radius: Theme.radiusXs + 2; accent: true; text: "Instalar"; onClicked: win.applyPreset(modelData, true) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    readonly property var presets: [
+        { id: "liquid-dunas", name: "Liquid Dunas", by: "@ranitax", desc: "Oscuro profundo · Blur alto", wall: "dunas-noche.jpg", tint: "transparent", accent: "#3B82F6", dark: true, glass: "intenso" },
+        { id: "charca-zen", name: "Charca Zen", by: "@ribbit", desc: "Tonos cian · Vidrio suave", wall: "dunas-dia.jpg", tint: "#22D3EE", accent: "#22D3EE", dark: false, glass: "liquid" },
+        { id: "cyber-morado", name: "Cyber Morado", by: "@ranitax", desc: "Neón morado · Alto contraste", wall: "dunas-noche.jpg", tint: "#8B5CF6", accent: "#8B5CF6", dark: true, glass: "liquid" },
+        { id: "minimal-cristal", name: "Minimal Cristal", by: "@ribbit", desc: "Minimalista · Sin distracciones", wall: "dunas-dia.jpg", tint: "transparent", accent: "#9CA3AF", dark: false, glass: "sutil" }
+    ]
+    property var _before: null
+    function applyPreset(p, keep) {
+        if (!keep && !_before) _before = { wall: Wallpaper.current, accent: Theme.accentPurple, dark: Theme.isDark, glass: Prefs.glass }
+        Wallpaper.set(Wallpaper.assetsDir + "/" + p.wall)
+        Wallpaper.setAccent(p.accent)
+        Theme.isDark = p.dark
+        Prefs.set("glass", p.glass)
+        if (keep) { _before = null; Notifs.toast("Preset instalado", p.name + " ya es tu tema", "object-select-symbolic") }
+        else Notifs.toast("Probando " + p.name, "Se revierte al cerrar Personalizar si no lo instalas", "view-reveal-symbolic")
+    }
+    onVisibleChanged: if (!visible && _before) {
+        Wallpaper.set(_before.wall); Wallpaper.setAccent(_before.accent); Theme.isDark = _before.dark; Prefs.set("glass", _before.glass); _before = null
+    }
+    function exportPreset() {
+        const o = { name: "Mi preset", wallpaper: Wallpaper.source, accent: Theme.accentPurple.toString(), dark: Theme.isDark, glass: Prefs.glass }
+        Quickshell.execDetached(["sh", "-c", 'd="${XDG_DOCUMENTS_DIR:-$HOME/Documentos}"; mkdir -p "$d"; printf %s "$1" > "$d/mi-preset-ranitax.json"', "sh", JSON.stringify(o)])
+        Notifs.toast("Preset exportado", "~/Documentos/mi-preset-ranitax.json: súbelo a la comunidad", "document-save-symbolic")
+    }
+}

@@ -92,7 +92,7 @@ PanelWindow {
 
         Row {
             id: appRow
-            visible: leftIsland.active !== null && (leftIsland.activeEntry?.name ?? leftIsland.active?.appId ?? "") !== ""
+            visible: Prefs.showActiveApp && leftIsland.active !== null && (leftIsland.activeEntry?.name ?? leftIsland.active?.appId ?? "") !== ""
             anchors.left: brand.right
             anchors.verticalCenter: parent.verticalCenter
             spacing: Theme.space2
