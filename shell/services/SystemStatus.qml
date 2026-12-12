@@ -25,6 +25,8 @@ Singleton {
     readonly property bool online: wired || wifi !== null
     // "wired" | "wifi" | "wifi-off" | "offline"
     readonly property string netKind: wired ? "wired" : !wifiEnabled ? "wifi-off" : wifi ? "wifi" : "offline"
+    readonly property bool hasWifi: _wifiDev !== null
+    function setWifi(on) { Networking.wifiEnabled = on }
     readonly property string netLabel: wired ? "Cable" : wifi ? wifi.name : wifiEnabled ? "Sin conexión" : "Wi-Fi apagado"
 
     // ── Bluetooth ───────────────────────────────────────────
@@ -38,6 +40,18 @@ Singleton {
     readonly property real volume: _sink?.audio?.volume ?? 0
     readonly property bool muted: _sink?.audio?.muted ?? true
     PwObjectTracker { objects: [Pipewire.defaultAudioSink] }
+
+    // Salidas de audio reales (sin flujos de apps)
+    readonly property var sinks: Pipewire.nodes.values.filter(n => n.isSink && !n.isStream && n.audio)
+    readonly property var defaultSink: _sink
+    function sinkName(n) { return n ? (n.description || n.nickname || n.name) : "" }
+    function setVolume(v) {
+        if (!_sink?.audio) return
+        _sink.audio.muted = false
+        _sink.audio.volume = Math.max(0, Math.min(1, v))
+    }
+    function toggleMute() { if (_sink?.audio) _sink.audio.muted = !_sink.audio.muted }
+    function setSink(n) { Pipewire.preferredDefaultAudioSink = n }
 
     // ── Batería (la VM no tiene: hasBattery = false) ───────
     readonly property var _bat: UPower.displayDevice

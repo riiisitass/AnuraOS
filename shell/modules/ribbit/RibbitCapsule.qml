@@ -1,0 +1,98 @@
+import QtQuick
+import "../../theme"
+import "../../components"
+import "../../services"
+
+// Cápsula de Ribbit AI (Figma Frame 36): flota justo encima del dock.
+// Orbe a la izquierda, campo de texto al centro, expandir y enviar a la derecha.
+// Enviar abre el panel lateral con la conversación.
+OverlayWindow {
+    id: win
+    name: "ribbit-capsule"
+
+    onOpenChanged: if (open) {
+        input.text = Ribbit.draft
+        Ribbit.draft = ""
+        input.forceActiveFocus()
+    }
+
+    function submit() {
+        const t = input.text.trim()
+        if (!t) return
+        input.text = ""
+        Ribbit.send(t)
+        Overlays.open("ribbit-panel")
+    }
+
+    GlassPanel {
+        id: capsule
+        elevated: true
+        blockInput: true
+        radius: Theme.radiusFull
+        width: Math.min(620, win.width - Theme.space6 * 2)
+        height: 60
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: win.height - win.bottomZone - height - Theme.space4 + (win.shown ? 0 : 16)
+        opacity: win.shown ? 1 : 0
+        Behavior on y { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.1 } }
+        Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+
+        RibbitOrb {
+            id: orb
+            anchors { left: parent.left; leftMargin: Theme.space2; verticalCenter: parent.verticalCenter }
+            size: Theme.orbCapsule
+            state: Ribbit.orbState
+        }
+
+        TextInput {
+            id: input
+            anchors { left: orb.right; leftMargin: Theme.space3; right: actions.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+            font.family: Theme.fontUi
+            font.pixelSize: Theme.bodySize + 2
+            color: Theme.textPrimary
+            selectionColor: Qt.alpha(Theme.accentPurple, 0.5)
+            clip: true
+            onTextChanged: Ribbit.typing = text.length > 0
+            Keys.onReturnPressed: win.submit()
+            Keys.onEnterPressed: win.submit()
+            Txt {
+                anchors.fill: parent
+                visible: !input.text
+                text: "Pregúntale a Ribbit o ejecuta una acción…"
+                color: Theme.textSecondary
+                font.pixelSize: Theme.bodySize + 2
+            }
+        }
+
+        Row {
+            id: actions
+            anchors { right: parent.right; rightMargin: Theme.space2 + 2; verticalCenter: parent.verticalCenter }
+            spacing: Theme.space1
+
+            IslandButton {
+                anchors.verticalCenter: parent.verticalCenter
+                onClicked: Overlays.open("ribbit-panel")
+                Icon { name: "expand" }
+            }
+            // Enviar: círculo con el gradiente firma
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 40; height: 40; radius: 20
+                opacity: input.text.trim() ? 1 : 0.45
+                scale: sendTap.pressed ? 0.92 : sendHover.hovered ? 1.06 : 1
+                Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+                Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: Theme.accentPurple }
+                    GradientStop { position: 1.0; color: Theme.accentCyan }
+                }
+                Icon { anchors.centerIn: parent; themeName: "go-up-symbolic"; size: 18; color: "white" }
+                HoverHandler { id: sendHover; cursorShape: Qt.PointingHandCursor }
+                TapHandler { id: sendTap; onTapped: win.submit() }
+            }
+        }
+    }
+
+    onVisibleChanged: if (!visible) Ribbit.typing = false
+}

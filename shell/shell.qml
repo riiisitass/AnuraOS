@@ -11,6 +11,10 @@ import "components"
 import "modules/bar"
 import "modules/dock"
 import "modules/background"
+import "modules/launcher"
+import "modules/popovers"
+import "modules/ribbit"
+import "services"
 
 // RanitaxOS v2 · shell Liquid Glass
 // Ejecutar:  qs -p ~/RanitaxOS-v2/shell/shell.qml
@@ -19,6 +23,10 @@ ShellRoot {
     id: shellRoot
 
     property bool showDemo: Quickshell.env("RANITAX_DEMO") === "1"
+
+    // Overlay abierto (uno a la vez). La fuente de verdad es services/Overlays.qml,
+    // para que barra, dock y overlays lo lean y lo cambien sin pasar por aquí.
+    readonly property string activeOverlay: Overlays.active
 
     // qs -p ~/RanitaxOS-v2/shell/shell.qml ipc call theme toggle | dark | light
     IpcHandler {
@@ -43,8 +51,8 @@ ShellRoot {
         Dock {
             required property var modelData
             screen: modelData
-            onRibbitRequested: console.log("[dock] Ribbit / Inicio")
-            onLauncherRequested: console.log("[dock] lanzador")
+            onRibbitRequested: Overlays.toggle("ribbit-capsule")
+            onLauncherRequested: Overlays.toggle("launcher")
         }
     }
 
@@ -54,9 +62,32 @@ ShellRoot {
         TopBar {
             required property var modelData
             screen: modelData
-            onLauncherRequested: console.log("[bar] lanzador")
-            onPopoverRequested: name => console.log("[bar] popover:", name)
+            onLauncherRequested: Overlays.toggle("launcher")
+            onPopoverRequested: name => Overlays.toggle(name === "audio" ? "volume" : name === "battery" ? "power" : name)
         }
+    }
+
+    // ── Overlays (uno a la vez: services/Overlays.qml) ──
+    Launcher {}
+    VolumePopover {}
+    NetworkPopover {}
+    NotificationsPopover {}
+    PowerPopover {}
+    RibbitCapsule {}
+    RibbitPanel {}
+    RibbitWelcome {}
+
+    // qs -p ~/RanitaxOS-v2/shell/shell.qml ipc call overlay toggle launcher
+    IpcHandler {
+        target: "overlay"
+        function toggle(name: string): void { Overlays.toggle(name) }
+        function open(name: string): void { Overlays.open(name) }
+        function close(): void { Overlays.close() }
+    }
+    IpcHandler {
+        target: "ribbit"
+        function ask(text: string): void { Ribbit.send(text); Overlays.open("ribbit-panel") }
+        function welcome(): void { Overlays.open("ribbit-welcome") }
     }
 
     // Panel de prueba de RibbitOrb y del cambio oscuro/claro

@@ -1,0 +1,188 @@
+import QtQuick
+import "../../theme"
+import "../../components"
+import "../../services"
+
+// Panel lateral de Ribbit AI (Figma Frame 36): a la derecha, entre la barra y el dock.
+// Encabezado con orbe y estado, chat con burbujas y bloques de código, caja de envío.
+OverlayWindow {
+    id: win
+    name: "ribbit-panel"
+
+    onOpenChanged: if (open) input.forceActiveFocus()
+
+    function submit() {
+        const t = input.text.trim()
+        if (!t) return
+        input.text = ""
+        Ribbit.send(t)
+    }
+
+    GlassPanel {
+        id: panel
+        elevated: true
+        blockInput: true
+        radius: Theme.radiusLg
+        width: 380
+        y: win.topZone + Theme.space2
+        height: win.height - y - win.bottomZone - Theme.space2
+        x: win.width - width - Theme.barMargin + (win.shown ? 0 : width / 3)
+        opacity: win.shown ? 1 : 0
+        Behavior on x { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.25 } }
+        Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+
+        // ── Encabezado ──
+        Item {
+            id: head
+            x: Theme.space4; y: Theme.space4
+            width: parent.width - Theme.space4 * 2
+            height: Theme.orbPanel
+
+            RibbitOrb { id: orb; size: Theme.orbPanel; state: Ribbit.orbState }
+            Column {
+                anchors { left: orb.right; leftMargin: Theme.space3; right: closeBtn.left; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
+                spacing: Theme.space1
+                Txt { width: parent.width; text: "Ribbit AI"; font.pixelSize: Theme.titleSize - 4; font.weight: Font.DemiBold }
+                Row {
+                    spacing: Theme.space1 + 2
+                    Repeater {
+                        model: [
+                            { t: Ribbit.statusLabel, c: Ribbit.online ? Theme.success : Theme.warning },
+                            { t: Ribbit.modelLabel, c: Theme.accentPurple }
+                        ]
+                        Rectangle {
+                            required property var modelData
+                            width: pt.implicitWidth + Theme.space3; height: 20
+                            radius: 10
+                            color: Qt.alpha(modelData.c, 0.18)
+                            border.width: 1; border.color: Qt.alpha(modelData.c, 0.45)
+                            Txt { id: pt; anchors.centerIn: parent; width: implicitWidth; text: modelData.t; font.pixelSize: Theme.labelSize; font.weight: Font.Medium }
+                        }
+                    }
+                }
+            }
+            Row {
+                id: closeBtn
+                anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                IslandButton {
+                    visible: Ribbit.messages.count > 0
+                    onClicked: Ribbit.clear()
+                    Icon { name: "clear"; size: 16 }
+                }
+                IslandButton {
+                    onClicked: Overlays.close()
+                    Icon { name: "close"; size: 16 }
+                }
+            }
+        }
+
+        Rectangle { x: Theme.space4; y: head.y + head.height + Theme.space3; width: parent.width - Theme.space4 * 2; height: 1; color: Theme.borderSpecular }
+
+        // ── Chat ──
+        ListView {
+            id: chat
+            x: Theme.space4
+            y: head.y + head.height + Theme.space3 * 2
+            width: parent.width - Theme.space4 * 2
+            height: composer.y - y - Theme.space3
+            clip: true
+            spacing: Theme.space3
+            boundsBehavior: Flickable.StopAtBounds
+            model: Ribbit.messages
+            onCountChanged: Qt.callLater(positionViewAtEnd)
+
+            delegate: ChatBubble {
+                width: chat.width
+                maxWidth: chat.width * 0.86
+            }
+
+            footer: Item {
+                width: chat.width
+                height: Ribbit.busy ? 40 : 0
+                visible: Ribbit.busy
+                Row {
+                    anchors { left: parent.left; verticalCenter: parent.verticalCenter }
+                    spacing: Theme.space2
+                    Repeater {
+                        model: 3
+                        Rectangle {
+                            required property int index
+                            width: 7; height: 7; radius: 3.5
+                            color: Theme.accentPurple
+                            SequentialAnimation on opacity {
+                                running: Ribbit.busy
+                                loops: Animation.Infinite
+                                PauseAnimation { duration: index * 140 }
+                                NumberAnimation { to: 0.25; duration: Motion.ambient }
+                                NumberAnimation { to: 1.0; duration: Motion.ambient }
+                                PauseAnimation { duration: (2 - index) * 140 }
+                            }
+                        }
+                    }
+                    Txt { width: implicitWidth; text: "Ribbit está pensando…"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+                }
+            }
+
+            // Estado vacío
+            Column {
+                anchors.centerIn: parent
+                width: parent.width - Theme.space6
+                spacing: Theme.space2
+                visible: Ribbit.messages.count === 0 && !Ribbit.busy
+                Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "¿En qué te ayudo?"; font.pixelSize: Theme.bodySize + 3; font.weight: Font.DemiBold }
+                Txt {
+                    width: parent.width; horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap; maximumLineCount: 3
+                    text: "Pregunta lo que quieras sobre tu sistema. Los comandos que sugiera se pueden copiar o ejecutar en Kitty."
+                    color: Theme.textSecondary
+                }
+            }
+        }
+
+        // ── Caja de envío ──
+        Item {
+            id: composer
+            x: Theme.space4
+            width: parent.width - Theme.space4 * 2
+            height: 48
+            y: parent.height - height - Theme.space4
+
+            Rectangle {
+                anchors.fill: parent
+                radius: Theme.radiusFull
+                color: Theme.hoverTint
+                border.width: 1
+                border.color: input.activeFocus ? Qt.alpha(Theme.accentPurple, 0.7) : Theme.borderSpecular
+            }
+            TextInput {
+                id: input
+                anchors { left: parent.left; leftMargin: Theme.space4; right: send.left; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
+                font.family: Theme.fontUi
+                font.pixelSize: Theme.bodySize + 1
+                color: Theme.textPrimary
+                selectionColor: Qt.alpha(Theme.accentPurple, 0.5)
+                clip: true
+                onTextChanged: Ribbit.typing = text.length > 0
+                Keys.onReturnPressed: win.submit()
+                Keys.onEnterPressed: win.submit()
+                Txt { anchors.fill: parent; visible: !input.text; text: "Escribe un mensaje…"; color: Theme.textSecondary; font.pixelSize: Theme.bodySize + 1 }
+            }
+            Rectangle {
+                id: send
+                anchors { right: parent.right; rightMargin: 5; verticalCenter: parent.verticalCenter }
+                width: 38; height: 38; radius: 19
+                opacity: input.text.trim() && !Ribbit.busy ? 1 : 0.45
+                scale: st.pressed ? 0.92 : 1
+                Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: Theme.accentPurple }
+                    GradientStop { position: 1.0; color: Theme.accentCyan }
+                }
+                Icon { anchors.centerIn: parent; themeName: "go-up-symbolic"; size: 18 }
+                HoverHandler { cursorShape: Qt.PointingHandCursor }
+                TapHandler { id: st; onTapped: win.submit() }
+            }
+        }
+    }
+}

@@ -5,14 +5,15 @@ import "../../theme"
 
 // Fondo de pantalla nativo (capa Background), en el mismo proceso que el shell.
 // Reemplaza a hyprpaper, que falla en la VM (GBM).
-//   RANITAX_WALLPAPER=/ruta/imagen.png  para usar otra imagen.
+//   RANITAX_WALLPAPER=/ruta/imagen.jpg  para usar otra imagen (fondos en assets/wallpapers/).
 PanelWindow {
     id: bg
 
     property url source: Quickshell.env("RANITAX_WALLPAPER")
         ? "file://" + Quickshell.env("RANITAX_WALLPAPER")
-        // Ruta absoluta: Quickshell no deja cargar con rutas relativas fuera de la carpeta del shell
-        : "file://" + Quickshell.shellDir + "/../assets/wallpapers/glass.png"
+        // Por defecto, Dunas: noche en modo oscuro y día en modo claro (cambia con fundido).
+        // Ruta absoluta: Quickshell no deja cargar con rutas relativas fuera de la carpeta del shell.
+        : "file://" + Quickshell.shellDir + "/../assets/wallpapers/" + (Theme.isDark ? "dunas-noche.jpg" : "dunas-dia.jpg")
 
     WlrLayershell.namespace: "ranitax-wallpaper"
     WlrLayershell.layer: WlrLayer.Background

@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Wayland
 import "../../theme"
 import "../../components"
+import "../../services"
 
 // Dock flotante de RanitaxOS: píldora de Liquid Glass centrada abajo.
 // Íconos con elevación elástica al pasar el mouse, pulsación, tooltip de vidrio
@@ -15,7 +16,7 @@ PanelWindow {
     signal launcherRequested()
 
     // id, etiqueta, ícono de WhiteSur, comando y patrón de appId (para el punto de abierta)
-    property var apps: [
+    property var fixedApps: [
         { id: "ribbit",   label: "Ribbit",        theme: "",                          cmd: [],                match: "" },
         { id: "search",   label: "Buscar",        theme: "preferences-system-search", cmd: [],                match: "" },
         { id: "browser",  label: "Navegador",     theme: "librewolf",                 cmd: ["librewolf"],     match: "librewolf|firefox|chromium|brave" },
@@ -24,6 +25,13 @@ PanelWindow {
         { id: "games",    label: "Juegos",        theme: "steam",                     cmd: ["steam"],         match: "steam" },
         { id: "store",    label: "Ranitax Store", theme: "system-software-install",   cmd: ["ranitax-store"], match: "ranitax-store|ranitax.store" }
     ]
+
+    // Fijas + las que el usuario fijó desde el lanzador (Pins)
+    readonly property var apps: fixedApps.concat(Pins.ids.map(id => {
+        const e = DesktopEntries.applications.values.find(x => x.id === id)
+        return e ? { id: id, label: e.name, theme: e.icon || "application-x-executable", entry: e,
+                     match: id.replace(/\.desktop$/, "").toLowerCase().replace(/[.]/g, "\\.") } : null
+    }).filter(x => x !== null))
 
     // appIds de las ventanas abiertas, en minúsculas
     readonly property var openIds: ToplevelManager.toplevels.values.map(t => (t.appId || "").toLowerCase())
@@ -36,6 +44,7 @@ PanelWindow {
     function activate(app) {
         if (app.id === "ribbit") { dock.ribbitRequested(); return }
         if (app.id === "search") { dock.launcherRequested(); return }
+        if (app.entry) { app.entry.execute(); return }
         console.log("[dock] abrir:", app.label, app.cmd.join(" "))
         // Si el programa no está instalado, solo queda el aviso en el log.
         Quickshell.execDetached(["sh", "-c", 'command -v "$1" >/dev/null && exec "$@" || echo "[dock] no instalado: $1" >&2', "dock"].concat(app.cmd))
@@ -112,7 +121,7 @@ PanelWindow {
                             visible: slot.modelData.id === "ribbit"
                             anchors.centerIn: parent
                             width: Theme.dockGlyph + 2; height: width
-                            source: Qt.resolvedUrl("../../assets/ranita-white.svg")
+                            source: Qt.resolvedUrl("../../assets/rana-blanca.png")
                             sourceSize: Qt.size(width * 2, height * 2)
                             smooth: true
                         }
