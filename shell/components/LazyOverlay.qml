@@ -11,5 +11,6 @@ LazyLoader {
     active: keep || Overlays.active === name
     readonly property bool _open: Overlays.active === name
     on_OpenChanged: if (_open) { off.stop(); keep = true } else off.restart()
+    onKeepChanged: if (keep && !_open) off.restart()   // cargado por adelantado: se suelta si nunca se abre
     property Timer off: Timer { interval: 30000; onTriggered: root.keep = false }
 }

@@ -89,7 +89,12 @@ ShellRoot {
     LazyOverlay { name: "desktop-menu"; DesktopMenu {} }
     LazyOverlay { name: "widgets"; WidgetPicker {} }
     LazyOverlay { name: "wallpapers"; WallpaperPicker {} }
-    LazyOverlay { name: "capture"; Capture {} }
+    // la captura se crea al pedirla (Impr Pant) y no al abrirse: primero congela la pantalla
+    LazyOverlay { id: captureLoader; name: "capture"; Capture {} }
+    Connections {
+        target: Overlays
+        function onCaptureRequested() { if (!captureLoader.active) captureLoader.keep = true }   // al crearse, arranca solo
+    }
     PolkitDialog {}
     // Ventanas pesadas y de uso ocasional: se crean al abrirlas y se liberan 20 s después de cerrarlas
     // (ahorra memoria y arranque; antes vivían siempre aunque nunca se abrieran).

@@ -13,7 +13,8 @@ PanelWindow {
 
     property var current: null          // { summary, body, icon, appName }
     property bool showing: false
-    readonly property int life: 5000
+    // con botones dura más, para alcanzar a usarlos
+    readonly property int life: current && (current.actions || []).length ? 9000 : 5000
 
     WlrLayershell.namespace: "ranitax-overlay"
     WlrLayershell.layer: WlrLayer.Overlay
@@ -46,7 +47,7 @@ PanelWindow {
         elevated: true
         radius: Theme.radiusLg
         width: 340
-        height: Math.max(68, body.implicitHeight + Theme.space3 * 2 + 4)
+        height: Math.max(68, body.implicitHeight + Theme.space3 * 2 + 4) + extras.height
         opacity: win.showing ? 1 : 0
         property real dy: win.showing ? 0 : -10
         y: dy
@@ -116,9 +117,46 @@ PanelWindow {
             }
         }
 
+        // vista previa (capturas) y botones de acción
+        Column {
+            id: extras
+            readonly property bool has: !!win.current && (!!win.current.image || (win.current.actions || []).length > 0)
+            x: Theme.space3; width: card.width - Theme.space6
+            y: Math.max(68, body.implicitHeight + Theme.space3 * 2 + 4) - Theme.space1
+            height: has ? implicitHeight + Theme.space3 : 0
+            visible: has
+            spacing: Theme.space2
+            Rectangle {
+                visible: !!win.current && !!win.current.image && prev.status === Image.Ready
+                width: parent.width; height: Math.min(170, width * prev.implicitHeight / Math.max(1, prev.implicitWidth))
+                radius: Theme.radiusMd; color: Qt.rgba(0, 0, 0, 0.3); clip: true
+                Image {
+                    id: prev
+                    anchors.fill: parent
+                    source: win.current && win.current.image ? "file://" + win.current.image : ""
+                    sourceSize.width: 640
+                    fillMode: Image.PreserveAspectFit
+                    asynchronous: true; cache: false
+                }
+            }
+            Row {
+                spacing: Theme.space2
+                visible: !!win.current && (win.current.actions || []).length > 0
+                Repeater {
+                    model: win.current ? win.current.actions || [] : []
+                    GlassButton {
+                        required property var modelData
+                        height: 32; radius: Theme.radiusXs + 2
+                        text: modelData.t
+                        onClicked: { win.showing = false; modelData.a() }
+                    }
+                }
+            }
+        }
+
         HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
         TapHandler {
-            onTapped: { win.showing = false; Overlays.open("control") }
+            onTapped: { win.showing = false; if (win.current && win.current.tap) win.current.tap(); else Overlays.open("control") }
         }
     }
 
