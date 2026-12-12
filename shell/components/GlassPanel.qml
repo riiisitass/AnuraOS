@@ -15,7 +15,10 @@ Item {
     property real  radius: Theme.radiusLg
     property color tint: elevated ? Theme.glassElevated : Theme.glassBase
     property color borderColor: Theme.borderSpecular
-    property bool  shadow: true
+    // Sin sombra externa: con el blur de Hyprland (ignore_alpha = 0) cualquier capa
+    // semitransparente alrededor del vidrio se desenfoca y deja aros escalonados.
+    // Se conserva la propiedad para no romper a quien la asigne.
+    property bool  shadow: false
     property bool  highlight: true     // brillo especular en el borde superior
     property real  padding: 0
 
@@ -23,33 +26,6 @@ Item {
 
     implicitWidth: body.childrenRect.width + padding * 2
     implicitHeight: body.childrenRect.height + padding * 2
-
-    // ── Sombra suave: 0 12px 32px rgba(0,0,0,0.45) aproximada ──
-    Repeater {
-        model: root.shadow ? 4 : 0
-        Rectangle {
-            required property int index
-            readonly property real spread: (index + 1) * 6
-            x: -spread / 2
-            y: 12 - spread / 2 + index * 2
-            width: root.width + spread
-            height: root.height + spread
-            radius: root.radius + spread / 2
-            color: "transparent"
-            border.width: spread / 2
-            border.color: Qt.rgba(0, 0, 0, 0.10 - index * 0.02)
-            antialiasing: true
-        }
-    }
-    Rectangle {
-        visible: root.shadow
-        y: 8
-        width: root.width
-        height: root.height
-        radius: root.radius
-        color: Qt.rgba(0, 0, 0, Theme.isDark ? 0.18 : 0.08)
-        antialiasing: true
-    }
 
     // ── Vidrio ──
     Rectangle {

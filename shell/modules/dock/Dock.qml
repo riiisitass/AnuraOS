@@ -17,8 +17,8 @@ PanelWindow {
 
     // id, etiqueta, ícono de WhiteSur, comando y patrón de appId (para el punto de abierta)
     property var fixedApps: [
-        { id: "ribbit",   label: "Ribbit",        theme: "",                          cmd: [],                match: "" },
-        { id: "search",   label: "Buscar",        theme: "preferences-system-search", cmd: [],                match: "" },
+        { id: "start",    label: "Inicio",        theme: "",                          cmd: [],                match: "" },
+        { id: "ribbit",   label: "Ribbit AI",     theme: "",                          cmd: [],                match: "" },
         { id: "browser",  label: "Navegador",     theme: "librewolf",                 cmd: ["librewolf"],     match: "librewolf|firefox|chromium|brave" },
         { id: "files",    label: "Archivos",      theme: "thunar",                    cmd: ["thunar"],        match: "thunar|nautilus|dolphin" },
         { id: "terminal", label: "Terminal",      theme: "kitty",                     cmd: ["kitty"],         match: "kitty" },
@@ -43,7 +43,7 @@ PanelWindow {
 
     function activate(app) {
         if (app.id === "ribbit") { dock.ribbitRequested(); return }
-        if (app.id === "search") { dock.launcherRequested(); return }
+        if (app.id === "start") { dock.launcherRequested(); return }
         if (app.entry) { app.entry.execute(); return }
         console.log("[dock] abrir:", app.label, app.cmd.join(" "))
         // Si el programa no está instalado, solo queda el aviso en el log.
@@ -106,11 +106,11 @@ PanelWindow {
                         Behavior on lift { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.1 } }
                         Behavior on grow { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: Motion.qtEpsilon } }
 
-                        // Ribbit: insignia con el gradiente firma (las apps traen su propio fondo en WhiteSur)
+                        // Inicio: insignia con el gradiente firma (las apps traen su propio fondo en WhiteSur)
                         Rectangle {
                             anchors.fill: parent
                             radius: Theme.radiusMd
-                            visible: slot.modelData.id === "ribbit"
+                            visible: slot.modelData.id === "start"
                             gradient: Gradient {
                                 orientation: Gradient.Horizontal
                                 GradientStop { position: 0.0; color: Theme.accentPurple }
@@ -118,7 +118,7 @@ PanelWindow {
                             }
                         }
                         Image {
-                            visible: slot.modelData.id === "ribbit"
+                            visible: slot.modelData.id === "start"
                             anchors.centerIn: parent
                             width: Theme.dockGlyph + 2; height: width
                             source: Qt.resolvedUrl("../../assets/rana-blanca.png")
@@ -126,8 +126,15 @@ PanelWindow {
                             smooth: true
                         }
                         // Ícono de app de WhiteSur, a todo el tamaño de la celda
+                        // Ribbit AI: el orbe en modo cristal
+                        RibbitOrb {
+                            visible: slot.modelData.id === "ribbit"
+                            anchors.centerIn: parent
+                            size: Theme.dockTile
+                            state: Ribbit.busy ? "pensando" : "minimalista"
+                        }
                         Icon {
-                            visible: slot.modelData.id !== "ribbit"
+                            visible: slot.modelData.id !== "ribbit" && slot.modelData.id !== "start"
                             anchors.centerIn: parent
                             themeName: slot.modelData.theme
                             size: Theme.dockTile
