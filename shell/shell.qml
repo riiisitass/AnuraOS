@@ -80,24 +80,48 @@ ShellRoot {
 
     // ── Overlays (uno a la vez: services/Overlays.qml) ──
     Launcher {}
-    VolumePopover {}
-    MusicPopover {}
-    NetworkPopover {}
-    ControlCenter {}
+    LazyOverlay { name: "volume"; VolumePopover {} }
+    LazyOverlay { name: "music"; MusicPopover {} }
+    LazyOverlay { name: "network"; NetworkPopover {} }
+    LazyOverlay { name: "control"; ControlCenter {} }
     IslandDashboard { id: dashboard }
-    SessionMenu {}
-    DesktopMenu {}
-    WidgetPicker {}
-    WallpaperPicker {}
-    Capture {}
+    LazyOverlay { name: "session"; SessionMenu {} }
+    LazyOverlay { name: "desktop-menu"; DesktopMenu {} }
+    LazyOverlay { name: "widgets"; WidgetPicker {} }
+    LazyOverlay { name: "wallpapers"; WallpaperPicker {} }
+    LazyOverlay { name: "capture"; Capture {} }
     PolkitDialog {}
-    Setup { id: setup }
-    Personalizar { id: personalizar }
-    Store { id: store }
-    Anr { id: anr }
+    // Ventanas pesadas y de uso ocasional: se crean al abrirlas y se liberan 20 s después de cerrarlas
+    // (ahorra memoria y arranque; antes vivían siempre aunque nunca se abrieran).
+    property bool setupNeeded: false
+    FileView {
+        path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/ranitax-v2/setup.json"
+        printErrors: false
+        onLoadFailed: shellRoot.setupNeeded = true
+    }
+    LazyLoader { id: setupL; active: shellRoot.setupNeeded || Overlays.active === "setup"; Setup {} }
+    LazyLoader {
+        id: persL
+        Personalizar { onVisibleChanged: if (!visible) persOff.restart() }
+    }
+    Timer { id: persOff; interval: 20000; onTriggered: if (persL.item && !persL.item.visible) persL.active = false }
+    LazyLoader {
+        id: storeL
+        Store { onVisibleChanged: if (!visible) storeOff.restart() }
+    }
+    Timer { id: storeOff; interval: 20000; onTriggered: if (storeL.item && !storeL.item.visible) storeL.active = false }
+    LazyLoader {
+        id: anrL
+        Anr { onShownChanged: if (!shown) anrOff.restart() }
+    }
+    Timer { id: anrOff; interval: 3000; onTriggered: if (anrL.item && !anrL.item.shown) anrL.active = false }
     Connections {
         target: Overlays
-        function onAppRequested(name, page) { if (name === "store") store.show(); else personalizar.show(page) }
+        function onAppRequested(name, page) {
+            if (name === "store") { storeOff.stop(); storeL.active = true; storeL.item.show() }
+            else { persOff.stop(); persL.active = true; persL.item.show(page) }
+        }
+        function onActiveChanged() { if (Overlays.active !== "setup" && setupL.item) shellRoot.setupNeeded = false }
     }
 
     // Escritorio: papelera y widgets en la pantalla principal
@@ -114,12 +138,12 @@ ShellRoot {
             screenRef: Quickshell.screens[0]
         }
     }
-    KeysSheet {}
+    LazyOverlay { name: "keys"; KeysSheet {} }
     Switcher { id: switcher }
     RibbitCapsule {}
     RibbitPanel {}
-    RibbitWelcome {}
-    ClipboardPopover {}
+    LazyOverlay { name: "ribbit-welcome"; RibbitWelcome {} }
+    LazyOverlay { name: "clipboard"; ClipboardPopover {} }
     Osd { id: osd }
     Toast {}
     ResizeChip {}
@@ -285,7 +309,7 @@ ShellRoot {
     }
     IpcHandler {
         target: "setup"
-        function start(step: int): void { setup.step = step; Overlays.open("setup") }
+        function start(step: int): void { Overlays.open("setup"); if (setupL.item) setupL.item.step = step }
     }
     IpcHandler {
         target: "app"
@@ -294,7 +318,7 @@ ShellRoot {
     }
     IpcHandler {
         target: "anr"
-        function warn(name: string, pid: int): void { anr.show(name, pid) }
+        function warn(name: string, pid: int): void { anrOff.stop(); anrL.active = true; anrL.item.show(name, pid) }
     }
     IpcHandler {
         target: "dashboard"

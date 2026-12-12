@@ -14,7 +14,9 @@ PanelWindow {
     id: win
 
     required property string name
-    readonly property bool open: Overlays.active === name
+    // falso un instante al crearse: así la tarjeta entra animada también cuando el overlay se crea al abrirlo
+    property bool open: false
+    Component.onCompleted: Qt.callLater(() => win.open = Qt.binding(() => Overlays.active === win.name))
     readonly property bool shown: open
     signal keyPressed(var event)      // teclas que el overlay no maneja
     signal keyReleased(var event)

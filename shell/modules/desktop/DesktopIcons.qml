@@ -9,7 +9,9 @@ import "../../services"
 // Archivos y carpetas de ~/Escritorio como íconos, en columnas bajo la Papelera.
 // Clic: selecciona (Ctrl suma). Doble clic o Enter: abre. F2: renombra.
 // Supr o clic derecho › Mover a la papelera: a la papelera (gio trash).
-// Arrastrar un ícono sobre la Papelera también lo manda a la papelera.
+// Arrastrar íconos: sobre la Papelera van a la papelera; sobre una carpeta, adentro.
+// Recuadro de selección: se arrastra sobre el escritorio libre (Background → Desk.band).
+// Sin sondeo: inotifywait avisa cuando cambia ~/Escritorio o la papelera.
 PanelWindow {
     id: win
     required property var screenRef
@@ -19,17 +21,60 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Bottom
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     exclusionMode: ExclusionMode.Ignore
-    anchors { top: true; left: true }
+    // pantalla completa, pero solo la grilla recibe clics (mask); al arrastrar, toda la ventana,
+    // para que el ícono se vea encima de la Papelera
+    anchors { top: true; left: true; right: true; bottom: true }
     readonly property int topY: Theme.barMargin + Theme.barHeight + Theme.space6 + (Prefs.showTrash ? 96 + Theme.space2 : 0)
-    margins.top: topY
-    margins.left: Theme.barMargin + Theme.space4
+    readonly property int leftX: Theme.barMargin + Theme.space4
     color: "transparent"
     visible: files.length > 0
+    mask: Region { item: win.dragging ? full : grid }
+    Item { id: full; anchors.fill: parent }
 
     readonly property int cell: 104
     readonly property int rows: Math.max(1, Math.floor((screenRef.height - topY - Theme.barMargin - Theme.dockHeight - Theme.space6) / cell))
-    implicitWidth: Math.max(1, Math.ceil(files.length / rows)) * 96
-    implicitHeight: Math.max(1, Math.min(files.length, rows)) * cell
+    // arrastre de íconos
+    property bool dragging: false
+    property string dragName: ""
+    property point dragD: Qt.point(0, 0)
+    readonly property rect trashRect: Qt.rect(leftX, Theme.barMargin + Theme.barHeight + Theme.space6, 96, 96)
+    function hitAt(gx, gy) {        // nombre del ícono bajo el punto (coordenadas de pantalla)
+        const lx = gx - leftX, ly = gy - topY
+        if (lx < 0 || ly < 0) return ""
+        const c = Math.floor(lx / 96), r = Math.floor(ly / cell)
+        if (r >= rows) return ""
+        const i = c * rows + r
+        return i < files.length ? files[i].name : ""
+    }
+    function drop(gx, gy) {
+        const names = sel.indexOf(dragName) >= 0 ? sel : [dragName]
+        if (Prefs.showTrash && gx >= trashRect.x && gx <= trashRect.x + trashRect.width && gy >= trashRect.y && gy <= trashRect.y + trashRect.height) { trash(names); return }
+        const t = hitAt(gx, gy)
+        const tf = files.find(f => f.name === t)
+        if (tf && tf.dir && names.indexOf(t) < 0) {
+            Quickshell.execDetached(["sh", "-c", 'd="$1"; shift; mv -n -- "$@" "$d"/', "mover", path(t)].concat(names.map(path)))
+            files = files.filter(f => names.indexOf(f.name) < 0); sel = []
+            Notifs.toast("Movido a " + t, names.length === 1 ? names[0] : names.length + " elementos", "folder-symbolic")
+            refresh.restart()
+        }
+    }
+    // recuadro de selección dibujado en el fondo (Desk.band, coordenadas de pantalla)
+    Connections {
+        target: Desk
+        function onBandChanged() {
+            const b = Desk.band
+            if (!b) return
+            const pick = []
+            win.files.forEach((f, i) => {
+                const x = win.leftX + Math.floor(i / win.rows) * 96, y = win.topY + (i % win.rows) * win.cell
+                if (x < b.x + b.width && x + 96 > b.x && y < b.y + b.height && y + win.cell - 4 > b.y) pick.push(f.name)
+            })
+            win.sel = b.add ? Array.from(new Set(win.bandBase.concat(pick))) : pick
+        }
+        function onBandStarted(add) { win.bandBase = add ? win.sel : []; if (!add) win.sel = [] }
+        function onIconKey(key, mods) { win.handleKey(key, mods) }
+    }
+    property var bandBase: []
 
     property string dir: ""
     property var files: []           // [{ name, dir: bool }]
@@ -49,7 +94,22 @@ PanelWindow {
         Quickshell.execDetached(["gio", "trash", "--"].concat(names.map(path)))
         files = files.filter(f => names.indexOf(f.name) < 0)
         sel = []
-        Notifs.toast("Movido a la papelera", names.length === 1 ? names[0] : names.length + " elementos", "user-trash-symbolic")
+        lastTrashed = names.map(path)
+        Notifs.toast("Movido a la papelera", (names.length === 1 ? names[0] : names.length + " elementos") + " · Ctrl+Z para deshacer", "user-trash-symbolic")
+        refresh.restart()
+    }
+    // Ctrl+Z: devuelve al escritorio lo último que se mandó a la papelera
+    property var lastTrashed: []
+    function undoTrash() {
+        if (!lastTrashed.length) return
+        Quickshell.execDetached(["sh", "-c", `t="\${XDG_DATA_HOME:-$HOME/.local/share}/Trash"
+for p in "$@"; do
+  i=$(grep -lxF "Path=$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$p")" "$t"/info/*.trashinfo 2>/dev/null | tail -1)
+  [ -n "$i" ] || continue
+  b=$(basename "$i" .trashinfo); [ -e "$p" ] || mv -- "$t/files/$b" "$p" && rm -f -- "$i"
+done`, "deshacer"].concat(lastTrashed))
+        Notifs.toast("Restaurado", lastTrashed.length === 1 ? lastTrashed[0].split("/").pop() : lastTrashed.length + " elementos", "edit-undo-symbolic")
+        lastTrashed = []
         refresh.restart()
     }
     function rename(oldN, newN) {
@@ -75,9 +135,23 @@ PanelWindow {
         return "text-x-generic"
     }
 
-    // lista de ~/Escritorio cada 2 s (y al instante tras crear, borrar o renombrar)
-    Timer { id: refresh; interval: 300; onTriggered: lister.running = true }
-    Timer { interval: 2000; repeat: true; running: true; triggeredOnStart: true; onTriggered: if (!lister.running) lister.running = true }
+    // lista de ~/Escritorio al arrancar y cada vez que inotifywait avisa de un cambio
+    // (si inotifywait no está, cada 10 s como respaldo)
+    Timer { id: refresh; interval: 250; onTriggered: { if (!lister.running) lister.running = true; trashCheck.running = true } }
+    Timer { interval: 10000; repeat: true; running: !watcher.running; triggeredOnStart: true; onTriggered: refresh.restart() }
+    Process {
+        id: watcher
+        command: ["sh", "-c", 't="${XDG_DATA_HOME:-$HOME/.local/share}/Trash/files"; mkdir -p "$t"; exec setpriv --pdeathsig KILL inotifywait -m -q -e create,delete,moved_to,moved_from,attrib --format x "$1" "$t"', "vigía", win.dir]
+        stdout: SplitParser { onRead: refresh.restart() }
+    }
+    Process {
+        id: trashCheck
+        command: ["sh", "-c", 'ls -A "${XDG_DATA_HOME:-$HOME/.local/share}/Trash/files" 2>/dev/null | grep -q .']
+        onExited: code => Desk.trashFull = code === 0
+    }
+    Component.onCompleted: { lister.running = true; trashCheck.running = true }
+    // el vigía arranca (o se reinicia) cuando se conoce la carpeta del escritorio
+    onDirChanged: { watcher.running = false; if (dir !== "") Qt.callLater(() => watcher.running = true) }
     Process {
         id: lister
         command: ["sh", "-c", 'd=$(xdg-user-dir DESKTOP 2>/dev/null); [ -d "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Escritorio"; mkdir -p "$d"; echo "$d"; cd "$d" && for f in *; do [ -e "$f" ] || continue; if [ -d "$f" ]; then echo "d/$f"; else echo "f/$f"; fi; done']
@@ -100,32 +174,52 @@ PanelWindow {
         id: keys
         anchors.fill: parent
         focus: true
-        Keys.onPressed: e => {
-            if (win.renaming !== "") return
-            if (e.key === Qt.Key_Delete) { win.trash(win.sel); e.accepted = true }
-            else if (e.key === Qt.Key_F2 && win.sel.length === 1) { win.renaming = win.sel[0]; e.accepted = true }
-            else if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && win.sel.length) { win.sel.forEach(win.open); e.accepted = true }
-            else if (e.key === Qt.Key_Escape) { win.sel = []; e.accepted = true }
-            else if (e.key === Qt.Key_A && (e.modifiers & Qt.ControlModifier)) { win.sel = win.files.map(f => f.name); e.accepted = true }
+        Keys.onPressed: e => { if (win.handleKey(e.key, e.modifiers)) e.accepted = true }
+    }
+    function handleKey(key, mods) {
+        if (renaming !== "") return false
+        if (key === Qt.Key_Delete) { trash(sel); return true }
+        if (key === Qt.Key_Z && (mods & Qt.ControlModifier)) { undoTrash(); return true }
+        if (key === Qt.Key_F2 && sel.length === 1) { renaming = sel[0]; return true }
+        if ((key === Qt.Key_Return || key === Qt.Key_Enter) && sel.length) { sel.forEach(open); return true }
+        if (key === Qt.Key_Escape && sel.length) { sel = []; return true }
+        if (key === Qt.Key_A && (mods & Qt.ControlModifier)) { sel = files.map(f => f.name); return true }
+        // flechas: mover la selección por la grilla
+        const arrows = { [Qt.Key_Up]: -1, [Qt.Key_Down]: 1, [Qt.Key_Left]: -rows, [Qt.Key_Right]: rows }
+        if (arrows[key] !== undefined && files.length) {
+            const cur = sel.length ? files.findIndex(f => f.name === sel[sel.length - 1]) : -1
+            const n = Math.max(0, Math.min(files.length - 1, cur < 0 ? 0 : cur + arrows[key]))
+            sel = [files[n].name]; return true
         }
+        return false
     }
 
-    Repeater {
+    Item {
+      id: grid
+      x: win.leftX; y: win.topY
+      width: Math.max(1, Math.ceil(win.files.length / win.rows)) * 96
+      height: Math.max(1, Math.min(win.files.length, win.rows)) * win.cell
+      Repeater {
         model: win.files
         Item {
             id: it
             required property var modelData
             required property int index
             readonly property bool on: win.isSel(modelData.name)
-            x: Math.floor(index / win.rows) * 96
-            y: (index % win.rows) * win.cell
+            readonly property bool moving: win.dragging && on && (win.sel.indexOf(win.dragName) >= 0) || (win.dragging && win.dragName === modelData.name)
+            readonly property bool target: win.dragging && !on && modelData.dir && win.hitAt(win.dragD.x + win.pressAt.x, win.dragD.y + win.pressAt.y) === modelData.name
+            x: Math.floor(index / win.rows) * 96 + (moving ? win.dragD.x : 0)
+            y: (index % win.rows) * win.cell + (moving ? win.dragD.y : 0)
+            z: moving ? 10 : 0
+            opacity: moving ? 0.8 : 1
             width: 96; height: win.cell - 4
 
             Rectangle {
                 anchors.fill: parent
                 radius: 18
-                color: it.on ? Qt.alpha(Theme.accentPurple, 0.28) : (hov.hovered ? Theme.hoverTint : "transparent")
-                border.width: it.on || hov.hovered ? 1 : 0
+                color: it.on || it.target ? Qt.alpha(Theme.accentPurple, 0.28) : (hov.hovered ? Theme.hoverTint : "transparent")
+                border.width: it.on || it.target || hov.hovered ? 1 : 0
+                Behavior on color { ColorAnimation { duration: Motion.fast } }
                 border.color: it.on ? Qt.alpha(Theme.accentPurple, 0.7) : Theme.borderSpecular
             }
             Icon {
@@ -172,18 +266,40 @@ PanelWindow {
             MouseArea {
                 anchors.fill: parent
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
-                cursorShape: Qt.PointingHandCursor
+                cursorShape: win.dragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+                property point p0
+                onPressed: m => { p0 = Qt.point(m.x, m.y); win.pressAt = Qt.point(win.leftX + it.x + m.x, win.topY + it.y + m.y) }
+                onPositionChanged: m => {
+                    if (!(m.buttons & Qt.LeftButton) || win.renaming !== "") return
+                    const d = Qt.point(m.x - p0.x, m.y - p0.y)
+                    if (!win.dragging && Math.abs(d.x) + Math.abs(d.y) > 8) {
+                        if (!it.on) win.select(it.modelData.name, false)
+                        win.dragName = it.modelData.name; win.dragging = true
+                    }
+                    if (win.dragging) win.dragD = d
+                }
+                onReleased: m => {
+                    if (!win.dragging) return
+                    win.drop(win.pressAt.x + win.dragD.x, win.pressAt.y + win.dragD.y)
+                    win.dragging = false; win.dragD = Qt.point(0, 0)
+                }
                 onClicked: m => {
                     if (m.button === Qt.RightButton) {
                         if (!it.on) win.select(it.modelData.name, false)
-                        ctx.at = Qt.point(it.x + m.x, it.y + m.y)
+                        ctx.at = Qt.point(win.leftX + it.x + m.x, win.topY + it.y + m.y)
                         ctx.visible = true
+                    } else if (m.modifiers & Qt.ShiftModifier && win.sel.length) {
+                        // Mayús: rango desde el último seleccionado
+                        const a = win.files.findIndex(f => f.name === win.sel[win.sel.length - 1]), b = it.index
+                        win.sel = win.files.slice(Math.min(a, b), Math.max(a, b) + 1).map(f => f.name); keys.forceActiveFocus()
                     } else win.select(it.modelData.name, m.modifiers & Qt.ControlModifier)
                 }
                 onDoubleClicked: m => { if (m.button === Qt.LeftButton) win.open(it.modelData.name) }
             }
         }
+      }
     }
+    property point pressAt: Qt.point(0, 0)
 
     // menú de un ícono
     PopupWindow {
@@ -209,6 +325,7 @@ PanelWindow {
                         { t: "Abrir", i: "document-open-symbolic", a: () => win.sel.forEach(win.open) },
                         { t: "Renombrar", i: "document-edit-symbolic", a: () => { if (win.sel.length === 1) win.renaming = win.sel[0] } },
                         { t: "Mostrar en Archivos", i: "folder-open-symbolic", a: () => Quickshell.execDetached(["thunar", win.dir]) },
+                        { t: "Copiar ruta", i: "edit-copy-symbolic", a: () => Quickshell.execDetached(["sh", "-c", 'printf %s "$1" | wl-copy', "copiar", win.sel.map(win.path).join("\n")]) },
                         { t: "Mover a la papelera", i: "user-trash-symbolic", a: () => win.trash(win.sel) }
                     ]
                     Rectangle {
