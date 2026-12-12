@@ -23,14 +23,45 @@ Singleton {
     property string notes: ""
     property bool hideIslandClock: false
     property point menuAt: Qt.point(0, 0)    // dónde se abrió el menú del escritorio
+    // «Nueva carpeta»: DesktopIcons la deja en modo renombrar cuando aparece
+    property string pendingRename: ""
+    function newFolder() {
+        Quickshell.execDetached(["sh", "-c", 'd=$(xdg-user-dir DESKTOP 2>/dev/null); [ -d "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Escritorio"; mkdir -p "$d"; n="Carpeta nueva"; i=2; while [ -e "$d/$n" ]; do n="Carpeta nueva $i"; i=$((i+1)); done; mkdir "$d/$n" && echo "$n" > "${XDG_RUNTIME_DIR:-/tmp}/ranitax-carpeta-nueva"'])
+        _nfArmed = true
+        newFolderName.restart()
+    }
+    property bool _nfArmed: false
+    Timer { id: newFolderName; interval: 250; onTriggered: nfFile.reload() }
+    FileView {
+        id: nfFile
+        path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/ranitax-carpeta-nueva"
+        blockLoading: false
+        printErrors: false
+        onLoaded: if (root._nfArmed) { root._nfArmed = false; root.pendingRename = text().trim() }
+    }
 
     // Grilla de acomodo (Frame 16): paso de 162 px; los widgets se pegan a ella
     readonly property int step: 162
-    readonly property point origin: Qt.point(40, 72)
+    // a la derecha de la columna de íconos (Papelera y archivos del escritorio)
+    readonly property point origin: Qt.point(148, 72)
     property var drag: null                  // { id, x, y, w, h } mientras se arrastra
     function snap(x, y) {
         return Qt.point(origin.x + Math.round((x - origin.x) / step) * step,
                         origin.y + Math.round((y - origin.y) / step) * step)
+    }
+
+    // Primer hueco libre (sin pisar otro widget) desde (x, y), recorriendo la grilla por cercanía.
+    function freeSpot(id, x, y, w, h, sw, sh) {
+        const others = widgets.filter(o => o.id !== id).map(o => { const c = info(o.id) || { w: 300, h: 200 }; return { x: o.x, y: o.y, w: c.w, h: c.h } })
+        const free = (px, py) => others.every(o => px + w + 8 <= o.x || o.x + o.w + 8 <= px || py + h + 8 <= o.y || o.y + o.h + 8 <= py)
+        const inside = (px, py) => px >= origin.x && py >= origin.y && px + w <= sw - 16 && py + h <= sh - 100
+        if (free(x, y)) return Qt.point(x, y)
+        const cands = []
+        for (let gy = origin.y; gy + h <= sh - 100; gy += step / 2)
+            for (let gx = origin.x; gx + w <= sw - 16; gx += step / 2) cands.push(Qt.point(gx, gy))
+        cands.sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))
+        for (const c of cands) if (inside(c.x, c.y) && free(c.x, c.y)) return c
+        return Qt.point(x, y)
     }
 
     function has(id) { return widgets.some(w => w.id === id) }
@@ -38,8 +69,10 @@ Singleton {
     function toggle(id) {
         if (has(id)) widgets = widgets.filter(w => w.id !== id)
         else {
-            const n = widgets.length
-            widgets = widgets.concat([{ id: id, x: 80 + (n % 4) * 360, y: 120 + Math.floor(n / 4) * 360 }])
+            const c = info(id) || { w: 300, h: 200 }
+            const s = Quickshell.screens[0]
+            const p = freeSpot(id, origin.x, origin.y, c.w, c.h, s ? s.width : 1920, s ? s.height : 1080)
+            widgets = widgets.concat([{ id: id, x: p.x, y: p.y }])
         }
         save()
     }
@@ -48,15 +81,17 @@ Singleton {
     function arrange(mode) {
         if (mode === "clean" || widgets.length === 0) return
         const W = Quickshell.screens[0]?.width ?? 1920
-        let x = 40, y = 72, col = 0
+        const H = Quickshell.screens[0]?.height ?? 1080
+        // desde origin: la columna de la izquierda es de la Papelera y los archivos del escritorio
+        let y = origin.y, col = 0
         widgets = widgets.map((w, i) => {
             const c = info(w.id) ?? { w: 300, h: 200 }
             let p
             if (mode === "dashboard") {
-                p = { x: 40 + (i % 3) * (360 + 24), y: 72 + Math.floor(i / 3) * (380 + 24) }
+                p = { x: origin.x + (i % 3) * (360 + 24), y: origin.y + Math.floor(i / 3) * (380 + 24) }
             } else {
-                if (y + c.h > 1000) { y = 72; col++ }
-                const px = mode === "izquierda" ? 40 + col * 380 : W - 40 - c.w - col * 380
+                if (y + c.h > H - 100) { y = origin.y; col++ }
+                const px = mode === "izquierda" ? origin.x + col * 380 : W - 40 - c.w - col * 380
                 p = { x: px, y: y }
                 y += c.h + 24
             }

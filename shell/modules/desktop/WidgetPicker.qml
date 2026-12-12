@@ -10,7 +10,6 @@ import "../../services"
 OverlayWindow {
     id: win
     name: "widgets"
-    keyboard: false
 
     property bool askClock: false
     onOpenChanged: if (!open) askClock = false
@@ -101,8 +100,9 @@ OverlayWindow {
         blockInput: true
         radius: Theme.radiusLg
         width: 520; height: 140
-        x: (win.width - width) / 2
-        y: win.height - win.bottomZone - height - Theme.space6
+        // pegada al selector (arriba si cabe, si no abajo), nunca encima de él
+        x: Math.max(Theme.space4, Math.min(win.width - width - Theme.space4, card.x + (card.width - width) / 2))
+        y: card.y - win.topZone > height + Theme.space6 ? card.y - height - Theme.space3 : card.y + card.height + Theme.space3
         Rectangle {
             x: Theme.space6; y: Theme.space6
             width: 44; height: 44; radius: 12

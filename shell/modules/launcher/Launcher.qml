@@ -59,6 +59,24 @@ OverlayWindow {
         e.execute()
         Overlays.close()
     }
+    // Desinstala en Kitty: el usuario ve qué paquete se quita y confirma ahí (pacman o flatpak preguntan).
+    function uninstall(e) {
+        if (!e) return
+        Overlays.close()
+        Quickshell.execDetached(["kitty", "--title", "Desinstalar " + e.name, "sh", "-c", `
+id="$1"; f=""
+for d in "$HOME/.local/share/applications" "$HOME/.local/share/flatpak/exports/share/applications" /var/lib/flatpak/exports/share/applications /usr/share/applications; do
+    [ -f "$d/$id.desktop" ] && { f="$d/$id.desktop"; break; }
+done
+case "$f" in
+    "") echo "No encontré el archivo de la app $id." ;;
+    *flatpak*) echo "Se desinstalará $2 (Flatpak: $id)."; flatpak uninstall "$id" ;;
+    *) p=$(pacman -Qqo "$f" 2>/dev/null)
+       if [ -z "$p" ]; then echo "$2 no viene de un paquete; se borra su acceso."; rm -i "$f"
+       else echo "Se desinstalará $2 (paquete $p) y lo que ya no use."; sudo pacman -Rns "$p"; fi ;;
+esac
+printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
+    }
     function askRibbit() {
         Ribbit.draft = search.text.replace(/^\?\s*/, "")
         Overlays.open("ribbit-capsule")
@@ -209,6 +227,17 @@ OverlayWindow {
                 }
                 HoverHandler { id: cellHover; cursorShape: Qt.PointingHandCursor }
                 TapHandler { id: cellTap; onTapped: win.launch(cell.modelData) }
+                // clic derecho: abrir, fijar en el dock o desinstalar
+                TapHandler {
+                    acceptedButtons: Qt.RightButton
+                    onTapped: ev => {
+                        const p = cell.mapToItem(card, ev.position.x, ev.position.y)
+                        appMenu.entry = cell.modelData
+                        appMenu.x = Math.min(p.x, card.width - appMenu.width - Theme.space3)
+                        appMenu.y = Math.min(p.y, card.height - appMenu.height - Theme.space3)
+                        appMenu.visible = true
+                    }
+                }
             }
         }
 
@@ -230,6 +259,43 @@ OverlayWindow {
                 text: "Escribe ? al inicio para preguntarle a Ribbit AI"
                 color: Theme.textSecondary
                 font.pixelSize: Theme.labelSize + 1
+            }
+        }
+
+        // menú de una app (clic derecho)
+        Rectangle {
+            id: appMenu
+            property var entry: null
+            visible: false
+            z: 50
+            width: 230
+            height: amc.implicitHeight + Theme.space2 * 2
+            radius: Theme.radiusLg
+            color: Qt.alpha(Theme.glassBase, 0.97)
+            border.width: 1; border.color: Theme.borderSpecular
+            Connections { target: win; function onOpenChanged() { appMenu.visible = false } }
+            Column {
+                id: amc
+                x: Theme.space2; y: Theme.space2; width: parent.width - Theme.space4
+                Repeater {
+                    model: [
+                        { t: "Abrir", i: "media-playback-start-symbolic", a: () => win.launch(appMenu.entry) },
+                        { t: appMenu.entry && Pins.has(appMenu.entry.id) ? "Quitar del dock" : "Fijar en el dock", i: "view-pin-symbolic", a: () => Pins.toggle(appMenu.entry.id) },
+                        { t: "Desinstalar…", i: "user-trash-symbolic", a: () => win.uninstall(appMenu.entry), danger: true }
+                    ]
+                    Rectangle {
+                        required property var modelData
+                        width: amc.width; height: 38; radius: Theme.radiusMd
+                        color: amh.hovered ? Theme.hoverTint : "transparent"
+                        Row {
+                            x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; spacing: Theme.space3
+                            Icon { anchors.verticalCenter: parent.verticalCenter; themeName: modelData.i; size: 16; color: modelData.danger ? Theme.error : Theme.textPrimary }
+                            Txt { anchors.verticalCenter: parent.verticalCenter; width: 170; text: modelData.t; elide: Text.ElideRight; color: modelData.danger ? Theme.error : Theme.textPrimary }
+                        }
+                        HoverHandler { id: amh; cursorShape: Qt.PointingHandCursor }
+                        TapHandler { onTapped: { appMenu.visible = false; modelData.a() } }
+                    }
+                }
             }
         }
 

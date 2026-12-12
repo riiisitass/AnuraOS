@@ -225,7 +225,9 @@ OverlayWindow {
                     Rectangle {
                         required property var modelData
                         readonly property bool on: Wallpaper.source === modelData.path
-                        width: (parent.width - Theme.space4 * 3) / 4; height: width * 0.56
+                        width: (parent.width - Theme.space4 * 3) / 4
+                        // en pantallas bajas (VM 922 px) las dos filas no deben llegar al pie
+                        height: Math.min(width * 0.56, (win.height - 560) / 2)
                         radius: Theme.radiusMd; color: "transparent"; clip: true
                         border.width: on ? 3 : 1; border.color: on ? Theme.accentPurple : Theme.borderSpecular
                         Image { anchors.fill: parent; anchors.margins: parent.border.width; source: "file://" + modelData.path; sourceSize.width: 480; fillMode: Image.PreserveAspectCrop; asynchronous: true }

@@ -4,7 +4,7 @@
 # ranitax-sddm-theme). scripts/build-iso.sh arma root/ desde el repo antes de makepkg.
 pkgname=ranitax-glass
 pkgver=2.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Escritorio Liquid Glass de RanitaxOS v2 (Quickshell + Hyprland)"
 arch=('any')
 url="https://ranitaxos.invalid"
@@ -18,20 +18,12 @@ depends=(
   'xdg-desktop-portal-hyprland' 'xdg-desktop-portal-gtk' 'xdg-utils'
   'quickshell' 'qt6-declarative' 'qt6-svg' 'qt6-multimedia' 'qt6-multimedia-ffmpeg'
   'networkmanager' 'bluez' 'upower' 'power-profiles-daemon' 'pipewire' 'wireplumber' 'playerctl'
-  'libnotify' 'kitty' 'fastfetch' 'thunar' 'librewolf' 'mission-center'
+  'libnotify' 'kitty' 'fastfetch' 'thunar'
   'brightnessctl' 'grim' 'slurp' 'wl-clipboard' 'cliphist' 'curl' 'jq' 'pacman-contrib' 'flatpak'
   'grub' 'plymouth' 'sddm'
-  # Aplicaciones de uso diario
-  'nm-connection-editor' 'pavucontrol' 'gnome-disk-utility' 'baobab' 'btrfs-assistant'
-  'gvfs' 'gvfs-mtp' 'gvfs-gphoto2' 'gvfs-smb' 'udisks2' 'ntfs-3g' 'fuse2' 'thunar-volman' 'thunar-archive-plugin' 'tumbler'
-  'ffmpegthumbnailer' 'file-roller' 'loupe' 'celluloid' 'papers' 'gnome-text-editor' 'gnome-calculator'
-  'localsend' 'nwg-displays'
   # Tema
-  'qt6ct' 'kvantum' 'whitesur-icon-theme' 'papirus-icon-theme' 'bibata-cursor-theme-bin'
+  'qt6ct' 'kvantum' 'adw-gtk-theme' 'whitesur-icon-theme' 'papirus-icon-theme' 'bibata-cursor-theme-bin'
   'inter-font' 'ttf-jetbrains-mono-nerd' 'noto-fonts-emoji' 'noto-fonts' 'ttf-dejavu' 'wqy-microhei'
-  # Juegos
-  'steam' 'steam-devices' 'heroic-games-launcher-bin' 'lutris' 'wine-staging' 'winetricks'
-  'gamemode' 'lib32-gamemode' 'mangohud' 'lib32-mangohud' 'gamescope' 'proton-cachyos-slr'
   # Gráficas
   'vulkan-radeon' 'lib32-vulkan-radeon' 'vulkan-intel' 'lib32-vulkan-intel' 'nvidia-prime'
   # RanitaxOS
