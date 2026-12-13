@@ -143,6 +143,13 @@ Singleton {
         // ── más acciones al instante ──
         const off = /(desactiva|quita|apaga|apagar|desconecta)/.test(q)
         if (/^(que hora|hora)/.test(q)) return "Son las " + Qt.formatTime(new Date(), "HH:mm") + "."
+        // «¿va a llover mañana?», «clima de mañana», «pronóstico»
+        if (/(manana|pasado|pronostico)/.test(q) && /(clima|tiempo|llover|lluvia|temperatura|pronostico|frio|calor)/.test(q)) {
+            Weather.refresh()
+            if (!Weather.days.length) return "Todavía no tengo el pronóstico: revisa la conexión a internet y pregúntame de nuevo."
+            const d = Weather.days[/pasado/.test(q) && Weather.days.length > 2 ? 2 : 1]
+            return d.day + ": " + d.desc.toLowerCase() + ", máxima " + d.max + "° y mínima " + d.min + "°."
+        }
         if (/(que dia|fecha de hoy|que fecha)/.test(q)) return "Hoy es " + Qt.locale("es_ES").toString(new Date(), "dddd d 'de' MMMM 'de' yyyy") + "."
         if (/\bwi-?fi\b/.test(q) && /(activa|enciende|prende|desactiva|apaga|quita)/.test(q)) { SystemStatus.setWifi(!off); return off ? "Apagué el Wi-Fi." : "Encendí el Wi-Fi." }
         if (/bluetooth/.test(q) && /(activa|enciende|prende|desactiva|apaga|quita)/.test(q)) { SystemStatus.setBluetooth(!off); return off ? "Apagué el Bluetooth." : "Encendí el Bluetooth." }

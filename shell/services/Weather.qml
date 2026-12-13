@@ -13,6 +13,16 @@ Singleton {
     property string range: ""
     property string icon: "weather-overcast-symbolic"
     property real fetched: 0
+    // pronóstico: hoy y los dos días siguientes [{ day: "sáb", max, min, icon, desc }]
+    property var days: []
+    function iconFor(code) {
+        return code === 113 ? "weather-clear-symbolic"
+             : code === 116 ? "weather-few-clouds-symbolic"
+             : (code >= 200 && code < 300) || code >= 386 ? "weather-storm-symbolic"
+             : [176, 263, 266, 293, 296, 299, 302, 305, 308, 353, 356, 359].includes(code) ? "weather-showers-symbolic"
+             : (code >= 320 && code < 380) || code === 179 ? "weather-snow-symbolic"
+             : "weather-overcast-symbolic"
+    }
 
     function refresh() {
         if (Date.now() - fetched < 30 * 60 * 1000 && temp !== "") return
@@ -32,13 +42,15 @@ Singleton {
                     root.desc = (c.lang_es && c.lang_es[0].value) || c.weatherDesc[0].value
                     root.place = a ? a.areaName[0].value : ""
                     root.range = "Máx " + d.maxtempC + "° · Mín " + d.mintempC + "°"
-                    const code = parseInt(c.weatherCode)
-                    root.icon = code === 113 ? "weather-clear-symbolic"
-                              : code === 116 ? "weather-few-clouds-symbolic"
-                              : (code >= 200 && code < 300) || code >= 386 ? "weather-storm-symbolic"
-                              : [176, 263, 266, 293, 296, 299, 302, 305, 308, 353, 356, 359].includes(code) ? "weather-showers-symbolic"
-                              : (code >= 320 && code < 380) || code === 179 ? "weather-snow-symbolic"
-                              : "weather-overcast-symbolic"
+                    root.icon = root.iconFor(parseInt(c.weatherCode))
+                    // el mediodía (hourly[4] = 12:00) describe mejor el día que el promedio
+                    root.days = j.weather.slice(0, 3).map((w, i) => {
+                        const h = w.hourly?.[4] ?? w.hourly?.[0] ?? {}
+                        const dt = new Date(w.date + "T12:00:00")
+                        return { day: i === 0 ? "Hoy" : i === 1 ? "Mañana" : Qt.locale("es_ES").toString(dt, "ddd"),
+                                 max: w.maxtempC, min: w.mintempC, icon: root.iconFor(parseInt(h.weatherCode || 116)),
+                                 desc: (h.lang_es && h.lang_es[0].value) || (h.weatherDesc?.[0]?.value ?? "") }
+                    })
                     root.fetched = Date.now()
                 } catch (e) { root.temp = "" }
             }
