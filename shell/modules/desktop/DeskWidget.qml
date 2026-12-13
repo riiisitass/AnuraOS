@@ -210,6 +210,7 @@ PanelWindow {
                     model: Weather.days
                     Column {
                         required property var modelData
+                        required property int index
                         width: parent.width / 3
                         spacing: 2
                         Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: modelData.day; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
@@ -228,6 +229,15 @@ PanelWindow {
                                 width: Math.max(height, parent.width * (+modelData.max - +modelData.min) / parent.span)
                                 height: parent.height; radius: 2
                                 gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentCyan } GradientStop { position: 1; color: Theme.warning } }
+                            }
+                            // hoy: punto blanco donde está la temperatura de ahora
+                            Rectangle {
+                                readonly property real now: parseInt(Weather.temp)
+                                visible: index === 0 && !isNaN(now)
+                                width: 8; height: 8; radius: 4
+                                anchors.verticalCenter: parent.verticalCenter
+                                x: parent.width * Math.max(0, Math.min(1, (now - parent.lo) / parent.span)) - width / 2
+                                color: "white"; border.width: 1; border.color: Theme.glassBase
                             }
                         }
                     }
