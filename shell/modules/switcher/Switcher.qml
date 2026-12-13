@@ -194,7 +194,7 @@ OverlayWindow {
                     id: nm
                     anchors.centerIn: parent
                     width: Math.min(implicitWidth, 400)
-                    text: win.entryFor(win.windows[win.current])?.name ?? (win.windows[win.current]?.appId ?? "")
+                    text: (win.entryFor(win.windows[win.current])?.name ?? (win.windows[win.current]?.appId ?? "")) + (win.windows.length > 1 ? "  ·  " + (win.current + 1) + " de " + win.windows.length : "")
                     font.weight: Font.DemiBold
                 }
             }
