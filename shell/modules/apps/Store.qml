@@ -139,7 +139,9 @@ AppWindow {
             width: parent.width
             spacing: 2
             Repeater {
-                model: [["inicio", "Inicio"], ["juegos", "Juegos"], ["internet", "Internet"], ["multimedia", "Multimedia"], ["trabajo", "Trabajo"], ["sistema", "Sistema"], ["instaladas", "Instaladas"], ["actualizaciones", "Actualizaciones"]]
+                model: [["inicio", "Inicio", "go-home-symbolic"], ["juegos", "Juegos", "input-gaming-symbolic"], ["internet", "Internet", "web-browser-symbolic"],
+                        ["multimedia", "Multimedia", "applications-multimedia-symbolic"], ["trabajo", "Trabajo", "x-office-document-symbolic"],
+                        ["sistema", "Sistema", "preferences-system-symbolic"], ["instaladas", "Instaladas", "emblem-ok-symbolic"], ["actualizaciones", "Actualizaciones", "software-update-available-symbolic"]]
                 Rectangle {
                     required property var modelData
                     readonly property bool on: win.cat === modelData[0]
@@ -147,7 +149,8 @@ AppWindow {
                     color: on ? "transparent" : sm.containsMouse ? Theme.hoverTint : "transparent"
                     gradient: on ? sg : null
                     Gradient { id: sg; orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Qt.lighter(Theme.accentPurple, 1.25) } }
-                    Txt { anchors.verticalCenter: parent.verticalCenter; x: Theme.space3; width: parent.width - x * 2; text: modelData[1]; color: parent.on ? "white" : Theme.textPrimary; font.weight: parent.on ? Font.DemiBold : Font.Normal }
+                    Icon { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; themeName: modelData[2]; size: 16; color: parent.on ? "white" : Theme.textSecondary }
+                    Txt { anchors.verticalCenter: parent.verticalCenter; x: Theme.space3 + 16 + Theme.space3; width: parent.width - x - Theme.space3; text: modelData[1]; color: parent.on ? "white" : Theme.textPrimary; font.weight: parent.on ? Font.DemiBold : Font.Normal; elide: Text.ElideRight }
                     MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { win.cat = modelData[0]; win.query = ""; q.text = "" } }
                 }
             }
@@ -226,16 +229,24 @@ AppWindow {
             y: top.height + Theme.space6
             width: parent.width; height: visible ? 148 : 0
             radius: Theme.radiusLg
+            clip: true
             gradient: Gradient {
                 orientation: Gradient.Horizontal
-                GradientStop { position: 0; color: Qt.alpha(Theme.accentPurple, 0.35) }
-                GradientStop { position: 1; color: Qt.alpha(Theme.accentPurple, 0.75) }
+                GradientStop { position: 0; color: Qt.alpha(Theme.accentPurple, 0.55) }
+                GradientStop { position: 0.6; color: Qt.alpha(Theme.accentPurple, 0.35) }
+                GradientStop { position: 1; color: Qt.alpha(Theme.accentCyan, 0.40) }
             }
             border.width: 1; border.color: Theme.borderSpecular
+            // brillo de cristal arriba
+            Rectangle {
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 1 }
+                height: parent.height * 0.5; radius: parent.radius - 1
+                gradient: Gradient { GradientStop { position: 0; color: Qt.alpha("white", 0.10) } GradientStop { position: 1; color: "transparent" } }
+            }
             Column {
                 x: Theme.space6; anchors.verticalCenter: parent.verticalCenter; spacing: 4
-                Txt { width: implicitWidth; text: "Destacados"; font.pixelSize: Theme.titleSize; font.weight: Font.Bold }
-                Txt { width: implicitWidth; text: "Lo mejor para tu RanitaxOS"; color: Theme.textSecondary }
+                Txt { width: 360; text: "Destacados"; font.pixelSize: Theme.titleSize + 4; font.weight: Font.Bold; color: "white"; elide: Text.ElideRight }
+                Txt { width: 360; text: "Apps elegidas para empezar con RanitaxOS"; color: Qt.alpha("white", 0.8); elide: Text.ElideRight }
             }
             Row {
                 anchors { right: parent.right; rightMargin: Theme.space6; verticalCenter: parent.verticalCenter }
@@ -245,23 +256,35 @@ AppWindow {
                     Rectangle {
                         required property var modelData
                         width: 210; height: 92; radius: Theme.radiusMd
-                        color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
+                        color: fm.containsMouse ? Qt.alpha("white", 0.18) : Qt.alpha("white", 0.10)
+                        Behavior on color { ColorAnimation { duration: Motion.fast } }
+                        border.width: 1; border.color: Qt.alpha("white", 0.22)
                         AppIcon { app: modelData; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; width: 48; height: 48 }
                         Column {
                             x: 72; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 80
-                            Txt { width: parent.width; text: modelData.n; font.weight: Font.DemiBold; font.pixelSize: Theme.bodySize + 2 }
-                            Txt { width: parent.width; text: win.busyId === modelData.id ? "Trabajando…" : win.isInstalled(modelData) ? "Abrir" : "Obtener"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+                            Txt { width: parent.width; text: modelData.n; font.weight: Font.DemiBold; font.pixelSize: Theme.bodySize + 2; color: "white"; elide: Text.ElideRight }
+                            Txt { width: parent.width; text: win.busyId === modelData.id ? "Trabajando…" : win.isInstalled(modelData) ? "Abrir" : "Obtener"; color: Qt.alpha("white", 0.75); font.pixelSize: Theme.labelSize; font.weight: Font.Medium; elide: Text.ElideRight }
                         }
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.isInstalled(modelData) ? win.launch(modelData) : win.install(modelData) }
+                        MouseArea { id: fm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.isInstalled(modelData) ? win.launch(modelData) : win.install(modelData) }
                     }
                 }
             }
         }
 
+        // título de la sección sobre la grilla
+        Txt {
+            id: secTitle
+            y: hero.y + hero.height + Theme.space6
+            width: parent.width
+            text: win.query.trim().length > 1 ? "Resultados" : ({ inicio: "Populares", juegos: "Juegos", internet: "Internet", multimedia: "Multimedia", trabajo: "Trabajo",
+                    sistema: "Sistema", instaladas: "Instaladas", actualizaciones: "Actualizaciones" })[win.cat] || ""
+            font.pixelSize: Theme.bodySize + 4; font.weight: Font.Bold
+            elide: Text.ElideRight
+        }
         // grilla
         GridView {
             id: grid
-            y: hero.y + hero.height + Theme.space6
+            y: secTitle.y + secTitle.height + Theme.space3
             width: parent.width; height: parent.height - y
             cellWidth: width / 3; cellHeight: 152
             clip: true
@@ -275,7 +298,11 @@ AppWindow {
                 Rectangle {
                     anchors.fill: parent; anchors.rightMargin: Theme.space6; anchors.bottomMargin: Theme.space6
                     radius: Theme.radiusLg
-                    color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
+                    color: ch.hovered ? Qt.alpha(Theme.textPrimary, 0.09) : Theme.hoverTint
+                    Behavior on color { ColorAnimation { duration: Motion.fast } }
+                    border.width: 1; border.color: ch.hovered ? Qt.alpha(Theme.accentPurple, 0.45) : Theme.borderSpecular
+                    Behavior on border.color { ColorAnimation { duration: Motion.fast } }
+                    HoverHandler { id: ch }
                     AppIcon { id: ic; app: modelData; x: Theme.space4; y: Theme.space4 }
                     Column {
                         anchors { left: ic.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space4; top: ic.top }
@@ -297,13 +324,16 @@ AppWindow {
                         onClicked: if (!parent.parent.busy) { parent.parent.isIn ? win.launch(modelData) : win.install(modelData) }
                     }
                     // quitar una app instalada desde la tienda
-                    GlassButton {
+                    // «Quitar» discreto: solo texto, rojo al pasar el puntero
+                    Txt {
                         visible: parent.parent.isIn && !parent.parent.busy
-                        anchors { right: mainBtn.left; rightMargin: Theme.space2; bottom: mainBtn.bottom }
-                        width: 80; height: 36; radius: Theme.radiusXs + 2
-                        danger: true
+                        anchors { right: mainBtn.left; rightMargin: Theme.space4; verticalCenter: mainBtn.verticalCenter }
+                        width: implicitWidth
                         text: "Quitar"
-                        onClicked: win.uninstall(modelData)
+                        color: qh.hovered ? Theme.error : Theme.textSecondary
+                        font.pixelSize: Theme.labelSize + 1; font.weight: Font.Medium
+                        HoverHandler { id: qh; cursorShape: Qt.PointingHandCursor }
+                        TapHandler { onTapped: win.uninstall(modelData) }
                     }
                 }
             }
