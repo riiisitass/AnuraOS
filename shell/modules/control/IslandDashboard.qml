@@ -229,10 +229,24 @@ OverlayWindow {
                                 color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
                                 Txt { id: tl; anchors.centerIn: parent; width: implicitWidth; text: pc.modelData.temp() + "°C"; font.pixelSize: Theme.labelSize - 1; color: Theme.textSecondary }
                             }
-                            Txt {
-                                x: Theme.space4; y: 44; width: parent.width - x * 2
-                                text: pc.modelData.ok() ? Math.round(pc.modelData.v() * 100) + "%" : "—"
-                                font.pixelSize: 32; font.weight: Font.Bold; font.features: { "tnum": 1 }
+                            // cifra y, a su lado, cómo va la carga (con color de estado)
+                            Row {
+                                x: Theme.space4; y: 44; spacing: Theme.space3
+                                readonly property real v: pc.modelData.v()
+                                readonly property color tone: v >= 0.85 ? Theme.error : v >= 0.6 ? Theme.warning : Theme.success
+                                Txt {
+                                    id: pv; width: implicitWidth
+                                    text: pc.modelData.ok() ? Math.round(parent.v * 100) + "%" : "—"
+                                    font.pixelSize: 32; font.weight: Font.Bold; font.features: { "tnum": 1 }
+                                }
+                                Rectangle {
+                                    visible: pc.modelData.ok()
+                                    anchors.verticalCenter: pv.verticalCenter
+                                    width: st.implicitWidth + 16; height: 22; radius: 11
+                                    color: Qt.alpha(parent.tone, 0.16); border.width: 1; border.color: Qt.alpha(parent.tone, 0.5)
+                                    Txt { id: st; anchors.centerIn: parent; width: implicitWidth; font.pixelSize: Theme.labelSize - 1; font.weight: Font.DemiBold; color: parent.parent.tone
+                                          text: parent.parent.v >= 0.85 ? "Muy alto" : parent.parent.v >= 0.6 ? "Alto" : parent.parent.v >= 0.25 ? "Moderado" : "Tranquilo" }
+                                }
                             }
                             Canvas {
                                 id: spark
