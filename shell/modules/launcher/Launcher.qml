@@ -561,6 +561,21 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
                 Txt { width: parent.width; text: win.allApps.length + " apps instaladas"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
             }
 
+            // teclas que de verdad maneja el buscador
+            Row {
+                anchors.centerIn: parent; spacing: Theme.space3
+                Repeater {
+                    model: [{ k: "Enter", t: "abrir" }, { k: "Tab", t: "categoría" }, { k: "Esc", t: "cerrar" }]
+                    Row {
+                        required property var modelData
+                        spacing: Theme.space1
+                        Rectangle { anchors.verticalCenter: parent.verticalCenter; width: kt.implicitWidth + 12; height: 20; radius: 5
+                            color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
+                            Txt { id: kt; anchors.centerIn: parent; text: modelData.k; font.pixelSize: Theme.labelSize - 1; font.weight: Font.DemiBold } }
+                        Txt { anchors.verticalCenter: parent.verticalCenter; text: modelData.t; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+                    }
+                }
+            }
             Row {
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                 spacing: Theme.space2
