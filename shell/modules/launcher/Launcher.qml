@@ -256,6 +256,10 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
         scale: s
         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
         Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: Motion.qtEpsilon } }
+        // como la búsqueda de iOS 26: el panel sube desde el dock con un resorte
+        property real rise: win.shown ? 0 : 56
+        Behavior on rise { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: Motion.qtEpsilon } }
+        transform: Translate { y: card.rise }
 
         readonly property int pad: Theme.space6
 
@@ -398,7 +402,19 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
                 // se desvanece al acercarse al borde de la grilla (sin cortes secos arriba ni abajo)
                 readonly property real _top: y - grid.contentY
                 readonly property real _fade: 48
-                opacity: Math.max(0, Math.min(1, (grid.height - _top - height * 0.35) / _fade, (_top + height * 0.65) / _fade))
+                // entrada en cascada al abrir: cada ícono aparece y sube un poco después del anterior
+                property real enter: 1
+                Connections {
+                    target: win
+                    function onShownChanged() { if (win.shown) { cell.enter = 0; cascade.restart() } }
+                }
+                SequentialAnimation {
+                    id: cascade
+                    PauseAnimation { duration: 60 + Math.min(cell.index, 17) * 18 }
+                    NumberAnimation { target: cell; property: "enter"; to: 1; duration: 320; easing.type: Easing.OutBack; easing.overshoot: 1.3 }
+                }
+                transform: Translate { y: (1 - cell.enter) * 18 }
+                opacity: Math.min(cell.enter, Math.max(0, Math.min(1, (grid.height - _top - height * 0.35) / _fade, (_top + height * 0.65) / _fade)))
                 required property int index
                 readonly property bool sel: GridView.isCurrentItem
                 width: grid.cellWidth
