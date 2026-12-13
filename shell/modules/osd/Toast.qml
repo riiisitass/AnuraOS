@@ -94,7 +94,7 @@ PanelWindow {
                     text: win.current ? win.current.summary : ""
                     font.weight: Font.DemiBold
                 }
-                Txt { id: when; width: implicitWidth; text: "ahora"; font.pixelSize: Theme.labelSize; color: Theme.textSecondary }
+                Txt { id: when; width: implicitWidth; text: (win.current && win.current.appName && win.current.appName !== "notify-send" ? win.current.appName + " · " : "") + "ahora"; font.pixelSize: Theme.labelSize; color: Theme.textSecondary }
             }
             Txt {
                 width: parent.width
