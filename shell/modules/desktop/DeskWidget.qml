@@ -21,47 +21,69 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Bottom
     WlrLayershell.keyboardFocus: wid === "tasks" || wid === "notes" ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
-    anchors { top: true; left: true }
+    // Mientras se arrastra, la capa ocupa toda la pantalla y la tarjeta se mueve dentro de ella.
+    // Antes se movía la capa entera (margins) en cada movimiento del mouse: el compositor la
+    // reubica un cuadro después y el puntero, medido contra esa ventana en movimiento, daba
+    // saltos de ida y vuelta. Así el origen queda fijo y la tarjeta sigue al mouse sin temblar.
+    property bool dragging: false
+    property real dx: 0
+    property real dy: 0
+    readonly property real minY: Theme.barMargin + Theme.barHeight + Theme.space2
+    readonly property real sw: screen ? screen.width : 1920
+    readonly property real sh: screen ? screen.height : 1080
+    readonly property real px: Math.max(0, Math.min(sw - card.width, pos.x + dx))
+    readonly property real py: Math.max(minY, Math.min(sh - card.height, pos.y + dy))
+    anchors { top: true; left: true; right: dragging; bottom: dragging }
+    margins.left: dragging ? 0 : px
+    margins.top: dragging ? 0 : py
     color: "transparent"
     implicitWidth: meta ? meta.w : 300
     implicitHeight: meta ? meta.h : 200
-
-    // posición: durante el arrastre se mueve con el puntero; al soltar se guarda
-    property real dx: 0
-    property real dy: 0
-    margins.left: Math.max(0, pos.x + dx)
-    margins.top: Math.max(Theme.barMargin + Theme.barHeight + Theme.space2, pos.y + dy)
+    mask: Region { item: card }
 
     GlassPanel {
         id: card
-        anchors.fill: parent
+        x: win.dragging ? win.px : 0
+        y: win.dragging ? win.py : 0
+        width: win.meta ? win.meta.w : 300
+        height: win.meta ? win.meta.h : 200
         implicitWidth: 0; implicitHeight: 0
         radius: Theme.radiusLg
+        // se levanta un poco al arrastrar
+        scale: win.dragging ? 1.03 : 1
+        opacity: win.dragging ? 0.92 : 1
+        Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+        Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
 
-        // arrastre desde el fondo de la tarjeta
+        // arrastre desde el fondo de la tarjeta (umbral de 6 px: un clic no lo mueve)
         MouseArea {
             anchors.fill: parent
             acceptedButtons: Qt.LeftButton | Qt.RightButton
-            cursorShape: pressed ? Qt.ClosedHandCursor : Qt.ArrowCursor
-            // En una capa de Wayland mapToGlobal no conoce la posición de la ventana, y la ventana se mueve
-            // durante el arrastre: el puntero en pantalla = local + margen actual de la ventana.
+            cursorShape: win.dragging ? Qt.ClosedHandCursor : (containsMouse ? Qt.OpenHandCursor : Qt.ArrowCursor)
+            hoverEnabled: true
+            // posición en pantalla = local + posición de la tarjeta + margen de la capa
+            function g(m) { return Qt.point(m.x + card.x + win.margins.left, m.y + card.y + win.margins.top) }
             property point start
-            onPressed: m => start = Qt.point(m.x + win.margins.left, m.y + win.margins.top)
+            onPressed: m => { if (m.button === Qt.LeftButton) start = g(m) }
             onPositionChanged: m => {
-                if (!pressed) return
-                const g = Qt.point(m.x + win.margins.left, m.y + win.margins.top)
-                win.dx = g.x - start.x; win.dy = g.y - start.y
-                Desk.drag = { id: win.wid, x: win.margins.left, y: win.margins.top, w: win.width, h: win.height }
+                if (!(m.buttons & Qt.LeftButton)) return
+                const p = g(m)
+                if (!win.dragging && Math.abs(p.x - start.x) + Math.abs(p.y - start.y) < 6) return
+                win.dx = p.x - start.x; win.dy = p.y - start.y
+                win.dragging = true
+                Desk.drag = { id: win.wid, x: win.px, y: win.py, w: card.width, h: card.height }
             }
             onReleased: {
-                if (Math.abs(win.dx) + Math.abs(win.dy) > 2) {
-                    let p = Prefs.snapGrid ? Desk.snap(win.margins.left, win.margins.top) : Qt.point(win.margins.left, win.margins.top)
-                    p = Desk.freeSpot(win.wid, p.x, p.y, win.width, win.height, win.screen ? win.screen.width : 1920, win.screen ? win.screen.height : 1080)
+                if (win.dragging) {
+                    let p = Prefs.snapGrid ? Desk.snap(win.px, win.py) : Qt.point(win.px, win.py)
+                    p = Desk.freeSpot(win.wid, p.x, p.y, card.width, card.height, win.sw, win.sh)
                     Desk.move(win.wid, p.x, p.y)
                 }
                 win.dx = 0; win.dy = 0
+                win.dragging = false
                 Desk.drag = null
             }
+            onCanceled: { win.dx = 0; win.dy = 0; win.dragging = false; Desk.drag = null }
             onClicked: m => { if (m.button === Qt.RightButton) { wmenu.at = Qt.point(m.x, m.y); wmenu.visible = true } }
         }
 

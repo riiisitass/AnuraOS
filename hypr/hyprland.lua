@@ -89,6 +89,7 @@ hl.window_rule({ name = "tareas", match = { class = "^(ranitax-tarea)$" }, float
 hl.window_rule({ name = "ventanas-ranitax", match = { class = "^(org.quickshell)$", title = "^(Personalizar|Ranitax Store)$" }, float = true, center = true })
 
 load("animations.lua")
+load("ventanas.lua")
 load("glass.lua")
 load("keybinds.lua")
 
