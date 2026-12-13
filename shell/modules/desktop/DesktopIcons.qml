@@ -249,45 +249,59 @@ done`, "deshacer"].concat(lastTrashed))
         const s = slotAt(dropPt.x, dropPt.y)
         return s < 0 ? -1 : Math.min(s, files.length - moved)
     }
-    // al arrastrar: las casillas vecinas se insinúan como cristal tenue, más tenue cuanto más lejos
-    Item {
-        parent: full
-        anchors.fill: parent
-        opacity: win.dragging && win.dropSlot >= 0 && !win.overFolder ? 1 : 0
-        visible: opacity > 0.01
-        Behavior on opacity { NumberAnimation { duration: Motion.fast } }
-        readonly property int col: Math.floor(Math.max(0, win.dropSlot) / win.rows)
-        readonly property int row: Math.max(0, win.dropSlot) % win.rows
-        Repeater {
-            model: 25
-            Rectangle {
-                required property int index
-                readonly property int dc: index % 5 - 2
-                readonly property int dr: Math.floor(index / 5) - 2
-                readonly property int c: parent.col + dc
-                readonly property int r: parent.row + dr
-                readonly property real far: Math.sqrt(dc * dc + dr * dr)
-                visible: (dc !== 0 || dr !== 0) && c >= 0 && r >= 0 && r < win.rows && far < 2.9
-                x: win.leftX + c * 96 + 4
-                y: win.topY + r * win.cell + 2
-                Behavior on x { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
-                Behavior on y { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+    // al arrastrar: casillas de vidrio alrededor del destino (más tenues cuanto más lejos).
+    // Van en una capa aparte que Hyprland desenfoca, bajo los íconos y sobre el fondo.
+    PanelWindow {
+        id: glassLayer
+        screen: win.screenRef
+        WlrLayershell.namespace: "ranitax-desktop"
+        WlrLayershell.layer: WlrLayer.Background
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        exclusionMode: ExclusionMode.Ignore
+        anchors { top: true; left: true; right: true; bottom: true }
+        color: "transparent"
+        mask: Region {}
+        readonly property bool on: win.dragging && win.dropSlot >= 0 && !win.overFolder
+        visible: win.visible && (on || cellsBox.opacity > 0.01)
+        Item {
+            id: cellsBox
+            anchors.fill: parent
+            opacity: glassLayer.on ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+            // la grilla rodea al puntero; la casilla destino marca dónde va a quedar
+            readonly property int col: Math.max(0, Math.floor((win.dropPt.x - win.leftX) / 96))
+            readonly property int row: Math.max(0, Math.min(win.rows - 1, Math.floor((win.dropPt.y - win.topY) / win.cell)))
+            readonly property int dCol: Math.floor(Math.max(0, win.dropSlot) / win.rows)
+            readonly property int dRow: Math.max(0, win.dropSlot) % win.rows
+            Repeater {
+                model: 49
+                DropGhost {
+                    required property int index
+                    readonly property int dc: index % 7 - 3
+                    readonly property int dr: Math.floor(index / 7) - 3
+                    readonly property int c: cellsBox.col + dc
+                    readonly property int r: cellsBox.row + dr
+                    // distancia real (px) del centro de la casilla al puntero: difuminado radial continuo
+                    readonly property real far: Math.hypot(win.leftX + c * 96 + 48 - win.dropPt.x, win.topY + r * win.cell + win.cell / 2 - win.dropPt.y)
+                    readonly property real k: Math.max(0, 1 - far / 290)
+                    shown: !(c === cellsBox.dCol && r === cellsBox.dRow) && c >= 0 && r >= 0 && r < win.rows && k > 0
+                    animate: false
+                    fade: k * k
+                    visible: opacity > 0.01
+                    strength: 0.15 + 0.45 * k
+                    x: win.leftX + c * 96 + 4
+                    y: win.topY + r * win.cell + 2
+                    width: 88; height: win.cell - 8
+                    radius: Theme.radiusMd
+                }
+            }
+            DropGhost {
+                x: win.leftX + cellsBox.dCol * 96 + 4
+                y: win.topY + cellsBox.dRow * win.cell + 2
                 width: 88; height: win.cell - 8
                 radius: Theme.radiusMd
-                color: Qt.alpha(Theme.textPrimary, 0.05 * (1 - far / 3))
-                border.width: 1
-                border.color: Qt.alpha(Theme.textPrimary, 0.28 * (1 - far / 3))
             }
         }
-    }
-    DropGhost {
-        parent: full
-        shown: win.dragging && win.dropSlot >= 0 && !win.overFolder
-        visible: opacity > 0.01
-        x: win.leftX + Math.floor(Math.max(0, win.dropSlot) / win.rows) * 96 + 4
-        y: win.topY + (Math.max(0, win.dropSlot) % win.rows) * win.cell + 2
-        width: 88; height: win.cell - 8
-        radius: Theme.radiusMd
     }
 
     Item {
@@ -318,10 +332,11 @@ done`, "deshacer"].concat(lastTrashed))
             Rectangle {
                 anchors.fill: parent
                 radius: 18
-                color: it.on || it.target ? Qt.alpha(Theme.accentPurple, 0.28) : (hov.hovered ? Theme.hoverTint : "transparent")
+                // al arrastrar, el ícono lleva un marco de luz claro (como las casillas), no el morado de selección
+                color: it.moving ? Qt.alpha(Theme.textPrimary, 0.10) : it.on || it.target ? Qt.alpha(Theme.accentPurple, 0.28) : (hov.hovered ? Theme.hoverTint : "transparent")
                 border.width: it.on || it.target || hov.hovered ? 1 : 0
                 Behavior on color { ColorAnimation { duration: Motion.fast } }
-                border.color: it.on ? Qt.alpha(Theme.accentPurple, 0.7) : Theme.borderSpecular
+                border.color: it.moving ? Qt.alpha(Theme.textPrimary, 0.75) : it.on ? Qt.alpha(Theme.accentPurple, 0.7) : Theme.borderSpecular
             }
             Icon {
                 visible: !thumb.visible
