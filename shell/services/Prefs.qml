@@ -69,7 +69,7 @@ Singleton {
     // hypridle: bloqueo, pantalla apagada y suspensión según Personalizar › Bloqueo
     function writeIdle() {
         const L = (t, on, res) => "listener {\n    timeout = " + t * 60 + "\n    on-timeout = " + on + (res ? "\n    on-resume = " + res : "") + "\n}\n"
-        let c = "# Lo escribe RanitaxOS (Personalizar › Bloqueo)\ngeneral {\n    lock_cmd = pidof hyprlock || hyprlock\n    before_sleep_cmd = loginctl lock-session\n"
+        let c = "# Lo escribe RanitaxOS (Personalizar › Bloqueo)\ngeneral {\n    lock_cmd = pidof hyprlock || qs -p ~/.config/ranitax/shell/shell.qml ipc call lock now || hyprlock\n    before_sleep_cmd = loginctl lock-session\n"
               + "    after_sleep_cmd = hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })'\n}\n"
         if (lockMinutes > 0) c += L(lockMinutes, "loginctl lock-session")
         if (screenOffMinutes > 0) c += L(screenOffMinutes, "hyprctl dispatch 'hl.dsp.dpms({ action = \"off\" })'", "hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })'")
