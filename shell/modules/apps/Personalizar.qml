@@ -335,6 +335,24 @@ AppWindow {
                     Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 14; width: 90; height: 16; radius: 8; color: Theme.glassBase }
                     Rectangle { anchors.right: parent.right; anchors.rightMargin: 16; y: 14; width: 120; height: 16; radius: 8; color: Theme.glassBase }
                     Rectangle { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 12; width: 200; height: 26; radius: 13; color: Theme.glassBase }
+                    // los widgets de verdad, a escala de la pantalla
+                    Repeater {
+                        id: miniW
+                        readonly property real sw: Quickshell.screens[0]?.width ?? 1920
+                        readonly property real sh: Quickshell.screens[0]?.height ?? 1080
+                        readonly property real k: Math.min(parent.width / sw, parent.height / sh)
+                        readonly property real ox: (parent.width - sw * k) / 2
+                        model: Desk.widgets
+                        Rectangle {
+                            required property var modelData
+                            readonly property var sz: Desk.sizeOf(modelData.id)
+                            x: miniW.ox + modelData.x * miniW.k; y: modelData.y * miniW.k
+                            width: (sz?.w ?? sz?.width ?? 300) * miniW.k; height: (sz?.h ?? sz?.height ?? 150) * miniW.k
+                            radius: 6
+                            color: Qt.alpha(Theme.glassBase, 0.55)
+                            border.width: 1; border.color: Qt.alpha("white", 0.3)
+                        }
+                    }
                 }
                 Grid {
                     columns: 4; spacing: Theme.space3; width: parent.width
