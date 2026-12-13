@@ -1,5 +1,51 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
-<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="0.75"><stop offset="0" stop-color="#3b82f6"/><stop offset="0.714" stop-color="#2563eb"/></linearGradient></defs>
-<rect width="64" height="64" rx="15" fill="url(#g)"/>
-<path d="M16 25H27L31 29H48V47C48 47.5304 47.7893 48.0391 47.4142 48.4142C47.0391 48.7893 46.5304 49 46 49H18C17.4696 49 16.9609 48.7893 16.5858 48.4142C16.2107 48.0391 16 47.5304 16 47V25Z" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0.10" y1="0" x2="0.90" y2="1">
+      <stop offset="0" stop-color="#38BDF8"/>
+      <stop offset="0.48" stop-color="#3B82F6"/>
+      <stop offset="1" stop-color="#1D4ED8"/>
+    </linearGradient>
+    <radialGradient id="bloom" cx="0.82" cy="0.86" r="0.65">
+      <stop offset="0" stop-color="#8B5CF6" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#8B5CF6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="topGloss" cx="0.30" cy="0.12" r="0.72">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.36"/>
+      <stop offset="0.55" stop-color="#FFFFFF" stop-opacity="0.06"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="tabGlass" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#E0F2FE" stop-opacity="0.82"/>
+      <stop offset="1" stop-color="#93C5FD" stop-opacity="0.66"/>
+    </linearGradient>
+    <linearGradient id="frontGlass" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.98"/>
+      <stop offset="0.58" stop-color="#F0F9FF" stop-opacity="0.93"/>
+      <stop offset="1" stop-color="#DBEAFE" stop-opacity="0.88"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="256" height="256" rx="60" fill="url(#bg)"/>
+  <rect width="256" height="256" rx="60" fill="url(#bloom)"/>
+  <rect width="256" height="256" rx="60" fill="url(#topGloss)"/>
+  <rect x="1.5" y="1.5" width="253" height="253" rx="58.5" stroke="#FFFFFF" stroke-opacity="0.36" stroke-width="3"/>
+
+  <!-- Back tab of Liquid Glass folder -->
+  <path d="M 42 78 C 42 66 51 58 63 58 L 98 58 C 106 58 112 62 117 68 L 122 74 C 125 77 129 79 134 79 L 194 79 C 205 79 214 88 214 99 L 214 176 C 214 188 205 198 193 198 L 63 198 C 51 198 42 188 42 176 Z"
+        fill="url(#tabGlass)" stroke="#FFFFFF" stroke-opacity="0.48" stroke-width="2"/>
+
+  <!-- Frosted paper sheet peeking inside -->
+  <rect x="56" y="84" width="144" height="36" rx="10" fill="#FFFFFF" fill-opacity="0.58"/>
+  <path d="M 66 85 L 190 85" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Subtle depth shadow under front pocket -->
+  <rect x="40" y="102" width="176" height="102" rx="22" fill="#0F172A" fill-opacity="0.22"/>
+
+  <!-- Front sculpted frosted pocket -->
+  <rect x="42" y="96" width="172" height="102" rx="22" fill="url(#frontGlass)" stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="2"/>
+  <path d="M 64 98 L 192 98" stroke="#FFFFFF" stroke-opacity="0.95" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Minimalist recessed handle pill -->
+  <rect x="102" y="142" width="52" height="10" rx="5" fill="#2563EB" fill-opacity="0.26"/>
+  <path d="M 107 152.5 L 149 152.5" stroke="#FFFFFF" stroke-opacity="0.75" stroke-width="1.5" stroke-linecap="round"/>
 </svg>
