@@ -331,10 +331,11 @@ AppWindow {
                 Rectangle {
                     width: parent.width; height: 260; radius: Theme.radiusLg; clip: true; color: "transparent"
                     Image { anchors.fill: parent; source: "file://" + Wallpaper.source; sourceSize.width: 1200; fillMode: Image.PreserveAspectCrop }
-                    Rectangle { x: 16; y: 14; width: 80; height: 16; radius: 8; color: Theme.glassBase }
-                    Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 14; width: 90; height: 16; radius: 8; color: Theme.glassBase }
-                    Rectangle { anchors.right: parent.right; anchors.rightMargin: 16; y: 14; width: 120; height: 16; radius: 8; color: Theme.glassBase }
-                    Rectangle { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 12; width: 200; height: 26; radius: 13; color: Theme.glassBase }
+                    // barra y dock a la misma escala que los widgets (miniW.k)
+                    Rectangle { x: miniW.ox + 8 * miniW.k; y: 8 * miniW.k; width: 150 * miniW.k; height: 42 * miniW.k; radius: height / 2; color: Theme.glassBase }
+                    Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 8 * miniW.k; width: 160 * miniW.k; height: 42 * miniW.k; radius: height / 2; color: Theme.glassBase }
+                    Rectangle { x: miniW.ox + (miniW.sw - 8) * miniW.k - width; y: 8 * miniW.k; width: 230 * miniW.k; height: 42 * miniW.k; radius: height / 2; color: Theme.glassBase }
+                    Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: (miniW.sh - 12 - 60) * miniW.k; width: 450 * miniW.k; height: 60 * miniW.k; radius: height / 2; color: Theme.glassBase }
                     // los widgets de verdad, a escala de la pantalla
                     Repeater {
                         id: miniW

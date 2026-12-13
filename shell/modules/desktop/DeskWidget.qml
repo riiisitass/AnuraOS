@@ -56,7 +56,22 @@ PanelWindow {
         implicitWidth: 0; implicitHeight: 0
         radius: Theme.radiusLg
         // fondo: vidrio (normal), más oscuro para leer mejor, o casi invisible
-        tint: ({ oscuro: Qt.alpha(Theme.glassBase, 0.85), sutil: Qt.alpha(Theme.glassBase, 0.12) })[win.o("bg", "vidrio")] ?? Theme.glassBase
+        // «vidrio» = cristal ahumado: tinte gris neutro y bajo (el blur de Hyprland hace el resto),
+        // no el azul marino casi negro de los paneles
+        tint: ({ oscuro: Qt.alpha(Theme.glassBase, 0.85), sutil: Qt.alpha(Theme.glassBase, 0.12) })[win.o("bg", "vidrio")]
+              ?? (Theme.isDark ? Qt.rgba(0.10, 0.11, 0.14, 0.24) : Qt.rgba(1, 1, 1, 0.38))
+        borderColor: Theme.isDark ? Qt.rgba(1, 1, 1, 0.20) : Qt.rgba(1, 1, 1, 0.55)
+        // velo ahumado: brillo suave arriba que se apaga hacia abajo, en toda la tarjeta
+        Rectangle {
+            visible: win.o("bg", "vidrio") === "vidrio"
+            x: 0; y: 0; width: card.width; height: card.height
+            radius: card.radius
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, Theme.isDark ? 0.10 : 0.22) }
+                GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, Theme.isDark ? 0.03 : 0.08) }
+                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, Theme.isDark ? 0.015 : 0.04) }
+            }
+        }
         // se levanta un poco al arrastrar
         scale: win.dragging ? 1.03 : 1
         // Auto-ocultar: se desvanecen mientras el escritorio actual tiene ventanas
