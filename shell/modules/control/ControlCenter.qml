@@ -201,7 +201,7 @@ OverlayWindow {
             Txt {
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - clearBtn.width
-                text: Notifs.count > 0 ? "Notificaciones · " + Notifs.count : "Sin notificaciones nuevas"
+                text: Notifs.count > 0 ? "Notificaciones · " + Notifs.count : "Notificaciones"
                 font.weight: Font.DemiBold
                 color: Notifs.count > 0 ? Theme.textPrimary : Theme.textSecondary
             }
@@ -214,6 +214,29 @@ OverlayWindow {
                 color: Theme.accentPurple
                 font.weight: Font.Medium
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Notifs.clearAll() }
+            }
+        }
+
+        // sin notificaciones: tarjeta de vidrio con campana, en vez de texto suelto sobre el fondo
+        GlassPanel {
+            visible: Notifs.count === 0
+            anchors { top: notifHead.bottom; topMargin: Theme.space3 }
+            width: parent.width; height: 72
+            implicitWidth: 0; implicitHeight: 0
+            radius: Theme.radiusLg
+            tint: Prefs.blurIslands ? Theme.glassSmoke : Theme.glassElevated
+            borderColor: Theme.smokeBorder
+            veil: Prefs.blurIslands
+            Row {
+                anchors.verticalCenter: parent.verticalCenter
+                x: Theme.space4
+                spacing: Theme.space3
+                Icon { anchors.verticalCenter: parent.verticalCenter; name: "bell"; size: 22; color: Theme.textSecondary }
+                Column {
+                    anchors.verticalCenter: parent.verticalCenter
+                    Txt { text: "Todo al día"; font.weight: Font.DemiBold; width: implicitWidth }
+                    Txt { text: "Las notificaciones nuevas aparecerán aquí"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; width: implicitWidth }
+                }
             }
         }
 
