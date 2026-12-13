@@ -319,7 +319,10 @@ PopoverCard {
     Row {
         width: parent.width
         spacing: Theme.space2
-        GlassButton { themeIcon: "view-refresh-symbolic"; text: "Buscar"; onClicked: { Quickshell.execDetached(["nmcli", "dev", "wifi", "rescan"]); pop.refresh() } }
+        // sin adaptador Wi-Fi no hay redes que buscar: el botón se apaga
+        GlassButton { themeIcon: "view-refresh-symbolic"; text: "Buscar"
+            enabled: !(pop.tab === 0 && !SystemStatus.hasWifi); opacity: enabled ? 1 : 0.4
+            onClicked: { Quickshell.execDetached(["nmcli", "dev", "wifi", "rescan"]); pop.refresh() } }
         GlassButton { themeIcon: "preferences-system-symbolic"; text: "Configuración"
             onClicked: { Overlays.close(); Quickshell.execDetached(["sh", "-c", "command -v nm-connection-editor >/dev/null && exec nm-connection-editor || exec kitty nmtui"]) } }
     }
