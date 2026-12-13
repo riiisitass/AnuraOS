@@ -286,6 +286,15 @@ AppWindow {
             width: parent.width
             text: win.query.trim().length > 1 ? "Resultados" : ({ inicio: "Populares", juegos: "Juegos", internet: "Internet", multimedia: "Multimedia", trabajo: "Trabajo",
                     sistema: "Sistema", instaladas: "Instaladas", actualizaciones: "Actualizaciones" })[win.cat] || ""
+            // cuántas hay en la sección, en gris junto al título
+            Txt {
+                x: parent.contentWidth + Theme.space2
+                anchors.baseline: parent.baseline
+                width: implicitWidth
+                visible: grid.count > 0 && win.cat !== "inicio" || (grid.count > 0 && win.query.trim().length > 1)
+                text: grid.count
+                color: Theme.textSecondary; font.pixelSize: Theme.bodySize + 1
+            }
             font.pixelSize: Theme.bodySize + 4; font.weight: Font.Bold
             elide: Text.ElideRight
         }
