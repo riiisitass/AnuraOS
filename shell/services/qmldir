@@ -15,3 +15,4 @@ singleton GtkSync 1.0 GtkSync.qml
 singleton IconIndex 1.0 IconIndex.qml
 singleton GameWatch 1.0 GameWatch.qml
 singleton Avisos 1.0 Avisos.qml
+singleton OsdState 1.0 OsdState.qml
