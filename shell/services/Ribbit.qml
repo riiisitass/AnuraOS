@@ -74,6 +74,38 @@ Singleton {
             hit.execute()
             return "Listo, abrí " + hit.name + "."
         }
+        // recordatorios y temporizador: «recuérdame en 10 minutos sacar la ropa», «temporizador de 5 min»
+        if ((m = q.match(/^(?:recuerdame|avisame)\s+en\s+(\d{1,4})\s*(min|minutos?|h|horas?|seg|segundos?)\s*(?:que\s+|de\s+|a\s+)?(.*)$/))) {
+            const n = +m[1], u = m[2][0], ms = n * (u === "h" ? 3600000 : u === "s" ? 1000 : 60000)
+            const what = t.replace(/^.*?\d+\s*\S+\s*(?:que\s+|de\s+|a\s+)?/i, "").trim() || "Tu recordatorio"
+            addReminder(Date.now() + ms, what)
+            return "Listo, te aviso en " + n + " " + (u === "h" ? "h" : u === "s" ? "s" : "min") + ": «" + what + "»."
+        }
+        if ((m = q.match(/^(?:pon(?: un)?|inicia(?: un)?)?\s*temporizador(?: de)?\s+(\d{1,4})\s*(min|minutos?|seg|segundos?)?/))) {
+            const n = +m[1], secs = /^s/.test(m[2] || "")
+            addReminder(Date.now() + n * (secs ? 1000 : 60000), "Terminó el temporizador de " + n + (secs ? " s" : " min"))
+            return "Temporizador de " + n + (secs ? " segundos" : " minutos") + " en marcha."
+        }
+        if (/^(que recordatorios|mis recordatorios)/.test(q)) {
+            if (!reminders.length) return "No tienes recordatorios pendientes."
+            return "Pendientes: " + reminders.map(r => "«" + r.text + "» a las " + Qt.formatTime(new Date(r.at), "HH:mm")).join(", ") + "."
+        }
+        // notas y tareas del escritorio
+        if ((m = t.match(/^\s*(?:anota|apunta|nota:?)\s+(.+)$/i))) {
+            Desk.setNotes((Desk.notes ? Desk.notes + "\n" : "") + m[1].trim())
+            return "Lo anoté en tus notas."
+        }
+        if ((m = t.match(/^\s*(?:agrega(?:r)? (?:la )?tarea|nueva tarea|tarea:?)\s+(.+)$/i))) {
+            Desk.addTask(m[1].trim())
+            return "Agregué la tarea «" + m[1].trim() + "»."
+        }
+        // música
+        if (/^(pausa|pausar|deten la musica|para la musica)/.test(q) && Media.playing) { Media.toggle(); return "Pausé la música." }
+        if (/^(reanuda|continua|sigue|pon) (la )?musica/.test(q) && Media.active && !Media.playing) { Media.toggle(); return "Sigo con la música." }
+        if (/(siguiente|proxima) cancion/.test(q) && Media.active) { Media.next(); return "Pasé a la siguiente canción." }
+        if (/(que (cancion|tema) (suena|es)|que esta sonando)/.test(q)) return Media.active ? "Suena «" + Media.title + "»" + (Media.artist ? " de " + Media.artist : "") + "." : "No está sonando nada."
+        // fondo siguiente
+        if (/(otro|siguiente) fondo/.test(q)) { Wallpaper.next(); return "Cambié el fondo de pantalla." }
         if (/modo (oscuro|noche)/.test(q)) { Theme.isDark = true; return "Listo, pasé al modo oscuro." }
         if (/modo (claro|dia)/.test(q)) { Theme.isDark = false; return "Listo, pasé al modo claro." }
         if (/(captura|pantallazo|screenshot)/.test(q)) { captureLater.restart(); return "Abro la captura: elige la región y pulsa Copiar o Guardar." }
@@ -111,6 +143,18 @@ Singleton {
         if (/^(bloquea|bloquear) (la )?(pantalla|sesion|pc|equipo)?/.test(q)) { Quickshell.execDetached(["loginctl", "lock-session"]); return "Bloqueando la sesión." }
         if (/(personalizar|ajustes|configuracion)/.test(q) && q.split(" ").length <= 3) { Overlays.app("personalizar", ""); return "Te abro Personalizar." }
         return ""
+    }
+    // recordatorios: se revisan cada 5 s y avisan con un aviso que no se va solo
+    property var reminders: []            // [{ at, text }]
+    function addReminder(at, text) { reminders = reminders.concat([{ at: at, text: text }]).sort((a, b) => a.at - b.at) }
+    Timer {
+        interval: 5000; repeat: true; running: root.reminders.length > 0
+        onTriggered: {
+            const now = Date.now(), due = root.reminders.filter(r => r.at <= now)
+            if (!due.length) return
+            root.reminders = root.reminders.filter(r => r.at > now)
+            for (const r of due) Quickshell.execDetached(["notify-send", "-a", "Ribbit", "-u", "critical", "-i", "alarm-symbolic", "Recordatorio", r.text])
+        }
     }
     Timer { id: captureLater; interval: 400; onTriggered: Overlays.capture() }
 
