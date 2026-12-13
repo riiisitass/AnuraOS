@@ -24,6 +24,9 @@ OverlayWindow {
         id: panel
         elevated: true
         blockInput: true
+        // cristal ahumado como el resto del escritorio
+        tint: Prefs.blurIslands ? Qt.alpha(Theme.glassSmoke, Math.min(1, Theme.glassSmoke.a + 0.16)) : Theme.glassElevated
+        borderColor: Theme.smokeBorder
         radius: Theme.radiusLg
         width: 380
         y: win.topZone + Theme.space2
