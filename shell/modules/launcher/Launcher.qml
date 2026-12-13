@@ -115,7 +115,9 @@ OverlayWindow {
                            : ext === "pdf" ? "application-pdf" : ["zip", "tar", "gz", "7z", "rar"].includes(ext) ? "package-x-generic"
                            : "text-x-generic"
                 return { name: f.split("/").pop(), icon: icon, action: true, id: "archivo:" + f,
-                         run: () => Quickshell.execDetached(["xdg-open", f]) }
+                         run: () => Quickshell.execDetached(["xdg-open", f]),
+                         // Ctrl+Enter: abrir la carpeta que lo contiene, con el archivo marcado
+                         reveal: () => Quickshell.execDetached(["thunar", f]) }
             })
         }
     }
@@ -245,7 +247,11 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
                     color: Theme.textSecondary
                     font.pixelSize: Theme.bodySize + 2
                 }
-                Keys.onReturnPressed: win.submit()
+                Keys.onReturnPressed: event => {
+                    const r = win.results[grid.currentIndex]
+                    if ((event.modifiers & Qt.ControlModifier) && r && r.reveal) { r.reveal(); Overlays.close() }
+                    else win.submit()
+                }
                 Keys.onEnterPressed: win.submit()
                 Keys.onDownPressed: grid.moveCurrentIndexDown()
                 Keys.onUpPressed: grid.moveCurrentIndexUp()
