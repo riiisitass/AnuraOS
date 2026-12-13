@@ -37,6 +37,22 @@ OverlayWindow {
         Behavior on y { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.1 } }
         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
 
+        // si ya hay una conversación, una píldora encima la retoma en el panel
+        Rectangle {
+            visible: Ribbit.messages.count > 0
+            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.top; bottomMargin: Theme.space2 }
+            width: rcRow.implicitWidth + 24; height: 30; radius: 15
+            color: rcM.containsMouse ? Theme.pressTint : Theme.glassElevated
+            border.width: 1; border.color: rcM.containsMouse ? Qt.alpha(Theme.accentPurple, 0.6) : Theme.borderSpecular
+            Row {
+                id: rcRow; anchors.centerIn: parent; spacing: Theme.space2
+                Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "mail-reply-sender-symbolic"; size: 14 }
+                Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; font.pixelSize: Theme.labelSize + 1
+                      text: "Seguir la conversación · " + Ribbit.messages.count + (Ribbit.messages.count === 1 ? " mensaje" : " mensajes") }
+            }
+            MouseArea { id: rcM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Overlays.open("ribbit-panel") }
+        }
+
         RibbitOrb {
             id: orb
             anchors { left: parent.left; leftMargin: Theme.space2; verticalCenter: parent.verticalCenter }
