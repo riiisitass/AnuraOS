@@ -17,6 +17,7 @@ OverlayWindow {
     readonly property var categories: [
         { label: "Todas",    match: [] },
         { label: "Frecuentes", match: [], frequent: true },
+        { label: "Grupos", match: [], groups: true },
         { label: "Juegos",   match: ["Game"] },
         { label: "Internet", match: ["Network", "WebBrowser", "Email", "Chat"] },
         { label: "Sistema",  match: ["System", "Settings", "Utility", "TerminalEmulator", "FileManager"] }
@@ -163,11 +164,33 @@ OverlayWindow {
                          || (e.keywords || []).some(k => norm(k).includes(q))
         const pool = (askMode || calc) ? allApps : allApps.filter(hit)
         if (c.frequent) return pool.filter(e => uses(e) > 0).length
+        if (c.groups) return groups.length
         if (!c.match || !c.match.length) return pool.length
         return pool.filter(e => (e.categories || []).some(x => c.match.includes(x))).length
     }
+    // vista «Grupos»: las apps en cajas por tipo, como un menú Inicio ordenado
+    readonly property bool groupView: !!categories[category].groups && !query
+    readonly property var groupDefs: [
+        ["Internet", ["Network", "WebBrowser", "Email", "Chat"]],
+        ["Juegos", ["Game"]],
+        ["Multimedia", ["AudioVideo", "Audio", "Video", "Graphics", "Photography"]],
+        ["Oficina", ["Office", "TextEditor", "Viewer"]],
+        ["Desarrollo", ["Development"]],
+        ["Sistema", ["System", "Settings", "TerminalEmulator", "FileManager", "Monitor"]]
+    ]
+    readonly property var groups: {
+        const left = allApps.slice(), out = []
+        for (const g of groupDefs) {
+            const apps = left.filter(e => (e.categories || []).some(c => g[1].includes(c)))
+            for (const a of apps) left.splice(left.indexOf(a), 1)
+            if (apps.length) out.push({ t: g[0], apps: apps })
+        }
+        if (left.length) out.push({ t: "Otras", apps: left })
+        return out
+    }
     readonly property var appResults: {
         if (askMode || calc) return []
+        if (groupView) return []
         if (categories[category].frequent && !query)
             return allApps.filter(e => uses(e) > 0).sort((a, b) => uses(b) - uses(a)).slice(0, 24)
         const cat = categories[category].match
@@ -380,8 +403,71 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
                 color: Theme.textSecondary
             }
         }
+        // ── Grupos: cajas de vidrio con las apps de cada tipo ──
+        Flickable {
+            id: groupsView
+            visible: win.groupView
+            x: card.pad
+            anchors.top: pills.bottom; anchors.topMargin: Theme.space4
+            anchors.bottom: footerSep.top; anchors.bottomMargin: Theme.space3
+            width: card.width - card.pad * 2
+            contentHeight: groupFlow.height
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            Flow {
+                id: groupFlow
+                width: parent.width
+                spacing: Theme.space3
+                Repeater {
+                    model: win.groupView ? win.groups : []
+                    Rectangle {
+                        id: box
+                        required property var modelData
+                        property string hov: ""
+                        // cajas de un tercio, o de dos tercios si el grupo es grande
+                        width: modelData.apps.length > 8 ? (groupFlow.width - Theme.space3) * 2 / 3 : (groupFlow.width - Theme.space3 * 2) / 3
+                        height: boxCol.height + Theme.space3 * 2
+                        radius: Theme.radiusMd
+                        color: Theme.hoverTint
+                        border.width: 1; border.color: Theme.smokeBorder
+                        Column {
+                            id: boxCol
+                            x: Theme.space3; y: Theme.space3
+                            width: box.width - Theme.space3 * 2
+                            spacing: Theme.space2
+                            Txt { width: parent.width; text: box.hov || (box.modelData.t + "  ·  " + box.modelData.apps.length); color: box.hov ? Theme.textPrimary : Theme.textSecondary; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                            Flow {
+                                width: parent.width; spacing: Theme.space1
+                                Repeater {
+                                    model: box.modelData.apps
+                                    Rectangle {
+                                        id: gi
+                                        required property var modelData
+                                        width: 52; height: 52; radius: Theme.radiusSm
+                                        color: giHover.hovered ? Theme.pressTint : "transparent"
+                                        Icon {
+                                            id: giIcon
+                                            anchors.centerIn: parent
+                                            themeName: gi.modelData.icon || "application-x-executable"
+                                            size: 40
+                                            scale: giTap.pressed ? 0.9 : giHover.hovered ? 1.08 : 1
+                                            Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+                                        }
+                                        HoverHandler { id: giHover; cursorShape: Qt.PointingHandCursor }
+                                        TapHandler { id: giTap; onTapped: win.launch(gi.modelData, giIcon) }
+                                        // al pasar el puntero, el título de la caja muestra el nombre de la app
+                                        Connections { target: giHover; function onHoveredChanged() { box.hov = giHover.hovered ? gi.modelData.name : "" } }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
         // ── Grilla ──
         GridView {
+            visible: !win.groupView
             id: grid
             x: card.pad
             anchors.top: pills.bottom
@@ -474,7 +560,7 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
             anchors.centerIn: grid
             width: grid.width
             spacing: Theme.space3
-            visible: win.results.length === 0
+            visible: win.results.length === 0 && !win.groupView
             // resultado de la calculadora
             Txt {
                 visible: win.calc !== ""
