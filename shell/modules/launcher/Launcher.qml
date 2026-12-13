@@ -331,6 +331,27 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
             }
         }
 
+        // ── Sin coincidencias: mensaje centrado bajo la tarjeta de búsqueda web ──
+        Column {
+            readonly property bool none: win.query.length >= 2 && win.results.length > 0 && win.results.every(r => r.id === "web")
+            visible: none
+            anchors.horizontalCenter: grid.horizontalCenter
+            y: grid.y + grid.cellHeight + Theme.space6
+            width: Math.min(grid.width, 420)
+            spacing: Theme.space2
+            Icon { anchors.horizontalCenter: parent.horizontalCenter; themeName: "edit-find-symbolic"; size: 32; opacity: 0.6 }
+            Txt {
+                width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
+                text: "Ninguna app coincide con «" + win.query + "»"
+                font.pixelSize: Theme.bodySize + 2; font.weight: Font.DemiBold
+            }
+            Txt {
+                width: parent.width; horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
+                text: "Prueba con otra palabra, usa = para calcular, > para un comando o ? para preguntarle a Ribbit."
+                color: Theme.textSecondary
+            }
+        }
         // ── Grilla ──
         GridView {
             id: grid
