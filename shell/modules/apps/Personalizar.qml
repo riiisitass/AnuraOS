@@ -335,10 +335,28 @@ AppWindow {
                     Repeater {
                         model: Theme.accents
                         Rectangle {
+                            id: sw
                             required property string modelData
+                            required property int index
+                            readonly property bool sel: !Wallpaper.accentFromWallpaper && Qt.colorEqual(Theme.accentPurple, modelData)
                             width: 40; height: 40; radius: 20; color: modelData
-                            border.width: !Wallpaper.accentFromWallpaper && Qt.colorEqual(Theme.accentPurple, modelData) ? 3 : 0; border.color: Theme.textPrimary
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Wallpaper.setAccent(modelData) }
+                            border.width: sel ? 3 : 0; border.color: Theme.textPrimary
+                            scale: swMa.containsMouse && !sel ? 1.12 : 1
+                            Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutBack } }
+                            // marca de elegido dentro del círculo
+                            Icon { anchors.centerIn: parent; themeName: "object-select-symbolic"; size: 18; visible: sw.sel }
+                            MouseArea { id: swMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Wallpaper.setAccent(sw.modelData) }
+                        }
+                    }
+                    // nombre del acento actual (o «del fondo»)
+                    Txt {
+                        anchors.verticalCenter: parent.verticalCenter; width: 160; elide: Text.ElideRight
+                        color: Theme.textSecondary
+                        readonly property var names: ["Morado", "Azul", "Cian", "Verde", "Naranja", "Gris"]
+                        text: {
+                            if (Wallpaper.accentFromWallpaper) return "Tomado del fondo"
+                            const i = Theme.accents.findIndex(c => Qt.colorEqual(c, Theme.accentPurple))
+                            return i >= 0 && i < names.length ? names[i] : ""
                         }
                     }
                 }
