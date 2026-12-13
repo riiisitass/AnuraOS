@@ -64,6 +64,32 @@ Singleton {
     function localAction(t) {
         const q = t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[¿?¡!.]/g, "").trim()
         let m
+        // carpetas personales: «abre descargas», «abre la carpeta de imágenes»
+        if ((m = q.match(/^(?:abre|abrir|muestra|ve a)\s+(?:la |mis |las |los )?(?:carpeta (?:de )?)?(descargas|documentos|imagenes|fotos|musica|videos|escritorio|capturas|carpeta personal|inicio)$/))) {
+            const dirs = { descargas: "DOWNLOAD", documentos: "DOCUMENTS", imagenes: "PICTURES", fotos: "PICTURES", musica: "MUSIC", videos: "VIDEOS", escritorio: "DESKTOP" }
+            const k = m[1]
+            const cmd = dirs[k] ? 'thunar "$(xdg-user-dir ' + dirs[k] + ')"' : k === "capturas" ? 'thunar "$(xdg-user-dir PICTURES)/Capturas"' : 'thunar "$HOME"'
+            Quickshell.execDetached(["sh", "-c", cmd])
+            return "Te abro " + (k === "carpeta personal" || k === "inicio" ? "tu carpeta personal" : k) + "."
+        }
+        // estado del equipo
+        if (/(cuanta|cuanto|nivel de) bateria|bateria (me )?queda/.test(q))
+            return SystemStatus.hasBattery ? "Tienes " + Math.round(SystemStatus.battery * 100) + " % de batería" + (SystemStatus.batteryTime ? " (" + SystemStatus.batteryTime.toLowerCase() + ")" : "") + "." : "Este equipo no tiene batería."
+        if (/(cuanta|uso de) (memoria|ram)|memoria (libre|usada)/.test(q)) return "La memoria está al " + Math.round(SystemStatus.ram * 100) + " % y el procesador al " + Math.round(SystemStatus.cpu * 100) + " %."
+        if (/(cuanto|que) espacio|espacio (libre|en (el )?disco)|disco lleno/.test(q))
+            return SystemStatus.diskTotalGb > 0 ? "Usas " + Math.round(SystemStatus.diskUsedGb) + " de " + Math.round(SystemStatus.diskTotalGb) + " GB; quedan " + Math.round(SystemStatus.diskTotalGb - SystemStatus.diskUsedGb) + " GB libres." : "Aún no sé cuánto espacio hay; pregúntame en unos segundos."
+        if (/(que tiempo hace|clima|temperatura afuera|va a llover)/.test(q))
+            return Weather.temp ? "En " + (Weather.place || "tu zona") + " hay " + Weather.temp + ", " + Weather.desc.toLowerCase() + "." : "Todavía no tengo el clima; revisa la conexión a internet."
+        // cuentas: «cuanto es 12*7», «calcula 15% de 80»
+        if ((m = q.match(/^(?:cuanto es|calcula|calcular)\s+(.+)$/))) {
+            let e = m[1].replace(/x/g, "*").replace(/,/g, ".").replace(/(\d+(?:\.\d+)?)\s*% de\s*(\d+(?:\.\d+)?)/, "($1/100*$2)").replace(/ por /g, "*").replace(/ entre | dividido (?:en|por) /g, "/").replace(/ mas /g, "+").replace(/ menos /g, "-")
+            if (/^[\d\s.+\-*\/()]+$/.test(e)) {
+                try { const r = Function('"use strict"; return (' + e + ')')(); if (isFinite(r)) return "Da " + String(+r.toFixed(6)).replace(".", ",") + "." } catch (x) {}
+            }
+        }
+        // ventanas
+        if (/pantalla completa/.test(q)) { Hyprland.dispatch("hl.dsp.window.fullscreen()"); return "Listo, alterné la pantalla completa." }
+        if (/(modo )?mosaico/.test(q)) { const on = !/(desactiva|quita|apaga)/.test(q); Prefs.set("tiling", on); return on ? "Las ventanas nuevas se acomodarán en mosaico." : "Las ventanas nuevas vuelven a flotar." }
         if ((m = q.match(/^(?:abre|abrir|abreme|inicia|iniciar|lanza|ejecuta|open)\s+(?:el |la |los |las )?(.+)$/))) {
             const want = m[1].trim()
             const apps = DesktopEntries.applications.values.filter(a => !a.noDisplay)
