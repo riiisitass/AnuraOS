@@ -168,6 +168,12 @@ Singleton {
         if (/(sube|subir|mas) (el )?volumen/.test(q)) { SystemStatus.setVolume(Math.min(1, SystemStatus.volume + 0.1)); return "Subí el volumen al " + Math.round(SystemStatus.volume * 100) + " %." }
         if (/(baja|bajar|menos) (el )?volumen/.test(q)) { SystemStatus.setVolume(Math.max(0, SystemStatus.volume - 0.1)); return "Bajé el volumen al " + Math.round(SystemStatus.volume * 100) + " %." }
         if (/^(silencia|silenciar|mute)|quita(r)? el sonido/.test(q)) { if (!SystemStatus.muted) SystemStatus.toggleMute(); return "Silencié el sonido." }
+        // «no molestar por 1 hora», «no molestar 30 minutos»
+        if ((m = q.match(/no molestar\D*(\d{1,3})\s*(h|hora|horas|m|min|minutos?)\b/)) && !/(desactiva|quita|apaga)/.test(q)) {
+            const mins = /^h/.test(m[2]) ? +m[1] * 60 : +m[1]
+            Notifs.dndFor(mins)
+            return "Activé No molestar hasta las " + Qt.formatTime(new Date(Notifs.dndUntil), "HH:mm") + "."
+        }
         if (/no molestar/.test(q)) { const on = !/(desactiva|quita|apaga)/.test(q); Notifs.doNotDisturb = on; return on ? "Activé No molestar: las notificaciones esperan en silencio." : "Desactivé No molestar." }
         if (/luz nocturna/.test(q)) { const on = !/(desactiva|quita|apaga)/.test(q); SystemStatus.setNightLight(on); return on ? "Encendí la luz nocturna." : "Apagué la luz nocturna." }
         if (/(cambia|cambiar|pon|elegir) (el )?fondo|fondo de pantalla/.test(q)) { Overlays.open("wallpapers"); return "Te abro los fondos de pantalla." }

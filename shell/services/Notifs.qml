@@ -15,7 +15,18 @@ Singleton {
     // Toasts: el de una notificación nueva o uno interno del shell (Notifs.toast(...))
     signal toastRequested(var t)     // { summary, body, icon, appName }
     property bool doNotDisturb: Prefs.doNotDisturb
-    onDoNotDisturbChanged: if (Prefs.doNotDisturb !== doNotDisturb) Prefs.set("doNotDisturb", doNotDisturb)   // se recuerda al reiniciar
+    // No molestar por un rato: se apaga solo a esa hora (0 = sin límite)
+    property double dndUntil: 0
+    function dndFor(minutes) { doNotDisturb = true; dndUntil = Date.now() + minutes * 60000; dndTimer.restart() }
+    Timer {
+        id: dndTimer
+        interval: 15000; repeat: true; running: root.dndUntil > 0
+        onTriggered: if (Date.now() >= root.dndUntil) { root.doNotDisturb = false; root.toast("No molestar terminó", "Vuelven los avisos", "notifications-symbolic") }
+    }
+    onDoNotDisturbChanged: {
+        if (!doNotDisturb) dndUntil = 0
+        if (Prefs.doNotDisturb !== doNotDisturb) Prefs.set("doNotDisturb", doNotDisturb)   // se recuerda al reiniciar
+    }
     // extra (opcional): { image: ruta de una vista previa, actions: [{ t, a }], tap: función al hacer clic }
     function toast(summary, body, icon, extra) {
         const x = extra || {}
