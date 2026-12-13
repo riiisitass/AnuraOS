@@ -44,9 +44,14 @@ PopoverCard {
     }
 
     function refresh() { listProc.running = true }
+    // elegir una entrada la copia y la pega en la app que estaba al frente (como Win+V);
+    // con Mayús solo la copia
+    property bool onlyCopy: false
     function copy(e) {
-        if (e.id !== "") Quickshell.execDetached(["sh", "-c", 'cliphist decode "$1" | wl-copy', "sh", e.id])
-        else Quickshell.execDetached(["wl-copy", "--", e.text])
+        const paste = onlyCopy ? "" : '; sleep 0.25; hyprctl dispatch "hl.dsp.send_shortcut({ mods = \\"CTRL\\", key = \\"V\\" })" >/dev/null'
+        if (e.id !== "") Quickshell.execDetached(["sh", "-c", 'cliphist decode "$1" | wl-copy' + paste, "sh", e.id])
+        else Quickshell.execDetached(["sh", "-c", 'printf %s "$1" | wl-copy' + paste, "sh", e.text])
+        onlyCopy = false
         Overlays.close()
     }
     function remove(e) {
@@ -125,7 +130,7 @@ PopoverCard {
             onTextChanged: { pop.query = text; list.currentIndex = 0 }
             Keys.onDownPressed: list.incrementCurrentIndex()
             Keys.onUpPressed: list.decrementCurrentIndex()
-            Keys.onReturnPressed: if (pop.visibleEntries.length) pop.copy(pop.visibleEntries[list.currentIndex])
+            Keys.onReturnPressed: event => { if (pop.visibleEntries.length) { pop.onlyCopy = !!(event.modifiers & Qt.ShiftModifier); pop.copy(pop.visibleEntries[list.currentIndex]) } }
             Txt {
                 anchors.fill: parent
                 visible: search.text === ""
