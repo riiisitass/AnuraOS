@@ -155,6 +155,12 @@ OverlayWindow {
         }
         return appResults
     }
+    // cuántas apps tiene cada categoría (se muestra en su píldora)
+    function catCount(c) {
+        if (c.frequent) return allApps.filter(e => uses(e) > 0).length
+        if (!c.match || !c.match.length) return allApps.length
+        return allApps.filter(e => (e.categories || []).some(x => c.match.includes(x))).length
+    }
     readonly property var appResults: {
         if (askMode || calc) return []
         if (categories[category].frequent && !query)
@@ -310,7 +316,8 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
                     required property var modelData
                     required property int index
                     readonly property bool active: win.category === index
-                    width: lbl.implicitWidth + Theme.space4 * 2
+                    readonly property int count: win.catCount(modelData)
+                    width: lbl.implicitWidth + Theme.space4 * 2 + (count > 0 ? cnt.width + Theme.space2 : 0)
                     height: 32
                     radius: 16
                     color: active ? Theme.accentPurple : pillHover.hovered ? Theme.pressTint : Theme.hoverTint
@@ -318,8 +325,19 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
                     border.color: Theme.borderSpecular
                     Behavior on color { ColorAnimation { duration: Motion.fast } }
                     Txt {
+                        id: cnt
+                        visible: pill.count > 0
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.right: parent.right; anchors.rightMargin: Theme.space3
+                        width: implicitWidth
+                        text: pill.count
+                        font.pixelSize: Theme.labelSize; font.features: { "tnum": 1 }
+                        color: pill.active ? Qt.rgba(1, 1, 1, 0.75) : Theme.textSecondary
+                    }
+                    Txt {
                         id: lbl
-                        anchors.centerIn: parent
+                        anchors.verticalCenter: parent.verticalCenter
+                        x: Theme.space4
                         width: implicitWidth
                         text: pill.modelData.label
                         font.weight: Font.Medium
