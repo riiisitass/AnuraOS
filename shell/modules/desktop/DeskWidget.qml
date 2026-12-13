@@ -21,10 +21,13 @@ PanelWindow {
     function o(k, d) { return Desk.opt(wid, k, d) }
     readonly property real sz: ({ chico: 0.85, normal: 1, grande: 1.2 })[o("size", "normal")] ?? 1
     readonly property real cw: (meta ? meta.w : 300) * sz
-    readonly property real ch: ((wid === "clock" ? ({ apilado: 250, analogico: 250 })[o("style", "normal")] : undefined) ?? (meta ? meta.h : 200)) * sz
+    readonly property real ch: ((wid === "clock" ? ({ apilado: 250, analogico: 250, texto: 210 })[o("style", "normal")] : undefined) ?? (meta ? meta.h : 200)) * sz
     // letra del widget (clic derecho › Letra): la del sistema, clásica con serifas o monoespaciada
     readonly property string fontKey: o("font", "sistema")
-    readonly property string ff: ({ sistema: Theme.fontUi, clasica: Theme.fontSerif, mono: Theme.fontMono })[fontKey] ?? Theme.fontUi
+    readonly property var fonts: ({ sistema: Theme.fontUi, redonda: Theme.fontRounded, geometrica: Theme.fontGeometric,
+                                    clasica: Theme.fontSerif, mono: Theme.fontMono, mano: Theme.fontHand })
+    readonly property string ff: fonts[fontKey] ?? Theme.fontUi
+    readonly property bool noBg: o("bg", "vidrio") === "ninguno"
 
     WlrLayershell.namespace: "ranitax-widgets"
     WlrLayershell.layer: WlrLayer.Bottom
@@ -61,10 +64,12 @@ PanelWindow {
         // fondo: vidrio (normal), más oscuro para leer mejor, o casi invisible
         // «vidrio» = cristal ahumado: tinte gris neutro y bajo (el blur de Hyprland hace el resto),
         // no el azul marino casi negro de los paneles
-        tint: ({ oscuro: Qt.alpha(Theme.glassBase, 0.85), sutil: Qt.alpha(Theme.glassBase, 0.12) })[win.o("bg", "vidrio")]
+        tint: ({ oscuro: Qt.alpha(Theme.glassBase, 0.85), sutil: Qt.alpha(Theme.glassBase, 0.12), ninguno: "transparent" })[win.o("bg", "vidrio")]
               ?? Theme.glassSmoke
+        highlight: !win.noBg
         // el canto de luz se enciende al pasar el puntero
-        borderColor: cardHover.hovered || win.dragging ? Qt.rgba(1, 1, 1, Theme.isDark ? 0.42 : 0.85) : Theme.smokeBorder
+        // sin fondo, el borde solo aparece al pasar el puntero o arrastrar, para saber qué se mueve
+        borderColor: cardHover.hovered || win.dragging ? Qt.rgba(1, 1, 1, Theme.isDark ? 0.42 : 0.85) : win.noBg ? "transparent" : Theme.smokeBorder
         HoverHandler { id: cardHover }
         // velo ahumado: brillo suave arriba que se apaga hacia abajo, en toda la tarjeta
         Rectangle {
@@ -142,6 +147,29 @@ PanelWindow {
             // estilo «Puntos» (inspirado en Nothing): dígitos de matriz 5×7, los puntos apagados se insinúan
             readonly property string st: win.o("style", "normal")
             readonly property bool dots: st === "puntos"
+            Txt { font.family: win.ff; width: parent.width; visible: parent.st === "clasico" && win.o("date", true); text: Clock.longDate; color: Theme.textSecondary
+                  font.pixelSize: Theme.bodySize + 1; font.weight: Font.Medium; elide: Text.ElideRight }
+            // «Texto»: la hora en palabras, como se dice
+            Txt {
+                visible: parent.st === "texto"
+                font.family: win.ff
+                width: parent.width
+                readonly property var hw: ["doce", "una", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "once"]
+                readonly property var mw: ({ 5: "cinco", 10: "diez", 15: "cuarto", 20: "veinte", 25: "veinticinco", 30: "media" })
+                text: {
+                    const n = Clock.now
+                    let m = Math.round(n.getMinutes() / 5) * 5, h = n.getHours() + (m === 60 ? 1 : 0)
+                    if (m === 60) m = 0
+                    const menos = m > 30
+                    const hh = (h + (menos ? 1 : 0)) % 12
+                    const art = hh === 1 ? "la " : "las "
+                    const tail = m === 0 ? " en punto" : menos ? " menos " + mw[60 - m] : " y " + mw[m]
+                    return art + "<b>" + hw[hh] + "</b>" + tail
+                }
+                textFormat: Text.StyledText
+                wrapMode: Text.WordWrap; maximumLineCount: 3
+                font.pixelSize: 34; font.weight: Font.Normal; lineHeight: 0.95
+            }
             // «Apilado»: horas sobre minutos, grandes y en bloque
             Column {
                 visible: parent.st === "apilado"
@@ -215,7 +243,7 @@ PanelWindow {
             }
             Item { visible: parent.dots; width: 1; height: Theme.space2 }
             Txt { font.family: win.ff;
-                visible: parent.st === "normal" || parent.st === "fino" || !["puntos", "apilado", "analogico"].includes(parent.st)
+                visible: !["puntos", "apilado", "analogico", "texto"].includes(parent.st)
                 width: parent.width
                 text: { const n = Clock.now, f = parent.secs ? ":mm:ss" : ":mm"
                         return parent.h12 ? (n.getHours() % 12 || 12) + Qt.formatTime(n, f) + (n.getHours() < 12 ? " a. m." : " p. m.") : Qt.formatTime(n, "HH" + f) }
@@ -223,7 +251,7 @@ PanelWindow {
                 font.weight: parent.st === "fino" ? Font.Thin : Font.DemiBold; font.features: { "tnum": 1 }
                 elide: Text.ElideRight
             }
-            Txt { font.family: win.ff; width: parent.width; visible: win.o("date", true); text: Clock.longDate; font.pixelSize: Theme.bodySize + 3; font.weight: Font.Medium; elide: Text.ElideRight }
+            Txt { font.family: win.ff; width: parent.width; visible: win.o("date", true) && parent.st !== "clasico"; text: Clock.longDate; font.pixelSize: Theme.bodySize + 3; font.weight: Font.Medium; elide: Text.ElideRight }
             Txt { font.family: win.ff;
                 width: parent.width
                 visible: win.o("weather", !Desk.widgets.some(w => w.id === "weather"))
@@ -665,7 +693,10 @@ PanelWindow {
     readonly property var spec: {
         const yn = [[true, "Sí"], [false, "No"]]
         const per = {
-            clock: [{ k: "style", t: "Estilo", c: [["normal", "Normal"], ["fino", "Fino"], ["apilado", "Apilado"], ["analogico", "Analógico"], ["puntos", "Puntos"]], d: "normal" }, { k: "h12", t: "Formato", c: [[false, "24 h"], [true, "12 h"]], d: Prefs.clock12h }, { k: "seconds", t: "Segundos", c: yn, d: false },
+            clock: [{ k: "style", t: "Estilo", tiles: true, d: "normal",
+                      c: [["clasico", "Clásico", "<span style='font-size:9px'>mié</span><br>12:00"], ["normal", "Normal", "12:00<br><span style='font-size:9px'>mié</span>"],
+                          ["fino", "Fino", "12:00", Font.Thin], ["apilado", "Apilado", "12<br>00", Font.Black], ["texto", "Texto", "las<br>doce", Font.Bold],
+                          ["analogico", "Analógico", "", 0, "preferences-system-time-symbolic"], ["puntos", "Puntos", "", 0, "view-app-grid-symbolic"]] }, { k: "h12", t: "Formato", c: [[false, "24 h"], [true, "12 h"]], d: Prefs.clock12h }, { k: "seconds", t: "Segundos", c: yn, d: false },
                     { k: "date", t: "Fecha", c: yn, d: true }, { k: "weather", t: "Clima", c: yn, d: !Desk.widgets.some(w => w.id === "weather") }],
             weather: [{ k: "place", t: "Ciudad", c: yn, d: true }, { k: "range", t: "Máx. y mín.", c: yn, d: true }, { k: "days", t: "Próximos días", c: yn, d: false }, { k: "feels", t: "Sensación y sol", c: yn, d: true }],
             perf: [{ k: "cpu", t: "CPU", c: yn, d: true }, { k: "ram", t: "RAM", c: yn, d: true }, { k: "disco", t: "Disco", c: yn, d: true },
@@ -679,8 +710,11 @@ PanelWindow {
         }
         return (per[wid] || []).concat([
             { k: "size", t: "Tamaño", c: [["chico", "Chico"], ["normal", "Normal"], ["grande", "Grande"]], d: "normal" },
-            { k: "font", t: "Letra", c: [["sistema", "Sistema"], ["clasica", "Clásica"], ["mono", "Mono"]], d: "sistema" },
-            { k: "bg", t: "Fondo", c: [["vidrio", "Vidrio"], ["oscuro", "Oscuro"], ["sutil", "Sutil"]], d: "vidrio" }])
+            { k: "font", t: "Letra", tiles: true, d: "sistema",
+              c: [["sistema", "Sistema", "12", Font.DemiBold, "", Theme.fontUi], ["redonda", "Redonda", "12", Font.Bold, "", Theme.fontRounded],
+                  ["geometrica", "Geométrica", "12", Font.Bold, "", Theme.fontGeometric], ["clasica", "Clásica", "12", Font.DemiBold, "", Theme.fontSerif],
+                  ["mono", "Mono", "12", Font.DemiBold, "", Theme.fontMono], ["mano", "A mano", "12", Font.Bold, "", Theme.fontHand]] },
+            { k: "bg", t: "Fondo", c: [["vidrio", "Vidrio"], ["oscuro", "Oscuro"], ["sutil", "Sutil"], ["ninguno", "Ninguno"]], d: "vidrio" }])
     }
     PopupWindow {
         id: wmenu
@@ -708,14 +742,51 @@ PanelWindow {
                         id: optRow
                         required property var modelData
                         readonly property var cur: win.o(modelData.k, modelData.d)
-                        width: mcol.width; height: Math.max(36, chips.implicitHeight + Theme.space2)
+                        readonly property bool tiles: !!modelData.tiles
+                        width: mcol.width; height: tiles ? 22 + tileFlow.implicitHeight + Theme.space2 : Math.max(36, chips.implicitHeight + Theme.space2)
                         Txt { width: 96; y: 18 - height / 2; text: optRow.modelData.t; color: Theme.textSecondary; elide: Text.ElideRight }
+                        // estilos y letras: mosaicos con una muestra, como un selector de esferas
+                        Flow {
+                            id: tileFlow
+                            visible: optRow.tiles
+                            y: 26; width: parent.width; spacing: Theme.space2
+                            Repeater {
+                                model: optRow.tiles ? optRow.modelData.c : []
+                                Column {
+                                    id: tile
+                                    required property var modelData
+                                    readonly property bool on: optRow.cur === modelData[0]
+                                    width: 70; spacing: 2
+                                    Rectangle {
+                                        width: 70; height: 52; radius: Theme.radiusMd
+                                        color: tile.on ? Theme.accentPurple : th.hovered ? Theme.hoverTint : Qt.rgba(1, 1, 1, 0.05)
+                                        border.width: tile.on ? 0 : 1; border.color: Theme.borderSpecular
+                                        Txt {
+                                            visible: !tile.modelData[4]
+                                            anchors.centerIn: parent; width: parent.width - 8
+                                            horizontalAlignment: Text.AlignHCenter
+                                            textFormat: Text.StyledText; maximumLineCount: 2; lineHeight: 0.85
+                                            text: tile.modelData[2]
+                                            font.family: tile.modelData[5] || win.ff
+                                            font.pixelSize: tile.modelData[2].indexOf("<br>") >= 0 ? 14 : 18
+                                            font.weight: tile.modelData[3] || Font.DemiBold
+                                            color: tile.on ? "white" : Theme.textPrimary
+                                        }
+                                        Icon { visible: !!tile.modelData[4]; anchors.centerIn: parent; size: 24; themeName: tile.modelData[4] || ""; color: tile.on ? "white" : Theme.textPrimary }
+                                        HoverHandler { id: th; cursorShape: Qt.PointingHandCursor }
+                                        TapHandler { onTapped: Desk.setOpt(win.wid, optRow.modelData.k, tile.modelData[0]) }
+                                    }
+                                    Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: tile.modelData[1]; font.pixelSize: Theme.labelSize; color: tile.on ? Theme.textPrimary : Theme.textSecondary; elide: Text.ElideRight }
+                                }
+                            }
+                        }
                         // las opciones bajan a otra línea si no caben (p. ej. los cinco estilos del reloj)
                         Flow {
                             id: chips
+                            visible: !optRow.tiles
                             x: 100; y: 4; width: parent.width - 100; spacing: Theme.space1
                             Repeater {
-                                model: optRow.modelData.c
+                                model: optRow.tiles ? [] : optRow.modelData.c
                                 Rectangle {
                                     required property var modelData
                                     readonly property bool on: optRow.cur === modelData[0]
