@@ -137,7 +137,19 @@ OverlayWindow {
             // si no hay nada, al menos buscar en la web
             const web = q.length >= 2 ? [{ name: "Buscar «" + query + "» en la web", icon: "web-browser-symbolic", action: true, id: "web",
                                           run: () => Quickshell.execDetached(["xdg-open", "https://duckduckgo.com/?q=" + encodeURIComponent(query)]) }] : []
-            return apps.concat(acts, fileHits, web)
+            // atajos escritos: una dirección web, una carpeta (~/… o /…) o «> comando» para la terminal
+            const raw = query.trim()
+            const direct = []
+            if (/^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/i.test(raw) && !/\s/.test(raw))
+                direct.push({ name: "Abrir " + raw, icon: "web-browser-symbolic", action: true, id: "url",
+                              run: () => Quickshell.execDetached(["xdg-open", /^https?:/i.test(raw) ? raw : "https://" + raw]) })
+            if (/^[~\/]/.test(raw))
+                direct.push({ name: "Abrir la carpeta " + raw, icon: "folder-open-symbolic", action: true, id: "ruta",
+                              run: () => Quickshell.execDetached(["sh", "-c", 'p="$1"; case "$p" in "~"*) p="$HOME${p#?}";; esac; [ -e "$p" ] && exec xdg-open "$p"; notify-send -a RanitaxOS "No existe" "$1"', "ruta", raw]) })
+            if (/^>\s*\S/.test(raw))
+                return [{ name: "Ejecutar en la terminal: " + raw.replace(/^>\s*/, ""), icon: "utilities-terminal-symbolic", action: true, id: "cmd",
+                          run: () => Quickshell.execDetached(["kitty", "--hold", "sh", "-c", raw.replace(/^>\s*/, "")]) }]
+            return direct.concat(apps, acts, fileHits, web)
         }
         return appResults
     }
@@ -251,7 +263,7 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
                     anchors.fill: parent
                     visible: search.text === ""
                     // antes decía «y archivos», pero no busca archivos
-                    text: "Buscar apps, ajustes y archivos · =2+2 · 10 km a mi · ? para Ribbit AI"
+                    text: "Buscar apps, ajustes y archivos · =2+2 · 10 km a mi · > comando · ? Ribbit AI"
                     color: Theme.textSecondary
                     font.pixelSize: Theme.bodySize + 2
                 }
