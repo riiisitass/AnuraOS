@@ -637,7 +637,7 @@ AppWindow {
                                 anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                 onClicked: {
                                     Prefs.set("sound", modelData[0])
-                                    Quickshell.execDetached(["sh", "-c", 'f=/usr/share/ranitax/sonidos/"$1"/aviso.oga; [ -f "$f" ] || f=/usr/share/sounds/freedesktop/stereo/message.oga; pw-play "$f" 2>/dev/null || paplay "$f"', "sh", modelData[0]])
+                                    Notifs.chime(modelData[0])
                                 }
                             }
                         }
