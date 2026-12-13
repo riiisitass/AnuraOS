@@ -4,6 +4,8 @@
 #   centrar               tamaño cómodo y centrada (Super+C)
 #   escritorio            esconde todas las ventanas del escritorio actual y las vuelve a mostrar (Super+D)
 #   restaurar-todas       trae de vuelta todas las minimizadas
+#   vigilar               (al iniciar sesión) mete en pantalla las ventanas flotantes que abren
+#                         detrás de la barra o fuera del monitor (p. ej. LibreWolf al abrirse grande)
 import json, os, re, subprocess, sys
 
 ESTADO = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "ranitax-ventana.json")
@@ -122,6 +124,42 @@ def restaurar_todas():
             dispatch(f"hl.dsp.window.move({{ workspace = '{ws}', follow = false, window = 'address:{c['address']}' }})")
 
 
+def encajar(addr):
+    """Si la ventana flotante quedó (aunque sea en parte) fuera del área libre, la centra dentro."""
+    c = next((c for c in j("clients") if c.get("address") == addr), None)
+    if not c or not c.get("floating") or c.get("fullscreen") or c.get("pinned"):
+        return
+    if c.get("workspace", {}).get("name", "").startswith("special"):
+        return
+    x, y, ancho, alto = area(c)
+    b = alto_barra(c)
+    (cx, cy), (cw, ch) = c["at"], c["size"]
+    if cx >= x - HUECO and cy - b >= y - HUECO and cx + cw <= x + ancho + HUECO and cy + ch <= y + alto + HUECO:
+        return
+    w, h = min(cw, ancho), min(ch + b, alto)
+    colocar(addr, x + (ancho - w) / 2, y + (alto - h) / 2, w, h, b)
+
+
+def vigilar():
+    import socket, threading
+    ruta = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "hypr",
+                        os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", ""), ".socket2.sock")
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    s.connect(ruta)
+    resto = b""
+    while True:
+        datos = s.recv(4096)
+        if not datos:
+            return
+        resto += datos
+        *lineas, resto = resto.split(b"\n")
+        for l in lineas:
+            if l.startswith(b"openwindow>>"):
+                addr = "0x" + l[12:].split(b",", 1)[0].decode()
+                # las apps terminan de acomodar su tamaño un instante después de abrir
+                threading.Timer(0.35, encajar, (addr,)).start()
+
+
 orden = sys.argv[1] if len(sys.argv) > 1 else ""
 {"izquierda": lambda: mitad("izquierda"), "derecha": lambda: mitad("derecha"), "centrar": centrar,
- "escritorio": escritorio, "restaurar-todas": restaurar_todas}.get(orden, lambda: print(__doc__ or "uso: ranitax-ventana izquierda|derecha|centrar|escritorio|restaurar-todas"))()
+ "escritorio": escritorio, "restaurar-todas": restaurar_todas, "vigilar": vigilar}.get(orden, lambda: print(__doc__ or "uso: ranitax-ventana izquierda|derecha|centrar|escritorio|restaurar-todas"))()

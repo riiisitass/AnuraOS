@@ -23,6 +23,7 @@ OverlayWindow {
         { t: "Nuevo documento de texto", i: "document-new-symbolic",       a: () => { Overlays.close(); Desk.newItem("documento") } },
         { t: "Pegar",                    i: "edit-paste-symbolic",         a: () => { Overlays.close(); Desk.paste() } },
         // antes abría la carpeta personal: ahora el escritorio, como dice el menú
+        { t: "Ordenar íconos por nombre", i: "view-sort-ascending-symbolic", a: () => { Overlays.close(); Prefs.set("iconOrder", []) } },
         { t: "Abrir terminal aquí",      i: "utilities-terminal-symbolic", a: () => win.run(win.deskSh + 'exec kitty --directory "$d"') },
         { t: "Abrir el escritorio en Archivos", i: "folder-open-symbolic", a: () => win.run(win.deskSh + 'exec thunar "$d"') },
         { sep: true },
