@@ -184,6 +184,16 @@ PanelWindow {
                 color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1
                 Component.onCompleted: Weather.refresh()
             }
+            // cuánto va del día, en una línea fina
+            Item {
+                width: parent.width; height: 3 + Theme.space2
+                readonly property real p: (Clock.now.getHours() * 60 + Clock.now.getMinutes()) / 1440
+                Rectangle { y: Theme.space2; width: parent.width; height: 3; radius: 1.5; color: Theme.hoverTint }
+                Rectangle {
+                    y: Theme.space2; width: Math.max(3, parent.width * parent.p); height: 3; radius: 1.5
+                    gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Theme.accentCyan } }
+                }
+            }
         }
     }
     // ── Clima ──
