@@ -43,9 +43,8 @@ OverlayWindow {
         Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && printf %s "$2" > "$1/setup.json"', "sh", stateDir, JSON.stringify(o)])
         Overlays.close()
     }
-    function preview(id) {
-        Quickshell.execDetached(["sh", "-c", 'f=/usr/share/ranitax/sonidos/"$1"/aviso.oga; [ -f "$f" ] || f=/usr/share/sounds/freedesktop/stereo/message.oga; pw-play "$f" 2>/dev/null || paplay "$f"', "sh", id])
-    }
+    // muestra del tema de sonido (los mismos .wav que suenan con cada aviso)
+    function preview(id) { Notifs.chime(id) }
 
     onKeyPressed: event => {
         if (event.key === Qt.Key_Escape) { if (step > 0) step--; event.accepted = true; return }
@@ -71,17 +70,68 @@ OverlayWindow {
 
     // ── Bienvenida ──
     Column {
+        id: hello
         visible: win.step === 0
         anchors.centerIn: parent
+        anchors.verticalCenterOffset: shown ? 0 : 24
         spacing: Theme.space6
-        Rectangle {
+        // entrada suave: sube y aparece
+        property bool shown: false
+        opacity: shown ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: 600; easing.type: Easing.OutCubic } }
+        Behavior on anchors.verticalCenterOffset { NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }
+        Component.onCompleted: Qt.callLater(() => hello.shown = true)
+        Item {
             anchors.horizontalCenter: parent.horizontalCenter
-            width: 120; height: 120; radius: 60
-            color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
-            Image { anchors.centerIn: parent; width: 72; height: 72; source: Qt.resolvedUrl("../../assets/rana-blanca.png"); sourceSize: Qt.size(144, 144) }
+            width: 200; height: 200
+            // halo de color que respira detrás del logo
+            Repeater {
+                model: 3
+                Rectangle {
+                    required property int index
+                    anchors.centerIn: parent
+                    width: 120 + (index + 1) * 24; height: width; radius: width / 2
+                    color: "transparent"
+                    border.width: 1
+                    border.color: Qt.alpha(index === 1 ? Theme.accentCyan : Theme.accentPurple, 0.35 - index * 0.1)
+                    SequentialAnimation on scale {
+                        loops: Animation.Infinite
+                        NumberAnimation { from: 0.96; to: 1.04; duration: 2400 + index * 400; easing.type: Easing.InOutSine }
+                        NumberAnimation { from: 1.04; to: 0.96; duration: 2400 + index * 400; easing.type: Easing.InOutSine }
+                    }
+                }
+            }
+            Rectangle {
+                anchors.centerIn: parent; width: 120; height: 120; radius: 60
+                gradient: Gradient {
+                    GradientStop { position: 0; color: Qt.alpha(Theme.accentPurple, 0.55) }
+                    GradientStop { position: 1; color: Qt.alpha(Theme.accentCyan, 0.35) }
+                }
+                border.width: 1; border.color: Theme.borderSpecular
+                Image { anchors.centerIn: parent; width: 72; height: 72; source: Qt.resolvedUrl("../../assets/rana-blanca.png"); sourceSize: Qt.size(144, 144) }
+            }
         }
         Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: "Te damos la bienvenida a RanitaxOS"; font.pixelSize: 44; font.weight: Font.Bold }
         Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: "Un sistema rápido, personalizable y hecho a tu medida"; color: Theme.textSecondary; font.pixelSize: Theme.bodySize + 4 }
+        // tres razones, en píldoras de vidrio
+        Row {
+            anchors.horizontalCenter: parent.horizontalCenter
+            spacing: Theme.space3
+            Repeater {
+                model: [["Liquid Glass", "applications-graphics-symbolic"], ["Listo para jugar", "input-gaming-symbolic"], ["Ribbit AI en tu equipo", "user-available-symbolic"]]
+                Rectangle {
+                    required property var modelData
+                    width: pr.implicitWidth + Theme.space4 * 2; height: 36; radius: 18
+                    color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
+                    Row {
+                        id: pr
+                        anchors.centerIn: parent; spacing: Theme.space2
+                        Icon { anchors.verticalCenter: parent.verticalCenter; themeName: modelData[1]; size: 14; color: Theme.textPrimary }
+                        Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: modelData[0]; font.pixelSize: Theme.labelSize + 1; font.weight: Font.Medium }
+                    }
+                }
+            }
+        }
         Item { width: 1; height: Theme.space4 }
         Next { anchors.horizontalCenter: parent.horizontalCenter; label: "Empezar →"; onClicked: win.step = 1 }
         Txt {
