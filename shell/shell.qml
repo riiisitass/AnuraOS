@@ -135,6 +135,8 @@ ShellRoot {
     DesktopIcons { screenRef: Quickshell.screens[0] }
     // tema de las apps GTK al día con el modo claro u oscuro
     readonly property var gtkSync: GtkSync
+    // avisos de batería, cargador, memorias USB y espacio en disco
+    readonly property var avisos: Avisos
     // Modo Juego automático con juegos en pantalla completa
     readonly property var gameWatch: GameWatch
     Variants {
