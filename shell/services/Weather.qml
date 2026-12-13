@@ -64,7 +64,7 @@ Singleton {
                     root.days = j.weather.slice(0, 3).map((w, i) => {
                         const h = w.hourly?.[4] ?? w.hourly?.[0] ?? {}
                         const dt = new Date(w.date + "T12:00:00")
-                        return { day: i === 0 ? "Hoy" : i === 1 ? "Mañana" : Qt.locale("es_ES").toString(dt, "ddd"),
+                        return { day: i === 0 ? "Hoy" : i === 1 ? "Mañana" : (d => d.charAt(0).toUpperCase() + d.slice(1).replace(".", ""))(Qt.locale("es_ES").toString(dt, "ddd")),
                                  max: w.maxtempC, min: w.mintempC, icon: root.iconFor(parseInt(h.weatherCode || 116)),
                                  desc: (h.lang_es && h.lang_es[0].value) || (h.weatherDesc?.[0]?.value ?? "") }
                     })
