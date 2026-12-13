@@ -36,7 +36,7 @@ OverlayWindow {
         elevated: true
         blockInput: true
         // menú sobre widgets y ventanas: vidrio más denso para que el texto de abajo no compita
-        tint: Qt.alpha(Theme.glassBase, 0.9)
+        tint: Theme.menuSmoke
         radius: Theme.radiusLg
         width: 290
         height: col.implicitHeight + Theme.space2 * 2

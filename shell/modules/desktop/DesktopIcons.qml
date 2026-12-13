@@ -375,7 +375,7 @@ done`, "deshacer"].concat(lastTrashed))
             Rectangle {
                 visible: win.renaming === it.modelData.name
                 x: 2; y: 58; width: parent.width - 4; height: 24; radius: 6
-                color: Qt.alpha(Theme.glassBase, 0.95)
+                color: Theme.menuSmoke
                 border.width: 1; border.color: Theme.accentPurple
                 TextInput {
                     id: ed
@@ -451,7 +451,7 @@ done`, "deshacer"].concat(lastTrashed))
         GlassPanel {
             anchors.fill: parent
             elevated: true
-            tint: Qt.alpha(Theme.glassBase, 0.92)
+            tint: Theme.menuSmoke
             radius: Theme.radiusLg
             Column {
                 id: cm

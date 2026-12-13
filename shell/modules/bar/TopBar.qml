@@ -167,7 +167,7 @@ PanelWindow {
                 anchors.fill: parent
                 elevated: true
                 // los menús emergentes no tienen el desenfoque de Hyprland: tinte casi opaco para leerse
-                tint: Qt.alpha(Theme.glassBase, 0.94)
+                tint: Theme.menuSmoke
                 radius: Theme.radiusLg
                 Column {
                     id: menuCol

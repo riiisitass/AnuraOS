@@ -508,7 +508,7 @@ PanelWindow {
         GlassPanel {
             anchors.fill: parent
             elevated: true
-            tint: Qt.alpha(Theme.glassBase, 0.94)
+            tint: Theme.menuSmoke
             radius: Theme.radiusLg
             Column {
                 id: mcol
