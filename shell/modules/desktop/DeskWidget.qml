@@ -20,8 +20,10 @@ PanelWindow {
     // opciones propias del widget (clic derecho › opciones)
     function o(k, d) { return Desk.opt(wid, k, d) }
     readonly property real sz: ({ chico: 0.85, normal: 1, grande: 1.2 })[o("size", "normal")] ?? 1
-    readonly property real cw: (meta ? meta.w : 300) * sz
-    readonly property real ch: ((wid === "clock" ? ({ apilado: 250, analogico: 250, texto: 210 })[o("style", "normal")] : undefined) ?? (meta ? meta.h : 200)) * sz
+    // la música en estilo «Portada» es una tarjeta alta con la carátula grande
+    readonly property bool cover: wid === "music" && o("style", "tarjeta") === "portada"
+    readonly property real cw: (cover ? 300 : (meta ? meta.w : 300)) * sz
+    readonly property real ch: cover ? 410 * sz : ((wid === "clock" ? ({ apilado: 250, analogico: 250, texto: 210 })[o("style", "normal")] : undefined) ?? (meta ? meta.h : 200)) * sz
     // letra del widget (clic derecho › Letra): la del sistema, clásica con serifas o monoespaciada
     readonly property string fontKey: o("font", "sistema")
     readonly property string ff: Desk.fontFamily(fontKey)
@@ -215,7 +217,68 @@ PanelWindow {
     Component {
         id: musicW
         Item {
-            MediaCard { anchors.centerIn: parent; width: parent.width + Theme.space6 * 2 - 2; artSize: 56; color: "transparent"; border.width: 0 }
+            MediaCard { visible: !win.cover; anchors.centerIn: parent; width: parent.width + Theme.space6 * 2 - 2; artSize: 56; color: "transparent"; border.width: 0 }
+            // «Portada»: la carátula ocupa casi toda la tarjeta, con título y controles abajo
+            Column {
+                visible: win.cover
+                width: parent.width; spacing: Theme.space2
+                Rectangle {
+                    width: parent.width; height: width; radius: Theme.radiusMd; clip: true
+                    color: Theme.hoverTint
+                    gradient: Media.art ? null : noArt
+                    Gradient { id: noArt
+                        GradientStop { position: 0; color: Qt.alpha(Theme.accentPurple, 0.55) }
+                        GradientStop { position: 1; color: Qt.alpha(Theme.accentCyan, 0.35) } }
+                    Image {
+                        anchors.fill: parent; visible: !!Media.art
+                        source: Media.art; sourceSize.width: 512; fillMode: Image.PreserveAspectCrop; asynchronous: true
+                    }
+                    Icon { visible: !Media.art; anchors.centerIn: parent; themeName: "audio-x-generic-symbolic"; size: 72; color: "white" }
+                    // barras que «bailan» mientras suena
+                    Row {
+                        visible: Media.playing
+                        anchors { right: parent.right; bottom: parent.bottom; margins: Theme.space3 }
+                        spacing: 3
+                        Repeater {
+                            model: 4
+                            Rectangle {
+                                required property int index
+                                anchors.bottom: parent.bottom
+                                width: 4; radius: 2; color: "white"
+                                height: 6
+                                SequentialAnimation on height {
+                                    running: Media.playing; loops: Animation.Infinite
+                                    NumberAnimation { to: 16 - index * 2; duration: 260 + index * 70; easing.type: Easing.InOutQuad }
+                                    NumberAnimation { to: 5; duration: 260 + index * 70; easing.type: Easing.InOutQuad }
+                                }
+                            }
+                        }
+                    }
+                }
+                Txt { font.family: win.ff; width: parent.width; text: Media.title; font.weight: Font.DemiBold; font.pixelSize: Theme.bodySize + 2; elide: Text.ElideRight }
+                Txt { font.family: win.ff; width: parent.width; text: Media.artist; color: Theme.textSecondary; elide: Text.ElideRight }
+                Rectangle {
+                    width: parent.width; height: 3; radius: 1.5; color: Theme.hoverTint
+                    Rectangle { width: parent.width * Media.progress; height: parent.height; radius: 1.5; color: Theme.textPrimary }
+                }
+                Row {
+                    anchors.horizontalCenter: parent.horizontalCenter; spacing: Theme.space6
+                    Repeater {
+                        model: [["media-skip-backward-symbolic", () => Media.previous()],
+                                [Media.playing ? "media-playback-pause-symbolic" : "media-playback-start-symbolic", () => Media.toggle()],
+                                ["media-skip-forward-symbolic", () => Media.next()]]
+                        Rectangle {
+                            required property var modelData
+                            required property int index
+                            width: 36; height: 36; radius: 18
+                            color: index === 1 ? Theme.textPrimary : mh.hovered ? Theme.hoverTint : "transparent"
+                            Icon { anchors.centerIn: parent; themeName: parent.modelData[0]; size: 18; color: parent.index === 1 ? Theme.glassBase : Theme.textPrimary }
+                            HoverHandler { id: mh; cursorShape: Qt.PointingHandCursor }
+                            TapHandler { onTapped: parent.modelData[1]() }
+                        }
+                    }
+                }
+            }
         }
     }
     // ── Rendimiento ──
@@ -572,6 +635,7 @@ PanelWindow {
             weather: [{ k: "place", t: "Ciudad", c: yn, d: true }, { k: "range", t: "Máx. y mín.", c: yn, d: true }, { k: "days", t: "Próximos días", c: yn, d: false }, { k: "feels", t: "Sensación y sol", c: yn, d: true }],
             perf: [{ k: "cpu", t: "CPU", c: yn, d: true }, { k: "ram", t: "RAM", c: yn, d: true }, { k: "disco", t: "Disco", c: yn, d: true },
                    { k: "temp", t: "Temperatura", c: yn, d: false }, { k: "uptime", t: "Encendido", c: yn, d: true }],
+            music: [{ k: "style", t: "Estilo", c: [["tarjeta", "Tarjeta"], ["portada", "Portada"]], d: "tarjeta" }],
             calendar: [{ k: "sunday", t: "Semana desde", c: [[false, "Lunes"], [true, "Domingo"]], d: false }],
             notes: [{ k: "color", t: "Color", c: [["amarillo", "Amarillo"], ["morado", "Morado"], ["cian", "Cian"]], d: "amarillo" },
                     { k: "big", t: "Letra", c: [[false, "Normal"], [true, "Grande"]], d: false }],
