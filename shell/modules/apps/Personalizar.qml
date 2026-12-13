@@ -700,6 +700,9 @@ AppWindow {
                 Grid {
                     columns: 4; spacing: Theme.space3; width: parent.width
                     readonly property real cw: (width - spacing * 3) / 4
+                    // con «Sin sonidos» los paquetes se atenúan: siguen eligibles, pero se nota que están en pausa
+                    opacity: Prefs.sound === "ninguno" ? 0.45 : 1
+                    Behavior on opacity { NumberAnimation { duration: Motion.fast } }
                     Repeater {
                         model: [["original", "Original", "Campanas de cristal suaves."], ["cristal", "Cristal", "Campanitas brillantes y claras."],
                                 ["zen", "Zen", "Kalimba y madera."], ["espacial", "Espacial", "Sintetizadores con eco."],
