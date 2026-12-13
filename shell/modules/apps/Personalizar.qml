@@ -626,6 +626,39 @@ AppWindow {
                 // antes estos dos interruptores no hacían nada
                 ToggleRow { title: "Abrir con la tecla Super"; sub: "Al soltar Super se abre el lanzador (Super+Espacio funciona siempre)"; checked: Prefs.superLauncher; onToggled: on => Prefs.set("superLauncher", on) }
                 ToggleRow { title: "Preguntar a Ribbit con «?»"; sub: "Escribe ? y tu pregunta en el buscador"; checked: Prefs.askWithQuestion; onToggled: on => Prefs.set("askWithQuestion", on) }
+                // atajos del lanzador dibujados como teclas
+                Rectangle {
+                    width: parent.width; height: kcol.implicitHeight + Theme.space4 * 2
+                    radius: Theme.radiusMd; color: Theme.hoverTint
+                    border.width: 1; border.color: Theme.borderSpecular
+                    component Key: Rectangle {
+                        property string label
+                        width: Math.max(28, kt.implicitWidth + 16); height: 26; radius: 7
+                        color: Theme.menuSmoke; border.width: 1; border.color: Theme.borderSpecular
+                        Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 1 } height: 3; radius: 6; color: Theme.pressTint }
+                        Txt { id: kt; anchors.centerIn: parent; anchors.verticalCenterOffset: -1; text: parent.label; font.pixelSize: Theme.labelSize; font.weight: Font.DemiBold }
+                    }
+                    Column {
+                        id: kcol
+                        x: Theme.space4; y: Theme.space4; width: parent.width - Theme.space4 * 2
+                        spacing: Theme.space3
+                        Txt { text: "Atajos"; font.weight: Font.DemiBold; width: parent.width; elide: Text.ElideRight }
+                        Repeater {
+                            model: [[["Super"], "Abrir o cerrar el lanzador"], [["Super", "Espacio"], "Abrirlo siempre, aunque Super esté desactivado"], [["?"], "Al inicio de la búsqueda: preguntarle a Ribbit"], [["Esc"], "Cerrar el lanzador"]]
+                            Row {
+                                required property var modelData
+                                spacing: Theme.space2
+                                Row { width: 150; spacing: 4
+                                    Repeater { model: modelData[0]
+                                        Row { required property string modelData; required property int index; spacing: 4
+                                            Txt { visible: index > 0; anchors.verticalCenter: parent.verticalCenter; text: "+"; color: Theme.textSecondary }
+                                            Key { label: modelData } } } }
+                                Txt { anchors.verticalCenter: parent.verticalCenter; width: kcol.width - 160; text: modelData[1]; color: Theme.textSecondary; elide: Text.ElideRight }
+                            }
+                        }
+                    }
+                }
+                                    
                 Row {
                     spacing: Theme.space2
                     GlassButton { icon: "search"; text: "Abrir el lanzador"; onClicked: { win.visible = false; Overlays.open("launcher") } }
