@@ -463,7 +463,7 @@ PanelWindow {
                 Column {
                     anchors.centerIn: parent
                     Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: Focus.text; font.family: Theme.fontMono; font.pixelSize: 34 }
-                    Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: "Sesión " + Focus.session + " de 4"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+                    Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: Focus.running ? "Termina a las " + Qt.formatTime(new Date(Date.now() + Focus.left * 1000), "HH:mm") : "Sesión " + Focus.session + " de 4"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
                     // puntos del ciclo: hechas llenas, la actual con anillo, las que faltan tenues
                     Row {
                         anchors.horizontalCenter: parent.horizontalCenter
