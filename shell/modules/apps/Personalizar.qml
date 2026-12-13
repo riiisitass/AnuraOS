@@ -537,6 +537,22 @@ AppWindow {
                         GlassButton { required property var modelData; text: modelData[1]; accent: Prefs.profile === modelData[0]; onClicked: Prefs.set("profile", modelData[0]) }
                     }
                 }
+                // qué cambia con el perfil elegido
+                Rectangle {
+                    width: parent.width; height: profTxt.implicitHeight + Theme.space3 * 2
+                    radius: Theme.radiusMd; color: Theme.hoverTint
+                    border.width: 1; border.color: Theme.borderSpecular
+                    Icon { id: profIc; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; size: 20
+                           themeName: Prefs.profile === "gaming" ? "input-gaming-symbolic" : Prefs.profile === "completo" ? "view-app-grid-symbolic" : "accessories-text-editor-symbolic" }
+                    Txt {
+                        id: profTxt
+                        anchors { left: profIc.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                        color: Theme.textSecondary; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
+                        text: Prefs.profile === "gaming" ? "Para quien usa el equipo sobre todo para jugar."
+                            : Prefs.profile === "completo" ? "Para quien hace de todo: trabajo, juegos y herramientas del sistema."
+                            : "Para quien usa el equipo sobre todo para oficina, clases y navegar."
+                    }
+                }
             }
 
             // ════ Ventanas ════
