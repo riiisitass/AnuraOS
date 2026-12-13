@@ -187,8 +187,28 @@ AppWindow {
                                 width: parent.cw; height: 150
                                 on: Prefs.glass === modelData[0]; title: modelData[1]; sub: modelData[2]
                                 onPicked: Prefs.set("glass", modelData[0])
-                                Rectangle { x: 10; y: 14; width: parent.width * 0.6; height: 28; radius: 6; color: Qt.rgba(1, 1, 1, 0.5 - modelData[3] * 0.4) }
-                                Rectangle { x: parent.width * 0.55; y: 20; width: parent.width * 0.38; height: 18; radius: 5; color: Qt.rgba(1, 1, 1, 0.45 - modelData[3] * 0.35) }
+                                // vista previa real: el fondo actual detrás de un panel con la translucidez del perfil
+                                Image {
+                                    anchors.fill: parent
+                                    source: "file://" + Wallpaper.source
+                                    sourceSize.width: 320
+                                    fillMode: Image.PreserveAspectCrop
+                                    asynchronous: true
+                                }
+                                Rectangle {
+                                    anchors { fill: parent; margins: 12; topMargin: 16 }
+                                    radius: Theme.radiusXs + 4
+                                    color: Qt.alpha(Theme.glassBase, modelData[3])
+                                    border.width: 1; border.color: Theme.borderSpecular
+                                    // brillo de arriba y dos líneas de «contenido»
+                                    Rectangle {
+                                        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 1 }
+                                        height: parent.height * 0.5; radius: parent.radius
+                                        gradient: Gradient { GradientStop { position: 0; color: Qt.alpha("white", 0.16 - modelData[3] * 0.1) } GradientStop { position: 1; color: "transparent" } }
+                                    }
+                                    Rectangle { x: 10; y: 10; width: parent.width * 0.5; height: 7; radius: 3.5; color: Qt.alpha(Theme.textPrimary, 0.7) }
+                                    Rectangle { x: 10; y: 23; width: parent.width * 0.32; height: 6; radius: 3; color: Qt.alpha(Theme.textPrimary, 0.35) }
+                                }
                             }
                         }
                     }
