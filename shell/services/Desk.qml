@@ -27,7 +27,9 @@ Singleton {
     function opt(id, k, def) { const o = opts[id]; return o && o[k] !== undefined ? o[k] : def }
     function setOpt(id, k, v) {
         const o = Object.assign({}, opts); o[id] = Object.assign({}, o[id] || {}); o[id][k] = v
-        opts = o; save()
+        opts = o
+        if (k === "size") refit(id)
+        save()
     }
     property point menuAt: Qt.point(0, 0)    // dónde se abrió el menú del escritorio
     // «Nueva carpeta»: DesktopIcons la deja en modo renombrar cuando aparece
@@ -70,7 +72,7 @@ Singleton {
 
     // Primer hueco libre (sin pisar otro widget) desde (x, y), recorriendo la grilla por cercanía.
     function freeSpot(id, x, y, w, h, sw, sh) {
-        const others = widgets.filter(o => o.id !== id).map(o => { const c = info(o.id) || { w: 300, h: 200 }; return { x: o.x, y: o.y, w: c.w, h: c.h } })
+        const others = widgets.filter(o => o.id !== id).map(o => { const c = sizeOf(o.id); return { x: o.x, y: o.y, w: c.w, h: c.h } })
         const free = (px, py) => others.every(o => px + w + 8 <= o.x || o.x + o.w + 8 <= px || py + h + 8 <= o.y || o.y + o.h + 8 <= py)
         const inside = (px, py) => px >= origin.x && py >= origin.y && px + w <= sw - 16 && py + h <= sh - 100
         if (free(x, y)) return Qt.point(x, y)
@@ -82,12 +84,26 @@ Singleton {
         return Qt.point(x, y)
     }
 
+    // tamaño real en pantalla, con el tamaño elegido en sus opciones (chico/normal/grande)
+    function sizeOf(id) {
+        const c = info(id) || { w: 300, h: 200 }
+        const k = ({ chico: 0.85, normal: 1, grande: 1.2 })[opt(id, "size", "normal")] ?? 1
+        return { w: c.w * k, h: c.h * k }
+    }
+    // tras cambiar el tamaño de un widget: si ahora pisa a otro (o se sale), pasa al hueco libre más cercano
+    function refit(id) {
+        const w = widgets.find(x => x.id === id)
+        if (!w) return
+        const c = sizeOf(id), s = Quickshell.screens[0]
+        const p = freeSpot(id, w.x, w.y, c.w, c.h, s ? s.width : 1920, s ? s.height : 1080)
+        if (p.x !== w.x || p.y !== w.y) move(id, p.x, p.y)
+    }
     function has(id) { return widgets.some(w => w.id === id) }
     function info(id) { return catalog.find(c => c.id === id) }
     function toggle(id) {
         if (has(id)) widgets = widgets.filter(w => w.id !== id)
         else {
-            const c = info(id) || { w: 300, h: 200 }
+            const c = sizeOf(id)
             const s = Quickshell.screens[0]
             const p = freeSpot(id, origin.x, origin.y, c.w, c.h, s ? s.width : 1920, s ? s.height : 1080)
             widgets = widgets.concat([{ id: id, x: p.x, y: p.y }])
