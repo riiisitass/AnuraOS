@@ -22,6 +22,8 @@ Singleton {
     property int gaps: 12
     property string profile: "trabajo"
     property bool dimInactive: true
+    property string windowButtons: "izquierda"   // izquierda (como macOS) | derecha (como Windows)
+    property bool tiling: false                   // ventanas nuevas en mosaico en vez de flotantes
     property int lockMinutes: 10
     property bool showActiveApp: true
     property bool showTrash: true
@@ -40,9 +42,9 @@ Singleton {
     property bool askWithQuestion: true       // «?» en el lanzador pregunta a Ribbit
 
     readonly property string path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/ranitax-v2/prefs.json"
-    readonly property var keys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "autoHideWidgets", "widgetLayout", "sound", "displayName", "rounding", "gaps", "profile", "dimInactive", "lockMinutes", "showActiveApp", "showTrash", "snapGrid", "showDesktopFiles", "clockSeconds", "clock12h", "batteryPercent", "autoGameMode", "mangohud", "doNotDisturb", "launches", "hiddenApps", "iconOrder", "superLauncher", "askWithQuestion"]
+    readonly property var keys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "autoHideWidgets", "widgetLayout", "sound", "displayName", "rounding", "gaps", "profile", "dimInactive", "lockMinutes", "showActiveApp", "showTrash", "snapGrid", "showDesktopFiles", "clockSeconds", "clock12h", "batteryPercent", "autoGameMode", "mangohud", "doNotDisturb", "launches", "hiddenApps", "iconOrder", "superLauncher", "askWithQuestion", "windowButtons", "tiling"]
     // solo estas cambian Hyprland: las demás no mandan un hyprctl cada vez
-    readonly property var visualKeys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "rounding", "gaps", "dimInactive"]
+    readonly property var visualKeys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "rounding", "gaps", "dimInactive", "windowButtons", "tiling"]
     property bool _loaded: false
 
     function set(k, v) { root[k] = v; if (visualKeys.includes(k)) apply(); save() }
@@ -66,7 +68,11 @@ Singleton {
             + "hl.config({ decoration = { dim_inactive = " + (dimInactive ? "true" : "false") + " } }) "
             + "hl.window_rule({ name = 'ranitax-noblur', match = { class = '.*' }, no_blur = " + (blurWindows && !lightMode ? "false" : "true") + " }) "
             + rule("ranitax-bar", blurIslands) + " " + rule("ranitax-dock", blurDock) + " "
-            + rule("ranitax-overlay", true) + " " + rule("ranitax-widgets", true)
+            + rule("ranitax-overlay", true) + " " + rule("ranitax-widgets", true) + " "
+            // botones de la barra de ventana a la izquierda o a la derecha (con cerrar en la punta)
+            + "if hl.plugin.hyprbars then hl.config({ plugin = { hyprbars = { bar_buttons_alignment = '" + (windowButtons === "derecha" ? "right" : "left") + "' } } }) end "
+            // mosaico: las ventanas nuevas se acomodan en cuadrícula (las de diálogo siguen flotando)
+            + "hl.window_rule({ name = 'flotantes', match = { class = '.*' }, float = " + (tiling ? "false" : "true") + ", center = " + (tiling ? "false" : "true") + " })"
             + " end"
         Quickshell.execDetached(["hyprctl", "dispatch", lua])
     }

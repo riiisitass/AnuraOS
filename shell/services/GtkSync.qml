@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import "../theme"
+import "."
 
 // Apps GTK (Thunar, calculadora, editor…) con el mismo modo que el shell: tema adw-gtk3 claro u oscuro,
 // íconos WhiteSur, fuente Inter y cursor Bibata. Se aplica al arrancar y cada vez que cambia Theme.isDark.
@@ -10,7 +11,7 @@ Singleton {
     function apply() {
         const dark = Theme.isDark
         Quickshell.execDetached(["sh", "-c", `
-dark="$1"
+dark="$1"; lay="$2"
 if [ "$dark" = 1 ]; then gtk=adw-gtk3-dark; esq=prefer-dark; ico=WhiteSur-dark; else gtk=adw-gtk3; esq=prefer-light; ico=WhiteSur-light; fi
 if command -v gsettings >/dev/null; then
     gsettings set org.gnome.desktop.interface color-scheme "$esq"
@@ -20,14 +21,16 @@ if command -v gsettings >/dev/null; then
     gsettings set org.gnome.desktop.interface cursor-theme "Bibata-Modern-Classic"
     gsettings set org.gnome.desktop.interface cursor-size 24
     # botones a la izquierda, como la barra de las demás ventanas (antes ":" los dejaba sin cerrar)
-    gsettings set org.gnome.desktop.wm.preferences button-layout "close,minimize,maximize:"
+    gsettings set org.gnome.desktop.wm.preferences button-layout "$lay"
 fi
 for v in 3.0 4.0; do
     d="\${XDG_CONFIG_HOME:-$HOME/.config}/gtk-$v"; mkdir -p "$d"
-    printf '[Settings]\\ngtk-theme-name=%s\\ngtk-icon-theme-name=%s\\ngtk-font-name=Inter 10\\ngtk-cursor-theme-name=Bibata-Modern-Classic\\ngtk-cursor-theme-size=24\\ngtk-application-prefer-dark-theme=%s\\ngtk-decoration-layout=close,minimize,maximize:\\n' "$gtk" "$ico" "$dark" > "$d/settings.ini"
-done`, "gtk", dark ? "1" : "0"])
+    printf '[Settings]\\ngtk-theme-name=%s\\ngtk-icon-theme-name=%s\\ngtk-font-name=Inter 10\\ngtk-cursor-theme-name=Bibata-Modern-Classic\\ngtk-cursor-theme-size=24\\ngtk-application-prefer-dark-theme=%s\\ngtk-decoration-layout=%s\\n' "$gtk" "$ico" "$dark" "$lay" > "$d/settings.ini"
+done`, "gtk", dark ? "1" : "0", Prefs.windowButtons === "derecha" ? "appmenu:minimize,maximize,close" : "close,minimize,maximize:"])
     }
     property bool _dark: Theme.isDark
     on_DarkChanged: apply()
+    property string _lay: Prefs.windowButtons
+    on_LayChanged: apply()
     Component.onCompleted: apply()
 }
