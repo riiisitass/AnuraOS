@@ -1,5 +1,6 @@
 import QtQuick
 import "../../theme"
+import "../../services"
 import "../../components"
 
 // Base de los popovers del sistema: tarjeta anclada arriba a la derecha,
@@ -14,6 +15,9 @@ OverlayWindow {
     default property alias body: column.data
 
     GlassPanel {
+        // cristal ahumado como el resto del escritorio
+        tint: Prefs.blurIslands ? Qt.alpha(Theme.glassSmoke, Math.min(1, Theme.glassSmoke.a + 0.16)) : Theme.glassElevated
+        borderColor: Theme.smokeBorder
         id: card
         elevated: true
         blockInput: true
