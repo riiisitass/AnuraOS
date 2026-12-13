@@ -250,7 +250,11 @@ OverlayWindow {
                     spacing: 2
                     Row {
                         width: parent.width
-                        Txt { width: parent.width - nx.width; text: n.modelData.summary; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                        Txt { width: parent.width - nx.width - nm.width; text: n.modelData.summary; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                        // silenciar la app que la mandó (aparece al pasar el mouse)
+                        IslandButton { id: nm; width: nHover.hovered && n.modelData.appName ? 24 : 0; visible: width > 0; height: 24; padding: 5
+                            onClicked: { Notifs.toggleMute(n.modelData.appName); Notifs.toast("«" + n.modelData.appName + "» silenciada", "Sus avisos esperan aquí. Se reactiva en Personalizar › Notificaciones", "notifications-disabled-symbolic") }
+                            Icon { themeName: "notifications-disabled-symbolic"; size: 12; color: Theme.textSecondary } }
                         IslandButton { id: nx; width: 24; height: 24; padding: 5; onClicked: Notifs.dismiss(n.modelData); Icon { name: "close"; size: 12; color: Theme.textSecondary } }
                     }
                     Txt {

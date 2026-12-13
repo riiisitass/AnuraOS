@@ -268,6 +268,15 @@ AppWindow {
                 ToggleRow { title: "Colores del fondo"; sub: "El acento sigue al fondo de pantalla"; checked: Wallpaper.accentFromWallpaper; onToggled: on => Wallpaper.setAccentFromWallpaper(on) }
                 ToggleRow { title: "Modo oscuro"; sub: "Liquid Glass oscuro o claro"; checked: Theme.isDark; onToggled: on => Theme.isDark = on }
                 Label { text: "Fondo de pantalla" }
+                Row {
+                    spacing: Theme.space2
+                    Txt { anchors.verticalCenter: parent.verticalCenter; width: 150; text: "Cambiar solo cada"; color: Theme.textSecondary; elide: Text.ElideRight }
+                    Repeater {
+                        model: [[0, "Nunca"], [15, "15 min"], [30, "30 min"], [60, "1 hora"], [1440, "1 día"]]
+                        GlassButton { required property var modelData; text: modelData[1]; accent: Prefs.wallRotate === modelData[0]; onClicked: Prefs.set("wallRotate", modelData[0]) }
+                    }
+                    GlassButton { themeIcon: "media-skip-forward-symbolic"; text: "Siguiente"; onClicked: Wallpaper.next() }
+                }
                 Flow {
                     width: parent.width; spacing: Theme.space3
                     Repeater {

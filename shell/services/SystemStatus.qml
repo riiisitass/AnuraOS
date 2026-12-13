@@ -76,6 +76,16 @@ Singleton {
     readonly property real battery: _bat?.percentage ?? 0            // 0..1
     readonly property bool charging: _bat?.state === UPowerDeviceState.Charging
                                      || _bat?.state === UPowerDeviceState.FullyCharged
+    // «2 h 10 min restantes» o «carga completa en 40 min» (vacío si UPower aún no lo sabe)
+    readonly property string batteryTime: {
+        const full = _bat?.state === UPowerDeviceState.FullyCharged
+        if (full) return "Carga completa"
+        const t = charging ? (_bat?.timeToFull ?? 0) : (_bat?.timeToEmpty ?? 0)
+        if (t <= 0) return ""
+        const h = Math.floor(t / 3600), m = Math.round((t % 3600) / 60)
+        const d = (h ? h + " h " : "") + m + " min"
+        return charging ? "Llena en " + d : d + " restantes"
+    }
 
     // ── Bluetooth: encender/apagar ──
     function setBluetooth(on) { if (_adapter) _adapter.enabled = on }
