@@ -136,7 +136,40 @@ PanelWindow {
             readonly property bool secs: win.o("seconds", false)
             Component.onCompleted: Clock.needSeconds = secs
             onSecsChanged: Clock.needSeconds = secs
+            // estilo «Puntos» (inspirado en Nothing): dígitos de matriz 5×7, los puntos apagados se insinúan
+            readonly property bool dots: win.o("style", "normal") === "puntos"
+            Row {
+                visible: parent.dots
+                spacing: 6
+                readonly property string txt: Qt.formatTime(Clock.now, (parent.h12 ? "hh" : "HH") + ":mm" + (parent.secs ? ":ss" : ""))
+                readonly property real dot: parent.secs ? 5 : 7
+                Repeater {
+                    model: parent.txt.split("")
+                    Grid {
+                        required property string modelData
+                        readonly property var rows: ({
+                            "0": ["01110","10001","10011","10101","11001","10001","01110"], "1": ["00100","01100","00100","00100","00100","00100","01110"],
+                            "2": ["01110","10001","00001","00010","00100","01000","11111"], "3": ["11110","00001","00001","01110","00001","00001","11110"],
+                            "4": ["00010","00110","01010","10010","11111","00010","00010"], "5": ["11111","10000","11110","00001","00001","10001","01110"],
+                            "6": ["00110","01000","10000","11110","10001","10001","01110"], "7": ["11111","00001","00010","00100","01000","01000","01000"],
+                            "8": ["01110","10001","10001","01110","10001","10001","01110"], "9": ["01110","10001","10001","01111","00001","00010","01100"],
+                            ":": ["0","0","1","0","1","0","0"] })[modelData] ?? ["0","0","0","0","0","0","0"]
+                        columns: rows[0].length
+                        spacing: 2
+                        Repeater {
+                            model: parent.rows.join("").split("")
+                            Rectangle {
+                                required property string modelData
+                                width: parent.parent.dot; height: width; radius: width / 2
+                                color: modelData === "1" ? Theme.textPrimary : Qt.alpha(Theme.textPrimary, 0.08)
+                            }
+                        }
+                    }
+                }
+            }
+            Item { visible: parent.dots; width: 1; height: Theme.space2 }
             Txt {
+                visible: !parent.dots
                 width: parent.width
                 text: { const n = Clock.now, f = parent.secs ? ":mm:ss" : ":mm"
                         return parent.h12 ? (n.getHours() % 12 || 12) + Qt.formatTime(n, f) + (n.getHours() < 12 ? " a. m." : " p. m.") : Qt.formatTime(n, "HH" + f) }
@@ -479,7 +512,7 @@ PanelWindow {
     readonly property var spec: {
         const yn = [[true, "Sí"], [false, "No"]]
         const per = {
-            clock: [{ k: "h12", t: "Formato", c: [[false, "24 h"], [true, "12 h"]], d: Prefs.clock12h }, { k: "seconds", t: "Segundos", c: yn, d: false },
+            clock: [{ k: "style", t: "Estilo", c: [["normal", "Normal"], ["puntos", "Puntos"]], d: "normal" }, { k: "h12", t: "Formato", c: [[false, "24 h"], [true, "12 h"]], d: Prefs.clock12h }, { k: "seconds", t: "Segundos", c: yn, d: false },
                     { k: "date", t: "Fecha", c: yn, d: true }, { k: "weather", t: "Clima", c: yn, d: true }],
             weather: [{ k: "place", t: "Ciudad", c: yn, d: true }, { k: "range", t: "Máx. y mín.", c: yn, d: true }, { k: "days", t: "Próximos días", c: yn, d: false }, { k: "feels", t: "Sensación y sol", c: yn, d: true }],
             perf: [{ k: "cpu", t: "CPU", c: yn, d: true }, { k: "ram", t: "RAM", c: yn, d: true }, { k: "disco", t: "Disco", c: yn, d: true },
