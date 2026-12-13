@@ -19,6 +19,8 @@ PopoverCard {
 
     property var entries: []          // [{ id, text }]
     property var pins: []             // textos fijados
+    property int thumbs: 0            // sube cuando hay miniaturas nuevas
+    readonly property string thumbDir: Quickshell.env("XDG_RUNTIME_DIR") + "/ranitax-clip"
     property bool available: true
     property string query: ""
 
@@ -27,7 +29,9 @@ PopoverCard {
     function kindOf(t) {
         if (/^https?:\/\//.test(t)) return "link"
         if (/^binary data|\[\[ binary/i.test(t)) return "image"
-        if (/^[\w.\/~-]+( [-\w.\/~"'=]+)*$/.test(t) && t.length < 80 && !t.includes("  ")) return "code"
+        // código: un comando o una ruta (con / . = ~ - o una orden conocida al inicio), no cualquier frase corta
+        if (/^[\w.\/~-]+( [-\w.\/~"'=]+)*$/.test(t) && t.length < 80 && !t.includes("  ")
+            && (/[\/=~]|(^|\s)--?\w|\.\w+$/.test(t) || /^(sudo|cd|ls|git|pacman|yay|paru|flatpak|systemctl|cat|cp|mv|rm|mkdir|nano|vim|python3?|npm|curl|wget|ssh|hyprctl|qs)\b/.test(t))) return "code"
         return "text"
     }
     function norm(s) { return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase() }
@@ -63,7 +67,8 @@ PopoverCard {
 
     Process {
         id: listProc
-        command: ["sh", "-c", "command -v cliphist >/dev/null || exit 127; cliphist list | head -n 200"]
+        // las imágenes copiadas se decodifican a miniaturas (una vez cada una) para verlas en la lista
+        command: ["sh", "-c", 'command -v cliphist >/dev/null || exit 127; d="$XDG_RUNTIME_DIR/ranitax-clip"; mkdir -p "$d"; cliphist list | head -n 200 | tee "$d/lista" ; grep -aE "binary data" "$d/lista" | head -n 30 | while IFS="$(printf "\\t")" read -r id rest; do [ -s "$d/$id.png" ] || printf "%s\\t%s\\n" "$id" "$rest" | cliphist decode > "$d/$id.png" 2>/dev/null; done']
         stdout: StdioCollector {
             onStreamFinished: {
                 const out = []
@@ -74,7 +79,7 @@ PopoverCard {
                 pop.entries = out
             }
         }
-        onExited: code => pop.available = code !== 127
+        onExited: code => { pop.available = code !== 127; pop.thumbs++ }
     }
 
     FileView {
@@ -167,7 +172,7 @@ PopoverCard {
             required property int index
             readonly property string kind: pop.kindOf(modelData.text)
             width: list.width
-            height: Math.max(52, txt.implicitHeight + Theme.space3 * 2)
+            height: row.kind === "image" && thumb.status === Image.Ready ? 96 : Math.max(52, txt.implicitHeight + Theme.space3 * 2)
             radius: Theme.radiusMd
             color: list.currentIndex === index || hover.hovered ? Qt.alpha(Theme.accentPurple, 0.14) : Theme.hoverTint
             border.width: 1
@@ -198,8 +203,19 @@ PopoverCard {
                 height: 28; radius: Theme.radiusXs
                 color: Qt.rgba(0, 0, 0, 0.35)
             }
+            Image {
+                id: thumb
+                visible: row.kind === "image" && status === Image.Ready
+                anchors { left: kindBadge.right; leftMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                height: 80; width: Math.min(220, implicitWidth * 80 / Math.max(1, implicitHeight))
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true; cache: false
+                sourceSize.height: 160
+                source: row.kind === "image" && row.modelData.id ? "file://" + pop.thumbDir + "/" + row.modelData.id + ".png" : ""
+            }
             Txt {
                 id: txt
+                visible: !thumb.visible
                 anchors { left: kindBadge.right; leftMargin: Theme.space3 + (row.kind === "code" ? Theme.space3 : 0); right: actions.left; rightMargin: Theme.space2 + (row.kind === "code" ? Theme.space3 : 0); verticalCenter: parent.verticalCenter }
                 text: row.modelData.text
                 textFormat: Text.PlainText
