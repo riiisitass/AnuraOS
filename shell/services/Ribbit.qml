@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import "../theme"
 import "."
 
@@ -76,6 +77,30 @@ Singleton {
         if (/modo (oscuro|noche)/.test(q)) { Theme.isDark = true; return "Listo, pasé al modo oscuro." }
         if (/modo (claro|dia)/.test(q)) { Theme.isDark = false; return "Listo, pasé al modo claro." }
         if (/(captura|pantallazo|screenshot)/.test(q)) { captureLater.restart(); return "Abro la captura: elige la región y pulsa Copiar o Guardar." }
+        // ── más acciones al instante ──
+        const off = /(desactiva|quita|apaga|apagar|desconecta)/.test(q)
+        if (/^(que hora|hora)/.test(q)) return "Son las " + Qt.formatTime(new Date(), "HH:mm") + "."
+        if (/(que dia|fecha de hoy|que fecha)/.test(q)) return "Hoy es " + Qt.locale("es_ES").toString(new Date(), "dddd d 'de' MMMM 'de' yyyy") + "."
+        if (/\bwi-?fi\b/.test(q) && /(activa|enciende|prende|desactiva|apaga|quita)/.test(q)) { SystemStatus.setWifi(!off); return off ? "Apagué el Wi-Fi." : "Encendí el Wi-Fi." }
+        if (/bluetooth/.test(q) && /(activa|enciende|prende|desactiva|apaga|quita)/.test(q)) { SystemStatus.setBluetooth(!off); return off ? "Apagué el Bluetooth." : "Encendí el Bluetooth." }
+        if (/modo juego/.test(q)) { SystemStatus.setGameMode(!off); return off ? "Desactivé el Modo Juego." : "Activé el Modo Juego: menos efectos y más rendimiento." }
+        if (/cafeina|(no|que no) se apague la pantalla/.test(q)) { SystemStatus.setCaffeine(!off); return off ? "Desactivé Cafeína." : "Activé Cafeína: la pantalla no se apagará sola." }
+        if ((m = q.match(/brillo (?:al |a |en )?(\d{1,3})/))) { SystemStatus.setBrightness(Math.min(100, +m[1]) / 100); return "Brillo al " + Math.min(100, +m[1]) + " %." }
+        if (/vacia(r)? (la )?papelera/.test(q)) { Quickshell.execDetached(["gio", "trash", "--empty"]); return "Vacié la papelera." }
+        if (/^(apaga|apagar)( el| la)? (pc|equipo|computador|computadora|sistema)|^(reinicia|reiniciar)|^(cierra|cerrar) (la )?sesion/.test(q)) { Overlays.open("session"); return "Te abro el menú de sesión para que confirmes." }
+        if (/^(suspende|suspender)/.test(q)) { Quickshell.execDetached(["systemctl", "suspend"]); return "Suspendiendo el equipo." }
+        if (/^(cierra|cerrar) (esta |la )?ventana/.test(q)) { Hyprland.dispatch("hl.dsp.window.close()"); return "Cerré la ventana." }
+        if (/^(minimiza|minimizar)( la| esta)? ventana/.test(q)) { Hyprland.dispatch("hl.dsp.window.move({ workspace = 'special:minimizadas', follow = false })"); return "Minimicé la ventana." }
+        if (/(muestra|mostrar|ver) (el )?escritorio/.test(q)) { Quickshell.execDetached(["ranitax-ventana", "escritorio"]); return "Listo, te muestro el escritorio." }
+        if (/(portapapeles|lo que copie)/.test(q)) { Overlays.open("clipboard"); return "Te abro el portapapeles." }
+        if (/atajos/.test(q)) { Overlays.open("keys"); return "Te muestro los atajos de teclado." }
+        if (/(graba|grabar) (la )?pantalla/.test(q)) { SystemStatus.toggleRecord(); return "Empecé a grabar la pantalla. Dime «detén la grabación» o usa el centro de control." }
+        if (/(deten|detener|para|parar) (la )?grabacion/.test(q)) { if (SystemStatus.recording) SystemStatus.toggleRecord(); return "Detuve la grabación; el video quedó en Vídeos." }
+        if (/(busca|buscar|googlea) (en (internet|la web) )?(.+)/.test(q) && /^(busca|buscar|googlea)/.test(q)) {
+            const what = q.replace(/^(busca|buscar|googlea)\s+(en (internet|la web)\s+)?/, "")
+            Quickshell.execDetached(["xdg-open", "https://duckduckgo.com/?q=" + encodeURIComponent(what)])
+            return "Busqué «" + what + "» en el navegador."
+        }
         if ((m = q.match(/volumen (?:al |a |en )?(\d{1,3})/))) { SystemStatus.setVolume(Math.min(100, +m[1]) / 100); return "Volumen al " + Math.min(100, +m[1]) + " %." }
         if (/(sube|subir|mas) (el )?volumen/.test(q)) { SystemStatus.setVolume(Math.min(1, SystemStatus.volume + 0.1)); return "Subí el volumen al " + Math.round(SystemStatus.volume * 100) + " %." }
         if (/(baja|bajar|menos) (el )?volumen/.test(q)) { SystemStatus.setVolume(Math.max(0, SystemStatus.volume - 0.1)); return "Bajé el volumen al " + Math.round(SystemStatus.volume * 100) + " %." }
