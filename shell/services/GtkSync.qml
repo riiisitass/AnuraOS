@@ -19,11 +19,12 @@ if command -v gsettings >/dev/null; then
     gsettings set org.gnome.desktop.interface font-name "Inter 10"
     gsettings set org.gnome.desktop.interface cursor-theme "Bibata-Modern-Classic"
     gsettings set org.gnome.desktop.interface cursor-size 24
-    gsettings set org.gnome.desktop.wm.preferences button-layout ":"
+    # botones a la izquierda, como la barra de las demás ventanas (antes ":" los dejaba sin cerrar)
+    gsettings set org.gnome.desktop.wm.preferences button-layout "close,minimize,maximize:"
 fi
 for v in 3.0 4.0; do
     d="\${XDG_CONFIG_HOME:-$HOME/.config}/gtk-$v"; mkdir -p "$d"
-    printf '[Settings]\\ngtk-theme-name=%s\\ngtk-icon-theme-name=%s\\ngtk-font-name=Inter 10\\ngtk-cursor-theme-name=Bibata-Modern-Classic\\ngtk-cursor-theme-size=24\\ngtk-application-prefer-dark-theme=%s\\n' "$gtk" "$ico" "$dark" > "$d/settings.ini"
+    printf '[Settings]\\ngtk-theme-name=%s\\ngtk-icon-theme-name=%s\\ngtk-font-name=Inter 10\\ngtk-cursor-theme-name=Bibata-Modern-Classic\\ngtk-cursor-theme-size=24\\ngtk-application-prefer-dark-theme=%s\\ngtk-decoration-layout=close,minimize,maximize:\\n' "$gtk" "$ico" "$dark" > "$d/settings.ini"
 done`, "gtk", dark ? "1" : "0"])
     }
     property bool _dark: Theme.isDark
