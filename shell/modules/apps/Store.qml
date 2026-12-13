@@ -357,12 +357,39 @@ AppWindow {
                 }
             }
         }
-        Txt {
+        // estado vacío: ícono, mensaje y, si era una búsqueda, un botón para limpiarla
+        Column {
             visible: grid.count === 0
             anchors.centerIn: grid
-            width: implicitWidth
-            text: win.cat === "actualizaciones" ? (upd.running ? "Buscando actualizaciones…" : "Todo está al día") : search.running ? "Buscando…" : count.running ? "Descargando la lista de apps…" : win.query.trim().length > 1 ? "Sin resultados para «" + win.query.trim() + "»" : "No hay apps para mostrar"
-            color: Theme.textSecondary
+            spacing: Theme.space3
+            readonly property bool noHits: win.query.trim().length > 1 && !search.running && win.cat !== "actualizaciones"
+            readonly property bool upToDate: win.cat === "actualizaciones" && !upd.running
+            Rectangle {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: 64; height: 64; radius: 32
+                color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
+                Icon { anchors.centerIn: parent; size: 28
+                       themeName: parent.parent.upToDate ? "emblem-ok-symbolic" : parent.parent.noHits ? "edit-find-symbolic" : "system-search-symbolic" }
+            }
+            Txt {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: Math.min(implicitWidth, grid.width - Theme.space6 * 2); elide: Text.ElideRight
+                text: win.cat === "actualizaciones" ? (upd.running ? "Buscando actualizaciones…" : "Todo está al día") : search.running ? "Buscando…" : count.running ? "Descargando la lista de apps…" : win.query.trim().length > 1 ? "Sin resultados para «" + win.query.trim() + "»" : "No hay apps para mostrar"
+                font.pixelSize: Theme.bodySize + 2; font.weight: Font.Medium
+            }
+            Txt {
+                visible: parent.noHits
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: implicitWidth
+                text: "Prueba con otro nombre o revisa cómo está escrito"
+                color: Theme.textSecondary
+            }
+            GlassButton {
+                visible: parent.noHits
+                anchors.horizontalCenter: parent.horizontalCenter
+                height: 36; themeIcon: "edit-clear-symbolic"; text: "Borrar búsqueda"
+                onClicked: { win.query = ""; q.text = "" }
+            }
         }
     }
 }
