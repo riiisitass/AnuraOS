@@ -268,8 +268,8 @@ OverlayWindow {
                     // RAM y disco: anillo con porcentaje
                     Repeater {
                         model: [
-                            { t: "RAM", v: () => SystemStatus.ram, d: () => SystemStatus.ramUsedGb.toFixed(1) + " / " + Math.round(SystemStatus.ramTotalGb) + " GB" },
-                            { t: "Disco", v: () => SystemStatus.diskTotalGb > 0 ? SystemStatus.diskUsedGb / SystemStatus.diskTotalGb : 0, d: () => Math.round(SystemStatus.diskUsedGb) + " / " + Math.round(SystemStatus.diskTotalGb) + " GB" }
+                            { t: "RAM", v: () => SystemStatus.ram, d: () => SystemStatus.ramUsedGb.toFixed(1) + " / " + Math.round(SystemStatus.ramTotalGb) + " GB", f: () => (SystemStatus.ramTotalGb - SystemStatus.ramUsedGb).toFixed(1) + " GB libres" },
+                            { t: "Disco", v: () => SystemStatus.diskTotalGb > 0 ? SystemStatus.diskUsedGb / SystemStatus.diskTotalGb : 0, d: () => Math.round(SystemStatus.diskUsedGb) + " / " + Math.round(SystemStatus.diskTotalGb) + " GB", f: () => Math.round(SystemStatus.diskTotalGb - SystemStatus.diskUsedGb) + " GB libres" }
                         ]
                         Rectangle {
                             id: rc
@@ -285,7 +285,7 @@ OverlayWindow {
                                 onPaint: {
                                     const c = getContext("2d"); c.reset(); c.lineWidth = 6; c.lineCap = "round"
                                     c.strokeStyle = Theme.hoverTint; c.beginPath(); c.arc(30, 30, 26, 0, Math.PI * 2); c.stroke()
-                                    c.strokeStyle = Theme.accentPurple; c.beginPath(); c.arc(30, 30, 26, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.01, v)); c.stroke()
+                                    c.strokeStyle = v >= 0.9 ? Theme.error : v >= 0.75 ? Theme.warning : Theme.accentPurple; c.beginPath(); c.arc(30, 30, 26, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.01, v)); c.stroke()
                                 }
                                 Txt { anchors.centerIn: parent; width: implicitWidth; text: Math.round(ring.v * 100) + "%"; font.pixelSize: Theme.labelSize; font.weight: Font.DemiBold }
                             }
@@ -293,6 +293,9 @@ OverlayWindow {
                                 anchors { left: ring.right; leftMargin: Theme.space4; right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                                 Txt { width: parent.width; text: rc.modelData.t; font.weight: Font.DemiBold; font.pixelSize: Theme.bodySize + 1 }
                                 Txt { width: parent.width; text: rc.modelData.d(); color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+                                // lo que queda libre, en verde si sobra y en ámbar o rojo si se acaba
+                                Txt { width: parent.width; text: rc.modelData.f(); font.pixelSize: Theme.labelSize; font.weight: Font.Medium; elide: Text.ElideRight
+                                      color: ring.v >= 0.9 ? Theme.error : ring.v >= 0.75 ? Theme.warning : Theme.success }
                             }
                         }
                     }
