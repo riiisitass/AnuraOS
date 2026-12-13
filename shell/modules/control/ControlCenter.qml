@@ -85,7 +85,7 @@ OverlayWindow {
                     }
                     QuickTile {
                         width: parent.half; text: "Luz nocturna"
-                        themeIcon: "weather-clear-night-symbolic"
+                        themeIcon: "night-light-symbolic"
                         checked: SystemStatus.nightLight
                         onClicked: SystemStatus.setNightLight(!SystemStatus.nightLight)
                     }
@@ -197,7 +197,7 @@ OverlayWindow {
             Txt {
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - clearBtn.width
-                text: Notifs.count > 0 ? "Notificaciones" : "Sin notificaciones nuevas"
+                text: Notifs.count > 0 ? "Notificaciones · " + Notifs.count : "Sin notificaciones nuevas"
                 font.weight: Font.DemiBold
                 color: Notifs.count > 0 ? Theme.textPrimary : Theme.textSecondary
             }
