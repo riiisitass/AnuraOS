@@ -93,7 +93,7 @@ OverlayWindow {
         { name: "Captura de pantalla", icon: "camera-photo-symbolic", k: "captura pantallazo screenshot", run: () => Overlays.capture() },
         { name: "Captura en 5 segundos", icon: "camera-photo-symbolic", k: "captura pantallazo temporizador espera retraso", run: () => Quickshell.execDetached(["ranitax-screenshot", "espera", "5"]) },
         { name: "Grabar pantalla", icon: "media-record-symbolic", k: "grabar video pantalla record", run: () => SystemStatus.toggleRecord() },
-        { name: "Modo oscuro / claro", icon: "weather-clear-night-symbolic", k: "modo oscuro claro tema dark light", run: () => Theme.isDark = !Theme.isDark },
+        { name: Theme.isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro", icon: Theme.isDark ? "weather-clear-symbolic" : "weather-clear-night-symbolic", k: "modo claro oscuro tema apariencia dark light", run: () => Theme.isDark = !Theme.isDark },
         { name: "No molestar por 1 hora", icon: "notifications-disabled-symbolic", k: "no molestar hora silencio", run: () => Notifs.dndFor(60) },
         { name: "No molestar", icon: "notifications-disabled-symbolic", k: "no molestar notificaciones silencio", run: () => Notifs.doNotDisturb = !Notifs.doNotDisturb },
         { name: "Vaciar papelera", icon: "user-trash-full-symbolic", k: "vaciar papelera basura trash", run: sh('gio trash --empty && notify-send -a RanitaxOS "Papelera vacía"') },
