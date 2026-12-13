@@ -46,6 +46,7 @@ PanelWindow {
         // cristal ahumado como el resto del escritorio
         tint: Prefs.blurIslands ? Theme.glassSmoke : Theme.glassElevated
         borderColor: Theme.smokeBorder
+        veil: Prefs.blurIslands
         id: card
         elevated: true
         radius: Theme.radiusLg

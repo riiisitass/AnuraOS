@@ -63,6 +63,7 @@ PanelWindow {
         // cristal ahumado como el resto del escritorio
         tint: Prefs.blurIslands ? Qt.alpha(Theme.glassSmoke, Math.min(1, Theme.glassSmoke.a + 0.06)) : Theme.glassElevated
         borderColor: Theme.smokeBorder
+        veil: Prefs.blurIslands
         id: pill
         elevated: true
         radius: Theme.radiusFull
