@@ -297,7 +297,7 @@ PanelWindow {
                 width: parent.width; height: 28
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - 96
+                    width: parent.width - 96 - (cal.thisMonth ? 0 : 52)
                     text: { const s = cal.shown.toLocaleDateString(Qt.locale("es_ES"), "MMMM yyyy"); return s.charAt(0).toUpperCase() + s.slice(1) }
                     font.weight: Font.DemiBold; elide: Text.ElideRight
                     TapHandler { onTapped: cal.shift = 0 }       // clic en el mes: vuelve a hoy
@@ -305,6 +305,16 @@ PanelWindow {
                 Row {
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                     spacing: Theme.space1
+                    // fuera del mes actual aparece «Hoy» para volver de un clic
+                    Rectangle {
+                        visible: !cal.thisMonth
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 48; height: 24; radius: 12
+                        color: hoyHover.hovered ? Qt.lighter(Theme.accentPurple, 1.15) : Theme.accentPurple
+                        Txt { anchors.fill: parent; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; text: "Hoy"; color: "white"; font.pixelSize: Theme.labelSize; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                        HoverHandler { id: hoyHover; cursorShape: Qt.PointingHandCursor }
+                        TapHandler { onTapped: cal.shift = 0 }
+                    }
                     IslandButton { width: 28; height: 28; padding: 7; onClicked: cal.shift--; Icon { themeName: "go-previous-symbolic"; size: 14 } }
                     IslandButton { width: 28; height: 28; padding: 7; onClicked: cal.shift++; Icon { themeName: "go-next-symbolic"; size: 14 } }
                 }
