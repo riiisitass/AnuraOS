@@ -36,12 +36,25 @@ Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         spacing: Theme.space3
         Icon { anchors.verticalCenter: parent.verticalCenter; themeName: root.themeIcon; size: 18; color: root.checked ? "white" : Theme.textPrimary }
-        Txt {
+        Column {
             anchors.verticalCenter: parent.verticalCenter
             width: root.width - Theme.space4 * 2 - 30
-            text: root.text
-            font.weight: Font.Medium
-            color: root.checked ? "white" : Theme.textPrimary
+            Txt {
+                width: parent.width
+                text: root.text
+                font.weight: Font.Medium
+                color: root.checked ? "white" : Theme.textPrimary
+                elide: Text.ElideRight
+            }
+            // sin hardware: lo dice en vez de solo verse apagado
+            Txt {
+                visible: !root.available
+                width: parent.width
+                text: "No disponible"
+                font.pixelSize: Theme.labelSize - 1
+                color: Theme.textSecondary
+                elide: Text.ElideRight
+            }
         }
     }
     HoverHandler { id: hover; cursorShape: root.available ? Qt.PointingHandCursor : Qt.ArrowCursor }
