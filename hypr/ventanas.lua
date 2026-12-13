@@ -15,6 +15,18 @@ local ACT_MAX = "hyprctl dispatch \"hl.dsp.window.fullscreen({ mode = 'maximized
 hl.window_rule({ name = "flotantes", match = { class = ".*" }, float = true, center = true })
 hl.window_rule({ name = "dialogos-modales", match = { modal = true }, float = true, center = true })
 
+-- tamaños cómodos para apps chicas o que se abren gigantes sin pedir tamaño
+hl.window_rule({ name = "calculadora", match = { class = "^(org.gnome.Calculator)$" }, size = "380 600" })
+hl.window_rule({ name = "volumen", match = { class = "^(org.pulseaudio.pavucontrol)$" }, size = "760 520" })
+hl.window_rule({ name = "redes", match = { class = "^(nm-connection-editor)$" }, size = "640 460" })
+hl.window_rule({ name = "pantallas", match = { class = "^(nwg-displays)$" }, size = "1000 640" })
+-- diálogos de abrir y guardar archivos: medianos y sobre su ventana
+hl.window_rule({ name = "dialogos-archivos", match = { title = "^(Abrir.*|Guardar.*|Open.*|Save.*|Seleccionar.*|Elegir.*)$" }, float = true, center = true, size = "900 600" })
+-- video flotante (Imagen en imagen): siempre visible, abajo a la derecha, en todos los escritorios
+hl.window_rule({ name = "pip", match = { title = "^(Picture-in-Picture|Imagen en imagen)$" }, float = true, pin = true, size = "480 270", move = "100%-500 100%-380" })
+-- la app que pide pasar al frente (un enlace abre el navegador) pasa al frente
+hl.config({ misc = { focus_on_activate = true } })
+
 -- Se pide en CADA recarga: hl.plugin.load es declarativo (Hyprland descarga el plugin que no se pidió).
 -- En la primera pasada hl.plugin.hyprbars aún no existe: Hyprland lo carga y recarga sola.
 do
@@ -40,7 +52,7 @@ do
         hl.plugin.hyprbars.add_button({ bg_color = "rgb(febc2e)", fg_color = "rgba(00000099)", size = 13, icon = "−", action = ACT_MIN })
         hl.plugin.hyprbars.add_button({ bg_color = "rgb(28c840)", fg_color = "rgba(00000099)", size = 13, icon = "+", action = ACT_MAX })
         -- apps que ya dibujan su barra (libadwaita/Flatpak, navegadores, Steam, Electron): sin barra doble
-        hl.window_rule({ name = "barra-propia", match = { class = "^([A-Za-z0-9_-]+\\.[A-Za-z0-9_.-]+|firefox|librewolf|floorp|zen|vivaldi-stable|chromium|[Gg]oogle-chrome|brave-browser|[Ss]team|steamwebhelper|[Cc]ode|discord|vesktop|[Ss]potify|obsidian|[Ee]lectron|gnome-disks|missioncenter)$" }, ["hyprbars:no_bar"] = true })
+        hl.window_rule({ name = "barra-propia", match = { class = "^([A-Za-z0-9_-]+\\.[A-Za-z0-9_.-]+|firefox|floorp|zen|vivaldi-stable|chromium|[Gg]oogle-chrome|brave-browser|[Ss]team|steamwebhelper|[Cc]ode|discord|vesktop|[Ss]potify|obsidian|[Ee]lectron|gnome-disks|missioncenter)$" }, ["hyprbars:no_bar"] = true })
         hl.window_rule({ name = "barra-propia-no", match = { class = "^(org\\.pulseaudio\\.pavucontrol|org\\.kde\\..*|org\\.xfce\\..*|com\\.obsproject\\.Studio|org\\.videolan\\.VLC|org\\.qbittorrent\\.qBittorrent)$" }, ["hyprbars:no_bar"] = false })
         -- las ventanas del propio shell (Personalizar, Store) y el instalador traen su barra
         hl.window_rule({ name = "barra-shell", match = { class = "^(org.quickshell|calamares|io.calamares.calamares)$" }, ["hyprbars:no_bar"] = true })
