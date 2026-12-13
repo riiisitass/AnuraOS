@@ -26,6 +26,7 @@ import "modules/polkit"
 import "modules/setup"
 import "modules/apps"
 import "modules/launch"
+import "modules/lock"
 import "services"
 
 // RanitaxOS v2 · shell Liquid Glass
@@ -65,6 +66,9 @@ ShellRoot {
             screen: modelData
         }
     }
+
+    // Cortina de bloqueo (una sola, en el primer monitor)
+    LockCurtain { screen: Quickshell.screens[0] }
 
     // Dock flotante en cada monitor
     Variants {

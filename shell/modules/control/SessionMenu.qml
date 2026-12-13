@@ -27,7 +27,7 @@ OverlayWindow {
     function run(a) {
         Overlays.close()
         const cmd = {
-            lock:     "pidof hyprlock || exec hyprlock",
+            lock:     "pidof hyprlock || qs -p ~/.config/ranitax/shell/shell.qml ipc call lock now || exec hyprlock",
             logout:   'exec loginctl terminate-session "$XDG_SESSION_ID"',
             reboot:   "exec systemctl reboot",
             poweroff: "exec systemctl poweroff",

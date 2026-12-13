@@ -674,7 +674,7 @@ AppWindow {
                         GlassButton { required property var modelData; text: modelData[1]; accent: Prefs.suspendMinutes === modelData[0]; onClicked: Prefs.set("suspendMinutes", modelData[0]) }
                     }
                 }
-                GlassButton { themeIcon: "system-lock-screen-symbolic"; text: "Bloquear ahora"; onClicked: Quickshell.execDetached(["sh", "-c", "pidof hyprlock || exec hyprlock"]) }
+                GlassButton { themeIcon: "system-lock-screen-symbolic"; text: "Bloquear ahora"; onClicked: Quickshell.execDetached(["sh", "-c", "pidof hyprlock || qs -p ~/.config/ranitax/shell/shell.qml ipc call lock now || hyprlock"]) }
             }
 
             // ════ Barra de tareas ════
