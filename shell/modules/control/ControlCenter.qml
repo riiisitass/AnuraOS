@@ -54,12 +54,27 @@ OverlayWindow {
                 width: card.width - Theme.space6 * 2
                 spacing: Theme.space3
 
-                Txt {
-                    width: parent.width
-                    text: "Centro de control"
-                    font.pixelSize: Theme.titleSize
-                    font.weight: Font.DemiBold
-                    bottomPadding: Theme.space2
+                Item {
+                    width: parent.width; height: ccTitle.implicitHeight
+                    Txt {
+                        id: ccTitle
+                        width: parent.width - ccGear.width - Theme.space2
+                        text: "Centro de control"
+                        font.pixelSize: Theme.titleSize
+                        font.weight: Font.DemiBold
+                        bottomPadding: Theme.space2
+                    }
+                    // atajo a Personalizar, donde están el resto de los ajustes
+                    Rectangle {
+                        id: ccGear
+                        anchors { right: parent.right; top: parent.top }
+                        width: 36; height: 36; radius: 18
+                        color: gearM.containsMouse ? Theme.pressTint : Theme.hoverTint
+                        border.width: 1; border.color: Theme.borderSpecular
+                        Icon { anchors.centerIn: parent; themeName: "preferences-system-symbolic"; size: 16 }
+                        MouseArea { id: gearM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: { Overlays.close(); Overlays.app("personalizar", "resumen") } }
+                    }
                 }
 
                 Grid {
