@@ -54,6 +54,22 @@ Singleton {
     function toggleMute() { if (_sink?.audio) _sink.audio.muted = !_sink.audio.muted }
     function setSink(n) { Pipewire.preferredDefaultAudioSink = n }
 
+    // ── Micrófono ─────────────────────────────────────────
+    readonly property var _source: Pipewire.defaultAudioSource
+    readonly property bool hasMic: !!_source?.audio
+    readonly property bool micMuted: _source?.audio?.muted ?? true
+    PwObjectTracker { objects: [Pipewire.defaultAudioSource] }
+    function toggleMic() { if (_source?.audio) _source.audio.muted = !_source.audio.muted }
+
+    // ── Cafeína: la pantalla no se apaga ni se bloquea sola (hypridle en pausa) ──
+    property bool caffeine: false
+    function setCaffeine(on) {
+        caffeine = on
+        Quickshell.execDetached(["sh", "-c", on ? "pkill -STOP -x hypridle" : "pkill -CONT -x hypridle"])
+        Notifs.toast(on ? "Cafeína activada" : "Cafeína desactivada",
+                     on ? "La pantalla no se apagará ni se bloqueará sola" : "La pantalla vuelve a apagarse sola", "")
+    }
+
     // ── Batería (la VM no tiene: hasBattery = false) ───────
     readonly property var _bat: UPower.displayDevice
     readonly property bool hasBattery: (_bat?.isLaptopBattery ?? false) && (_bat?.isPresent ?? true)

@@ -89,6 +89,32 @@ OverlayWindow {
                         checked: SystemStatus.nightLight
                         onClicked: SystemStatus.setNightLight(!SystemStatus.nightLight)
                     }
+                    QuickTile {
+                        width: parent.half; text: SystemStatus.micMuted ? "Micrófono apagado" : "Micrófono"
+                        themeIcon: SystemStatus.micMuted ? "microphone-disabled-symbolic" : "audio-input-microphone-symbolic"
+                        available: SystemStatus.hasMic
+                        checked: SystemStatus.hasMic && !SystemStatus.micMuted
+                        onClicked: SystemStatus.toggleMic()
+                    }
+                    QuickTile {
+                        width: parent.half; text: Theme.isDark ? "Modo oscuro" : "Modo claro"
+                        themeIcon: Theme.isDark ? "weather-clear-night-symbolic" : "weather-clear-symbolic"
+                        checked: Theme.isDark
+                        onClicked: Theme.isDark = !Theme.isDark
+                    }
+                    QuickTile {
+                        width: parent.half; text: "Ahorro de energía"
+                        themeIcon: "battery-level-30-symbolic"
+                        available: SystemStatus.powerProfile !== ""
+                        checked: SystemStatus.powerProfile === "power-saver"
+                        onClicked: SystemStatus.setPowerProfile(SystemStatus.powerProfile === "power-saver" ? "balanced" : "power-saver")
+                    }
+                    QuickTile {
+                        width: parent.half; text: "Cafeína"
+                        themeIcon: "preferences-desktop-screensaver-symbolic"
+                        checked: SystemStatus.caffeine
+                        onClicked: SystemStatus.setCaffeine(!SystemStatus.caffeine)
+                    }
                 }
                 QuickTile {
                     width: parent.width; text: "No molestar"
@@ -115,11 +141,20 @@ OverlayWindow {
                             x: Theme.space4; anchors.verticalCenter: parent.verticalCenter
                             size: 16
                             themeName: sl.isVol ? (SystemStatus.muted ? "audio-volume-muted-symbolic" : "audio-volume-high-symbolic") : "display-brightness-symbolic"
+                            // clic en el parlante: silenciar o volver a oír
+                            MouseArea { anchors.fill: parent; anchors.margins: -8; enabled: sl.isVol; cursorShape: Qt.PointingHandCursor; onClicked: SystemStatus.toggleMute() }
                         }
                         Column {
                             anchors { left: slIcon.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
                             spacing: 2
-                            Txt { width: parent.width; text: sl.isVol ? "Volumen" : "Brillo"; font.pixelSize: Theme.labelSize + 1; font.weight: Font.Medium }
+                            Txt {
+                                width: parent.width
+                                // con el porcentaje, y el nombre de la salida si hay más de una
+                                text: (sl.isVol ? (SystemStatus.sinks.length > 1 ? "Volumen · " + SystemStatus.sinkName(SystemStatus.defaultSink) : "Volumen") : "Brillo")
+                                      + "  ·  " + Math.round((sl.isVol ? (SystemStatus.muted ? 0 : SystemStatus.volume) : SystemStatus.brightness) * 100) + " %"
+                                elide: Text.ElideRight
+                                font.pixelSize: Theme.labelSize + 1; font.weight: Font.Medium
+                            }
                             QSlider {
                                 width: parent.width
                                 value: sl.isVol ? (SystemStatus.muted ? 0 : SystemStatus.volume) : SystemStatus.brightness
