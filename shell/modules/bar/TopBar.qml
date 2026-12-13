@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Hyprland
 import "../../theme"
 import "../../components"
 import "../../services"
@@ -89,6 +90,59 @@ PanelWindow {
                     width: implicitWidth
                     font.pixelSize: Theme.bodySize + 2
                     font.weight: Font.DemiBold
+                }
+            }
+        }
+
+        // clic en el nombre de la app: menú de la ventana (como el menú de la barra de título)
+        MouseArea {
+            anchors.fill: appRow
+            visible: appRow.visible
+            cursorShape: Qt.PointingHandCursor
+            onClicked: appMenu.visible = !appMenu.visible
+        }
+        PopupWindow {
+            id: appMenu
+            anchor.window: bar
+            anchor.rect.x: leftIsland.x + appRow.x
+            anchor.rect.y: Theme.barMargin + Theme.barHeight + Theme.space2
+            grabFocus: true
+            implicitWidth: 230
+            implicitHeight: 8 * 36 + Theme.space2 * 2
+            color: "transparent"
+            function run(lua) { visible = false; Hyprland.dispatch(lua) }
+            GlassPanel {
+                anchors.fill: parent
+                elevated: true
+                // los menús emergentes no tienen el desenfoque de Hyprland: tinte casi opaco para leerse
+                tint: Qt.alpha(Theme.glassBase, 0.94)
+                radius: Theme.radiusLg
+                Column {
+                    id: menuCol
+                    anchors.fill: parent; anchors.margins: Theme.space2
+                    Repeater {
+                        model: [
+                            { t: "Minimizar", i: "window-minimize-symbolic", a: () => appMenu.run("hl.dsp.window.move({ workspace = 'special:minimizadas', follow = false })") },
+                            { t: "Maximizar o restaurar", i: "window-maximize-symbolic", a: () => appMenu.run("hl.dsp.window.fullscreen({ mode = 'maximized' })") },
+                            { t: "A la izquierda", i: "go-previous-symbolic", a: () => { appMenu.visible = false; Quickshell.execDetached(["ranitax-ventana", "izquierda"]) } },
+                            { t: "A la derecha", i: "go-next-symbolic", a: () => { appMenu.visible = false; Quickshell.execDetached(["ranitax-ventana", "derecha"]) } },
+                            { t: "Centrar", i: "zoom-fit-best-symbolic", a: () => { appMenu.visible = false; Quickshell.execDetached(["ranitax-ventana", "centrar"]) } },
+                            { t: "Siempre visible", i: "view-pin-symbolic", a: () => appMenu.run("hl.dsp.window.pin()") },
+                            { t: "Cerrar", i: "window-close-symbolic", a: () => appMenu.run("hl.dsp.window.close()") },
+                            { t: "Forzar cierre", i: "process-stop-symbolic", danger: true, a: () => { appMenu.visible = false; Quickshell.execDetached(["sh", "-c", "kill -9 $(hyprctl -j activewindow | python3 -c 'import json,sys;print(json.load(sys.stdin)[\"pid\"])')"]) } }
+                        ]
+                        Rectangle {
+                            required property var modelData
+                            width: menuCol.width; height: 36; radius: Theme.radiusMd
+                            color: ma.containsMouse ? Theme.hoverTint : "transparent"
+                            Row {
+                                anchors.verticalCenter: parent.verticalCenter; x: Theme.space3; spacing: Theme.space3
+                                Icon { anchors.verticalCenter: parent.verticalCenter; themeName: modelData.i; size: 16; color: modelData.danger ? Theme.error : Theme.textPrimary }
+                                Txt { anchors.verticalCenter: parent.verticalCenter; width: 170; text: modelData.t; elide: Text.ElideRight; color: modelData.danger ? Theme.error : Theme.textPrimary }
+                            }
+                            MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: parent.modelData.a() }
+                        }
+                    }
                 }
             }
         }
@@ -369,6 +423,12 @@ PanelWindow {
             }
             IslandButton {
                 onClicked: bar.popoverRequested("audio")
+                // rueda: sube o baja el volumen de a 5 % (muestra el OSD); clic del medio: silencia
+                WheelHandler {
+                    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                    onWheel: e => SystemStatus.setVolume(Math.max(0, Math.min(1, SystemStatus.volume + (e.angleDelta.y > 0 ? 0.05 : -0.05))))
+                }
+                TapHandler { acceptedButtons: Qt.MiddleButton; onTapped: SystemStatus.toggleMute() }
                 Icon {
                     name: SystemStatus.muted || SystemStatus.volume === 0 ? "volume-off"
                         : SystemStatus.volume < 0.5 ? "volume-low" : "volume"
@@ -407,11 +467,20 @@ PanelWindow {
             IslandButton {
                 onClicked: bar.popoverRequested("notifications")
                 Icon { name: "bell" }
-                Rectangle {     // punto de no leídas
+                Rectangle {     // cuántas sin leer (antes solo un punto)
                     visible: Notifs.count > 0
-                    x: Theme.iconSize - 5; y: 0
-                    width: 7; height: 7; radius: 3.5
+                    x: Theme.iconSize - 7; y: -3
+                    width: Math.max(14, nc.implicitWidth + 6); height: 14; radius: 7
                     color: Theme.accentPurple
+                    Txt {
+                        id: nc
+                        anchors.centerIn: parent
+                        width: implicitWidth
+                        text: Notifs.count > 9 ? "9+" : Notifs.count
+                        color: "white"
+                        font.pixelSize: 9; font.weight: Font.Bold
+                        verticalAlignment: Text.AlignVCenter
+                    }
                 }
             }
             IslandButton {
