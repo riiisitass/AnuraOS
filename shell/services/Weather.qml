@@ -15,6 +15,9 @@ Singleton {
     property real fetched: 0
     // pronóstico: hoy y los dos días siguientes [{ day: "sáb", max, min, icon, desc }]
     property var days: []
+    property string feels: ""         // sensación térmica
+    property string sunrise: ""
+    property string sunset: ""
     function iconFor(code) {
         return code === 113 ? "weather-clear-symbolic"
              : code === 116 ? "weather-few-clouds-symbolic"
@@ -43,6 +46,11 @@ Singleton {
                     root.place = a ? a.areaName[0].value : ""
                     root.range = "Máx " + d.maxtempC + "° · Mín " + d.mintempC + "°"
                     root.icon = root.iconFor(parseInt(c.weatherCode))
+                    root.feels = c.FeelsLikeC ? c.FeelsLikeC + "°" : ""
+                    // «07:21 AM» → «7:21»
+                    const hm = t => { const m = (t || "").match(/(\d+):(\d+)\s*(AM|PM)/i); if (!m) return ""
+                        let h = +m[1] % 12; if (/pm/i.test(m[3])) h += 12; return h + ":" + m[2] }
+                    root.sunrise = hm(d.astronomy?.[0]?.sunrise); root.sunset = hm(d.astronomy?.[0]?.sunset)
                     // el mediodía (hourly[4] = 12:00) describe mejor el día que el promedio
                     root.days = j.weather.slice(0, 3).map((w, i) => {
                         const h = w.hourly?.[4] ?? w.hourly?.[0] ?? {}
