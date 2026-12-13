@@ -19,8 +19,10 @@ Item {
         id: track
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width
-        height: 6
-        radius: 3
+        // pista expresiva: engrosa al pasar el puntero o arrastrar
+        height: drag.pressed || hh.hovered ? 10 : 6
+        radius: height / 2
+        Behavior on height { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
         color: Theme.hoverTint
         border.width: 1
         border.color: Theme.borderSpecular
@@ -28,7 +30,7 @@ Item {
         Rectangle {
             width: Math.max(height, track.width * root._v)
             height: parent.height
-            radius: 3
+            radius: height / 2
             opacity: root.enabled_ ? 1 : 0.4
             gradient: Gradient {
                 orientation: Gradient.Horizontal
@@ -39,9 +41,30 @@ Item {
     }
     Rectangle {
         id: knob
-        width: 16; height: 16; radius: 8
+        // al arrastrar la perilla se vuelve una barra vertical (forma según el estado)
+        width: drag.pressed ? 6 : 16; height: drag.pressed ? 24 : 16; radius: width / 2
+        Behavior on width { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+        Behavior on height { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
         anchors.verticalCenter: parent.verticalCenter
         x: (root.width - width) * root._v
+        // burbuja con el porcentaje mientras se arrastra
+        Rectangle {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.top; anchors.bottomMargin: Theme.space2
+            width: 40; height: 22; radius: 11
+            color: Theme.menuSmoke
+            border.width: 1; border.color: Theme.smokeBorder
+            opacity: drag.pressed ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+            Txt {
+                anchors.fill: parent
+                horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                text: Math.round(root._v * 100) + "%"
+                font.pixelSize: Theme.labelSize; font.weight: Font.DemiBold; font.features: { "tnum": 1 }
+                elide: Text.ElideRight
+            }
+        }
         color: "white"
         border.width: 1
         border.color: Qt.rgba(0, 0, 0, 0.15)
