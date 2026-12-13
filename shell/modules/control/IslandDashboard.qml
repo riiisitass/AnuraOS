@@ -136,12 +136,15 @@ OverlayWindow {
                                     { t: "Captura", i: "camera-photo-symbolic", a: "shot" },
                                     { t: "Grabar",  i: "media-record-symbolic", a: "rec" },
                                     { t: "Terminal", i: "utilities-terminal-symbolic", a: "term" },
-                                    { t: Notifs.doNotDisturb ? "Enfoque ✓" : "Enfoque", i: "weather-clear-night-symbolic", a: "focus" }
+                                    { t: "Enfoque", i: "weather-clear-night-symbolic", a: "focus" }
                                 ]
                                 GlassButton {
                                     required property var modelData
                                     width: parent.cw; height: 40; radius: Theme.radiusXs + 2
                                     themeIcon: modelData.i; text: modelData.t
+                                    // Enfoque encendido se ve relleno (en vez de un ✓ en el texto); Grabar con su punto rojo
+                                    accent: modelData.a === "focus" && Notifs.doNotDisturb
+                                    iconTint: modelData.a === "rec" ? Theme.error : "transparent"
                                     onClicked: {
                                         if (modelData.a === "shot") Overlays.capture()
                                         else if (modelData.a === "rec") Overlays.open("control")
