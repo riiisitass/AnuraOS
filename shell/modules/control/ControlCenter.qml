@@ -242,6 +242,26 @@ OverlayWindow {
             }
         }
 
+        // si quedan avisos fuera de la vista, una píldora dice cuántos y baja hasta ellos
+        Rectangle {
+            id: moreNotifs
+            z: 5
+            readonly property int hidden: {
+                if (notifs.contentHeight <= notifs.height + 2 || notifs.atYEnd) return 0
+                const per = notifs.count > 0 ? notifs.contentHeight / notifs.count : 1
+                return Math.max(1, Math.round((notifs.contentHeight - notifs.contentY - notifs.height) / per))
+            }
+            visible: opacity > 0
+            opacity: hidden > 0 ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+            anchors { horizontalCenter: notifs.horizontalCenter; bottom: notifs.bottom; bottomMargin: Theme.space1 }
+            width: mnRow.implicitWidth + 20; height: 26; radius: 13
+            color: Theme.accentPurple
+            Row { id: mnRow; anchors.centerIn: parent; spacing: 4
+                Txt { anchors.verticalCenter: parent.verticalCenter; text: "+" + moreNotifs.hidden + (moreNotifs.hidden === 1 ? " aviso más" : " avisos más"); color: "white"; font.pixelSize: Theme.labelSize; font.weight: Font.DemiBold }
+                Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "go-down-symbolic"; size: 12 } }
+            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: notifs.positionViewAtEnd() }
+        }
         ListView {
             id: notifs
             anchors { top: notifHead.bottom; topMargin: Theme.space3; bottom: parent.bottom }
