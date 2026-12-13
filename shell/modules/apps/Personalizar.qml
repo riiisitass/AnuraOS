@@ -122,13 +122,23 @@ AppWindow {
         property string title
         property string sub
         property bool checked
+        property string icon: ""          // ícono opcional a la izquierda, en una pastilla que toma el acento al encender
         signal toggled(bool on)
         width: parent.width; height: sub ? 56 : 48
         radius: Theme.radiusMd
         color: Theme.hoverTint
         border.width: 1; border.color: Theme.borderSpecular
+        Rectangle {
+            id: trIcon
+            visible: tr.icon !== ""
+            anchors { left: parent.left; leftMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+            width: visible ? 32 : 0; height: 32; radius: 10
+            color: tr.checked ? Theme.accentPurple : Theme.hoverTint
+            Behavior on color { ColorAnimation { duration: Motion.fast } }
+            Icon { anchors.centerIn: parent; themeName: tr.icon; size: 16 }
+        }
         Column {
-            anchors { left: parent.left; leftMargin: Theme.space4; right: sw.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+            anchors { left: trIcon.right; leftMargin: tr.icon !== "" ? Theme.space3 : Theme.space4; right: sw.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
             Txt { width: parent.width; text: tr.title; font.weight: Font.DemiBold }
             Txt { visible: tr.sub !== ""; width: parent.width; text: tr.sub; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
         }
@@ -640,9 +650,10 @@ AppWindow {
                 width: parent.width * 0.6; height: visible ? implicitHeight : 0
                 spacing: Theme.space3
                 SectionTitle { title: "Modos"; sub: "Cambia el comportamiento del sistema con un toque." }
-                ToggleRow { title: "Modo Juego"; sub: "Sin animaciones ni desenfoque mientras juegas"; checked: SystemStatus.gameMode; onToggled: on => SystemStatus.setGameMode(on) }
-                ToggleRow { title: "Modo Juego automático"; sub: "Se activa solo cuando un juego pasa a pantalla completa"; checked: Prefs.autoGameMode; onToggled: on => Prefs.set("autoGameMode", on) }
+                ToggleRow { icon: "input-gaming-symbolic"; title: "Modo Juego"; sub: "Sin animaciones ni desenfoque mientras juegas"; checked: SystemStatus.gameMode; onToggled: on => SystemStatus.setGameMode(on) }
+                ToggleRow { icon: "media-playlist-shuffle-symbolic"; title: "Modo Juego automático"; sub: "Se activa solo cuando un juego pasa a pantalla completa"; checked: Prefs.autoGameMode; onToggled: on => Prefs.set("autoGameMode", on) }
                 ToggleRow {
+                    icon: "utilities-system-monitor-symbolic"
                     title: "FPS en los juegos"; sub: "MangoHud sobre juegos Vulkan y OpenGL · se aplica al volver a entrar a la sesión"
                     checked: Prefs.mangohud
                     onToggled: on => {
@@ -651,10 +662,10 @@ AppWindow {
                         Notifs.toast("FPS en los juegos", on ? "Se verán al volver a entrar a la sesión" : "Desactivado al volver a entrar a la sesión", "input-gaming-symbolic")
                     }
                 }
-                ToggleRow { title: "Luz nocturna"; sub: "Tonos cálidos para la noche"; checked: SystemStatus.nightLight; onToggled: on => SystemStatus.setNightLight(on) }
-                ToggleRow { title: "Luz nocturna automática"; sub: "Se enciende a las 20:00 y se apaga a las 7:00"; checked: Prefs.autoNightLight; onToggled: on => Prefs.set("autoNightLight", on) }
-                ToggleRow { title: "Modo oscuro automático"; sub: "Oscuro desde las 19:00, claro desde las 7:00"; checked: Prefs.autoDark; onToggled: on => Prefs.set("autoDark", on) }
-                ToggleRow { title: "Modo Ligero"; sub: "Desactiva blur y sombras para ahorrar GPU"; checked: Prefs.lightMode; onToggled: on => Prefs.set("lightMode", on) }
+                ToggleRow { icon: "night-light-symbolic"; title: "Luz nocturna"; sub: "Tonos cálidos para la noche"; checked: SystemStatus.nightLight; onToggled: on => SystemStatus.setNightLight(on) }
+                ToggleRow { icon: "alarm-symbolic"; title: "Luz nocturna automática"; sub: "Se enciende a las 20:00 y se apaga a las 7:00"; checked: Prefs.autoNightLight; onToggled: on => Prefs.set("autoNightLight", on) }
+                ToggleRow { icon: "weather-clear-night-symbolic"; title: "Modo oscuro automático"; sub: "Oscuro desde las 19:00, claro desde las 7:00"; checked: Prefs.autoDark; onToggled: on => Prefs.set("autoDark", on) }
+                ToggleRow { icon: "power-profile-power-saver-symbolic"; title: "Modo Ligero"; sub: "Desactiva blur y sombras para ahorrar GPU"; checked: Prefs.lightMode; onToggled: on => Prefs.set("lightMode", on) }
             }
 
             // ════ Pantalla ════
