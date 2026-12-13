@@ -34,7 +34,8 @@ Singleton {
     property bool naturalScroll: false            // rueda «natural» (como en el celular)
     property bool tapClick: true                  // tocar el touchpad para hacer clic
     property int repeatRate: 25                   // letras por segundo al mantener una tecla
-    property int repeatDelay: 600                 // espera antes de repetir (ms)                    // minutos entre fondos automáticos (0 = no cambia)           // luz nocturna de 20:00 a 7:00
+    property int repeatDelay: 600                 // espera antes de repetir (ms)
+    property real scale: 1                        // tamaño de todo en pantalla (1, 1.25, 1.5, 2)                    // minutos entre fondos automáticos (0 = no cambia)           // luz nocturna de 20:00 a 7:00
     property int lockMinutes: 10
     property bool showActiveApp: true
     property bool showTrash: true
@@ -53,9 +54,9 @@ Singleton {
     property bool askWithQuestion: true       // «?» en el lanzador pregunta a Ribbit
 
     readonly property string path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/ranitax-v2/prefs.json"
-    readonly property var keys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "autoHideWidgets", "widgetLayout", "sound", "displayName", "rounding", "gaps", "profile", "dimInactive", "lockMinutes", "showActiveApp", "showTrash", "snapGrid", "showDesktopFiles", "clockSeconds", "clock12h", "batteryPercent", "autoGameMode", "mangohud", "doNotDisturb", "launches", "hiddenApps", "iconOrder", "superLauncher", "askWithQuestion", "windowButtons", "tiling", "mutedApps", "quietNights", "autoDark", "autoNightLight", "wallRotate", "kbLayout", "mouseSpeed", "naturalScroll", "tapClick", "repeatRate", "repeatDelay"]
+    readonly property var keys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "autoHideWidgets", "widgetLayout", "sound", "displayName", "rounding", "gaps", "profile", "dimInactive", "lockMinutes", "showActiveApp", "showTrash", "snapGrid", "showDesktopFiles", "clockSeconds", "clock12h", "batteryPercent", "autoGameMode", "mangohud", "doNotDisturb", "launches", "hiddenApps", "iconOrder", "superLauncher", "askWithQuestion", "windowButtons", "tiling", "mutedApps", "quietNights", "autoDark", "autoNightLight", "wallRotate", "kbLayout", "mouseSpeed", "naturalScroll", "tapClick", "repeatRate", "repeatDelay", "scale"]
     // solo estas cambian Hyprland: las demás no mandan un hyprctl cada vez
-    readonly property var visualKeys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "rounding", "gaps", "dimInactive", "windowButtons", "tiling", "kbLayout", "mouseSpeed", "naturalScroll", "tapClick", "repeatRate", "repeatDelay"]
+    readonly property var visualKeys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "rounding", "gaps", "dimInactive", "windowButtons", "tiling", "kbLayout", "mouseSpeed", "naturalScroll", "tapClick", "repeatRate", "repeatDelay", "scale"]
     property bool _loaded: false
 
     function set(k, v) { root[k] = v; if (visualKeys.includes(k)) apply(); save() }
@@ -70,6 +71,19 @@ Singleton {
         keys.forEach(k => o[k] = root[k])
         Quickshell.execDetached(["sh", "-c", 'mkdir -p "$(dirname "$1")" && printf %s "$2" > "$1"', "sh", path, JSON.stringify(o)])
     }
+    // Hyprland solo acepta escalas que dejen un tamaño lógico entero: se busca la más cercana
+    // a la pedida (si no, muestra un aviso rojo y vuelve a 1)
+    function validScale(want) {
+        const sc = Quickshell.screens[0]
+        if (!sc || want === 1) return 1
+        const w = Math.round(sc.width * sc.devicePixelRatio), h = Math.round(sc.height * sc.devicePixelRatio)
+        for (let k = 0; k <= 60; k++)
+            for (const c of [want - k / 120, want + k / 120]) {
+                if (c < 1) continue
+                if (Math.abs(w / c - Math.round(w / c)) < 0.001 && Math.abs(h / c - Math.round(h / c)) < 0.001) return +c.toFixed(6)
+            }
+        return 1
+    }
     function apply() {
         Theme.glassOpacity = glass === "sutil" ? 0.12 : glass === "intenso" ? -0.14 : 0
         const on = b => (b && !lightMode) ? "true" : "false"
@@ -83,6 +97,7 @@ Singleton {
             // botones de la barra de ventana a la izquierda o a la derecha (con cerrar en la punta)
             + "if hl.plugin.hyprbars then hl.config({ plugin = { hyprbars = { bar_buttons_alignment = '" + (windowButtons === "derecha" ? "right" : "left") + "' } } }) end "
             // mosaico: las ventanas nuevas se acomodan en cuadrícula (las de diálogo siguen flotando)
+            + "hl.monitor({ output = '', mode = 'preferred', position = 'auto', scale = " + validScale(scale) + " }) "
             + "hl.config({ input = { kb_layout = '" + kbLayout + "', sensitivity = " + mouseSpeed.toFixed(2) + ", natural_scroll = " + naturalScroll
             + ", repeat_rate = " + repeatRate + ", repeat_delay = " + repeatDelay
             + ", touchpad = { natural_scroll = " + naturalScroll + ", tap_to_click = " + tapClick + " } } }) "

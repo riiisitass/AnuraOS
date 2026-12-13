@@ -23,7 +23,7 @@ AppWindow {
         { id: "ventanas", t: "Ventanas" }, { id: "bloqueo", t: "Bloqueo" },
         { h: "ESCRITORIO" },
         { id: "barra", t: "Barra de tareas" }, { id: "inicio", t: "Menú Inicio" }, { id: "escritorio", t: "Escritorio" },
-        { id: "widgets", t: "Widgets" }, { id: "notificaciones", t: "Notificaciones" }, { id: "modos", t: "Modos" }, { id: "sonidos", t: "Sonidos" }, { id: "raton", t: "Mouse y teclado" },
+        { id: "widgets", t: "Widgets" }, { id: "notificaciones", t: "Notificaciones" }, { id: "modos", t: "Modos" }, { id: "sonidos", t: "Sonidos" }, { id: "raton", t: "Mouse y teclado" }, { id: "pantalla", t: "Pantalla" },
         { h: "SISTEMA" },
         { id: "acerca", t: "Acerca de" },
         { h: "COMUNIDAD" },
@@ -551,6 +551,26 @@ AppWindow {
                 ToggleRow { title: "Luz nocturna automática"; sub: "Se enciende a las 20:00 y se apaga a las 7:00"; checked: Prefs.autoNightLight; onToggled: on => Prefs.set("autoNightLight", on) }
                 ToggleRow { title: "Modo oscuro automático"; sub: "Oscuro desde las 19:00, claro desde las 7:00"; checked: Prefs.autoDark; onToggled: on => Prefs.set("autoDark", on) }
                 ToggleRow { title: "Modo Ligero"; sub: "Desactiva blur y sombras para ahorrar GPU"; checked: Prefs.lightMode; onToggled: on => Prefs.set("lightMode", on) }
+            }
+
+            // ════ Pantalla ════
+            Column {
+                visible: win.page === "pantalla"
+                width: parent.width * 0.6; height: visible ? implicitHeight : 0
+                spacing: Theme.space3
+                SectionTitle { title: "Pantalla"; sub: "Tamaño de los textos y ventanas, brillo y luz nocturna." }
+                Row {
+                    spacing: Theme.space2
+                    Txt { anchors.verticalCenter: parent.verticalCenter; width: 150; text: "Tamaño de todo"; color: Theme.textSecondary; elide: Text.ElideRight }
+                    Repeater {
+                        model: [[1, "100 %"], [1.25, "125 %"], [1.5, "150 %"], [2, "200 %"]]
+                        GlassButton { required property var modelData; text: modelData[1]; accent: Prefs.scale === modelData[0]; onClicked: Prefs.set("scale", modelData[0]) }
+                    }
+                }
+                Txt { width: parent.width; text: "En pantallas chicas o 4K, 125 % o 150 % se leen mejor."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
+                SliderRow { visible: SystemStatus.hasBacklight; title: "Brillo"; value: SystemStatus.brightness * 100; from: 5; to: 100; suffix: " %"; onMoved: v => SystemStatus.setBrightness(v / 100) }
+                ToggleRow { title: "Luz nocturna"; sub: "Tonos cálidos que cansan menos la vista de noche"; checked: SystemStatus.nightLight; onToggled: on => SystemStatus.setNightLight(on) }
+                ToggleRow { title: "Luz nocturna automática"; sub: "Se enciende a las 20:00 y se apaga a las 7:00"; checked: Prefs.autoNightLight; onToggled: on => Prefs.set("autoNightLight", on) }
             }
 
             // ════ Mouse y teclado ════
