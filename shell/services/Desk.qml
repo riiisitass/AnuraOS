@@ -22,6 +22,13 @@ Singleton {
     property var tasks: []              // [{ text, done }]
     property string notes: ""
     property bool hideIslandClock: false
+    // opciones de cada widget: { clock: { size: "normal", seconds: true, … }, … }
+    property var opts: ({})
+    function opt(id, k, def) { const o = opts[id]; return o && o[k] !== undefined ? o[k] : def }
+    function setOpt(id, k, v) {
+        const o = Object.assign({}, opts); o[id] = Object.assign({}, o[id] || {}); o[id][k] = v
+        opts = o; save()
+    }
     property point menuAt: Qt.point(0, 0)    // dónde se abrió el menú del escritorio
     // «Nueva carpeta»: DesktopIcons la deja en modo renombrar cuando aparece
     property string pendingRename: ""
@@ -124,7 +131,7 @@ Singleton {
     property bool _loaded: false
     function save() {
         if (!_loaded) return
-        file.setText(JSON.stringify({ widgets: widgets, tasks: tasks, notes: notes, hideIslandClock: hideIslandClock }, null, 1))
+        file.setText(JSON.stringify({ widgets: widgets, tasks: tasks, notes: notes, hideIslandClock: hideIslandClock, opts: opts }, null, 1))
     }
     Timer { id: saveLater; interval: 800; onTriggered: root.save() }
 
@@ -139,6 +146,7 @@ Singleton {
                 root.tasks = j.tasks || []
                 root.notes = j.notes || ""
                 root.hideIslandClock = !!j.hideIslandClock
+                root.opts = j.opts || {}
             } catch (e) {}
             root._loaded = true
         }

@@ -14,7 +14,10 @@ Singleton {
     readonly property string text: String(Math.floor(left / 60)).padStart(2, "0") + ":" + String(left % 60).padStart(2, "0")
     readonly property real progress: 1 - left / total
 
-    function setMode(brk) { running = false; onBreak = brk; total = (brk ? 5 : 25) * 60; left = total }
+    property int focusMin: 25          // duración elegida en el widget Pomodoro
+    property int breakMin: 5
+    function setMode(brk) { running = false; onBreak = brk; total = (brk ? breakMin : focusMin) * 60; left = total }
+    function setDurations(f, b) { focusMin = f; breakMin = b; if (!running) setMode(onBreak) }
     function reset() { setMode(onBreak) }
     function toggle() { running = !running }
 

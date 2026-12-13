@@ -11,6 +11,7 @@ Singleton {
     id: root
 
     readonly property date now: clock.date
+    property bool needSeconds: false       // el widget de reloj con segundos lo pide
     // 12 h a mano: en Qt «h» solo pasa a 12 horas si el formato lleva AP, y AP sale en inglés
     readonly property string time: Prefs.clock12h
         ? (now.getHours() % 12 || 12) + Qt.formatTime(now, Prefs.clockSeconds ? ":mm:ss" : ":mm") + (now.getHours() < 12 ? " a. m." : " p. m.")
@@ -26,6 +27,6 @@ Singleton {
     SystemClock {
         id: clock
         // segundos solo si se piden: un tic por minuto ahorra CPU
-        precision: Prefs.clockSeconds ? SystemClock.Seconds : SystemClock.Minutes
+        precision: Prefs.clockSeconds || root.needSeconds ? SystemClock.Seconds : SystemClock.Minutes
     }
 }
