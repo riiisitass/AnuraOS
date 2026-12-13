@@ -336,7 +336,7 @@ PanelWindow {
                     Row {
                         x: (Theme.dockTile - width) / 2
                         anchors.top: parent.bottom
-                        anchors.topMargin: 3
+                        anchors.topMargin: 1
                         spacing: 3
                         opacity: slot.open ? 1 : 0
                         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
@@ -345,7 +345,8 @@ PanelWindow {
                             Rectangle {
                                 width: slot.focused && slot.wins === 1 ? 14 : 5
                                 height: 5; radius: 2.5
-                                color: slot.focused ? Theme.accentCyan : Qt.alpha(Theme.accentCyan, 0.6)
+                                // claro sobre el vidrio (antes celeste, se perdía en fondos azules)
+                                color: slot.focused ? Theme.textPrimary : Qt.alpha(Theme.textPrimary, 0.55)
                                 Behavior on width { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
                             }
                         }
