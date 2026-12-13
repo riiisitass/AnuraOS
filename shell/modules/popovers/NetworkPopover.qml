@@ -93,6 +93,21 @@ PopoverCard {
                 border.color: Qt.alpha(Theme.borderSpecular, 0.5)
             }
         }
+        // pulso: un anillo sale del centro y se desvanece mientras hay conexión
+        Rectangle {
+            id: pulse
+            property real d: 52
+            x: diagram.c.x - d / 2; y: diagram.c.y - d / 2
+            width: d; height: d; radius: d / 2
+            color: "transparent"
+            border.width: 1.5
+            border.color: Theme.accentPurple
+            opacity: SystemStatus.online || SystemStatus.wired ? 1 - (d - 52) / 110 : 0
+            NumberAnimation on d {
+                running: true
+                from: 52; to: 160; duration: 2200; loops: Animation.Infinite; easing.type: Easing.OutCubic
+            }
+        }
         // radios hacia las fichas
         Repeater {
             model: [ { x: -112, y: -50 }, { x: 112, y: -18 }, { x: 0, y: 70 } ]
