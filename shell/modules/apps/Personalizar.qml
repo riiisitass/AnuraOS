@@ -381,13 +381,25 @@ AppWindow {
                             readonly property bool on: Wallpaper.source === modelData.path
                             width: (parent.width - Theme.space3 * 3) / 4; height: width * 0.58; radius: Theme.radiusMd; clip: true
                             color: "transparent"; border.width: on ? 3 : 1; border.color: on ? Theme.accentPurple : Theme.borderSpecular
-                            Image { anchors.fill: parent; anchors.margins: parent.border.width; source: "file://" + modelData.path; sourceSize.width: 400; fillMode: Image.PreserveAspectCrop; asynchronous: true }
+                            Image { anchors.fill: parent; anchors.margins: parent.border.width; source: "file://" + modelData.path; sourceSize.width: 400; fillMode: Image.PreserveAspectCrop; asynchronous: true
+                                    // acercamiento suave al pasar el puntero
+                                    scale: wpMa.containsMouse ? 1.06 : 1
+                                    Behavior on scale { NumberAnimation { duration: Motion.ambient; easing.type: Easing.OutCubic } } }
+                            // el fondo en uso lleva una ficha «En uso»
+                            Rectangle {
+                                visible: parent.on
+                                anchors { right: parent.right; top: parent.top; margins: Theme.space2 }
+                                width: euRow.implicitWidth + 14; height: 22; radius: 11; color: Theme.accentPurple
+                                Row { id: euRow; anchors.centerIn: parent; spacing: 4
+                                    Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "object-select-symbolic"; size: 12 }
+                                    Txt { anchors.verticalCenter: parent.verticalCenter; text: "En uso"; color: "white"; font.pixelSize: Theme.labelSize; font.weight: Font.DemiBold } }
+                            }
                             Rectangle {
                                 anchors { left: parent.left; bottom: parent.bottom; margins: Theme.space2 }
                                 width: wn.implicitWidth + Theme.space3; height: 22; radius: 11; color: Qt.rgba(0, 0, 0, 0.5)
                                 Txt { id: wn; anchors.centerIn: parent; width: implicitWidth; text: modelData.name; color: "white"; font.pixelSize: Theme.labelSize }
                             }
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Wallpaper.set(modelData.path) }
+                            MouseArea { id: wpMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Wallpaper.set(modelData.path) }
                         }
                     }
                 }
