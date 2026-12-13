@@ -466,6 +466,19 @@ PanelWindow {
                         TapHandler { cursorShape: Qt.PointingHandCursor; onTapped: Desk.clearDone() }
                     }
                 }
+                // barra de avance: cuánto de la lista ya está hecho
+                Item { width: 1; height: Theme.space2; visible: Desk.tasks.length > 0 }
+                Rectangle {
+                    visible: Desk.tasks.length > 0
+                    width: parent.width; height: 4; radius: 2
+                    color: Theme.hoverTint
+                    Rectangle {
+                        readonly property real done: Desk.tasks.length ? Desk.tasks.filter(t => t.done).length / Desk.tasks.length : 0
+                        width: parent.width * done; height: parent.height; radius: 2
+                        color: done === 1 ? Theme.success : Theme.accentPurple
+                        Behavior on width { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
+                    }
+                }
             }
             ListView {
                 anchors { top: head.bottom; topMargin: Theme.space3; bottom: input.top; bottomMargin: Theme.space3 }
