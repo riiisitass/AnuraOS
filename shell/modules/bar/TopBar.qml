@@ -503,6 +503,11 @@ PanelWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         themeName: "battery-level-" + Math.min(100, Math.round(SystemStatus.battery * 10) * 10)
                                    + (SystemStatus.charging ? "-charging" : "") + "-symbolic"
+                        // verde cargando, naranja bajo 20 %, rojo bajo 7 % (los mismos umbrales que los avisos)
+                        color: SystemStatus.charging ? Theme.success
+                             : SystemStatus.battery < 0.07 ? Theme.error
+                             : SystemStatus.battery < 0.20 ? Theme.warning : Theme.textPrimary
+                        tinted: SystemStatus.charging || SystemStatus.battery < 0.20
                     }
                     Txt {
                         // al pasar el mouse muestra cuánto le queda (o cuánto falta para llenarse)
