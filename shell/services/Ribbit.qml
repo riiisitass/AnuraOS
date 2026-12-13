@@ -216,10 +216,10 @@ Singleton {
         if (!text || busy) return
         error = false; happy = false
         sent = sent.concat([text]).slice(-30)
-        messages.append({ role: "user", text: text })
+        messages.append({ role: "user", text: text, at: Qt.formatTime(new Date(), "HH:mm") })
         const local = localAction(text)
         if (local) {
-            messages.append({ role: "assistant", text: local })
+            messages.append({ role: "assistant", text: local, at: Qt.formatTime(new Date(), "HH:mm") })
             happy = true; happyReset.restart()
             if (!panelOpen) unread = true
             return
@@ -243,7 +243,7 @@ Singleton {
                 try { const j = JSON.parse(l); if (j.message && j.message.content) acc += j.message.content } catch (e) {}
             }
             if (!acc) return
-            if (_slot < 0) { messages.append({ role: "assistant", text: acc }); _slot = messages.count - 1 }
+            if (_slot < 0) { messages.append({ role: "assistant", text: acc, at: Qt.formatTime(new Date(), "HH:mm") }); _slot = messages.count - 1 }
             else messages.setProperty(_slot, "text", acc)
             streaming = true
         }
@@ -263,7 +263,7 @@ Singleton {
             } else if (!_stopped) {
                 online = false
                 error = true
-                messages.append({ role: "assistant", text: offlineReply(text) })
+                messages.append({ role: "assistant", text: offlineReply(text), at: Qt.formatTime(new Date(), "HH:mm") })
                 errorReset.restart()
             }
             _slot = -1; _xhr = null; _stopped = false
@@ -279,7 +279,7 @@ Singleton {
         if (!_xhr) return
         _stopped = true
         const x = _xhr
-        if (_slot < 0) messages.append({ role: "assistant", text: "(Detenido antes de responder)" })
+        if (_slot < 0) messages.append({ role: "assistant", text: "(Detenido antes de responder)", at: Qt.formatTime(new Date(), "HH:mm") })
         x.abort()
         _slot = -1; _xhr = null; _stopped = false
         busy = false; streaming = false

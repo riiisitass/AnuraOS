@@ -11,12 +11,26 @@ Item {
 
     required property string role
     required property string text
+    property string at: ""          // hora en que se escribió (HH:mm)
     property real maxWidth: 300
     readonly property bool mine: role === "user"
     readonly property var parts: mine ? [{ code: false, text: text }] : Ribbit.segments(text)
 
     width: parent ? parent.width : maxWidth
-    height: bubble.height
+    height: bubble.height + (at !== "" ? stamp.height + 2 : 0)
+
+    // hora debajo de la burbuja, del mismo lado
+    Txt {
+        id: stamp
+        visible: root.at !== ""
+        anchors.top: bubble.bottom; anchors.topMargin: 2
+        anchors.right: root.mine ? parent.right : undefined
+        anchors.left: root.mine ? undefined : parent.left
+        anchors.leftMargin: Theme.space1; anchors.rightMargin: Theme.space1
+        width: implicitWidth
+        text: (root.mine ? "Tú" : "Ribbit") + " · " + root.at
+        color: Theme.textSecondary; font.pixelSize: Theme.labelSize - 1
+    }
 
     Rectangle {
         id: bubble
