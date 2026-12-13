@@ -19,14 +19,14 @@ Singleton {
     readonly property var fontChoices: [
         ["sistema", "Sistema", Theme.fontUi], ["redonda", "Redonda", Theme.fontRounded], ["geometrica", "Geométrica", Theme.fontGeometric],
         ["clasica", "Clásica", Theme.fontSerif], ["mono", "Mono", Theme.fontMono], ["mano", "A mano", Theme.fontHand]]
-    readonly property var bgChoices: [["color", "Color"], ["vidrio", "Vidrio"], ["oscuro", "Oscuro"], ["sutil", "Sutil"], ["ninguno", "Ninguno"]]
-    // «Color» (por defecto): vidrio teñido con el color propio de cada widget, como los de iOS 26
+    readonly property var bgChoices: [["vidrio", "Vidrio"], ["color", "Color"], ["oscuro", "Oscuro"], ["sutil", "Sutil"], ["ninguno", "Ninguno"]]
+    // «Color» (opcional): vidrio teñido con el color propio de cada widget, como los de iOS 26
     function hue(id) {
         if (id === "notes") return ({ morado: Theme.accentPurple, cian: Theme.accentCyan })[opt("notes", "color", "amarillo")] ?? Theme.warning
         return ({ clock: Theme.accentPurple, weather: Theme.accents[1], calendar: Qt.rgba(1, 1, 1, 1), pomodoro: Theme.accents[4],
                   tasks: Theme.success, perf: Theme.accentCyan, music: Theme.accentPurple })[id] ?? Theme.accentPurple
     }
-    function bgOf(id) { return opt(id, "bg", "color") }
+    function bgOf(id) { return opt(id, "bg", "vidrio") }
     function cardTint(id, bg) {
         const b = bg ?? bgOf(id)
         if (b === "color") return Qt.alpha(hue(id), id === "calendar" ? (Theme.isDark ? 0.16 : 0.5) : (Theme.isDark ? 0.34 : 0.42))
