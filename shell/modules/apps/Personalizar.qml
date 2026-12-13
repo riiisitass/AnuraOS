@@ -1156,6 +1156,25 @@ AppWindow {
                                 Txt { width: parent.width; text: modelData.name; font.pixelSize: Theme.bodySize + 4; font.weight: Font.Bold }
                                 Txt { width: parent.width; text: modelData.by; color: Qt.lighter(Theme.accentPurple, 1.35); font.pixelSize: Theme.labelSize }
                                 Txt { width: parent.width; text: modelData.desc; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+                                Item { width: 1; height: Theme.space3 }
+                                // qué trae el preset, en fichas: acento, modo y cristal
+                                Flow {
+                                    width: parent.width; spacing: 6
+                                    component Chip: Rectangle {
+                                        property string label
+                                        property string icon
+                                        property color dot: "transparent"
+                                        height: 24; radius: 12; width: chRow.implicitWidth + 16
+                                        color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
+                                        Row { id: chRow; anchors.centerIn: parent; spacing: 5
+                                            Rectangle { visible: parent.parent.dot.a > 0; anchors.verticalCenter: parent.verticalCenter; width: 10; height: 10; radius: 5; color: parent.parent.dot; border.width: 1; border.color: Theme.borderSpecular }
+                                            Icon { visible: parent.parent.icon !== ""; anchors.verticalCenter: parent.verticalCenter; themeName: parent.parent.icon; size: 12 }
+                                            Txt { anchors.verticalCenter: parent.verticalCenter; text: parent.parent.label; font.pixelSize: Theme.labelSize - 1 } }
+                                    }
+                                    Chip { label: "Acento"; dot: modelData.accent }
+                                    Chip { label: modelData.dark ? "Oscuro" : "Claro"; icon: modelData.dark ? "weather-clear-night-symbolic" : "weather-clear-symbolic" }
+                                    Chip { label: modelData.glass === "intenso" ? "Cristal intenso" : modelData.glass === "sutil" ? "Cristal sutil" : "Liquid Glass"; icon: "applications-graphics-symbolic" }
+                                }
                             }
                             Row {
                                 anchors { bottom: parent.bottom; bottomMargin: Theme.space4; horizontalCenter: parent.horizontalCenter }
