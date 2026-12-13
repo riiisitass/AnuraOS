@@ -1,0 +1,11 @@
+#!/bin/bash
+# Lupa de pantalla: Super + «+» acerca, Super + «-» aleja, Super + 0 vuelve a normal.
+# Agranda alrededor del puntero (cursor:zoom_factor de Hyprland).
+actual=$(hyprctl getoption cursor:zoom_factor 2>/dev/null | awk '/float/ {print $2}')
+actual=${actual:-1}
+case ${1:-mas} in
+    mas)   nuevo=$(awk -v a="$actual" 'BEGIN { n = a * 1.5; if (n > 6) n = 6; print n }') ;;
+    menos) nuevo=$(awk -v a="$actual" 'BEGIN { n = a / 1.5; if (n < 1.05) n = 1; print n }') ;;
+    *)     nuevo=1 ;;
+esac
+hyprctl dispatch "function() hl.config({ cursor = { zoom_factor = $nuevo } }) end" >/dev/null

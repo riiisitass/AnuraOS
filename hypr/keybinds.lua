@@ -74,6 +74,16 @@ hl.bind("SHIFT + Print", hl.dsp.exec_cmd("ranitax-screenshot completa"))
 hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd(qs .. "capture start"))       -- como en Windows: recorte
 hl.bind("ALT + Print", hl.dsp.exec_cmd("ranitax-screenshot ventana"))
 hl.bind(mod .. " + V", overlay("clipboard"))
+-- más atajos de todos los días
+hl.bind(mod .. " + N", overlay("control"))                       -- notificaciones y ajustes rápidos
+hl.bind(mod .. " + B", hl.dsp.exec_cmd("xdg-open https://duckduckgo.com"))   -- navegador
+hl.bind(mod .. " + Tab", hl.dsp.exec_cmd(qs .. "switcher next"))
+hl.bind(mod .. " + equal", hl.dsp.exec_cmd("ranitax-lupa mas"))   -- lupa
+hl.bind(mod .. " + plus", hl.dsp.exec_cmd("ranitax-lupa mas"))
+hl.bind(mod .. " + minus", hl.dsp.exec_cmd("ranitax-lupa menos"))
+hl.bind(mod .. " + KP_Add", hl.dsp.exec_cmd("ranitax-lupa mas"))
+hl.bind(mod .. " + KP_Subtract", hl.dsp.exec_cmd("ranitax-lupa menos"))
+hl.bind(mod .. " + 0", hl.dsp.exec_cmd("ranitax-lupa normal"))
 
 -- Multimedia
 hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true })
