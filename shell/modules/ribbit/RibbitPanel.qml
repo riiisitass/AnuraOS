@@ -106,6 +106,8 @@ OverlayWindow {
             onContentHeightChanged: if (Ribbit.streaming) Qt.callLater(positionViewAtEnd)
 
             delegate: ChatBubble {
+                required property var model
+                at: model.at ?? ""
                 width: chat.width
                 maxWidth: chat.width * 0.86
             }
