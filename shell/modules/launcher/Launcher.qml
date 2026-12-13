@@ -37,7 +37,36 @@ OverlayWindow {
     readonly property string query: search.text.trim()
     readonly property bool askMode: Prefs.askWithQuestion && search.text.startsWith("?")
     // calculadora: «=2*(3+4)» o una cuenta sola («12/5»); Enter copia el resultado
+    // conversión de unidades: «10 km a millas», «100 f en c», «2 gb a mb», «90 min a h»
+    readonly property var units: ({
+        mm: ["L", 0.001], cm: ["L", 0.01], m: ["L", 1], metro: ["L", 1], metros: ["L", 1], km: ["L", 1000],
+        in: ["L", 0.0254], pulgada: ["L", 0.0254], pulgadas: ["L", 0.0254], ft: ["L", 0.3048], pie: ["L", 0.3048], pies: ["L", 0.3048],
+        yd: ["L", 0.9144], mi: ["L", 1609.344], milla: ["L", 1609.344], millas: ["L", 1609.344],
+        mg: ["M", 0.001], g: ["M", 1], gramos: ["M", 1], kg: ["M", 1000], kilos: ["M", 1000], t: ["M", 1e6], toneladas: ["M", 1e6],
+        lb: ["M", 453.59237], libra: ["M", 453.59237], libras: ["M", 453.59237], oz: ["M", 28.349523], onzas: ["M", 28.349523],
+        ml: ["V", 0.001], l: ["V", 1], litro: ["V", 1], litros: ["V", 1], gal: ["V", 3.785411784], galones: ["V", 3.785411784],
+        b: ["D", 1], bytes: ["D", 1], kb: ["D", 1024], mb: ["D", 1048576], gb: ["D", 1073741824], tb: ["D", 1099511627776],
+        s: ["T", 1], seg: ["T", 1], segundos: ["T", 1], min: ["T", 60], minutos: ["T", 60], h: ["T", 3600], horas: ["T", 3600],
+        dia: ["T", 86400], dias: ["T", 86400], semana: ["T", 604800], semanas: ["T", 604800],
+        kmh: ["S", 1 / 3.6], "km/h": ["S", 1 / 3.6], mph: ["S", 0.44704], "m/s": ["S", 1],
+        c: ["C", 0], "°c": ["C", 0], celsius: ["C", 0], f: ["C", 1], "°f": ["C", 1], fahrenheit: ["C", 1], k: ["C", 2], kelvin: ["C", 2]
+    })
+    function fmt(v) { return (Math.round(v * 1e4) / 1e4).toLocaleString(Qt.locale("es_CL"), "f", 4).replace(/,?0+$/, "") }
+    readonly property string conversion: {
+        const m = norm(query).match(/^(-?[\d.,]+)\s*([a-z°\/]+)\s+(?:a|en|to|->)\s+([a-z°\/]+)$/)
+        if (!m) return ""
+        const a = units[m[2]], b = units[m[3]], n = parseFloat(m[1].replace(",", "."))
+        if (!a || !b || a[0] !== b[0] || isNaN(n)) return ""
+        let v
+        if (a[0] === "C") {
+            const c = a[1] === 0 ? n : a[1] === 1 ? (n - 32) * 5 / 9 : n - 273.15
+            v = b[1] === 0 ? c : b[1] === 1 ? c * 9 / 5 + 32 : c + 273.15
+        } else v = n * a[1] / b[1]
+        const pretty = { c: "°C", celsius: "°C", "°c": "°C", f: "°F", fahrenheit: "°F", "°f": "°F", k: "K", kelvin: "K", kmh: "km/h" }
+        return fmt(v) + " " + (pretty[m[3]] || m[3])
+    }
     readonly property string calc: {
+        if (conversion) return conversion
         let t = query.replace(/^=\s*/, "").replace(/,/g, ".").replace(/x/gi, "*").replace(/\^/g, "**")
         if (!t || !/^[\d\s.+\-*/%()]+$/.test(t) || !/\d/.test(t) || (!query.startsWith("=") && !/[+\-*/%^]/.test(t.slice(1)))) return ""
         try {
@@ -165,7 +194,7 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
     }
     function submit() {
         if (calc) {
-            Quickshell.execDetached(["wl-copy", "--", calc.replace(/\./g, "").replace(",", ".")])
+            Quickshell.execDetached(["wl-copy", "--", calc.replace(/ .*$/, "").replace(/\./g, "").replace(",", ".")])
             Notifs.toast("Resultado copiado", query.replace(/^=\s*/, "") + " = " + calc, "accessories-calculator-symbolic")
             Overlays.close()
         } else askMode ? askRibbit() : launch(results[grid.currentIndex])
@@ -212,7 +241,7 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
                     anchors.fill: parent
                     visible: search.text === ""
                     // antes decía «y archivos», pero no busca archivos
-                    text: "Buscar apps, ajustes y archivos · =2+2 · ? para Ribbit AI"
+                    text: "Buscar apps, ajustes y archivos · =2+2 · 10 km a mi · ? para Ribbit AI"
                     color: Theme.textSecondary
                     font.pixelSize: Theme.bodySize + 2
                 }
