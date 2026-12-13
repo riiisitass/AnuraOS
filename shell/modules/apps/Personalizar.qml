@@ -437,10 +437,21 @@ AppWindow {
                     border.width: 1; border.color: nameIn.activeFocus ? Theme.accentPurple : Theme.borderSpecular
                     TextInput {
                         id: nameIn
-                        anchors.fill: parent; anchors.leftMargin: Theme.space4; anchors.rightMargin: Theme.space4
+                        anchors.fill: parent; anchors.leftMargin: Theme.space4; anchors.rightMargin: Theme.space4 + 24
                         verticalAlignment: TextInput.AlignVCenter
                         text: Prefs.displayName; color: Theme.textPrimary; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize + 1
                         onEditingFinished: Prefs.set("displayName", text)
+                        // texto guía cuando está vacío
+                        Txt {
+                            anchors.fill: parent; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
+                            visible: nameIn.text === "" && !nameIn.activeFocus
+                            text: "Escribe cómo quieres que te salude RanitaxOS (por ahora: " + (Quickshell.env("USER") || "liveuser") + ")"
+                            color: Theme.textSecondary; opacity: 0.7; font.pixelSize: Theme.bodySize + 1
+                        }
+                    }
+                    Icon {
+                        anchors.right: parent.right; anchors.rightMargin: Theme.space4; anchors.verticalCenter: parent.verticalCenter
+                        themeName: "document-edit-symbolic"; size: 16; opacity: 0.6
                     }
                 }
                 Label { text: "Perfil de uso" }
