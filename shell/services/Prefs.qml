@@ -22,7 +22,7 @@ Singleton {
     property int gaps: 12
     property string profile: "trabajo"
     property bool dimInactive: true
-    property string windowButtons: "izquierda"   // izquierda (como macOS) | derecha (como Windows)
+    property string windowButtons: "derecha"     // derecha (como Windows, por defecto) | izquierda (como macOS)
     property bool tiling: false                   // ventanas nuevas en mosaico en vez de flotantes
     property int lockMinutes: 10
     property bool showActiveApp: true

@@ -66,6 +66,8 @@ install -d "$R/usr/share/ranitax-glass/bash"
 cp config/bash/* "$R/usr/share/ranitax-glass/bash/"
 cp -r hypr "$R/etc/skel/.config/hypr"
 install -Dm644 config/kitty/kitty.conf "$R/etc/skel/.config/kitty/kitty.conf"
+# clic derecho de Archivos: terminal aquí, fondo de pantalla, comprimir, extraer y SHA-256
+install -Dm644 config/thunar/uca.xml "$R/etc/skel/.config/Thunar/uca.xml"
 install -d "$R/etc/skel/.config/fastfetch"; cp config/fastfetch/* "$R/etc/skel/.config/fastfetch/"
 # configs de apps de la v1 que no son de la interfaz
 V1SKEL=${RANITAX_V1:-../RanitaxOS}/pkgs/ranitax-desktop/root/etc/skel/.config
