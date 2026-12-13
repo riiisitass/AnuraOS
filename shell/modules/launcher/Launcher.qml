@@ -231,6 +231,9 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
         id: card
         elevated: true
         blockInput: true
+        // cristal ahumado como el resto del escritorio; algo más denso para la lista de apps
+        tint: Prefs.blurIslands ? Qt.alpha(Theme.glassSmoke, Math.min(1, Theme.glassSmoke.a + 0.16)) : Theme.glassElevated
+        borderColor: Theme.smokeBorder
         radius: Theme.radiusLg
         width: 860
         height: Math.min(660, win.height - win.topZone - win.bottomZone - Theme.space6 * 2)
