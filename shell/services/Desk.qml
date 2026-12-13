@@ -2,11 +2,25 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "../theme"
 
 // Estado del escritorio: widgets activos con su posición, tareas, notas y
 // si la isla muestra el reloj. Se guarda en ~/.local/state/ranitax-v2/desk.json.
 Singleton {
     id: root
+
+    // widget que se está diseñando en Personalizar › Widgets (lo fija el menú del widget)
+    property string designTarget: "clock"
+    // diseños del reloj, letras y fondos: [clave, nombre, muestra, peso, ícono]
+    readonly property var clockStyles: [
+        ["clasico", "Clásico", "<small>mié</small><br>12:00"], ["normal", "Normal", "12:00<br><small>mié</small>"],
+        ["fino", "Fino", "12:00", Font.Thin], ["apilado", "Apilado", "12<br>00", Font.Black], ["texto", "Texto", "las<br><b>doce</b>", Font.Normal],
+        ["analogico", "Analógico", "", 0, "preferences-system-time-symbolic"], ["puntos", "Puntos", "", 0, "view-app-grid-symbolic"]]
+    readonly property var fontChoices: [
+        ["sistema", "Sistema", Theme.fontUi], ["redonda", "Redonda", Theme.fontRounded], ["geometrica", "Geométrica", Theme.fontGeometric],
+        ["clasica", "Clásica", Theme.fontSerif], ["mono", "Mono", Theme.fontMono], ["mano", "A mano", Theme.fontHand]]
+    readonly property var bgChoices: [["vidrio", "Vidrio"], ["oscuro", "Oscuro"], ["sutil", "Sutil"], ["ninguno", "Ninguno"]]
+    function fontFamily(k) { const f = fontChoices.find(c => c[0] === k); return f ? f[2] : Theme.fontUi }
 
     readonly property var catalog: [
         { id: "clock",    name: "Reloj",       icon: "preferences-system-time-symbolic", desc: "Hora y fecha grandes", w: 340, h: 170 },
