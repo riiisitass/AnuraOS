@@ -94,6 +94,7 @@ OverlayWindow {
         { name: "Captura en 5 segundos", icon: "camera-photo-symbolic", k: "captura pantallazo temporizador espera retraso", run: () => Quickshell.execDetached(["ranitax-screenshot", "espera", "5"]) },
         { name: "Grabar pantalla", icon: "media-record-symbolic", k: "grabar video pantalla record", run: () => SystemStatus.toggleRecord() },
         { name: "Modo oscuro / claro", icon: "weather-clear-night-symbolic", k: "modo oscuro claro tema dark light", run: () => Theme.isDark = !Theme.isDark },
+        { name: "No molestar por 1 hora", icon: "notifications-disabled-symbolic", k: "no molestar hora silencio", run: () => Notifs.dndFor(60) },
         { name: "No molestar", icon: "notifications-disabled-symbolic", k: "no molestar notificaciones silencio", run: () => Notifs.doNotDisturb = !Notifs.doNotDisturb },
         { name: "Vaciar papelera", icon: "user-trash-full-symbolic", k: "vaciar papelera basura trash", run: sh('gio trash --empty && notify-send -a RanitaxOS "Papelera vacía"') },
         { name: "Mouse y teclado", icon: "input-mouse-symbolic", k: "mouse raton puntero touchpad teclado velocidad repeticion distribucion", run: () => Overlays.app("personalizar", "raton") },

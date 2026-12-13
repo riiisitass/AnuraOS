@@ -454,7 +454,7 @@ PanelWindow {
                     id: dndRow
                     anchors.centerIn: parent; spacing: Theme.space2
                     Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "weather-clear-night-symbolic"; size: 12; color: Theme.textPrimary }
-                    Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "No molestar"; font.pixelSize: Theme.labelSize; font.weight: Font.Medium }
+                    Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: Notifs.dndUntil > 0 ? "No molestar · hasta las " + Qt.formatTime(new Date(Notifs.dndUntil), "HH:mm") : "No molestar"; font.pixelSize: Theme.labelSize; font.weight: Font.Medium }
                 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Notifs.doNotDisturb = false }
             }
