@@ -18,6 +18,9 @@ QtObject {
     // ── Superficies Liquid Glass ────────────────────────────
     // Perfil de cristal (Personalizar › Estilos): Sutil +0.12, Liquid Glass 0, Intenso −0.14
     property real glassOpacity: 0
+    // cristal ahumado (widgets, islas de la barra, dock): gris neutro y bajo, deja ver el blur
+    readonly property color glassSmoke: isDark ? Qt.rgba(0.10, 0.11, 0.14, 0.26 + glassOpacity) : Qt.rgba(1, 1, 1, 0.40 + glassOpacity)
+    readonly property color smokeBorder: isDark ? Qt.rgba(1, 1, 1, 0.20) : Qt.rgba(1, 1, 1, 0.55)
     readonly property color glassBase: isDark
         ? Qt.rgba(13/255, 15/255, 28/255, 0.42 + glassOpacity)   // Figma: #0d0f1c6b
         : Qt.rgba(245/255, 247/255, 252/255, 0.75 + glassOpacity)

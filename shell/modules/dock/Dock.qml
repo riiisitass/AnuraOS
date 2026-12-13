@@ -203,6 +203,9 @@ PanelWindow {
     GlassPanel {
         id: pill
         elevated: true
+        // con blur, cristal ahumado; sin blur, el tinte más denso de siempre para que se lea
+        tint: Prefs.blurDock ? Theme.glassSmoke : Theme.glassElevated
+        borderColor: Prefs.blurDock ? Theme.smokeBorder : Theme.borderSpecular
         radius: Theme.radiusFull
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom

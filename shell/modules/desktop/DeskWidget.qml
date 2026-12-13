@@ -59,8 +59,8 @@ PanelWindow {
         // «vidrio» = cristal ahumado: tinte gris neutro y bajo (el blur de Hyprland hace el resto),
         // no el azul marino casi negro de los paneles
         tint: ({ oscuro: Qt.alpha(Theme.glassBase, 0.85), sutil: Qt.alpha(Theme.glassBase, 0.12) })[win.o("bg", "vidrio")]
-              ?? (Theme.isDark ? Qt.rgba(0.10, 0.11, 0.14, 0.24) : Qt.rgba(1, 1, 1, 0.38))
-        borderColor: Theme.isDark ? Qt.rgba(1, 1, 1, 0.20) : Qt.rgba(1, 1, 1, 0.55)
+              ?? Theme.glassSmoke
+        borderColor: Theme.smokeBorder
         // velo ahumado: brillo suave arriba que se apaga hacia abajo, en toda la tarjeta
         Rectangle {
             visible: win.o("bg", "vidrio") === "vidrio"

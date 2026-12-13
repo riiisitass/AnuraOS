@@ -60,6 +60,7 @@ PanelWindow {
 
     // ═════════════════ Isla izquierda ═════════════════
     GlassPanel {
+        tint: Prefs.blurIslands ? Theme.glassSmoke : Theme.glassBase; borderColor: Prefs.blurIslands ? Theme.smokeBorder : Theme.borderSpecular
         id: leftIsland
         elevated: true
         radius: Theme.radiusFull
@@ -226,6 +227,7 @@ PanelWindow {
 
     // ═════════════════ Isla central · Isla Dinámica ═════════════════
     GlassPanel {
+        tint: Prefs.blurIslands ? Theme.glassSmoke : Theme.glassBase; borderColor: Prefs.blurIslands ? Theme.smokeBorder : Theme.borderSpecular
         id: centerIsland
         // con el widget de reloj en el escritorio se puede ocultar (salvo con Ribbit activo)
         visible: !Desk.hideIslandClock || bar.ribbitActive
@@ -394,6 +396,7 @@ PanelWindow {
 
     // ═════════════════ Isla derecha ═════════════════
     GlassPanel {
+        tint: Prefs.blurIslands ? Theme.glassSmoke : Theme.glassBase; borderColor: Prefs.blurIslands ? Theme.smokeBorder : Theme.borderSpecular
         id: rightIsland
         elevated: true
         radius: Theme.radiusFull
