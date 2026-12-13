@@ -289,6 +289,16 @@ AppWindow {
             font.pixelSize: Theme.bodySize + 4; font.weight: Font.Bold
             elide: Text.ElideRight
         }
+        // en Actualizaciones: todo de una vez (sistema completo y Flatpak), en una terminal como el resto
+        GlassButton {
+            visible: win.cat === "actualizaciones" && win.query.trim().length < 2 && win.updates.length > 0
+            anchors { right: parent.right; rightMargin: Theme.space4; verticalCenter: secTitle.verticalCenter }
+            height: 36; accent: true
+            themeIcon: "software-update-available-symbolic"
+            text: "Actualizar todo (" + win.updates.length + ")"
+            onClicked: Quickshell.execDetached(["kitty", "--class", "ranitax-tarea", "--title", "Ranitax Store · actualizar todo", "sh", "-c",
+                'echo "Actualizando el sistema…"; echo; sudo pacman -Syu; flatpak update -y 2>/dev/null; echo; echo "Listo. Puedes cerrar esta ventana."; read _'])
+        }
         // grilla
         GridView {
             id: grid
