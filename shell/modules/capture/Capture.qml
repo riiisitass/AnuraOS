@@ -319,8 +319,24 @@ OverlayWindow {
         y: Theme.barMargin + Theme.barHeight + Theme.space4
         width: help.implicitWidth + Theme.space4 * 2; height: 36; radius: 18
         color: Qt.rgba(0, 0, 0, 0.6)
-        Txt { id: help; anchors.centerIn: parent; width: implicitWidth; color: "white"
-              text: "Arrastra para elegir · R región · V ventana · P pantalla · Esc salir" }
+        // las teclas como teclas, igual que en el pie del lanzador
+        Row {
+            id: help
+            anchors.centerIn: parent; spacing: Theme.space3
+            Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "Arrastra para elegir"; color: "white" }
+            Repeater {
+                model: [{ k: "R", t: "región" }, { k: "V", t: "ventana" }, { k: "P", t: "pantalla" }, { k: "Esc", t: "salir" }]
+                Row {
+                    required property var modelData
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: Theme.space1
+                    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: Math.max(20, kc.implicitWidth + 12); height: 20; radius: 5
+                        color: Qt.rgba(1, 1, 1, 0.12); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.25)
+                        Txt { id: kc; anchors.centerIn: parent; width: implicitWidth; text: modelData.k; color: "white"; font.pixelSize: Theme.labelSize - 1; font.weight: Font.DemiBold } }
+                    Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: modelData.t; color: Qt.rgba(1, 1, 1, 0.75); font.pixelSize: Theme.labelSize }
+                }
+            }
+        }
     }
 
     // ── Barra de herramientas ──
