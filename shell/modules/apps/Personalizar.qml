@@ -484,6 +484,49 @@ AppWindow {
                 width: parent.width * 0.6; height: visible ? implicitHeight : 0
                 spacing: Theme.space3
                 SectionTitle { title: "Ventanas"; sub: "Bordes, separación y desenfoque de las ventanas." }
+                // miniatura en vivo: dos ventanas con el redondeo, la separación, los botones y la atenuación elegidos
+                Rectangle {
+                    id: winPrev
+                    width: parent.width; height: 130
+                    radius: Theme.radiusMd; clip: true
+                    border.width: 1; border.color: Theme.borderSpecular
+                    gradient: Gradient {
+                        GradientStop { position: 0; color: Qt.alpha(Theme.accentCyan, 0.18) }
+                        GradientStop { position: 1; color: Qt.alpha(Theme.accentPurple, 0.25) }
+                    }
+                    readonly property real g: Prefs.gaps * 0.5 + 2
+                    readonly property real r: Prefs.rounding * 0.75
+                    component MiniWin: Rectangle {
+                        property bool active
+                        radius: winPrev.r
+                        color: Theme.menuSmoke
+                        border.width: 1; border.color: active ? Qt.alpha(Theme.accentPurple, 0.8) : Theme.borderSpecular
+                        opacity: !active && Prefs.dimInactive ? 0.55 : 1
+                        Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+                        Behavior on radius { NumberAnimation { duration: Motion.fast } }
+                        Row {
+                            y: 6; spacing: 4
+                            x: Prefs.windowButtons === "izquierda" ? 8 : parent.width - width - 8
+                            Behavior on x { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
+                            Repeater { model: [Theme.success, Theme.warning, Theme.error]
+                                Rectangle { required property color modelData; width: 7; height: 7; radius: 4; color: modelData } }
+                        }
+                        Column { x: 10; y: 22; spacing: 5
+                            Rectangle { width: parent.parent.width * 0.55; height: 5; radius: 3; color: Theme.hoverTint }
+                            Rectangle { width: parent.parent.width * 0.35; height: 5; radius: 3; color: Theme.hoverTint } }
+                    }
+                    MiniWin {
+                        active: true
+                        x: winPrev.g; y: winPrev.g
+                        width: (parent.width - winPrev.g * 3) * 0.58; height: parent.height - winPrev.g * 2
+                        Behavior on x { NumberAnimation { duration: Motion.fast } }
+                    }
+                    MiniWin {
+                        active: false
+                        x: winPrev.g * 2 + (parent.width - winPrev.g * 3) * 0.58; y: winPrev.g
+                        width: (parent.width - winPrev.g * 3) * 0.42; height: parent.height - winPrev.g * 2
+                    }
+                }
                 SliderRow { title: "Redondeo de esquinas"; value: Prefs.rounding; from: 0; to: 28; suffix: " px"; onMoved: v => Prefs.set("rounding", Math.round(v)) }
                 SliderRow { title: "Separación del borde"; value: Prefs.gaps; from: 0; to: 32; suffix: " px"; onMoved: v => Prefs.set("gaps", Math.round(v)) }
                 ToggleRow { title: "Desenfoque tras ventanas"; sub: "Las ventanas translúcidas dejan ver el fondo difuminado"; checked: Prefs.blurWindows; onToggled: on => Prefs.set("blurWindows", on) }
