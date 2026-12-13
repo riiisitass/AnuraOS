@@ -91,6 +91,7 @@ OverlayWindow {
         { name: "Atajos de teclado", icon: "input-keyboard-symbolic", k: "atajos teclado shortcuts", run: () => Overlays.open("keys") },
         { name: "Portapapeles", icon: "edit-paste-symbolic", k: "portapapeles copiado clipboard", run: () => Overlays.open("clipboard") },
         { name: "Captura de pantalla", icon: "camera-photo-symbolic", k: "captura pantallazo screenshot", run: () => Overlays.capture() },
+        { name: "Captura en 5 segundos", icon: "camera-photo-symbolic", k: "captura pantallazo temporizador espera retraso", run: () => Quickshell.execDetached(["ranitax-screenshot", "espera", "5"]) },
         { name: "Grabar pantalla", icon: "media-record-symbolic", k: "grabar video pantalla record", run: () => SystemStatus.toggleRecord() },
         { name: "Modo oscuro / claro", icon: "weather-clear-night-symbolic", k: "modo oscuro claro tema dark light", run: () => Theme.isDark = !Theme.isDark },
         { name: "No molestar", icon: "notifications-disabled-symbolic", k: "no molestar notificaciones silencio", run: () => Notifs.doNotDisturb = !Notifs.doNotDisturb },

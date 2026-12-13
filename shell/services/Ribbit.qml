@@ -134,6 +134,11 @@ Singleton {
         if (/(otro|siguiente) fondo/.test(q)) { Wallpaper.next(); return "Cambié el fondo de pantalla." }
         if (/modo (oscuro|noche)/.test(q)) { Theme.isDark = true; return "Listo, pasé al modo oscuro." }
         if (/modo (claro|dia)/.test(q)) { Theme.isDark = false; return "Listo, pasé al modo claro." }
+        // «captura en 10 segundos»
+        if ((m = q.match(/(?:captura|pantallazo|screenshot)\D*?(\d{1,2})\s*(?:s\b|seg)/))) {
+            Quickshell.execDetached(["ranitax-screenshot", "espera", String(Math.min(60, Math.max(1, +m[1])))])
+            return "Hago la captura en " + m[1] + " segundos. Se guarda en Imágenes › Capturas."
+        }
         if (/(captura|pantallazo|screenshot)/.test(q)) { captureLater.restart(); return "Abro la captura: elige la región y pulsa Copiar o Guardar." }
         // ── más acciones al instante ──
         const off = /(desactiva|quita|apaga|apagar|desconecta)/.test(q)
