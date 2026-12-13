@@ -51,7 +51,8 @@ hl.config({
         gaps_out = 12,
         border_size = 1,
         col = {
-            active_border = { colors = { RANITAX.purple, RANITAX.cyan }, angle = 135 },
+            -- canto de vidrio neutro (antes un degradado morado-cian que se veía recargado)
+            active_border = "rgba(ffffff38)",
             inactive_border = RANITAX.border,
         },
         layout = "dwindle",

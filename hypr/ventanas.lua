@@ -50,10 +50,10 @@ do
             inactive_button_color = "rgb(3a3a48)",
             on_double_click = ACT_MAX,
         } } })
-        -- a la derecha, como Windows: cerrar en la punta, luego maximizar y minimizar
+                -- se agregan de derecha a izquierda: queda «minimizar · maximizar · cerrar», cerrar en la punta
         hl.plugin.hyprbars.add_button({ bg_color = "rgb(ff5f57)", fg_color = "rgba(00000099)", size = 13, icon = "×", action = ACT_CLOSE })
-        hl.plugin.hyprbars.add_button({ bg_color = "rgb(febc2e)", fg_color = "rgba(00000099)", size = 13, icon = "−", action = ACT_MIN })
         hl.plugin.hyprbars.add_button({ bg_color = "rgb(28c840)", fg_color = "rgba(00000099)", size = 13, icon = "+", action = ACT_MAX })
+        hl.plugin.hyprbars.add_button({ bg_color = "rgb(febc2e)", fg_color = "rgba(00000099)", size = 13, icon = "−", action = ACT_MIN })
         -- apps que ya dibujan su barra (libadwaita/Flatpak, navegadores, Steam, Electron): sin barra doble
         hl.window_rule({ name = "barra-propia", match = { class = "^([A-Za-z0-9_-]+\\.[A-Za-z0-9_.-]+|firefox|floorp|zen|vivaldi-stable|chromium|[Gg]oogle-chrome|brave-browser|[Ss]team|steamwebhelper|[Cc]ode|discord|vesktop|[Ss]potify|obsidian|[Ee]lectron|gnome-disks|missioncenter)$" }, ["hyprbars:no_bar"] = true })
         hl.window_rule({ name = "barra-propia-no", match = { class = "^(org\\.pulseaudio\\.pavucontrol|org\\.kde\\..*|org\\.xfce\\..*|com\\.obsproject\\.Studio|org\\.videolan\\.VLC|org\\.qbittorrent\\.qBittorrent)$" }, ["hyprbars:no_bar"] = false })
@@ -67,3 +67,6 @@ pcall(hl.on, "window.minimize", function(w, minimizar)
     if not w or minimizar == false or minimizar == 0 then return end
     hl.dispatch(hl.dsp.window.move({ workspace = "special:minimizadas", follow = false, window = w }))
 end)
+
+-- maximizada = toda la pantalla libre: sin esquinas redondeadas, sin borde ni margen, no una ventana chica flotando
+hl.window_rule({ name = "maximizada", match = { fullscreen_state_internal = 1 }, rounding = 0, border_size = 0 })
