@@ -297,6 +297,21 @@ PanelWindow {
                             // piensa mientras responde y se alegra un momento al terminar
                             state: Ribbit.busy ? "pensando" : Ribbit.happy ? "feliz" : "minimalista"
                         }
+                        // notificaciones sin leer de esta app (como el globito rojo de macOS)
+                        Rectangle {
+                            readonly property int n: {
+                                const a = slot.modelData, lab = (a.label || "").toLowerCase(), id = (a.id || "").toLowerCase().replace(/\.desktop$/, "")
+                                if (!lab || a.id === "ribbit" || a.id === "start") return 0
+                                return Notifs.list.filter(x => { const k = (x.appName || "").toLowerCase(); return k && (k === lab || k === id || id.endsWith("." + k) || lab.includes(k)) }).length
+                            }
+                            visible: n > 0
+                            z: 3
+                            x: parent.width - width + 4; y: -4
+                            width: Math.max(18, bc.implicitWidth + 8); height: 18; radius: 9
+                            color: Theme.error
+                            border.width: 2; border.color: Theme.glassBase
+                            Txt { id: bc; anchors.centerIn: parent; width: implicitWidth; text: parent.n > 9 ? "9+" : parent.n; color: "white"; font.pixelSize: Theme.labelSize - 1; font.weight: Font.Bold }
+                        }
                         // respuesta sin leer (llegó con el panel cerrado)
                         Rectangle {
                             visible: slot.modelData.id === "ribbit" && Ribbit.unread
