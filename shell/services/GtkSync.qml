@@ -25,7 +25,16 @@ fi
 for v in 3.0 4.0; do
     d="\${XDG_CONFIG_HOME:-$HOME/.config}/gtk-$v"; mkdir -p "$d"
     printf '[Settings]\\ngtk-theme-name=%s\\ngtk-icon-theme-name=%s\\ngtk-font-name=Inter 10\\ngtk-cursor-theme-name=Bibata-Modern-Classic\\ngtk-cursor-theme-size=24\\ngtk-application-prefer-dark-theme=%s\\ngtk-decoration-layout=%s\\n' "$gtk" "$ico" "$dark" "$lay" > "$d/settings.ini"
-done`, "gtk", dark ? "1" : "0", Prefs.windowButtons === "derecha" ? "appmenu:minimize,maximize,close" : "close,minimize,maximize:"])
+done
+# cristal ahumado en las apps GTK 3 (Thunar…): fondo translúcido para que se vea el blur de Hyprland
+if [ "$dark" = 1 ]; then bg='rgba(26,28,36,0.82)'; side='rgba(255,255,255,0.035)'; else bg='rgba(246,247,250,0.86)'; side='rgba(0,0,0,0.035)'; fi
+cat > "\${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/gtk.css" <<FIN
+/* RanitaxOS: cristal ahumado (lo escribe el shell al cambiar de modo) */
+window.background { background-color: $bg; }
+.view, iconview, treeview.view, scrolledwindow, viewport, notebook > stack, statusbar, .thunar .standard-view { background-color: transparent; }
+.sidebar, placessidebar list, placessidebar { background-color: $side; }
+FIN
+`, "gtk", dark ? "1" : "0", Prefs.windowButtons === "derecha" ? "appmenu:minimize,maximize,close" : "close,minimize,maximize:"])
     }
     property bool _dark: Theme.isDark
     on_DarkChanged: apply()
