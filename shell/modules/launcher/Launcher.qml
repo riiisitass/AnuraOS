@@ -156,10 +156,15 @@ OverlayWindow {
         return appResults
     }
     // cuántas apps tiene cada categoría (se muestra en su píldora)
+    // con texto escrito, cuenta solo las que coinciden con la búsqueda
     function catCount(c) {
-        if (c.frequent) return allApps.filter(e => uses(e) > 0).length
-        if (!c.match || !c.match.length) return allApps.length
-        return allApps.filter(e => (e.categories || []).some(x => c.match.includes(x))).length
+        const q = norm(query)
+        const hit = e => !q || norm(e.name).includes(q) || norm(e.genericName).includes(q) || norm(e.comment).includes(q)
+                         || (e.keywords || []).some(k => norm(k).includes(q))
+        const pool = (askMode || calc) ? allApps : allApps.filter(hit)
+        if (c.frequent) return pool.filter(e => uses(e) > 0).length
+        if (!c.match || !c.match.length) return pool.length
+        return pool.filter(e => (e.categories || []).some(x => c.match.includes(x))).length
     }
     readonly property var appResults: {
         if (askMode || calc) return []
