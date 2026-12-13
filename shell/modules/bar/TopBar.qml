@@ -289,6 +289,15 @@ PanelWindow {
                             GradientStop { position: 1.0; color: Theme.accentCyan }
                         }
                     }
+                    // marcas en 25, 50 y 75 %: se lee el nivel sin mirar la cifra
+                    Repeater {
+                        model: [0.25, 0.5, 0.75]
+                        Rectangle {
+                            required property real modelData
+                            x: parent.width * modelData - 1; width: 2; height: parent.height; radius: 1
+                            color: Theme.glassBase; opacity: 0.55
+                        }
+                    }
                 }
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter
