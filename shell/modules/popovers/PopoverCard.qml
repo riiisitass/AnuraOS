@@ -10,6 +10,8 @@ OverlayWindow {
 
     property string title: ""
     property string titleIcon: ""
+    property string actionText: ""     // enlace opcional a la derecha del título
+    signal action()
     property int cardWidth: 320
     property bool centered: false     // bajo la isla central en vez de a la derecha
     default property alias body: column.data
@@ -42,18 +44,30 @@ OverlayWindow {
             width: card.width - Theme.space4 * 2
             spacing: Theme.space3
 
-            Row {
+            Item {
                 width: parent.width
                 height: 24
-                spacing: Theme.space2
                 visible: pop.title !== ""
-                Icon { anchors.verticalCenter: parent.verticalCenter; name: pop.titleIcon; visible: pop.titleIcon !== "" }
+                Row {
+                    anchors.fill: parent
+                    spacing: Theme.space2
+                    Icon { anchors.verticalCenter: parent.verticalCenter; name: pop.titleIcon; visible: pop.titleIcon !== "" }
+                    Txt {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - 30 - (act.visible ? act.width + Theme.space2 : 0)
+                        text: pop.title
+                        font.pixelSize: Theme.bodySize + 2
+                        font.weight: Font.DemiBold
+                        elide: Text.ElideRight
+                    }
+                }
                 Txt {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - 30
-                    text: pop.title
-                    font.pixelSize: Theme.bodySize + 2
-                    font.weight: Font.DemiBold
+                    id: act
+                    visible: pop.actionText !== ""
+                    anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                    width: implicitWidth
+                    text: pop.actionText; color: Theme.accentPurple; font.weight: Font.Medium
+                    MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: pop.action() }
                 }
             }
         }

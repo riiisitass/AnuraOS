@@ -13,7 +13,9 @@ import "../popovers"
 PopoverCard {
     id: pop
     name: "clipboard"
-    title: "Portapapeles"
+    actionText: entries.length > 0 ? "Limpiar" : ""
+    onAction: clearAll()
+    title: entries.length > 0 ? "Portapapeles · " + entries.length : "Portapapeles"
     cardWidth: 380
     keyboard: true
 
@@ -93,22 +95,6 @@ PopoverCard {
         printErrors: false
         onLoaded: { try { pop.pins = JSON.parse(text()) } catch (e) { pop.pins = [] } }
         onSaveFailed: Quickshell.execDetached(["mkdir", "-p", pop.pinsPath.replace(/\/[^\/]*$/, "")])
-    }
-
-    // «Limpiar» arriba a la derecha, a la altura del título
-    Item {
-        width: parent.width
-        height: 0
-        Txt {
-            anchors.right: parent.right
-            y: -24 - Theme.space3 + 3
-            width: implicitWidth
-            visible: pop.entries.length > 0
-            text: "Limpiar"
-            color: Theme.accentPurple
-            font.weight: Font.Medium
-            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pop.clearAll() }
-        }
     }
 
     // Buscador
