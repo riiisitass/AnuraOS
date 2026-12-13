@@ -35,10 +35,28 @@ OverlayWindow {
         if (!open) { current = windows.length > 1 ? 1 : 0; Overlays.open("switcher"); return }
         if (windows.length) current = (current + step + windows.length) % windows.length
     }
+    function hyprOf(t) { return Hyprland.toplevels.values.find(h => h.wayland === t) ?? null }
+    function minimized(t) { const h = hyprOf(t); return !!(h && h.workspace && h.workspace.name.indexOf("special:minimizadas") === 0) }
     function activate() {
         const w = windows[current]
         Overlays.close()
-        if (w) w.activate()
+        if (!w) return
+        // si estaba minimizada, primero vuelve al escritorio actual
+        const h = hyprOf(w), ws = Hyprland.focusedWorkspace
+        if (minimized(w) && h && ws) {
+            Hyprland.dispatch("hl.dsp.window.move({ workspace = '" + ws.id + "', follow = false, window = 'address:0x" + h.address + "' })")
+            pending = w; focusLater.restart()      // el foco, cuando ya llegó al escritorio
+        } else w.activate()
+    }
+    property var pending: null
+    Timer { id: focusLater; interval: 120; onTriggered: { if (win.pending) win.pending.activate(); win.pending = null } }
+    // Supr o Q con el selector abierto: cierra la ventana elegida sin salir
+    function closeCurrent() {
+        const w = windows[current]
+        if (!w) return
+        w.close()
+        if (windows.length <= 1) Overlays.close()
+        else if (current >= windows.length - 1) current = Math.max(0, current - 1)
     }
     function entryFor(w) { return w ? DesktopEntries.heuristicLookup(w.appId) : null }
 
@@ -46,6 +64,7 @@ OverlayWindow {
         if (event.key === Qt.Key_Tab || event.key === Qt.Key_Right) { next(1); event.accepted = true }
         else if (event.key === Qt.Key_Backtab || event.key === Qt.Key_Left) { next(-1); event.accepted = true }
         else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { activate(); event.accepted = true }
+        else if (event.key === Qt.Key_Delete || event.key === Qt.Key_Q) { closeCurrent(); event.accepted = true }
     }
     onKeyReleased: event => { if (event.key === Qt.Key_Alt && win.open) win.activate() }
 
@@ -110,7 +129,7 @@ OverlayWindow {
                     Txt {
                         x: Theme.space4; y: Theme.space3
                         width: parent.width - 100
-                        text: card.modelData.title || card.modelData.appId
+                        text: (card.modelData.title || card.modelData.appId) + (win.minimized(card.modelData) ? "  · minimizada" : "")
                         font.pixelSize: Theme.labelSize + 1
                         font.weight: Font.Medium
                     }
@@ -187,7 +206,7 @@ OverlayWindow {
             height: 40; radius: Theme.radiusMd
             color: Theme.glassElevated
             border.width: 1; border.color: Theme.borderSpecular
-            Txt { id: legend; anchors.centerIn: parent; width: implicitWidth; text: "Alt + Tab siguiente  ·  Shift + Tab anterior  ·  Esc cancelar"; font.pixelSize: Theme.labelSize + 1 }
+            Txt { id: legend; anchors.centerIn: parent; width: implicitWidth; text: "Alt + Tab siguiente  ·  Shift + Tab anterior  ·  Q cerrar ventana  ·  Esc cancelar"; font.pixelSize: Theme.labelSize + 1 }
         }
     }
 }
