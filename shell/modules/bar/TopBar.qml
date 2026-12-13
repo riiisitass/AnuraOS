@@ -467,7 +467,9 @@ PanelWindow {
                 onClicked: bar.popoverRequested("network")
                 Icon {
                     name: SystemStatus.netKind
-                    color: SystemStatus.online ? Theme.textPrimary : Theme.textSecondary
+                    // sin conexión: naranja, para notarlo de un vistazo
+                    color: SystemStatus.online ? Theme.textPrimary : Theme.warning
+                    tinted: !SystemStatus.online
                 }
             }
             IslandButton {
@@ -477,6 +479,7 @@ PanelWindow {
                     name: SystemStatus.btEnabled ? "bluetooth" : "bluetooth-off"
                     color: SystemStatus.btConnected > 0 ? Theme.accentCyan
                          : SystemStatus.btEnabled ? Theme.textPrimary : Theme.textSecondary
+                    tinted: SystemStatus.btConnected > 0
                 }
             }
             IslandButton {
