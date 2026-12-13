@@ -839,13 +839,47 @@ AppWindow {
                 width: parent.width * 0.6; height: visible ? implicitHeight : 0
                 spacing: Theme.space3
                 SectionTitle { title: "Widgets"; sub: "Activa los que quieras ver en el escritorio." }
-                Repeater {
-                    model: Desk.catalog
-                    ToggleRow {
-                        required property var modelData
-                        title: modelData.name; sub: modelData.desc ?? ""
-                        checked: Desk.has(modelData.id)
-                        onToggled: Desk.toggle(modelData.id)
+                // cuántos hay puestos, con una barrita de progreso
+                Row {
+                    spacing: Theme.space3
+                    Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; color: Theme.textSecondary
+                          text: Desk.widgets.length + " de " + Desk.catalog.length + " en el escritorio" }
+                    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 120; height: 6; radius: 3; color: Theme.hoverTint
+                        Rectangle { height: parent.height; radius: 3; width: parent.width * Desk.widgets.length / Desk.catalog.length
+                            Behavior on width { NumberAnimation { duration: Motion.fast } }
+                            gradient: Gradient { orientation: Gradient.Horizontal
+                                GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Theme.accentCyan } } } }
+                }
+                // tarjetas en dos columnas: ícono, qué muestra y su interruptor
+                Grid {
+                    columns: 2; spacing: Theme.space3; width: parent.width
+                    readonly property real cw: (width - spacing) / 2
+                    Repeater {
+                        model: Desk.catalog
+                        Rectangle {
+                            id: wc
+                            required property var modelData
+                            readonly property bool on: Desk.has(modelData.id)
+                            width: parent.cw; height: 64; radius: Theme.radiusMd
+                            color: Theme.hoverTint
+                            border.width: 1; border.color: on ? Qt.alpha(Theme.accentPurple, 0.6) : Theme.borderSpecular
+                            Behavior on border.color { ColorAnimation { duration: Motion.fast } }
+                            Rectangle {
+                                id: wcIcon
+                                x: Theme.space3; anchors.verticalCenter: parent.verticalCenter
+                                width: 40; height: 40; radius: 12
+                                color: wc.on ? Theme.accentPurple : Theme.hoverTint
+                                Behavior on color { ColorAnimation { duration: Motion.fast } }
+                                Icon { anchors.centerIn: parent; themeName: wc.modelData.icon; size: 20 }
+                            }
+                            Column {
+                                anchors { left: wcIcon.right; leftMargin: Theme.space3; right: wcSw.left; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
+                                Txt { width: parent.width; text: wc.modelData.name; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                                Txt { width: parent.width; text: wc.modelData.desc; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
+                            }
+                            Switch { id: wcSw; anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                                     checked: wc.on; onToggled: Desk.toggle(wc.modelData.id) }
+                        }
                     }
                 }
             }
