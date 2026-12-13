@@ -326,6 +326,12 @@ OverlayWindow {
                         }
                     }
                 }
+                // qué hace el perfil elegido (o por qué no se puede cambiar)
+                Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight
+                      text: SystemStatus.powerProfile === "" ? "Este equipo no permite cambiar el perfil de energía"
+                          : ({ "power-saver": "Baja el consumo y alarga la batería; el equipo va algo más lento",
+                               "balanced": "Rendimiento y consumo en equilibrio, para el uso de todos los días",
+                               "performance": "Máxima velocidad para juegos y tareas pesadas; gasta más batería" })[SystemStatus.powerProfile] ?? "" }
             }
 
             // ── Widgets (Frame 10C) ──
