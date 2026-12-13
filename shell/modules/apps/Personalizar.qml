@@ -52,7 +52,8 @@ AppWindow {
         page = ids[Math.max(0, Math.min(ids.length - 1, i + d))]
     }
 
-    sidebar: Flickable {
+    sidebar: [Flickable {
+        id: sideFlick
         anchors.fill: parent
         contentHeight: sideCol.height
         clip: true
@@ -105,7 +106,21 @@ AppWindow {
         }
       }
       }
-    }
+    },
+    // aviso de que el menú sigue más abajo: botón con flecha que baja hasta el final
+    Rectangle {
+        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: Theme.space2 }
+        width: moreRow.implicitWidth + 20; height: 26; radius: 13
+        color: Theme.menuSmoke; border.width: 1; border.color: Theme.borderSpecular
+        opacity: sideFlick.contentHeight > sideFlick.height + 4 && !sideFlick.atYEnd ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+        Row { id: moreRow; anchors.centerIn: parent; spacing: 4
+            Txt { anchors.verticalCenter: parent.verticalCenter; text: "Más opciones"; font.pixelSize: Theme.labelSize }
+            Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "go-down-symbolic"; size: 12 } }
+        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+            onClicked: sideFlick.contentY = sideFlick.contentHeight - sideFlick.height }
+    }]
 
     // ── piezas ──
     component SectionTitle: Column {
