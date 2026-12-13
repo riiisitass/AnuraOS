@@ -410,13 +410,16 @@ PanelWindow {
         id: tip
         property Item owner: null
         property string text: ""
-        function show(s) { owner = s; text = s.modelData.label + (s.wins > 1 ? " · " + s.wins + " ventanas" : "") }
+        property string keys: ""
+        // atajos reales de hypr/keybinds.lua para las apps fijas que tienen uno
+        readonly property var shortcuts: ({ start: "Super+Espacio", ribbit: "Super+A", files: "Super+E", terminal: "Super+Enter" })
+        function show(s) { owner = s; text = s.modelData.label + (s.wins > 1 ? " · " + s.wins + " ventanas" : ""); keys = shortcuts[s.modelData.id] ?? "" }
 
         elevated: true
         shadow: false
         radius: Theme.radiusFull
         height: 28
-        width: tipText.implicitWidth + Theme.space3 * 2
+        width: tipRow.implicitWidth + Theme.space3 * 2
         visible: opacity > 0
         opacity: owner ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
@@ -426,13 +429,20 @@ PanelWindow {
         y: pill.y - height - Theme.space3 - Theme.dockHoverLift
         Behavior on x { enabled: tip.opacity > 0; NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
 
-        Txt {
-            id: tipText
+        Row {
+            id: tipRow
             anchors.centerIn: parent
-            text: tip.text
-            width: implicitWidth
-            font.pixelSize: Theme.labelSize + 1
-            font.weight: Font.Medium
+            spacing: Theme.space2
+            Txt {
+                id: tipText
+                anchors.verticalCenter: parent.verticalCenter
+                text: tip.text
+                width: implicitWidth
+                font.pixelSize: Theme.labelSize + 1
+                font.weight: Font.Medium
+            }
+            Txt { visible: tip.keys !== ""; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth
+                  text: tip.keys; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
         }
     }
 }
