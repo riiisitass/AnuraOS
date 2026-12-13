@@ -928,6 +928,157 @@ AppWindow {
                         }
                     }
                 }
+
+                // ── Diseño: cómo se ve cada widget (estilo, letra y fondo), con vista previa ──
+                Item { width: 1; height: Theme.space3 }
+                SectionTitle { title: "Diseño"; sub: "Elige el estilo, la letra y el fondo. Los cambios se ven al instante en el escritorio." }
+                // a qué widget se aplica
+                Flow {
+                    width: parent.width; spacing: Theme.space2
+                    Repeater {
+                        model: Desk.catalog.filter(c => Desk.has(c.id))
+                        Rectangle {
+                            required property var modelData
+                            readonly property bool on: Desk.designTarget === modelData.id
+                            width: tr.implicitWidth + Theme.space4 * 2; height: 36; radius: 18
+                            color: on ? Theme.accentPurple : th2.hovered ? Theme.hoverTint : "transparent"
+                            border.width: on ? 0 : 1; border.color: Theme.borderSpecular
+                            Row { id: tr; anchors.centerIn: parent; spacing: Theme.space2
+                                Icon { anchors.verticalCenter: parent.verticalCenter; themeName: parent.parent.modelData.icon; size: 16; color: parent.parent.on ? "white" : Theme.textPrimary }
+                                Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: parent.parent.modelData.name; color: parent.parent.on ? "white" : Theme.textPrimary } }
+                            HoverHandler { id: th2; cursorShape: Qt.PointingHandCursor }
+                            TapHandler { onTapped: Desk.designTarget = parent.modelData.id }
+                        }
+                    }
+                }
+                // vista previa sobre el fondo de pantalla
+                Rectangle {
+                    id: dprev
+                    readonly property string tid: Desk.has(Desk.designTarget) ? Desk.designTarget : (Desk.widgets.length ? Desk.widgets[0].id : "clock")
+                    readonly property string bg: Desk.opt(tid, "bg", "vidrio")
+                    readonly property string ff: Desk.fontFamily(Desk.opt(tid, "font", "sistema"))
+                    readonly property string st: Desk.opt("clock", "style", "normal")
+                    width: parent.width; height: 260; radius: Theme.radiusLg; clip: true
+                    color: Theme.hoverTint
+                    Image { anchors.fill: parent; source: "file://" + Wallpaper.source; sourceSize.width: 900; fillMode: Image.PreserveAspectCrop; asynchronous: true }
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: 340
+                        height: dprev.tid === "clock" ? ({ apilado: 250, analogico: 250, texto: 210 })[dprev.st] ?? 170 : 150
+                        Behavior on height { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+                        radius: Theme.radiusLg
+                        color: ({ oscuro: Qt.alpha(Theme.glassBase, 0.85), sutil: Qt.alpha(Theme.glassBase, 0.12), ninguno: "transparent" })[dprev.bg] ?? Qt.alpha(Theme.glassBase, 0.45)
+                        border.width: dprev.bg === "ninguno" ? 0 : 1; border.color: Theme.smokeBorder
+                        ClockFace {
+                            visible: dprev.tid === "clock"
+                            live: false
+                            x: Theme.space6; y: Theme.space6; width: parent.width - Theme.space6 * 2
+                            st: dprev.st; fontFamily: dprev.ff
+                            h12: Desk.opt("clock", "h12", Prefs.clock12h)
+                            showDate: Desk.opt("clock", "date", true)
+                            showWeather: Desk.opt("clock", "weather", !Desk.has("weather"))
+                        }
+                        // otros widgets: una muestra de su título y texto con la letra elegida
+                        Column {
+                            visible: dprev.tid !== "clock"
+                            x: Theme.space6; y: Theme.space6; width: parent.width - Theme.space6 * 2; spacing: Theme.space2
+                            Txt { width: parent.width; font.family: dprev.ff; text: (Desk.info(dprev.tid) || {}).name || ""; font.weight: Font.DemiBold; font.pixelSize: Theme.bodySize + 2 }
+                            Txt { width: parent.width; font.family: dprev.ff; text: "Así se ve el texto de este widget"; color: Theme.textSecondary }
+                            Txt { width: parent.width; font.family: dprev.ff; text: "0123456789"; font.pixelSize: 28; font.weight: Font.DemiBold }
+                        }
+                    }
+                }
+                // diseño del reloj
+                Txt { visible: dprev.tid === "clock"; width: parent.width; text: "Diseño del reloj"; font.weight: Font.DemiBold }
+                Flow {
+                    visible: dprev.tid === "clock"
+                    width: parent.width; spacing: Theme.space2
+                    Repeater {
+                        model: Desk.clockStyles
+                        Column {
+                            id: stTile
+                            required property var modelData
+                            readonly property bool on: dprev.st === modelData[0]
+                            width: 68; spacing: Theme.space1
+                            Rectangle {
+                                width: 68; height: 64; radius: Theme.radiusMd
+                                color: stTile.on ? Theme.accentPurple : sth.hovered ? Theme.hoverTint : Qt.rgba(1, 1, 1, 0.05)
+                                border.width: stTile.on ? 0 : 1; border.color: Theme.borderSpecular
+                                Behavior on color { ColorAnimation { duration: Motion.fast } }
+                                Txt {
+                                    visible: !stTile.modelData[4]
+                                    anchors.centerIn: parent; width: parent.width - Theme.space2
+                                    horizontalAlignment: Text.AlignHCenter
+                                    textFormat: Text.StyledText; maximumLineCount: 2; lineHeight: 0.85
+                                    text: stTile.modelData[2]
+                                    font.family: dprev.ff
+                                    font.pixelSize: stTile.modelData[2].indexOf("<br>") >= 0 ? 15 : 18
+                                    font.weight: stTile.modelData[3] || Font.DemiBold
+                                    color: stTile.on ? "white" : Theme.textPrimary
+                                }
+                                Icon { visible: !!stTile.modelData[4]; anchors.centerIn: parent; size: 26; themeName: stTile.modelData[4] || ""; color: stTile.on ? "white" : Theme.textPrimary }
+                                HoverHandler { id: sth; cursorShape: Qt.PointingHandCursor }
+                                TapHandler { onTapped: Desk.setOpt("clock", "style", stTile.modelData[0]) }
+                            }
+                            Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: stTile.modelData[1]; font.pixelSize: Theme.labelSize + 1; color: stTile.on ? Theme.textPrimary : Theme.textSecondary }
+                        }
+                    }
+                }
+                // letra
+                Txt { width: parent.width; text: "Letra"; font.weight: Font.DemiBold }
+                Flow {
+                    width: parent.width; spacing: Theme.space3
+                    Repeater {
+                        model: Desk.fontChoices
+                        Column {
+                            id: fTile
+                            required property var modelData
+                            readonly property bool on: Desk.opt(dprev.tid, "font", "sistema") === modelData[0]
+                            width: 80; spacing: Theme.space1
+                            Rectangle {
+                                width: 80; height: 64; radius: Theme.radiusMd
+                                color: fTile.on ? Theme.accentPurple : fth.hovered ? Theme.hoverTint : Qt.rgba(1, 1, 1, 0.05)
+                                border.width: fTile.on ? 0 : 1; border.color: Theme.borderSpecular
+                                Behavior on color { ColorAnimation { duration: Motion.fast } }
+                                Txt { anchors.centerIn: parent; width: implicitWidth; text: "12"; font.family: fTile.modelData[2]; font.pixelSize: 30; font.weight: Font.DemiBold
+                                      color: fTile.on ? "white" : Theme.textPrimary }
+                                HoverHandler { id: fth; cursorShape: Qt.PointingHandCursor }
+                                TapHandler { onTapped: Desk.setOpt(dprev.tid, "font", fTile.modelData[0]) }
+                            }
+                            Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: fTile.modelData[1]; font.pixelSize: Theme.labelSize + 1; color: fTile.on ? Theme.textPrimary : Theme.textSecondary }
+                        }
+                    }
+                }
+                // fondo
+                Txt { width: parent.width; text: "Fondo"; font.weight: Font.DemiBold }
+                Flow {
+                    width: parent.width; spacing: Theme.space3
+                    Repeater {
+                        model: Desk.bgChoices
+                        Column {
+                            id: bTile
+                            required property var modelData
+                            readonly property bool on: dprev.bg === modelData[0]
+                            width: 96; spacing: Theme.space1
+                            Rectangle {
+                                width: 96; height: 64; radius: Theme.radiusMd; clip: true
+                                color: "transparent"
+                                border.width: bTile.on ? 2 : 1; border.color: bTile.on ? Theme.accentPurple : Theme.borderSpecular
+                                Image { anchors.fill: parent; anchors.margins: parent.border.width; source: "file://" + Wallpaper.source; sourceSize.width: 200; fillMode: Image.PreserveAspectCrop; asynchronous: true }
+                                // una mini tarjeta con ese fondo
+                                Rectangle {
+                                    anchors.centerIn: parent; width: 60; height: 36; radius: 8
+                                    color: ({ oscuro: Qt.alpha(Theme.glassBase, 0.85), sutil: Qt.alpha(Theme.glassBase, 0.12), ninguno: "transparent" })[bTile.modelData[0]] ?? Qt.alpha(Theme.glassBase, 0.45)
+                                    border.width: bTile.modelData[0] === "ninguno" ? 0 : 1; border.color: Theme.smokeBorder
+                                    Txt { anchors.centerIn: parent; width: implicitWidth; text: "12:00"; font.weight: Font.DemiBold; color: "white" }
+                                }
+                                HoverHandler { cursorShape: Qt.PointingHandCursor }
+                                TapHandler { onTapped: Desk.setOpt(dprev.tid, "bg", bTile.modelData[0]) }
+                            }
+                            Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: bTile.modelData[1]; font.pixelSize: Theme.labelSize + 1; color: bTile.on ? Theme.textPrimary : Theme.textSecondary }
+                        }
+                    }
+                }
             }
 
             // ════ Notificaciones ════
