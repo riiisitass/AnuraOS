@@ -364,7 +364,23 @@ PanelWindow {
                 font.family: Theme.fontUi
                 font.pixelSize: win.o("big", false) ? Theme.bodySize + 4 : Theme.bodySize
                 onTextChanged: if (text !== Desk.notes) Desk.setNotes(text)
-                Txt { anchors.fill: parent; visible: parent.text === "" && !parent.activeFocus; text: "Escribe una nota…"; color: Theme.textSecondary }
+                // texto guía arriba, donde empieza a escribirse, con un lápiz
+                Row {
+                    visible: parent.text === "" && !parent.activeFocus
+                    spacing: Theme.space2
+                    opacity: 0.8
+                    Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "document-edit-symbolic"; size: 14 }
+                    Txt { width: implicitWidth; text: "Escribe una nota…"; color: Theme.textSecondary }
+                }
+                // contador discreto de palabras abajo a la derecha
+                Txt {
+                    anchors.right: parent.right; anchors.bottom: parent.bottom
+                    width: implicitWidth
+                    readonly property int words: parent.text.trim() === "" ? 0 : parent.text.trim().split(/\s+/).length
+                    visible: words > 0
+                    text: words === 1 ? "1 palabra" : words + " palabras"
+                    color: Theme.textSecondary; font.pixelSize: Theme.labelSize - 1; opacity: 0.7
+                }
             }
         }
     }
