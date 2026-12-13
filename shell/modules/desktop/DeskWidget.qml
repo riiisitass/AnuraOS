@@ -16,6 +16,11 @@ PanelWindow {
     screen: screenRef
     readonly property var meta: Desk.info(wid)
     readonly property var pos: Desk.widgets.find(w => w.id === wid) ?? { x: 100, y: 120 }
+    // opciones propias del widget (clic derecho › opciones)
+    function o(k, d) { return Desk.opt(wid, k, d) }
+    readonly property real sz: ({ chico: 0.85, normal: 1, grande: 1.2 })[o("size", "normal")] ?? 1
+    readonly property real cw: (meta ? meta.w : 300) * sz
+    readonly property real ch: (meta ? meta.h : 200) * sz
 
     WlrLayershell.namespace: "ranitax-widgets"
     WlrLayershell.layer: WlrLayer.Bottom
@@ -37,18 +42,20 @@ PanelWindow {
     margins.left: dragging ? 0 : px
     margins.top: dragging ? 0 : py
     color: "transparent"
-    implicitWidth: meta ? meta.w : 300
-    implicitHeight: meta ? meta.h : 200
+    implicitWidth: cw
+    implicitHeight: ch
     mask: Region { item: card }
 
     GlassPanel {
         id: card
         x: win.dragging ? win.px : 0
         y: win.dragging ? win.py : 0
-        width: win.meta ? win.meta.w : 300
-        height: win.meta ? win.meta.h : 200
+        width: win.cw
+        height: win.ch
         implicitWidth: 0; implicitHeight: 0
         radius: Theme.radiusLg
+        // fondo: vidrio (normal), más oscuro para leer mejor, o casi invisible
+        tint: ({ oscuro: Qt.alpha(Theme.glassBase, 0.85), sutil: Qt.alpha(Theme.glassBase, 0.12) })[win.o("bg", "vidrio")] ?? Theme.glassBase
         // se levanta un poco al arrastrar
         scale: win.dragging ? 1.03 : 1
         opacity: win.dragging ? 0.92 : 1
@@ -88,8 +95,12 @@ PanelWindow {
         }
 
         Loader {
-            anchors.fill: parent
-            anchors.margins: Theme.space6
+            // el contenido se agranda o achica con el tamaño elegido
+            x: Theme.space6 * win.sz; y: Theme.space6 * win.sz
+            width: win.cw / win.sz - Theme.space6 * 2
+            height: win.ch / win.sz - Theme.space6 * 2
+            scale: win.sz
+            transformOrigin: Item.TopLeft
             sourceComponent: ({ clock: clockW, weather: weatherW, music: musicW, perf: perfW, calendar: calW,
                                 notes: notesW, pomodoro: pomoW, tasks: tasksW })[win.wid] ?? null
         }
@@ -100,10 +111,21 @@ PanelWindow {
         id: clockW
         Column {
             spacing: 2
-            Txt { width: parent.width; text: Clock.time; font.pixelSize: 64; font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
-            Txt { width: parent.width; text: Clock.longDate; font.pixelSize: Theme.bodySize + 3; font.weight: Font.Medium }
+            readonly property bool h12: win.o("h12", Prefs.clock12h)
+            readonly property bool secs: win.o("seconds", false)
+            Component.onCompleted: Clock.needSeconds = secs
+            onSecsChanged: Clock.needSeconds = secs
             Txt {
                 width: parent.width
+                text: { const n = Clock.now, f = parent.secs ? ":mm:ss" : ":mm"
+                        return parent.h12 ? (n.getHours() % 12 || 12) + Qt.formatTime(n, f) + (n.getHours() < 12 ? " a. m." : " p. m.") : Qt.formatTime(n, "HH" + f) }
+                font.pixelSize: parent.secs || parent.h12 ? 52 : 64; font.weight: Font.DemiBold; font.features: { "tnum": 1 }
+                elide: Text.ElideRight
+            }
+            Txt { width: parent.width; visible: win.o("date", true); text: Clock.longDate; font.pixelSize: Theme.bodySize + 3; font.weight: Font.Medium; elide: Text.ElideRight }
+            Txt {
+                width: parent.width
+                visible: win.o("weather", true)
                 text: Weather.temp !== "" ? Weather.temp + " · " + Weather.desc : ""
                 color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1
                 Component.onCompleted: Weather.refresh()
@@ -121,14 +143,14 @@ PanelWindow {
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
                     Txt { width: implicitWidth; text: Weather.temp || "—"; font.pixelSize: Theme.titleSize + 10; font.weight: Font.DemiBold }
-                    Txt { width: implicitWidth; text: Weather.place; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+                    Txt { width: implicitWidth; visible: win.o("place", true); text: Weather.place; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
                 }
             }
             Column {
                 anchors.bottom: parent.bottom
                 width: parent.width
                 Txt { width: parent.width; text: Weather.desc || "Sin datos del clima"; font.weight: Font.Medium }
-                Txt { width: parent.width; text: Weather.range; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+                Txt { width: parent.width; visible: win.o("range", true); text: Weather.range; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
             }
         }
     }
@@ -148,7 +170,7 @@ PanelWindow {
                 model: [
                     { t: "CPU", v: () => SystemStatus.cpu },
                     { t: "RAM", v: () => SystemStatus.ram }
-                ]
+                ].filter(m => win.o(m.t.toLowerCase(), true))
                 Column {
                     required property var modelData
                     width: parent.width
@@ -172,7 +194,7 @@ PanelWindow {
                     }
                 }
             }
-            Txt { width: parent.width; text: "Encendido " + SystemStatus.uptimeText(); color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+            Txt { width: parent.width; visible: win.o("uptime", true); text: "Encendido " + SystemStatus.uptimeText(); color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
         }
     }
     // ── Calendario ──
@@ -184,7 +206,7 @@ PanelWindow {
             readonly property date now: Clock.now
             readonly property var cells: {
                 const y = now.getFullYear(), m = now.getMonth()
-                const first = (new Date(y, m, 1).getDay() + 6) % 7
+                const first = win.o("sunday", false) ? new Date(y, m, 1).getDay() : (new Date(y, m, 1).getDay() + 6) % 7
                 const days = new Date(y, m + 1, 0).getDate()
                 const out = []
                 for (let i = 0; i < 42; i++) { const d = i - first + 1; out.push(d >= 1 && d <= days ? d : 0) }
@@ -201,7 +223,7 @@ PanelWindow {
                 width: parent.width
                 readonly property real cw: width / 7
                 Repeater {
-                    model: ["L", "M", "X", "J", "V", "S", "D"]
+                    model: win.o("sunday", false) ? ["D", "L", "M", "X", "J", "V", "S"] : ["L", "M", "X", "J", "V", "S", "D"]
                     Txt { required property string modelData; width: g.cw; height: 24; horizontalAlignment: Text.AlignHCenter; text: modelData; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
                 }
                 Repeater {
@@ -234,7 +256,8 @@ PanelWindow {
             Row {
                 width: parent.width
                 Txt { width: parent.width - 12; text: "Nota"; font.weight: Font.DemiBold }
-                Rectangle { width: 10; height: 10; radius: 5; color: Theme.warning; anchors.verticalCenter: parent.verticalCenter }
+                Rectangle { width: 10; height: 10; radius: 5; anchors.verticalCenter: parent.verticalCenter
+                            color: ({ morado: Theme.accentPurple, cian: Theme.accentCyan })[win.o("color", "amarillo")] ?? Theme.warning }
             }
             TextEdit {
                 width: parent.width
@@ -244,7 +267,7 @@ PanelWindow {
                 color: Theme.textPrimary
                 selectionColor: Qt.alpha(Theme.accentPurple, 0.5)
                 font.family: Theme.fontUi
-                font.pixelSize: Theme.bodySize
+                font.pixelSize: win.o("big", false) ? Theme.bodySize + 4 : Theme.bodySize
                 onTextChanged: if (text !== Desk.notes) Desk.setNotes(text)
                 Txt { anchors.fill: parent; visible: parent.text === "" && !parent.activeFocus; text: "Escribe una nota…"; color: Theme.textSecondary }
             }
@@ -254,6 +277,7 @@ PanelWindow {
     Component {
         id: pomoW
         Column {
+            Component.onCompleted: Focus.setDurations(win.o("focus", 25), win.o("break", 5))
             spacing: Theme.space4
             Txt { width: parent.width; text: "Pomodoro"; font.pixelSize: Theme.bodySize + 3; font.weight: Font.DemiBold }
             Rectangle {
@@ -329,9 +353,11 @@ PanelWindow {
                 model: Desk.tasks
                 delegate: Rectangle {
                     id: tk
+                    visible: !(win.o("hideDone", false) && modelData.done)
+                    height: visible ? 40 : -ListView.view.spacing
                     required property var modelData
                     required property int index
-                    width: ListView.view.width; height: 40
+                    width: ListView.view.width
                     radius: Theme.radiusXs + 2
                     color: Theme.hoverTint
                     border.width: 1; border.color: Theme.borderSpecular
@@ -376,7 +402,25 @@ PanelWindow {
         }
     }
 
-    // clic derecho: menú del widget (antes lo quitaba sin preguntar)
+    // clic derecho: opciones del widget y «Quitar del escritorio»
+    readonly property var spec: {
+        const yn = [[true, "Sí"], [false, "No"]]
+        const per = {
+            clock: [{ k: "h12", t: "Formato", c: [[false, "24 h"], [true, "12 h"]], d: Prefs.clock12h }, { k: "seconds", t: "Segundos", c: yn, d: false },
+                    { k: "date", t: "Fecha", c: yn, d: true }, { k: "weather", t: "Clima", c: yn, d: true }],
+            weather: [{ k: "place", t: "Ciudad", c: yn, d: true }, { k: "range", t: "Máx. y mín.", c: yn, d: true }],
+            perf: [{ k: "cpu", t: "CPU", c: yn, d: true }, { k: "ram", t: "RAM", c: yn, d: true }, { k: "uptime", t: "Encendido", c: yn, d: true }],
+            calendar: [{ k: "sunday", t: "Semana desde", c: [[false, "Lunes"], [true, "Domingo"]], d: false }],
+            notes: [{ k: "color", t: "Color", c: [["amarillo", "Amarillo"], ["morado", "Morado"], ["cian", "Cian"]], d: "amarillo" },
+                    { k: "big", t: "Letra", c: [[false, "Normal"], [true, "Grande"]], d: false }],
+            pomodoro: [{ k: "focus", t: "Enfoque", c: [[25, "25 min"], [45, "45 min"], [50, "50 min"]], d: 25, then: v => Focus.setDurations(v, win.o("break", 5)) },
+                       { k: "break", t: "Descanso", c: [[5, "5 min"], [10, "10 min"], [15, "15 min"]], d: 5, then: v => Focus.setDurations(win.o("focus", 25), v) }],
+            tasks: [{ k: "hideDone", t: "Hechas", c: [[false, "Mostrar"], [true, "Ocultar"]], d: false }]
+        }
+        return (per[wid] || []).concat([
+            { k: "size", t: "Tamaño", c: [["chico", "Chico"], ["normal", "Normal"], ["grande", "Grande"]], d: "normal" },
+            { k: "bg", t: "Fondo", c: [["vidrio", "Vidrio"], ["oscuro", "Oscuro"], ["sutil", "Sutil"]], d: "vidrio" }])
+    }
     PopupWindow {
         id: wmenu
         property point at: Qt.point(0, 0)
@@ -384,24 +428,57 @@ PanelWindow {
         grabFocus: true          // un clic afuera o Esc lo cierran
         anchor.rect.x: at.x
         anchor.rect.y: at.y
-        implicitWidth: 220
-        implicitHeight: 38 + Theme.space2 * 2
+        implicitWidth: 340
+        implicitHeight: mcol.implicitHeight + Theme.space3 * 2
         color: "transparent"
         GlassPanel {
             anchors.fill: parent
             elevated: true
-            tint: Qt.alpha(Theme.glassBase, 0.92)
+            tint: Qt.alpha(Theme.glassBase, 0.94)
             radius: Theme.radiusLg
-            Rectangle {
-                x: Theme.space2; y: Theme.space2; width: parent.width - Theme.space4; height: 38; radius: Theme.radiusMd
-                color: qh.hovered ? Theme.hoverTint : "transparent"
-                Row {
-                    x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; spacing: Theme.space3
-                    Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "list-remove-symbolic"; size: 16; color: Theme.error }
-                    Txt { anchors.verticalCenter: parent.verticalCenter; width: 160; text: "Quitar del escritorio"; color: Theme.error; elide: Text.ElideRight }
+            Column {
+                id: mcol
+                x: Theme.space3; y: Theme.space3; width: parent.width - Theme.space3 * 2
+                spacing: Theme.space2
+                Txt { width: parent.width; text: (win.meta ? win.meta.name : "Widget") + " · opciones"; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                Repeater {
+                    model: win.spec
+                    Item {
+                        id: optRow
+                        required property var modelData
+                        readonly property var cur: win.o(modelData.k, modelData.d)
+                        width: mcol.width; height: 36
+                        Txt { width: 96; anchors.verticalCenter: parent.verticalCenter; text: optRow.modelData.t; color: Theme.textSecondary; elide: Text.ElideRight }
+                        Row {
+                            x: 100; anchors.verticalCenter: parent.verticalCenter; spacing: Theme.space1
+                            Repeater {
+                                model: optRow.modelData.c
+                                Rectangle {
+                                    required property var modelData
+                                    readonly property bool on: optRow.cur === modelData[0]
+                                    width: Math.max(52, cl.implicitWidth + Theme.space3 * 2); height: 28; radius: 14
+                                    color: on ? Theme.accentPurple : ch.hovered ? Theme.hoverTint : "transparent"
+                                    border.width: on ? 0 : 1; border.color: Theme.borderSpecular
+                                    Txt { id: cl; anchors.centerIn: parent; width: implicitWidth; text: parent.modelData[1]; font.pixelSize: Theme.labelSize + 1; color: parent.on ? "white" : Theme.textPrimary }
+                                    HoverHandler { id: ch; cursorShape: Qt.PointingHandCursor }
+                                    TapHandler { onTapped: { Desk.setOpt(win.wid, optRow.modelData.k, parent.modelData[0]); if (optRow.modelData.then) optRow.modelData.then(parent.modelData[0]) } }
+                                }
+                            }
+                        }
+                    }
                 }
-                HoverHandler { id: qh }
-                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { wmenu.visible = false; Desk.toggle(win.wid) } }
+                Rectangle { width: parent.width; height: 1; color: Theme.borderSpecular }
+                Rectangle {
+                    width: parent.width; height: 36; radius: Theme.radiusMd
+                    color: qh.hovered ? Theme.hoverTint : "transparent"
+                    Row {
+                        x: Theme.space2; anchors.verticalCenter: parent.verticalCenter; spacing: Theme.space3
+                        Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "list-remove-symbolic"; size: 16; color: Theme.error }
+                        Txt { anchors.verticalCenter: parent.verticalCenter; width: 200; text: "Quitar del escritorio"; color: Theme.error; elide: Text.ElideRight }
+                    }
+                    HoverHandler { id: qh }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { wmenu.visible = false; Desk.toggle(win.wid) } }
+                }
             }
         }
     }
