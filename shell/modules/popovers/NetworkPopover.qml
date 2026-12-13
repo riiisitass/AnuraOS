@@ -186,12 +186,24 @@ PopoverCard {
                         GradientStop { position: 0.0; color: Theme.accentPurple }
                         GradientStop { position: 1.0; color: Qt.lighter(Theme.accentPurple, 1.2) }
                     }
-                    Txt {
-                        anchors.centerIn: parent; width: implicitWidth
-                        text: seg.modelData
-                        font.weight: Font.Medium
-                        font.pixelSize: Theme.labelSize + 1
-                        color: pop.tab === seg.index ? "white" : Theme.textSecondary
+                    // punto de estado: verde si el equipo tiene ese adaptador, gris si no
+                    Row {
+                        anchors.centerIn: parent
+                        spacing: 6
+                        Rectangle {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 6; height: 6; radius: 3
+                            readonly property bool ok: seg.index === 0 ? SystemStatus.hasWifi : SystemStatus.btAvailable
+                            color: ok ? Theme.success : Theme.textSecondary
+                            opacity: ok ? 1 : 0.6
+                        }
+                        Txt {
+                            width: implicitWidth
+                            text: seg.modelData
+                            font.weight: Font.Medium
+                            font.pixelSize: Theme.labelSize + 1
+                            color: pop.tab === seg.index ? "white" : Theme.textSecondary
+                        }
                     }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pop.tab = seg.index }
                 }
