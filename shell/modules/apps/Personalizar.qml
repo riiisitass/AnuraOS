@@ -1021,6 +1021,26 @@ AppWindow {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: 120; height: 120; radius: 28
                         gradient: Gradient { GradientStop { position: 0; color: Qt.lighter(Theme.accentPurple, 1.2) } GradientStop { position: 1; color: Theme.accentPurple } }
+                        // halo suave que respira detrás del ícono (anillos concéntricos, sin efectos caros)
+                        Repeater {
+                            model: 4
+                            Rectangle {
+                                required property int index
+                                z: -1
+                                anchors.centerIn: parent
+                                width: parent.width + (index + 1) * 18 * haloPulse.k; height: width; radius: 28 + (index + 1) * 9 * haloPulse.k
+                                color: Qt.alpha(Theme.accentPurple, 0.10 - index * 0.022)
+                            }
+                        }
+                        QtObject {
+                            id: haloPulse
+                            property real k: 1
+                            SequentialAnimation on k {
+                                running: win.page === "acerca"; loops: Animation.Infinite
+                                NumberAnimation { to: 1.25; duration: 2200; easing.type: Easing.InOutSine }
+                                NumberAnimation { to: 1; duration: 2200; easing.type: Easing.InOutSine }
+                            }
+                        }
                         Image { anchors.centerIn: parent; width: 84; height: 84; source: Qt.resolvedUrl("../../assets/rana-blanca.png"); sourceSize: Qt.size(168, 168) }
                     }
                     Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: "RanitaxOS"; font.pixelSize: 30; font.weight: Font.Bold }
