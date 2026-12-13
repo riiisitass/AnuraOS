@@ -20,6 +20,7 @@ Item {
     // Se conserva la propiedad para no romper a quien la asigne.
     property bool  shadow: false
     property bool  highlight: true     // brillo especular en el borde superior
+    property bool  veil: false         // velo de cristal ahumado: brillo suave en toda la superficie
     property real  padding: 0
 
     default property alias content: body.data
@@ -39,6 +40,17 @@ Item {
         Behavior on color { ColorAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
         Behavior on border.color { ColorAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
 
+        // Velo ahumado (el de los widgets): claro arriba, casi nada abajo
+        Rectangle {
+            visible: root.veil
+            anchors.fill: parent
+            radius: root.radius
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, Theme.isDark ? 0.08 : 0.18) }
+                GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, Theme.isDark ? 0.025 : 0.06) }
+                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, Theme.isDark ? 0.01 : 0.03) }
+            }
+        }
         // Reflejo especular: degradado blanco que se apaga hacia el centro
         Rectangle {
             // en un panel casi circular la franja sobresale del círculo: ahí no va
