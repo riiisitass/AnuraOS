@@ -370,7 +370,11 @@ OverlayWindow {
                     Rectangle {
                         width: (parent.width - parent.spacing) / 2; height: 196; radius: Theme.radiusLg
                         color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
-                        Txt { x: Theme.space4; y: Theme.space3; width: 120; text: "Notas"; font.weight: Font.DemiBold }
+                        // son las tareas del widget del escritorio: se titulan así y cuentan las pendientes
+                        Txt { x: Theme.space4; y: Theme.space3; width: 120; text: "Tareas"; font.weight: Font.DemiBold }
+                        Txt { anchors.right: parent.right; anchors.rightMargin: Theme.space4; y: Theme.space3; width: implicitWidth; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
+                              readonly property int pend: Desk.tasks.filter(t => !t.done).length
+                              text: Desk.tasks.length === 0 ? "" : pend === 0 ? "Todo listo" : pend === 1 ? "1 pendiente" : pend + " pendientes" }
                         Column {
                             x: Theme.space4; y: 44; width: parent.width - Theme.space4 * 2; spacing: Theme.space2
                             Repeater {
