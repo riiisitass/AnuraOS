@@ -10,24 +10,33 @@ OverlayWindow {
     name: "keys"
 
     readonly property var columns: [
-        { title: "SISTEMA / LANZADOR", items: [
+        { title: "SISTEMA", items: [
             { k: ["Super"], t: "Abrir lanzador" },
-            { k: ["Super", "Espacio"], t: "Abrir lanzador" },
+            { k: ["Super", "E"], t: "Archivos" },
+            { k: ["Ctrl", "Alt", "T"], t: "Terminal" },
             { k: ["Super", "V"], t: "Historial del portapapeles" },
+            { k: ["Super", "I"], t: "Personalizar" },
+            { k: ["Ctrl", "Mayús", "Esc"], t: "Administrador de tareas" },
             { k: ["Super", "L"], t: "Bloquear pantalla" },
-            { k: ["Super", "Esc"], t: "Cerrar sesión" }
+            { k: ["Super", "Esc"], t: "Menú de sesión" }
         ] },
         { title: "VENTANAS", items: [
-            { k: ["Alt", "Tab"], t: "Cambiar ventana (Coverflow)" },
+            { k: ["Alt", "Tab"], t: "Cambiar de ventana" },
+            { k: ["Super", "←  →"], t: "Acoplar a media pantalla" },
+            { k: ["Super", "↑"], t: "Maximizar o restaurar" },
+            { k: ["Super", "↓"], t: "Minimizar" },
+            { k: ["Super", "D"], t: "Mostrar el escritorio" },
+            { k: ["Super", "H"], t: "Ver las minimizadas" },
+            { k: ["Super", "C"], t: "Centrar ventana" },
             { k: ["Super", "Q"], t: "Cerrar ventana" },
-            { k: ["Super", "Arrastrar"], t: "Mover / acomodar ventana" },
-            { k: ["Super", "F"], t: "Pantalla completa" },
-            { k: ["Super", "T"], t: "Ventana flotante" }
+            { k: ["Super", "F"], t: "Pantalla completa" }
         ] },
-        { title: "HERRAMIENTAS RANITAX", items: [
+        { title: "HERRAMIENTAS", items: [
             { k: ["Super", "A"], t: "Ribbit AI" },
+            { k: ["Impr Pant"], t: "Captura inteligente" },
+            { k: ["Super", "Mayús", "S"], t: "Recortar la pantalla" },
+            { k: ["Alt", "Impr Pant"], t: "Capturar la ventana" },
             { k: ["Super", "W"], t: "Cambiar fondo de pantalla" },
-            { k: ["Print"], t: "Captura inteligente" },
             { k: ["Super", "M"], t: "Música y widgets" },
             { k: ["Super", "/"], t: "Esta hoja de atajos" }
         ] }
