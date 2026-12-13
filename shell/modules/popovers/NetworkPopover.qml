@@ -221,20 +221,52 @@ PopoverCard {
         Rectangle {
             id: net
             required property var modelData
+            // primero intenta con la clave guardada; si falla y la red es protegida, pide la contraseña aquí mismo
+            property bool asking: false
+            property bool busy: false
             width: pop.cardWidth - Theme.space4 * 2
-            height: 38
+            height: asking ? 38 + 44 : 38
+            Behavior on height { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+            clip: true
             radius: Theme.radiusXs + 2
-            color: nh.hovered ? Theme.hoverTint : "transparent"
-            Icon { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; size: 16
-                themeName: "network-wireless-signal-" + (net.modelData.signal > 75 ? "excellent" : net.modelData.signal > 50 ? "good" : net.modelData.signal > 25 ? "ok" : "weak") + "-symbolic" }
-            Txt { x: 40; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 80; text: net.modelData.ssid }
-            Icon { anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
-                visible: net.modelData.security !== ""; themeName: "system-lock-screen-symbolic"; size: 12; color: Theme.textSecondary }
-            HoverHandler { id: nh; cursorShape: Qt.PointingHandCursor }
-            TapHandler {
-                onTapped: {
-                    Overlays.close()
-                    Quickshell.execDetached(["sh", "-c", 'nmcli dev wifi connect "$1" || exec kitty --title Red nmtui-connect "$1"', "sh", net.modelData.ssid])
+            color: nh.hovered || asking ? Theme.hoverTint : "transparent"
+            Item {
+                width: parent.width; height: 38
+                Icon { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; size: 16
+                    themeName: "network-wireless-signal-" + (net.modelData.signal > 75 ? "excellent" : net.modelData.signal > 50 ? "good" : net.modelData.signal > 25 ? "ok" : "weak") + "-symbolic" }
+                Txt { x: 40; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 80; text: net.busy ? net.modelData.ssid + " · conectando…" : net.modelData.ssid; elide: Text.ElideRight }
+                Icon { anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                    visible: net.modelData.security !== ""; themeName: "system-lock-screen-symbolic"; size: 12; color: Theme.textSecondary }
+                HoverHandler { id: nh; cursorShape: Qt.PointingHandCursor }
+                TapHandler { onTapped: if (!net.busy) { net.busy = true; tryConn.command = ["nmcli", "-w", "15", "dev", "wifi", "connect", net.modelData.ssid]; tryConn.running = true } }
+            }
+            Rectangle {
+                x: Theme.space2; y: 38; width: parent.width - Theme.space2 * 2 - go.width - Theme.space2; height: 36; radius: Theme.radiusXs + 2
+                color: Theme.glassBase; border.width: 1; border.color: pw.activeFocus ? Qt.alpha(Theme.accentPurple, 0.6) : Theme.borderSpecular
+                TextInput {
+                    id: pw
+                    anchors { fill: parent; leftMargin: Theme.space3; rightMargin: Theme.space3 }
+                    verticalAlignment: TextInput.AlignVCenter
+                    echoMode: TextInput.Password
+                    color: Theme.textPrimary; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize
+                    clip: true
+                    onAccepted: go.clicked()
+                    Txt { anchors.fill: parent; verticalAlignment: Text.AlignVCenter; visible: pw.text === ""; text: "Contraseña de la red"; color: Theme.textSecondary; elide: Text.ElideRight }
+                }
+            }
+            GlassButton {
+                id: go
+                x: parent.width - width - Theme.space2; y: 38
+                accent: true; text: "Conectar"
+                onClicked: if (pw.text.length >= 8 && !net.busy) { net.busy = true; tryConn.command = ["nmcli", "-w", "20", "dev", "wifi", "connect", net.modelData.ssid, "password", pw.text]; tryConn.running = true }
+            }
+            Process {
+                id: tryConn
+                onExited: code => {
+                    net.busy = false
+                    if (code === 0) { net.asking = false; pw.text = ""; Notifs.toast("Conectado a " + net.modelData.ssid, "La red quedó guardada", "network-wireless-symbolic"); Overlays.close() }
+                    else if (net.modelData.security !== "") { net.asking = true; if (pw.text !== "") Notifs.toast("No se pudo conectar", "Revisa la contraseña de " + net.modelData.ssid, "network-wireless-offline-symbolic"); pw.forceActiveFocus() }
+                    else Notifs.toast("No se pudo conectar", net.modelData.ssid + " no respondió", "network-wireless-offline-symbolic")
                 }
             }
         }
