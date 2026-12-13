@@ -40,6 +40,9 @@ OverlayWindow {
             id: card
             elevated: true
             blockInput: true
+            // cristal ahumado como la barra y los widgets (el overlay tiene blur); más denso que ellos para leerse
+            tint: Prefs.blurIslands ? Qt.alpha(Theme.glassSmoke, Math.min(1, Theme.glassSmoke.a + 0.16)) : Theme.glassElevated
+            borderColor: Theme.smokeBorder
             radius: Theme.radiusLg
             width: parent.width
             height: col.implicitHeight + Theme.space6 * 2
@@ -226,6 +229,9 @@ OverlayWindow {
                 required property var modelData
                 elevated: true
                 blockInput: true
+            // cristal ahumado como la barra y los widgets (el overlay tiene blur); más denso que ellos para leerse
+            tint: Prefs.blurIslands ? Qt.alpha(Theme.glassSmoke, Math.min(1, Theme.glassSmoke.a + 0.16)) : Theme.glassElevated
+            borderColor: Theme.smokeBorder
                 radius: Theme.radiusLg
                 width: notifs.width
                 height: Math.max(72, nb.implicitHeight + Theme.space4 * 2)
