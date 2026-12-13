@@ -60,7 +60,9 @@ PanelWindow {
         // no el azul marino casi negro de los paneles
         tint: ({ oscuro: Qt.alpha(Theme.glassBase, 0.85), sutil: Qt.alpha(Theme.glassBase, 0.12) })[win.o("bg", "vidrio")]
               ?? Theme.glassSmoke
-        borderColor: Theme.smokeBorder
+        // el canto de luz se enciende al pasar el puntero
+        borderColor: cardHover.hovered || win.dragging ? Qt.rgba(1, 1, 1, Theme.isDark ? 0.42 : 0.85) : Theme.smokeBorder
+        HoverHandler { id: cardHover }
         // velo ahumado: brillo suave arriba que se apaga hacia abajo, en toda la tarjeta
         Rectangle {
             visible: win.o("bg", "vidrio") === "vidrio"
