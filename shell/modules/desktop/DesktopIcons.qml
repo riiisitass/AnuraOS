@@ -153,8 +153,12 @@ done`, "deshacer"].concat(lastTrashed))
         sel = [newN]
         refresh.restart()
     }
+    // acceso directo (.desktop) de una app instalada: su nombre e ícono, no el del archivo
+    function appOf(f) { return f.name.endsWith(".desktop") ? DesktopEntries.byId(f.name.slice(0, -8)) : null }
+    function labelFor(f) { const a = appOf(f); return a ? a.name : f.name }
     function iconFor(f) {
         if (f.dir) return "folder"
+        const a = appOf(f); if (a && a.icon) return a.icon
         const e = (f.name.split(".").pop() || "").toLowerCase()
         if (["png", "jpg", "jpeg", "webp", "gif", "svg", "bmp"].indexOf(e) >= 0) return "image-x-generic"
         if (["mp3", "ogg", "oga", "flac", "wav", "m4a", "opus"].indexOf(e) >= 0) return "audio-x-generic"
@@ -311,7 +315,7 @@ done`, "deshacer"].concat(lastTrashed))
                 visible: win.renaming !== it.modelData.name
                 x: 4; y: 60; width: parent.width - 8
                 horizontalAlignment: Text.AlignHCenter
-                text: it.modelData.name
+                text: win.labelFor(it.modelData)
                 font.pixelSize: Theme.labelSize + 1
                 font.weight: Font.Medium
                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere   // corta en guiones y espacios antes que a mitad de palabra

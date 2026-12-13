@@ -160,7 +160,13 @@ PanelWindow {
             { t: "Minimizar todas", i: "window-minimize-symbolic", show: menu.wins > 0,
               a: () => dock.windowsOf(menu.app).forEach(dock.minimize) },
             { t: Pins.has(menu.app.id) ? "Quitar del dock" : "Fijar en el dock", i: "view-pin-symbolic", show: !!menu.app.entry,
-              a: () => Pins.toggle(menu.app.id) }
+              a: () => Pins.toggle(menu.app.id) },
+            { t: "Mover a la izquierda", i: "go-previous-symbolic", show: Pins.ids.indexOf(menu.app.id) > 0,
+              a: () => Pins.shift(menu.app.id, -1) },
+            { t: "Mover a la derecha", i: "go-next-symbolic", show: Pins.has(menu.app.id) && Pins.ids.indexOf(menu.app.id) < Pins.ids.length - 1,
+              a: () => Pins.shift(menu.app.id, 1) },
+            { t: "Acceso en el escritorio", i: "user-desktop-symbolic", show: !!menu.app.entry,
+              a: () => Quickshell.execDetached(["sh", "-c", 'd=$(xdg-user-dir DESKTOP 2>/dev/null); [ -d "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Escritorio"; for f in "$HOME/.local/share/applications/$1.desktop" "/usr/share/applications/$1.desktop"; do [ -f "$f" ] && { cp "$f" "$d/" && chmod +x "$d/$1.desktop"; break; }; done', "acceso", menu.app.entry.id]) }
         ]).filter(x => x.show !== false)
         GlassPanel {
             anchors.fill: parent; elevated: true; radius: Theme.radiusLg

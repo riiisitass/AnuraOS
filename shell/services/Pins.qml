@@ -15,6 +15,12 @@ Singleton {
     function pin(id) { if (!has(id)) { ids = ids.concat([id]); save() } }
     function unpin(id) { ids = ids.filter(x => x !== id); save() }
     function toggle(id) { has(id) ? unpin(id) : pin(id) }
+    // cambiar el orden en el dock: d = -1 (izquierda) o 1 (derecha)
+    function shift(id, d) {
+        const i = ids.indexOf(id), j = i + d
+        if (i < 0 || j < 0 || j >= ids.length) return
+        const a = ids.slice(); a[i] = a[j]; a[j] = id; ids = a; save()
+    }
 
     function save() {
         Quickshell.execDetached(["mkdir", "-p", dir])
