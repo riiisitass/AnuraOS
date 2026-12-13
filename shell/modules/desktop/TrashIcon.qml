@@ -75,7 +75,7 @@ PanelWindow {
         anchor.window: win
         anchor.rect.x: 48; anchor.rect.y: 80
         grabFocus: true
-        implicitWidth: 240; implicitHeight: 2 * 38 + Theme.space2 * 2
+        implicitWidth: 240; implicitHeight: 3 * 38 + Theme.space2 * 2
         color: "transparent"
         GlassPanel {
             anchors.fill: parent; elevated: true; radius: Theme.radiusLg
@@ -85,12 +85,13 @@ PanelWindow {
                 Repeater {
                     model: [
                         { t: "Abrir la papelera", i: "user-trash-symbolic", d: false },
+                        { t: "Restaurar todo", i: "edit-undo-symbolic", d: false, r: true },
                         { t: tmenu.confirm ? "¿Seguro? Clic para vaciar" : "Vaciar la papelera", i: "edit-clear-all-symbolic", d: true }
                     ]
                     Rectangle {
                         required property var modelData
                         width: parent.width; height: 38; radius: Theme.radiusMd
-                        opacity: modelData.d && !win.full ? 0.45 : 1
+                        opacity: (modelData.d || modelData.r) && !win.full ? 0.45 : 1
                         color: th.hovered ? Theme.hoverTint : "transparent"
                         Row {
                             x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; spacing: Theme.space3
@@ -101,7 +102,14 @@ PanelWindow {
                         MouseArea {
                             anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                if (!parent.modelData.d) { tmenu.visible = false; Quickshell.execDetached(["thunar", "trash:///"]) }
+                                if (parent.modelData.r) {
+                                    if (!win.full) return
+                                    tmenu.visible = false
+                                    // cada archivo vuelve a su carpeta de origen (la que guarda su .trashinfo)
+                                    Quickshell.execDetached(["python3", "-c", "import os,glob,shutil,urllib.parse as u\nt=os.path.join(os.environ.get('XDG_DATA_HOME',os.path.expanduser('~/.local/share')),'Trash')\nfor i in glob.glob(t+'/info/*.trashinfo'):\n p=[l[5:].strip() for l in open(i) if l.startswith('Path=')]\n f=t+'/files/'+os.path.basename(i)[:-10]\n if p and os.path.lexists(f):\n  d=u.unquote(p[0]);os.makedirs(os.path.dirname(d),exist_ok=True)\n  if not os.path.lexists(d): shutil.move(f,d);os.remove(i)"])
+                                    Notifs.toast("Papelera restaurada", "Todo volvió a su lugar", "edit-undo-symbolic")
+                                }
+                                else if (!parent.modelData.d) { tmenu.visible = false; Quickshell.execDetached(["thunar", "trash:///"]) }
                                 else if (!win.full) return
                                 else if (!tmenu.confirm) tmenu.confirm = true
                                 else {

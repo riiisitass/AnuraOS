@@ -397,6 +397,14 @@ AppWindow {
                 ToggleRow { title: "Desenfoque tras ventanas"; sub: "Las ventanas translúcidas dejan ver el fondo difuminado"; checked: Prefs.blurWindows; onToggled: on => Prefs.set("blurWindows", on) }
                 ToggleRow { title: "Atenuar ventanas inactivas"; sub: "La ventana activa resalta sobre las demás"; checked: Prefs.dimInactive; onToggled: on => Prefs.set("dimInactive", on) }
                 ToggleRow { title: "Botones a la derecha"; sub: "Cerrar, minimizar y maximizar como en Windows (apagado: a la izquierda, como en macOS)"; checked: Prefs.windowButtons === "derecha"; onToggled: on => Prefs.set("windowButtons", on ? "derecha" : "izquierda") }
+                Row {
+                    spacing: Theme.space2
+                    Txt { anchors.verticalCenter: parent.verticalCenter; width: 150; text: "Teclado"; color: Theme.textSecondary; elide: Text.ElideRight }
+                    Repeater {
+                        model: [["latam", "Latinoamericano"], ["es", "Español (España)"], ["us", "Inglés (EE. UU.)"]]
+                        GlassButton { required property var modelData; text: modelData[1]; accent: Prefs.kbLayout === modelData[0]; onClicked: Prefs.set("kbLayout", modelData[0]) }
+                    }
+                }
                 ToggleRow { title: "Ventanas en mosaico"; sub: "Las ventanas nuevas se reparten la pantalla en vez de flotar · Super+T cambia una sola"; checked: Prefs.tiling; onToggled: on => Prefs.set("tiling", on) }
             }
 
