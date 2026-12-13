@@ -12,8 +12,9 @@ PanelWindow {
     required property var screenRef
     screen: screenRef
 
+    // capa desenfocada por Hyprland (vidrio real) y bajo los widgets, sobre el fondo
     WlrLayershell.namespace: "ranitax-desktop"
-    WlrLayershell.layer: WlrLayer.Bottom
+    WlrLayershell.layer: WlrLayer.Background
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; bottom: true; left: true; right: true }
@@ -24,6 +25,7 @@ PanelWindow {
     readonly property var d: Desk.drag
     readonly property point center: d ? Qt.point(d.x + d.w / 2, d.y + d.h / 2) : Qt.point(-1000, -1000)
     readonly property point target: d ? Desk.snap(d.x, d.y) : Qt.point(0, 0)
+    readonly property real half: Desk.step / 2      // casillas del tamaño de un ícono
 
     Item {
         id: cells
@@ -31,20 +33,25 @@ PanelWindow {
         opacity: Desk.drag !== null ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
 
-        // puntitos de la grilla cerca del widget (antes, cuadrados grandes que recargaban la pantalla)
+        // casillas finas de la grilla alrededor del widget, que se desvanecen con la distancia
         Repeater {
-            model: Math.ceil(win.width / Desk.step) * Math.ceil(win.height / Desk.step)
-            Rectangle {
+            model: Math.ceil(win.width / win.half) * Math.ceil(win.height / win.half)
+            DropGhost {
                 required property int index
-                readonly property int cols: Math.ceil(win.width / Desk.step)
-                readonly property real gx: Desk.origin.x + (index % cols) * Desk.step
-                readonly property real gy: Desk.origin.y + Math.floor(index / cols) * Desk.step
-                x: gx - 2; y: gy - 2
-                width: 4; height: 4; radius: 2
-                readonly property real dist: Math.hypot(gx - win.center.x, gy - win.center.y)
-                opacity: Math.max(0, 0.7 - dist / 500)
-                visible: opacity > 0.02
-                color: Theme.textPrimary
+                readonly property int cols: Math.ceil(win.width / win.half)
+                readonly property real gx: Desk.origin.x + (index % cols) * win.half
+                readonly property real gy: Desk.origin.y + Math.floor(index / cols) * win.half
+                readonly property real far: Math.hypot(gx + win.half / 2 - win.center.x, gy + win.half / 2 - win.center.y)
+                readonly property real reach: win.d ? Math.max(win.d.w, win.d.h) * 0.85 + 120 : 1
+                readonly property real k: win.d ? Math.max(0, 1 - far / reach) : 0
+                animate: false
+                x: gx + 5; y: gy + 5
+                width: win.half - 10; height: win.half - 10
+                radius: Theme.radiusMd
+                shown: k > 0 && gx + win.half <= win.width && gy + win.half <= win.height
+                visible: opacity > 0.01
+                fade: k * k
+                strength: 0.15 + 0.4 * k
             }
         }
 
