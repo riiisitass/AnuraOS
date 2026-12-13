@@ -203,7 +203,7 @@ AppWindow {
                     ToggleRow { title: "Modo Ligero"; sub: "Desactiva blur y sombras para ahorrar GPU"; checked: Prefs.lightMode; onToggled: on => Prefs.set("lightMode", on) }
                     Row {
                         width: parent.width; spacing: Theme.space3
-                        ToggleRow { width: (parent.width - parent.spacing) * 0.4; title: "Auto-ocultar widgets"; sub: ""; checked: Prefs.autoHideWidgets; onToggled: on => Prefs.set("autoHideWidgets", on) }
+                        ToggleRow { width: (parent.width - parent.spacing) * 0.4; title: "Auto-ocultar widgets"; sub: "Se esconden mientras haya ventanas abiertas"; checked: Prefs.autoHideWidgets; onToggled: on => Prefs.set("autoHideWidgets", on) }
                         Rectangle {
                             width: (parent.width - parent.spacing) * 0.6; height: 48; radius: Theme.radiusMd
                             color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
