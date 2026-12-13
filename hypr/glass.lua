@@ -25,12 +25,12 @@ hl.config({
     },
 })
 
-for _, ns in ipairs({ "ranitax-bar", "ranitax-dock", "ranitax-overlay", "ranitax-widgets", "ranitax-demo" }) do
+for _, ns in ipairs({ "ranitax-bar", "ranitax-dock", "ranitax-overlay", "ranitax-widgets", "ranitax-demo", "ranitax-launch" }) do
     hl.layer_rule({ name = "glass-" .. ns, match = { namespace = "^" .. ns .. "$" }, blur = true, ignore_alpha = 0 })
 end
 
 -- Los overlays, la papelera, los íconos y los widgets animan su entrada en QML (resorte + opacidad):
 -- sin la animación de capa de Hyprland encima, que la duplicaba y la hacía ver a tirones.
-for _, ns in ipairs({ "ranitax-overlay", "ranitax-desktop", "ranitax-widgets" }) do
+for _, ns in ipairs({ "ranitax-overlay", "ranitax-desktop", "ranitax-widgets", "ranitax-launch" }) do
     hl.layer_rule({ name = "sin-anim-" .. ns, match = { namespace = "^" .. ns .. "$" }, no_anim = true })
 end

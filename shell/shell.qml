@@ -25,6 +25,7 @@ import "modules/capture"
 import "modules/polkit"
 import "modules/setup"
 import "modules/apps"
+import "modules/launch"
 import "services"
 
 // RanitaxOS v2 · shell Liquid Glass
@@ -51,6 +52,15 @@ ShellRoot {
     Variants {
         model: Quickshell.screens
         Background {
+            required property var modelData
+            screen: modelData
+        }
+    }
+
+    // Apertura de apps al estilo iOS 26 (la tarjeta que crece desde el ícono)
+    Variants {
+        model: Quickshell.screens
+        LaunchGhost {
             required property var modelData
             screen: modelData
         }

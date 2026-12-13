@@ -198,9 +198,10 @@ OverlayWindow {
     onOpenChanged: if (open) { search.text = ""; category = 0; grid.currentIndex = 0; grid.positionViewAtBeginning(); search.forceActiveFocus() }
     onResultsChanged: { grid.currentIndex = 0; grid.positionViewAtBeginning() }
 
-    function launch(e) {
+    function launch(e, src) {
         if (!e) return
         if (e.action) { Overlays.close(); e.run(); return }
+        if (src) { const p = src.mapToItem(null, 0, 0); Launch.from(p.x, p.y, src.width, src.height, e.icon) }
         Prefs.countLaunch(e.id)
         e.execute()
         Overlays.close()
@@ -436,7 +437,7 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
                     elide: Text.ElideRight
                 }
                 HoverHandler { id: cellHover; cursorShape: Qt.PointingHandCursor }
-                TapHandler { id: cellTap; onTapped: win.launch(cell.modelData) }
+                TapHandler { id: cellTap; onTapped: win.launch(cell.modelData, appIcon) }
                 // clic derecho: abrir, fijar en el dock o desinstalar
                 TapHandler {
                     acceptedButtons: Qt.RightButton
