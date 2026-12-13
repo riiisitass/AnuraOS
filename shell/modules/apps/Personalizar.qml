@@ -16,6 +16,14 @@ AppWindow {
     property string page: "estilos"
     function show(p) { if (p) page = p; open() }
 
+    // ícono de cada sección en el menú lateral (simbólicos de WhiteSur)
+    readonly property var sectionIcons: ({
+        resumen: "user-home-symbolic", perfil: "avatar-default-symbolic", estilos: "preferences-desktop-appearance-symbolic",
+        fondo: "preferences-desktop-wallpaper-symbolic", ventanas: "focus-windows-symbolic", bloqueo: "system-lock-screen-symbolic",
+        barra: "panel-top-symbolic", inicio: "view-app-grid-symbolic", escritorio: "user-desktop-symbolic", widgets: "view-grid-symbolic",
+        notificaciones: "preferences-system-notifications-symbolic", modos: "weather-clear-night-symbolic", sonidos: "audio-volume-high-symbolic",
+        raton: "input-mouse-symbolic", pantalla: "video-display-symbolic", acerca: "help-about-symbolic", presets: "emblem-favorite-symbolic"
+    })
     readonly property var sections: [
         { id: "resumen", t: "Resumen" },
         { h: "APARIENCIA" },
@@ -74,7 +82,9 @@ AppWindow {
                     Behavior on color { ColorAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
                     gradient: on ? sel : null
                     Gradient { id: sel; orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Qt.lighter(Theme.accentPurple, 1.25) } }
-                    Txt { anchors.verticalCenter: parent.verticalCenter; x: Theme.space3; width: parent.width - x * 2; text: modelData.t ?? ""; color: parent.on ? "white" : Theme.textPrimary; font.weight: parent.on ? Font.DemiBold : Font.Normal }
+                    Icon { id: navIcon; anchors.verticalCenter: parent.verticalCenter; x: Theme.space3; size: 16; themeName: win.sectionIcons[modelData.id] ?? ""
+                           color: parent.on ? "white" : Theme.textSecondary }
+                    Txt { anchors.verticalCenter: parent.verticalCenter; x: navIcon.x + 16 + Theme.space2 + 2; width: parent.width - x - Theme.space3; elide: Text.ElideRight; text: modelData.t ?? ""; color: parent.on ? "white" : Theme.textPrimary; font.weight: parent.on ? Font.DemiBold : Font.Normal }
                     MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.page = modelData.id }
                 }
             }
