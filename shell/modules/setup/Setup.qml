@@ -13,6 +13,7 @@ OverlayWindow {
     id: win
     name: "setup"
     fullScreen: true
+    dismissable: false          // solo se cierra con sus botones (antes un clic en el fondo la quitaba)
 
     property int step: 0                       // 0 bienvenida · 1..4 pasos
     property string layout: "ranitax"
@@ -47,6 +48,7 @@ OverlayWindow {
     }
 
     onKeyPressed: event => {
+        if (event.key === Qt.Key_Escape) { if (step > 0) step--; event.accepted = true; return }
         if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { if (step < 4) step++; else finish(); event.accepted = true }
     }
 

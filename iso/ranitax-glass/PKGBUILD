@@ -1,20 +1,20 @@
 # Maintainer: Ranitax <ranitax@ranitaxos.invalid>
 # Escritorio Liquid Glass de RanitaxOS v2: shell en Quickshell, Hyprland, temas de SDDM, Plymouth,
-# GRUB y Calamares. Reemplaza al escritorio de la v1 (ranitax-desktop, ranitax-interfaz, ranitax-hyprbars,
+# GRUB y Calamares. Reemplaza al escritorio de la v1 (ranitax-desktop, ranitax-interfaz,
 # ranitax-sddm-theme). scripts/build-iso.sh arma root/ desde el repo antes de makepkg.
 pkgname=ranitax-glass
 pkgver=2.0
-pkgrel=2
+pkgrel=3
 pkgdesc="Escritorio Liquid Glass de RanitaxOS v2 (Quickshell + Hyprland)"
 arch=('any')
 url="https://ranitaxos.invalid"
 license=('GPL-3.0-or-later')
 provides=('ranitax-desktop')
-conflicts=('ranitax-desktop' 'ranitax-interfaz' 'ranitax-hyprbars' 'ranitax-sddm-theme')
-replaces=('ranitax-desktop' 'ranitax-interfaz' 'ranitax-hyprbars' 'ranitax-sddm-theme')
+conflicts=('ranitax-desktop' 'ranitax-interfaz' 'ranitax-sddm-theme')
+replaces=('ranitax-desktop' 'ranitax-interfaz' 'ranitax-sddm-theme')
 depends=(
   # Escritorio y shell
-  'hyprland' 'hypridle' 'hyprlock' 'hyprsunset' 'hyprpicker'
+  'hyprland' 'ranitax-hyprbars' 'hypridle' 'hyprlock' 'hyprsunset' 'hyprpicker'
   'xdg-desktop-portal-hyprland' 'xdg-desktop-portal-gtk' 'xdg-utils'
   'quickshell' 'qt6-declarative' 'qt6-svg' 'qt6-multimedia' 'qt6-multimedia-ffmpeg'
   'networkmanager' 'bluez' 'upower' 'power-profiles-daemon' 'pipewire' 'wireplumber' 'playerctl'

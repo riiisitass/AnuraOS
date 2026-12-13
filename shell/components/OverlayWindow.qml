@@ -25,6 +25,10 @@ PanelWindow {
     // Figma (Frames 8 y 11): el escritorio entero queda desenfocado y en penumbra.
     // Un velo apenas opaco basta: la regla de capa de ranitax-overlay lo desenfoca.
     property bool scrim: false
+    // falso en los asistentes (bienvenida): un clic en el fondo o Esc no los cierran por accidente;
+    // el clic afuera hace que la tarjeta «rebote» (señal nudge) para indicar que sigue ahí
+    property bool dismissable: true
+    signal nudge()
 
     // Franjas que quedan fuera (barra arriba, dock abajo)
     readonly property int topZone: fullScreen ? 0 : Theme.barMargin + Theme.barHeight
@@ -51,7 +55,7 @@ PanelWindow {
 
     MouseArea {
         anchors.fill: parent
-        onClicked: Overlays.close()
+        onClicked: win.dismissable ? Overlays.close() : win.nudge()
     }
 
     Item {
@@ -60,7 +64,7 @@ PanelWindow {
         opacity: win.open ? 1 : 0
         focus: true
         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
-        Keys.onEscapePressed: Overlays.close()
+        Keys.onEscapePressed: event => { if (win.dismissable) Overlays.close(); else win.keyPressed(event) }
         Keys.onPressed: event => win.keyPressed(event)
         Keys.onReleased: event => win.keyReleased(event)
     }

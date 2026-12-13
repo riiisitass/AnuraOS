@@ -47,6 +47,23 @@ PanelWindow {
         const i = c * rows + r
         return i < files.length ? files[i].name : ""
     }
+    // orden elegido por el usuario: los acomodados primero, en su lugar; los nuevos al final
+    function rank(f) { const i = Prefs.iconOrder.indexOf(f.name); return i < 0 ? 100000 : i }
+    function slotAt(gx, gy) {
+        const lx = gx - leftX, ly = gy - topY
+        if (lx < -48 || ly < -cell / 2) return -1
+        const c = Math.max(0, Math.floor(lx / 96)), r = Math.max(0, Math.min(rows - 1, Math.floor(ly / cell)))
+        return c * rows + r
+    }
+    // soltar sobre un hueco o sobre otro ícono que no es carpeta: los arrastrados se acomodan ahí
+    function reorder(names, slot) {
+        const rest = files.filter(f => names.indexOf(f.name) < 0)
+        const moved = files.filter(f => names.indexOf(f.name) >= 0)
+        const at = Math.max(0, Math.min(rest.length, slot))
+        const nf = rest.slice(0, at).concat(moved, rest.slice(at))
+        files = nf
+        Prefs.set("iconOrder", nf.map(f => f.name))
+    }
     function drop(gx, gy) {
         const names = sel.indexOf(dragName) >= 0 ? sel : [dragName]
         if (Prefs.showTrash && gx >= trashRect.x && gx <= trashRect.x + trashRect.width && gy >= trashRect.y && gy <= trashRect.y + trashRect.height) { trash(names); return }
@@ -57,7 +74,10 @@ PanelWindow {
             files = files.filter(f => names.indexOf(f.name) < 0); sel = []
             Notifs.toast("Movido a " + t, names.length === 1 ? names[0] : names.length + " elementos", "folder-symbolic")
             refresh.restart()
+            return
         }
+        const slot = slotAt(gx, gy)
+        if (slot >= 0 && !(tf && names.indexOf(t) >= 0 && names.length === 1)) reorder(names, slot)
     }
     // recuadro de selección dibujado en el fondo (Desk.band, coordenadas de pantalla)
     Connections {
@@ -173,7 +193,7 @@ done`, "deshacer"].concat(lastTrashed))
                 win.dir = l.shift() || ""
                 // carpetas primero y después por nombre, sin importar mayúsculas
                 const nf = l.map(x => ({ name: x.slice(2), dir: x[0] === "d" }))
-                    .sort((a, b) => (b.dir - a.dir) || a.name.localeCompare(b.name, "es", { sensitivity: "base" }))
+                    .sort((a, b) => win.rank(a) - win.rank(b) || (b.dir - a.dir) || a.name.localeCompare(b.name, "es", { sensitivity: "base" }))
                 if (JSON.stringify(nf) !== JSON.stringify(win.files)) win.files = nf
                 win.sel = win.sel.filter(n => nf.some(f => f.name === n))
                 // carpeta recién creada desde el menú del escritorio: se renombra en el acto
@@ -228,7 +248,12 @@ done`, "deshacer"].concat(lastTrashed))
             x: Math.floor(index / win.rows) * 96 + (moving ? win.dragD.x : 0)
             y: (index % win.rows) * win.cell + (moving ? win.dragD.y : 0)
             z: moving ? 10 : 0
-            opacity: moving ? 0.8 : 1
+            opacity: moving ? 0.85 : 1
+            scale: moving ? 1.06 : 1
+            Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+            // al soltar o reacomodar, el ícono vuela a su lugar en vez de aparecer de golpe
+            Behavior on x { enabled: !it.moving; NumberAnimation { duration: Motion.ambient; easing.type: Easing.OutCubic } }
+            Behavior on y { enabled: !it.moving; NumberAnimation { duration: Motion.ambient; easing.type: Easing.OutCubic } }
             width: 96; height: win.cell - 4
 
             Rectangle {
@@ -299,11 +324,13 @@ done`, "deshacer"].concat(lastTrashed))
                 anchors.fill: parent
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                 cursorShape: win.dragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
-                property point p0
-                onPressed: m => { p0 = Qt.point(m.x, m.y); win.pressAt = Qt.point(win.leftX + it.x + m.x, win.topY + it.y + m.y) }
+                // Coordenadas de la ventana (fija), no del ícono: el ícono se mueve con el puntero y
+                // medir contra sí mismo hacía que temblara y saltara («caótico»).
+                onPressed: m => { win.pressAt = mapToItem(full, m.x, m.y) }
                 onPositionChanged: m => {
                     if (!(m.buttons & Qt.LeftButton) || win.renaming !== "") return
-                    const d = Qt.point(m.x - p0.x, m.y - p0.y)
+                    const g = mapToItem(full, m.x, m.y)
+                    const d = Qt.point(g.x - win.pressAt.x, g.y - win.pressAt.y)
                     if (!win.dragging && Math.abs(d.x) + Math.abs(d.y) > 8) {
                         if (!it.on) win.select(it.modelData.name, false)
                         win.dragName = it.modelData.name; win.dragging = true

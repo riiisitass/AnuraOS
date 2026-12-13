@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Hyprland
 import "../../theme"
 import "../../components"
 import "../../services"
@@ -20,15 +21,15 @@ PanelWindow {
         { id: "start",    label: "Inicio",        theme: "",                          cmd: [],                match: "" },
         { id: "ribbit",   label: "Ribbit AI",     theme: "",                          cmd: [],                match: "" },
         { id: "browser",  label: "Navegador",     theme: "librewolf",                 cmd: ["librewolf"],     match: "librewolf|firefox|chromium|brave" },
-        { id: "files",    label: "Archivos",      theme: "thunar",                    cmd: ["thunar"],        match: "thunar|nautilus|dolphin" },
+        { id: "files",    label: "Archivos",      theme: "ranitax-files",             cmd: ["thunar"],        match: "thunar|nautilus|dolphin" },
         { id: "terminal", label: "Terminal",      theme: "kitty",                     cmd: ["kitty"],         match: "kitty" },
         { id: "games",    label: "Juegos",        theme: "steam",                     cmd: ["steam"],         match: "steam" },
-        { id: "store",    label: "Ranitax Store", theme: "system-software-install",   cmd: ["ranitax-store"], match: "ranitax-store|ranitax.store" }
+        { id: "store",    label: "Ranitax Store", theme: "ranitax-store",             cmd: ["ranitax-store"], match: "ranitax-store|ranitax.store" }
     ]
 
     // En la sesión live (Figma Frame 18) el dock suma «Instalar RanitaxOS»
     readonly property bool live: Quickshell.env("USER") === "liveuser" || Quickshell.env("RANITAX_LIVE") === "1"
-    readonly property var liveApps: live ? [{ id: "installer", label: "Instalar RanitaxOS", theme: "folder-download", cmd: ["sh", "-c", "pkexec calamares || sudo -E calamares"], match: "calamares" }] : []
+    readonly property var liveApps: live ? [{ id: "installer", label: "Instalar RanitaxOS", theme: "ranitax-installer", cmd: ["sh", "-c", "pkexec calamares || sudo -E calamares"], match: "calamares" }] : []
 
     function entryApp(e, id) {
         return { id: id, label: e.name, theme: e.icon || "application-x-executable", entry: e,
@@ -72,11 +73,21 @@ PanelWindow {
         if (app.id === "store") { Overlays.app("store"); return }
         const w = windowsOf(app)
         if (w.length) {
+            // minimizadas primero: clic en el ícono las trae de vuelta al escritorio actual
+            const hidden = w.filter(minimized)
+            if (hidden.length) { hidden.forEach(restore); hidden[0].activate(); return }
             const i = w.findIndex(t => t.activated)
             w[(i + 1) % w.length].activate()
             return
         }
         launch(app)
+    }
+    function hyprOf(t) { return Hyprland.toplevels.values.find(h => h.wayland === t) ?? null }
+    function minimized(t) { const h = hyprOf(t); return !!(h && h.workspace && h.workspace.name.indexOf("special:minimizadas") === 0) }
+    function restore(t) {
+        const h = hyprOf(t), ws = Hyprland.focusedWorkspace
+        if (!h || !ws) return
+        Hyprland.dispatch("hl.dsp.window.move({ workspace = '" + ws.id + "', follow = false, window = 'address:0x" + h.address + "' })")
     }
     property string launching: ""          // id que rebota hasta que abre su ventana
     Timer { id: launchEnd; interval: 4000; onTriggered: dock.launching = "" }

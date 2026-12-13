@@ -91,6 +91,22 @@ cp -r system/grub/ranitax-glass/{fondo.png,logo.png,icons,theme.txt} system/grub
 cp -r system/calamares/branding/ranitax-glass "$R/usr/share/calamares/branding/"
 # cursor por defecto del usuario (el del sistema es de default-cursors y apunta a Adwaita):
 # las apps XWayland y las que no leen XCURSOR_THEME también usan Bibata
+# íconos propios (Archivos, Ranitax Store, Instalar RanitaxOS) y Thunar con el de Archivos
+install -Dm644 -t "$R/usr/share/icons/hicolor/scalable/apps" iso/ranitax-glass/icons/*.svg
+install -Dm644 /dev/stdin "$R/etc/skel/.local/share/applications/thunar.desktop" <<'THU'
+[Desktop Entry]
+Type=Application
+Name=Archivos
+GenericName=Administrador de archivos
+Comment=Explora tus carpetas y archivos
+Exec=thunar %U
+Icon=ranitax-files
+Terminal=false
+StartupNotify=true
+Categories=System;Utility;Core;GTK;FileTools;FileManager;
+MimeType=inode/directory;
+Keywords=carpetas;archivos;explorador;thunar;
+THU
 install -Dm644 /dev/stdin "$R/etc/skel/.icons/default/index.theme" <<'CUR'
 [Icon Theme]
 Inherits=Bibata-Modern-Classic
@@ -108,7 +124,7 @@ PKG=$(ls "$PKGD"/ranitax-glass-*.pkg.tar.zst)
 msg "Repositorio de la v2 en $REPO"
 sudo rm -rf -- "$REPO"; sudo install -d -o "$USER" -g "$USER" "$REPO"
 for f in "$V1REPO"/*.pkg.tar.zst; do
-    case $(basename "$f") in ranitax-desktop-*|ranitax-interfaz-*|ranitax-hyprbars-*|ranitax-sddm-theme-*) continue ;; esac
+    case $(basename "$f") in ranitax-desktop-*|ranitax-interfaz-*|ranitax-sddm-theme-*) continue ;; esac
     cp "$f" "$f.sig" "$REPO/"
 done
 cp "$PKG" "$REPO/"

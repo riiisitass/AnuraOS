@@ -15,7 +15,8 @@ hl.bind(mod .. " + Space", overlay("launcher"))
 hl.bind(mod .. " + Return", hl.dsp.exec_cmd(terminal))
 hl.bind(mod .. " + E", hl.dsp.exec_cmd(files))
 hl.bind(mod .. " + L", hl.dsp.exec_cmd("loginctl lock-session"))
-hl.bind(mod .. " + SHIFT + M", hl.dsp.exit())
+-- cerrar sesión pasa por el menú de sesión (antes salía de golpe y se perdía lo abierto)
+hl.bind(mod .. " + SHIFT + M", overlay("session"))
 hl.bind(mod .. " + X", overlay("session"))
 hl.bind(mod .. " + A", overlay("ribbit-capsule"))
 hl.bind(mod .. " + SHIFT + A", overlay("ribbit-panel"))
@@ -32,9 +33,14 @@ hl.bind(mod .. " + F", hl.dsp.window.fullscreen())
 hl.bind(mod .. " + T", hl.dsp.window.float({ action = "toggle" }))
 hl.bind("ALT + Tab", hl.dsp.exec_cmd(qs .. "switcher next"))
 hl.bind("ALT + SHIFT + Tab", hl.dsp.exec_cmd(qs .. "switcher prev"))
-for _, d in ipairs({ "left", "right", "up", "down" }) do
+for _, d in ipairs({ "left", "right" }) do
     hl.bind(mod .. " + " .. d, hl.dsp.focus({ direction = d }))
 end
+-- como en Windows: Super+↑ maximiza (o restaura), Super+↓ minimiza
+hl.bind(mod .. " + up", hl.dsp.window.fullscreen({ mode = "maximized" }))
+hl.bind(mod .. " + down", hl.dsp.window.move({ workspace = "special:minimizadas", follow = false }))
+-- Super+H: todas las minimizadas a la vista (y de vuelta)
+hl.bind(mod .. " + H", hl.dsp.workspace.toggle_special("minimizadas"))
 for i = 1, 9 do
     hl.bind(mod .. " + " .. i, hl.dsp.focus({ workspace = i }))
     hl.bind(mod .. " + SHIFT + " .. i, hl.dsp.window.move({ workspace = i }))

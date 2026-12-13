@@ -1,0 +1,54 @@
+-- RanitaxOS v2 · Ventanas: botones, flotantes y minimizar
+-- Antes las ventanas (kitty, Thunar…) no tenían cerrar, minimizar ni maximizar y se abrían en
+-- mosaico ocupando la pantalla. Ahora:
+--  · barra con los tres botones de colores (plugin hyprbars, paquete ranitax-hyprbars). Solo se carga
+--    si se compiló para este Hyprland; si no, las ventanas siguen funcionando sin barra.
+--  · las ventanas se abren flotantes y centradas, con su tamaño (como en Windows o macOS);
+--    Super+T las vuelve mosaico.
+--  · minimizar las manda a un escritorio oculto; el dock las trae de vuelta.
+
+local ACT_CLOSE = "hyprctl dispatch 'hl.dsp.window.close()'"
+local ACT_MIN = "hyprctl dispatch \"hl.dsp.window.move({ workspace = 'special:minimizadas', follow = false })\""
+local ACT_MAX = "hyprctl dispatch \"hl.dsp.window.fullscreen({ mode = 'maximized' })\""
+
+-- flotantes y centradas; las de diálogo, además, encima de su ventana
+hl.window_rule({ name = "flotantes", match = { class = ".*" }, float = true, center = true })
+hl.window_rule({ name = "dialogos-modales", match = { modal = true }, float = true, center = true })
+
+-- Se pide en CADA recarga: hl.plugin.load es declarativo (Hyprland descarga el plugin que no se pidió).
+-- En la primera pasada hl.plugin.hyprbars aún no existe: Hyprland lo carga y recarga sola.
+do
+    local so = "/usr/lib/hyprland-plugins/hyprbars.so"
+    local f = io.open("/usr/share/ranitax/hyprbars-hyprland")
+    local v = f and f:read("l")
+    if f then f:close() end
+    if v and v == hl.version() then pcall(hl.plugin.load, so) end
+    if hl.plugin.hyprbars then
+        hl.config({ plugin = { hyprbars = {
+            enabled = true, bar_height = 34,
+            -- vidrio oscuro del shell (Theme.glassBase) con desenfoque
+            bar_color = "rgba(12141cc8)", bar_blur = true,
+            ["col.text"] = "rgb(e4e4ea)",
+            bar_text_font = "Inter", bar_text_size = 11, bar_text_weight = "semibold", bar_text_align = "center",
+            bar_padding = 12, bar_button_padding = 8, bar_part_of_window = true, bar_precedence_over_border = true,
+            bar_buttons_alignment = "left", icon_on_hover = true,
+            inactive_button_color = "rgb(3a3a48)",
+            on_double_click = ACT_MAX,
+        } } })
+        -- a la izquierda, como macOS: cerrar, minimizar, maximizar
+        hl.plugin.hyprbars.add_button({ bg_color = "rgb(ff5f57)", fg_color = "rgba(00000099)", size = 13, icon = "×", action = ACT_CLOSE })
+        hl.plugin.hyprbars.add_button({ bg_color = "rgb(febc2e)", fg_color = "rgba(00000099)", size = 13, icon = "−", action = ACT_MIN })
+        hl.plugin.hyprbars.add_button({ bg_color = "rgb(28c840)", fg_color = "rgba(00000099)", size = 13, icon = "+", action = ACT_MAX })
+        -- apps que ya dibujan su barra (libadwaita/Flatpak, navegadores, Steam, Electron): sin barra doble
+        hl.window_rule({ name = "barra-propia", match = { class = "^([A-Za-z0-9_-]+\\.[A-Za-z0-9_.-]+|firefox|librewolf|floorp|zen|vivaldi-stable|chromium|[Gg]oogle-chrome|brave-browser|[Ss]team|steamwebhelper|[Cc]ode|discord|vesktop|[Ss]potify|obsidian|[Ee]lectron|gnome-disks|missioncenter)$" }, ["hyprbars:no_bar"] = true })
+        hl.window_rule({ name = "barra-propia-no", match = { class = "^(org\\.pulseaudio\\.pavucontrol|org\\.kde\\..*|org\\.xfce\\..*|com\\.obsproject\\.Studio|org\\.videolan\\.VLC|org\\.qbittorrent\\.qBittorrent)$" }, ["hyprbars:no_bar"] = false })
+        -- las ventanas del propio shell (Personalizar, Store) y el instalador traen su barra
+        hl.window_rule({ name = "barra-shell", match = { class = "^(org.quickshell|calamares|io.calamares.calamares)$" }, ["hyprbars:no_bar"] = true })
+    end
+end
+
+-- el «minimizar» de las apps con barra propia (y el de la barra de tareas) también minimiza
+pcall(hl.on, "window.minimize", function(w, minimizar)
+    if not w or minimizar == false or minimizar == 0 then return end
+    hl.dispatch(hl.dsp.window.move({ workspace = "special:minimizadas", follow = false, window = w }))
+end)
