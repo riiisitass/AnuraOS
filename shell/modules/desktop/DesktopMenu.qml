@@ -21,14 +21,14 @@ OverlayWindow {
         { t: "Widgets",                  i: "view-app-grid-symbolic",      sub: true, a: () => Overlays.open("widgets") },
         { t: "Nueva carpeta",            i: "folder-new-symbolic",         a: () => { Overlays.close(); Desk.newFolder() } },
         { t: "Nuevo documento de texto", i: "document-new-symbolic",       a: () => { Overlays.close(); Desk.newItem("documento") } },
-        { t: "Pegar",                    i: "edit-paste-symbolic",         a: () => { Overlays.close(); Desk.paste() } },
+        { t: "Pegar",                    i: "edit-paste-symbolic",         k: "Ctrl+V",         a: () => { Overlays.close(); Desk.paste() } },
         // antes abría la carpeta personal: ahora el escritorio, como dice el menú
         { t: "Ordenar íconos por nombre", i: "view-sort-ascending-symbolic", a: () => { Overlays.close(); Prefs.set("iconOrder", []) } },
         { t: "Abrir terminal aquí",      i: "utilities-terminal-symbolic", a: () => win.run(win.deskSh + 'exec kitty --directory "$d"') },
         { t: "Abrir el escritorio en Archivos", i: "folder-open-symbolic", a: () => win.run(win.deskSh + 'exec thunar "$d"') },
         { sep: true },
-        { t: "Cambiar fondo de pantalla", i: "preferences-desktop-wallpaper-symbolic", a: () => Overlays.open("wallpapers") },
-        { t: "Personalizar",             i: "preferences-system-symbolic", a: () => Overlays.app("personalizar", "estilos") }
+        { t: "Cambiar fondo de pantalla", i: "preferences-desktop-wallpaper-symbolic", k: "Super+W", a: () => Overlays.open("wallpapers") },
+        { t: "Personalizar",             i: "preferences-system-symbolic", k: "Super+I", a: () => Overlays.app("personalizar", "estilos") }
     ]
 
     GlassPanel {
@@ -76,6 +76,9 @@ OverlayWindow {
                         border.color: Qt.alpha(Theme.accentPurple, 0.4)
                         Icon { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; themeName: it.modelData.i ?? ""; size: 16 }
                         Txt { x: 40; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 70; text: it.modelData.t ?? ""; font.weight: Font.Medium }
+                        // atajo de teclado real de esa acción, a la derecha
+                        Txt { visible: !!it.modelData.k; anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                            width: implicitWidth; text: it.modelData.k ?? ""; font.pixelSize: Theme.labelSize; color: Theme.textSecondary }
                         Txt { visible: !!it.modelData.sub; anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                             width: implicitWidth; text: "›"; font.pixelSize: Theme.bodySize + 4; color: Theme.textSecondary }
                         HoverHandler { id: ih; cursorShape: Qt.PointingHandCursor }
