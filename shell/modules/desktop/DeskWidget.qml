@@ -169,8 +169,9 @@ PanelWindow {
             Repeater {
                 model: [
                     { t: "CPU", v: () => SystemStatus.cpu },
-                    { t: "RAM", v: () => SystemStatus.ram }
-                ].filter(m => win.o(m.t.toLowerCase(), true))
+                    { t: "RAM", v: () => SystemStatus.ram },
+                    { t: "Disco", v: () => SystemStatus.diskTotalGb > 0 ? SystemStatus.diskUsedGb / SystemStatus.diskTotalGb : 0 }
+                ].filter(m => win.o(m.t.toLowerCase(), m.t !== "Disco"))
                 Column {
                     required property var modelData
                     width: parent.width
@@ -194,6 +195,7 @@ PanelWindow {
                     }
                 }
             }
+            Txt { width: parent.width; visible: win.o("temp", false) && SystemStatus.cpuTemp > 0; text: "Procesador a " + Math.round(SystemStatus.cpuTemp) + " °C"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; elide: Text.ElideRight }
             Txt { width: parent.width; visible: win.o("uptime", true); text: "Encendido " + SystemStatus.uptimeText(); color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
         }
     }
@@ -409,7 +411,8 @@ PanelWindow {
             clock: [{ k: "h12", t: "Formato", c: [[false, "24 h"], [true, "12 h"]], d: Prefs.clock12h }, { k: "seconds", t: "Segundos", c: yn, d: false },
                     { k: "date", t: "Fecha", c: yn, d: true }, { k: "weather", t: "Clima", c: yn, d: true }],
             weather: [{ k: "place", t: "Ciudad", c: yn, d: true }, { k: "range", t: "Máx. y mín.", c: yn, d: true }],
-            perf: [{ k: "cpu", t: "CPU", c: yn, d: true }, { k: "ram", t: "RAM", c: yn, d: true }, { k: "uptime", t: "Encendido", c: yn, d: true }],
+            perf: [{ k: "cpu", t: "CPU", c: yn, d: true }, { k: "ram", t: "RAM", c: yn, d: true }, { k: "disco", t: "Disco", c: yn, d: false },
+                   { k: "temp", t: "Temperatura", c: yn, d: false }, { k: "uptime", t: "Encendido", c: yn, d: true }],
             calendar: [{ k: "sunday", t: "Semana desde", c: [[false, "Lunes"], [true, "Domingo"]], d: false }],
             notes: [{ k: "color", t: "Color", c: [["amarillo", "Amarillo"], ["morado", "Morado"], ["cian", "Cian"]], d: "amarillo" },
                     { k: "big", t: "Letra", c: [[false, "Normal"], [true, "Grande"]], d: false }],

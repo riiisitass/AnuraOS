@@ -23,7 +23,7 @@ AppWindow {
         { id: "ventanas", t: "Ventanas" }, { id: "bloqueo", t: "Bloqueo" },
         { h: "ESCRITORIO" },
         { id: "barra", t: "Barra de tareas" }, { id: "inicio", t: "Menú Inicio" }, { id: "escritorio", t: "Escritorio" },
-        { id: "widgets", t: "Widgets" }, { id: "notificaciones", t: "Notificaciones" }, { id: "modos", t: "Modos" }, { id: "sonidos", t: "Sonidos" },
+        { id: "widgets", t: "Widgets" }, { id: "notificaciones", t: "Notificaciones" }, { id: "modos", t: "Modos" }, { id: "sonidos", t: "Sonidos" }, { id: "raton", t: "Mouse y teclado" },
         { h: "SISTEMA" },
         { id: "acerca", t: "Acerca de" },
         { h: "COMUNIDAD" },
@@ -116,13 +116,14 @@ AppWindow {
         property real from: 0
         property real to: 1
         property string suffix: ""
+        property string shown: ""          // texto propio para el valor (si no, el número)
         signal moved(real v)
         width: parent.width; height: 64
         radius: Theme.radiusMd
         color: Theme.hoverTint
         border.width: 1; border.color: Theme.borderSpecular
         Txt { x: Theme.space4; y: Theme.space2 + 2; width: parent.width / 2; text: sr.title; font.weight: Font.DemiBold }
-        Txt { anchors.right: parent.right; anchors.rightMargin: Theme.space4; y: Theme.space2 + 2; width: implicitWidth; text: Math.round(sr.value) + sr.suffix; color: Theme.textSecondary }
+        Txt { anchors.right: parent.right; anchors.rightMargin: Theme.space4; y: Theme.space2 + 2; width: implicitWidth; text: sr.shown !== "" ? sr.shown : Math.round(sr.value) + sr.suffix; color: Theme.textSecondary }
         QSlider { x: Theme.space4; y: 36; width: parent.width - Theme.space4 * 2; value: (sr.value - sr.from) / (sr.to - sr.from); onMoved: v => sr.moved(sr.from + v * (sr.to - sr.from)) }
     }
     component Option: Rectangle {
@@ -550,6 +551,20 @@ AppWindow {
                 ToggleRow { title: "Luz nocturna automática"; sub: "Se enciende a las 20:00 y se apaga a las 7:00"; checked: Prefs.autoNightLight; onToggled: on => Prefs.set("autoNightLight", on) }
                 ToggleRow { title: "Modo oscuro automático"; sub: "Oscuro desde las 19:00, claro desde las 7:00"; checked: Prefs.autoDark; onToggled: on => Prefs.set("autoDark", on) }
                 ToggleRow { title: "Modo Ligero"; sub: "Desactiva blur y sombras para ahorrar GPU"; checked: Prefs.lightMode; onToggled: on => Prefs.set("lightMode", on) }
+            }
+
+            // ════ Mouse y teclado ════
+            Column {
+                visible: win.page === "raton"
+                width: parent.width * 0.6; height: visible ? implicitHeight : 0
+                spacing: Theme.space3
+                SectionTitle { title: "Mouse y teclado"; sub: "Velocidad del puntero, rueda, touchpad y repetición de teclas." }
+                SliderRow { title: "Velocidad del puntero"; value: Prefs.mouseSpeed; from: -1; to: 1
+                            shown: Prefs.mouseSpeed === 0 ? "Normal" : (Prefs.mouseSpeed > 0 ? "+" : "") + Math.round(Prefs.mouseSpeed * 100) + " %"; onMoved: v => Prefs.set("mouseSpeed", Math.round(v * 10) / 10) }
+                ToggleRow { title: "Desplazamiento natural"; sub: "El contenido sigue al dedo, como en el celular"; checked: Prefs.naturalScroll; onToggled: on => Prefs.set("naturalScroll", on) }
+                ToggleRow { title: "Tocar para hacer clic"; sub: "Un toque en el touchpad es un clic"; checked: Prefs.tapClick; onToggled: on => Prefs.set("tapClick", on) }
+                SliderRow { title: "Repetición de teclas"; value: Prefs.repeatRate; from: 10; to: 50; suffix: " por segundo"; onMoved: v => Prefs.set("repeatRate", Math.round(v)) }
+                SliderRow { title: "Espera antes de repetir"; value: Prefs.repeatDelay; from: 200; to: 1000; suffix: " ms"; onMoved: v => Prefs.set("repeatDelay", Math.round(v / 50) * 50) }
             }
 
             // ════ Sonidos ════

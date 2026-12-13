@@ -29,7 +29,12 @@ Singleton {
     property bool autoDark: false                 // modo oscuro de 19:00 a 7:00, claro de día
     property bool autoNightLight: false
     property int wallRotate: 0
-    property string kbLayout: "latam"             // distribución del teclado                    // minutos entre fondos automáticos (0 = no cambia)           // luz nocturna de 20:00 a 7:00
+    property string kbLayout: "latam"             // distribución del teclado
+    property real mouseSpeed: 0                   // -1 (lento) … 1 (rápido)
+    property bool naturalScroll: false            // rueda «natural» (como en el celular)
+    property bool tapClick: true                  // tocar el touchpad para hacer clic
+    property int repeatRate: 25                   // letras por segundo al mantener una tecla
+    property int repeatDelay: 600                 // espera antes de repetir (ms)                    // minutos entre fondos automáticos (0 = no cambia)           // luz nocturna de 20:00 a 7:00
     property int lockMinutes: 10
     property bool showActiveApp: true
     property bool showTrash: true
@@ -48,9 +53,9 @@ Singleton {
     property bool askWithQuestion: true       // «?» en el lanzador pregunta a Ribbit
 
     readonly property string path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/ranitax-v2/prefs.json"
-    readonly property var keys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "autoHideWidgets", "widgetLayout", "sound", "displayName", "rounding", "gaps", "profile", "dimInactive", "lockMinutes", "showActiveApp", "showTrash", "snapGrid", "showDesktopFiles", "clockSeconds", "clock12h", "batteryPercent", "autoGameMode", "mangohud", "doNotDisturb", "launches", "hiddenApps", "iconOrder", "superLauncher", "askWithQuestion", "windowButtons", "tiling", "mutedApps", "quietNights", "autoDark", "autoNightLight", "wallRotate", "kbLayout"]
+    readonly property var keys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "autoHideWidgets", "widgetLayout", "sound", "displayName", "rounding", "gaps", "profile", "dimInactive", "lockMinutes", "showActiveApp", "showTrash", "snapGrid", "showDesktopFiles", "clockSeconds", "clock12h", "batteryPercent", "autoGameMode", "mangohud", "doNotDisturb", "launches", "hiddenApps", "iconOrder", "superLauncher", "askWithQuestion", "windowButtons", "tiling", "mutedApps", "quietNights", "autoDark", "autoNightLight", "wallRotate", "kbLayout", "mouseSpeed", "naturalScroll", "tapClick", "repeatRate", "repeatDelay"]
     // solo estas cambian Hyprland: las demás no mandan un hyprctl cada vez
-    readonly property var visualKeys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "rounding", "gaps", "dimInactive", "windowButtons", "tiling", "kbLayout"]
+    readonly property var visualKeys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "rounding", "gaps", "dimInactive", "windowButtons", "tiling", "kbLayout", "mouseSpeed", "naturalScroll", "tapClick", "repeatRate", "repeatDelay"]
     property bool _loaded: false
 
     function set(k, v) { root[k] = v; if (visualKeys.includes(k)) apply(); save() }
@@ -78,7 +83,9 @@ Singleton {
             // botones de la barra de ventana a la izquierda o a la derecha (con cerrar en la punta)
             + "if hl.plugin.hyprbars then hl.config({ plugin = { hyprbars = { bar_buttons_alignment = '" + (windowButtons === "derecha" ? "right" : "left") + "' } } }) end "
             // mosaico: las ventanas nuevas se acomodan en cuadrícula (las de diálogo siguen flotando)
-            + "hl.config({ input = { kb_layout = '" + kbLayout + "' } }) "
+            + "hl.config({ input = { kb_layout = '" + kbLayout + "', sensitivity = " + mouseSpeed.toFixed(2) + ", natural_scroll = " + naturalScroll
+            + ", repeat_rate = " + repeatRate + ", repeat_delay = " + repeatDelay
+            + ", touchpad = { natural_scroll = " + naturalScroll + ", tap_to_click = " + tapClick + " } } }) "
             + "hl.window_rule({ name = 'flotantes', match = { class = '.*' }, float = " + (tiling ? "false" : "true") + ", center = " + (tiling ? "false" : "true") + " })"
             + " end"
         Quickshell.execDetached(["hyprctl", "dispatch", lua])
