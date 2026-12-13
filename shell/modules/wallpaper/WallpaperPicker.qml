@@ -145,6 +145,32 @@ OverlayWindow {
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
                     }
+                    // profundidad: las tarjetas laterales se oscurecen según la distancia al centro
+                    Rectangle {
+                        anchors.fill: parent; radius: parent.radius
+                        color: "black"
+                        opacity: card.front ? 0 : Math.min(0.55, 0.22 + (Math.abs(card.rel) - 1) * 0.12)
+                        Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+                    }
+                    // brillo de vidrio arriba
+                    Rectangle {
+                        anchors { left: parent.left; right: parent.right; top: parent.top; margins: parent.border.width }
+                        height: parent.height * 0.35; radius: parent.radius
+                        gradient: Gradient { GradientStop { position: 0; color: Qt.alpha("white", 0.12) } GradientStop { position: 1; color: "transparent" } }
+                    }
+                    // «En uso» en el fondo actual
+                    Rectangle {
+                        visible: Wallpaper.baseName(card.modelData.path) === Wallpaper.baseName(Wallpaper.source)
+                        anchors { top: parent.top; right: parent.right; margins: Theme.space3 }
+                        width: inUse.implicitWidth + Theme.space3 * 2; height: 26; radius: 13
+                        color: Qt.alpha("black", 0.45); border.width: 1; border.color: Qt.alpha("white", 0.3)
+                        Row {
+                            id: inUse
+                            anchors.centerIn: parent; spacing: Theme.space1
+                            Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "emblem-ok-symbolic"; size: 12; color: "white" }
+                            Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "En uso"; color: "white"; font.pixelSize: Theme.labelSize; font.weight: Font.DemiBold }
+                        }
+                    }
                 }
                 TapHandler { onTapped: card.front ? win.apply() : (win.current = card.index) }
             }
