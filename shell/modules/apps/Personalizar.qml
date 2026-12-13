@@ -146,7 +146,7 @@ AppWindow {
         }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: op.picked() }
     }
-    component Bar: Rectangle { radius: 4; color: Theme.borderSpecular }
+    component Bar: Rectangle { radius: 4; color: Qt.alpha(Theme.glassBase, 0.6); border.width: 1; border.color: Qt.alpha("white", 0.35) }
 
     Flickable {
         id: pageFlick
@@ -242,13 +242,15 @@ AppWindow {
                         columns: 2; spacing: Theme.space3
                         readonly property real cw: (parent.width - spacing) / 2
                         Repeater {
-                            model: [["clean", "Clean"], ["izquierda", "Izquierda"], ["derecha", "Derecha"], ["dashboard", "Dashboard"]]
+                            model: [["clean", "Clean", "Escritorio despejado, solo lo justo"], ["izquierda", "Izquierda", "Widgets en columna a la izquierda"], ["derecha", "Derecha", "Widgets en columna a la derecha"], ["dashboard", "Dashboard", "Varios widgets en grilla al centro"]]
                             Option {
                                 id: lo
                                 required property var modelData
                                 width: parent.cw; height: 170
-                                on: Prefs.widgetLayout === modelData[0]; title: modelData[1]; sub: ""
+                                on: Prefs.widgetLayout === modelData[0]; title: modelData[1]; sub: modelData[2]
                                 onPicked: { Prefs.set("widgetLayout", modelData[0]); Desk.arrange(modelData[0]) }
+                                // miniatura del escritorio: el fondo real con los widgets como vidrio
+                                Image { anchors.fill: parent; source: "file://" + Wallpaper.source; sourceSize.width: 320; fillMode: Image.PreserveAspectCrop; asynchronous: true }
                                 Bar { visible: lo.modelData[0] === "clean"; anchors.horizontalCenter: parent.horizontalCenter; y: 10; width: 40; height: 10 }
                                 Column {
                                     visible: lo.modelData[0] === "izquierda" || lo.modelData[0] === "derecha"
