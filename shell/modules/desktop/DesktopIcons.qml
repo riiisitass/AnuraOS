@@ -339,8 +339,11 @@ done`, "deshacer"].concat(lastTrashed))
                 }
                 onReleased: m => {
                     if (!win.dragging) return
-                    win.drop(win.pressAt.x + win.dragD.x, win.pressAt.y + win.dragD.y)
-                    win.dragging = false; win.dragD = Qt.point(0, 0)
+                    // primero se termina el arrastre: drop() cambia la lista y este ícono se recrea
+                    // (después de eso «win» ya no existe aquí y el arrastre quedaba trabado)
+                    const w = win, at = Qt.point(w.pressAt.x + w.dragD.x, w.pressAt.y + w.dragD.y)
+                    w.dragging = false; w.dragD = Qt.point(0, 0)
+                    w.drop(at.x, at.y)
                 }
                 onClicked: m => {
                     if (m.button === Qt.RightButton) {

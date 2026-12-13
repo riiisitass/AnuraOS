@@ -13,6 +13,9 @@ local ACT_MAX = "hyprctl dispatch \"hl.dsp.window.fullscreen({ mode = 'maximized
 
 -- flotantes y centradas; las de diálogo, además, encima de su ventana
 hl.window_rule({ name = "flotantes", match = { class = ".*" }, float = true, center = true })
+-- nunca más grandes que el espacio libre entre la barra y el dock: antes el navegador se abría
+-- tan alto que su barra con los botones quedaba escondida detrás de la barra superior
+hl.window_rule({ name = "tope", match = { float = true }, max_size = "monitor_w*0.92 monitor_h*0.74" })
 hl.window_rule({ name = "dialogos-modales", match = { modal = true }, float = true, center = true })
 
 -- tamaños cómodos para apps chicas o que se abren gigantes sin pedir tamaño
