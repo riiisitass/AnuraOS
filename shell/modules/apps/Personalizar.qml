@@ -542,6 +542,63 @@ AppWindow {
                 width: parent.width * 0.6; height: visible ? implicitHeight : 0
                 spacing: Theme.space3
                 SectionTitle { title: "Barra de tareas"; sub: "Islas superiores y dock." }
+                // vista previa en vivo: islas y dock en miniatura siguen los interruptores de abajo
+                Rectangle {
+                    id: barPrev
+                    width: parent.width; height: 120
+                    radius: Theme.radiusMd; clip: true
+                    border.width: 1; border.color: Theme.borderSpecular
+                    gradient: Gradient {
+                        GradientStop { position: 0; color: Qt.alpha(Theme.accentPurple, 0.25) }
+                        GradientStop { position: 1; color: Qt.alpha(Theme.accentCyan, 0.18) }
+                    }
+                    readonly property string clockText: {
+                        const d = Clock.now
+                        let h = d.getHours(); const m = ("0" + d.getMinutes()).slice(-2)
+                        let suf = ""
+                        if (Prefs.clock12h) { suf = h < 12 ? " a. m." : " p. m."; h = h % 12 || 12 }
+                        else h = ("0" + h).slice(-2)
+                        return h + ":" + m + (Prefs.clockSeconds ? ":" + ("0" + d.getSeconds()).slice(-2) : "") + suf
+                    }
+                    component Pill: Rectangle { height: 20; radius: 10; color: Theme.menuSmoke; border.width: 1; border.color: Theme.borderSpecular }
+                    Pill {
+                        x: Theme.space2; y: Theme.space2
+                        width: lRow.implicitWidth + 16
+                        Behavior on width { NumberAnimation { duration: Motion.fast } }
+                        Row { id: lRow; anchors.centerIn: parent; spacing: 4
+                            Rectangle { width: 8; height: 8; radius: 4; color: Theme.accentPurple; anchors.verticalCenter: parent.verticalCenter }
+                            Txt { text: "Ranitax"; font.pixelSize: 9; font.weight: Font.DemiBold }
+                            Txt { visible: Prefs.showActiveApp; text: "·  Personalizar"; font.pixelSize: 9; color: Theme.textSecondary }
+                        }
+                    }
+                    Pill {
+                        visible: !Desk.hideIslandClock
+                        anchors.horizontalCenter: parent.horizontalCenter; y: Theme.space2
+                        width: cTxt.implicitWidth + 20
+                        Txt { id: cTxt; anchors.centerIn: parent; text: barPrev.clockText; font.pixelSize: 9; font.weight: Font.DemiBold }
+                    }
+                    Pill { anchors.right: parent.right; anchors.rightMargin: Theme.space2; y: Theme.space2; width: 64
+                        Row { anchors.centerIn: parent; spacing: 6
+                            Repeater { model: 4; Rectangle { width: 6; height: 6; radius: 3; color: Theme.textSecondary } } } }
+                    // dock: cambia de tamaño y, si se oculta solo, queda asomado con línea punteada
+                    Rectangle {
+                        readonly property real s: Prefs.dockSize === "chico" ? 0.8 : Prefs.dockSize === "grande" ? 1.25 : 1
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        height: 22 * s; width: 7 * (14 * s + 5) + 10; radius: height / 2.4
+                        y: Prefs.dockAutoHide ? parent.height - 6 : parent.height - height - Theme.space2
+                        Behavior on y { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
+                        Behavior on height { NumberAnimation { duration: Motion.fast } }
+                        color: Theme.menuSmoke; border.width: 1; border.color: Theme.borderSpecular
+                        Row { anchors.centerIn: parent; spacing: 5
+                            Repeater { model: 7
+                                Rectangle { required property int index; width: 14 * parent.parent.s; height: width; radius: width / 3.5
+                                    color: index === 0 ? Theme.accentPurple : index === 1 ? Theme.accentCyan : Theme.hoverTint } } }
+                    }
+                    Txt {
+                        anchors { right: parent.right; bottom: parent.bottom; margins: Theme.space2 }
+                        text: "Vista previa"; font.pixelSize: 9; color: Theme.textSecondary
+                    }
+                }
                 ToggleRow { title: "Reloj en la Isla Dinámica"; sub: "Ocúltalo si usas el widget de reloj"; checked: !Desk.hideIslandClock; onToggled: on => Desk.setHideIslandClock(!on) }
                 ToggleRow { title: "Esquina activa"; sub: "Llevar el puntero a la esquina superior izquierda abre el lanzador"; checked: Prefs.hotCorner; onToggled: on => Prefs.set("hotCorner", on) }
                 ToggleRow { title: "App activa en la isla izquierda"; sub: "Muestra el nombre de la ventana enfocada"; checked: Prefs.showActiveApp; onToggled: on => Prefs.set("showActiveApp", on) }
