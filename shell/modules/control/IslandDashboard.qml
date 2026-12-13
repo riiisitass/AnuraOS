@@ -404,7 +404,7 @@ OverlayWindow {
                     Txt { x: Theme.space4; y: Theme.space3; width: 200; text: "Dispositivos"; font.weight: Font.DemiBold }
                     Row {
                         x: Theme.space4; y: 40; spacing: Theme.space6
-                        readonly property var devs: [{ n: "Este equipo", i: "computer-symbolic", v: SystemStatus.battery, ok: SystemStatus.hasBattery }]
+                        readonly property var devs: [{ n: "Este equipo", i: "computer-symbolic", v: SystemStatus.battery, ok: SystemStatus.hasBattery, ch: SystemStatus.charging, sub: SystemStatus.batteryTime }]
                             .concat(Bluetooth.devices.values.filter(d => d.connected && d.batteryAvailable).map(d => ({ n: d.name, i: "audio-headphones-symbolic", v: d.battery, ok: true })))
                             .filter(d => d.ok)
                         Repeater {
@@ -418,10 +418,18 @@ OverlayWindow {
                                     Txt { width: 130; text: modelData.n; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
                                     Rectangle {
                                         width: 130; height: 4; radius: 2; color: Theme.hoverTint
-                                        Rectangle { width: parent.width * modelData.v; height: 4; radius: 2; color: Theme.accentPurple }
+                                        // verde cargando, rojo si queda poco
+                                        Rectangle { width: parent.width * modelData.v; height: 4; radius: 2
+                                                    color: modelData.ch ? Theme.success : modelData.v <= 0.15 ? Theme.error : Theme.accentPurple }
                                     }
                                 }
-                                Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: Math.round(modelData.v * 100) + "%"; font.pixelSize: Theme.labelSize; font.weight: Font.DemiBold }
+                                Column {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    Row { spacing: 2
+                                        Icon { visible: !!modelData.ch; anchors.verticalCenter: parent.verticalCenter; themeName: "battery-full-charging-symbolic"; size: 12; color: Theme.success; tinted: true }
+                                        Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: Math.round(modelData.v * 100) + "%"; font.pixelSize: Theme.labelSize; font.weight: Font.DemiBold } }
+                                    Txt { visible: !!modelData.sub; width: implicitWidth; text: modelData.sub ?? ""; color: Theme.textSecondary; font.pixelSize: Theme.labelSize - 1 }
+                                }
                             }
                         }
                         Txt { visible: parent.devs.length === 0; width: 300; text: "Sin dispositivos con batería"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
