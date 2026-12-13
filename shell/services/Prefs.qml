@@ -35,6 +35,7 @@ Singleton {
     property bool tapClick: true                  // tocar el touchpad para hacer clic
     property int repeatRate: 25                   // letras por segundo al mantener una tecla
     property int repeatDelay: 600                 // espera antes de repetir (ms)
+    property bool trashAutoClean: false           // vaciar de la papelera lo que lleva más de 30 días
     property bool dockAutoHide: false             // el dock se esconde siempre y aparece abajo
     property string dockSize: "normal"            // chico | normal | grande
     property bool hotCorner: false                // esquina superior izquierda abre el lanzador
@@ -59,7 +60,7 @@ Singleton {
     property bool askWithQuestion: true       // «?» en el lanzador pregunta a Ribbit
 
     readonly property string path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/ranitax-v2/prefs.json"
-    readonly property var keys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "autoHideWidgets", "widgetLayout", "sound", "displayName", "rounding", "gaps", "profile", "dimInactive", "lockMinutes", "showActiveApp", "showTrash", "snapGrid", "showDesktopFiles", "clockSeconds", "clock12h", "batteryPercent", "autoGameMode", "mangohud", "doNotDisturb", "launches", "hiddenApps", "iconOrder", "superLauncher", "askWithQuestion", "windowButtons", "tiling", "mutedApps", "quietNights", "autoDark", "autoNightLight", "wallRotate", "kbLayout", "mouseSpeed", "naturalScroll", "tapClick", "repeatRate", "repeatDelay", "scale", "hotCorner", "dockAutoHide", "dockSize", "screenOffMinutes", "suspendMinutes"]
+    readonly property var keys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "autoHideWidgets", "widgetLayout", "sound", "displayName", "rounding", "gaps", "profile", "dimInactive", "lockMinutes", "showActiveApp", "showTrash", "snapGrid", "showDesktopFiles", "clockSeconds", "clock12h", "batteryPercent", "autoGameMode", "mangohud", "doNotDisturb", "launches", "hiddenApps", "iconOrder", "superLauncher", "askWithQuestion", "windowButtons", "tiling", "mutedApps", "quietNights", "autoDark", "autoNightLight", "wallRotate", "kbLayout", "mouseSpeed", "naturalScroll", "tapClick", "repeatRate", "repeatDelay", "scale", "hotCorner", "dockAutoHide", "dockSize", "trashAutoClean", "screenOffMinutes", "suspendMinutes"]
     // solo estas cambian Hyprland: las demás no mandan un hyprctl cada vez
     readonly property var visualKeys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "rounding", "gaps", "dimInactive", "windowButtons", "tiling", "kbLayout", "mouseSpeed", "naturalScroll", "tapClick", "repeatRate", "repeatDelay", "scale"]
     property bool _loaded: false

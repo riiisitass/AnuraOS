@@ -512,6 +512,7 @@ AppWindow {
                 width: parent.width * 0.6; height: visible ? implicitHeight : 0
                 spacing: Theme.space3
                 SectionTitle { title: "Escritorio"; sub: "Papelera, menú contextual y grilla." }
+                ToggleRow { title: "Vaciar la papelera sola"; sub: "Borra lo que lleva más de 30 días en la papelera"; checked: Prefs.trashAutoClean; onToggled: on => { Prefs.set("trashAutoClean", on); if (on) Avisos.cleanTrash() } }
                 ToggleRow { title: "Papelera en el escritorio"; sub: "Doble clic la abre; arrastra archivos encima para borrarlos"; checked: Prefs.showTrash; onToggled: on => Prefs.set("showTrash", on) }
                 ToggleRow { title: "Archivos en el escritorio"; sub: "Muestra lo que hay en tu carpeta Escritorio"; checked: Prefs.showDesktopFiles; onToggled: on => Prefs.set("showDesktopFiles", on) }
                 ToggleRow { title: "Acomodar widgets a la grilla"; sub: "Al soltar un widget se pega a la celda más cercana"; checked: Prefs.snapGrid; onToggled: on => Prefs.set("snapGrid", on) }
