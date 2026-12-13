@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import "../theme"
 import "../services"
@@ -16,6 +17,8 @@ Item {
     property string themeName: themeNames[name] ?? ""
     property int size: Theme.iconSize
     property color color: Theme.textPrimary
+    // teñir un ícono del tema con `color` (los simbólicos de WhiteSur vienen en blanco); efecto estático, sin animar
+    property bool tinted: false
     property real strokeWidth: 1.8
 
     implicitWidth: size
@@ -152,5 +155,7 @@ Item {
         onStatusChanged: if (status === Image.Error && root._try < 1) root._try++
         // Los simbólicos de WhiteSur vienen en un solo color: el estado apagado se marca con opacidad
         opacity: root._themePath !== "" ? root.color.a : 1
+        layer.enabled: root.tinted && root._themePath !== ""
+        layer.effect: MultiEffect { colorization: 1.0; colorizationColor: root.color }
     }
 }
