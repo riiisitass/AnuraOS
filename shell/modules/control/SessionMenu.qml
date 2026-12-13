@@ -140,7 +140,10 @@ OverlayWindow {
                 scale: p
                 Behavior on p { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: Motion.qtEpsilon } }
 
-                Icon { x: 30; anchors.verticalCenter: parent.verticalCenter; themeName: act.modelData.i; size: 20 }
+                // Apagar en rojo y Reiniciar en ámbar: se reconocen antes de leer
+                Icon { x: 30; anchors.verticalCenter: parent.verticalCenter; themeName: act.modelData.i; size: 20
+                       color: act.modelData.a === "poweroff" ? Theme.error : act.modelData.a === "reboot" ? Theme.warning : Theme.textPrimary
+                       tinted: act.modelData.a === "poweroff" || act.modelData.a === "reboot" }
                 Txt { x: 64; anchors.verticalCenter: parent.verticalCenter; width: 100; text: act.modelData.t; font.weight: Font.DemiBold }
                 Rectangle {
                     anchors { right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
