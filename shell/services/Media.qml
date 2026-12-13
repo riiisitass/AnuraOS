@@ -17,6 +17,9 @@ Singleton {
     }
     readonly property bool playing: player?.isPlaying ?? false
     readonly property real progress: player && player.length > 0 ? Math.min(1, player.position / player.length) : 0
+    // «1:23» a partir de segundos
+    function clock(sec) { sec = Math.max(0, Math.floor(sec)); return Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0") }
+    readonly property string times: player && player.length > 0 ? clock(player.position) + " / " + clock(player.length) : ""
     readonly property string art: player?.trackArtUrl || ""
     function toggle() { if (player?.canTogglePlaying) player.togglePlaying() }
     function next() { if (player?.canGoNext) player.next() }
