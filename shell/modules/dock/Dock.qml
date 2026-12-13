@@ -67,7 +67,7 @@ PanelWindow {
 
     // Si ya está abierta, trae su ventana al frente (y si ya está al frente, pasa a la siguiente);
     // si no, la abre. Para otra ventana: clic del medio o «Nueva ventana».
-    function activate(app) {
+    function activate(app, src) {
         if (app.id === "ribbit") { dock.ribbitRequested(); return }
         if (app.id === "start") { dock.launcherRequested(); return }
         if (app.id === "store") { Overlays.app("store"); return }
@@ -82,7 +82,7 @@ PanelWindow {
             w[(i + 1) % w.length].activate()
             return
         }
-        launch(app)
+        launch(app, src)
     }
     function hyprOf(t) { return Hyprland.toplevels.values.find(h => h.wayland === t) ?? null }
     function minimized(t) { const h = hyprOf(t); return !!(h && h.workspace && h.workspace.name.indexOf("special:minimizadas") === 0) }
@@ -99,8 +99,14 @@ PanelWindow {
     property int hoverIndex: -1             // ícono bajo el puntero: sus vecinos crecen un poco
     property string launching: ""          // id que rebota hasta que abre su ventana
     Timer { id: launchEnd; interval: 4000; onTriggered: dock.launching = "" }
-    function launch(app) {
+    function launch(app, src) {
         launching = app.id; launchEnd.restart()
+        // la ventana «nace» desde este ícono (modules/launch/LaunchGhost.qml)
+        if (src && app.id !== "installer") {
+            const p = src.mapToItem(null, 0, 0)
+            const sw = dock.screen ? dock.screen.width : 1920, sh = dock.screen ? dock.screen.height : 1080
+            Launch.from((sw - dock.width) / 2 + p.x, sh - dock.height + p.y, Theme.dockTile, Theme.dockTile, app.theme)
+        }
         if (app.entry) { app.entry.execute(); return }
         console.log("[dock] abrir:", app.label, app.cmd.join(" "))
         // Si el programa no está instalado, solo queda el aviso en el log.
@@ -379,7 +385,7 @@ PanelWindow {
                     }
                     TapHandler {
                         id: tap
-                        onTapped: dock.activate(slot.modelData)
+                        onTapped: dock.activate(slot.modelData, slot)
                     }
                     // rueda sobre el ícono: pasa por sus ventanas abiertas
                     WheelHandler {
