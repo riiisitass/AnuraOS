@@ -11,12 +11,16 @@ Rectangle {
     border.width: checked ? 0 : 1
     border.color: Theme.borderSpecular
     Behavior on color { ColorAnimation { duration: Motion.fast } }
+    // perilla con forma según el estado: chica apagada, grande encendida, más grande al presionar
     Rectangle {
-        width: 20; height: 20; radius: 10
+        property real d: ma.pressed ? 22 : root.checked ? 20 : 14
+        width: d; height: width; radius: width / 2
         anchors.verticalCenter: parent.verticalCenter
-        x: root.checked ? parent.width - width - 3 : 3
-        color: "white"
+        x: root.checked ? parent.width - width - 3 : (ma.pressed ? 2 : 6)
+        color: root.checked ? "white" : Theme.textSecondary
         Behavior on x { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+        Behavior on width { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+        Behavior on color { ColorAnimation { duration: Motion.fast } }
     }
-    MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: root.toggled(!root.checked) }
+    MouseArea { id: ma; anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: root.toggled(!root.checked) }
 }
