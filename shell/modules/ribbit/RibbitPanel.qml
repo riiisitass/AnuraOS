@@ -150,6 +150,24 @@ OverlayWindow {
                     text: "Pregunta lo que quieras sobre tu sistema. Los comandos que sugiera se pueden copiar o ejecutar en Kitty."
                     color: Theme.textSecondary
                 }
+                Item { width: 1; height: Theme.space2 }
+                // ideas para empezar: al tocarlas quedan escritas en la caja, listas para enviar o editar
+                Column {
+                    width: parent.width; spacing: Theme.space2
+                    Repeater {
+                        model: ["¿Cuánto espacio libre tengo?", "Cómo instalo un programa", "Qué hace mi CPU ahora", "Cambia el fondo de pantalla"]
+                        Rectangle {
+                            required property string modelData
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: sgT.implicitWidth + 24; height: 32; radius: 16
+                            color: sgM.containsMouse ? Theme.pressTint : Theme.hoverTint
+                            border.width: 1; border.color: sgM.containsMouse ? Qt.alpha(Theme.accentPurple, 0.6) : Theme.borderSpecular
+                            Txt { id: sgT; anchors.centerIn: parent; width: implicitWidth; text: modelData; font.pixelSize: Theme.labelSize + 1 }
+                            MouseArea { id: sgM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: { input.text = modelData; input.cursorPosition = input.text.length; input.forceActiveFocus() } }
+                        }
+                    }
+                }
             }
         }
 
