@@ -516,6 +516,30 @@ PanelWindow {
             }
             Item { visible: Notifs.doNotDisturb; width: Theme.space2; height: 1 }
 
+            // aros de rendimiento: uso de CPU y temperatura; al tocarlos se abre el panel con el detalle
+            Item {
+                visible: Prefs.barPerf
+                anchors.verticalCenter: parent.verticalCenter
+                width: visible ? perfRow.width + Theme.space2 * 2 : 0; height: 30
+                Rectangle { anchors.fill: parent; radius: 15; color: perfHover.hovered ? Theme.hoverTint : "transparent" }
+                Row {
+                    id: perfRow
+                    anchors.centerIn: parent; spacing: Theme.space2
+                    RingMeter {
+                        value: SystemStatus.cpu
+                        label: Math.round(SystemStatus.cpu * 100)
+                        tint: SystemStatus.cpu > 0.85 ? Theme.error : SystemStatus.cpu > 0.6 ? Theme.warning : Theme.success
+                    }
+                    RingMeter {
+                        visible: SystemStatus.cpuTemp > 0
+                        value: SystemStatus.cpuTemp / 100
+                        label: SystemStatus.cpuTemp
+                        tint: SystemStatus.cpuTemp > 85 ? Theme.error : SystemStatus.cpuTemp > 70 ? Theme.warning : Theme.accentCyan
+                    }
+                }
+                HoverHandler { id: perfHover; cursorShape: Qt.PointingHandCursor }
+                TapHandler { onTapped: { Overlays.dashTab = 1; Overlays.toggle("dashboard") } }
+            }
             IslandButton {
                 onClicked: bar.popoverRequested("network")
                 Icon {

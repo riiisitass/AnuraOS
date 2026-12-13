@@ -23,7 +23,7 @@ OverlayWindow {
         return h < 6 ? "Buenas noches" : h < 12 ? "Buenos días" : h < 20 ? "Buenas tardes" : "Buenas noches"
     }
 
-    onOpenChanged: if (open) { tab = 0; Weather.refresh() }
+    onOpenChanged: if (open) { tab = Overlays.dashTab; Overlays.dashTab = 0; Weather.refresh() }
 
     GlassPanel {
         id: card
