@@ -194,7 +194,7 @@ PanelWindow {
                     { t: "CPU", v: () => SystemStatus.cpu },
                     { t: "RAM", v: () => SystemStatus.ram },
                     { t: "Disco", v: () => SystemStatus.diskTotalGb > 0 ? SystemStatus.diskUsedGb / SystemStatus.diskTotalGb : 0 }
-                ].filter(m => win.o(m.t.toLowerCase(), m.t !== "Disco"))
+                ].filter(m => win.o(m.t.toLowerCase(), true))
                 Column {
                     required property var modelData
                     width: parent.width
@@ -211,8 +211,9 @@ PanelWindow {
                             Behavior on width { NumberAnimation { duration: Motion.ambient } }
                             gradient: Gradient {
                                 orientation: Gradient.Horizontal
-                                GradientStop { position: 0.0; color: Theme.accentPurple }
-                                GradientStop { position: 1.0; color: Theme.accentCyan }
+                                // sobre 85 % la barra pasa a naranja: se nota cuando algo está al límite
+                                GradientStop { position: 0.0; color: modelData.v() > 0.85 ? Theme.warning : Theme.accentPurple }
+                                GradientStop { position: 1.0; color: modelData.v() > 0.85 ? Theme.error : Theme.accentCyan }
                             }
                         }
                     }
@@ -462,7 +463,7 @@ PanelWindow {
             clock: [{ k: "h12", t: "Formato", c: [[false, "24 h"], [true, "12 h"]], d: Prefs.clock12h }, { k: "seconds", t: "Segundos", c: yn, d: false },
                     { k: "date", t: "Fecha", c: yn, d: true }, { k: "weather", t: "Clima", c: yn, d: true }],
             weather: [{ k: "place", t: "Ciudad", c: yn, d: true }, { k: "range", t: "Máx. y mín.", c: yn, d: true }, { k: "days", t: "Próximos días", c: yn, d: false }, { k: "feels", t: "Sensación y sol", c: yn, d: true }],
-            perf: [{ k: "cpu", t: "CPU", c: yn, d: true }, { k: "ram", t: "RAM", c: yn, d: true }, { k: "disco", t: "Disco", c: yn, d: false },
+            perf: [{ k: "cpu", t: "CPU", c: yn, d: true }, { k: "ram", t: "RAM", c: yn, d: true }, { k: "disco", t: "Disco", c: yn, d: true },
                    { k: "temp", t: "Temperatura", c: yn, d: false }, { k: "uptime", t: "Encendido", c: yn, d: true }],
             calendar: [{ k: "sunday", t: "Semana desde", c: [[false, "Lunes"], [true, "Domingo"]], d: false }],
             notes: [{ k: "color", t: "Color", c: [["amarillo", "Amarillo"], ["morado", "Morado"], ["cian", "Cian"]], d: "amarillo" },
