@@ -39,6 +39,31 @@ Singleton {
         }
     }
 
+    // ── Papelera: lo que lleva más de 30 días se borra (si está activado) ──
+    function cleanTrash() { if (Prefs.trashAutoClean) trashClean.running = true }
+    Timer { interval: 90000; running: true; repeat: true; triggeredOnStart: false
+            onTriggered: { root.cleanTrash(); interval = 6 * 3600000 } }
+    Process {
+        id: trashClean
+        command: ["python3", "-c", `
+import os, shutil, datetime, glob
+base = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "Trash")
+lim = datetime.datetime.now() - datetime.timedelta(days=30)
+n = 0
+for info in glob.glob(os.path.join(base, "info", "*.trashinfo")):
+    try:
+        fecha = next(l.split("=", 1)[1].strip() for l in open(info) if l.startswith("DeletionDate="))
+        if datetime.datetime.fromisoformat(fecha) > lim: continue
+        f = os.path.join(base, "files", os.path.basename(info)[:-10])
+        if os.path.isdir(f) and not os.path.islink(f): shutil.rmtree(f)
+        elif os.path.lexists(f): os.remove(f)
+        os.remove(info); n += 1
+    except Exception: pass
+print(n)`]
+        stdout: StdioCollector { onStreamFinished: { const n = parseInt(text) || 0
+            if (n > 0) Notifs.toast("Papelera ordenada", n === 1 ? "Se borró 1 elemento con más de 30 días" : "Se borraron " + n + " elementos con más de 30 días", "user-trash-symbolic") } }
+    }
+
     // ── Dispositivos de almacenamiento ─────────────────────
     // udisksctl monitor avisa cuando aparece un sistema de archivos nuevo; se espera un instante a que tenga etiqueta
     Process {
