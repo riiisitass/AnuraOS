@@ -191,11 +191,18 @@ OverlayWindow {
             anchors.horizontalCenter: parent.horizontalCenter
             y: stage.cy + 330 / 2 - height / 2
             z: 20
-            width: wn.implicitWidth + Theme.space6 * 2
+            width: wnRow.implicitWidth + Theme.space6 * 2
+            Behavior on width { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
             height: 38; radius: 19
             color: Theme.glassElevated
             border.width: 1; border.color: Theme.borderSpecular
-            Txt { id: wn; anchors.centerIn: parent; width: implicitWidth; text: win.n ? win.items[win.current].name : ""; font.weight: Font.DemiBold }
+            // nombre y en qué lugar de la colección va
+            Row {
+                id: wnRow; anchors.centerIn: parent; spacing: Theme.space2
+                Txt { id: wn; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: win.n ? win.items[win.current].name : ""; font.weight: Font.DemiBold }
+                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 14; color: Theme.borderSpecular }
+                Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: (win.current + 1) + " de " + win.n; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+            }
         }
 
         // ── Oscuro / Claro + Colores del fondo ──
