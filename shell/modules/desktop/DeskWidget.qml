@@ -21,7 +21,10 @@ PanelWindow {
     function o(k, d) { return Desk.opt(wid, k, d) }
     readonly property real sz: ({ chico: 0.85, normal: 1, grande: 1.2 })[o("size", "normal")] ?? 1
     readonly property real cw: (meta ? meta.w : 300) * sz
-    readonly property real ch: (meta ? meta.h : 200) * sz
+    readonly property real ch: ((wid === "clock" ? ({ apilado: 250, analogico: 250 })[o("style", "normal")] : undefined) ?? (meta ? meta.h : 200)) * sz
+    // letra del widget (clic derecho › Letra): la del sistema, clásica con serifas o monoespaciada
+    readonly property string fontKey: o("font", "sistema")
+    readonly property string ff: ({ sistema: Theme.fontUi, clasica: Theme.fontSerif, mono: Theme.fontMono })[fontKey] ?? Theme.fontUi
 
     WlrLayershell.namespace: "ranitax-widgets"
     WlrLayershell.layer: WlrLayer.Bottom
@@ -137,7 +140,50 @@ PanelWindow {
             Component.onCompleted: Clock.needSeconds = secs
             onSecsChanged: Clock.needSeconds = secs
             // estilo «Puntos» (inspirado en Nothing): dígitos de matriz 5×7, los puntos apagados se insinúan
-            readonly property bool dots: win.o("style", "normal") === "puntos"
+            readonly property string st: win.o("style", "normal")
+            readonly property bool dots: st === "puntos"
+            // «Apilado»: horas sobre minutos, grandes y en bloque
+            Column {
+                visible: parent.st === "apilado"
+                spacing: -14
+                Repeater {
+                    model: [parent.parent.h12 ? String(Clock.now.getHours() % 12 || 12).padStart(2, "0") : Qt.formatTime(Clock.now, "HH"), Qt.formatTime(Clock.now, "mm")]
+                    Txt {
+                        required property string modelData
+                        required property int index
+                        width: implicitWidth
+                        text: modelData
+                        font.family: win.ff
+                        font.pixelSize: 68; font.weight: Font.Black; font.features: { "tnum": 1 }
+                        color: index === 0 ? Theme.textPrimary : Theme.accentPurple
+                    }
+                }
+            }
+            // «Analógico»: esfera con marcas y agujas (rectángulos girados, sin Shapes)
+            Item {
+                visible: parent.st === "analogico"
+                width: 132; height: 132
+                readonly property date t: Clock.now
+                Rectangle { anchors.fill: parent; radius: width / 2; color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular }
+                Repeater {
+                    model: 12
+                    Item {
+                        required property int index
+                        anchors.fill: parent
+                        rotation: index * 30
+                        Rectangle { x: parent.width / 2 - width / 2; y: 6; width: index % 3 === 0 ? 3 : 2; height: index % 3 === 0 ? 10 : 6; radius: 1
+                                    color: index % 3 === 0 ? Theme.textPrimary : Theme.textSecondary }
+                    }
+                }
+                Item { anchors.fill: parent; rotation: (parent.t.getHours() % 12) * 30 + parent.t.getMinutes() / 2
+                    Rectangle { x: parent.width / 2 - 2.5; y: parent.height / 2 - 34; width: 5; height: 38; radius: 2.5; color: Theme.textPrimary } }
+                Item { anchors.fill: parent; rotation: parent.t.getMinutes() * 6 + parent.t.getSeconds() / 10
+                    Rectangle { x: parent.width / 2 - 1.5; y: parent.height / 2 - 52; width: 3; height: 56; radius: 1.5; color: Theme.textPrimary } }
+                Item { anchors.fill: parent; visible: parent.parent.secs; rotation: parent.t.getSeconds() * 6
+                    Rectangle { x: parent.width / 2 - 0.75; y: parent.height / 2 - 56; width: 1.5; height: 64; color: Theme.accentPurple } }
+                Rectangle { anchors.centerIn: parent; width: 9; height: 9; radius: 4.5; color: Theme.accentPurple }
+            }
+            Item { visible: parent.st === "analogico" || parent.st === "apilado"; width: 1; height: Theme.space2 }
             Row {
                 visible: parent.dots
                 spacing: 6
@@ -168,18 +214,19 @@ PanelWindow {
                 }
             }
             Item { visible: parent.dots; width: 1; height: Theme.space2 }
-            Txt {
-                visible: !parent.dots
+            Txt { font.family: win.ff;
+                visible: parent.st === "normal" || parent.st === "fino" || !["puntos", "apilado", "analogico"].includes(parent.st)
                 width: parent.width
                 text: { const n = Clock.now, f = parent.secs ? ":mm:ss" : ":mm"
                         return parent.h12 ? (n.getHours() % 12 || 12) + Qt.formatTime(n, f) + (n.getHours() < 12 ? " a. m." : " p. m.") : Qt.formatTime(n, "HH" + f) }
-                font.pixelSize: parent.secs || parent.h12 ? 52 : 64; font.weight: Font.DemiBold; font.features: { "tnum": 1 }
+                font.pixelSize: (parent.secs || parent.h12 ? 52 : 64) + (parent.st === "fino" ? 8 : 0)
+                font.weight: parent.st === "fino" ? Font.Thin : Font.DemiBold; font.features: { "tnum": 1 }
                 elide: Text.ElideRight
             }
-            Txt { width: parent.width; visible: win.o("date", true); text: Clock.longDate; font.pixelSize: Theme.bodySize + 3; font.weight: Font.Medium; elide: Text.ElideRight }
-            Txt {
+            Txt { font.family: win.ff; width: parent.width; visible: win.o("date", true); text: Clock.longDate; font.pixelSize: Theme.bodySize + 3; font.weight: Font.Medium; elide: Text.ElideRight }
+            Txt { font.family: win.ff;
                 width: parent.width
-                visible: win.o("weather", true)
+                visible: win.o("weather", !Desk.widgets.some(w => w.id === "weather"))
                 text: Weather.temp !== "" ? Weather.temp + " · " + Weather.desc : ""
                 color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1
                 Component.onCompleted: Weather.refresh()
@@ -206,9 +253,9 @@ PanelWindow {
                 Icon { themeName: Weather.icon; size: 40; color: Weather.tintFor(Weather.icon); tinted: color !== Theme.textPrimary }
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
-                    Txt { width: implicitWidth; text: Weather.temp || "—"; font.pixelSize: Theme.titleSize + 10; font.weight: Font.DemiBold }
-                    Txt { width: implicitWidth; visible: win.o("place", true); text: Weather.place; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
-                    Txt { width: implicitWidth; visible: win.o("feels", true) && Weather.feels !== ""; text: "Sensación " + Weather.feels + (Weather.sunrise ? " · sol " + Weather.sunrise + "–" + Weather.sunset : ""); color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+                    Txt { font.family: win.ff; width: implicitWidth; text: Weather.temp || "—"; font.pixelSize: Theme.titleSize + 10; font.weight: Font.DemiBold }
+                    Txt { font.family: win.ff; width: implicitWidth; visible: win.o("place", true); text: Weather.place; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+                    Txt { font.family: win.ff; width: implicitWidth; visible: win.o("feels", true) && Weather.feels !== ""; text: "Sensación " + Weather.feels + (Weather.sunrise ? " · sol " + Weather.sunrise + "–" + Weather.sunset : ""); color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
                 }
             }
             // pronóstico de hoy, mañana y pasado (opción del widget)
@@ -223,9 +270,9 @@ PanelWindow {
                         required property int index
                         width: parent.width / 3
                         spacing: 2
-                        Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: modelData.day; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
+                        Txt { font.family: win.ff; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: modelData.day; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
                         Icon { anchors.horizontalCenter: parent.horizontalCenter; themeName: modelData.icon; size: 18; color: Weather.tintFor(modelData.icon); tinted: color !== Theme.textPrimary }
-                        Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: modelData.max + "° · " + modelData.min + "°"; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
+                        Txt { font.family: win.ff; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: modelData.max + "° · " + modelData.min + "°"; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
                         // barra de temperatura: el tramo del día dentro del rango de los tres días (frío cian → calor ámbar)
                         Item {
                             anchors.horizontalCenter: parent.horizontalCenter
@@ -257,8 +304,8 @@ PanelWindow {
                 anchors.bottom: parent.bottom
                 width: parent.width
                 visible: !(win.o("days", false) && Weather.days.length > 0)
-                Txt { width: parent.width; text: Weather.desc || "Sin datos del clima"; font.weight: Font.Medium }
-                Txt { width: parent.width; visible: win.o("range", true); text: Weather.range; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+                Txt { font.family: win.ff; width: parent.width; text: Weather.desc || "Sin datos del clima"; font.weight: Font.Medium }
+                Txt { font.family: win.ff; width: parent.width; visible: win.o("range", true); text: Weather.range; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
             }
         }
     }
@@ -288,8 +335,8 @@ PanelWindow {
                     spacing: 6
                     Row {
                         width: parent.width
-                        Txt { width: parent.width - pc.width; text: modelData.t; color: Theme.textSecondary; font.weight: Font.Medium }
-                        Txt { id: pc; width: implicitWidth; textFormat: Text.StyledText
+                        Txt { font.family: win.ff; width: parent.width - pc.width; text: modelData.t; color: Theme.textSecondary; font.weight: Font.Medium }
+                        Txt { font.family: win.ff; id: pc; width: implicitWidth; textFormat: Text.StyledText
                             text: (modelData.g && modelData.g()[1] > 0 ? "<font color='" + Theme.textSecondary + "'>" + modelData.g()[0].toFixed(1) + " de " + Math.round(modelData.g()[1]) + " GB · </font>" : "") + Math.round(modelData.v() * 100) + " %"; font.features: { "tnum": 1 } }
                     }
                     Rectangle {
@@ -307,8 +354,8 @@ PanelWindow {
                     }
                 }
             }
-            Txt { width: parent.width; visible: win.o("temp", false) && SystemStatus.cpuTemp > 0; text: "Procesador a " + Math.round(SystemStatus.cpuTemp) + " °C"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; elide: Text.ElideRight }
-            Txt { width: parent.width; visible: win.o("uptime", true); text: "Encendido " + SystemStatus.uptimeText(); color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+            Txt { font.family: win.ff; width: parent.width; visible: win.o("temp", false) && SystemStatus.cpuTemp > 0; text: "Procesador a " + Math.round(SystemStatus.cpuTemp) + " °C"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; elide: Text.ElideRight }
+            Txt { font.family: win.ff; width: parent.width; visible: win.o("uptime", true); text: "Encendido " + SystemStatus.uptimeText(); color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
         }
     }
     // ── Calendario ──
@@ -331,7 +378,7 @@ PanelWindow {
             }
             Item {
                 width: parent.width; height: 28
-                Txt {
+                Txt { font.family: win.ff;
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - 96 - (cal.thisMonth ? 0 : 52)
                     text: { const s = cal.shown.toLocaleDateString(Qt.locale("es_ES"), "MMMM yyyy"); return s.charAt(0).toUpperCase() + s.slice(1) }
@@ -347,7 +394,7 @@ PanelWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 48; height: 24; radius: 12
                         color: hoyHover.hovered ? Qt.lighter(Theme.accentPurple, 1.15) : Theme.accentPurple
-                        Txt { anchors.fill: parent; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; text: "Hoy"; color: "white"; font.pixelSize: Theme.labelSize; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                        Txt { font.family: win.ff; anchors.fill: parent; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; text: "Hoy"; color: "white"; font.pixelSize: Theme.labelSize; font.weight: Font.DemiBold; elide: Text.ElideRight }
                         HoverHandler { id: hoyHover; cursorShape: Qt.PointingHandCursor }
                         TapHandler { onTapped: cal.shift = 0 }
                     }
@@ -362,7 +409,7 @@ PanelWindow {
                 readonly property real cw: width / 7
                 Repeater {
                     model: win.o("sunday", false) ? ["D", "L", "M", "X", "J", "V", "S"] : ["L", "M", "X", "J", "V", "S", "D"]
-                    Txt { required property string modelData; width: g.cw; height: 24; horizontalAlignment: Text.AlignHCenter; text: modelData; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+                    Txt { font.family: win.ff; required property string modelData; width: g.cw; height: 24; horizontalAlignment: Text.AlignHCenter; text: modelData; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
                 }
                 Repeater {
                     model: cal.cells
@@ -380,7 +427,7 @@ PanelWindow {
                             visible: cal.thisMonth && modelData === cal.now.getDate()
                             color: Theme.accentPurple
                         }
-                        Txt {
+                        Txt { font.family: win.ff;
                             anchors.fill: parent
                             horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                             text: modelData > 0 ? modelData : ""
@@ -399,7 +446,7 @@ PanelWindow {
             spacing: Theme.space2
             Row {
                 width: parent.width
-                Txt { width: parent.width - 12; text: "Nota"; font.weight: Font.DemiBold }
+                Txt { font.family: win.ff; width: parent.width - 12; text: "Nota"; font.weight: Font.DemiBold }
                 Rectangle { width: 10; height: 10; radius: 5; anchors.verticalCenter: parent.verticalCenter
                             color: ({ morado: Theme.accentPurple, cian: Theme.accentCyan })[win.o("color", "amarillo")] ?? Theme.warning }
             }
@@ -410,7 +457,7 @@ PanelWindow {
                 wrapMode: TextEdit.Wrap
                 color: Theme.textPrimary
                 selectionColor: Qt.alpha(Theme.accentPurple, 0.5)
-                font.family: Theme.fontUi
+                font.family: win.ff
                 font.pixelSize: win.o("big", false) ? Theme.bodySize + 4 : Theme.bodySize
                 onTextChanged: if (text !== Desk.notes) Desk.setNotes(text)
                 // texto guía arriba, donde empieza a escribirse, con un lápiz
@@ -419,10 +466,10 @@ PanelWindow {
                     spacing: Theme.space2
                     opacity: 0.8
                     Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "document-edit-symbolic"; size: 14 }
-                    Txt { width: implicitWidth; text: "Escribe una nota…"; color: Theme.textSecondary }
+                    Txt { font.family: win.ff; width: implicitWidth; text: "Escribe una nota…"; color: Theme.textSecondary }
                 }
                 // contador discreto de palabras abajo a la derecha
-                Txt {
+                Txt { font.family: win.ff;
                     anchors.right: parent.right; anchors.bottom: parent.bottom
                     width: implicitWidth
                     readonly property int words: parent.text.trim() === "" ? 0 : parent.text.trim().split(/\s+/).length
@@ -439,7 +486,7 @@ PanelWindow {
         Column {
             Component.onCompleted: Focus.setDurations(win.o("focus", 25), win.o("break", 5))
             spacing: Theme.space4
-            Txt { width: parent.width; text: "Pomodoro"; font.pixelSize: Theme.bodySize + 3; font.weight: Font.DemiBold }
+            Txt { font.family: win.ff; width: parent.width; text: "Pomodoro"; font.pixelSize: Theme.bodySize + 3; font.weight: Font.DemiBold }
             Rectangle {
                 width: modes.implicitWidth + 6; height: 30; radius: 15
                 color: Theme.hoverTint
@@ -455,7 +502,7 @@ PanelWindow {
                             readonly property bool on: Focus.onBreak === (index === 1)
                             width: ml.implicitWidth + Theme.space4 * 2; height: 24; radius: 12
                             color: on ? Theme.accentPurple : "transparent"
-                            Txt { id: ml; anchors.centerIn: parent; width: implicitWidth; text: modelData; font.pixelSize: Theme.labelSize + 1; font.weight: Font.Medium; color: parent.on ? "white" : Theme.textSecondary }
+                            Txt { font.family: win.ff; id: ml; anchors.centerIn: parent; width: implicitWidth; text: modelData; font.pixelSize: Theme.labelSize + 1; font.weight: Font.Medium; color: parent.on ? "white" : Theme.textSecondary }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Focus.setMode(index === 1) }
                         }
                     }
@@ -483,8 +530,8 @@ PanelWindow {
                 }
                 Column {
                     anchors.centerIn: parent
-                    Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: Focus.text; font.family: Theme.fontMono; font.pixelSize: 34 }
-                    Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: Focus.running ? "Termina a las " + Qt.formatTime(new Date(Date.now() + Focus.left * 1000), "HH:mm") : "Sesión " + Focus.session + " de 4"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+                    Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: Focus.text; font.family: win.fontKey === "sistema" ? Theme.fontMono : win.ff; font.pixelSize: 34 }
+                    Txt { font.family: win.ff; anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: Focus.running ? "Termina a las " + Qt.formatTime(new Date(Date.now() + Focus.left * 1000), "HH:mm") : "Sesión " + Focus.session + " de 4"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
                     // puntos del ciclo: hechas llenas, la actual con anillo, las que faltan tenues
                     Row {
                         anchors.horizontalCenter: parent.horizontalCenter
@@ -520,11 +567,11 @@ PanelWindow {
             Column {
                 id: head
                 width: parent.width
-                Txt { width: parent.width; text: "Tareas"; font.pixelSize: Theme.bodySize + 3; font.weight: Font.DemiBold }
+                Txt { font.family: win.ff; width: parent.width; text: "Tareas"; font.pixelSize: Theme.bodySize + 3; font.weight: Font.DemiBold }
                 Row {
                     width: parent.width
-                    Txt { width: parent.width - clr.width; readonly property int pend: Desk.tasks.filter(t => !t.done).length; text: Desk.tasks.length === 0 ? "Lista vacía" : pend === 0 ? "Todo listo" : pend === 1 ? "1 pendiente" : pend + " pendientes"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
-                    Txt {
+                    Txt { font.family: win.ff; width: parent.width - clr.width; readonly property int pend: Desk.tasks.filter(t => !t.done).length; text: Desk.tasks.length === 0 ? "Lista vacía" : pend === 0 ? "Todo listo" : pend === 1 ? "1 pendiente" : pend + " pendientes"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
+                    Txt { font.family: win.ff;
                         id: clr
                         visible: Desk.tasks.some(t => t.done)
                         width: visible ? 96 : 0
@@ -560,8 +607,8 @@ PanelWindow {
                     width: parent.width
                     spacing: Theme.space2
                     Icon { anchors.horizontalCenter: parent.horizontalCenter; themeName: "checkbox-checked-symbolic"; size: 32; opacity: 0.5 }
-                    Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Nada pendiente"; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                    Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Anota lo que tengas que hacer abajo"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
+                    Txt { font.family: win.ff; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Nada pendiente"; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                    Txt { font.family: win.ff; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Anota lo que tengas que hacer abajo"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
                 }
                 delegate: Rectangle {
                     id: tk
@@ -582,7 +629,7 @@ PanelWindow {
                         border.color: Theme.textSecondary
                         Icon { anchors.centerIn: parent; visible: tk.modelData.done; themeName: "object-select-symbolic"; size: 12; color: "white" }
                     }
-                    Txt {
+                    Txt { font.family: win.ff;
                         anchors { left: box.right; leftMargin: Theme.space3; right: del.left; verticalCenter: parent.verticalCenter }
                         text: tk.modelData.text
                         font.strikeout: tk.modelData.done
@@ -600,15 +647,15 @@ PanelWindow {
                 radius: Theme.radiusXs + 2
                 color: Theme.hoverTint
                 border.width: 1; border.color: ti.activeFocus ? Qt.alpha(Theme.accentPurple, 0.6) : Theme.borderSpecular
-                Txt { id: plus; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "+"; color: Theme.accentPurple; font.pixelSize: Theme.bodySize + 4 }
+                Txt { font.family: win.ff; id: plus; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "+"; color: Theme.accentPurple; font.pixelSize: Theme.bodySize + 4 }
                 TextInput {
                     id: ti
                     anchors { left: plus.right; leftMargin: Theme.space2; right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                     color: Theme.textPrimary
-                    font.family: Theme.fontUi; font.pixelSize: Theme.bodySize
+                    font.family: win.ff; font.pixelSize: Theme.bodySize
                     clip: true
                     onAccepted: { Desk.addTask(text); text = "" }
-                    Txt { anchors.fill: parent; visible: ti.text === ""; text: "Escribe una tarea, Enter"; color: Theme.textSecondary }
+                    Txt { font.family: win.ff; anchors.fill: parent; visible: ti.text === ""; text: "Escribe una tarea, Enter"; color: Theme.textSecondary }
                 }
             }
         }
@@ -618,8 +665,8 @@ PanelWindow {
     readonly property var spec: {
         const yn = [[true, "Sí"], [false, "No"]]
         const per = {
-            clock: [{ k: "style", t: "Estilo", c: [["normal", "Normal"], ["puntos", "Puntos"]], d: "normal" }, { k: "h12", t: "Formato", c: [[false, "24 h"], [true, "12 h"]], d: Prefs.clock12h }, { k: "seconds", t: "Segundos", c: yn, d: false },
-                    { k: "date", t: "Fecha", c: yn, d: true }, { k: "weather", t: "Clima", c: yn, d: true }],
+            clock: [{ k: "style", t: "Estilo", c: [["normal", "Normal"], ["fino", "Fino"], ["apilado", "Apilado"], ["analogico", "Analógico"], ["puntos", "Puntos"]], d: "normal" }, { k: "h12", t: "Formato", c: [[false, "24 h"], [true, "12 h"]], d: Prefs.clock12h }, { k: "seconds", t: "Segundos", c: yn, d: false },
+                    { k: "date", t: "Fecha", c: yn, d: true }, { k: "weather", t: "Clima", c: yn, d: !Desk.widgets.some(w => w.id === "weather") }],
             weather: [{ k: "place", t: "Ciudad", c: yn, d: true }, { k: "range", t: "Máx. y mín.", c: yn, d: true }, { k: "days", t: "Próximos días", c: yn, d: false }, { k: "feels", t: "Sensación y sol", c: yn, d: true }],
             perf: [{ k: "cpu", t: "CPU", c: yn, d: true }, { k: "ram", t: "RAM", c: yn, d: true }, { k: "disco", t: "Disco", c: yn, d: true },
                    { k: "temp", t: "Temperatura", c: yn, d: false }, { k: "uptime", t: "Encendido", c: yn, d: true }],
@@ -632,6 +679,7 @@ PanelWindow {
         }
         return (per[wid] || []).concat([
             { k: "size", t: "Tamaño", c: [["chico", "Chico"], ["normal", "Normal"], ["grande", "Grande"]], d: "normal" },
+            { k: "font", t: "Letra", c: [["sistema", "Sistema"], ["clasica", "Clásica"], ["mono", "Mono"]], d: "sistema" },
             { k: "bg", t: "Fondo", c: [["vidrio", "Vidrio"], ["oscuro", "Oscuro"], ["sutil", "Sutil"]], d: "vidrio" }])
     }
     PopupWindow {
@@ -660,10 +708,12 @@ PanelWindow {
                         id: optRow
                         required property var modelData
                         readonly property var cur: win.o(modelData.k, modelData.d)
-                        width: mcol.width; height: 36
-                        Txt { width: 96; anchors.verticalCenter: parent.verticalCenter; text: optRow.modelData.t; color: Theme.textSecondary; elide: Text.ElideRight }
-                        Row {
-                            x: 100; anchors.verticalCenter: parent.verticalCenter; spacing: Theme.space1
+                        width: mcol.width; height: Math.max(36, chips.implicitHeight + Theme.space2)
+                        Txt { width: 96; y: 18 - height / 2; text: optRow.modelData.t; color: Theme.textSecondary; elide: Text.ElideRight }
+                        // las opciones bajan a otra línea si no caben (p. ej. los cinco estilos del reloj)
+                        Flow {
+                            id: chips
+                            x: 100; y: 4; width: parent.width - 100; spacing: Theme.space1
                             Repeater {
                                 model: optRow.modelData.c
                                 Rectangle {

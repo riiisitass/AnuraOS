@@ -57,6 +57,7 @@ QtObject {
     // ── Tipografía ──────────────────────────────────────────
     readonly property string fontUi:   "Inter"
     readonly property string fontMono: "JetBrains Mono"
+    readonly property string fontSerif: "Noto Serif"
     readonly property int titleSize: 22
     readonly property int bodySize:  13
     readonly property int labelSize: 11
