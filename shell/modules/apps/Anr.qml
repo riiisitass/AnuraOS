@@ -13,14 +13,17 @@ PanelWindow {
     property string app: ""
     property int pid: 0
     property bool shown: false
-    function show(a, p) { app = a; pid = p; shown = true }
+    property int secs: 0
+    function show(a, p) { app = a; pid = p; secs = 0; shown = true }
+    // cuánto lleva sin responder, para decidir con datos
+    Timer { running: win.shown; interval: 1000; repeat: true; onTriggered: win.secs++ }
 
     WlrLayershell.namespace: "ranitax-overlay"
     WlrLayershell.layer: WlrLayer.Overlay
     exclusionMode: ExclusionMode.Ignore
     anchors { right: true; bottom: true }
     margins { right: Theme.space6; bottom: Theme.barMargin + Theme.dockHeight + Theme.space6 }
-    implicitWidth: 400; implicitHeight: 200
+    implicitWidth: 400; implicitHeight: 224
     color: "transparent"
     visible: shown || card.opacity > 0.01
 
@@ -45,6 +48,18 @@ PanelWindow {
                 width: parent.width
                 text: "«" + win.app + "» dejó de responder. Puedes esperar o forzar su cierre."
                 color: Theme.textSecondary; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight
+            }
+            Row {
+                spacing: Theme.space2
+                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: 4; color: Theme.warning
+                    SequentialAnimation on opacity { running: win.shown; loops: Animation.Infinite
+                        NumberAnimation { to: 0.3; duration: 700 } NumberAnimation { to: 1; duration: 700 } } }
+                Txt {
+                    anchors.verticalCenter: parent.verticalCenter; width: implicitWidth
+                    text: "Sin respuesta desde hace " + (win.secs < 60 ? win.secs + " s" : Math.floor(win.secs / 60) + " min " + (win.secs % 60) + " s")
+                       + (win.pid > 0 ? "  ·  PID " + win.pid : "")
+                    color: Theme.textSecondary; font.pixelSize: Theme.labelSize
+                }
             }
         }
         Row {
