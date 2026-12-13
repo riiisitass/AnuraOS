@@ -14,7 +14,7 @@ Singleton {
     property bool blurIslands: true
     property bool blurDock: false
     property bool lightMode: false            // Modo Ligero: sin blur ni sombras
-    property bool autoHideWidgets: true
+    property bool autoHideWidgets: false      // los widgets se apartan mientras hay ventanas en el escritorio
     property string widgetLayout: "clean"     // clean | izquierda | derecha | dashboard
     property string sound: "original"
     property string displayName: ""

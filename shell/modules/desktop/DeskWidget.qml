@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Hyprland
 import "../../theme"
 import "../../components"
 import "../../services"
@@ -58,7 +59,10 @@ PanelWindow {
         tint: ({ oscuro: Qt.alpha(Theme.glassBase, 0.85), sutil: Qt.alpha(Theme.glassBase, 0.12) })[win.o("bg", "vidrio")] ?? Theme.glassBase
         // se levanta un poco al arrastrar
         scale: win.dragging ? 1.03 : 1
-        opacity: win.dragging ? 0.92 : 1
+        // Auto-ocultar: se desvanecen mientras el escritorio actual tiene ventanas
+        readonly property bool hiddenByWindows: Prefs.autoHideWidgets && !win.dragging && (Hyprland.focusedWorkspace?.toplevels?.values?.length ?? 0) > 0
+        opacity: hiddenByWindows ? 0 : win.dragging ? 0.92 : 1
+        visible: opacity > 0
         Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
 

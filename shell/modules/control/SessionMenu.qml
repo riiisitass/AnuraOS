@@ -14,6 +14,8 @@ OverlayWindow {
     fullScreen: true
 
     readonly property string userName: {
+        // el nombre elegido en Personalizar › Perfil, o el usuario con mayúscula
+        if (Prefs.displayName) return Prefs.displayName
         const u = Quickshell.env("USER") || "liveuser"
         return u.charAt(0).toUpperCase() + u.slice(1)
     }
