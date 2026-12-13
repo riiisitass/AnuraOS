@@ -12,6 +12,9 @@ dir=$(xdg-user-dir PICTURES 2>/dev/null || echo "$HOME/Imágenes")/Capturas
 mkdir -p "$dir"
 # mismo nombre que la captura del shell: «Captura 2026-12-12 a las 17.37.02.png»
 archivo="$dir/Captura $(date +%Y-%m-%d) a las $(date +%H.%M.%S).png"
+# varias en el mismo segundo (Impr Pant seguido): «… (2).png», «… (3).png»; antes se pisaban
+n=2; base="${archivo%.png}"
+while [ -e "$archivo" ]; do archivo="$base ($n).png"; n=$((n + 1)); done
 case ${1:-zona} in
     zona)
         zona=$(slurp) || exit 0
