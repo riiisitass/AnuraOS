@@ -325,6 +325,9 @@ PanelWindow {
                         required property int index
                         // sábado y domingo más tenues (columnas 5 y 6, o 0 y 6 si la semana parte en domingo)
                         readonly property bool weekend: win.o("sunday", false) ? (index % 7 === 0 || index % 7 === 6) : (index % 7 >= 5)
+                        // días ya pasados más apagados: se ve de un vistazo cuánto mes queda
+                        readonly property bool past: cal.shift < 0 || (cal.thisMonth && modelData > 0 && modelData < cal.now.getDate())
+                        opacity: past ? 0.4 : 1
                         width: g.cw; height: 30
                         Rectangle {
                             anchors.centerIn: parent; width: 26; height: 26; radius: 13
