@@ -406,8 +406,24 @@ AppWindow {
                             color: cardMa.containsMouse ? Theme.pressTint : Theme.hoverTint; border.width: 1
                             border.color: cardMa.containsMouse ? Qt.alpha(Theme.accentPurple, 0.6) : Theme.borderSpecular
                             Behavior on color { ColorAnimation { duration: Motion.fast } }
+                            // ícono de cada dato y una flecha que aparece al pasar el puntero (lleva a su página)
+                            Rectangle {
+                                id: statIcon
+                                x: Theme.space3; anchors.verticalCenter: parent.verticalCenter
+                                width: 36; height: 36; radius: 10
+                                color: cardMa.containsMouse ? Theme.accentPurple : Theme.hoverTint
+                                Behavior on color { ColorAnimation { duration: Motion.fast } }
+                                Icon { anchors.centerIn: parent; size: 18
+                                       themeName: ({ "Fondo": "preferences-desktop-wallpaper-symbolic", "Cristal": "applications-graphics-symbolic", "Modo": Theme.isDark ? "weather-clear-night-symbolic" : "weather-clear-symbolic", "Widgets": "view-grid-symbolic" })[modelData[0]] }
+                            }
+                            Icon {
+                                anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                                themeName: "go-next-symbolic"; size: 14
+                                opacity: cardMa.containsMouse ? 0.8 : 0
+                                Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+                            }
                             Column {
-                                anchors.verticalCenter: parent.verticalCenter; x: Theme.space4; width: parent.width - x * 2
+                                anchors.verticalCenter: parent.verticalCenter; x: statIcon.x + statIcon.width + Theme.space3; width: parent.width - x - 30
                                 Txt { width: parent.width; text: modelData[0]; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
                                 Txt { width: parent.width; text: modelData[1]; font.weight: Font.DemiBold; font.pixelSize: Theme.bodySize + 2; elide: Text.ElideRight }
                             }
