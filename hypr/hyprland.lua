@@ -41,7 +41,9 @@ if os.getenv("RANITAX_APPS_GL_SOFTWARE") == "1" then hl.env("LIBGL_ALWAYS_SOFTWA
 hl.config({
     input = {
         kb_layout = "latam",
-        follow_mouse = 1,
+        -- el teclado se queda en la ventana donde hiciste clic (como Windows y macOS); antes bastaba
+        -- pasar el puntero por encima de otra para que lo escrito se fuera ahí
+        follow_mouse = 2,
         touchpad = { natural_scroll = true, tap_to_click = true },
     },
     general = {
