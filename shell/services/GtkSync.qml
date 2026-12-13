@@ -2,7 +2,6 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import "../theme"
-import "."
 
 // Apps GTK (Thunar, calculadora, editor…) con el mismo modo que el shell: tema adw-gtk3 claro u oscuro,
 // íconos WhiteSur, fuente Inter y cursor Bibata. Se aplica al arrancar y cada vez que cambia Theme.isDark.
