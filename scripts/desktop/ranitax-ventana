@@ -156,10 +156,58 @@ def enfocar(addr):
         dispatch(f"hl.dsp.focus({{ window = 'address:{addr}' }})")
 
 
+TAMANOS = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "ranitax-v2", "tamanos.json")
+
+
+def recordar_tamanos():
+    """Cada 3 s anota el tamaño de las ventanas flotantes normales, por app."""
+    import time
+    try:
+        mem = json.load(open(TAMANOS))
+    except Exception:
+        mem = {}
+    while True:
+        time.sleep(3)
+        cambio = False
+        try:
+            for c in j("clients"):
+                if not c.get("floating") or c.get("fullscreen") or not c.get("class"):
+                    continue
+                if c.get("workspace", {}).get("name", "").startswith("special"):
+                    continue
+                t = list(c["size"])
+                if mem.get(c["class"]) != t and t[0] >= 200 and t[1] >= 150:
+                    mem[c["class"]] = t
+                    cambio = True
+            if cambio:
+                os.makedirs(os.path.dirname(TAMANOS), exist_ok=True)
+                json.dump(mem, open(TAMANOS, "w"))
+        except Exception:
+            pass
+
+
+def tamano_recordado(addr, clase):
+    """Al abrir una app, le devuelve el tamaño con que se cerró la última vez (centrada)."""
+    try:
+        w, h = json.load(open(TAMANOS)).get(clase) or (0, 0)
+    except Exception:
+        return
+    c = next((c for c in j("clients") if c.get("address") == addr), None)
+    if not w or not c or not c.get("floating") or c.get("fullscreen"):
+        return
+    if abs(c["size"][0] - w) < 8 and abs(c["size"][1] - h) < 8:
+        return
+    x, y, ancho, alto = area(c)
+    b = alto_barra(c)
+    w, h = min(w, ancho), min(h + b, alto)
+    colocar(addr, x + (ancho - w) / 2, y + (alto - h) / 2, w, h, b)
+
+
 def vigilar():
     import socket, threading
     ruta = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "hypr",
                         os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", ""), ".socket2.sock")
+    threading.Thread(target=recordar_tamanos, daemon=True).start()
     s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     s.connect(ruta)
     resto = b""
@@ -171,7 +219,10 @@ def vigilar():
         *lineas, resto = resto.split(b"\n")
         for l in lineas:
             if l.startswith(b"openwindow>>"):
-                addr = "0x" + l[12:].split(b",", 1)[0].decode()
+                partes = l[12:].decode(errors="replace").split(",", 3)
+                addr = "0x" + partes[0]
+                if len(partes) > 2:
+                    threading.Timer(0.25, tamano_recordado, (addr, partes[2])).start()
                 # las apps terminan de acomodar su tamaño un instante después de abrir
                 threading.Timer(0.35, encajar, (addr,)).start()
                 threading.Timer(0.5, enfocar, (addr,)).start()
