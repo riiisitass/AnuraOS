@@ -37,8 +37,39 @@ Singleton {
     function setAccent(c) { accentFromWallpaper = false; accent = c; Theme.accentPurple = c; save() }
     function setAccentFromWallpaper(on) { accentFromWallpaper = on; applyAccent(); save() }
     function applyAccent() {
-        const c = accentFromWallpaper ? (tones[baseName(source)] || Theme.accents[0]) : accent
-        Theme.accentPurple = c
+        if (!accentFromWallpaper) { Theme.accentPurple = accent; return }
+        // primero el tono conocido (instantáneo); luego el color real de la imagen, para cualquier fondo
+        Theme.accentPurple = tones[baseName(source)] || Theme.accents[0]
+        tone.running = false
+        tone.command = ["python3", "-c", root.toneScript, source, Theme.accents.join(",")]
+        tone.running = true
+    }
+    // color dominante con saturación (ignora grises), llevado al acento aprobado más cercano en tono
+    readonly property string toneScript: "import sys,colorsys\n"
+        + "from PIL import Image\n"
+        + "im=Image.open(sys.argv[1]).convert('RGB').resize((64,64))\n"
+        + "acc=sys.argv[2].split(',')\n"
+        + "hx=lambda h:tuple(int(h[i:i+2],16)/255 for i in (1,3,5))\n"
+        + "w=[0.0]*36\n"
+        + "px=im.tobytes()\n"
+        + "for i in range(0,len(px),3):\n"
+        + "  h,l,s=colorsys.rgb_to_hls(px[i]/255,px[i+1]/255,px[i+2]/255)\n"
+        + "  if s>0.18 and 0.12<l<0.88: w[int(h*36)%36]+=s\n"
+        + "if max(w)<20: print('#9CA3AF'); sys.exit()\n"
+        + "hue=(w.index(max(w))+0.5)/36\n"
+        + "def d(c):\n"
+        + "  h,l,s=colorsys.rgb_to_hls(*hx(c))\n"
+        + "  if s<0.15: return 9\n"
+        + "  x=abs(h-hue); return min(x,1-x)\n"
+        + "print(min(acc,key=d))\n"
+    Process {
+        id: tone
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const c = this.text.trim()
+                if (root.accentFromWallpaper && /^#[0-9A-Fa-f]{6}$/.test(c)) Theme.accentPurple = c
+            }
+        }
     }
 
     function rescan() { scan.running = true }
