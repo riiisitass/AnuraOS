@@ -552,12 +552,33 @@ AppWindow {
                 Rectangle {
                     width: parent.width; height: width * 0.5; radius: Theme.radiusLg; clip: true; color: "transparent"
                     Image { anchors.fill: parent; source: "file://" + Wallpaper.source; sourceSize.width: 900; fillMode: Image.PreserveAspectCrop }
-                    Txt { x: 24; y: parent.height * 0.25; width: implicitWidth; text: Clock.time; color: "white"; font.pixelSize: 56; font.weight: Font.Bold }
+                    Txt { id: lockClock; x: 24; y: parent.height * 0.25; width: implicitWidth; text: Clock.time; color: "white"; font.pixelSize: 56; font.weight: Font.Bold }
+                    // la miniatura dice qué hay en cada tarjeta en vez de mostrar cajas vacías
+                    Txt { x: 26; anchors.top: lockClock.bottom; width: implicitWidth; color: "white"; opacity: 0.85; font.pixelSize: 15
+                          text: { const t = Clock.now.toLocaleDateString(Qt.locale("es_ES"), "dddd d 'de' MMMM"); return t.charAt(0).toUpperCase() + t.slice(1) } }
                     Column {
                         anchors.right: parent.right; anchors.rightMargin: 20; y: 24; spacing: 8
-                        Repeater { model: 3; Rectangle { width: 150; height: 44; radius: 10; color: Qt.rgba(0.1, 0.1, 0.15, 0.6) } }
+                        Repeater {
+                            model: [["weather-few-clouds-symbolic", "Clima", Weather.temp !== "" ? Weather.temp : "—"],
+                                    ["audio-x-generic-symbolic", "Música", "Nada sonando"],
+                                    ["utilities-system-monitor-symbolic", "Rendimiento", "CPU · RAM"]]
+                            Rectangle {
+                                required property var modelData
+                                width: 150; height: 44; radius: 10; color: Theme.menuSmoke
+                                border.width: 1; border.color: Theme.borderSpecular
+                                Icon { x: 10; anchors.verticalCenter: parent.verticalCenter; themeName: modelData[0]; size: 16 }
+                                Column { x: 34; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 42
+                                    Txt { width: parent.width; text: modelData[1]; font.pixelSize: 11; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                                    Txt { width: parent.width; text: modelData[2]; font.pixelSize: 10; color: Theme.textSecondary; elide: Text.ElideRight } }
+                            }
+                        }
                     }
-                    Rectangle { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 16; width: 200; height: 22; radius: 11; color: Qt.rgba(0.1, 0.1, 0.15, 0.6) }
+                    Rectangle {
+                        anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 16
+                        width: 200; height: 26; radius: 13; color: Theme.menuSmoke; border.width: 1; border.color: Theme.borderSpecular
+                        Icon { x: 10; anchors.verticalCenter: parent.verticalCenter; themeName: "system-lock-screen-symbolic"; size: 12 }
+                        Txt { x: 28; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 36; text: "Contraseña"; font.pixelSize: 11; color: Theme.textSecondary; elide: Text.ElideRight }
+                    }
                 }
                 SliderRow { title: "Bloquear tras inactividad"; value: Prefs.lockMinutes; from: 1; to: 60; suffix: " min"; onMoved: v => Prefs.set("lockMinutes", Math.round(v)) }
                 Row {
