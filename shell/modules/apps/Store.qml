@@ -313,6 +313,7 @@ AppWindow {
                         anchors { left: ic.right; leftMargin: Theme.space3; bottom: parent.bottom; bottomMargin: Theme.space4 }
                         spacing: Theme.space2
                         Chip { visible: !parent.parent.parent.isIn; label: modelData.src === "flatpak" ? "Flatpak" : "Repo" }
+                        Chip { visible: parent.parent.parent.isIn; green: true; label: "Instalada" }
                     }
                     GlassButton {
                         id: mainBtn
