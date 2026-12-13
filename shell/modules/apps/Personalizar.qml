@@ -436,6 +436,7 @@ AppWindow {
                 spacing: Theme.space3
                 SectionTitle { title: "Barra de tareas"; sub: "Islas superiores y dock." }
                 ToggleRow { title: "Reloj en la Isla Dinámica"; sub: "Ocúltalo si usas el widget de reloj"; checked: !Desk.hideIslandClock; onToggled: on => Desk.setHideIslandClock(!on) }
+                ToggleRow { title: "Esquina activa"; sub: "Llevar el puntero a la esquina superior izquierda abre el lanzador"; checked: Prefs.hotCorner; onToggled: on => Prefs.set("hotCorner", on) }
                 ToggleRow { title: "App activa en la isla izquierda"; sub: "Muestra el nombre de la ventana enfocada"; checked: Prefs.showActiveApp; onToggled: on => Prefs.set("showActiveApp", on) }
                 ToggleRow { title: "Desenfoque del dock"; sub: "El fondo se ve difuminado tras el dock"; checked: Prefs.blurDock; onToggled: on => Prefs.set("blurDock", on) }
                 ToggleRow { title: "Segundos en el reloj"; sub: "15:05:42 en la Isla Dinámica"; checked: Prefs.clockSeconds; onToggled: on => Prefs.set("clockSeconds", on) }

@@ -95,6 +95,12 @@ OverlayWindow {
         { name: "Modo oscuro / claro", icon: "weather-clear-night-symbolic", k: "modo oscuro claro tema dark light", run: () => Theme.isDark = !Theme.isDark },
         { name: "No molestar", icon: "notifications-disabled-symbolic", k: "no molestar notificaciones silencio", run: () => Notifs.doNotDisturb = !Notifs.doNotDisturb },
         { name: "Vaciar papelera", icon: "user-trash-full-symbolic", k: "vaciar papelera basura trash", run: sh('gio trash --empty && notify-send -a RanitaxOS "Papelera vacía"') },
+        { name: "Mouse y teclado", icon: "input-mouse-symbolic", k: "mouse raton puntero touchpad teclado velocidad repeticion distribucion", run: () => Overlays.app("personalizar", "raton") },
+        { name: "Pantalla y escala", icon: "video-display-symbolic", k: "pantalla escala tamano monitor brillo resolucion", run: () => Overlays.app("personalizar", "pantalla") },
+        { name: "Notificaciones", icon: "preferences-system-notifications-symbolic", k: "notificaciones avisos silenciar app", run: () => Overlays.app("personalizar", "notificaciones") },
+        { name: "Widgets del escritorio", icon: "view-grid-symbolic", k: "widgets reloj clima notas tareas pomodoro", run: () => Overlays.app("personalizar", "widgets") },
+        { name: "Luz nocturna", icon: "night-light-symbolic", k: "luz nocturna calida noche", run: () => SystemStatus.setNightLight(!SystemStatus.nightLight) },
+        { name: "Siguiente fondo", icon: "media-skip-forward-symbolic", k: "siguiente otro fondo cambiar", run: () => Wallpaper.next() },
         { name: "Administrador de tareas", icon: "utilities-system-monitor-symbolic", k: "tareas procesos memoria cpu monitor", run: sh("missioncenter") }
     ].map(a => Object.assign(a, { action: true, id: "accion:" + a.name }))
 
