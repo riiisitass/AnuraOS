@@ -64,7 +64,7 @@ OverlayWindow {
             const out = win.cutPath
             const cmds = {
                 copy: 'wl-copy < ' + out + ' && echo ok',
-                save: 'd=$(xdg-user-dir PICTURES 2>/dev/null); [ -d "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Imágenes"; d="$d/Capturas"; mkdir -p "$d" && f="$d/Captura $(date "+%Y-%m-%d a las %H.%M.%S").png" && cp ' + out + ' "$f" && wl-copy < "$f" && echo "$f"',
+                save: 'd=$(xdg-user-dir PICTURES 2>/dev/null); [ -d "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Imágenes"; d="$d/Capturas"; mkdir -p "$d" && f="$d/Captura $(date "+%Y-%m-%d a las %H.%M.%S").png"; b="${f%.png}"; n=2; while [ -e "$f" ]; do f="$b ($n).png"; n=$((n + 1)); done; cp ' + out + ' "$f" && wl-copy < "$f" && echo "$f"',
                 edit: 'command -v satty >/dev/null || { echo "falta:satty"; exit; }; d=$(xdg-user-dir PICTURES 2>/dev/null); [ -d "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Imágenes"; mkdir -p "$d/Capturas"; satty --filename ' + out + ' --output-filename "$d/Capturas/Captura $(date "+%Y-%m-%d a las %H.%M.%S").png" --copy-command wl-copy --early-exit >/dev/null 2>&1 & echo ok',
                 qr:   'command -v zbarimg >/dev/null || { echo "falta:zbar"; exit; }; t=$(zbarimg -q --raw ' + out + ') && printf %s "$t" | wl-copy; echo "qr:$t"',
                 ocr:  'command -v tesseract >/dev/null || { echo "falta:tesseract"; exit; }; t=$(tesseract ' + out + ' - -l spa+eng 2>/dev/null) && printf %s "$t" | wl-copy; echo "ocr:$t"'
