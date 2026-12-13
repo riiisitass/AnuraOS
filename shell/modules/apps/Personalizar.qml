@@ -955,7 +955,7 @@ AppWindow {
                 Rectangle {
                     id: dprev
                     readonly property string tid: Desk.has(Desk.designTarget) ? Desk.designTarget : (Desk.widgets.length ? Desk.widgets[0].id : "clock")
-                    readonly property string bg: Desk.opt(tid, "bg", "vidrio")
+                    readonly property string bg: Desk.bgOf(tid)
                     readonly property string ff: Desk.fontFamily(Desk.opt(tid, "font", "sistema"))
                     readonly property string st: Desk.opt("clock", "style", "normal")
                     width: parent.width; height: 260; radius: Theme.radiusLg; clip: true
@@ -967,7 +967,7 @@ AppWindow {
                         height: dprev.tid === "clock" ? ({ apilado: 250, analogico: 250, texto: 210 })[dprev.st] ?? 170 : 150
                         Behavior on height { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
                         radius: Theme.radiusLg
-                        color: ({ oscuro: Qt.alpha(Theme.glassBase, 0.85), sutil: Qt.alpha(Theme.glassBase, 0.12), ninguno: "transparent" })[dprev.bg] ?? Qt.alpha(Theme.glassBase, 0.45)
+                        color: Desk.cardTint(dprev.tid)
                         border.width: dprev.bg === "ninguno" ? 0 : 1; border.color: Theme.smokeBorder
                         ClockFace {
                             visible: dprev.tid === "clock"
@@ -1068,7 +1068,7 @@ AppWindow {
                                 // una mini tarjeta con ese fondo
                                 Rectangle {
                                     anchors.centerIn: parent; width: 60; height: 36; radius: 8
-                                    color: ({ oscuro: Qt.alpha(Theme.glassBase, 0.85), sutil: Qt.alpha(Theme.glassBase, 0.12), ninguno: "transparent" })[bTile.modelData[0]] ?? Qt.alpha(Theme.glassBase, 0.45)
+                                    color: Desk.cardTint(dprev.tid, bTile.modelData[0])
                                     border.width: bTile.modelData[0] === "ninguno" ? 0 : 1; border.color: Theme.smokeBorder
                                     Txt { anchors.centerIn: parent; width: implicitWidth; text: "12:00"; font.weight: Font.DemiBold; color: "white" }
                                 }

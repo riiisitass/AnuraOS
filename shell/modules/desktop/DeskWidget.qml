@@ -25,7 +25,7 @@ PanelWindow {
     // letra del widget (clic derecho › Letra): la del sistema, clásica con serifas o monoespaciada
     readonly property string fontKey: o("font", "sistema")
     readonly property string ff: Desk.fontFamily(fontKey)
-    readonly property bool noBg: o("bg", "vidrio") === "ninguno"
+    readonly property bool noBg: Desk.bgOf(wid) === "ninguno"
 
     WlrLayershell.namespace: "ranitax-widgets"
     WlrLayershell.layer: WlrLayer.Bottom
@@ -62,8 +62,8 @@ PanelWindow {
         // fondo: vidrio (normal), más oscuro para leer mejor, o casi invisible
         // «vidrio» = cristal ahumado: tinte gris neutro y bajo (el blur de Hyprland hace el resto),
         // no el azul marino casi negro de los paneles
-        tint: ({ oscuro: Qt.alpha(Theme.glassBase, 0.85), sutil: Qt.alpha(Theme.glassBase, 0.12), ninguno: "transparent" })[win.o("bg", "vidrio")]
-              ?? Theme.glassSmoke
+        tint: Desk.cardTint(win.wid)
+        Behavior on tint { ColorAnimation { duration: Motion.fast } }
         highlight: !win.noBg
         // el canto de luz se enciende al pasar el puntero
         // sin fondo, el borde solo aparece al pasar el puntero o arrastrar, para saber qué se mueve
@@ -71,7 +71,7 @@ PanelWindow {
         HoverHandler { id: cardHover }
         // velo ahumado: brillo suave arriba que se apaga hacia abajo, en toda la tarjeta
         Rectangle {
-            visible: win.o("bg", "vidrio") === "vidrio"
+            visible: Desk.bgOf(win.wid) === "vidrio" || Desk.bgOf(win.wid) === "color"
             x: 0; y: 0; width: card.width; height: card.height
             radius: card.radius
             gradient: Gradient {
@@ -581,7 +581,7 @@ PanelWindow {
         }
         return (per[wid] || []).concat([
             { k: "size", t: "Tamaño", c: [["chico", "Chico"], ["normal", "Normal"], ["grande", "Grande"]], d: "normal" },
-            { k: "bg", t: "Fondo", c: [["vidrio", "Vidrio"], ["oscuro", "Oscuro"], ["sutil", "Sutil"], ["ninguno", "Ninguno"]], d: "vidrio" }])
+            { k: "bg", t: "Fondo", c: [["color", "Color"], ["vidrio", "Vidrio"], ["oscuro", "Oscuro"], ["sutil", "Sutil"], ["ninguno", "Ninguno"]], d: "color" }])
     }
     PopupWindow {
         id: wmenu
