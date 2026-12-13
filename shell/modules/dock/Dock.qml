@@ -77,6 +77,8 @@ PanelWindow {
             const hidden = w.filter(minimized)
             if (hidden.length) { hidden.forEach(restore); hidden[0].activate(); return }
             const i = w.findIndex(t => t.activated)
+            // una sola ventana y ya está al frente: el clic la minimiza (como en Windows y macOS)
+            if (w.length === 1 && i === 0) { minimize(w[0]); return }
             w[(i + 1) % w.length].activate()
             return
         }
@@ -89,6 +91,11 @@ PanelWindow {
         if (!h || !ws) return
         Hyprland.dispatch("hl.dsp.window.move({ workspace = '" + ws.id + "', follow = false, window = 'address:0x" + h.address + "' })")
     }
+    function minimize(t) {
+        const h = hyprOf(t)
+        if (h) Hyprland.dispatch("hl.dsp.window.move({ workspace = 'special:minimizadas', follow = false, window = 'address:0x" + h.address + "' })")
+    }
+    function focusWin(t) { if (minimized(t)) restore(t); t.activate() }
     property string launching: ""          // id que rebota hasta que abre su ventana
     Timer { id: launchEnd; interval: 4000; onTriggered: dock.launching = "" }
     function launch(app) {
@@ -132,15 +139,20 @@ PanelWindow {
         anchor.rect.y: Math.round(pill.y - implicitHeight - Theme.space2)
         grabFocus: true
         color: "transparent"
-        implicitWidth: 230
+        implicitWidth: 260
         implicitHeight: mcol.implicitHeight + Theme.space2 * 2
-        readonly property var items: !app ? [] : [
+        // las ventanas abiertas de la app, por título, para ir directo a una
+        readonly property var items: !app ? [] : dock.windowsOf(app).map(t => (
+            { t: (t.title || app.label) + (dock.minimized(t) ? "  (minimizada)" : ""), i: t.activated ? "object-select-symbolic" : "window-symbolic",
+              a: () => dock.focusWin(t) })).concat([
             { t: menu.wins ? "Nueva ventana" : "Abrir", i: "window-new-symbolic", a: () => dock.launch(menu.app) },
             { t: menu.wins > 1 ? "Cerrar " + menu.wins + " ventanas" : "Cerrar", i: "window-close-symbolic", show: menu.wins > 0,
               a: () => dock.windowsOf(menu.app).forEach(t => t.close()) },
+            { t: "Minimizar todas", i: "window-minimize-symbolic", show: menu.wins > 0,
+              a: () => dock.windowsOf(menu.app).forEach(dock.minimize) },
             { t: Pins.has(menu.app.id) ? "Quitar del dock" : "Fijar en el dock", i: "view-pin-symbolic", show: !!menu.app.entry,
               a: () => Pins.toggle(menu.app.id) }
-        ].filter(x => x.show !== false)
+        ]).filter(x => x.show !== false)
         GlassPanel {
             anchors.fill: parent; elevated: true; radius: Theme.radiusLg
             tint: Qt.alpha(Theme.glassBase, 0.92)
@@ -158,7 +170,7 @@ PanelWindow {
                         Row {
                             x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; spacing: Theme.space3
                             Icon { anchors.verticalCenter: parent.verticalCenter; themeName: modelData.i; size: 16 }
-                            Txt { anchors.verticalCenter: parent.verticalCenter; width: 170; text: modelData.t; elide: Text.ElideRight }
+                            Txt { anchors.verticalCenter: parent.verticalCenter; width: 200; text: modelData.t; elide: Text.ElideRight }
                         }
                         HoverHandler { id: mh; cursorShape: Qt.PointingHandCursor }
                         TapHandler { onTapped: { menu.visible = false; modelData.a() } }
@@ -310,6 +322,16 @@ PanelWindow {
                     TapHandler {
                         id: tap
                         onTapped: dock.activate(slot.modelData)
+                    }
+                    // rueda sobre el ícono: pasa por sus ventanas abiertas
+                    WheelHandler {
+                        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                        onWheel: e => {
+                            const w = dock.windowsOf(slot.modelData)
+                            if (!w.length) return
+                            const i = w.findIndex(t => t.activated)
+                            dock.focusWin(w[(i + (e.angleDelta.y < 0 ? 1 : w.length - 1)) % w.length])
+                        }
                     }
                     // clic del medio: otra ventana; clic derecho: menú
                     TapHandler {

@@ -371,7 +371,7 @@ done`, "deshacer"].concat(lastTrashed))
         grabFocus: true          // un clic afuera o Esc lo cierran
         anchor.rect.x: at.x
         anchor.rect.y: at.y
-        implicitWidth: 230
+        implicitWidth: 260
         implicitHeight: cm.implicitHeight + Theme.space2 * 2
         color: "transparent"
         GlassPanel {
@@ -383,15 +383,28 @@ done`, "deshacer"].concat(lastTrashed))
                 id: cm
                 x: Theme.space2; y: Theme.space2; width: parent.width - Theme.space4
                 Repeater {
-                    model: [
+                    model: {
+                        const one = win.sel.length === 1 ? win.sel[0] : ""
+                        const ext = one.includes(".") ? one.split(".").pop().toLowerCase() : ""
+                        const extra = []
+                        // según el tipo: imagen → fondo; comprimido → extraer
+                        if (["png", "jpg", "jpeg", "webp"].includes(ext))
+                            extra.push({ t: "Usar como fondo de pantalla", i: "preferences-desktop-wallpaper-symbolic", a: () => Wallpaper.set(win.path(one)) })
+                        if (["zip", "tar", "gz", "xz", "7z", "rar", "zst"].includes(ext) || one.endsWith(".tar.gz"))
+                            extra.push({ t: "Extraer aquí", i: "package-x-generic-symbolic", a: () => Quickshell.execDetached(["sh", "-c", 'cd "$(dirname "$1")" && bsdtar -xf "$1" && notify-send -a RanitaxOS "Extraído" "$(basename "$1")" || notify-send -a RanitaxOS "No se pudo extraer" "$(basename "$1")"', "extraer", win.path(one)]) })
+                        return [
                         { t: "Abrir", i: "document-open-symbolic", a: () => win.sel.forEach(win.open) },
+                        ].concat(extra, [
+                        { t: "Duplicar", i: "edit-copy-symbolic", a: () => Quickshell.execDetached(["sh", "-c", 'for f; do b="${f%.*}"; e="${f##*.}"; [ "$b" = "$f" ] && n="$f (copia)" || n="$b (copia).$e"; cp -a -- "$f" "$n"; done', "duplicar"].concat(win.sel.map(win.path))) },
                         { t: "Renombrar", i: "document-edit-symbolic", a: () => { if (win.sel.length === 1) win.renaming = win.sel[0] } },
                         { t: "Mostrar en Archivos", i: "folder-open-symbolic", a: () => Quickshell.execDetached(["thunar", win.dir]) },
                         { t: "Copiar", i: "edit-copy-symbolic", a: () => win.copySel() },
                         { t: "Comprimir en .zip", i: "package-x-generic-symbolic", a: () => win.zipSel() },
                         { t: "Copiar ruta", i: "edit-copy-symbolic", a: () => Quickshell.execDetached(["sh", "-c", 'printf %s "$1" | wl-copy', "copiar", win.sel.map(win.path).join("\n")]) },
+                        { t: "Propiedades", i: "document-properties-symbolic", a: () => Quickshell.execDetached(["sh", "-c", 'dbus-send --session --print-reply --dest=org.xfce.FileManager /org/xfce/FileManager org.xfce.FileManager.DisplayFileProperties string:"file://$1" string:"" string:"" >/dev/null 2>&1 || thunar "$(dirname "$1")"', "prop", win.path(win.sel[0])]) },
                         { t: "Mover a la papelera", i: "user-trash-symbolic", a: () => win.trash(win.sel) }
-                    ]
+                    ])
+                    }
                     Rectangle {
                         required property var modelData
                         width: cm.width; height: 38; radius: Theme.radiusMd
