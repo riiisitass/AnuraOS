@@ -41,7 +41,7 @@ OverlayWindow {
             elevated: true
             blockInput: true
             // cristal ahumado como la barra y los widgets (el overlay tiene blur); más denso que ellos para leerse
-            tint: Prefs.blurIslands ? Qt.alpha(Theme.glassSmoke, Math.min(1, Theme.glassSmoke.a + 0.16)) : Theme.glassElevated
+            tint: Prefs.blurIslands ? Qt.alpha(Theme.glassSmoke, Math.min(1, Theme.glassSmoke.a + 0.06)) : Theme.glassElevated
             borderColor: Theme.smokeBorder
             radius: Theme.radiusLg
             width: parent.width
@@ -230,7 +230,7 @@ OverlayWindow {
                 elevated: true
                 blockInput: true
             // cristal ahumado como la barra y los widgets (el overlay tiene blur); más denso que ellos para leerse
-            tint: Prefs.blurIslands ? Qt.alpha(Theme.glassSmoke, Math.min(1, Theme.glassSmoke.a + 0.16)) : Theme.glassElevated
+            tint: Prefs.blurIslands ? Qt.alpha(Theme.glassSmoke, Math.min(1, Theme.glassSmoke.a + 0.06)) : Theme.glassElevated
             borderColor: Theme.smokeBorder
                 radius: Theme.radiusLg
                 width: notifs.width
