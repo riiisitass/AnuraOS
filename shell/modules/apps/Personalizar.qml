@@ -686,6 +686,33 @@ AppWindow {
                         GlassButton { required property var modelData; text: modelData[1]; accent: Prefs.scale === modelData[0]; onClicked: Prefs.set("scale", modelData[0]) }
                     }
                 }
+                // muestra de cómo se ve el texto con el tamaño elegido
+                Rectangle {
+                    width: parent.width; height: 32 + 46 * Prefs.scale
+                    Behavior on height { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
+                    radius: Theme.radiusMd; color: Theme.hoverTint
+                    border.width: 1; border.color: Theme.borderSpecular
+                    clip: true
+                    Row {
+                        anchors { left: parent.left; leftMargin: Theme.space4; verticalCenter: parent.verticalCenter }
+                        spacing: Theme.space3
+                        Rectangle {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 36 * Prefs.scale; height: width; radius: width / 3
+                            gradient: Gradient { orientation: Gradient.Horizontal
+                                GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Theme.accentCyan } }
+                            Behavior on width { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
+                            Icon { anchors.centerIn: parent; themeName: "preferences-desktop-font-symbolic"; size: 18 * Prefs.scale }
+                        }
+                        Column {
+                            anchors.verticalCenter: parent.verticalCenter
+                            Txt { text: "Así se verán los textos"; font.weight: Font.DemiBold; font.pixelSize: 14 * Prefs.scale
+                                  Behavior on font.pixelSize { NumberAnimation { duration: Motion.fast } } }
+                            Txt { text: "Ventanas, menús y la barra crecen igual"; color: Theme.textSecondary; font.pixelSize: 12 * Prefs.scale
+                                  Behavior on font.pixelSize { NumberAnimation { duration: Motion.fast } } }
+                        }
+                    }
+                }
                 Txt { width: parent.width; text: "En pantallas chicas o 4K, 125 % o 150 % se leen mejor."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
                 SliderRow { visible: SystemStatus.hasBacklight; title: "Brillo"; value: SystemStatus.brightness * 100; from: 5; to: 100; suffix: " %"; onMoved: v => SystemStatus.setBrightness(v / 100) }
                 ToggleRow { title: "Luz nocturna"; sub: "Tonos cálidos que cansan menos la vista de noche"; checked: SystemStatus.nightLight; onToggled: on => SystemStatus.setNightLight(on) }
