@@ -47,12 +47,12 @@ Rectangle {
                 elide: Text.ElideRight
             }
             // sin hardware: lo dice en vez de solo verse apagado
+            // con hardware: el estado en palabras, para no depender solo del color
             Txt {
-                visible: !root.available
                 width: parent.width
-                text: "No disponible"
+                text: !root.available ? "No disponible" : root.checked ? "Encendido" : "Apagado"
                 font.pixelSize: Theme.labelSize - 1
-                color: Theme.textSecondary
+                color: root.checked ? Qt.alpha("white", 0.8) : Theme.textSecondary
                 elide: Text.ElideRight
             }
         }
