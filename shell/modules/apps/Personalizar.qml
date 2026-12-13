@@ -693,6 +693,45 @@ AppWindow {
                 width: parent.width * 0.6; height: visible ? implicitHeight : 0
                 spacing: Theme.space3
                 SectionTitle { title: "Escritorio"; sub: "Papelera, menú contextual y grilla." }
+                // estado de la papelera: cuántos elementos y cuánto pesa, con acceso directo
+                Rectangle {
+                    id: trashCard
+                    width: parent.width; height: 64
+                    radius: Theme.radiusMd; color: Theme.hoverTint
+                    border.width: 1; border.color: Theme.borderSpecular
+                    property int items: 0
+                    property string size: ""
+                    function refresh() { trashProc.running = false; trashProc.running = true }
+                    Component.onCompleted: refresh()
+                    Connections { target: win; function onPageChanged() { if (win.page === "escritorio") trashCard.refresh() } }
+                    Process {
+                        id: trashProc
+                        command: ["sh", "-c", 't="${XDG_DATA_HOME:-$HOME/.local/share}/Trash/files"; n=$(ls -A "$t" 2>/dev/null | wc -l); s=$(du -sk "$t" 2>/dev/null | cut -f1); echo "$n $s"']
+                        stdout: StdioCollector { onStreamFinished: { const p = text.trim().split(" "); trashCard.items = parseInt(p[0]) || 0; const kb = parseInt(p[1]) || 0
+                            trashCard.size = kb < 1024 ? kb + " KB" : kb < 1048576 ? (kb / 1024).toFixed(1).replace(".", ",") + " MB" : (kb / 1048576).toFixed(1).replace(".", ",") + " GB" } }
+                    }
+                    Rectangle {
+                        anchors { left: parent.left; leftMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                        width: 40; height: 40; radius: 12
+                        color: trashCard.items > 0 ? Qt.alpha(Theme.warning, 0.18) : Theme.hoverTint
+                        Icon { anchors.centerIn: parent; size: 22; themeName: trashCard.items > 0 ? "user-trash-full-symbolic" : "user-trash-symbolic" }
+                    }
+                    Column {
+                        anchors { left: parent.left; leftMargin: 64; right: trashBtns.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                        Txt { width: parent.width; elide: Text.ElideRight; font.weight: Font.DemiBold
+                              text: trashCard.items === 0 ? "La papelera está vacía" : trashCard.items === 1 ? "1 elemento en la papelera" : trashCard.items + " elementos en la papelera" }
+                        Txt { width: parent.width; elide: Text.ElideRight; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
+                              text: trashCard.items === 0 ? "Nada que recuperar ni borrar" : "Ocupan " + trashCard.size }
+                    }
+                    Row {
+                        id: trashBtns
+                        anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                        spacing: Theme.space2
+                        GlassButton { themeIcon: "folder-open-symbolic"; text: "Abrir"; onClicked: Quickshell.execDetached(["xdg-open", "trash:///"]) }
+                        GlassButton { visible: trashCard.items > 0; themeIcon: "edit-clear-all-symbolic"; text: "Vaciar"
+                            onClicked: { Quickshell.execDetached(["sh", "-c", "gio trash --empty"]); trashCard.items = 0; trashCard.size = "" } }
+                    }
+                }
                 ToggleRow { title: "Vaciar la papelera sola"; sub: "Borra lo que lleva más de 30 días en la papelera"; checked: Prefs.trashAutoClean; onToggled: on => { Prefs.set("trashAutoClean", on); if (on) Avisos.cleanTrash() } }
                 ToggleRow { title: "Papelera en el escritorio"; sub: "Doble clic la abre; arrastra archivos encima para borrarlos"; checked: Prefs.showTrash; onToggled: on => Prefs.set("showTrash", on) }
                 ToggleRow { title: "Archivos en el escritorio"; sub: "Muestra lo que hay en tu carpeta Escritorio"; checked: Prefs.showDesktopFiles; onToggled: on => Prefs.set("showDesktopFiles", on) }
