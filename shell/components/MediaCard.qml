@@ -57,6 +57,12 @@ Rectangle {
                 }
             }
         }
+        Txt {
+            visible: root.showProgress && Media.times !== ""
+            width: parent.width
+            text: Media.times
+            color: Theme.textSecondary; font.pixelSize: Theme.labelSize - 1; font.features: { "tnum": 1 }
+        }
     }
 
     // sin nada sonando: en vez de controles apagados, un acceso a la carpeta de música
