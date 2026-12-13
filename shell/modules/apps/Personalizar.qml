@@ -755,6 +755,7 @@ AppWindow {
                 ToggleRow { title: "Desenfoque del dock"; sub: "El fondo se ve difuminado tras el dock"; checked: Prefs.blurDock; onToggled: on => Prefs.set("blurDock", on) }
                 ToggleRow { title: "Segundos en el reloj"; sub: "15:05:42 en la Isla Dinámica"; checked: Prefs.clockSeconds; onToggled: on => Prefs.set("clockSeconds", on) }
                 ToggleRow { title: "Reloj de 12 horas"; sub: "3:05 p. m. en vez de 15:05"; checked: Prefs.clock12h; onToggled: on => Prefs.set("clock12h", on) }
+                ToggleRow { title: "Aros de rendimiento"; sub: "Uso de CPU y temperatura en la isla derecha"; checked: Prefs.barPerf; onToggled: on => Prefs.set("barPerf", on) }
                 ToggleRow { title: "Porcentaje de batería"; sub: "Junto al ícono, en la isla derecha"; checked: Prefs.batteryPercent; onToggled: on => Prefs.set("batteryPercent", on) }
             }
 

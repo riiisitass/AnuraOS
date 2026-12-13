@@ -165,7 +165,7 @@ Singleton {
     property real ramTotalGb: 0
     property var _cpuPrev: null
     // solo se mide CPU/RAM mientras alguien lo muestra
-    readonly property bool sampling: Overlays.active === "dashboard" || Desk.has("perf")
+    readonly property bool sampling: Overlays.active === "dashboard" || Desk.has("perf") || Prefs.barPerf
     Timer {
         interval: 2000; repeat: true; triggeredOnStart: true
         running: true

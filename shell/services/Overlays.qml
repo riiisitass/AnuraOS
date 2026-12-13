@@ -16,6 +16,7 @@ Singleton {
 
     function open(name) { active = name }
     function close() { active = "" }
+    property int dashTab: 0     // pestaña con la que se abre el panel (los aros de la barra abren Rendimiento)
     function toggle(name) { active = (active === name ? "" : name) }
     function isOpen(name) { return active === name }
 }
