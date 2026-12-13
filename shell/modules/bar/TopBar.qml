@@ -159,7 +159,7 @@ PanelWindow {
             anchor.rect.y: Theme.barMargin + Theme.barHeight + Theme.space2
             grabFocus: true
             implicitWidth: 230
-            implicitHeight: 8 * 36 + Theme.space2 * 2
+            implicitHeight: 11 * 36 + Theme.space2 * 2
             color: "transparent"
             function run(lua) { visible = false; Hyprland.dispatch(lua) }
             GlassPanel {
@@ -179,6 +179,9 @@ PanelWindow {
                             { t: "A la derecha", i: "go-next-symbolic", a: () => { appMenu.visible = false; Quickshell.execDetached(["ranitax-ventana", "derecha"]) } },
                             { t: "Centrar", i: "zoom-fit-best-symbolic", a: () => { appMenu.visible = false; Quickshell.execDetached(["ranitax-ventana", "centrar"]) } },
                             { t: "Siempre visible", i: "view-pin-symbolic", a: () => appMenu.run("hl.dsp.window.pin()") },
+                            { t: "Nueva ventana", i: "window-new-symbolic", a: () => { appMenu.visible = false; const e = leftIsland.activeEntry; if (e) e.execute() } },
+                            { t: "Al siguiente escritorio", i: "go-next-symbolic", a: () => appMenu.run("hl.dsp.window.move({ workspace = 'r+1' })") },
+                            { t: "Captura de la ventana", i: "camera-photo-symbolic", a: () => { appMenu.visible = false; Quickshell.execDetached(["sh", "-c", "sleep 0.3; exec ranitax-screenshot ventana"]) } },
                             { t: "Cerrar", i: "window-close-symbolic", a: () => appMenu.run("hl.dsp.window.close()") },
                             { t: "Forzar cierre", i: "process-stop-symbolic", danger: true, a: () => { appMenu.visible = false; Quickshell.execDetached(["sh", "-c", "kill -9 $(hyprctl -j activewindow | python3 -c 'import json,sys;print(json.load(sys.stdin)[\"pid\"])')"]) } }
                         ]

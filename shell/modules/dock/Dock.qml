@@ -306,7 +306,7 @@ PanelWindow {
                             readonly property int n: {
                                 const a = slot.modelData, lab = (a.label || "").toLowerCase(), id = (a.id || "").toLowerCase().replace(/\.desktop$/, "")
                                 if (!lab || a.id === "ribbit" || a.id === "start") return 0
-                                return Notifs.list.filter(x => { const k = (x.appName || "").toLowerCase(); return k && (k === lab || k === id || id.endsWith("." + k) || lab.includes(k)) }).length
+                                return Notifs.list.filter(x => { const k = (x.appName || "").toLowerCase(); return k && k !== "ranitaxos" && (k === lab || k === id || id.endsWith("." + k)) }).length
                             }
                             visible: n > 0
                             z: 3
