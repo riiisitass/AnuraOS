@@ -14,6 +14,8 @@ Item {
     property string themeIcon: ""     // ícono del tema (Icon.themeName)
     property bool accent: false
     property bool danger: false
+    property color iconTint: "transparent"   // color propio del ícono (p. ej. el punto rojo de grabar)
+    property bool iconPulse: false           // el ícono late suave (grabando)
     property bool focused: false      // resaltado de teclado
     property real radius: Theme.radiusFull
     property int horizontalPadding: Theme.space4
@@ -67,6 +69,14 @@ Item {
             name: root.icon
             themeName: root.themeIcon !== "" ? root.themeIcon : (themeNames[root.icon] ?? "")
             size: 16
+            color: root.iconTint.a > 0 ? root.iconTint : Theme.textPrimary
+            tinted: root.iconTint.a > 0
+            SequentialAnimation on opacity {
+                running: root.iconPulse; loops: Animation.Infinite
+                onRunningChanged: if (!running) parent.opacity = 1
+                NumberAnimation { to: 0.35; duration: 700; easing.type: Easing.InOutSine }
+                NumberAnimation { to: 1; duration: 700; easing.type: Easing.InOutSine }
+            }
         }
         Txt {
             visible: root.text !== ""

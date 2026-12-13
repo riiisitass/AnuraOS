@@ -184,6 +184,8 @@ OverlayWindow {
                         width: parent.half; height: 48; radius: Theme.radiusMd
                         danger: win.recording
                         themeIcon: "media-record-symbolic"
+                        iconTint: Theme.error
+                        iconPulse: win.recording
                         text: win.recording ? "Detener grabación" : "Grabar pantalla"
                         onClicked: win.toggleRecord()
                     }
