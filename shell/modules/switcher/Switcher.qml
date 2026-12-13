@@ -122,8 +122,10 @@ OverlayWindow {
                     implicitWidth: 0; implicitHeight: 0   // tamaño del padre, sin depender del contenido
                     elevated: true
                     radius: Theme.radiusLg
-                    borderColor: card.front ? Theme.accentPurple : Theme.borderSpecular
-                    tint: Qt.rgba(0.05, 0.06, 0.1, 0.92)
+                    borderColor: card.front ? Theme.accentPurple : Theme.smokeBorder
+                    // gris ahumado casi opaco (las tarjetas se superponen), con el velo del resto del vidrio
+                    tint: Theme.isDark ? Qt.rgba(0.13, 0.14, 0.18, 0.92) : Qt.rgba(0.96, 0.97, 0.99, 0.92)
+                    veil: true
 
                     // barra de título
                     Txt {
