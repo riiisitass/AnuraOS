@@ -25,6 +25,11 @@ hl.bind(mod .. " + slash", overlay("keys"))
 hl.bind(mod .. " + Escape", overlay("session"))
 hl.bind(mod .. " + M", overlay("dashboard"))
 hl.bind(mod .. " + W", overlay("wallpapers"))
+-- atajos de siempre en otros sistemas
+hl.bind("CTRL + ALT + T", hl.dsp.exec_cmd(terminal))
+hl.bind("CTRL + SHIFT + Escape", hl.dsp.exec_cmd("missioncenter"))   -- administrador de tareas
+hl.bind("CTRL + ALT + Delete", overlay("session"))
+hl.bind(mod .. " + I", hl.dsp.exec_cmd(qs .. "app personalizar \"\""))
 
 -- Ventanas
 hl.bind(mod .. " + Q", hl.dsp.window.close())
@@ -33,8 +38,15 @@ hl.bind(mod .. " + F", hl.dsp.window.fullscreen())
 hl.bind(mod .. " + T", hl.dsp.window.float({ action = "toggle" }))
 hl.bind("ALT + Tab", hl.dsp.exec_cmd(qs .. "switcher next"))
 hl.bind("ALT + SHIFT + Tab", hl.dsp.exec_cmd(qs .. "switcher prev"))
-for _, d in ipairs({ "left", "right" }) do
-    hl.bind(mod .. " + " .. d, hl.dsp.focus({ direction = d }))
+-- como en Windows: Super+← / Super+→ acoplan la ventana a media pantalla (otra vez: vuelve a su tamaño)
+hl.bind(mod .. " + left", hl.dsp.exec_cmd("ranitax-ventana izquierda"))
+hl.bind(mod .. " + right", hl.dsp.exec_cmd("ranitax-ventana derecha"))
+hl.bind(mod .. " + C", hl.dsp.exec_cmd("ranitax-ventana centrar"))
+-- Super+D: mostrar el escritorio (y otra vez, volver a las ventanas)
+hl.bind(mod .. " + D", hl.dsp.exec_cmd("ranitax-ventana escritorio"))
+-- mover el foco entre ventanas con Super+Alt+flechas
+for _, d in ipairs({ "left", "right", "up", "down" }) do
+    hl.bind(mod .. " + ALT + " .. d, hl.dsp.focus({ direction = d }))
 end
 -- como en Windows: Super+↑ maximiza (o restaura), Super+↓ minimiza
 hl.bind(mod .. " + up", hl.dsp.window.fullscreen({ mode = "maximized" }))
@@ -51,7 +63,8 @@ hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 -- Capturas
 hl.bind("Print", hl.dsp.exec_cmd(qs .. "capture start"))
 hl.bind("SHIFT + Print", hl.dsp.exec_cmd("ranitax-screenshot completa"))
-hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd("ranitax-screenshot editar"))
+hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd(qs .. "capture start"))       -- como en Windows: recorte
+hl.bind("ALT + Print", hl.dsp.exec_cmd("ranitax-screenshot ventana"))
 hl.bind(mod .. " + V", overlay("clipboard"))
 
 -- Multimedia

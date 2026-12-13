@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+# RanitaxOS v2 · acomodar ventanas (atajos de hypr/keybinds.lua)
+#   izquierda | derecha   mitad de la pantalla (Super+← / Super+→); otra vez la devuelve a su tamaño
+#   centrar               tamaño cómodo y centrada (Super+C)
+#   escritorio            esconde todas las ventanas del escritorio actual y las vuelve a mostrar (Super+D)
+#   restaurar-todas       trae de vuelta todas las minimizadas
+import json, os, re, subprocess, sys
+
+ESTADO = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "ranitax-ventana.json")
+HUECO = 12          # general.gaps_out
+# mismas apps que hypr/ventanas.lua deja sin barra de hyprbars (dibujan la suya)
+PROPIA = re.compile(r"^([A-Za-z0-9_-]+\.[A-Za-z0-9_.-]+|firefox|floorp|zen|vivaldi-stable|chromium|[Gg]oogle-chrome|brave-browser|"
+                    r"[Ss]team|steamwebhelper|[Cc]ode|discord|vesktop|[Ss]potify|obsidian|[Ee]lectron|gnome-disks|missioncenter|"
+                    r"org\.quickshell|calamares|io\.calamares\.calamares)$")
+EXCEPCION = re.compile(r"^(org\.pulseaudio\.pavucontrol|org\.kde\..*|org\.xfce\..*|com\.obsproject\.Studio|org\.videolan\.VLC|org\.qbittorrent\.qBittorrent)$")
+
+
+def alto_barra(win):
+    c = win.get("class", "")
+    return 0 if PROPIA.match(c) and not EXCEPCION.match(c) else 34
+
+
+def hypr(*a):
+    return subprocess.run(["hyprctl", *a], capture_output=True, text=True).stdout
+
+
+def j(*a):
+    try:
+        return json.loads(hypr("-j", *a))
+    except ValueError:
+        return {}
+
+
+def dispatch(lua):
+    hypr("dispatch", lua)
+
+
+def leer():
+    try:
+        with open(ESTADO) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def guardar(e):
+    with open(ESTADO, "w") as f:
+        json.dump(e, f)
+
+
+def area(win):
+    """Rectángulo libre del monitor de la ventana (sin barra ni dock)."""
+    mon = next((m for m in j("monitors") if m["id"] == win.get("monitor")), None) or j("monitors")[0]
+    s = mon.get("scale", 1) or 1
+    l, t, r, b = mon.get("reserved", [0, 0, 0, 0])
+    x, y = mon["x"] + l + HUECO, mon["y"] + t + HUECO
+    w, h = mon["width"] / s - l - r - 2 * HUECO, mon["height"] / s - t - b - 2 * HUECO
+    return x, y, w, h
+
+
+def colocar(addr, x, y, w, h, barra):
+    ventana = f"address:{addr}"
+    dispatch(f"hl.dsp.window.float({{ action = 'enable', window = '{ventana}' }})")
+    dispatch(f"hl.dsp.window.resize({{ x = {int(w)}, y = {int(h - barra)}, relative = false, window = '{ventana}' }})")
+    dispatch(f"hl.dsp.window.move({{ x = {int(x)}, y = {int(y + barra)}, relative = false, window = '{ventana}' }})")
+
+
+def mitad(lado):
+    w = j("activewindow")
+    if not w or not w.get("address"):
+        return
+    e = leer()
+    clave = w["address"]
+    if w.get("fullscreen"):
+        dispatch("hl.dsp.window.fullscreen({ mode = 'maximized' })")
+    if e.get(clave, {}).get("lado") == lado:            # segunda vez: vuelve a como estaba
+        a = e.pop(clave)
+        b = alto_barra(w)
+        colocar(clave, a["x"], a["y"] - b, a["w"], a["h"] + b, b)
+        guardar(e)
+        return
+    if clave not in e:
+        e[clave] = {"x": w["at"][0], "y": w["at"][1], "w": w["size"][0], "h": w["size"][1]}
+    e[clave]["lado"] = lado
+    x, y, ancho, alto = area(w)
+    half = (ancho - HUECO) / 2
+    colocar(clave, x if lado == "izquierda" else x + half + HUECO, y, half, alto, alto_barra(w))
+    guardar(e)
+
+
+def centrar():
+    w = j("activewindow")
+    if not w or not w.get("address"):
+        return
+    x, y, ancho, alto = area(w)
+    cw, ch = min(1100, ancho * 0.8), min(720, alto * 0.85)
+    colocar(w["address"], x + (ancho - cw) / 2, y + (alto - ch) / 2, cw, ch, alto_barra(w))
+
+
+def escritorio():
+    e = leer()
+    ocultas = e.get("_escritorio")
+    if ocultas:                                         # mostrar de nuevo
+        ws = j("activeworkspace").get("id", 1)
+        for addr in ocultas:
+            dispatch(f"hl.dsp.window.move({{ workspace = '{ws}', follow = false, window = 'address:{addr}' }})")
+        e.pop("_escritorio")
+        guardar(e)
+        return
+    ws = j("activeworkspace").get("id")
+    mias = [c["address"] for c in j("clients") if c.get("workspace", {}).get("id") == ws and c.get("mapped", True)]
+    for addr in mias:
+        dispatch(f"hl.dsp.window.move({{ workspace = 'special:minimizadas', follow = false, window = 'address:{addr}' }})")
+    e["_escritorio"] = mias
+    guardar(e)
+
+
+def restaurar_todas():
+    ws = j("activeworkspace").get("id", 1)
+    for c in j("clients"):
+        if c.get("workspace", {}).get("name", "").startswith("special:minimizadas"):
+            dispatch(f"hl.dsp.window.move({{ workspace = '{ws}', follow = false, window = 'address:{c['address']}' }})")
+
+
+orden = sys.argv[1] if len(sys.argv) > 1 else ""
+{"izquierda": lambda: mitad("izquierda"), "derecha": lambda: mitad("derecha"), "centrar": centrar,
+ "escritorio": escritorio, "restaurar-todas": restaurar_todas}.get(orden, lambda: print(__doc__ or "uso: ranitax-ventana izquierda|derecha|centrar|escritorio|restaurar-todas"))()
