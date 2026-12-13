@@ -150,6 +150,12 @@ def encajar(addr):
     colocar(addr, x + (ancho - w) / 2, y + (alto - h) / 2, w, h, b)
 
 
+def enfocar(addr):
+    """Ventana nueva sin teclado (p. ej. si el escritorio o un widget lo tenía): se lo da."""
+    if not j("activewindow").get("address"):
+        dispatch(f"hl.dsp.focus({{ window = 'address:{addr}' }})")
+
+
 def vigilar():
     import socket, threading
     ruta = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "hypr",
@@ -168,6 +174,7 @@ def vigilar():
                 addr = "0x" + l[12:].split(b",", 1)[0].decode()
                 # las apps terminan de acomodar su tamaño un instante después de abrir
                 threading.Timer(0.35, encajar, (addr,)).start()
+                threading.Timer(0.5, enfocar, (addr,)).start()
 
 
 orden = sys.argv[1] if len(sys.argv) > 1 else ""
