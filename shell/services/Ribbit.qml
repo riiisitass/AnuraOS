@@ -78,7 +78,7 @@ Singleton {
         if (/(cuanta|uso de) (memoria|ram)|memoria (libre|usada)/.test(q)) return "La memoria está al " + Math.round(SystemStatus.ram * 100) + " % y el procesador al " + Math.round(SystemStatus.cpu * 100) + " %."
         if (/(cuanto|que) espacio|espacio (libre|en (el )?disco)|disco lleno/.test(q))
             return SystemStatus.diskTotalGb > 0 ? "Usas " + Math.round(SystemStatus.diskUsedGb) + " de " + Math.round(SystemStatus.diskTotalGb) + " GB; quedan " + Math.round(SystemStatus.diskTotalGb - SystemStatus.diskUsedGb) + " GB libres." : "Aún no sé cuánto espacio hay; pregúntame en unos segundos."
-        if (/(que tiempo hace|clima|temperatura afuera|va a llover)/.test(q))
+        if (/(que tiempo hace|clima|temperatura afuera|va a llover)/.test(q) && !/(manana|pasado|pronostico)/.test(q))
             return Weather.temp ? "En " + (Weather.place || "tu zona") + " hay " + Weather.temp + ", " + Weather.desc.toLowerCase() + "." : "Todavía no tengo el clima; revisa la conexión a internet."
         // cuentas: «cuanto es 12*7», «calcula 15% de 80»
         if ((m = q.match(/^(?:cuanto es|calcula|calcular)\s+(.+)$/))) {
