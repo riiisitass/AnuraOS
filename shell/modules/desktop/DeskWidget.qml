@@ -158,7 +158,7 @@ PanelWindow {
             Component.onCompleted: Weather.refresh()
             Row {
                 spacing: Theme.space3
-                Icon { themeName: Weather.icon; size: 40 }
+                Icon { themeName: Weather.icon; size: 40; color: Weather.tintFor(Weather.icon) }
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
                     Txt { width: implicitWidth; text: Weather.temp || "—"; font.pixelSize: Theme.titleSize + 10; font.weight: Font.DemiBold }
@@ -178,7 +178,7 @@ PanelWindow {
                         width: parent.width / 3
                         spacing: 2
                         Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: modelData.day; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
-                        Icon { anchors.horizontalCenter: parent.horizontalCenter; themeName: modelData.icon; size: 18 }
+                        Icon { anchors.horizontalCenter: parent.horizontalCenter; themeName: modelData.icon; size: 18; color: Weather.tintFor(modelData.icon) }
                         Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: modelData.max + "° · " + modelData.min + "°"; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
                     }
                 }

@@ -1,5 +1,6 @@
 pragma Singleton
 import QtQuick
+import "../theme"
 import Quickshell
 import Quickshell.Io
 
@@ -25,6 +26,14 @@ Singleton {
              : [176, 263, 266, 293, 296, 299, 302, 305, 308, 353, 356, 359].includes(code) ? "weather-showers-symbolic"
              : (code >= 320 && code < 380) || code === 179 ? "weather-snow-symbolic"
              : "weather-overcast-symbolic"
+    }
+
+    // color del ícono según el tiempo: sol amarillo, lluvia celeste, tormenta morada, nieve y nubes neutras
+    function tintFor(icon) {
+        return icon.indexOf("clear") >= 0 || icon.indexOf("few-clouds") >= 0 ? Theme.warning
+             : icon.indexOf("showers") >= 0 ? Theme.accentCyan
+             : icon.indexOf("storm") >= 0 ? Theme.accentPurple
+             : Theme.textPrimary
     }
 
     function refresh() {
