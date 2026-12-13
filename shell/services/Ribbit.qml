@@ -90,7 +90,7 @@ Singleton {
         // ventanas
         if (/pantalla completa/.test(q)) { Hyprland.dispatch("hl.dsp.window.fullscreen()"); return "Listo, alterné la pantalla completa." }
         if (/(modo )?mosaico/.test(q)) { const on = !/(desactiva|quita|apaga)/.test(q); Prefs.set("tiling", on); return on ? "Las ventanas nuevas se acomodarán en mosaico." : "Las ventanas nuevas vuelven a flotar." }
-        if ((m = q.match(/^(?:abre|abrir|abreme|inicia|iniciar|lanza|ejecuta|open)\s+(?:el |la |los |las )?(.+)$/)) && !/^(ajustes|configuracion|opciones)\b/.test(m[1])) {
+        if ((m = q.match(/^(?:abre|abrir|abreme|inicia|iniciar|lanza|ejecuta|open)\s+(?:el |la |los |las )?(.+)$/)) && !/^(ajustes|configuracion|opciones|personalizar)\b/.test(m[1])) {
             const want = m[1].trim()
             const apps = DesktopEntries.applications.values.filter(a => !a.noDisplay)
             const norm = x => (x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
