@@ -144,7 +144,10 @@ OverlayWindow {
                             id: slIcon
                             x: Theme.space4; anchors.verticalCenter: parent.verticalCenter
                             size: 16
-                            themeName: sl.isVol ? (SystemStatus.muted ? "audio-volume-muted-symbolic" : "audio-volume-high-symbolic") : "display-brightness-symbolic"
+                            // el parlante dibuja las ondas según el nivel
+                            themeName: sl.isVol ? (SystemStatus.muted || SystemStatus.volume <= 0.001 ? "audio-volume-muted-symbolic"
+                                       : SystemStatus.volume < 0.34 ? "audio-volume-low-symbolic" : SystemStatus.volume < 0.67 ? "audio-volume-medium-symbolic" : "audio-volume-high-symbolic")
+                                       : "display-brightness-symbolic"
                             // clic en el parlante: silenciar o volver a oír
                             MouseArea { anchors.fill: parent; anchors.margins: -8; enabled: sl.isVol; cursorShape: Qt.PointingHandCursor; onClicked: SystemStatus.toggleMute() }
                         }
