@@ -25,7 +25,7 @@ AppWindow {
     // cada vez que se abre: búsqueda limpia y foco en el buscador
     function show() { query = ""; if (q) q.text = ""; open(); refresh(); focusLater.restart() }
     Timer { id: focusLater; interval: 120; onTriggered: q.forceActiveFocus() }
-    function refresh() { inst.running = true; count.running = true }
+    function refresh() { inst.running = true; count.running = true; upd.running = true }
 
     readonly property var catalog: [
         { n: "Discord", d: "Chat de voz y texto", src: "flatpak", id: "com.discordapp.Discord", alt: ["discord"], c: "internet", icon: "discord", featured: true },
@@ -151,6 +151,14 @@ AppWindow {
                     Gradient { id: sg; orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Qt.lighter(Theme.accentPurple, 1.25) } }
                     Icon { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; themeName: modelData[2]; size: 16; color: parent.on ? "white" : Theme.textSecondary }
                     Txt { anchors.verticalCenter: parent.verticalCenter; x: Theme.space3 + 16 + Theme.space3; width: parent.width - x - Theme.space3; text: modelData[1]; color: parent.on ? "white" : Theme.textPrimary; font.weight: parent.on ? Font.DemiBold : Font.Normal; elide: Text.ElideRight }
+                    // actualizaciones pendientes: un contador a la derecha
+                    Rectangle {
+                        visible: modelData[0] === "actualizaciones" && win.updates.length > 0
+                        anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                        width: Math.max(20, uc.implicitWidth + 10); height: 20; radius: 10
+                        color: parent.on ? Qt.alpha("white", 0.25) : Theme.accentPurple
+                        Txt { id: uc; anchors.centerIn: parent; width: implicitWidth; text: win.updates.length > 99 ? "99+" : win.updates.length; color: "white"; font.pixelSize: Theme.labelSize - 1; font.weight: Font.DemiBold }
+                    }
                     MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { win.cat = modelData[0]; win.query = ""; q.text = "" } }
                 }
             }
