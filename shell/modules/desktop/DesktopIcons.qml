@@ -249,6 +249,37 @@ done`, "deshacer"].concat(lastTrashed))
         const s = slotAt(dropPt.x, dropPt.y)
         return s < 0 ? -1 : Math.min(s, files.length - moved)
     }
+    // al arrastrar: las casillas vecinas se insinúan como cristal tenue, más tenue cuanto más lejos
+    Item {
+        parent: full
+        anchors.fill: parent
+        opacity: win.dragging && win.dropSlot >= 0 && !win.overFolder ? 1 : 0
+        visible: opacity > 0.01
+        Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+        readonly property int col: Math.floor(Math.max(0, win.dropSlot) / win.rows)
+        readonly property int row: Math.max(0, win.dropSlot) % win.rows
+        Repeater {
+            model: 25
+            Rectangle {
+                required property int index
+                readonly property int dc: index % 5 - 2
+                readonly property int dr: Math.floor(index / 5) - 2
+                readonly property int c: parent.col + dc
+                readonly property int r: parent.row + dr
+                readonly property real far: Math.sqrt(dc * dc + dr * dr)
+                visible: (dc !== 0 || dr !== 0) && c >= 0 && r >= 0 && r < win.rows && far < 2.9
+                x: win.leftX + c * 96 + 4
+                y: win.topY + r * win.cell + 2
+                Behavior on x { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+                Behavior on y { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+                width: 88; height: win.cell - 8
+                radius: Theme.radiusMd
+                color: Qt.alpha(Theme.textPrimary, 0.05 * (1 - far / 3))
+                border.width: 1
+                border.color: Qt.alpha(Theme.textPrimary, 0.28 * (1 - far / 3))
+            }
+        }
+    }
     DropGhost {
         parent: full
         shown: win.dragging && win.dropSlot >= 0 && !win.overFolder
