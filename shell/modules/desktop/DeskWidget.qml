@@ -440,7 +440,7 @@ PanelWindow {
                 Txt { width: parent.width; text: "Tareas"; font.pixelSize: Theme.bodySize + 3; font.weight: Font.DemiBold }
                 Row {
                     width: parent.width
-                    Txt { width: parent.width - clr.width; text: Desk.tasks.filter(t => !t.done).length + " pendientes"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
+                    Txt { width: parent.width - clr.width; readonly property int pend: Desk.tasks.filter(t => !t.done).length; text: Desk.tasks.length === 0 ? "Lista vacía" : pend === 0 ? "Todo listo" : pend === 1 ? "1 pendiente" : pend + " pendientes"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
                     Txt {
                         id: clr
                         visible: Desk.tasks.some(t => t.done)
@@ -457,6 +457,16 @@ PanelWindow {
                 clip: true
                 spacing: Theme.space2
                 model: Desk.tasks
+                // estado vacío: ícono y mensaje centrados en vez de un hueco
+                Column {
+                    visible: Desk.tasks.length === 0
+                    anchors.centerIn: parent
+                    width: parent.width
+                    spacing: Theme.space2
+                    Icon { anchors.horizontalCenter: parent.horizontalCenter; themeName: "checkbox-checked-symbolic"; size: 32; opacity: 0.5 }
+                    Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Nada pendiente"; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                    Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Anota lo que tengas que hacer abajo"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
+                }
                 delegate: Rectangle {
                     id: tk
                     visible: !(win.o("hideDone", false) && modelData.done)
