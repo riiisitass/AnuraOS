@@ -162,7 +162,22 @@ OverlayWindow {
                             x: Theme.space4; y: Theme.space4
                             spacing: Theme.space3
                             Icon { themeName: Weather.icon; size: 22 }
-                            Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "Clima"; font.weight: Font.DemiBold }
+                            Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: Weather.place !== "" ? "Clima · " + Weather.place : "Clima"; font.weight: Font.DemiBold }
+                        }
+                        // los dos días siguientes, arriba a la derecha
+                        Row {
+                            anchors { right: parent.right; rightMargin: Theme.space4; top: parent.top; topMargin: Theme.space4 }
+                            spacing: Theme.space3
+                            Repeater {
+                                model: Weather.days.slice(1, 3)
+                                Column {
+                                    required property var modelData
+                                    spacing: 2
+                                    Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: modelData.day; color: Theme.textSecondary; font.pixelSize: Theme.labelSize - 1 }
+                                    Icon { anchors.horizontalCenter: parent.horizontalCenter; themeName: modelData.icon; size: 18 }
+                                    Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: modelData.max + "° · " + modelData.min + "°"; font.pixelSize: Theme.labelSize - 1 }
+                                }
+                            }
                         }
                         Column {
                             x: Theme.space4
