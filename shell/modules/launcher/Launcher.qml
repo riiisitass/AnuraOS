@@ -350,6 +350,10 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
             delegate: Item {
                 id: cell
                 required property var modelData
+                // se desvanece al acercarse al borde de la grilla (sin cortes secos arriba ni abajo)
+                readonly property real _top: y - grid.contentY
+                readonly property real _fade: 48
+                opacity: Math.max(0, Math.min(1, (grid.height - _top - height * 0.35) / _fade, (_top + height * 0.65) / _fade))
                 required property int index
                 readonly property bool sel: GridView.isCurrentItem
                 width: grid.cellWidth
