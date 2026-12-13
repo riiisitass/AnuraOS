@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- RanitaxOS v2 · acciones del clic derecho en Archivos (Thunar) -->
+<actions>
+<action>
+	<icon>utilities-terminal</icon>
+	<name>Abrir terminal aquí</name>
+	<submenu></submenu>
+	<unique-id>ranitax-terminal</unique-id>
+	<command>kitty --directory %f</command>
+	<description>Una terminal en esta carpeta</description>
+	<range></range>
+	<patterns>*</patterns>
+	<directories/>
+</action>
+<action>
+	<icon>preferences-desktop-wallpaper</icon>
+	<name>Usar como fondo de pantalla</name>
+	<submenu></submenu>
+	<unique-id>ranitax-fondo</unique-id>
+	<command>sh -c 'qs -p "$HOME/.config/ranitax/shell/shell.qml" ipc call wallpaper set "$1"' fondo %f</command>
+	<description>Pone esta imagen de fondo del escritorio</description>
+	<range>1-1</range>
+	<patterns>*.png;*.jpg;*.jpeg;*.webp;*.PNG;*.JPG;*.JPEG</patterns>
+	<image-files/>
+</action>
+<action>
+	<icon>package-x-generic</icon>
+	<name>Comprimir en .zip</name>
+	<submenu></submenu>
+	<unique-id>ranitax-zip</unique-id>
+	<command>bash -c 'cd "$(dirname "$1")" &amp;&amp; n="$(basename "$1")" &amp;&amp; [ $# -gt 1 ] &amp;&amp; n="Archivos"; bsdtar -acf "$n.zip" "${@##*/}" &amp;&amp; notify-send -a Archivos -i package-x-generic "Comprimido" "$n.zip"' zip %F</command>
+	<description>Junta lo elegido en un archivo .zip</description>
+	<range></range>
+	<patterns>*</patterns>
+	<directories/>
+	<audio-files/>
+	<image-files/>
+	<other-files/>
+	<text-files/>
+	<video-files/>
+</action>
+<action>
+	<icon>package-x-generic</icon>
+	<name>Extraer aquí</name>
+	<submenu></submenu>
+	<unique-id>ranitax-extraer</unique-id>
+	<command>bash -c 'cd "$(dirname "$1")" &amp;&amp; for f; do bsdtar -xf "$f" || notify-send -a Archivos -i dialog-error "No se pudo extraer" "${f##*/}"; done' extraer %F</command>
+	<description>Saca el contenido en esta carpeta</description>
+	<range></range>
+	<patterns>*.zip;*.tar;*.tar.gz;*.tgz;*.tar.xz;*.tar.zst;*.tar.bz2;*.7z;*.rar;*.iso</patterns>
+	<other-files/>
+</action>
+<action>
+	<icon>edit-copy</icon>
+	<name>Copiar suma SHA-256</name>
+	<submenu></submenu>
+	<unique-id>ranitax-sha256</unique-id>
+	<command>bash -c 's=$(sha256sum "$1" | cut -d" " -f1) &amp;&amp; printf %s "$s" | wl-copy &amp;&amp; notify-send -a Archivos -i edit-copy "SHA-256 copiado" "$s"' sha %f</command>
+	<description>Para comprobar que una descarga (p. ej. una ISO) llegó entera</description>
+	<range>1-1</range>
+	<patterns>*</patterns>
+	<audio-files/>
+	<image-files/>
+	<other-files/>
+	<text-files/>
+	<video-files/>
+</action>
+</actions>

@@ -46,11 +46,11 @@ do
             ["col.text"] = "rgb(e4e4ea)",
             bar_text_font = "Inter", bar_text_size = 11, bar_text_weight = "semibold", bar_text_align = "center",
             bar_padding = 12, bar_button_padding = 8, bar_part_of_window = true, bar_precedence_over_border = true,
-            bar_buttons_alignment = "left", icon_on_hover = true,
+            bar_buttons_alignment = "right", icon_on_hover = true,
             inactive_button_color = "rgb(3a3a48)",
             on_double_click = ACT_MAX,
         } } })
-        -- a la izquierda, como macOS: cerrar, minimizar, maximizar
+        -- a la derecha, como Windows: cerrar en la punta, luego maximizar y minimizar
         hl.plugin.hyprbars.add_button({ bg_color = "rgb(ff5f57)", fg_color = "rgba(00000099)", size = 13, icon = "×", action = ACT_CLOSE })
         hl.plugin.hyprbars.add_button({ bg_color = "rgb(febc2e)", fg_color = "rgba(00000099)", size = 13, icon = "−", action = ACT_MIN })
         hl.plugin.hyprbars.add_button({ bg_color = "rgb(28c840)", fg_color = "rgba(00000099)", size = 13, icon = "+", action = ACT_MAX })

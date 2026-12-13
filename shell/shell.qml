@@ -166,6 +166,11 @@ ShellRoot {
         // tecla Super suelta: abre el lanzador si está permitido en Personalizar
         function superKey(): void { if (Prefs.superLauncher) Overlays.toggle("launcher") }
     }
+    // qs … ipc call wallpaper set /ruta/imagen.png   (lo usa «Usar como fondo» de Archivos)
+    IpcHandler {
+        target: "wallpaper"
+        function set(path: string): void { Wallpaper.set(path) }
+    }
     IpcHandler {
         target: "ribbit"
         function ask(text: string): void { Ribbit.send(text); Overlays.open("ribbit-panel") }
