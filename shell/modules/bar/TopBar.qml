@@ -490,7 +490,9 @@ PanelWindow {
                 Icon {
                     name: SystemStatus.muted || SystemStatus.volume === 0 ? "volume-off"
                         : SystemStatus.volume < 0.5 ? "volume-low" : "volume"
-                    color: SystemStatus.muted ? Theme.textSecondary : Theme.textPrimary
+                    // silenciado: rojo, para notarlo de un vistazo
+                    color: SystemStatus.muted ? Theme.error : Theme.textPrimary
+                    tinted: SystemStatus.muted
                 }
             }
             IslandButton {

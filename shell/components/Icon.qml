@@ -156,6 +156,6 @@ Item {
         // Los simbólicos de WhiteSur vienen en un solo color: el estado apagado se marca con opacidad
         opacity: root._themePath !== "" ? root.color.a : 1
         layer.enabled: root.tinted && root._themePath !== ""
-        layer.effect: MultiEffect { colorization: 1.0; colorizationColor: root.color }
+        layer.effect: MultiEffect { colorization: 1.0; colorizationColor: root.color; brightness: 0.35 }
     }
 }
