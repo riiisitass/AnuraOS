@@ -581,7 +581,7 @@ PanelWindow {
         }
         return (per[wid] || []).concat([
             { k: "size", t: "Tamaño", c: [["chico", "Chico"], ["normal", "Normal"], ["grande", "Grande"]], d: "normal" },
-            { k: "bg", t: "Fondo", c: [["color", "Color"], ["vidrio", "Vidrio"], ["oscuro", "Oscuro"], ["sutil", "Sutil"], ["ninguno", "Ninguno"]], d: "color" }])
+            { k: "bg", t: "Fondo", c: [["vidrio", "Vidrio"], ["color", "Color"], ["oscuro", "Oscuro"], ["sutil", "Sutil"], ["ninguno", "Ninguno"]], d: "vidrio" }])
     }
     PopupWindow {
         id: wmenu
