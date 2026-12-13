@@ -436,6 +436,24 @@ PanelWindow {
                     anchors.centerIn: parent
                     Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: Focus.text; font.family: Theme.fontMono; font.pixelSize: 34 }
                     Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: "Sesión " + Focus.session + " de 4"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+                    // puntos del ciclo: hechas llenas, la actual con anillo, las que faltan tenues
+                    Row {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        topPadding: Theme.space1
+                        spacing: 6
+                        Repeater {
+                            model: 4
+                            Rectangle {
+                                required property int index
+                                readonly property bool done: index < Focus.session - 1
+                                readonly property bool cur: index === Focus.session - 1
+                                width: 7; height: 7; radius: 3.5
+                                color: done ? Theme.accentPurple : cur ? "transparent" : Theme.hoverTint
+                                border.width: cur ? 1.5 : 0
+                                border.color: Theme.accentPurple
+                            }
+                        }
+                    }
                 }
             }
             Row {
