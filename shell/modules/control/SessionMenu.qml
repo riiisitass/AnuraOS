@@ -20,6 +20,8 @@ OverlayWindow {
         return u.charAt(0).toUpperCase() + u.slice(1)
     }
     readonly property real ring: 300
+    // acción bajo el puntero: el centro explica qué va a pasar
+    property string hint: ""
     readonly property point c: Qt.point(width / 2, height / 2 - 40)
 
     function run(a) {
@@ -96,7 +98,7 @@ OverlayWindow {
                 }
                 Item { width: 1; height: Theme.space1 }
                 Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: win.userName; font.pixelSize: Theme.titleSize + 2; font.weight: Font.DemiBold }
-                Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: "RanitaxOS · Arch Linux"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+                Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: win.hint !== "" ? win.hint : "RanitaxOS · Arch Linux"; color: win.hint !== "" ? Theme.textPrimary : Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
             }
         }
 
@@ -152,7 +154,11 @@ OverlayWindow {
                     border.width: 1; border.color: Theme.borderSpecular
                     Txt { anchors.centerIn: parent; width: implicitWidth; text: act.modelData.k; font.pixelSize: Theme.labelSize; font.weight: Font.DemiBold }
                 }
-                HoverHandler { id: ah; cursorShape: Qt.PointingHandCursor }
+                HoverHandler { id: ah; cursorShape: Qt.PointingHandCursor
+                    onHoveredChanged: win.hint = hovered ? ({ lock: "Tus apps siguen abiertas detrás de la contraseña",
+                        logout: "Se cierran tus apps y vuelves a la pantalla de inicio",
+                        reboot: "Se cierra todo y el equipo vuelve a encender",
+                        poweroff: "Se cierra todo y el equipo se apaga" })[act.modelData.a] : "" }
                 TapHandler { id: at; onTapped: win.run(act.modelData.a) }
             }
         }
