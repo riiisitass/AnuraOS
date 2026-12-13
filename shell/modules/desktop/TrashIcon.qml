@@ -79,7 +79,7 @@ PanelWindow {
         color: "transparent"
         GlassPanel {
             anchors.fill: parent; elevated: true; radius: Theme.radiusLg
-            tint: Qt.alpha(Theme.glassBase, 0.92)
+            tint: Theme.menuSmoke
             Column {
                 x: Theme.space2; y: Theme.space2; width: parent.width - Theme.space4
                 Repeater {

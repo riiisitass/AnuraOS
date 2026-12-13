@@ -21,6 +21,8 @@ QtObject {
     // cristal ahumado (widgets, islas de la barra, dock): gris neutro y bajo, deja ver el blur
     readonly property color glassSmoke: isDark ? Qt.rgba(0.10, 0.11, 0.14, 0.26 + glassOpacity) : Qt.rgba(1, 1, 1, 0.40 + glassOpacity)
     readonly property color smokeBorder: isDark ? Qt.rgba(1, 1, 1, 0.20) : Qt.rgba(1, 1, 1, 0.55)
+    // menús contextuales y emergentes sin blur: gris ahumado casi opaco (no azul marino)
+    readonly property color menuSmoke: isDark ? Qt.rgba(0.13, 0.14, 0.18, 0.95) : Qt.rgba(0.97, 0.97, 0.99, 0.96)
     readonly property color glassBase: isDark
         ? Qt.rgba(13/255, 15/255, 28/255, 0.42 + glassOpacity)   // Figma: #0d0f1c6b
         : Qt.rgba(245/255, 247/255, 252/255, 0.75 + glassOpacity)

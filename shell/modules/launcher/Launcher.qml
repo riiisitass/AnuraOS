@@ -446,7 +446,7 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
             width: 230
             height: amc.implicitHeight + Theme.space2 * 2
             radius: Theme.radiusLg
-            color: Qt.alpha(Theme.glassBase, 0.97)
+            color: Theme.menuSmoke
             border.width: 1; border.color: Theme.borderSpecular
             Connections { target: win; function onOpenChanged() { appMenu.visible = false } }
             Column {

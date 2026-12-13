@@ -60,7 +60,7 @@ PanelWindow {
         y: !win.geo ? 0 : win.geo[1] + win.geo[3] + Theme.space3 + height <= win.height - Theme.space2
                ? win.geo[1] + win.geo[3] + Theme.space3 : win.geo[1] + win.geo[3] - height - Theme.space3
         width: row.implicitWidth + Theme.space4 * 2; height: 28; radius: 14
-        color: Qt.alpha(Theme.glassBase, 0.92)
+        color: Theme.menuSmoke
         border.width: 1; border.color: Theme.borderSpecular
         Row {
             id: row
