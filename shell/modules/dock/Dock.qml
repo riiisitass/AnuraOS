@@ -119,12 +119,13 @@ PanelWindow {
     // vuelve al llevar el puntero al borde inferior
     readonly property bool maxed: Hyprland.focusedWorkspace?.hasFullscreen ?? false
     property bool peek: false
-    readonly property bool tucked: maxed && !peek && !menu.visible
+    // «Ocultar el dock siempre» (Personalizar › Barra de tareas): también sin ventana maximizada
+    readonly property bool tucked: (maxed || Prefs.dockAutoHide) && !peek && !menu.visible
     Timer { id: unpeek; interval: 700; onTriggered: dock.peek = false }
     HoverHandler {
         onHoveredChanged: if (hovered) { dock.peek = true; unpeek.stop() } else unpeek.restart()
     }
-    exclusiveZone: maxed ? 0 : Theme.barMargin + Theme.dockHeight
+    exclusiveZone: maxed || Prefs.dockAutoHide ? 0 : Theme.barMargin + Theme.dockHeight
     mask: Region {
         Region { item: dock.tucked ? edge : pill }
         Region { item: tip.visible ? tip : null }
@@ -209,6 +210,9 @@ PanelWindow {
         Behavior on anchors.bottomMargin { NumberAnimation { duration: Motion.ambient; easing.type: Motion.fastEasing } }
         height: Theme.dockHeight
         width: row.implicitWidth + Theme.space3 * 2
+        // tamaño del dock: chico, normal o grande (crece desde abajo)
+        scale: ({ chico: 0.85, grande: 1.15 })[Prefs.dockSize] ?? 1
+        transformOrigin: Item.Bottom
 
         Row {
             id: row

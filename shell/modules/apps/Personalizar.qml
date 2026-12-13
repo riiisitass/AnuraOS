@@ -454,6 +454,15 @@ AppWindow {
                 ToggleRow { title: "Reloj en la Isla Dinámica"; sub: "Ocúltalo si usas el widget de reloj"; checked: !Desk.hideIslandClock; onToggled: on => Desk.setHideIslandClock(!on) }
                 ToggleRow { title: "Esquina activa"; sub: "Llevar el puntero a la esquina superior izquierda abre el lanzador"; checked: Prefs.hotCorner; onToggled: on => Prefs.set("hotCorner", on) }
                 ToggleRow { title: "App activa en la isla izquierda"; sub: "Muestra el nombre de la ventana enfocada"; checked: Prefs.showActiveApp; onToggled: on => Prefs.set("showActiveApp", on) }
+                ToggleRow { title: "Ocultar el dock siempre"; sub: "Aparece al llevar el puntero al borde de abajo"; checked: Prefs.dockAutoHide; onToggled: on => Prefs.set("dockAutoHide", on) }
+                Row {
+                    spacing: Theme.space2
+                    Txt { anchors.verticalCenter: parent.verticalCenter; width: 150; text: "Tamaño del dock"; color: Theme.textSecondary; elide: Text.ElideRight }
+                    Repeater {
+                        model: [["chico", "Chico"], ["normal", "Normal"], ["grande", "Grande"]]
+                        GlassButton { required property var modelData; text: modelData[1]; accent: Prefs.dockSize === modelData[0]; onClicked: Prefs.set("dockSize", modelData[0]) }
+                    }
+                }
                 ToggleRow { title: "Desenfoque del dock"; sub: "El fondo se ve difuminado tras el dock"; checked: Prefs.blurDock; onToggled: on => Prefs.set("blurDock", on) }
                 ToggleRow { title: "Segundos en el reloj"; sub: "15:05:42 en la Isla Dinámica"; checked: Prefs.clockSeconds; onToggled: on => Prefs.set("clockSeconds", on) }
                 ToggleRow { title: "Reloj de 12 horas"; sub: "3:05 p. m. en vez de 15:05"; checked: Prefs.clock12h; onToggled: on => Prefs.set("clock12h", on) }
