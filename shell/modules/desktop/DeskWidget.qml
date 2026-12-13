@@ -215,6 +215,21 @@ PanelWindow {
                         Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: modelData.day; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
                         Icon { anchors.horizontalCenter: parent.horizontalCenter; themeName: modelData.icon; size: 18; color: Weather.tintFor(modelData.icon); tinted: color !== Theme.textPrimary }
                         Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: modelData.max + "° · " + modelData.min + "°"; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
+                        // barra de temperatura: el tramo del día dentro del rango de los tres días (frío cian → calor ámbar)
+                        Item {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: parent.width * 0.62; height: 4
+                            readonly property real lo: Math.min.apply(null, Weather.days.map(d => +d.min))
+                            readonly property real hi: Math.max.apply(null, Weather.days.map(d => +d.max))
+                            readonly property real span: Math.max(1, hi - lo)
+                            Rectangle { anchors.fill: parent; radius: 2; color: Theme.hoverTint }
+                            Rectangle {
+                                x: parent.width * (+modelData.min - parent.lo) / parent.span
+                                width: Math.max(height, parent.width * (+modelData.max - +modelData.min) / parent.span)
+                                height: parent.height; radius: 2
+                                gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentCyan } GradientStop { position: 1; color: Theme.warning } }
+                            }
+                        }
                     }
                 }
             }
