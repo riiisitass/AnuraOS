@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import "../theme"
+import "../services"
 
 // Ventana de app del shell (Personalizar, Store): vidrio con barra de título
 // centrada, semáforo a la derecha (verde maximiza, amarillo minimiza no
@@ -26,9 +27,11 @@ FloatingWindow {
     Rectangle {
         anchors.fill: parent
         radius: Theme.radiusLg
-        color: Qt.alpha(Theme.glassBase, 0.95)
+        // cristal ahumado denso (hay texto encima): gris neutro sobre el blur de la ventana, no azul marino
+        color: Prefs.blurWindows ? (Theme.isDark ? Qt.rgba(0.10, 0.11, 0.14, 0.80) : Qt.rgba(0.97, 0.97, 0.99, 0.84))
+                                 : Qt.alpha(Theme.glassBase, 0.95)
         border.width: 1
-        border.color: Theme.borderSpecular
+        border.color: Theme.smokeBorder
         clip: true
 
         // barra de título
