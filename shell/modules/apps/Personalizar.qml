@@ -644,8 +644,13 @@ AppWindow {
                         onToggled: Notifs.toggleMute(modelData)
                     }
                 }
-                GlassButton { themeIcon: "edit-clear-all-symbolic"; text: "Borrar todas las notificaciones"; onClicked: { Notifs.clearAll(); Notifs.toast("Notificaciones borradas", "El Centro de Control quedó vacío", "edit-clear-all-symbolic") } }
-                GlassButton { themeIcon: "preferences-system-notifications-symbolic"; text: "Probar un aviso"; onClicked: Notifs.toast("Así se ven los avisos", "Liquid Glass bajo la barra superior", "preferences-system-notifications-symbolic") }
+                // las dos acciones lado a lado; borrar dice cuántas hay y se apaga si no queda ninguna
+                Row {
+                    spacing: Theme.space2
+                    GlassButton { themeIcon: "edit-clear-all-symbolic"; enabled: Notifs.count > 0; opacity: enabled ? 1 : 0.45
+                        text: Notifs.count > 0 ? "Borrar las " + Notifs.count + " notificaciones" : "No hay notificaciones guardadas"; onClicked: { Notifs.clearAll(); Notifs.toast("Notificaciones borradas", "El Centro de Control quedó vacío", "edit-clear-all-symbolic") } }
+                    GlassButton { themeIcon: "preferences-system-notifications-symbolic"; text: "Probar un aviso"; onClicked: Notifs.toast("Así se ven los avisos", "Liquid Glass bajo la barra superior", "preferences-system-notifications-symbolic") }
+                }
             }
 
             // ════ Modos ════
