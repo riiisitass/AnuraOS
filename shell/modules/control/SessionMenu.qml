@@ -26,13 +26,14 @@ OverlayWindow {
             lock:     "pidof hyprlock || exec hyprlock",
             logout:   'exec loginctl terminate-session "$XDG_SESSION_ID"',
             reboot:   "exec systemctl reboot",
-            poweroff: "exec systemctl poweroff"
+            poweroff: "exec systemctl poweroff",
+            suspend:  "exec systemctl suspend"
         }[a]
         Quickshell.execDetached(["sh", "-c", "sleep 0.2; " + cmd])
     }
 
     onKeyPressed: event => {
-        const k = { [Qt.Key_L]: "lock", [Qt.Key_C]: "logout", [Qt.Key_R]: "reboot", [Qt.Key_A]: "poweroff" }[event.key]
+        const k = { [Qt.Key_L]: "lock", [Qt.Key_C]: "logout", [Qt.Key_R]: "reboot", [Qt.Key_A]: "poweroff", [Qt.Key_S]: "suspend" }[event.key]
         if (k) { win.run(k); event.accepted = true }
     }
 
@@ -151,9 +152,32 @@ OverlayWindow {
             }
         }
 
+        // Suspender (tecla S): al lado de Cancelar, menos visible que las cuatro principales
+        Rectangle {
+            x: win.c.x - (cRow.implicitWidth + sRow.implicitWidth + Theme.space4 * 4 + Theme.space2) / 2 + cRow.implicitWidth + Theme.space4 * 2 + Theme.space2; y: win.c.y + win.ring + 52
+            width: sRow.implicitWidth + Theme.space4 * 2
+            height: 38; radius: 19
+            color: sh.hovered ? Theme.pressTint : Theme.glassElevated
+            border.width: 1; border.color: Theme.borderSpecular
+            Row {
+                id: sRow
+                anchors.centerIn: parent
+                spacing: Theme.space2
+                Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "weather-clear-night-symbolic"; size: 14 }
+                Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "Suspender"; font.weight: Font.Medium }
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 22; height: 22; radius: 6
+                    color: Theme.pressTint
+                    Txt { anchors.centerIn: parent; width: implicitWidth; text: "S"; font.pixelSize: Theme.labelSize - 1; font.weight: Font.DemiBold }
+                }
+            }
+            HoverHandler { id: sh; cursorShape: Qt.PointingHandCursor }
+            TapHandler { onTapped: win.run("suspend") }
+        }
         // Cancelar
         Rectangle {
-            x: win.c.x - width / 2; y: win.c.y + win.ring + 52
+            x: win.c.x - (cRow.implicitWidth + sRow.implicitWidth + Theme.space4 * 4 + Theme.space2) / 2; y: win.c.y + win.ring + 52
             width: cRow.implicitWidth + Theme.space4 * 2
             height: 38; radius: 19
             color: ch.hovered ? Theme.pressTint : Theme.glassElevated

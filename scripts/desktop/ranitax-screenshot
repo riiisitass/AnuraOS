@@ -15,19 +15,28 @@ archivo="$dir/Captura $(date +%Y-%m-%d) a las $(date +%H.%M.%S).png"
 # varias en el mismo segundo (Impr Pant seguido): «… (2).png», «… (3).png»; antes se pisaban
 n=2; base="${archivo%.png}"
 while [ -e "$archivo" ]; do archivo="$base ($n).png"; n=$((n + 1)); done
+# aviso con botones: Abrir, Editar (Satty) y Mostrar en la carpeta; espera la respuesta en segundo plano
+avisar() {
+    (r=$(notify-send -a RanitaxOS -i "$archivo" -A abrir=Abrir -A editar=Editar -A carpeta="Mostrar en carpeta" "$1" "$2")
+     case $r in
+        abrir) xdg-open "$archivo" ;;
+        editar) satty --filename "$archivo" --output-filename "$archivo" --copy-command wl-copy --early-exit ;;
+        carpeta) thunar "$archivo" ;;
+     esac) 9>&- >/dev/null 2>&1 &
+}
 case ${1:-zona} in
     zona)
         zona=$(slurp) || exit 0
         grim -g "$zona" - | wl-copy --type image/png 9>&- && notify-send -a RanitaxOS 'Captura copiada' 'Pégala con Ctrl+V' ;;
     completa)
         grim "$archivo" && wl-copy --type image/png < "$archivo" 9>&- &&
-            notify-send -a RanitaxOS -i "$archivo" 'Captura guardada' "Imágenes › Capturas · también copiada" ;;
+            avisar 'Captura guardada' "Imágenes › Capturas · también copiada" ;;
     ventana)
         # Alt+Impr Pant: la ventana activa, con su barra
         g=$(hyprctl -j activewindow | python3 -c 'import json,sys; d=json.load(sys.stdin); x,y=d["at"]; w,h=d["size"]; print(f"{x},{y-34} {w}x{h+34}")' 2>/dev/null) || exit 1
         [ -n "$g" ] || exit 0
         grim -g "$g" "$archivo" && wl-copy --type image/png < "$archivo" 9>&- &&
-            notify-send -a RanitaxOS -i "$archivo" 'Captura de la ventana' "Guardada en Imágenes › Capturas y copiada" ;;
+            avisar 'Captura de la ventana' "Guardada en Imágenes › Capturas y copiada" ;;
     editar)
         zona=$(slurp) || exit 0
         grim -g "$zona" - | satty --filename - --output-filename "$archivo" --copy-command wl-copy --early-exit 9>&- ;;
