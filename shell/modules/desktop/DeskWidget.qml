@@ -150,9 +150,27 @@ PanelWindow {
                     Txt { width: implicitWidth; visible: win.o("place", true); text: Weather.place; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
                 }
             }
+            // pronóstico de hoy, mañana y pasado (opción del widget)
+            Row {
+                anchors.bottom: parent.bottom
+                width: parent.width
+                visible: win.o("days", false) && Weather.days.length > 0
+                Repeater {
+                    model: Weather.days
+                    Column {
+                        required property var modelData
+                        width: parent.width / 3
+                        spacing: 2
+                        Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: modelData.day; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
+                        Icon { anchors.horizontalCenter: parent.horizontalCenter; themeName: modelData.icon; size: 18 }
+                        Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: modelData.max + "° · " + modelData.min + "°"; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
+                    }
+                }
+            }
             Column {
                 anchors.bottom: parent.bottom
                 width: parent.width
+                visible: !(win.o("days", false) && Weather.days.length > 0)
                 Txt { width: parent.width; text: Weather.desc || "Sin datos del clima"; font.weight: Font.Medium }
                 Txt { width: parent.width; visible: win.o("range", true); text: Weather.range; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
             }
@@ -439,7 +457,7 @@ PanelWindow {
         const per = {
             clock: [{ k: "h12", t: "Formato", c: [[false, "24 h"], [true, "12 h"]], d: Prefs.clock12h }, { k: "seconds", t: "Segundos", c: yn, d: false },
                     { k: "date", t: "Fecha", c: yn, d: true }, { k: "weather", t: "Clima", c: yn, d: true }],
-            weather: [{ k: "place", t: "Ciudad", c: yn, d: true }, { k: "range", t: "Máx. y mín.", c: yn, d: true }],
+            weather: [{ k: "place", t: "Ciudad", c: yn, d: true }, { k: "range", t: "Máx. y mín.", c: yn, d: true }, { k: "days", t: "Próximos días", c: yn, d: false }],
             perf: [{ k: "cpu", t: "CPU", c: yn, d: true }, { k: "ram", t: "RAM", c: yn, d: true }, { k: "disco", t: "Disco", c: yn, d: false },
                    { k: "temp", t: "Temperatura", c: yn, d: false }, { k: "uptime", t: "Encendido", c: yn, d: true }],
             calendar: [{ k: "sunday", t: "Semana desde", c: [[false, "Lunes"], [true, "Domingo"]], d: false }],
