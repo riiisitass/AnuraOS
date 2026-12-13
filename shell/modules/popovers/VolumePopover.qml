@@ -131,13 +131,27 @@ PopoverCard {
         }
     }
 
-    Txt {
+    // estado vacío con ícono y una pista de qué aparecerá aquí
+    Column {
         width: parent.width
         visible: pop.rows.length === 0
-        horizontalAlignment: Text.AlignHCenter
-        topPadding: Theme.space3; bottomPadding: Theme.space3
-        color: Theme.textSecondary
-        text: ["No hay salidas de audio", "No hay micrófonos", "Ninguna app está sonando"][pop.tab]
+        topPadding: Theme.space3; bottomPadding: Theme.space2
+        spacing: Theme.space1
+        Icon {
+            anchors.horizontalCenter: parent.horizontalCenter
+            themeName: ["audio-speakers-symbolic", "audio-input-microphone-symbolic", "applications-multimedia-symbolic"][pop.tab]
+            size: 24; opacity: 0.55
+        }
+        Txt {
+            width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
+            font.weight: Font.Medium
+            text: ["No hay salidas de audio", "No hay micrófonos", "Ninguna app está sonando"][pop.tab]
+        }
+        Txt {
+            width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
+            color: Theme.textSecondary; font.pixelSize: Theme.labelSize
+            text: ["Conecta parlantes o audífonos", "Conecta un micrófono", "Cuando una app reproduzca sonido, ajústala aquí"][pop.tab]
+        }
     }
 
     Repeater {
