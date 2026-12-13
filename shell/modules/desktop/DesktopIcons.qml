@@ -231,6 +231,30 @@ done`, "deshacer"].concat(lastTrashed))
         return false
     }
 
+    // marca de «aquí va a quedar» al arrastrar íconos, la misma que con los widgets
+    // (no aparece sobre una carpeta: ahí la carpeta se ilumina para recibirlos)
+    readonly property point dropPt: Qt.point(dragD.x + pressAt.x, dragD.y + pressAt.y)
+    readonly property bool overFolder: {
+        if (!dragging) return false
+        const t = hitAt(dropPt.x, dropPt.y), f = files.find(x => x.name === t)
+        return !!(f && f.dir && sel.indexOf(t) < 0 && t !== dragName)
+    }
+    readonly property int dropSlot: {
+        if (!dragging) return -1
+        const moved = sel.indexOf(dragName) >= 0 ? sel.length : 1
+        const s = slotAt(dropPt.x, dropPt.y)
+        return s < 0 ? -1 : Math.min(s, files.length - moved)
+    }
+    DropGhost {
+        parent: full
+        shown: win.dragging && win.dropSlot >= 0 && !win.overFolder
+        visible: opacity > 0.01
+        x: win.leftX + Math.floor(Math.max(0, win.dropSlot) / win.rows) * 96 + 4
+        y: win.topY + (Math.max(0, win.dropSlot) % win.rows) * win.cell + 2
+        width: 88; height: win.cell - 8
+        radius: Theme.radiusMd
+    }
+
     Item {
       id: grid
       x: win.leftX; y: win.topY

@@ -3,10 +3,10 @@ import Quickshell
 import Quickshell.Wayland
 import "../../theme"
 import "../../services"
+import "../../components"
 
-// Grilla radial de acomodo (Figma Frame 16): mientras se arrastra un widget
-// aparecen celdas de vidrio alrededor, más visibles cerca del widget, y un
-// fantasma morado marca dónde va a quedar al soltar. No recibe clics.
+// Acomodo de widgets: mientras se arrastra uno aparecen puntitos de la grilla cerca
+// y una marca de vidrio (DropGhost) donde va a quedar al soltar. No recibe clics.
 PanelWindow {
     id: win
     required property var screenRef
@@ -31,35 +31,28 @@ PanelWindow {
         opacity: Desk.drag !== null ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
 
+        // puntitos de la grilla cerca del widget (antes, cuadrados grandes que recargaban la pantalla)
         Repeater {
             model: Math.ceil(win.width / Desk.step) * Math.ceil(win.height / Desk.step)
             Rectangle {
                 required property int index
                 readonly property int cols: Math.ceil(win.width / Desk.step)
-                x: Desk.origin.x + (index % cols) * Desk.step
-                y: Desk.origin.y + Math.floor(index / cols) * Desk.step
-                width: Desk.step - 12; height: Desk.step - 12
-                radius: Theme.radiusLg
-                readonly property real dist: Math.hypot(x + width / 2 - win.center.x, y + height / 2 - win.center.y)
-                opacity: Math.max(0, 1 - dist / 420)
+                readonly property real gx: Desk.origin.x + (index % cols) * Desk.step
+                readonly property real gy: Desk.origin.y + Math.floor(index / cols) * Desk.step
+                x: gx - 2; y: gy - 2
+                width: 4; height: 4; radius: 2
+                readonly property real dist: Math.hypot(gx - win.center.x, gy - win.center.y)
+                opacity: Math.max(0, 0.7 - dist / 500)
                 visible: opacity > 0.02
-                color: Qt.alpha(Theme.hoverTint, 0.35)
-                border.width: 1
-                border.color: Theme.borderSpecular
+                color: Theme.textPrimary
             }
         }
 
         // dónde va a caer
-        Rectangle {
+        DropGhost {
             visible: win.d !== null
             x: win.target.x; y: win.target.y
             width: win.d ? win.d.w : 0; height: win.d ? win.d.h : 0
-            radius: Theme.radiusLg
-            color: Qt.alpha(Theme.accentPurple, 0.35)
-            border.width: 1
-            border.color: Qt.alpha(Theme.accentPurple, 0.8)
-            Behavior on x { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.5 } }
-            Behavior on y { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.5 } }
         }
     }
 }

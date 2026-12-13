@@ -115,9 +115,18 @@ PanelWindow {
     // Ancho de la píldora + aire para el ícono escalado; alto + espacio para el tooltip
     implicitWidth: pill.width + Theme.space6 * 2
     implicitHeight: Theme.barMargin + Theme.dockHeight + 64
-    exclusiveZone: Theme.barMargin + Theme.dockHeight
+    // con una ventana maximizada el dock se esconde y la ventana llega hasta abajo;
+    // vuelve al llevar el puntero al borde inferior
+    readonly property bool maxed: Hyprland.focusedWorkspace?.hasFullscreen ?? false
+    property bool peek: false
+    readonly property bool tucked: maxed && !peek && !menu.visible
+    Timer { id: unpeek; interval: 700; onTriggered: dock.peek = false }
+    HoverHandler {
+        onHoveredChanged: if (hovered) { dock.peek = true; unpeek.stop() } else unpeek.restart()
+    }
+    exclusiveZone: maxed ? 0 : Theme.barMargin + Theme.dockHeight
     mask: Region {
-        Region { item: pill }
+        Region { item: dock.tucked ? edge : pill }
         Region { item: tip.visible ? tip : null }
     }
 
@@ -180,6 +189,9 @@ PanelWindow {
         }
     }
 
+    // franja invisible al borde de abajo para hacer aparecer el dock escondido
+    Item { id: edge; anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 3 }
+
     // ── Píldora ─────────────────────────────────────────────
     GlassPanel {
         id: pill
@@ -187,7 +199,8 @@ PanelWindow {
         radius: Theme.radiusFull
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: Theme.barMargin
+        anchors.bottomMargin: dock.tucked ? -(Theme.dockHeight + Theme.space4) : Theme.barMargin
+        Behavior on anchors.bottomMargin { NumberAnimation { duration: Motion.ambient; easing.type: Motion.fastEasing } }
         height: Theme.dockHeight
         width: row.implicitWidth + Theme.space3 * 2
 

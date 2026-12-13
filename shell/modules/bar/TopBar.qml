@@ -30,8 +30,19 @@ PanelWindow {
     color: "transparent"
     // Espacio extra bajo las islas para la sombra; no se reserva.
     implicitHeight: Theme.barMargin + Theme.barHeight + Theme.space6
-    exclusiveZone: Theme.barMargin + Theme.barHeight
+    // con una ventana maximizada la barra se esconde arriba (la ventana usa toda la pantalla);
+    // vuelve al llevar el puntero al borde superior
+    readonly property bool maxed: Hyprland.focusedWorkspace?.hasFullscreen ?? false
+    property bool peek: false
+    readonly property bool tucked: maxed && !peek && !appMenu.visible
+    property real barY: tucked ? -(Theme.barHeight + Theme.space4) : Theme.barMargin
+    Behavior on barY { NumberAnimation { duration: Motion.ambient; easing.type: Motion.fastEasing } }
+    Timer { id: unpeek; interval: 700; onTriggered: bar.peek = false }
+    HoverHandler { onHoveredChanged: if (hovered) { bar.peek = true; unpeek.stop() } else unpeek.restart() }
+    Item { id: topEdge; anchors { left: parent.left; right: parent.right; top: parent.top } height: 3 }
+    exclusiveZone: maxed ? 0 : Theme.barMargin + Theme.barHeight
     mask: Region {
+        Region { item: bar.tucked ? topEdge : null }
         Region { item: leftIsland }
         Region { item: centerIsland }
         Region { item: rightIsland }
@@ -43,7 +54,7 @@ PanelWindow {
         elevated: true
         radius: Theme.radiusFull
         x: Theme.barMargin
-        y: Theme.barMargin
+        y: bar.barY
         height: Theme.barHeight
         width: brand.implicitWidth + Theme.space1 * 2 + (wsRow.visible ? wsRow.implicitWidth + Theme.space2 : 0) + (appRow.visible ? appRow.implicitWidth + Theme.space2 : 0)
         Behavior on width { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.5 } }
@@ -208,7 +219,7 @@ PanelWindow {
         elevated: true
         radius: Theme.radiusFull
         anchors.horizontalCenter: parent.horizontalCenter
-        y: Theme.barMargin
+        y: bar.barY
         height: Theme.barHeight
 
         // Frame 19A: con música sonando la isla muestra carátula, título y ecualizador
@@ -375,7 +386,7 @@ PanelWindow {
         radius: Theme.radiusFull
         anchors.right: parent.right
         anchors.rightMargin: Theme.barMargin
-        y: Theme.barMargin
+        y: bar.barY
         height: Theme.barHeight
         width: status.implicitWidth + Theme.space1 * 2
 
