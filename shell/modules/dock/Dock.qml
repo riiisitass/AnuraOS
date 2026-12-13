@@ -96,6 +96,7 @@ PanelWindow {
         if (h) Hyprland.dispatch("hl.dsp.window.move({ workspace = 'special:minimizadas', follow = false, window = 'address:0x" + h.address + "' })")
     }
     function focusWin(t) { if (minimized(t)) restore(t); t.activate() }
+    property int hoverIndex: -1             // ícono bajo el puntero: sus vecinos crecen un poco
     property string launching: ""          // id que rebota hasta que abre su ventana
     Timer { id: launchEnd; interval: 4000; onTriggered: dock.launching = "" }
     function launch(app) {
@@ -230,6 +231,9 @@ PanelWindow {
                     required property var modelData
                     required property int index
                     readonly property bool hovered: hh.hovered
+                    onHoveredChanged: if (hovered) dock.hoverIndex = index; else if (dock.hoverIndex === index) dock.hoverIndex = -1
+                    // aumento escalonado: el vecino inmediato crece algo, como una lupa
+                    readonly property bool neighbor: dock.hoverIndex >= 0 && Math.abs(dock.hoverIndex - index) === 1
                     readonly property int wins: dock.windowsOf(modelData).length
                     readonly property bool open: wins > 0
                     readonly property bool focused: dock.windowsOf(modelData).some(t => t.activated)
@@ -256,8 +260,8 @@ PanelWindow {
                         height: parent.height
                         transformOrigin: Item.Bottom
 
-                        property real lift: slot.hovered ? -Theme.dockHoverLift : 0
-                        property real grow: tap.pressed ? 0.94 : slot.hovered ? Theme.dockHoverScale : 1.0
+                        property real lift: slot.hovered ? -Theme.dockHoverLift : slot.neighbor ? -Theme.dockHoverLift / 2 : 0
+                        property real grow: tap.pressed ? 0.94 : slot.hovered ? Theme.dockHoverScale : slot.neighbor ? 1 + (Theme.dockHoverScale - 1) * 0.4 : 1.0
                         y: lift + bounce
                         scale: grow
                         // rebote mientras la app abre
