@@ -12,7 +12,9 @@ Rectangle {
     signal clicked()
 
     implicitHeight: 52
-    radius: Theme.radiusMd
+    // forma según el estado: encendido se vuelve píldora, apagado esquina suave
+    radius: checked ? height / 2 : Theme.radiusMd
+    Behavior on radius { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.25 } }
     opacity: available ? 1 : 0.45
     color: checked ? "transparent" : hover.hovered ? Theme.pressTint : Theme.hoverTint
     border.width: checked ? 0 : 1
