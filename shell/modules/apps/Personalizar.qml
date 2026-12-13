@@ -152,14 +152,18 @@ AppWindow {
         property real to: 1
         property string suffix: ""
         property string shown: ""          // texto propio para el valor (si no, el número)
+        property string minLabel: ""       // rótulos opcionales en los extremos de la barra
+        property string maxLabel: ""
         signal moved(real v)
-        width: parent.width; height: 64
+        width: parent.width; height: minLabel !== "" ? 78 : 64
         radius: Theme.radiusMd
         color: Theme.hoverTint
         border.width: 1; border.color: Theme.borderSpecular
         Txt { x: Theme.space4; y: Theme.space2 + 2; width: parent.width / 2; text: sr.title; font.weight: Font.DemiBold }
         Txt { anchors.right: parent.right; anchors.rightMargin: Theme.space4; y: Theme.space2 + 2; width: implicitWidth; text: sr.shown !== "" ? sr.shown : Math.round(sr.value) + sr.suffix; color: Theme.textSecondary }
         QSlider { x: Theme.space4; y: 36; width: parent.width - Theme.space4 * 2; value: (sr.value - sr.from) / (sr.to - sr.from); onMoved: v => sr.moved(sr.from + v * (sr.to - sr.from)) }
+        Txt { visible: sr.minLabel !== ""; x: Theme.space4; y: 56; width: parent.width / 3; text: sr.minLabel; color: Theme.textSecondary; font.pixelSize: Theme.labelSize - 1; elide: Text.ElideRight }
+        Txt { visible: sr.maxLabel !== ""; anchors.right: parent.right; anchors.rightMargin: Theme.space4; y: 56; width: parent.width / 3; horizontalAlignment: Text.AlignRight; text: sr.maxLabel; color: Theme.textSecondary; font.pixelSize: Theme.labelSize - 1; elide: Text.ElideRight }
     }
     component Option: Rectangle {
         id: op
@@ -694,12 +698,12 @@ AppWindow {
                 width: parent.width * 0.6; height: visible ? implicitHeight : 0
                 spacing: Theme.space3
                 SectionTitle { title: "Mouse y teclado"; sub: "Velocidad del puntero, rueda, touchpad y repetición de teclas." }
-                SliderRow { title: "Velocidad del puntero"; value: Prefs.mouseSpeed; from: -1; to: 1
+                SliderRow { title: "Velocidad del puntero"; minLabel: "Lenta"; maxLabel: "Rápida"; value: Prefs.mouseSpeed; from: -1; to: 1
                             shown: Prefs.mouseSpeed === 0 ? "Normal" : (Prefs.mouseSpeed > 0 ? "+" : "") + Math.round(Prefs.mouseSpeed * 100) + " %"; onMoved: v => Prefs.set("mouseSpeed", Math.round(v * 10) / 10) }
                 ToggleRow { title: "Desplazamiento natural"; sub: "El contenido sigue al dedo, como en el celular"; checked: Prefs.naturalScroll; onToggled: on => Prefs.set("naturalScroll", on) }
                 ToggleRow { title: "Tocar para hacer clic"; sub: "Un toque en el touchpad es un clic"; checked: Prefs.tapClick; onToggled: on => Prefs.set("tapClick", on) }
-                SliderRow { title: "Repetición de teclas"; value: Prefs.repeatRate; from: 10; to: 50; suffix: " por segundo"; onMoved: v => Prefs.set("repeatRate", Math.round(v)) }
-                SliderRow { title: "Espera antes de repetir"; value: Prefs.repeatDelay; from: 200; to: 1000; suffix: " ms"; onMoved: v => Prefs.set("repeatDelay", Math.round(v / 50) * 50) }
+                SliderRow { title: "Repetición de teclas"; minLabel: "Lenta"; maxLabel: "Rápida"; value: Prefs.repeatRate; from: 10; to: 50; suffix: " por segundo"; onMoved: v => Prefs.set("repeatRate", Math.round(v)) }
+                SliderRow { title: "Espera antes de repetir"; minLabel: "Corta"; maxLabel: "Larga"; value: Prefs.repeatDelay; from: 200; to: 1000; suffix: " ms"; onMoved: v => Prefs.set("repeatDelay", Math.round(v / 50) * 50) }
             }
 
             // ════ Sonidos ════
