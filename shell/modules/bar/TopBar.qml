@@ -41,8 +41,18 @@ PanelWindow {
     HoverHandler { onHoveredChanged: if (hovered) { bar.peek = true; unpeek.stop() } else unpeek.restart() }
     Item { id: topEdge; anchors { left: parent.left; right: parent.right; top: parent.top } height: 3 }
     exclusiveZone: maxed ? 0 : Theme.barMargin + Theme.barHeight
+    // esquina activa: el puntero en la esquina superior izquierda abre el lanzador
+    Item {
+        id: corner
+        width: 6; height: 6
+        // una vez por llegada: abre (no alterna) y no se vuelve a armar hasta 1 s después
+        property double last: 0
+        HoverHandler { id: ch; enabled: Prefs.hotCorner; onHoveredChanged: if (hovered) cornerWait.restart(); else cornerWait.stop() }
+        Timer { id: cornerWait; interval: 120; onTriggered: if (Date.now() - corner.last > 1000) { corner.last = Date.now(); Overlays.open("launcher") } }
+    }
     mask: Region {
         Region { item: bar.tucked ? topEdge : null }
+        Region { item: corner }
         Region { item: leftIsland }
         Region { item: centerIsland }
         Region { item: rightIsland }
