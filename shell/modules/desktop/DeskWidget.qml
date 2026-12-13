@@ -278,8 +278,8 @@ PanelWindow {
             Repeater {
                 model: [
                     { t: "CPU", v: () => SystemStatus.cpu },
-                    { t: "RAM", v: () => SystemStatus.ram },
-                    { t: "Disco", v: () => SystemStatus.diskTotalGb > 0 ? SystemStatus.diskUsedGb / SystemStatus.diskTotalGb : 0 }
+                    { t: "RAM", v: () => SystemStatus.ram, g: () => [SystemStatus.ramUsedGb, SystemStatus.ramTotalGb] },
+                    { t: "Disco", v: () => SystemStatus.diskTotalGb > 0 ? SystemStatus.diskUsedGb / SystemStatus.diskTotalGb : 0, g: () => [SystemStatus.diskUsedGb, SystemStatus.diskTotalGb] }
                 ].filter(m => win.o(m.t.toLowerCase(), true))
                 id: perfRows
                 Column {
@@ -289,7 +289,8 @@ PanelWindow {
                     Row {
                         width: parent.width
                         Txt { width: parent.width - pc.width; text: modelData.t; color: Theme.textSecondary; font.weight: Font.Medium }
-                        Txt { id: pc; width: implicitWidth; text: Math.round(modelData.v() * 100) + " %"; font.features: { "tnum": 1 } }
+                        Txt { id: pc; width: implicitWidth; textFormat: Text.StyledText
+                            text: (modelData.g && modelData.g()[1] > 0 ? "<font color='" + Theme.textSecondary + "'>" + modelData.g()[0].toFixed(1) + " de " + Math.round(modelData.g()[1]) + " GB · </font>" : "") + Math.round(modelData.v() * 100) + " %"; font.features: { "tnum": 1 } }
                     }
                     Rectangle {
                         width: parent.width; height: 8; radius: 4; color: Theme.hoverTint
