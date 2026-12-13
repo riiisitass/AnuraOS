@@ -238,8 +238,12 @@ PanelWindow {
         height: Theme.barHeight
 
         // Frame 19A: con música sonando la isla muestra carátula, título y ecualizador
-        readonly property bool music: Media.playing && !bar.ribbitActive
+        // isla dinámica: al cambiar volumen o brillo, la isla se abre con el nivel (en vez de la píldora lateral)
+        readonly property bool osd: OsdState.showing && !bar.ribbitActive
+        readonly property bool music: Media.playing && !bar.ribbitActive && !osd
+        Component.onCompleted: OsdState.islandAvailable = Qt.binding(() => centerIsland.visible)
         readonly property real targetWidth: bar.ribbitActive ? ribbitRow.implicitWidth + Theme.space6 * 2
+                                          : osd ? 260
                                           : music ? musicRow.implicitWidth + Theme.space2 * 2
                                           : clockRow.implicitWidth + Theme.space6 * 2
         width: targetWidth
@@ -256,13 +260,51 @@ PanelWindow {
             anchors.fill: parent
             clip: true
 
+            // Estado OSD: ícono, barra con el degradado firma y porcentaje
+            Row {
+                id: osdRow
+                anchors.centerIn: parent
+                spacing: Theme.space3
+                opacity: centerIsland.osd ? 1 : 0
+                scale: centerIsland.osd ? 1 : 0.9
+                visible: opacity > 0
+                Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+                Behavior on scale { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
+                Icon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: OsdState.kind === "brightness" ? "" : (OsdState.muted || OsdState.value === 0 ? "volume-off" : OsdState.value < 0.5 ? "volume-low" : "volume")
+                    themeName: OsdState.kind === "brightness" ? "display-brightness-symbolic" : ""
+                    size: 18
+                }
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 150; height: 6; radius: 3
+                    color: Theme.hoverTint
+                    Rectangle {
+                        width: parent.width * (OsdState.muted ? 0 : OsdState.value); height: parent.height; radius: 3
+                        Behavior on width { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+                        gradient: Gradient {
+                            orientation: Gradient.Horizontal
+                            GradientStop { position: 0.0; color: Theme.accentPurple }
+                            GradientStop { position: 1.0; color: Theme.accentCyan }
+                        }
+                    }
+                }
+                Txt {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 40; horizontalAlignment: Text.AlignRight
+                    text: OsdState.muted ? "Mudo" : Math.round(OsdState.value * 100) + "%"
+                    font.weight: Font.DemiBold; font.features: { "tnum": 1 }
+                }
+            }
+
             // Estado normal: reloj
             Row {
                 id: clockRow
                 anchors.centerIn: parent
                 spacing: Theme.space2
-                opacity: bar.ribbitActive || centerIsland.music ? 0 : 1
-                scale: bar.ribbitActive || centerIsland.music ? 0.9 : 1
+                opacity: bar.ribbitActive || centerIsland.music || centerIsland.osd ? 0 : 1
+                scale: bar.ribbitActive || centerIsland.music || centerIsland.osd ? 0.9 : 1
                 Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
                 Behavior on scale { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
 

@@ -22,7 +22,8 @@ PanelWindow {
 
     function show(k, v, m) {
         kind = k; value = Math.max(0, Math.min(1, v)); muted = !!m
-        showing = true
+        showing = !OsdState.islandAvailable   // con la isla central visible, el OSD va en la isla
+        OsdState.kind = k; OsdState.value = value; OsdState.muted = muted; OsdState.showing = true
         hideTimer.restart()
     }
     function showBrightness() { brightnessProc.running = true }
@@ -45,7 +46,7 @@ PanelWindow {
         function onMutedChanged() { if (osd._ready) osd.show("volume", SystemStatus.volume, SystemStatus.muted) }
     }
     Timer { interval: 2000; running: true; onTriggered: osd._ready = true }
-    Timer { id: hideTimer; interval: 1800; onTriggered: osd.showing = false }
+    Timer { id: hideTimer; interval: 1800; onTriggered: { osd.showing = false; OsdState.showing = false } }
 
     // brightnessctl -m → "dispositivo,clase,actual,porcentaje%,máximo"
     Process {
