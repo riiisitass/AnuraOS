@@ -480,6 +480,7 @@ PanelWindow {
             IslandButton {
                 visible: SystemStatus.hasBattery
                 onClicked: bar.popoverRequested("battery")
+                HoverHandler { id: batHover }
                 Row {
                     spacing: Theme.space1 + 2
                     Icon {
@@ -488,9 +489,10 @@ PanelWindow {
                                    + (SystemStatus.charging ? "-charging" : "") + "-symbolic"
                     }
                     Txt {
-                        visible: Prefs.batteryPercent
+                        // al pasar el mouse muestra cuánto le queda (o cuánto falta para llenarse)
+                        visible: Prefs.batteryPercent || (batHover.hovered && SystemStatus.batteryTime !== "")
                         anchors.verticalCenter: parent.verticalCenter
-                        text: Math.round(SystemStatus.battery * 100) + "%"
+                        text: batHover.hovered && SystemStatus.batteryTime !== "" ? Math.round(SystemStatus.battery * 100) + "% · " + SystemStatus.batteryTime : Math.round(SystemStatus.battery * 100) + "%"
                         width: implicitWidth
                         font.pixelSize: Theme.bodySize - 1
                         font.weight: Font.Medium

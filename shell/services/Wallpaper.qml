@@ -42,6 +42,18 @@ Singleton {
     }
 
     function rescan() { scan.running = true }
+    // presentación: pasa al siguiente fondo de la lista cada Prefs.wallRotate minutos
+    function next() {
+        if (list.length < 2) return
+        const i = list.findIndex(w => w.path === source)
+        set(list[(i + 1) % list.length].path)
+    }
+    Timer {
+        interval: Math.max(1, Prefs.wallRotate) * 60000
+        running: Prefs.wallRotate > 0
+        repeat: true
+        onTriggered: root.next()
+    }
     Component.onCompleted: rescan()
     Process {
         id: scan
