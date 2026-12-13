@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import "../../theme"
 import "../../components"
 import "../../services"
@@ -46,7 +47,64 @@ OverlayWindow {
         } catch (e) { return "" }
     }
     function uses(e) { return Prefs.launches[e.id] || 0 }
+    // ── Acciones del sistema: se buscan igual que las apps («apagar», «wifi», «fondo»…) ──
+    function sh(c) { return () => Quickshell.execDetached(["sh", "-c", c]) }
+    readonly property var actions: [
+        { name: "Apagar", icon: "system-shutdown-symbolic", k: "apagar shutdown power", run: () => Overlays.open("session") },
+        { name: "Reiniciar", icon: "system-reboot-symbolic", k: "reiniciar reboot restart", run: () => Overlays.open("session") },
+        { name: "Suspender", icon: "media-playback-pause-symbolic", k: "suspender dormir sleep", run: sh("systemctl suspend") },
+        { name: "Bloquear pantalla", icon: "system-lock-screen-symbolic", k: "bloquear lock", run: sh("loginctl lock-session") },
+        { name: "Cerrar sesión", icon: "system-log-out-symbolic", k: "cerrar sesion salir logout", run: () => Overlays.open("session") },
+        { name: "Wi-Fi y red", icon: "network-wireless-symbolic", k: "wifi red internet conexion ethernet", run: () => Overlays.open("network") },
+        { name: "Sonido", icon: "audio-volume-high-symbolic", k: "sonido volumen audio parlante salida", run: () => Overlays.open("volume") },
+        { name: "Fondo de pantalla", icon: "preferences-desktop-wallpaper-symbolic", k: "fondo pantalla wallpaper", run: () => Overlays.open("wallpapers") },
+        { name: "Personalizar", icon: "preferences-system-symbolic", k: "ajustes configuracion preferencias personalizar settings", run: () => Overlays.app("personalizar", "resumen") },
+        { name: "Atajos de teclado", icon: "input-keyboard-symbolic", k: "atajos teclado shortcuts", run: () => Overlays.open("keys") },
+        { name: "Portapapeles", icon: "edit-paste-symbolic", k: "portapapeles copiado clipboard", run: () => Overlays.open("clipboard") },
+        { name: "Captura de pantalla", icon: "camera-photo-symbolic", k: "captura pantallazo screenshot", run: () => Overlays.capture() },
+        { name: "Grabar pantalla", icon: "media-record-symbolic", k: "grabar video pantalla record", run: () => SystemStatus.toggleRecord() },
+        { name: "Modo oscuro / claro", icon: "weather-clear-night-symbolic", k: "modo oscuro claro tema dark light", run: () => Theme.isDark = !Theme.isDark },
+        { name: "No molestar", icon: "notifications-disabled-symbolic", k: "no molestar notificaciones silencio", run: () => Notifs.doNotDisturb = !Notifs.doNotDisturb },
+        { name: "Vaciar papelera", icon: "user-trash-full-symbolic", k: "vaciar papelera basura trash", run: sh('gio trash --empty && notify-send -a RanitaxOS "Papelera vacía"') },
+        { name: "Administrador de tareas", icon: "utilities-system-monitor-symbolic", k: "tareas procesos memoria cpu monitor", run: sh("missioncenter") }
+    ].map(a => Object.assign(a, { action: true, id: "accion:" + a.name }))
+
+    // ── Archivos de la carpeta personal (find, al dejar de escribir) ──
+    property var fileHits: []
+    Timer { id: fileSearch; interval: 260; onTriggered: { finder.running = false; if (win.query.length >= 3 && !win.calc && !win.askMode) finder.running = true; else win.fileHits = [] } }
+    onQueryChanged: fileSearch.restart()
+    Process {
+        id: finder
+        command: ["sh", "-c", 'timeout 2 find "$HOME" -maxdepth 4 \\( -path "$HOME/.*" -prune \\) -o -iname "*$1*" -printf "%y\\t%p\\n" 2>/dev/null | head -n 6', "buscar", win.query]
+        stdout: StdioCollector {
+            onStreamFinished: win.fileHits = text.split("\n").filter(x => x.indexOf("\t") > 0).map(l => {
+                const dir = l[0] === "d", f = l.slice(l.indexOf("\t") + 1)
+                const ext = (f.split(".").pop() || "").toLowerCase()
+                const icon = dir ? "folder" : ["png", "jpg", "jpeg", "webp", "gif", "svg"].includes(ext) ? "image-x-generic"
+                           : ["mp4", "mkv", "webm", "avi", "mov"].includes(ext) ? "video-x-generic"
+                           : ["mp3", "ogg", "flac", "wav", "m4a"].includes(ext) ? "audio-x-generic"
+                           : ext === "pdf" ? "application-pdf" : ["zip", "tar", "gz", "7z", "rar"].includes(ext) ? "package-x-generic"
+                           : "text-x-generic"
+                return { name: f.split("/").pop(), icon: icon, action: true, id: "archivo:" + f,
+                         run: () => Quickshell.execDetached(["xdg-open", f]) }
+            })
+        }
+    }
+
     readonly property var results: {
+        if (askMode || calc) return []
+        if (query) {
+            const q = norm(query)
+            const apps = appResults
+            const acts = actions.filter(a => norm(a.name).includes(q) || norm(a.k).split(" ").some(w => w.startsWith(q)))
+            // si no hay nada, al menos buscar en la web
+            const web = q.length >= 2 ? [{ name: "Buscar «" + query + "» en la web", icon: "web-browser-symbolic", action: true, id: "web",
+                                          run: () => Quickshell.execDetached(["xdg-open", "https://duckduckgo.com/?q=" + encodeURIComponent(query)]) }] : []
+            return apps.concat(acts, fileHits, web)
+        }
+        return appResults
+    }
+    readonly property var appResults: {
         if (askMode || calc) return []
         if (categories[category].frequent && !query)
             return allApps.filter(e => uses(e) > 0).sort((a, b) => uses(b) - uses(a)).slice(0, 24)
@@ -78,6 +136,7 @@ OverlayWindow {
 
     function launch(e) {
         if (!e) return
+        if (e.action) { Overlays.close(); e.run(); return }
         Prefs.countLaunch(e.id)
         e.execute()
         Overlays.close()
@@ -153,7 +212,7 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
                     anchors.fill: parent
                     visible: search.text === ""
                     // antes decía «y archivos», pero no busca archivos
-                    text: "Buscar apps · =2+2 para calcular · ? para Ribbit AI"
+                    text: "Buscar apps, ajustes y archivos · =2+2 · ? para Ribbit AI"
                     color: Theme.textSecondary
                     font.pixelSize: Theme.bodySize + 2
                 }
@@ -273,6 +332,7 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
                 TapHandler {
                     acceptedButtons: Qt.RightButton
                     onTapped: ev => {
+                        if (cell.modelData.action) return
                         const p = cell.mapToItem(card, ev.position.x, ev.position.y)
                         appMenu.entry = cell.modelData
                         appMenu.x = Math.min(p.x, card.width - appMenu.width - Theme.space3)
