@@ -90,7 +90,7 @@ Singleton {
         // ventanas
         if (/pantalla completa/.test(q)) { Hyprland.dispatch("hl.dsp.window.fullscreen()"); return "Listo, alterné la pantalla completa." }
         if (/(modo )?mosaico/.test(q)) { const on = !/(desactiva|quita|apaga)/.test(q); Prefs.set("tiling", on); return on ? "Las ventanas nuevas se acomodarán en mosaico." : "Las ventanas nuevas vuelven a flotar." }
-        if ((m = q.match(/^(?:abre|abrir|abreme|inicia|iniciar|lanza|ejecuta|open)\s+(?:el |la |los |las )?(.+)$/))) {
+        if ((m = q.match(/^(?:abre|abrir|abreme|inicia|iniciar|lanza|ejecuta|open)\s+(?:el |la |los |las )?(.+)$/)) && !/^(ajustes|configuracion|opciones)\b/.test(m[1])) {
             const want = m[1].trim()
             const apps = DesktopEntries.applications.values.filter(a => !a.noDisplay)
             const norm = x => (x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
@@ -167,6 +167,14 @@ Singleton {
         if (/luz nocturna/.test(q)) { const on = !/(desactiva|quita|apaga)/.test(q); SystemStatus.setNightLight(on); return on ? "Encendí la luz nocturna." : "Apagué la luz nocturna." }
         if (/(cambia|cambiar|pon|elegir) (el )?fondo|fondo de pantalla/.test(q)) { Overlays.open("wallpapers"); return "Te abro los fondos de pantalla." }
         if (/^(bloquea|bloquear) (la )?(pantalla|sesion|pc|equipo)?/.test(q)) { Quickshell.execDetached(["loginctl", "lock-session"]); return "Bloqueando la sesión." }
+        // «abre los ajustes de pantalla», «configuración del mouse», «ajustes de sonido»…
+        if ((m = q.match(/(?:ajustes|configuracion|opciones)\s+(?:de\s+(?:la\s+|los\s+|las\s+)?|del\s+)?(pantalla|escala|mouse|raton|teclado|touchpad|sonidos?|fondo|colores|notificaciones|bloqueo|ventanas|widgets|dock|barra|escritorio|modos|perfil|estilos|cristal)/))) {
+            const pg = { pantalla: "pantalla", escala: "pantalla", mouse: "raton", raton: "raton", teclado: "raton", touchpad: "raton", sonido: "sonidos", sonidos: "sonidos",
+                         fondo: "fondo", colores: "fondo", notificaciones: "notificaciones", bloqueo: "bloqueo", ventanas: "ventanas", widgets: "widgets", dock: "barra",
+                         barra: "barra", escritorio: "escritorio", modos: "modos", perfil: "perfil", estilos: "estilos", cristal: "estilos" }[m[1]]
+            Overlays.app("personalizar", pg)
+            return "Te abro Personalizar › " + m[1] + "."
+        }
         if (/(personalizar|ajustes|configuracion)/.test(q) && q.split(" ").length <= 3) { Overlays.app("personalizar", ""); return "Te abro Personalizar." }
         return ""
     }

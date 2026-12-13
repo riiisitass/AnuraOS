@@ -210,18 +210,32 @@ PanelWindow {
             id: cal
             spacing: Theme.space2
             readonly property date now: Clock.now
+            property int shift: 0                      // meses hacia adelante o atrás (flechas)
+            readonly property date shown: new Date(now.getFullYear(), now.getMonth() + shift, 1)
+            readonly property bool thisMonth: shift === 0
             readonly property var cells: {
-                const y = now.getFullYear(), m = now.getMonth()
+                const y = shown.getFullYear(), m = shown.getMonth()
                 const first = win.o("sunday", false) ? new Date(y, m, 1).getDay() : (new Date(y, m, 1).getDay() + 6) % 7
                 const days = new Date(y, m + 1, 0).getDate()
                 const out = []
                 for (let i = 0; i < 42; i++) { const d = i - first + 1; out.push(d >= 1 && d <= days ? d : 0) }
                 return out
             }
-            Txt {
-                width: parent.width
-                text: { const s = cal.now.toLocaleDateString(Qt.locale("es_ES"), "MMMM yyyy"); return s.charAt(0).toUpperCase() + s.slice(1) }
-                font.weight: Font.DemiBold
+            Item {
+                width: parent.width; height: 28
+                Txt {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - 96
+                    text: { const s = cal.shown.toLocaleDateString(Qt.locale("es_ES"), "MMMM yyyy"); return s.charAt(0).toUpperCase() + s.slice(1) }
+                    font.weight: Font.DemiBold; elide: Text.ElideRight
+                    TapHandler { onTapped: cal.shift = 0 }       // clic en el mes: vuelve a hoy
+                }
+                Row {
+                    anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                    spacing: Theme.space1
+                    IslandButton { width: 28; height: 28; padding: 7; onClicked: cal.shift--; Icon { themeName: "go-previous-symbolic"; size: 14 } }
+                    IslandButton { width: 28; height: 28; padding: 7; onClicked: cal.shift++; Icon { themeName: "go-next-symbolic"; size: 14 } }
+                }
             }
             Grid {
                 id: g
@@ -239,7 +253,7 @@ PanelWindow {
                         width: g.cw; height: 30
                         Rectangle {
                             anchors.centerIn: parent; width: 26; height: 26; radius: 13
-                            visible: modelData === cal.now.getDate()
+                            visible: cal.thisMonth && modelData === cal.now.getDate()
                             color: Theme.accentPurple
                         }
                         Txt {
@@ -247,7 +261,7 @@ PanelWindow {
                             horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                             text: modelData > 0 ? modelData : ""
                             font.pixelSize: Theme.labelSize + 1
-                            color: modelData === cal.now.getDate() ? "white" : Theme.textPrimary
+                            color: cal.thisMonth && modelData === cal.now.getDate() ? "white" : Theme.textPrimary
                         }
                     }
                 }
@@ -349,7 +363,18 @@ PanelWindow {
                 id: head
                 width: parent.width
                 Txt { width: parent.width; text: "Tareas"; font.pixelSize: Theme.bodySize + 3; font.weight: Font.DemiBold }
-                Txt { width: parent.width; text: Desk.tasks.filter(t => !t.done).length + " pendientes"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+                Row {
+                    width: parent.width
+                    Txt { width: parent.width - clr.width; text: Desk.tasks.filter(t => !t.done).length + " pendientes"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
+                    Txt {
+                        id: clr
+                        visible: Desk.tasks.some(t => t.done)
+                        width: visible ? 96 : 0
+                        horizontalAlignment: Text.AlignRight
+                        text: "Borrar hechas"; color: Theme.accentPurple; font.pixelSize: Theme.labelSize; font.weight: Font.Medium
+                        TapHandler { cursorShape: Qt.PointingHandCursor; onTapped: Desk.clearDone() }
+                    }
+                }
             }
             ListView {
                 anchors { top: head.bottom; topMargin: Theme.space3; bottom: input.top; bottomMargin: Theme.space3 }

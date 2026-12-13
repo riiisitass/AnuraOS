@@ -139,6 +139,7 @@ Singleton {
     }
     function addTask(t) { if (t.trim()) { tasks = tasks.concat([{ text: t.trim(), done: false }]); save() } }
     function toggleTask(i) { tasks = tasks.map((t, j) => j === i ? { text: t.text, done: !t.done } : t); save() }
+    function clearDone() { tasks = tasks.filter(t => !t.done); save() }
     function removeTask(i) { tasks = tasks.filter((t, j) => j !== i); save() }
     function setNotes(t) { notes = t; saveLater.restart() }
     function setHideIslandClock(v) { hideIslandClock = v; save() }
