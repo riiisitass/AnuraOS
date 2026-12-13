@@ -9,14 +9,14 @@ Singleton {
     id: root
 
     readonly property var catalog: [
-        { id: "clock",    name: "Reloj",       w: 340, h: 170 },
-        { id: "weather",  name: "Clima",       w: 280, h: 170 },
-        { id: "music",    name: "Música",      w: 380, h: 120 },
-        { id: "perf",     name: "Rendimiento", w: 300, h: 170 },
-        { id: "calendar", name: "Calendario",  w: 300, h: 300 },
-        { id: "notes",    name: "Notas",       w: 300, h: 220 },
-        { id: "pomodoro", name: "Pomodoro",    w: 300, h: 340 },
-        { id: "tasks",    name: "Tareas",      w: 340, h: 360 }
+        { id: "clock",    name: "Reloj",       icon: "preferences-system-time-symbolic", desc: "Hora y fecha grandes", w: 340, h: 170 },
+        { id: "weather",  name: "Clima",       icon: "weather-few-clouds-symbolic", desc: "Temperatura y pronóstico", w: 280, h: 170 },
+        { id: "music",    name: "Música",      icon: "audio-x-generic-symbolic", desc: "Lo que suena y sus controles", w: 380, h: 120 },
+        { id: "perf",     name: "Rendimiento", icon: "utilities-system-monitor-symbolic", desc: "CPU, memoria y disco", w: 300, h: 170 },
+        { id: "calendar", name: "Calendario",  icon: "x-office-calendar-symbolic", desc: "El mes con el día de hoy", w: 300, h: 300 },
+        { id: "notes",    name: "Notas",       icon: "accessories-text-editor-symbolic", desc: "Una nota rápida que se guarda sola", w: 300, h: 220 },
+        { id: "pomodoro", name: "Pomodoro",    icon: "alarm-symbolic", desc: "Bloques de enfoque y descanso", w: 300, h: 340 },
+        { id: "tasks",    name: "Tareas",      icon: "checkbox-checked-symbolic", desc: "Lista de pendientes", w: 340, h: 360 }
     ]
     property var widgets: []            // [{ id, x, y }]
     property var tasks: []              // [{ text, done }]
