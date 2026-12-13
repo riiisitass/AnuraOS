@@ -426,6 +426,22 @@ AppWindow {
                     Rectangle { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 16; width: 200; height: 22; radius: 11; color: Qt.rgba(0.1, 0.1, 0.15, 0.6) }
                 }
                 SliderRow { title: "Bloquear tras inactividad"; value: Prefs.lockMinutes; from: 1; to: 60; suffix: " min"; onMoved: v => Prefs.set("lockMinutes", Math.round(v)) }
+                Row {
+                    spacing: Theme.space2
+                    Txt { anchors.verticalCenter: parent.verticalCenter; width: 170; text: "Apagar la pantalla tras"; color: Theme.textSecondary; elide: Text.ElideRight }
+                    Repeater {
+                        model: [[5, "5 min"], [11, "11 min"], [20, "20 min"], [60, "1 hora"], [0, "Nunca"]]
+                        GlassButton { required property var modelData; text: modelData[1]; accent: Prefs.screenOffMinutes === modelData[0]; onClicked: Prefs.set("screenOffMinutes", modelData[0]) }
+                    }
+                }
+                Row {
+                    spacing: Theme.space2
+                    Txt { anchors.verticalCenter: parent.verticalCenter; width: 170; text: "Suspender tras"; color: Theme.textSecondary; elide: Text.ElideRight }
+                    Repeater {
+                        model: [[15, "15 min"], [30, "30 min"], [60, "1 hora"], [120, "2 horas"], [0, "Nunca"]]
+                        GlassButton { required property var modelData; text: modelData[1]; accent: Prefs.suspendMinutes === modelData[0]; onClicked: Prefs.set("suspendMinutes", modelData[0]) }
+                    }
+                }
                 GlassButton { themeIcon: "system-lock-screen-symbolic"; text: "Bloquear ahora"; onClicked: Quickshell.execDetached(["sh", "-c", "pidof hyprlock || exec hyprlock"]) }
             }
 

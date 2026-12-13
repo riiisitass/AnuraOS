@@ -38,6 +38,8 @@ Singleton {
     property bool hotCorner: false                // esquina superior izquierda abre el lanzador
     property real scale: 1                        // tamaño de todo en pantalla (1, 1.25, 1.5, 2)                    // minutos entre fondos automáticos (0 = no cambia)           // luz nocturna de 20:00 a 7:00
     property int lockMinutes: 10
+    property int screenOffMinutes: 11             // 0 = nunca
+    property int suspendMinutes: 30               // 0 = nunca
     property bool showActiveApp: true
     property bool showTrash: true
     property bool snapGrid: true
@@ -55,12 +57,25 @@ Singleton {
     property bool askWithQuestion: true       // «?» en el lanzador pregunta a Ribbit
 
     readonly property string path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/ranitax-v2/prefs.json"
-    readonly property var keys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "autoHideWidgets", "widgetLayout", "sound", "displayName", "rounding", "gaps", "profile", "dimInactive", "lockMinutes", "showActiveApp", "showTrash", "snapGrid", "showDesktopFiles", "clockSeconds", "clock12h", "batteryPercent", "autoGameMode", "mangohud", "doNotDisturb", "launches", "hiddenApps", "iconOrder", "superLauncher", "askWithQuestion", "windowButtons", "tiling", "mutedApps", "quietNights", "autoDark", "autoNightLight", "wallRotate", "kbLayout", "mouseSpeed", "naturalScroll", "tapClick", "repeatRate", "repeatDelay", "scale", "hotCorner"]
+    readonly property var keys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "autoHideWidgets", "widgetLayout", "sound", "displayName", "rounding", "gaps", "profile", "dimInactive", "lockMinutes", "showActiveApp", "showTrash", "snapGrid", "showDesktopFiles", "clockSeconds", "clock12h", "batteryPercent", "autoGameMode", "mangohud", "doNotDisturb", "launches", "hiddenApps", "iconOrder", "superLauncher", "askWithQuestion", "windowButtons", "tiling", "mutedApps", "quietNights", "autoDark", "autoNightLight", "wallRotate", "kbLayout", "mouseSpeed", "naturalScroll", "tapClick", "repeatRate", "repeatDelay", "scale", "hotCorner", "screenOffMinutes", "suspendMinutes"]
     // solo estas cambian Hyprland: las demás no mandan un hyprctl cada vez
     readonly property var visualKeys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "rounding", "gaps", "dimInactive", "windowButtons", "tiling", "kbLayout", "mouseSpeed", "naturalScroll", "tapClick", "repeatRate", "repeatDelay", "scale"]
     property bool _loaded: false
 
-    function set(k, v) { root[k] = v; if (visualKeys.includes(k)) apply(); save() }
+    function set(k, v) { root[k] = v; if (visualKeys.includes(k)) apply(); if (/Minutes$/.test(k)) writeIdle(); save() }
+    // hypridle: bloqueo, pantalla apagada y suspensión según Personalizar › Bloqueo
+    function writeIdle() {
+        const L = (t, on, res) => "listener {\n    timeout = " + t * 60 + "\n    on-timeout = " + on + (res ? "\n    on-resume = " + res : "") + "\n}\n"
+        let c = "# Lo escribe RanitaxOS (Personalizar › Bloqueo)\ngeneral {\n    lock_cmd = pidof hyprlock || hyprlock\n    before_sleep_cmd = loginctl lock-session\n"
+              + "    after_sleep_cmd = hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })'\n}\n"
+        if (lockMinutes > 0) c += L(lockMinutes, "loginctl lock-session")
+        if (screenOffMinutes > 0) c += L(screenOffMinutes, "hyprctl dispatch 'hl.dsp.dpms({ action = \"off\" })'", "hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })'")
+        if (suspendMinutes > 0) c += L(suspendMinutes, "systemctl suspend")
+        idleFile.setText(c)
+        // se reinicia para leerlo (si Cafeína lo tenía en pausa, sigue en pausa)
+        Quickshell.execDetached(["sh", "-c", 'sleep 0.3; st=$(ps -o stat= -C hypridle | head -1); pkill -CONT -x hypridle; pkill -x hypridle; sleep 0.5; pkill -KILL -x hypridle; setsid hypridle >/dev/null 2>&1 & sleep 0.5; case "$st" in T*) pkill -STOP -x hypridle;; esac'])
+    }
+    FileView { id: idleFile; path: Quickshell.env("HOME") + "/.config/hypr/hypridle.conf"; blockLoading: false; printErrors: false }
     function countLaunch(id) {
         if (!id) return
         const o = Object.assign({}, launches); o[id] = (o[id] || 0) + 1
