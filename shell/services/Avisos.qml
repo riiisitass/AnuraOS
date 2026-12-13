@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.UPower
+import "../theme"
 
 // Avisos del sistema que nadie más da:
 //   · batería baja (20 %) y crítica (7 %), con un botón para ahorrar energía
@@ -76,6 +77,24 @@ Singleton {
             }
         }
     }
+
+    // ── Horarios: modo oscuro y luz nocturna automáticos ──
+    // solo cambian al cruzar la hora: si el usuario los cambia a mano, se respeta hasta el próximo cruce
+    property int lastDark: -1
+    property int lastNight: -1
+    function schedule() {
+        const h = Clock.now.getHours()
+        const dark = (h >= 19 || h < 7) ? 1 : 0, night = (h >= 20 || h < 7) ? 1 : 0
+        if (Prefs.autoDark && dark !== lastDark) Theme.isDark = dark === 1
+        if (Prefs.autoNightLight && night !== lastNight) SystemStatus.setNightLight(night === 1)
+        lastDark = dark; lastNight = night
+    }
+    readonly property int hour: Clock.now.getHours()
+    onHourChanged: schedule()
+    property bool _ad: Prefs.autoDark
+    on_AdChanged: { lastDark = -1; schedule() }
+    property bool _an: Prefs.autoNightLight
+    on_AnChanged: { lastNight = -1; schedule() }
 
     // ── Espacio en disco ───────────────────────────────────
     property bool diskWarned: false

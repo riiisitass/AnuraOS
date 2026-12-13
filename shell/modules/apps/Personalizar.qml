@@ -497,6 +497,17 @@ AppWindow {
                 spacing: Theme.space3
                 SectionTitle { title: "Notificaciones"; sub: "Avisos bajo la barra y en el Centro de Control." }
                 ToggleRow { title: "No molestar"; sub: "Silencia los avisos emergentes"; checked: Notifs.doNotDisturb; onToggled: on => Notifs.doNotDisturb = on }
+                ToggleRow { title: "Silencio de noche"; sub: "De 22:00 a 7:00 las notificaciones esperan en el Centro de Control"; checked: Prefs.quietNights; onToggled: on => Prefs.set("quietNights", on) }
+                Txt { width: parent.width; visible: Notifs.seenApps.length > 0 || Prefs.mutedApps.length > 0; text: "Avisos por app"; font.weight: Font.DemiBold; topPadding: Theme.space2 }
+                Repeater {
+                    model: Notifs.seenApps.concat(Prefs.mutedApps.filter(a => Notifs.seenApps.indexOf(a) < 0))
+                    ToggleRow {
+                        required property string modelData
+                        title: modelData; sub: Prefs.mutedApps.indexOf(modelData) >= 0 ? "Silenciada: sus notificaciones no saltan" : "Sus notificaciones aparecen como aviso"
+                        checked: Prefs.mutedApps.indexOf(modelData) < 0
+                        onToggled: Notifs.toggleMute(modelData)
+                    }
+                }
                 GlassButton { themeIcon: "edit-clear-all-symbolic"; text: "Borrar todas las notificaciones"; onClicked: { Notifs.clearAll(); Notifs.toast("Notificaciones borradas", "El Centro de Control quedó vacío", "edit-clear-all-symbolic") } }
                 GlassButton { themeIcon: "preferences-system-notifications-symbolic"; text: "Probar un aviso"; onClicked: Notifs.toast("Así se ven los avisos", "Liquid Glass bajo la barra superior", "preferences-system-notifications-symbolic") }
             }
@@ -519,6 +530,8 @@ AppWindow {
                     }
                 }
                 ToggleRow { title: "Luz nocturna"; sub: "Tonos cálidos para la noche"; checked: SystemStatus.nightLight; onToggled: on => SystemStatus.setNightLight(on) }
+                ToggleRow { title: "Luz nocturna automática"; sub: "Se enciende a las 20:00 y se apaga a las 7:00"; checked: Prefs.autoNightLight; onToggled: on => Prefs.set("autoNightLight", on) }
+                ToggleRow { title: "Modo oscuro automático"; sub: "Oscuro desde las 19:00, claro desde las 7:00"; checked: Prefs.autoDark; onToggled: on => Prefs.set("autoDark", on) }
                 ToggleRow { title: "Modo Ligero"; sub: "Desactiva blur y sombras para ahorrar GPU"; checked: Prefs.lightMode; onToggled: on => Prefs.set("lightMode", on) }
             }
 

@@ -24,6 +24,11 @@ Singleton {
     }
 
     function dismiss(n) { n.dismiss() }
+    property var seenApps: []                // apps que mandaron algo en esta sesión (para silenciarlas)
+    readonly property bool quietNow: Prefs.quietNights && (Clock.now.getHours() >= 22 || Clock.now.getHours() < 7)
+    function toggleMute(app) {
+        Prefs.set("mutedApps", Prefs.mutedApps.indexOf(app) >= 0 ? Prefs.mutedApps.filter(a => a !== app) : Prefs.mutedApps.concat([app]))
+    }
     property var times: ({})                 // id → cuándo llegó (para «hace 5 min»)
     function ago(n) {
         const t = times[n.id]; if (!t) return ""
@@ -53,7 +58,10 @@ Singleton {
         onNotification: n => {
             n.tracked = true
             root.times[n.id] = Date.now()
-            if (!root.doNotDisturb)
+            root.seenApps = root.seenApps.indexOf(n.appName) < 0 && n.appName ? root.seenApps.concat([n.appName]) : root.seenApps
+            // no molestar, horas de silencio o app silenciada: queda en el centro, sin aviso (las urgentes sí avisan)
+            const urgent = n.urgency === NotificationUrgency.Critical
+            if (urgent || (!root.doNotDisturb && !root.quietNow && Prefs.mutedApps.indexOf(n.appName) < 0))
                 root.toastRequested({ summary: n.summary, body: n.body, icon: n.appIcon || n.image || "", appName: n.appName,
                                       // los botones de la notificación (p. ej. «Responder», «Abrir») también en el aviso
                                       actions: root.buttons(n), tap: root.defaultAction(n) })
