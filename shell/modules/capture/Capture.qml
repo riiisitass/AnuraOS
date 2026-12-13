@@ -180,6 +180,16 @@ OverlayWindow {
         visible: win.ready && win.hasSel
         x: win.sel.x; y: win.sel.y; width: win.sel.width; height: win.sel.height
         Rectangle { anchors.fill: parent; color: "transparent"; border.width: 1; border.color: Qt.alpha(Theme.accentPurple, 0.9) }
+        // guías de tercios para encuadrar (solo si la selección es grande)
+        Repeater {
+            model: parent.width > 120 && parent.height > 120 ? [1, 2] : []
+            Item {
+                required property int modelData
+                anchors.fill: parent
+                Rectangle { x: parent.width * modelData / 3; width: 1; height: parent.height; color: Qt.rgba(1, 1, 1, 0.22) }
+                Rectangle { y: parent.height * modelData / 3; height: 1; width: parent.width; color: Qt.rgba(1, 1, 1, 0.22) }
+            }
+        }
         Repeater {
             model: [[0, 0], [1, 0], [0, 1], [1, 1]]
             Item {
