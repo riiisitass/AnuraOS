@@ -9,6 +9,13 @@ OverlayWindow {
     id: win
     name: "keys"
 
+    // texto del buscador: filtra por acción o por tecla
+    property string filter: ""
+    onShownChanged: if (shown) { filter = ""; fi.text = ""; fi.forceActiveFocus() }
+    function hit(it) {
+        const q = filter.trim().toLowerCase()
+        return !q || it.t.toLowerCase().includes(q) || it.k.some(k => k.toLowerCase() === q || k.toLowerCase().includes(q))
+    }
     readonly property var columns: [
         { title: "SISTEMA", items: [
             { k: ["Super"], t: "Abrir lanzador" },
@@ -56,6 +63,23 @@ OverlayWindow {
         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
         Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: Motion.qtEpsilon } }
 
+        // buscador a la derecha del título
+        Rectangle {
+            z: 2
+            anchors { right: parent.right; rightMargin: 48; top: parent.top; topMargin: 48 }
+            width: 260; height: 40; radius: 20
+            color: Theme.hoverTint
+            border.width: 1; border.color: fi.activeFocus ? Theme.accentPurple : Theme.borderSpecular
+            Icon { id: fiIc; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; themeName: "system-search-symbolic"; size: 16 }
+            TextInput {
+                id: fi
+                anchors { left: fiIc.right; leftMargin: Theme.space2; right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
+                color: Theme.textPrimary; font.pixelSize: Theme.bodySize; clip: true
+                selectByMouse: true
+                onTextChanged: win.filter = text
+                Txt { anchors.fill: parent; visible: fi.text === ""; text: "Buscar un atajo"; color: Theme.textSecondary; verticalAlignment: Text.AlignVCenter }
+            }
+        }
         Column {
             id: body
             x: 48; y: 48
@@ -78,12 +102,13 @@ OverlayWindow {
                         required property var modelData
                         width: (body.width - Theme.space6 * 2) / 3
                         spacing: Theme.space4
-                        Txt { width: parent.width; text: colm.modelData.title; color: Theme.accentPurple; font.pixelSize: Theme.labelSize; font.weight: Font.Bold; font.letterSpacing: 0.6 }
+                        Txt { visible: colm.modelData.items.some(x => win.hit(x)); width: parent.width; text: colm.modelData.title; color: Theme.accentPurple; font.pixelSize: Theme.labelSize; font.weight: Font.Bold; font.letterSpacing: 0.6 }
                         Repeater {
                             model: colm.modelData.items
                             Column {
                                 id: it
                                 required property var modelData
+                                visible: win.hit(modelData)
                                 width: colm.width
                                 spacing: Theme.space2
                                 Row {
