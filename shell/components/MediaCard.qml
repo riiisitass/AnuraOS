@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import "../theme"
 import "../services"
 
@@ -58,10 +59,18 @@ Rectangle {
         }
     }
 
+    // sin nada sonando: en vez de controles apagados, un acceso a la carpeta de música
+    GlassButton {
+        visible: !Media.active
+        anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+        height: 36
+        text: "Mi música"
+        onClicked: Quickshell.execDetached(["sh", "-c", 'exec xdg-open "$(xdg-user-dir MUSIC)"'])
+    }
     Row {
         id: controls
+        visible: Media.active
         anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
-        opacity: Media.active ? 1 : 0.4
         IslandButton { onClicked: Media.previous(); Icon { themeName: "media-skip-backward-symbolic"; size: 16 } }
         IslandButton { onClicked: Media.toggle(); Icon { themeName: Media.playing ? "media-playback-pause-symbolic" : "media-playback-start-symbolic"; size: 18 } }
         IslandButton { onClicked: Media.next(); Icon { themeName: "media-skip-forward-symbolic"; size: 16 } }
