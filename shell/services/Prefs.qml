@@ -12,7 +12,7 @@ Singleton {
     property string glass: "liquid"          // sutil | liquid | intenso
     property bool blurWindows: true
     property bool blurIslands: true
-    property bool blurDock: false
+    property bool blurDock: true                 // cristal ahumado en el dock, como la barra y los widgets
     property bool lightMode: false            // Modo Ligero: sin blur ni sombras
     property bool autoHideWidgets: false      // los widgets se apartan mientras hay ventanas en el escritorio
     property string widgetLayout: "clean"     // clean | izquierda | derecha | dashboard
