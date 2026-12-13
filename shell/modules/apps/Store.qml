@@ -245,8 +245,8 @@ AppWindow {
             }
             Column {
                 x: Theme.space6; anchors.verticalCenter: parent.verticalCenter; spacing: 4
-                Txt { width: 360; text: "Destacados"; font.pixelSize: Theme.titleSize + 4; font.weight: Font.Bold; color: "white"; elide: Text.ElideRight }
-                Txt { width: 360; text: "Apps elegidas para empezar con RanitaxOS"; color: Qt.alpha("white", 0.8); elide: Text.ElideRight }
+                Txt { width: 360; text: "Destacados"; font.pixelSize: Theme.titleSize + 4; font.weight: Font.Bold; color: Theme.isDark ? "white" : Theme.textPrimary; elide: Text.ElideRight }
+                Txt { width: 360; text: "Apps elegidas para empezar con RanitaxOS"; color: Theme.isDark ? Qt.alpha("white", 0.8) : Theme.textSecondary; elide: Text.ElideRight }
             }
             Row {
                 anchors { right: parent.right; rightMargin: Theme.space6; verticalCenter: parent.verticalCenter }
@@ -256,14 +256,14 @@ AppWindow {
                     Rectangle {
                         required property var modelData
                         width: 210; height: 92; radius: Theme.radiusMd
-                        color: fm.containsMouse ? Qt.alpha("white", 0.18) : Qt.alpha("white", 0.10)
+                        color: fm.containsMouse ? Qt.alpha("white", Theme.isDark ? 0.18 : 0.75) : Qt.alpha("white", Theme.isDark ? 0.10 : 0.55)
                         Behavior on color { ColorAnimation { duration: Motion.fast } }
                         border.width: 1; border.color: Qt.alpha("white", 0.22)
                         AppIcon { app: modelData; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; width: 48; height: 48 }
                         Column {
                             x: 72; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 80
-                            Txt { width: parent.width; text: modelData.n; font.weight: Font.DemiBold; font.pixelSize: Theme.bodySize + 2; color: "white"; elide: Text.ElideRight }
-                            Txt { width: parent.width; text: win.busyId === modelData.id ? "Trabajando…" : win.isInstalled(modelData) ? "Abrir" : "Obtener"; color: Qt.alpha("white", 0.75); font.pixelSize: Theme.labelSize; font.weight: Font.Medium; elide: Text.ElideRight }
+                            Txt { width: parent.width; text: modelData.n; font.weight: Font.DemiBold; font.pixelSize: Theme.bodySize + 2; color: Theme.isDark ? "white" : Theme.textPrimary; elide: Text.ElideRight }
+                            Txt { width: parent.width; text: win.busyId === modelData.id ? "Trabajando…" : win.isInstalled(modelData) ? "Abrir" : "Obtener"; color: Theme.isDark ? Qt.alpha("white", 0.75) : Qt.alpha(Theme.accentPurple, 0.95); font.pixelSize: Theme.labelSize; font.weight: Font.Medium; elide: Text.ElideRight }
                         }
                         MouseArea { id: fm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.isInstalled(modelData) ? win.launch(modelData) : win.install(modelData) }
                     }
