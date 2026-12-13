@@ -57,6 +57,20 @@ AppWindow {
         contentHeight: sideCol.height
         clip: true
         boundsBehavior: Flickable.StopAtBounds
+      Item {
+        width: parent.width
+        height: sideCol.height
+      // resaltado único que se desliza hasta la sección elegida
+      Rectangle {
+        id: navSlider
+        property Item target: null
+        width: parent.width; height: 34
+        y: target ? target.y : 0
+        visible: target !== null
+        radius: Theme.radiusXs + 2
+        gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Qt.lighter(Theme.accentPurple, 1.25) } }
+        Behavior on y { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.25 } }
+      }
       Column {
         id: sideCol
         width: parent.width
@@ -80,8 +94,8 @@ AppWindow {
                     readonly property bool on: win.page === modelData.id
                     color: on ? "transparent" : ma.containsMouse ? Theme.hoverTint : "transparent"
                     Behavior on color { ColorAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
-                    gradient: on ? sel : null
-                    Gradient { id: sel; orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Qt.lighter(Theme.accentPurple, 1.25) } }
+                    onOnChanged: if (on) navSlider.target = parent
+                    Component.onCompleted: if (on) navSlider.target = parent
                     Icon { id: navIcon; anchors.verticalCenter: parent.verticalCenter; x: Theme.space3; size: 16; themeName: win.sectionIcons[modelData.id] ?? ""
                            color: parent.on ? "white" : Theme.textSecondary }
                     Txt { anchors.verticalCenter: parent.verticalCenter; x: navIcon.x + 16 + Theme.space2 + 2; width: parent.width - x - Theme.space3; elide: Text.ElideRight; text: modelData.t ?? ""; color: parent.on ? "white" : Theme.textPrimary; font.weight: parent.on ? Font.DemiBold : Font.Normal }
@@ -89,6 +103,7 @@ AppWindow {
                 }
             }
         }
+      }
       }
     }
 
