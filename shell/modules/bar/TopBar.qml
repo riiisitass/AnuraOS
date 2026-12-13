@@ -45,7 +45,7 @@ PanelWindow {
         x: Theme.barMargin
         y: Theme.barMargin
         height: Theme.barHeight
-        width: brand.implicitWidth + Theme.space1 * 2 + (appRow.visible ? appRow.implicitWidth + Theme.space2 : 0)
+        width: brand.implicitWidth + Theme.space1 * 2 + (wsRow.visible ? wsRow.implicitWidth + Theme.space2 : 0) + (appRow.visible ? appRow.implicitWidth + Theme.space2 : 0)
         Behavior on width { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.5 } }
         clip: true
 
@@ -91,6 +91,36 @@ PanelWindow {
                     font.pixelSize: Theme.bodySize + 2
                     font.weight: Font.DemiBold
                 }
+            }
+        }
+
+        // escritorios: solo aparecen cuando usas más de uno; clic para ir, rueda para pasar
+        Row {
+            id: wsRow
+            readonly property int activeWs: Hyprland.focusedWorkspace?.id ?? 1
+            readonly property var used: Hyprland.workspaces.values.filter(w => w.id > 0).map(w => w.id)
+            readonly property int count: Math.max(activeWs, ...used, 1)
+            visible: count > 1
+            x: brand.x + brand.width + Theme.space2
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: Theme.space1
+            Repeater {
+                model: wsRow.count
+                Rectangle {
+                    required property int index
+                    readonly property bool cur: index + 1 === wsRow.activeWs
+                    readonly property bool busy: wsRow.used.indexOf(index + 1) >= 0
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: cur ? 22 : 8; height: 8; radius: 4
+                    color: cur ? Theme.accentPurple : busy ? Theme.textSecondary : Qt.alpha(Theme.textSecondary, 0.35)
+                    Behavior on width { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+                    MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor
+                                onClicked: Hyprland.dispatch("hl.dsp.focus({ workspace = " + (index + 1) + " })") }
+                }
+            }
+            WheelHandler {
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                onWheel: e => Hyprland.dispatch("hl.dsp.focus({ workspace = '" + (e.angleDelta.y < 0 ? "r+1" : "r-1") + "' })")
             }
         }
 
@@ -150,7 +180,8 @@ PanelWindow {
         Row {
             id: appRow
             visible: Prefs.showActiveApp && leftIsland.active !== null && leftIsland.activeName !== ""
-            anchors.left: brand.right
+            anchors.left: wsRow.visible ? wsRow.right : brand.right
+            anchors.leftMargin: wsRow.visible ? Theme.space2 : 0
             anchors.verticalCenter: parent.verticalCenter
             spacing: Theme.space2
             rightPadding: Theme.space4
