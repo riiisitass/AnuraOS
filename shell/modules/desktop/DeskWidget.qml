@@ -188,13 +188,15 @@ PanelWindow {
     Component {
         id: perfW
         Column {
-            spacing: Theme.space3
+            // con tres barras (CPU, RAM, disco) el espaciado se ajusta para que «Encendido» no toque el borde
+            spacing: perfRows.count > 2 ? Theme.space2 : Theme.space3
             Repeater {
                 model: [
                     { t: "CPU", v: () => SystemStatus.cpu },
                     { t: "RAM", v: () => SystemStatus.ram },
                     { t: "Disco", v: () => SystemStatus.diskTotalGb > 0 ? SystemStatus.diskUsedGb / SystemStatus.diskTotalGb : 0 }
                 ].filter(m => win.o(m.t.toLowerCase(), true))
+                id: perfRows
                 Column {
                     required property var modelData
                     width: parent.width
