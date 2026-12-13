@@ -354,7 +354,9 @@ PanelWindow {
                         GradientStop { position: 0.0; color: Theme.accentPurple }
                         GradientStop { position: 1.0; color: Theme.accentCyan }
                     }
-                    Image { anchors.fill: parent; source: Media.art; sourceSize: Qt.size(64, 64); fillMode: Image.PreserveAspectCrop; visible: status === Image.Ready }
+                    Image { id: barArt; anchors.fill: parent; source: Media.art; sourceSize: Qt.size(64, 64); fillMode: Image.PreserveAspectCrop; visible: status === Image.Ready }
+                    // sin carátula: una nota en vez del cuadro vacío
+                    Icon { anchors.centerIn: parent; themeName: "audio-x-generic-symbolic"; size: 14; color: "white"; visible: barArt.status !== Image.Ready }
                 }
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
