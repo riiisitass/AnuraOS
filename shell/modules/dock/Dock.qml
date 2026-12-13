@@ -176,8 +176,20 @@ PanelWindow {
             Column {
                 id: mcol
                 x: Theme.space2; y: Theme.space2; width: parent.width - Theme.space4
-                Txt { width: parent.width; leftPadding: Theme.space3; topPadding: Theme.space1; bottomPadding: Theme.space2
-                      text: menu.app ? menu.app.label : ""; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                // cabecera: ícono de la app, nombre y cuántas ventanas tiene abiertas
+                Item {
+                    width: parent.width; height: 48
+                    Icon { id: mIc; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; size: 28
+                           visible: !!menu.app && menu.app.theme !== ""; themeName: menu.app ? menu.app.theme : "" }
+                    Column {
+                        anchors { left: mIc.visible ? mIc.right : parent.left; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                        Txt { width: parent.width; text: menu.app ? menu.app.label : ""; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                        Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight
+                              text: menu.wins === 0 ? "Sin ventanas abiertas" : menu.wins === 1 ? "1 ventana abierta" : menu.wins + " ventanas abiertas" }
+                    }
+                }
+                Rectangle { width: parent.width - Theme.space4; x: Theme.space2; height: 1; color: Theme.borderSpecular; opacity: 0.6 }
+                Item { width: 1; height: Theme.space1 }
                 Repeater {
                     model: menu.items
                     Rectangle {
