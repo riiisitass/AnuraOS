@@ -1,0 +1,24 @@
+#!/bin/sh
+# RanitaxOS v2: arranca el shell (Quickshell) y lo vuelve a abrir si se cae.
+# Antes, si qs se caía, la sesión quedaba en negro sin barra, widgets ni notificaciones hasta reiniciar.
+# Se reinicia solo si murió por un fallo: un cierre pedido (pkill/TERM, salida normal) no se repite.
+# Más de 5 caídas en un minuto: se detiene y avisa, para no entrar en un bucle.
+# Sin el manejador de caídas de Quickshell: al caerse dejaba el proceso colgado esperando (pantalla en
+# negro para siempre, sin barra ni widgets) en vez de terminar, así que nada lo volvía a abrir.
+export QS_DISABLE_CRASH_HANDLER=1
+log="${XDG_RUNTIME_DIR:-/tmp}/ranitax-shell.log"
+falls=0; first=$(date +%s)
+while :; do
+    qs -p "$HOME/.config/ranitax/shell/shell.qml" >"$log" 2>&1
+    code=$?
+    case $code in 0|130|143) exit 0 ;; esac
+    now=$(date +%s)
+    if [ $((now - first)) -gt 60 ]; then falls=0; first=$now; fi
+    falls=$((falls + 1))
+    cp "$log" "${log%.log}-caida-$now.log" 2>/dev/null
+    if [ $falls -gt 5 ]; then
+        notify-send -u critical -a RanitaxOS "El escritorio se cerró varias veces" "Cierra la sesión y vuelve a entrar. El registro quedó en $log" 2>/dev/null
+        exit 1
+    fi
+    sleep 1
+done

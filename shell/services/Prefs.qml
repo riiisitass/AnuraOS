@@ -142,7 +142,8 @@ Singleton {
             + "hl.config({ input = { kb_layout = '" + kbLayout + "', sensitivity = " + mouseSpeed.toFixed(2) + ", natural_scroll = " + naturalScroll
             + ", repeat_rate = " + repeatRate + ", repeat_delay = " + repeatDelay
             + ", touchpad = { natural_scroll = " + naturalScroll + ", tap_to_click = " + tapClick + " } } }) "
-            + "hl.window_rule({ name = 'flotantes', match = { class = '.*' }, float = " + (tiling ? "false" : "true") + ", center = " + (tiling ? "false" : "true") + " })"
+            + "hl.window_rule({ name = 'flotantes', match = { class = '.*', xwayland = false }, float = " + (tiling ? "false" : "true") + ", center = " + (tiling ? "false" : "true") + " }) "
+            + "hl.window_rule({ name = 'flotantes-x11', match = { class = '.*', xwayland = true, title = '.+' }, float = " + (tiling ? "false" : "true") + ", center = " + (tiling ? "false" : "true") + " })"
             + " end"
         Quickshell.execDetached(["hyprctl", "dispatch", lua])
     }

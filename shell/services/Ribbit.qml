@@ -58,8 +58,13 @@ Singleton {
             if (x.readyState !== XMLHttpRequest.DONE) return
             if (x.status === 200) {
                 try {
-                    const names = (JSON.parse(x.responseText).models || []).map(m => m.name)
-                    model = names.find(n => /qwen/i.test(n)) || names[0] || ""
+                    // el modelo más grande que quepa holgado en la RAM (≤ 35 %); si ninguno cabe, el más chico.
+                    // Antes tomaba el primero de la lista y un 7b en un equipo de 8 GB llenaba la memoria sin responder.
+                    const ms = (JSON.parse(x.responseText).models || []).slice().sort((a, b) => a.size - b.size)
+                    const pref = ms.filter(m => /qwen/i.test(m.name)).length ? ms.filter(m => /qwen/i.test(m.name)) : ms
+                    const ram = (SystemStatus.ramTotalGb || 8) * 1073741824
+                    const fit = pref.filter(m => m.size <= ram * 0.35)
+                    model = (fit.length ? fit[fit.length - 1] : pref[0] || {}).name || ""
                     online = model !== ""
                 } catch (e) { online = false }
             } else online = false
@@ -260,6 +265,8 @@ Singleton {
         }
         x.open("POST", endpoint + "/api/chat")
         x.timeout = 180000
+        _timedOut = false
+        x.ontimeout = () => { _timedOut = true }
         x.setRequestHeader("Content-Type", "application/json")
         x.onreadystatechange = () => {
             if (x !== _xhr) return
@@ -272,9 +279,11 @@ Singleton {
                 if (!panelOpen) unread = true
                 replied()
             } else if (!_stopped) {
-                online = false
                 error = true
-                messages.append({ role: "assistant", text: offlineReply(text), at: Qt.formatTime(new Date(), "HH:mm") })
+                // Ollama respondió pero el modelo no (tardó o se quedó sin memoria): no culpar al servicio
+                const slow = x.status === 0 && _timedOut || x.status >= 500
+                if (!slow) online = false
+                messages.append({ role: "assistant", text: slow ? slowReply() : offlineReply(text), at: Qt.formatTime(new Date(), "HH:mm") })
                 errorReset.restart()
             }
             _slot = -1; _xhr = null; _stopped = false
@@ -282,9 +291,17 @@ Singleton {
         }
         if (!model) model = "qwen2.5"
         _slot = -1
-        x.send(JSON.stringify({ model: model, messages: history, stream: true, keep_alive: "2m" }))  // libera la RAM a los 2 min sin usarlo
+        x.send(JSON.stringify({ model: model, messages: history, stream: true, keep_alive: "2m",
+                              // contexto acotado: con el valor de Ollama la memoria se dispara en equipos modestos
+                              options: { num_ctx: 4096 } }))  // libera la RAM a los 2 min sin usarlo
     }
     property bool _stopped: false
+    property bool _timedOut: false
+    function slowReply() {
+        return "Ollama está encendido, pero el modelo " + modelLabel + " no alcanzó a responder. " +
+               "Suele pasar cuando el modelo es grande para la memoria del equipo.\n\n" +
+               "Prueba con uno más liviano:\n```bash\nollama pull qwen2.5:1.5b\n```\nRibbit elige solo el que mejor cabe en tu memoria."
+    }
     // Detener: corta la respuesta y deja lo que alcanzó a escribir
     function stop() {
         if (!_xhr) return

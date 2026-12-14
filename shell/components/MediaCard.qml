@@ -71,7 +71,9 @@ Rectangle {
         anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
         height: 36
         text: "Mi música"
-        onClicked: Quickshell.execDetached(["sh", "-c", 'exec xdg-open "$(xdg-user-dir MUSIC)"'])
+        // un clic cada 2 s: los clics seguidos ya no abren una ventana de Archivos por clic
+        property double last: 0
+        onClicked: { if (Date.now() - last < 2000) return; last = Date.now(); Quickshell.execDetached(["sh", "-c", 'exec xdg-open "$(xdg-user-dir MUSIC)"']) }
     }
     Row {
         id: controls

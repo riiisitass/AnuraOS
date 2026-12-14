@@ -97,14 +97,20 @@ Singleton {
     }
 
     // Primer hueco libre (sin pisar otro widget) desde (x, y), recorriendo la grilla por cercanía.
+    // borde derecho de las columnas de íconos del escritorio (lo informa DesktopIcons): los widgets no pasan de ahí
+    property int iconsRight: 0
+    readonly property int leftLimit: Math.max(origin.x, iconsRight + 24)
+    // si las columnas de íconos crecen (archivos nuevos), los widgets que quedaron encima se corren
+    onLeftLimitChanged: Qt.callLater(() => widgets.forEach(w => refit(w.id)))
     function freeSpot(id, x, y, w, h, sw, sh) {
         const others = widgets.filter(o => o.id !== id).map(o => { const c = sizeOf(o.id); return { x: o.x, y: o.y, w: c.w, h: c.h } })
         const free = (px, py) => others.every(o => px + w + 8 <= o.x || o.x + o.w + 8 <= px || py + h + 8 <= o.y || o.y + o.h + 8 <= py)
-        const inside = (px, py) => px >= origin.x && py >= origin.y && px + w <= sw - 16 && py + h <= sh - 100
-        if (free(x, y)) return Qt.point(x, y)
+        const inside = (px, py) => px >= leftLimit && py >= origin.y && px + w <= sw - 16 && py + h <= sh - 100
+        // antes bastaba con no pisar otro widget: se podía soltar uno encima de los íconos
+        if (free(x, y) && inside(x, y)) return Qt.point(x, y)
         const cands = []
         for (let gy = origin.y; gy + h <= sh - 100; gy += step / 2)
-            for (let gx = origin.x; gx + w <= sw - 16; gx += step / 2) cands.push(Qt.point(gx, gy))
+            for (let gx = leftLimit; gx + w <= sw - 16; gx += step / 2) cands.push(Qt.point(gx, gy))
         cands.sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))
         for (const c of cands) if (inside(c.x, c.y) && free(c.x, c.y)) return c
         return Qt.point(x, y)
@@ -192,6 +198,8 @@ Singleton {
                 root.opts = j.opts || {}
             } catch (e) {}
             root._loaded = true
+            // los que quedaron guardados encima de los íconos (o de otro widget) pasan al hueco libre más cercano
+            Qt.callLater(() => root.widgets.forEach(w => root.refit(w.id)))
         }
         onLoadFailed: {
             root._loaded = true

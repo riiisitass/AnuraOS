@@ -100,6 +100,9 @@ PanelWindow {
     property string launching: ""          // id que rebota hasta que abre su ventana
     Timer { id: launchEnd; interval: 4000; onTriggered: dock.launching = "" }
     function launch(app, src) {
+        // mientras la app todavía está abriendo, más clics no abren otra copia
+        // (antes, varios clics seguidos abrían una ventana por clic y trababan el equipo)
+        if (launching === app.id) return
         launching = app.id; launchEnd.restart()
         if (app.entry) { app.entry.execute(); return }
         console.log("[dock] abrir:", app.label, app.cmd.join(" "))
@@ -123,9 +126,12 @@ PanelWindow {
     // «Ocultar el dock siempre» (Personalizar › Barra de tareas): también sin ventana maximizada
     readonly property bool tucked: (maxed || Prefs.dockAutoHide) && !peek && !menu.visible
     Timer { id: unpeek; interval: 700; onTriggered: dock.peek = false }
+    // escondido, el borde de abajo pide una pausa breve antes de subir el dock: pasar por ahí (controles de
+    // Steam o de un juego en pantalla completa) ya no lo pone encima y le quita el clic a la ventana
     HoverHandler {
-        onHoveredChanged: if (hovered) { dock.peek = true; unpeek.stop() } else unpeek.restart()
+        onHoveredChanged: if (hovered) { unpeek.stop(); if (dock.tucked) peekDelay.restart(); else dock.peek = true } else { peekDelay.stop(); unpeek.restart() }
     }
+    Timer { id: peekDelay; interval: 280; onTriggered: dock.peek = true }
     exclusiveZone: maxed || Prefs.dockAutoHide ? 0 : Theme.barMargin + Theme.dockHeight
     mask: Region {
         Region { item: dock.tucked ? edge : pill }
