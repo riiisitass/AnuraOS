@@ -86,6 +86,7 @@ ShellRoot {
     // ── Overlays (uno a la vez: services/Overlays.qml) ──
     Launcher {}
     LazyOverlay { name: "volume"; VolumePopover {} }
+    LazyOverlay { name: "gamepanel"; GamePanel {} }
     LazyOverlay { name: "music"; MusicPopover {} }
     LazyOverlay { name: "network"; NetworkPopover {} }
     LazyOverlay { name: "control"; ControlCenter {} }
@@ -345,6 +346,15 @@ ShellRoot {
     IpcHandler {
         target: "dashboard"
         function tab(n: int): void { Overlays.open("dashboard"); dashboard.tab = n }
+    }
+    IpcHandler {
+        target: "gamemode"
+        function toggle(): void {
+            SystemStatus.setGameMode(!SystemStatus.gameMode)
+            Notifs.toast(SystemStatus.gameMode ? "Modo Juego activado" : "Modo Juego desactivado",
+                         SystemStatus.gameMode ? "Sin efectos ni avisos, mouse sin aceleración y Ribbit fuera de la memoria" : "Todo volvió a la normalidad",
+                         "input-gaming-symbolic")
+        }
     }
     IpcHandler {
         target: "dnd"

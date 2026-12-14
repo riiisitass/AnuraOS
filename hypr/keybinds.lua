@@ -29,6 +29,10 @@ hl.bind(mod .. " + W", overlay("wallpapers"))
 hl.bind("CTRL + ALT + T", hl.dsp.exec_cmd(terminal))
 hl.bind("CTRL + SHIFT + Escape", hl.dsp.exec_cmd("missioncenter"))   -- administrador de tareas
 hl.bind("CTRL + ALT + Delete", overlay("session"))
+-- Modo Juego al vuelo y salida de emergencia de un juego congelado
+hl.bind(mod .. " + G", hl.dsp.exec_cmd(qs .. "gamemode toggle"))
+hl.bind(mod .. " + SHIFT + G", overlay("gamepanel"))
+hl.bind("CTRL + ALT + BackSpace", hl.dsp.exec_cmd("ranitax-matar-juego"))
 hl.bind(mod .. " + I", hl.dsp.exec_cmd(qs .. "app personalizar \"\""))
 
 -- Ventanas

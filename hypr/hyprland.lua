@@ -31,6 +31,11 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("wl-paste --type image --watch cliphist store")
 end)
 
+-- caché de shaders grande y sin limpieza automática: los juegos no vuelven a compilar shaders
+-- (tirones al cambiar de mapa) por pasarse del límite chico de fábrica (1 GB en Mesa)
+hl.env("MESA_SHADER_CACHE_MAX_SIZE", "12G")
+hl.env("__GL_SHADER_DISK_CACHE_SIZE", "12000000000")
+hl.env("__GL_SHADER_DISK_CACHE_SKIP_CLEANUP", "1")
 hl.env("XCURSOR_THEME", "Bibata-Modern-Classic")
 hl.env("XCURSOR_SIZE", "24")
 hl.env("QT_QPA_PLATFORM", "wayland;xcb")
@@ -73,6 +78,8 @@ hl.config({
         shadow = { enabled = true, range = 32, offset = "0 12", color = RANITAX.shadow },
     },
     dwindle = { preserve_split = true },
+    -- juego a pantalla completa: la imagen va directo al monitor sin pasar por el compositor (menos latencia)
+    render = { direct_scanout = 2 },
     -- el cursor se esconde al escribir y vuelve al mover el mouse
     cursor = { no_warps = true, hide_on_key_press = true },
     misc = {
@@ -81,6 +88,8 @@ hl.config({
         force_default_wallpaper = 0,
         -- ventanas que no se ven (otro escritorio, minimizadas) se dibujan a 15 fps: menos CPU
         render_unfocused_fps = 15,
+        -- frecuencia variable (FreeSync/G-Sync) solo con algo a pantalla completa: sin parpadeos en el escritorio
+        vrr = 2,
         -- arrastrar y redimensionar a mano sigue al mouse sin retraso
         animate_mouse_windowdragging = false,
         animate_manual_resizes = false,
@@ -102,5 +111,11 @@ pcall(dofile, dir .. "atajos.lua")
 
 hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 
+-- Juegos: «tearing» permitido para que el cuadro llegue apenas está listo (menos retraso de entrada).
+-- Solo en juegos a pantalla completa; el resto del escritorio sigue sin cortes.
+hl.config({ general = { allow_tearing = true } })
+hl.window_rule({ name = "juegos-inmediato", match = { class = "^(steam_app_.*|gamescope|.*\\.exe)$" }, immediate = true })
+
 -- Ajustes personales: si existe, se carga al final y manda sobre todo lo anterior.
 pcall(dofile, dir .. "user.lua")
+

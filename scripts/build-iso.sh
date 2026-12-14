@@ -114,6 +114,9 @@ install -Dm644 /dev/stdin "$R/etc/skel/.icons/default/index.theme" <<'CUR'
 Inherits=Bibata-Modern-Classic
 CUR
 install -Dm644 system/etc/sddm.conf.d/ranitax-sddm.conf "$R/etc/sddm.conf.d/10-ranitax-glass.conf"
+for f in sysctl.d/90-ranitax-rendimiento.conf modules-load.d/ranitax-bbr.conf tmpfiles.d/ranitax-thp.conf systemd/journald.conf.d/20-ranitax-tamano.conf; do
+    install -Dm644 "system/etc/$f" "$R/etc/$f"
+done
 install -Dm644 system/etc/wireplumber/wireplumber.conf.d/51-ranitax-sin-suspender.conf "$R/etc/wireplumber/wireplumber.conf.d/51-ranitax-sin-suspender.conf"
 install -Dm644 iso/ranitax-glass/ranitax-glass.hook "$R/usr/share/libalpm/hooks/ranitax-glass.hook"
 install -Dm755 iso/ranitax-glass/ajustes "$R/usr/lib/ranitax-glass/ajustes"
