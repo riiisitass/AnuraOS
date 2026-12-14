@@ -174,6 +174,11 @@ ShellRoot {
         function superKey(): void { if (Prefs.superLauncher) Overlays.toggle("launcher") }
     }
     // qs … ipc call wallpaper set /ruta/imagen.png   (lo usa «Usar como fondo» de Archivos)
+    // qs … ipc call desk clean   (Super + Mayús + D: muestra solo el fondo; otra vez los trae de vuelta)
+    IpcHandler {
+        target: "desk"
+        function clean(): void { Desk.clean = !Desk.clean }
+    }
     IpcHandler {
         target: "wallpaper"
         function set(path: string): void { Wallpaper.set(path) }
