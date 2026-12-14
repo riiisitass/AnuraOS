@@ -101,12 +101,6 @@ PanelWindow {
     Timer { id: launchEnd; interval: 4000; onTriggered: dock.launching = "" }
     function launch(app, src) {
         launching = app.id; launchEnd.restart()
-        // la ventana «nace» desde este ícono (modules/launch/LaunchGhost.qml)
-        if (src && app.id !== "installer") {
-            const p = src.mapToItem(null, 0, 0)
-            const sw = dock.screen ? dock.screen.width : 1920, sh = dock.screen ? dock.screen.height : 1080
-            Launch.from((sw - dock.width) / 2 + p.x, sh - dock.height + p.y, Theme.dockTile, Theme.dockTile, app.theme)
-        }
         if (app.entry) { app.entry.execute(); return }
         console.log("[dock] abrir:", app.label, app.cmd.join(" "))
         // Si el programa no está instalado, solo queda el aviso en el log.

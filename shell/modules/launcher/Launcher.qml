@@ -257,7 +257,6 @@ OverlayWindow {
     function launch(e, src) {
         if (!e) return
         if (e.action) { Overlays.close(); e.run(); return }
-        if (src) { const p = src.mapToItem(null, 0, 0); Launch.from(p.x, p.y, src.width, src.height, e.icon) }
         Prefs.countLaunch(e.id)
         e.execute()
         Overlays.close()
