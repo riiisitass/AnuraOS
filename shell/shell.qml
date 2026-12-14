@@ -69,6 +69,7 @@ ShellRoot {
 
     // Cortina de bloqueo (una sola, en el primer monitor)
     LockCurtain { screen: Quickshell.screens[0] }
+    ScaleConfirm { screen: Quickshell.screens[0] }
 
     // Dock flotante en cada monitor
     Variants {

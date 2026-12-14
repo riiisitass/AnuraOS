@@ -1,5 +1,51 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
-<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="0.75"><stop offset="0" stop-color="#38bdf8"/><stop offset="0.714" stop-color="#5a67f6"/></linearGradient></defs>
-<rect width="64" height="64" rx="15" fill="url(#g)"/>
-<path d="M32 15V37M23 28L32 37L41 28" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 38V45C17 47.2 18.8 49 21 49H43C45.2 49 47 47.2 47 45V38" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0.06" y1="0" x2="0.94" y2="1">
+      <stop offset="0" stop-color="#22D3EE"/>
+      <stop offset="0.42" stop-color="#38BDF8"/>
+      <stop offset="0.78" stop-color="#6366F1"/>
+      <stop offset="1" stop-color="#7C3AED"/>
+    </linearGradient>
+    <radialGradient id="topGloss" cx="0.28" cy="0.14" r="0.72">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.38"/>
+      <stop offset="0.55" stop-color="#FFFFFF" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glassObj" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.98"/>
+      <stop offset="0.62" stop-color="#ECFEFF" stop-opacity="0.94"/>
+      <stop offset="1" stop-color="#DBEAFE" stop-opacity="0.88"/>
+    </linearGradient>
+    <linearGradient id="cyanBar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#06B6D4"/>
+      <stop offset="1" stop-color="#38BDF8"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="256" height="256" rx="60" fill="url(#bg)"/>
+  <rect width="256" height="256" rx="60" fill="url(#topGloss)"/>
+  <rect x="1.5" y="1.5" width="253" height="253" rx="58.5" stroke="#FFFFFF" stroke-opacity="0.38" stroke-width="3"/>
+
+  <!-- Subtle frosted aura behind download glyph -->
+  <circle cx="128" cy="100" r="56" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-opacity="0.24" stroke-width="2"/>
+
+  <!-- Cast shadow under drive tray -->
+  <rect x="44" y="164" width="168" height="52" rx="18" fill="#0F172A" fill-opacity="0.24"/>
+
+  <!-- Sculpted glass drive base -->
+  <rect x="46" y="158" width="164" height="52" rx="18" fill="url(#glassObj)" stroke="#FFFFFF" stroke-opacity="0.75" stroke-width="2"/>
+  <path d="M 64 160 L 192 160" stroke="#FFFFFF" stroke-opacity="0.95" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Progress / status slot on drive face -->
+  <rect x="66" y="178" width="102" height="12" rx="6" fill="#1E1B4B" fill-opacity="0.16"/>
+  <rect x="68" y="180" width="58" height="8" rx="4" fill="url(#cyanBar)"/>
+  <circle cx="182" cy="184" r="5.5" fill="#06B6D4"/>
+
+  <!-- Downward arrow drop shadow -->
+  <path d="M 128 49 C 136 49 142 55 142 63 L 142 103 L 160 103 C 170 103 175 115 167 123 L 137 150 C 132 155 124 155 119 150 L 89 123 C 81 115 86 103 96 103 L 114 103 L 114 63 C 114 55 120 49 128 49 Z"
+        fill="#0F172A" fill-opacity="0.20"/>
+
+  <!-- Sculpted glass downward arrow -->
+  <path d="M 128 44 C 136 44 142 50 142 58 L 142 98 L 160 98 C 170 98 175 110 167 118 L 137 145 C 132 150 124 150 119 145 L 89 118 C 81 110 86 98 96 98 L 114 98 L 114 58 C 114 50 120 44 128 44 Z"
+        fill="url(#glassObj)" stroke="#FFFFFF" stroke-opacity="0.80" stroke-width="2"/>
 </svg>

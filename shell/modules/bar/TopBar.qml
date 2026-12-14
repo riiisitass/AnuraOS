@@ -55,6 +55,7 @@ PanelWindow {
         Region { item: corner }
         Region { item: leftIsland }
         Region { item: centerIsland }
+        Region { item: timeTile.visible ? timeTile : null }
         Region { item: rightIsland }
     }
 
@@ -225,12 +226,39 @@ PanelWindow {
         }
     }
 
+    // con música en la isla, la hora y la fecha pasan a una ficha chica colgando de su esquina
+    GlassPanel {
+        id: timeTile
+        tint: Prefs.blurIslands ? Theme.glassSmoke : Theme.glassBase; borderColor: Prefs.blurIslands ? Theme.smokeBorder : Theme.borderSpecular
+        radius: Theme.radiusFull
+        readonly property bool shown: centerIsland.visible && centerIsland.music
+        visible: opacity > 0
+        opacity: shown ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
+        x: centerIsland.x + centerIsland.width - width - Theme.space2
+        y: centerIsland.y + centerIsland.height + Theme.space1 + (shown ? 0 : -6)
+        Behavior on y { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
+        width: tileTxt.implicitWidth + Theme.space3 * 2
+        height: 24
+        Txt {
+            id: tileTxt
+            anchors.centerIn: parent
+            width: implicitWidth
+            verticalAlignment: Text.AlignVCenter
+            text: Clock.text
+            font.pixelSize: Theme.labelSize; font.weight: Font.Medium
+        }
+        HoverHandler { cursorShape: Qt.PointingHandCursor }
+        TapHandler { onTapped: bar.popoverRequested("calendar") }
+    }
+
     // ═════════════════ Isla central · Isla Dinámica ═════════════════
     GlassPanel {
         tint: Prefs.blurIslands ? Theme.glassSmoke : Theme.glassBase; borderColor: Prefs.blurIslands ? Theme.smokeBorder : Theme.borderSpecular
         id: centerIsland
         // con el widget de reloj en el escritorio se puede ocultar (salvo con Ribbit activo)
-        visible: !Desk.hideIslandClock || bar.ribbitActive
+        // (al quitar el widget de reloj vuelve sola, y con música sonando aparece igual)
+        visible: !(Desk.hideIslandClock && Desk.has("clock")) || bar.ribbitActive || Media.playing
         elevated: true
         radius: Theme.radiusFull
         anchors.horizontalCenter: parent.horizontalCenter

@@ -1,5 +1,62 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
-<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="0.75"><stop offset="0" stop-color="#5a67f6"/><stop offset="0.714" stop-color="#9b51e0"/></linearGradient></defs>
-<rect width="64" height="64" rx="15" fill="url(#g)"/>
-<path d="M18 24H46L44 48C44 48.7956 43.6839 49.5587 43.1213 50.1213C42.5587 50.6839 41.7956 51 41 51H23C22.2044 51 21.4413 50.6839 20.8787 50.1213C20.3161 49.5587 20 48.7956 20 48L18 24Z" stroke-width="3" stroke-linejoin="round" stroke="white"/><path d="M25 26V21C25 19.1435 25.7375 17.363 27.0503 16.0503C28.363 14.7375 30.1435 14 32 14C33.8565 14 35.637 14.7375 36.9497 16.0503C38.2625 17.363 39 19.1435 39 21V26" stroke-width="3" stroke-linecap="round" stroke="white"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0.08" y1="0" x2="0.92" y2="1">
+      <stop offset="0" stop-color="#A78BFA"/>
+      <stop offset="0.52" stop-color="#8B5CF6"/>
+      <stop offset="1" stop-color="#5B21B6"/>
+    </linearGradient>
+    <radialGradient id="cyanBloom" cx="0.86" cy="0.16" r="0.62">
+      <stop offset="0" stop-color="#38BDF8" stop-opacity="0.58"/>
+      <stop offset="1" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="topGloss" cx="0.28" cy="0.12" r="0.70">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.34"/>
+      <stop offset="0.58" stop-color="#FFFFFF" stop-opacity="0.05"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bagGlass" x1="0.18" y1="0" x2="0.82" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.98"/>
+      <stop offset="0.60" stop-color="#F5F3FF" stop-opacity="0.94"/>
+      <stop offset="1" stop-color="#DDD6FE" stop-opacity="0.88"/>
+    </linearGradient>
+    <linearGradient id="tilePurple" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8B5CF6"/>
+      <stop offset="1" stop-color="#5B21B6"/>
+    </linearGradient>
+    <linearGradient id="tileCyan" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22D3EE"/>
+      <stop offset="1" stop-color="#3B82F6"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="256" height="256" rx="60" fill="url(#bg)"/>
+  <rect width="256" height="256" rx="60" fill="url(#cyanBloom)"/>
+  <rect width="256" height="256" rx="60" fill="url(#topGloss)"/>
+  <rect x="1.5" y="1.5" width="253" height="253" rx="58.5" stroke="#FFFFFF" stroke-opacity="0.36" stroke-width="3"/>
+
+  <!-- Handle shadow + arched frosted handle -->
+  <path d="M 96 102 L 96 76 C 96 48 160 48 160 76 L 160 102"
+        stroke="#1E1B4B" stroke-opacity="0.22" stroke-width="15" stroke-linecap="round"/>
+  <path d="M 96 98 L 96 72 C 96 44 160 44 160 72 L 160 98"
+        stroke="#FFFFFF" stroke-opacity="0.94" stroke-width="14" stroke-linecap="round"/>
+
+  <!-- Cast shadow under bag -->
+  <path d="M 62 96 L 194 96 C 202 96 208 102 209 111 L 216 194 C 217 208 207 218 193 218 L 63 218 C 49 218 39 208 40 194 L 47 111 C 48 102 54 96 62 96 Z"
+        fill="#1E1B4B" fill-opacity="0.24"/>
+
+  <!-- Sculpted pearlescent glass bag -->
+  <path d="M 62 90 L 194 90 C 202 90 208 96 209 105 L 216 188 C 217 202 207 212 193 212 L 63 212 C 49 212 39 202 40 188 L 47 105 C 48 96 54 90 62 90 Z"
+        fill="url(#bagGlass)" stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="2"/>
+  <path d="M 68 92 L 188 92" stroke="#FFFFFF" stroke-opacity="0.95" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Eyelets where handle meets bag -->
+  <circle cx="96" cy="105" r="6" fill="#6D28D9" fill-opacity="0.28"/>
+  <circle cx="160" cy="105" r="6" fill="#6D28D9" fill-opacity="0.28"/>
+
+  <!-- 2x2 App Grid emblem on bag front -->
+  <rect x="94" y="124" width="28" height="28" rx="8" fill="url(#tilePurple)"/>
+  <rect x="94" y="160" width="28" height="28" rx="8" fill="url(#tilePurple)"/>
+  <rect x="130" y="160" width="28" height="28" rx="8" fill="url(#tilePurple)"/>
+  <path d="M 147 120 C 148.5 120 149.8 121 151.2 122.4 L 160.6 131.8 C 162 133.2 163 134.5 163 136 C 163 137.5 162 138.8 160.6 140.2 L 151.2 149.6 C 149.8 151 148.5 152 147 152 C 145.5 152 144.2 151 142.8 149.6 L 133.4 140.2 C 132 138.8 131 137.5 131 136 C 131 134.5 132 133.2 133.4 131.8 L 142.8 122.4 C 144.2 121 145.5 120 147 120 Z"
+        fill="url(#tileCyan)"/>
 </svg>
