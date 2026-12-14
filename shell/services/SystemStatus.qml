@@ -155,10 +155,13 @@ Singleton {
                 + "decoration = { blur = { enabled = false }, shadow = { enabled = false } }, input = { accel_profile = 'flat' } }) end"])
             // Ribbit suelta su modelo: varios GB de RAM o VRAM para el juego
             Ribbit.unload()
+            // audio de baja latencia: PipeWire trabaja en bloques de 128 muestras (≈2,7 ms a 48 kHz)
+            Quickshell.execDetached(["pw-metadata", "-n", "settings", "0", "clock.force-quantum", "128"])
             // los avisos emergentes callan mientras dure (Notifs mira gameMode; los urgentes sí pasan)
         } else {
             Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.config({ animations = { enabled = true }, input = { accel_profile = 'adaptive' } }) end"])
             Prefs.apply()        // desenfoque y sombras según las preferencias (Modo Ligero incluido)
+            Quickshell.execDetached(["pw-metadata", "-n", "settings", "0", "clock.force-quantum", "0"])   // PipeWire decide otra vez
         }
     }
     // mientras se juega, la pantalla no se apaga ni el equipo se suspende aunque solo se use el mando

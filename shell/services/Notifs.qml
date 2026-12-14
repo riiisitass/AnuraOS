@@ -39,6 +39,7 @@ Singleton {
     function chime(theme) {
         const t = theme || Prefs.sound
         if (!t || t === "ninguno") return
+        if (!theme && SystemStatus.gameMode) return     // en Modo Juego no suena nada del sistema (la muestra de Personalizar sí)
         Quickshell.execDetached(["sh", "-c", 'f="$1/$2/aviso.wav"; [ -f "$f" ] || f=/usr/share/sounds/freedesktop/stereo/message.oga; timeout 5 pw-play "$f" >/dev/null 2>&1 || timeout 5 paplay "$f"',
                                  "aviso", Quickshell.shellDir + "/../assets/sonidos", t])
     }

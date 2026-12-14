@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Bluetooth
 import "../../theme"
 import "../../components"
@@ -13,6 +14,7 @@ OverlayWindow {
     name: "dashboard"
 
     property int tab: 0
+    property var hogs: []      // apps que más gastan (pestaña Rendimiento)
     readonly property var tabs: ["Inicio", "Rendimiento", "Widgets"]
     readonly property string userName: {
         const u = Quickshell.env("USER") || "liveuser"
@@ -237,10 +239,22 @@ OverlayWindow {
                                 x: Theme.space4; y: 44; spacing: Theme.space3
                                 readonly property real v: pc.modelData.v()
                                 readonly property color tone: v >= 0.85 ? Theme.error : v >= 0.6 ? Theme.warning : Theme.success
-                                Txt {
-                                    id: pv; width: implicitWidth
-                                    text: pc.modelData.ok() ? Math.round(parent.v * 100) + "%" : "—"
-                                    font.pixelSize: 32; font.weight: Font.Bold; font.features: { "tnum": 1 }
+                                // cifra grande y la unidad más chica y atenuada, sobre la misma línea base
+                                Item {
+                                    id: pv
+                                    readonly property real v: parent.v
+                                    width: pvNum.implicitWidth + (pvUnit.visible ? pvUnit.implicitWidth + 2 : 0); height: pvNum.implicitHeight
+                                    Txt {
+                                        id: pvNum; width: implicitWidth
+                                        text: pc.modelData.ok() ? Math.round(pv.v * 100) : "—"
+                                        font.pixelSize: 32; font.weight: Font.Bold; font.features: { "tnum": 1 }
+                                    }
+                                    Txt {
+                                        id: pvUnit; visible: pc.modelData.ok()
+                                        anchors { left: pvNum.right; leftMargin: 2; baseline: pvNum.baseline }
+                                        width: implicitWidth; text: "%"; color: Theme.textSecondary
+                                        font.pixelSize: 18; font.weight: Font.DemiBold
+                                    }
                                 }
                                 Rectangle {
                                     visible: pc.modelData.ok()
@@ -335,6 +349,48 @@ OverlayWindow {
                           : ({ "power-saver": "Baja el consumo y alarga la batería; el equipo va algo más lento",
                                "balanced": "Rendimiento y consumo en equilibrio, para el uso de todos los días",
                                "performance": "Máxima velocidad para juegos y tareas pesadas; gasta más batería" })[SystemStatus.powerProfile] ?? "" }
+
+                // ── Apps que más gastan: las 3 de tu sesión con más CPU (o RAM), con botón para cerrarlas ──
+                Txt { width: parent.width; text: "Lo que más está gastando"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; elide: Text.ElideRight }
+                Process {
+                    id: topProc
+                    // procesos de la sesión ordenados por CPU; se dejan fuera el escritorio y el sistema
+                    command: ["sh", "-c", "ps -u \"$(id -u)\" -o pid=,pcpu=,rss=,comm= --sort=-pcpu | grep -vE ' (qs|quickshell|Hyprland|hypr[a-z]*|ps|sh|bash|grep|systemd|pipewire[a-z-]*|wireplumber|dbus-[a-z-]*|xdg-[a-z-]*|kworker.*|ranitax-[a-z-]*)$' | head -3"]
+                    stdout: StdioCollector {
+                        onStreamFinished: win.hogs = text.trim().split("\n").filter(l => l.trim() !== "").map(l => {
+                            const f = l.trim().split(/\s+/)
+                            return { pid: parseInt(f[0]), cpu: parseFloat(f[1]), mb: Math.round(parseInt(f[2]) / 1024), name: f.slice(3).join(" ") }
+                        })
+                    }
+                }
+                Timer { interval: 3000; repeat: true; triggeredOnStart: true; running: win.open && win.tab === 1; onTriggered: topProc.running = true }
+                Column {
+                    width: parent.width; spacing: Theme.space2
+                    Repeater {
+                        model: win.hogs
+                        Rectangle {
+                            required property var modelData
+                            width: parent.width; height: 44; radius: Theme.radiusMd
+                            color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
+                            Txt {
+                                anchors { left: parent.left; leftMargin: Theme.space4; right: hogInfo.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                                text: modelData.name; font.weight: Font.Medium; elide: Text.ElideRight; verticalAlignment: Text.AlignVCenter
+                            }
+                            Txt {
+                                id: hogInfo
+                                anchors { right: hogKill.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                                width: implicitWidth; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; font.features: { "tnum": 1 }
+                                text: Math.round(modelData.cpu) + " % CPU · " + modelData.mb + " MB"
+                            }
+                            GlassButton {
+                                id: hogKill
+                                anchors { right: parent.right; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
+                                text: "Cerrar"; danger: true
+                                onClicked: { Quickshell.execDetached(["kill", String(modelData.pid)]); topProc.running = true }
+                            }
+                        }
+                    }
+                }
             }
 
             // ── Widgets (Frame 10C) ──

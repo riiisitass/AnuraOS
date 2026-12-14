@@ -650,9 +650,13 @@ kill -TERM "$p"; for i in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$p" 2>/dev/null || e
             }
 
             Rectangle {     // separador
-                width: 1; height: 18
+                width: 1; height: 20
                 anchors.verticalCenter: parent.verticalCenter
-                color: Theme.borderSpecular
+                gradient: Gradient {     // se desvanece en las puntas, sin corte seco
+                    GradientStop { position: 0; color: "transparent" }
+                    GradientStop { position: 0.5; color: Theme.borderSpecular }
+                    GradientStop { position: 1; color: "transparent" }
+                }
             }
             Item { width: Theme.space1; height: 1 }
 
