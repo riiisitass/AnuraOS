@@ -48,6 +48,7 @@ hl.bind(mod .. " + right", hl.dsp.exec_cmd("ranitax-ventana derecha"))
 hl.bind(mod .. " + C", hl.dsp.exec_cmd("ranitax-ventana centrar"))
 -- Super+D: mostrar el escritorio (y otra vez, volver a las ventanas)
 hl.bind(mod .. " + D", hl.dsp.exec_cmd("ranitax-ventana escritorio"))
+hl.bind(mod .. " + SHIFT + D", hl.dsp.exec_cmd(qs .. "desk clean"))
 -- mover el foco entre ventanas con Super+Alt+flechas
 for _, d in ipairs({ "left", "right", "up", "down" }) do
     hl.bind(mod .. " + ALT + " .. d, hl.dsp.focus({ direction = d }))

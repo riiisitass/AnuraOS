@@ -53,7 +53,7 @@ PanelWindow {
     color: "transparent"
     implicitWidth: cw
     implicitHeight: ch
-    mask: Region { item: card }
+    mask: Region { item: Desk.clean ? null : card }
 
     GlassPanel {
         id: card
@@ -85,10 +85,10 @@ PanelWindow {
             }
         }
         // se levanta un poco al arrastrar
-        scale: win.dragging ? 1.03 : 1
+        scale: Desk.clean ? 0.96 : win.dragging ? 1.03 : 1
         // Auto-ocultar: se desvanecen mientras el escritorio actual tiene ventanas
         readonly property bool hiddenByWindows: Prefs.autoHideWidgets && !win.dragging && (Hyprland.focusedWorkspace?.toplevels?.values?.length ?? 0) > 0
-        opacity: hiddenByWindows ? 0 : win.dragging ? 0.92 : 1
+        opacity: hiddenByWindows || Desk.clean ? 0 : win.dragging ? 0.92 : 1
         visible: opacity > 0
         Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }

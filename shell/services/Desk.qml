@@ -48,6 +48,7 @@ Singleton {
     property var tasks: []              // [{ text, done }]
     property string notes: ""
     property bool hideIslandClock: false
+    property bool clean: false          // «Escritorio limpio» (Super + Mayús + D): widgets ocultos un rato
     // opciones de cada widget: { clock: { size: "normal", seconds: true, … }, … }
     property var opts: ({})
     function opt(id, k, def) { const o = opts[id]; return o && o[k] !== undefined ? o[k] : def }

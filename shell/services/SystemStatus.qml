@@ -155,6 +155,8 @@ Singleton {
                 + "decoration = { blur = { enabled = false }, shadow = { enabled = false } }, input = { accel_profile = 'flat' } }) end"])
             // Ribbit suelta su modelo: varios GB de RAM o VRAM para el juego
             Ribbit.unload()
+            // sincronizaciones pesadas en pausa (solo las que estaban corriendo; se anotan para reanudarlas)
+            Quickshell.execDetached(["sh", "-c", 'f="$XDG_RUNTIME_DIR/ranitax-sync-pausadas"; : > "$f"; for u in syncthing.service rclone.service nextcloud.service insync.service; do systemctl --user is-active -q "$u" && systemctl --user stop "$u" && echo "$u" >> "$f"; done; for p in nextcloud megasync dropbox; do pkill -STOP -x "$p" && echo "proc:$p" >> "$f"; done; true'])
             // audio de baja latencia: PipeWire trabaja en bloques de 128 muestras (≈2,7 ms a 48 kHz)
             Quickshell.execDetached(["pw-metadata", "-n", "settings", "0", "clock.force-quantum", "128"])
             // los avisos emergentes callan mientras dure (Notifs mira gameMode; los urgentes sí pasan)
@@ -162,6 +164,7 @@ Singleton {
             Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.config({ animations = { enabled = true }, input = { accel_profile = 'adaptive' } }) end"])
             Prefs.apply()        // desenfoque y sombras según las preferencias (Modo Ligero incluido)
             Quickshell.execDetached(["pw-metadata", "-n", "settings", "0", "clock.force-quantum", "0"])   // PipeWire decide otra vez
+            Quickshell.execDetached(["sh", "-c", 'f="$XDG_RUNTIME_DIR/ranitax-sync-pausadas"; [ -f "$f" ] || exit 0; while read -r u; do case "$u" in proc:*) pkill -CONT -x "${u#proc:}";; *) systemctl --user start "$u";; esac; done < "$f"; rm -f "$f"'])
         }
     }
     // mientras se juega, la pantalla no se apaga ni el equipo se suspende aunque solo se use el mando
