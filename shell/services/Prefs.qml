@@ -66,6 +66,25 @@ Singleton {
     readonly property var visualKeys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "rounding", "gaps", "dimInactive", "windowButtons", "tiling", "kbLayout", "mouseSpeed", "naturalScroll", "tapClick", "repeatRate", "repeatDelay", "scale"]
     property bool _loaded: false
 
+    // cambio de tamaño a prueba: si no se confirma en 15 s, vuelve al anterior (la ventana crece con él)
+    property real scalePrev: 1
+    property int scaleSecs: 0
+    // al cambiar la escala la ventana se vuelve a abrir bajo el puntero y pueden llegar clics fantasma
+    // al botón que quedó debajo: se ignoran un momento, y el tamaño recién deshecho no se vuelve a probar al tiro
+    property real _scaleAt: 0
+    property real _undone: 0
+    property real _undoneAt: 0
+    onScaleChanged: _scaleAt = Date.now()
+    function tryScale(v) {
+        if (v === scale || Date.now() - _scaleAt < 1500) return
+        if (v === _undone && Date.now() - _undoneAt < 20000) return
+        scalePrev = scale; scaleSecs = 15; set("scale", v)
+    }
+    function undoScale() { _undone = scale; _undoneAt = Date.now(); scaleSecs = 0; set("scale", scalePrev) }
+    Timer {
+        interval: 1000; repeat: true; running: root.scaleSecs > 0
+        onTriggered: { if (root.scaleSecs === 1) root.undoScale(); else root.scaleSecs-- }
+    }
     function set(k, v) { root[k] = v; if (visualKeys.includes(k)) apply(); if (/Minutes$/.test(k)) writeIdle(); save() }
     // hypridle: bloqueo, pantalla apagada y suspensión según Personalizar › Bloqueo
     function writeIdle() {

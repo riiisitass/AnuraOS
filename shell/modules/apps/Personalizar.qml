@@ -713,7 +713,7 @@ AppWindow {
                         }
                     }
                     Pill {
-                        visible: !Desk.hideIslandClock
+                        visible: !(Desk.hideIslandClock && Desk.has("clock"))
                         anchors.horizontalCenter: parent.horizontalCenter; y: Theme.space2
                         width: cTxt.implicitWidth + 20
                         Txt { id: cTxt; anchors.centerIn: parent; text: barPrev.clockText; font.pixelSize: 9; font.weight: Font.DemiBold }
@@ -1144,7 +1144,11 @@ AppWindow {
                     Txt { anchors.verticalCenter: parent.verticalCenter; width: 150; text: "Tamaño de todo"; color: Theme.textSecondary; elide: Text.ElideRight }
                     Repeater {
                         model: [[1, "100 %"], [1.25, "125 %"], [1.5, "150 %"], [2, "200 %"]]
-                        GlassButton { required property var modelData; text: modelData[1]; accent: Prefs.scale === modelData[0]; onClicked: Prefs.set("scale", modelData[0]) }
+                        GlassButton {
+                            required property var modelData
+                            text: modelData[1]; accent: Prefs.scale === modelData[0]
+                            onClicked: Prefs.tryScale(modelData[0])
+                        }
                     }
                 }
                 // muestra de cómo se ve el texto con el tamaño elegido
