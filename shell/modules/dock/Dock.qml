@@ -143,8 +143,12 @@ PanelWindow {
         id: menu
         property var app: null
         property int wins: 0
+        property bool running: false     // el proceso sigue vivo (aunque no tenga ventanas, como Steam en segundo plano)
         function openFor(s) {
             app = s.modelData; wins = s.wins
+            running = wins > 0
+            const asked = app
+            AppProc.check(app, r => { if (menu.app === asked) menu.running = r || menu.wins > 0 })
             tip.owner = null
             cx = s.mapToItem(dock.contentItem, s.width / 2, 0).x
             visible = true
@@ -165,6 +169,8 @@ PanelWindow {
             { t: menu.wins ? "Nueva ventana" : "Abrir", i: "window-new-symbolic", a: () => dock.launch(menu.app) },
             { t: menu.wins > 1 ? "Cerrar " + menu.wins + " ventanas" : "Cerrar", i: "window-close-symbolic", show: menu.wins > 0,
               a: () => dock.windowsOf(menu.app).forEach(t => t.close()) },
+            { t: "Salir de " + menu.app.label, i: "application-exit-symbolic", show: menu.running && AppProc.binOf(menu.app) !== "",
+              danger: true, a: () => AppProc.quit(menu.app) },
             { t: "Minimizar todas", i: "window-minimize-symbolic", show: menu.wins > 0,
               a: () => dock.windowsOf(menu.app).forEach(dock.minimize) },
             { t: Pins.has(menu.app.id) ? "Quitar del dock" : "Fijar en el dock", i: "view-pin-symbolic", show: !!menu.app.entry,
@@ -204,8 +210,8 @@ PanelWindow {
                         color: mh.hovered ? Theme.hoverTint : "transparent"
                         Row {
                             x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; spacing: Theme.space3
-                            Icon { anchors.verticalCenter: parent.verticalCenter; themeName: modelData.i; size: 16 }
-                            Txt { anchors.verticalCenter: parent.verticalCenter; width: 200; text: modelData.t; elide: Text.ElideRight }
+                            Icon { anchors.verticalCenter: parent.verticalCenter; themeName: modelData.i; size: 16; color: modelData.danger ? Theme.error : Theme.textPrimary; tinted: !!modelData.danger }
+                            Txt { anchors.verticalCenter: parent.verticalCenter; width: 200; text: modelData.t; elide: Text.ElideRight; color: modelData.danger ? Theme.error : Theme.textPrimary }
                         }
                         HoverHandler { id: mh; cursorShape: Qt.PointingHandCursor }
                         TapHandler { onTapped: { menu.visible = false; modelData.a() } }

@@ -16,4 +16,9 @@ if command -v grub-mkfont >/dev/null && [ -f "$inter" ] && [ -d "$d" ]; then
     for t in 13 14 16; do grub-mkfont -s $t -n Inter -o "$d/inter-$t.pf2" "$inter" 2>/dev/null; done
     for t in 16 26; do grub-mkfont -s $t -b -n Inter -o "$d/inter-bold-$t.pf2" "$inter" 2>/dev/null; done
 fi
+# impresoras de la red (IPP Everywhere / AirPrint): resolver nombres .local con nss-mdns
+n=/etc/nsswitch.conf
+if [ -f "$n" ] && [ -f /usr/lib/libnss_mdns_minimal.so.2 ] && ! grep -q mdns_minimal "$n"; then
+    sed -i 's/^hosts: mymachines resolve/hosts: mymachines mdns_minimal [NOTFOUND=return] resolve/' "$n"
+fi
 exit 0

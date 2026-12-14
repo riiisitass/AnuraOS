@@ -85,26 +85,59 @@ OverlayWindow {
         { name: "Suspender", icon: "media-playback-pause-symbolic", k: "suspender dormir sleep", run: sh("systemctl suspend") },
         { name: "Bloquear pantalla", icon: "system-lock-screen-symbolic", k: "bloquear lock", run: sh("loginctl lock-session") },
         { name: "Cerrar sesión", icon: "system-log-out-symbolic", k: "cerrar sesion salir logout", run: () => Overlays.open("session") },
-        { name: "Wi-Fi y red", icon: "network-wireless-symbolic", k: "wifi red internet conexion ethernet", run: () => Overlays.open("network") },
-        { name: "Sonido", icon: "audio-volume-high-symbolic", k: "sonido volumen audio parlante salida", run: () => Overlays.open("volume") },
-        { name: "Fondo de pantalla", icon: "preferences-desktop-wallpaper-symbolic", k: "fondo pantalla wallpaper", run: () => Overlays.open("wallpapers") },
+        { name: "Wi-Fi y red", where: "Panel de red", icon: "network-wireless-symbolic", k: "wifi red internet conexion ethernet", run: () => Overlays.open("network") },
+        { name: "Sonido", where: "Mezclador de audio", icon: "audio-volume-high-symbolic", k: "sonido volumen audio parlante salida", run: () => Overlays.open("volume") },
+        { name: "Fondo de pantalla", where: "Selector de fondos", icon: "preferences-desktop-wallpaper-symbolic", k: "fondo pantalla wallpaper", run: () => Overlays.open("wallpapers") },
         { name: "Personalizar", icon: "preferences-system-symbolic", k: "ajustes configuracion preferencias personalizar settings", run: () => Overlays.app("personalizar", "resumen") },
-        { name: "Atajos de teclado", icon: "input-keyboard-symbolic", k: "atajos teclado shortcuts", run: () => Overlays.open("keys") },
-        { name: "Portapapeles", icon: "edit-paste-symbolic", k: "portapapeles copiado clipboard", run: () => Overlays.open("clipboard") },
-        { name: "Captura de pantalla", icon: "camera-photo-symbolic", k: "captura pantallazo screenshot", run: () => Overlays.capture() },
+        { name: "Atajos de teclado", where: "Hoja de atajos", icon: "input-keyboard-symbolic", k: "atajos teclado shortcuts", run: () => Overlays.open("keys") },
+        { name: "Portapapeles", where: "Portapapeles", icon: "edit-paste-symbolic", k: "portapapeles copiado clipboard", run: () => Overlays.open("clipboard") },
+        { name: "Captura de pantalla", where: "Captura", icon: "camera-photo-symbolic", k: "captura pantallazo screenshot", run: () => Overlays.capture() },
         { name: "Captura en 5 segundos", icon: "camera-photo-symbolic", k: "captura pantallazo temporizador espera retraso", run: () => Quickshell.execDetached(["ranitax-screenshot", "espera", "5"]) },
-        { name: "Grabar pantalla", icon: "media-record-symbolic", k: "grabar video pantalla record", run: () => SystemStatus.toggleRecord() },
+        { name: "Grabar pantalla", where: "Captura", icon: "media-record-symbolic", k: "grabar video pantalla record", run: () => SystemStatus.toggleRecord() },
         { name: Theme.isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro", icon: Theme.isDark ? "weather-clear-symbolic" : "weather-clear-night-symbolic", k: "modo claro oscuro tema apariencia dark light", run: () => Theme.isDark = !Theme.isDark },
         { name: "No molestar por 1 hora", icon: "notifications-disabled-symbolic", k: "no molestar hora silencio", run: () => Notifs.dndFor(60) },
-        { name: "No molestar", icon: "notifications-disabled-symbolic", k: "no molestar notificaciones silencio", run: () => Notifs.doNotDisturb = !Notifs.doNotDisturb },
-        { name: "Vaciar papelera", icon: "user-trash-full-symbolic", k: "vaciar papelera basura trash", run: sh('gio trash --empty && notify-send -a RanitaxOS "Papelera vacía"') },
-        { name: "Mouse y teclado", icon: "input-mouse-symbolic", k: "mouse raton puntero touchpad teclado velocidad repeticion distribucion", run: () => Overlays.app("personalizar", "raton") },
-        { name: "Pantalla y escala", icon: "video-display-symbolic", k: "pantalla escala tamano monitor brillo resolucion", run: () => Overlays.app("personalizar", "pantalla") },
-        { name: "Notificaciones", icon: "preferences-system-notifications-symbolic", k: "notificaciones avisos silenciar app", run: () => Overlays.app("personalizar", "notificaciones") },
-        { name: "Widgets del escritorio", icon: "view-grid-symbolic", k: "widgets reloj clima notas tareas pomodoro", run: () => Overlays.app("personalizar", "widgets") },
-        { name: "Luz nocturna", icon: "night-light-symbolic", k: "luz nocturna calida noche", run: () => SystemStatus.setNightLight(!SystemStatus.nightLight) },
+        { name: "No molestar", where: "Centro de control", icon: "notifications-disabled-symbolic", k: "no molestar notificaciones silencio", run: () => Notifs.doNotDisturb = !Notifs.doNotDisturb },
+        { name: "Vaciar papelera", where: "Papelera", icon: "user-trash-full-symbolic", k: "vaciar papelera basura trash", run: sh('gio trash --empty && notify-send -a RanitaxOS "Papelera vacía"') },
+        { name: "Mouse y teclado", where: "Personalizar › Mouse y teclado", icon: "input-mouse-symbolic", k: "mouse raton puntero touchpad teclado velocidad repeticion distribucion", run: () => Overlays.app("personalizar", "raton") },
+        { name: "Pantalla y escala", where: "Personalizar › Pantalla", icon: "video-display-symbolic", k: "pantalla escala tamano monitor brillo resolucion", run: () => Overlays.app("personalizar", "pantalla") },
+        { name: "Notificaciones", where: "Personalizar › Notificaciones", icon: "preferences-system-notifications-symbolic", k: "notificaciones avisos silenciar app", run: () => Overlays.app("personalizar", "notificaciones") },
+        { name: "Widgets del escritorio", where: "Personalizar › Widgets", icon: "view-grid-symbolic", k: "widgets reloj clima notas tareas pomodoro", run: () => Overlays.app("personalizar", "widgets") },
+        { name: "Luz nocturna", where: "Centro de control", icon: "night-light-symbolic", k: "luz nocturna calida noche", run: () => SystemStatus.setNightLight(!SystemStatus.nightLight) },
         { name: "Siguiente fondo", icon: "media-skip-forward-symbolic", k: "siguiente otro fondo cambiar", run: () => Wallpaper.next() },
-        { name: "Administrador de tareas", icon: "utilities-system-monitor-symbolic", k: "tareas procesos memoria cpu monitor", run: sh("missioncenter") }
+        { name: "Modo oscuro", where: "Personalizar › Fondo y colores", icon: "preferences-system-symbolic", k: "oscuro claro tema", run: () => Overlays.app("personalizar", "fondo") },
+        { name: "Colores del fondo", where: "Personalizar › Fondo y colores", icon: "preferences-system-symbolic", k: "acento color fondo", run: () => Overlays.app("personalizar", "fondo") },
+        { name: "Modo Ligero", where: "Personalizar › Estilos", icon: "preferences-system-symbolic", k: "ligero rendimiento blur sombras rapido", run: () => Overlays.app("personalizar", "estilos") },
+        { name: "Desenfoque de ventanas, islas y dock", where: "Personalizar › Estilos", icon: "preferences-system-symbolic", k: "desenfoque blur vidrio transparencia", run: () => Overlays.app("personalizar", "estilos") },
+        { name: "Atenuar ventanas inactivas", where: "Personalizar › Ventanas", icon: "preferences-system-symbolic", k: "atenuar oscurecer inactivas", run: () => Overlays.app("personalizar", "ventanas") },
+        { name: "Botones de ventana a la derecha", where: "Personalizar › Ventanas", icon: "preferences-system-symbolic", k: "botones cerrar minimizar derecha izquierda", run: () => Overlays.app("personalizar", "ventanas") },
+        { name: "Ventanas en mosaico", where: "Personalizar › Ventanas", icon: "preferences-system-symbolic", k: "mosaico tiling acomodar cuadricula", run: () => Overlays.app("personalizar", "ventanas") },
+        { name: "Esquinas redondeadas y separación", where: "Personalizar › Ventanas", icon: "preferences-system-symbolic", k: "redondeo esquinas bordes espacio", run: () => Overlays.app("personalizar", "ventanas") },
+        { name: "Bloqueo automático y suspensión", where: "Personalizar › Bloqueo", icon: "preferences-system-symbolic", k: "bloqueo suspender apagar pantalla minutos inactividad", run: () => Overlays.app("personalizar", "bloqueo") },
+        { name: "Reloj en la Isla Dinámica", where: "Personalizar › Barra de tareas", icon: "preferences-system-symbolic", k: "isla reloj ocultar barra", run: () => Overlays.app("personalizar", "barra") },
+        { name: "Esquina activa", where: "Personalizar › Barra de tareas", icon: "preferences-system-symbolic", k: "esquina activa hot corner", run: () => Overlays.app("personalizar", "barra") },
+        { name: "Ocultar el dock", where: "Personalizar › Barra de tareas", icon: "preferences-system-symbolic", k: "dock ocultar auto esconder", run: () => Overlays.app("personalizar", "barra") },
+        { name: "Segundos en el reloj", where: "Personalizar › Barra de tareas", icon: "preferences-system-symbolic", k: "segundos reloj", run: () => Overlays.app("personalizar", "barra") },
+        { name: "Reloj de 12 horas", where: "Personalizar › Barra de tareas", icon: "preferences-system-symbolic", k: "12 horas am pm reloj", run: () => Overlays.app("personalizar", "barra") },
+        { name: "Aros de rendimiento", where: "Personalizar › Barra de tareas", icon: "preferences-system-symbolic", k: "cpu temperatura aros rendimiento", run: () => Overlays.app("personalizar", "barra") },
+        { name: "Porcentaje de batería", where: "Personalizar › Barra de tareas", icon: "preferences-system-symbolic", k: "bateria porcentaje", run: () => Overlays.app("personalizar", "barra") },
+        { name: "Abrir el menú con la tecla Super", where: "Personalizar › Menú Inicio", icon: "preferences-system-symbolic", k: "super tecla menu inicio", run: () => Overlays.app("personalizar", "inicio") },
+        { name: "Papelera en el escritorio", where: "Personalizar › Escritorio", icon: "preferences-system-symbolic", k: "papelera escritorio iconos", run: () => Overlays.app("personalizar", "escritorio") },
+        { name: "Archivos en el escritorio", where: "Personalizar › Escritorio", icon: "preferences-system-symbolic", k: "archivos escritorio iconos", run: () => Overlays.app("personalizar", "escritorio") },
+        { name: "Vaciar la papelera sola", where: "Personalizar › Escritorio", icon: "preferences-system-symbolic", k: "papelera vaciar automatica", run: () => Overlays.app("personalizar", "escritorio") },
+        { name: "Silencio de noche", where: "Personalizar › Notificaciones", icon: "preferences-system-symbolic", k: "silencio noche notificaciones", run: () => Overlays.app("personalizar", "notificaciones") },
+        { name: "Modo juego", where: "Personalizar › Modos", icon: "preferences-system-symbolic", k: "juego gaming rendimiento mangohud", run: () => Overlays.app("personalizar", "modos") },
+        { name: "Sonidos del sistema", where: "Personalizar › Sonidos", icon: "preferences-system-symbolic", k: "sonidos efectos silencio", run: () => Overlays.app("personalizar", "sonidos") },
+        { name: "Velocidad del puntero", where: "Personalizar › Mouse y teclado", icon: "preferences-system-symbolic", k: "puntero mouse velocidad sensibilidad", run: () => Overlays.app("personalizar", "raton") },
+        { name: "Desplazamiento natural", where: "Personalizar › Mouse y teclado", icon: "preferences-system-symbolic", k: "desplazamiento natural scroll rueda", run: () => Overlays.app("personalizar", "raton") },
+        { name: "Tocar para hacer clic", where: "Personalizar › Mouse y teclado", icon: "preferences-system-symbolic", k: "touchpad tocar clic", run: () => Overlays.app("personalizar", "raton") },
+        { name: "Distribución del teclado", where: "Personalizar › Mouse y teclado", icon: "preferences-system-symbolic", k: "teclado idioma distribucion layout", run: () => Overlays.app("personalizar", "raton") },
+        { name: "Tamaño de todo", where: "Personalizar › Pantalla", icon: "preferences-system-symbolic", k: "escala tamano zoom grande texto", run: () => Overlays.app("personalizar", "pantalla") },
+        { name: "Luz nocturna automática", where: "Personalizar › Pantalla", icon: "preferences-system-symbolic", k: "luz nocturna automatica horario", run: () => Overlays.app("personalizar", "pantalla") },
+        { name: "Cambiar atajos de teclado", where: "Personalizar › Atajos", icon: "preferences-system-symbolic", k: "atajos cambiar crear nuevo teclado shortcut", run: () => Overlays.app("personalizar", "atajos") },
+        { name: "Nombre y perfil", where: "Personalizar › Perfil", icon: "preferences-system-symbolic", k: "nombre perfil usuario saludo", run: () => Overlays.app("personalizar", "perfil") },
+        { name: "Información del sistema", where: "Personalizar › Acerca de", icon: "preferences-system-symbolic", k: "version sistema hardware acerca", run: () => Overlays.app("personalizar", "acerca") },
+        { name: "Impresoras", where: "Ajustes de impresión", icon: "printer-symbolic", k: "impresora imprimir escaner cups printer", run: sh("system-config-printer") },
+        { name: "Administrador de tareas", where: "Mission Center", icon: "utilities-system-monitor-symbolic", k: "tareas procesos memoria cpu monitor", run: sh("missioncenter") }
     ].map(a => Object.assign(a, { action: true, id: "accion:" + a.name }))
 
     // ── Archivos de la carpeta personal (find, al dejar de escribir) ──
@@ -519,9 +552,9 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
                 Icon {
                     id: appIcon
                     anchors.horizontalCenter: parent.horizontalCenter
-                    y: 24
+                    y: cell.modelData.where ? 14 : 24
+                    size: cell.modelData.where ? 44 : 52
                     themeName: cell.modelData.icon || "application-x-executable"
-                    size: 52
                     property real s: cellTap.pressed ? 0.92 : cellHover.hovered ? 1.06 : 1
                     scale: s
                     Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: Motion.qtEpsilon } }
@@ -537,6 +570,16 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
                     wrapMode: Text.WordWrap
                     maximumLineCount: 2
                     elide: Text.ElideRight
+                    // las funciones dicen en qué app del sistema están
+                    Txt {
+                        visible: !!cell.modelData.where
+                        anchors.top: parent.bottom; anchors.topMargin: 2
+                        width: parent.width; horizontalAlignment: Text.AlignHCenter
+                        text: "En " + (cell.modelData.where || "")
+                        color: Theme.textSecondary; font.pixelSize: Theme.labelSize - 1
+                        wrapMode: Text.WordWrap; maximumLineCount: 2
+                        elide: Text.ElideRight
+                    }
                 }
                 HoverHandler { id: cellHover; cursorShape: Qt.PointingHandCursor }
                 TapHandler { id: cellTap; onTapped: win.launch(cell.modelData, appIcon) }

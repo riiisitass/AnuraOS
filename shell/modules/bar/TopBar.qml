@@ -185,6 +185,11 @@ PanelWindow {
                             { t: "Al siguiente escritorio", i: "go-next-symbolic", a: () => appMenu.run("hl.dsp.window.move({ workspace = 'r+1' })") },
                             { t: "Captura de la ventana", i: "camera-photo-symbolic", a: () => { appMenu.visible = false; Quickshell.execDetached(["sh", "-c", "sleep 0.3; exec ranitax-screenshot ventana"]) } },
                             { t: "Cerrar", i: "window-close-symbolic", a: () => appMenu.run("hl.dsp.window.close()") },
+                            // cierra la app entera (todas sus ventanas y lo que deja en segundo plano), no solo esta ventana
+                            { t: "Salir de la app", i: "application-exit-symbolic", a: () => { appMenu.visible = false; Quickshell.execDetached(["sh", "-c", `
+p=$(hyprctl -j activewindow | python3 -c 'import json,sys;print(json.load(sys.stdin)["pid"])') || exit 0
+[ "$(cat /proc/$p/comm 2>/dev/null)" = steam ] && { steam -shutdown >/dev/null 2>&1 & exit 0; }
+kill -TERM "$p"; for i in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$p" 2>/dev/null || exit 0; sleep 0.5; done; kill -KILL "$p"`]) } },
                             { t: "Forzar cierre", i: "process-stop-symbolic", danger: true, a: () => { appMenu.visible = false; Quickshell.execDetached(["sh", "-c", "kill -9 $(hyprctl -j activewindow | python3 -c 'import json,sys;print(json.load(sys.stdin)[\"pid\"])')"]) } }
                         ]
                         Rectangle {

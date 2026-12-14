@@ -17,3 +17,5 @@ singleton GameWatch 1.0 GameWatch.qml
 singleton Avisos 1.0 Avisos.qml
 singleton OsdState 1.0 OsdState.qml
 singleton Launch 1.0 Launch.qml
+singleton AppProc 1.0 AppProc.qml
+singleton Shortcuts 1.0 Shortcuts.qml

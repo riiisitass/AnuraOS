@@ -22,7 +22,7 @@ AppWindow {
         fondo: "preferences-desktop-wallpaper-symbolic", ventanas: "focus-windows-symbolic", bloqueo: "system-lock-screen-symbolic",
         barra: "panel-top-symbolic", inicio: "view-app-grid-symbolic", escritorio: "user-desktop-symbolic", widgets: "view-grid-symbolic",
         notificaciones: "preferences-system-notifications-symbolic", modos: "weather-clear-night-symbolic", sonidos: "audio-volume-high-symbolic",
-        raton: "input-mouse-symbolic", pantalla: "video-display-symbolic", acerca: "help-about-symbolic", presets: "emblem-favorite-symbolic"
+        raton: "input-mouse-symbolic", atajos: "input-keyboard-symbolic", pantalla: "video-display-symbolic", acerca: "help-about-symbolic", presets: "emblem-favorite-symbolic"
     })
     readonly property var sections: [
         { id: "resumen", t: "Resumen" },
@@ -31,7 +31,7 @@ AppWindow {
         { id: "ventanas", t: "Ventanas" }, { id: "bloqueo", t: "Bloqueo" },
         { h: "ESCRITORIO" },
         { id: "barra", t: "Barra de tareas" }, { id: "inicio", t: "Menú Inicio" }, { id: "escritorio", t: "Escritorio" },
-        { id: "widgets", t: "Widgets" }, { id: "notificaciones", t: "Notificaciones" }, { id: "modos", t: "Modos" }, { id: "sonidos", t: "Sonidos" }, { id: "raton", t: "Mouse y teclado" }, { id: "pantalla", t: "Pantalla" },
+        { id: "widgets", t: "Widgets" }, { id: "notificaciones", t: "Notificaciones" }, { id: "modos", t: "Modos" }, { id: "sonidos", t: "Sonidos" }, { id: "raton", t: "Mouse y teclado" }, { id: "atajos", t: "Atajos" }, { id: "pantalla", t: "Pantalla" },
         { h: "SISTEMA" },
         { id: "acerca", t: "Acerca de" },
         { h: "COMUNIDAD" },
@@ -1196,6 +1196,147 @@ AppWindow {
                 ToggleRow { title: "Tocar para hacer clic"; sub: "Un toque en el touchpad es un clic"; checked: Prefs.tapClick; onToggled: on => Prefs.set("tapClick", on) }
                 SliderRow { title: "Repetición de teclas"; minLabel: "Lenta"; maxLabel: "Rápida"; value: Prefs.repeatRate; from: 10; to: 50; suffix: " por segundo"; onMoved: v => Prefs.set("repeatRate", Math.round(v)) }
                 SliderRow { title: "Espera antes de repetir"; minLabel: "Corta"; maxLabel: "Larga"; value: Prefs.repeatDelay; from: 200; to: 1000; suffix: " ms"; onMoved: v => Prefs.set("repeatDelay", Math.round(v / 50) * 50) }
+            }
+
+            // ════ Atajos de teclado ════
+            Column {
+                id: keysPage
+                visible: win.page === "atajos"
+                width: parent.width * 0.6; height: visible ? implicitHeight : 0
+                spacing: Theme.space3
+                SectionTitle { title: "Atajos de teclado"; sub: "Cambia los atajos de RanitaxOS o crea los tuyos para abrir apps y comandos." }
+
+                // editor de una combinación: teclas modificadoras + una tecla
+                component ComboEdit: Row {
+                    id: ce
+                    property var mods: []
+                    property alias key: keyIn.text
+                    readonly property string combo: mods.concat(key.trim() ? [key.trim().length === 1 ? key.trim().toUpperCase() : key.trim()] : []).join(" + ")
+                    function setFrom(c) { const p = c.split("+").map(x => x.trim()); mods = p.filter(x => ["SUPER", "CTRL", "ALT", "SHIFT"].includes(x)); keyIn.text = p.filter(x => !["SUPER", "CTRL", "ALT", "SHIFT"].includes(x)).join("") }
+                    spacing: Theme.space2
+                    Repeater {
+                        model: [["SUPER", "Super"], ["CTRL", "Ctrl"], ["ALT", "Alt"], ["SHIFT", "Mayús"]]
+                        Rectangle {
+                            required property var modelData
+                            readonly property bool on: ce.mods.includes(modelData[0])
+                            height: 36; radius: Theme.radiusSm; width: mT.implicitWidth + Theme.space4 * 2
+                            color: on ? Qt.alpha(Theme.accentPurple, 0.35) : Theme.hoverTint
+                            border.width: 1; border.color: on ? Qt.alpha(Theme.accentPurple, 0.7) : Theme.borderSpecular
+                            Txt { id: mT; anchors.centerIn: parent; width: implicitWidth; text: modelData[1]; verticalAlignment: Text.AlignVCenter }
+                            HoverHandler { cursorShape: Qt.PointingHandCursor }
+                            TapHandler { onTapped: ce.mods = parent.on ? ce.mods.filter(x => x !== parent.modelData[0]) : ce.mods.concat([parent.modelData[0]]) }
+                        }
+                    }
+                    Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "+"; color: Theme.textSecondary }
+                    Rectangle {
+                        width: 96; height: 36; radius: Theme.radiusSm; color: Theme.hoverTint
+                        border.width: 1; border.color: keyIn.activeFocus ? Theme.accentPurple : Theme.borderSpecular
+                        TextInput {
+                            id: keyIn
+                            anchors.fill: parent; anchors.leftMargin: Theme.space3; anchors.rightMargin: Theme.space3
+                            verticalAlignment: TextInput.AlignVCenter; horizontalAlignment: TextInput.AlignHCenter
+                            color: Theme.textPrimary; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize + 1
+                            maximumLength: 14
+                            Txt { anchors.fill: parent; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; visible: keyIn.text === "" && !keyIn.activeFocus; text: "Tecla"; color: Theme.textSecondary; opacity: 0.7 }
+                        }
+                    }
+                }
+
+                // ── nuevo atajo ──
+                Label { text: "Nuevo atajo" }
+                Rectangle {
+                    width: parent.width; height: newCol.implicitHeight + Theme.space4 * 2
+                    radius: Theme.radiusMd; color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
+                    Column {
+                        id: newCol
+                        x: Theme.space4; y: Theme.space4; width: parent.width - Theme.space4 * 2
+                        spacing: Theme.space3
+                        ComboEdit { id: newCombo; mods: ["SUPER"] }
+                        Rectangle {
+                            width: parent.width; height: 40; radius: Theme.radiusSm; color: Qt.alpha(Theme.glassBase, 0.4)
+                            border.width: 1; border.color: cmdIn.activeFocus ? Theme.accentPurple : Theme.borderSpecular
+                            TextInput {
+                                id: cmdIn
+                                anchors.fill: parent; anchors.leftMargin: Theme.space3; anchors.rightMargin: Theme.space3
+                                verticalAlignment: TextInput.AlignVCenter; clip: true
+                                color: Theme.textPrimary; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize + 1
+                                Txt { anchors.fill: parent; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; visible: cmdIn.text === "" && !cmdIn.activeFocus
+                                      text: "Qué abre: una app o un comando (por ejemplo: librewolf, gnome-calculator)"; color: Theme.textSecondary; opacity: 0.7 }
+                            }
+                        }
+                        Row {
+                            width: parent.width; spacing: Theme.space3
+                            readonly property string clash: newCombo.key.trim() ? Shortcuts.usedBy(newCombo.combo, "") : ""
+                            Txt {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: parent.width - addBtn.width - Theme.space3
+                                text: parent.clash ? "Esa combinación ya la usa: " + parent.clash : newCombo.key.trim() ? "Quedará: " + newCombo.combo : "Elige las teclas y lo que quieres abrir"
+                                color: parent.clash ? Theme.warning : Theme.textSecondary; elide: Text.ElideRight
+                            }
+                            GlassButton {
+                                id: addBtn
+                                accent: true; text: "Agregar"
+                                enabled: newCombo.key.trim() !== "" && cmdIn.text.trim() !== "" && !parent.clash
+                                opacity: enabled ? 1 : 0.5
+                                onClicked: { Shortcuts.addCustom(newCombo.combo, cmdIn.text.trim()); cmdIn.text = ""; newCombo.key = "" }
+                            }
+                        }
+                    }
+                }
+                // ── los míos ──
+                Label { visible: Shortcuts.custom.length > 0; text: "Tus atajos" }
+                Repeater {
+                    model: Shortcuts.custom
+                    Rectangle {
+                        required property var modelData
+                        required property int index
+                        width: keysPage.width; height: 46; radius: Theme.radiusMd; color: Theme.hoverTint
+                        border.width: 1; border.color: Theme.borderSpecular
+                        Txt { x: Theme.space4; anchors.verticalCenter: parent.verticalCenter; width: parent.width * 0.45; text: "Abrir «" + modelData.cmd + "»"; elide: Text.ElideRight }
+                        Txt { anchors.right: delMine.left; anchors.rightMargin: Theme.space4; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: modelData.combo; font.family: Theme.fontMono; color: Theme.textSecondary }
+                        GlassButton { id: delMine; anchors.right: parent.right; anchors.rightMargin: Theme.space2; anchors.verticalCenter: parent.verticalCenter; text: "Quitar"; onClicked: Shortcuts.removeCustom(index) }
+                    }
+                }
+                // ── los de fábrica ──
+                Label { text: "Atajos de RanitaxOS" }
+                Repeater {
+                    model: Shortcuts.defaults
+                    Rectangle {
+                        id: kr
+                        required property var modelData
+                        property bool editing: false
+                        readonly property string cur: Shortcuts.comboOf(modelData)
+                        readonly property bool changed: modelData.combo in Shortcuts.overrides
+                        width: keysPage.width; height: editing ? 46 + editRow.height + Theme.space3 : 46
+                        radius: Theme.radiusMd; color: Theme.hoverTint
+                        border.width: 1; border.color: changed ? Qt.alpha(Theme.accentPurple, 0.6) : Theme.borderSpecular
+                        Txt { x: Theme.space4; y: 23 - height / 2; width: parent.width * 0.45; text: modelData.label; elide: Text.ElideRight }
+                        Row {
+                            anchors.right: parent.right; anchors.rightMargin: Theme.space2; y: 5
+                            spacing: Theme.space3
+                            Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: kr.cur === "" ? "Desactivado" : kr.cur; font.family: Theme.fontMono; color: kr.changed ? Theme.textPrimary : Theme.textSecondary }
+                            GlassButton { visible: kr.changed && !kr.editing; text: "Restaurar"; onClicked: Shortcuts.restore(kr.modelData.combo) }
+                            GlassButton { visible: !kr.editing; text: "Cambiar"; onClicked: { editC.setFrom(kr.cur || kr.modelData.combo); kr.editing = true } }
+                        }
+                        Column {
+                            id: editRow
+                            visible: kr.editing
+                            x: Theme.space4; y: 46
+                            width: parent.width - Theme.space4 * 2
+                            spacing: Theme.space2
+                            ComboEdit { id: editC }
+                            Row {
+                                spacing: Theme.space2
+                                readonly property string clash: editC.key.trim() ? Shortcuts.usedBy(editC.combo, kr.modelData.combo) : ""
+                                GlassButton { accent: true; text: "Guardar"; enabled: editC.key.trim() !== "" && !parent.clash; opacity: enabled ? 1 : 0.5
+                                              onClicked: { Shortcuts.setOverride(kr.modelData.combo, editC.combo); kr.editing = false } }
+                                GlassButton { text: "Desactivar"; onClicked: { Shortcuts.setOverride(kr.modelData.combo, ""); kr.editing = false } }
+                                GlassButton { text: "Cancelar"; onClicked: kr.editing = false }
+                                Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; visible: parent.clash !== ""; text: "Ya la usa: " + parent.clash; color: Theme.warning }
+                            }
+                        }
+                    }
+                }
             }
 
             // ════ Sonidos ════

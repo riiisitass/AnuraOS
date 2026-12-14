@@ -81,8 +81,14 @@ OverlayWindow {
                     onClicked: Ribbit.clear()
                     Icon { name: "clear"; size: 16 }
                 }
+                // minimizar: se esconde y la conversación queda (vuelve con el botón de Ribbit o Super+A)
                 IslandButton {
                     onClicked: Overlays.close()
+                    Icon { themeName: "window-minimize-symbolic"; size: 16 }
+                }
+                // cerrar: además libera la memoria del modelo
+                IslandButton {
+                    onClicked: { Ribbit.unload(); Overlays.close() }
                     Icon { name: "close"; size: 16 }
                 }
             }

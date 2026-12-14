@@ -189,3 +189,15 @@ tesseract-data-eng
 satty
 wf-recorder
 python-pillow
+# Impresoras: CUPS con controladores comunes, detección en la red y ventana de ajustes
+cups
+cups-pdf
+cups-filters
+cups-pk-helper
+ghostscript
+gutenprint
+foomatic-db-engine
+foomatic-db
+system-config-printer
+avahi
+nss-mdns

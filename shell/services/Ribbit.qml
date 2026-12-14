@@ -34,6 +34,17 @@ Singleton {
 
     // role: "user" | "assistant" ; text
     property ListModel messages: ListModel {}
+    // Cerrar Ribbit de verdad: corta la respuesta en curso y le pide a Ollama que saque el modelo
+    // de la memoria ahora (keep_alive 0), en vez de dejarlo cargado ocupando RAM
+    function unload() {
+        if (_xhr) { try { _xhr.abort() } catch (e) {} }
+        busy = false; streaming = false
+        if (!model) return
+        const x = new XMLHttpRequest()
+        x.open("POST", endpoint.replace(/\/api\/chat$/, "") + "/api/generate")
+        x.setRequestHeader("Content-Type", "application/json")
+        x.send(JSON.stringify({ model: model, keep_alive: 0 }))
+    }
 
     readonly property string systemPrompt:
         "Eres Ribbit, el asistente de RanitaxOS (Arch Linux con Hyprland). Responde en español, breve y claro. " +
@@ -271,7 +282,7 @@ Singleton {
         }
         if (!model) model = "qwen2.5"
         _slot = -1
-        x.send(JSON.stringify({ model: model, messages: history, stream: true }))
+        x.send(JSON.stringify({ model: model, messages: history, stream: true, keep_alive: "2m" }))  // libera la RAM a los 2 min sin usarlo
     }
     property bool _stopped: false
     // Detener: corta la respuesta y deja lo que alcanzó a escribir
