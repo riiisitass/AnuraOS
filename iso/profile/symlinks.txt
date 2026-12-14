@@ -7,7 +7,10 @@ etc/systemd/system-generators/systemd-gpt-auto-generator -> /dev/null
 etc/systemd/system/display-manager.service -> /usr/lib/systemd/system/sddm.service
 etc/systemd/system/multi-user.target.wants/NetworkManager.service -> /usr/lib/systemd/system/NetworkManager.service
 etc/systemd/system/dbus-org.freedesktop.nm-dispatcher.service -> /usr/lib/systemd/system/NetworkManager-dispatcher.service
-etc/systemd/system/network-online.target.wants/NetworkManager-wait-online.service -> /usr/lib/systemd/system/NetworkManager-wait-online.service
+# sin esperar a la red al arrancar (2-5 s menos): nada del escritorio la necesita antes de entrar
+etc/systemd/system/NetworkManager-wait-online.service -> /dev/null
+# limpieza semanal de paquetes viejos en la caché de pacman (deja las 3 últimas versiones)
+etc/systemd/system/timers.target.wants/paccache.timer -> /usr/lib/systemd/system/paccache.timer
 etc/systemd/system/multi-user.target.wants/scx_loader.service -> /usr/lib/systemd/system/scx_loader.service
 etc/systemd/system/multi-user.target.wants/ananicy-cpp.service -> /usr/lib/systemd/system/ananicy-cpp.service
 etc/systemd/system/multi-user.target.wants/nvidia-powerd.service -> /usr/lib/systemd/system/nvidia-powerd.service

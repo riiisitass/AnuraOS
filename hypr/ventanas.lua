@@ -12,7 +12,10 @@ local ACT_MIN = "hyprctl dispatch \"hl.dsp.window.move({ workspace = 'special:mi
 local ACT_MAX = "hyprctl dispatch \"hl.dsp.window.fullscreen({ mode = 'maximized' })\""
 
 -- flotantes y centradas; las de diálogo, además, encima de su ventana
-hl.window_rule({ name = "flotantes", match = { class = ".*" }, float = true, center = true })
+-- Las ventanas de XWayland sin título (menús y emergentes de Steam y de juegos de Proton) quedan fuera:
+-- centradas aparecían lejos de donde se hizo clic y parecía que Steam no recibía los clics.
+hl.window_rule({ name = "flotantes", match = { class = ".*", xwayland = false }, float = true, center = true })
+hl.window_rule({ name = "flotantes-x11", match = { class = ".*", xwayland = true, title = ".+" }, float = true, center = true })
 -- nunca más grandes que el espacio libre entre la barra y el dock: antes el navegador se abría
 -- tan alto que su barra con los botones quedaba escondida detrás de la barra superior
 hl.window_rule({ name = "tope", match = { float = true }, max_size = "monitor_w*0.92 monitor_h*0.74" })

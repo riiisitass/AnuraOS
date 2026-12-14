@@ -285,14 +285,15 @@ PopoverCard {
                 id: go
                 x: parent.width - width - Theme.space2; y: 38
                 accent: true; text: "Conectar"
-                onClicked: if (pw.text.length >= 8 && !net.busy) { net.busy = true; tryConn.command = ["nmcli", "-w", "20", "dev", "wifi", "connect", net.modelData.ssid, "password", pw.text]; tryConn.running = true }
+                onClicked: if (pw.text.length >= 8 && !net.busy) { net.busy = true; tryConn.command = ["sh", "-c", 'nmcli connection delete id "$1" >/dev/null 2>&1; nmcli -w 20 dev wifi connect "$1" password "$2"', "wifi", net.modelData.ssid, pw.text]; tryConn.running = true }
             }
             Process {
                 id: tryConn
                 onExited: code => {
                     net.busy = false
                     if (code === 0) { net.asking = false; pw.text = ""; Notifs.toast("Conectado a " + net.modelData.ssid, "La red quedó guardada", "network-wireless-symbolic"); Overlays.close() }
-                    else if (net.modelData.security !== "") { net.asking = true; if (pw.text !== "") Notifs.toast("No se pudo conectar", "Revisa la contraseña de " + net.modelData.ssid, "network-wireless-offline-symbolic"); pw.forceActiveFocus() }
+                    // la clave quedó mal guardada: se borra para que el próximo intento use la que se escriba ahora
+                    else if (net.modelData.security !== "") { Quickshell.execDetached(["nmcli", "connection", "delete", "id", net.modelData.ssid]); net.asking = true; if (pw.text !== "") Notifs.toast("No se pudo conectar", "Revisa la contraseña de " + net.modelData.ssid, "network-wireless-offline-symbolic"); pw.forceActiveFocus() }
                     else Notifs.toast("No se pudo conectar", net.modelData.ssid + " no respondió", "network-wireless-offline-symbolic")
                 }
             }

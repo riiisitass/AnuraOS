@@ -40,7 +40,7 @@ Singleton {
         [/focus\(\{ workspace = "r\+1"/, "Escritorio siguiente"], [/move\(\{ workspace = "r-1"/, "Llevar la ventana al escritorio anterior"],
         [/move\(\{ workspace = "r\+1"/, "Llevar la ventana al escritorio siguiente"], [/capture start/, "Captura con recorte"],
         [/screenshot completa/, "Captura de toda la pantalla"], [/screenshot ventana/, "Captura de la ventana"],
-        [/overlay\("clipboard"\)/, "Portapapeles"], [/overlay\("emoji"\)/, "Panel de emojis"], [/overlay\("control"\)/, "Notificaciones y ajustes rápidos"],
+        [/overlay\("clipboard"\)/, "Portapapeles"], [/overlay\("emoji"\)/, "Panel de emojis"], [/gamemode toggle/, "Modo Juego"], [/overlay\("gamepanel"\)/, "Panel del Modo Juego"], [/matar-juego/, "Cerrar un juego congelado"], [/overlay\("control"\)/, "Notificaciones y ajustes rápidos"],
         [/duckduckgo/, "Abrir el navegador"], [/lupa mas/, "Lupa: acercar"], [/lupa menos/, "Lupa: alejar"],
         [/lupa normal/, "Lupa: tamaño normal"], [/RaiseVolume|5%\+"\)/, "Subir el volumen"], [/set-volume @DEFAULT_AUDIO_SINK@ 5%-/, "Bajar el volumen"],
         [/SINK@ toggle/, "Silenciar"], [/SOURCE@ toggle/, "Silenciar el micrófono"], [/brightnessctl set 5%\+/, "Subir el brillo"],

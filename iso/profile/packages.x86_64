@@ -201,3 +201,4 @@ foomatic-db
 system-config-printer
 avahi
 nss-mdns
+pacman-contrib

@@ -4,7 +4,7 @@
 # ranitax-sddm-theme). scripts/build-iso.sh arma root/ desde el repo antes de makepkg.
 pkgname=ranitax-glass
 pkgver=2.0
-pkgrel=4
+pkgrel=5
 pkgdesc="Escritorio Liquid Glass de RanitaxOS v2 (Quickshell + Hyprland)"
 arch=('any')
 url="https://ranitaxos.invalid"
@@ -38,7 +38,7 @@ package() {
   local f mode
   while IFS= read -r -d '' f; do
     mode=644
-    case $f in ./usr/bin/*) mode=755 ;; esac
+    case $f in ./usr/bin/*|./usr/lib/ranitax-glass/*) mode=755 ;; esac
     install -Dm$mode "$f" "$pkgdir/${f#./}"
   done < <(find . -type f -print0)
   # enlaces del usuario nuevo al shell y sus fondos (el shell busca ../assets junto a sí)

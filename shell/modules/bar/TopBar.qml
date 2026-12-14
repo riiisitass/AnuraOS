@@ -38,8 +38,19 @@ PanelWindow {
     property real barY: tucked ? -(Theme.barHeight + Theme.space4) : Theme.barMargin
     Behavior on barY { NumberAnimation { duration: Motion.ambient; easing.type: Motion.fastEasing } }
     Timer { id: unpeek; interval: 700; onTriggered: bar.peek = false }
-    HoverHandler { onHoveredChanged: if (hovered) { bar.peek = true; unpeek.stop() } else unpeek.restart() }
-    Item { id: topEdge; anchors { left: parent.left; right: parent.right; top: parent.top } height: 3 }
+    HoverHandler { onHoveredChanged: if (hovered) unpeek.stop(); else { peekDelay.stop(); unpeek.restart() } }
+    onMaxedChanged: if (!maxed) { peek = false; peekDelay.stop() }
+    // Escondida, solo la franja de arriba despierta la barra. Deja libre la esquina de los botones de la ventana
+    // maximizada (cerrar, minimizar…) y pide una pausa breve: ir hacia la «×» ya no baja la barra encima de ellos.
+    readonly property int buttonsCorner: 240
+    readonly property bool buttonsRight: Prefs.windowButtons === "derecha"
+    Item {
+        id: topEdge
+        x: bar.buttonsRight ? 0 : bar.buttonsCorner
+        width: parent.width - bar.buttonsCorner; height: 3
+        HoverHandler { onHoveredChanged: if (hovered) { unpeek.stop(); peekDelay.restart() } else peekDelay.stop() }
+    }
+    Timer { id: peekDelay; interval: 280; onTriggered: bar.peek = true }
     exclusiveZone: maxed ? 0 : Theme.barMargin + Theme.barHeight
     // esquina activa: el puntero en la esquina superior izquierda abre el lanzador
     Item {
@@ -52,7 +63,8 @@ PanelWindow {
     }
     mask: Region {
         Region { item: bar.tucked ? topEdge : null }
-        Region { item: corner }
+        // con los botones de la ventana a la izquierda, la esquina activa no les quita el clic
+        Region { item: bar.tucked && !bar.buttonsRight ? null : corner }
         Region { item: leftIsland }
         Region { item: centerIsland }
         Region { item: timeTile.visible ? timeTile : null }

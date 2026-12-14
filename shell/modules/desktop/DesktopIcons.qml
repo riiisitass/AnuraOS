@@ -33,6 +33,12 @@ PanelWindow {
     Item { id: full; anchors.fill: parent }
 
     readonly property int cell: 104
+    // hasta dónde llegan las columnas de íconos: los widgets se acomodan a la derecha de esto
+    Binding {
+        target: Desk; property: "iconsRight"
+        when: win.screenRef === Quickshell.screens[0]
+        value: win.visible ? win.leftX + Math.ceil(win.files.length / win.rows) * 96 : 0
+    }
     readonly property int rows: Math.max(1, Math.floor((screenRef.height - topY - Theme.barMargin - Theme.dockHeight - Theme.space6) / cell))
     // arrastre de íconos
     property bool dragging: false

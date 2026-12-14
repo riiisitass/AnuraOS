@@ -79,7 +79,7 @@ Singleton {
             root.seenApps = root.seenApps.indexOf(n.appName) < 0 && n.appName ? root.seenApps.concat([n.appName]) : root.seenApps
             // no molestar, horas de silencio o app silenciada: queda en el centro, sin aviso (las urgentes sí avisan)
             const urgent = n.urgency === NotificationUrgency.Critical
-            if (urgent || (!root.doNotDisturb && !root.quietNow && Prefs.mutedApps.indexOf(n.appName) < 0)) {
+            if (urgent || (!root.doNotDisturb && !root.quietNow && !SystemStatus.gameMode && Prefs.mutedApps.indexOf(n.appName) < 0)) {
                 root.chime("")
                 root.toastRequested({ summary: n.summary, body: n.body, icon: n.appIcon || n.image || "", appName: n.appName,
                                       // los botones de la notificación (p. ej. «Responder», «Abrir») también en el aviso

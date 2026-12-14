@@ -145,11 +145,26 @@ Singleton {
     property bool gameMode: false
     // si el shell se reinició con Modo Juego puesto, Hyprland quedaba sin animaciones: se devuelven
     Component.onCompleted: Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.config({ animations = { enabled = true } }) end"])
+    // Modo Juego: todo lo que se pueda soltar mientras se juega, y de vuelta como estaba al salir
     function setGameMode(on) {
+        if (on === gameMode) return
         gameMode = on
-        const v = on ? "false" : "true"
-        Quickshell.execDetached(["hyprctl", "dispatch",
-            "function() hl.config({ animations = { enabled = " + v + " }, decoration = { blur = { enabled = " + v + " } } }) end"])
+        if (on) {
+            // sin animaciones, desenfoque ni sombras; mouse 1:1 (sin aceleración) para apuntar en shooters
+            Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.config({ animations = { enabled = false }, "
+                + "decoration = { blur = { enabled = false }, shadow = { enabled = false } }, input = { accel_profile = 'flat' } }) end"])
+            // Ribbit suelta su modelo: varios GB de RAM o VRAM para el juego
+            Ribbit.unload()
+            // los avisos emergentes callan mientras dure (Notifs mira gameMode; los urgentes sí pasan)
+        } else {
+            Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.config({ animations = { enabled = true }, input = { accel_profile = 'adaptive' } }) end"])
+            Prefs.apply()        // desenfoque y sombras según las preferencias (Modo Ligero incluido)
+        }
+    }
+    // mientras se juega, la pantalla no se apaga ni el equipo se suspende aunque solo se use el mando
+    Process {
+        running: root.gameMode
+        command: ["systemd-inhibit", "--what=idle:sleep", "--who=RanitaxOS", "--why=Modo Juego", "sleep", "infinity"]
     }
     Process {
         running: true
