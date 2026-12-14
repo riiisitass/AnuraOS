@@ -28,24 +28,24 @@ AppWindow {
     function refresh() { inst.running = true; count.running = true; upd.running = true }
 
     readonly property var catalog: [
-        { n: "Discord", d: "Chat de voz y texto", src: "flatpak", id: "com.discordapp.Discord", alt: ["discord"], c: "internet", icon: "discord", featured: true },
-        { n: "Flatseal", d: "Permisos de Flatpak", src: "flatpak", id: "com.github.tchx84.Flatseal", alt: ["flatseal"], c: "sistema", icon: "com.github.tchx84.Flatseal", featured: true },
-        { n: "Spotify", d: "Música en streaming", src: "flatpak", id: "com.spotify.Client", alt: ["spotify", "spotify-launcher"], c: "multimedia", icon: "spotify", featured: true },
+        { n: "Discord", d: "Chat de voz y texto", src: "flatpak", id: "com.discordapp.Discord", alt: ["discord"], c: "internet", icon: "discord", featured: true, other: { src: "repo", id: "discord" } },
+        { n: "Flatseal", d: "Permisos de Flatpak", src: "flatpak", id: "com.github.tchx84.Flatseal", alt: ["flatseal"], c: "sistema", icon: "com.github.tchx84.Flatseal", featured: true, other: { src: "repo", id: "flatseal" } },
+        { n: "Spotify", d: "Música en streaming", src: "flatpak", id: "com.spotify.Client", alt: ["spotify", "spotify-launcher"], c: "multimedia", icon: "spotify", featured: true, other: { src: "repo", id: "spotify-launcher" } },
         { n: "Heroic", d: "Lanzador Epic / GOG", src: "flatpak", id: "com.heroicgameslauncher.hgl", alt: ["heroic-games-launcher-bin", "heroic-games-launcher"], c: "juegos", icon: "com.heroicgameslauncher.hgl" },
-        { n: "Lutris", d: "Juegos y launchers", src: "repo", id: "lutris", c: "juegos", icon: "lutris" },
-        { n: "Steam", d: "Plataforma de juegos", src: "repo", id: "steam", c: "juegos", icon: "steam" },
+        { n: "Lutris", d: "Juegos y launchers", src: "repo", id: "lutris", c: "juegos", icon: "lutris", other: { src: "flatpak", id: "net.lutris.Lutris" } },
+        { n: "Steam", d: "Plataforma de juegos", src: "repo", id: "steam", c: "juegos", icon: "steam", other: { src: "flatpak", id: "com.valvesoftware.Steam" } },
         { n: "Bottles", d: "Apps de Windows", src: "flatpak", id: "com.usebottles.bottles", alt: ["bottles"], c: "juegos", icon: "com.usebottles.bottles" },
-        { n: "GIMP", d: "Editor de imágenes", src: "flatpak", id: "org.gimp.GIMP", alt: ["gimp"], c: "multimedia", icon: "gimp" },
-        { n: "LibreOffice", d: "Suite de ofimática", src: "repo", id: "libreoffice-fresh", alt: ["libreoffice-still"], c: "trabajo", icon: "libreoffice-main" },
-        { n: "OBS Studio", d: "Grabación y streaming", src: "flatpak", id: "com.obsproject.Studio", alt: ["obs-studio"], c: "multimedia", icon: "com.obsproject.Studio" },
-        { n: "VS Code", d: "Editor de código", src: "repo", id: "code", alt: ["visual-studio-code-bin", "vscodium-bin"], c: "trabajo", icon: "code" },
-        { n: "Rhythmbox", d: "Reproductor de música", src: "repo", id: "rhythmbox", c: "multimedia", icon: "rhythmbox" },
-        { n: "Firefox", d: "Navegador web", src: "repo", id: "firefox", c: "internet", icon: "firefox" },
-        { n: "Thunderbird", d: "Correo electrónico", src: "repo", id: "thunderbird", c: "internet", icon: "thunderbird" },
-        { n: "VLC", d: "Reproductor de video", src: "repo", id: "vlc", c: "multimedia", icon: "vlc" },
+        { n: "GIMP", d: "Editor de imágenes", src: "flatpak", id: "org.gimp.GIMP", alt: ["gimp"], c: "multimedia", icon: "gimp", other: { src: "repo", id: "gimp" } },
+        { n: "LibreOffice", d: "Suite de ofimática", src: "repo", id: "libreoffice-fresh", alt: ["libreoffice-still"], c: "trabajo", icon: "libreoffice-main", other: { src: "flatpak", id: "org.libreoffice.LibreOffice" } },
+        { n: "OBS Studio", d: "Grabación y streaming", src: "flatpak", id: "com.obsproject.Studio", alt: ["obs-studio"], c: "multimedia", icon: "com.obsproject.Studio", other: { src: "repo", id: "obs-studio" } },
+        { n: "VS Code", d: "Editor de código", src: "repo", id: "code", alt: ["visual-studio-code-bin", "vscodium-bin"], c: "trabajo", icon: "code", other: { src: "flatpak", id: "com.visualstudio.code" } },
+        { n: "Rhythmbox", d: "Reproductor de música", src: "repo", id: "rhythmbox", c: "multimedia", icon: "rhythmbox", other: { src: "flatpak", id: "org.gnome.Rhythmbox3" } },
+        { n: "Firefox", d: "Navegador web", src: "repo", id: "firefox", c: "internet", icon: "firefox", other: { src: "flatpak", id: "org.mozilla.firefox" } },
+        { n: "Thunderbird", d: "Correo electrónico", src: "repo", id: "thunderbird", c: "internet", icon: "thunderbird", other: { src: "flatpak", id: "org.mozilla.Thunderbird" } },
+        { n: "VLC", d: "Reproductor de video", src: "repo", id: "vlc", c: "multimedia", icon: "vlc", other: { src: "flatpak", id: "org.videolan.VLC" } },
         { n: "Obsidian", d: "Notas en Markdown", src: "flatpak", id: "md.obsidian.Obsidian", alt: ["obsidian"], c: "trabajo", icon: "md.obsidian.Obsidian" },
         { n: "GNOME Disks", d: "Discos y particiones", src: "repo", id: "gnome-disk-utility", c: "sistema", icon: "org.gnome.DiskUtility" },
-        { n: "Mission Center", d: "Monitor del sistema", src: "flatpak", id: "io.missioncenter.MissionCenter", alt: ["mission-center"], c: "sistema", icon: "io.missioncenter.MissionCenter" }
+        { n: "Mission Center", d: "Monitor del sistema", src: "flatpak", id: "io.missioncenter.MissionCenter", alt: ["mission-center"], c: "sistema", icon: "io.missioncenter.MissionCenter", other: { src: "repo", id: "mission-center" } }
     ]
 
     readonly property var shown: {
@@ -58,7 +58,22 @@ AppWindow {
     }
 
     // instalada si está su id o alguno de sus paquetes alternativos (p. ej. Heroic del repo en vez de Flathub)
-    function isInstalled(a) { return !!installed[a.id] || (a.alt ?? []).some(x => !!installed[x]) }
+    // también cuenta la versión del otro gestor (Steam nativo o de Flathub: es la misma app) y, para los
+    // resultados de búsqueda, el mismo nombre en el otro gestor (com.valvesoftware.Steam ↔ steam)
+    function isInstalled(a) {
+        return !!installed[a.id] || (a.alt ?? []).some(x => !!installed[x]) || (!!a.other && !!installed[a.other.id])
+            || (!a.other && !!installedNames[shortName(a)])
+    }
+    function shortName(a) { return (a.src === "flatpak" ? a.id.split(".").pop() : a.id).toLowerCase() }
+    // con qué gestor está instalada ("Repo", "Flatpak" o "")
+    function installedFrom(a) {
+        const has = x => !!installed[x]
+        if (has(a.id)) return a.src === "repo" ? "Repo" : "Flatpak"
+        if ((a.alt ?? []).some(has)) return "Repo"
+        if (a.other && has(a.other.id)) return a.other.src === "repo" ? "Repo" : "Flatpak"
+        return installedNames[shortName(a)] ?? ""
+    }
+    property var installedNames: ({})        // nombre corto → "Repo" | "Flatpak"
     // una instalación o desinstalación a la vez, en Kitty (ahí se pide la contraseña);
     // al cerrarse Kitty se vuelve a leer qué está instalado (sin sondeo)
     // sin base de paquetes descargada (live o recién instalado), la tienda busca en una copia propia
@@ -94,8 +109,17 @@ AppWindow {
 
     Process {
         id: inst
-        command: ["sh", "-c", "pacman -Qq 2>/dev/null; flatpak list --app --columns=application 2>/dev/null"]
-        stdout: StdioCollector { onStreamFinished: { const o = {}; text.split("\n").forEach(l => { if (l) o[l.trim()] = true }); win.installed = o } }
+        command: ["sh", "-c", "pacman -Qq 2>/dev/null | sed 's/^/R /'; flatpak list --app --columns=application 2>/dev/null | sed 's/^/F /'"]
+        stdout: StdioCollector { onStreamFinished: {
+            const o = {}, n = {}
+            text.split("\n").forEach(l => {
+                const p = l.trim().split(" "); if (p.length < 2) return
+                o[p[1]] = true
+                const k = (p[0] === "F" ? p[1].split(".").pop() : p[1]).toLowerCase()
+                if (!n[k]) n[k] = p[0] === "F" ? "Flatpak" : "Repo"
+            })
+            win.installed = o; win.installedNames = n
+        } }
     }
     Process {
         id: count
@@ -115,7 +139,7 @@ AppWindow {
                 }).filter(a => a.id)
                 const q = search.q.toLowerCase()
                 const mine = win.catalog.filter(a => a.n.toLowerCase().indexOf(q) >= 0 || a.d.toLowerCase().indexOf(q) >= 0)
-                win.results = mine.concat(win.results.filter(r => !mine.some(m => m.id === r.id || (m.alt ?? []).indexOf(r.id) >= 0)))
+                win.results = mine.concat(win.results.filter(r => !mine.some(m => m.id === r.id || (m.alt ?? []).indexOf(r.id) >= 0 || (m.other && m.other.id === r.id))))
             }
         }
     }
@@ -321,7 +345,11 @@ AppWindow {
                 required property var modelData
                 width: grid.cellWidth; height: grid.cellHeight
                 readonly property bool isIn: win.isInstalled(modelData) && !modelData.update
-                readonly property bool busy: win.busyId === modelData.id
+                readonly property bool busy: win.busyId === modelData.id || (!!modelData.other && win.busyId === modelData.other.id)
+                // las apps que existen nativas y en Flathub dejan elegir antes de instalar
+                property string pick: modelData.src
+                readonly property var chosen: !modelData.other || pick === modelData.src ? modelData
+                    : Object.assign({}, modelData, { src: modelData.other.src, id: modelData.other.id, alt: [] })
                 Rectangle {
                     anchors.fill: parent; anchors.rightMargin: Theme.space6; anchors.bottomMargin: Theme.space6
                     radius: Theme.radiusLg
@@ -339,8 +367,23 @@ AppWindow {
                     Row {
                         anchors { left: ic.right; leftMargin: Theme.space3; bottom: parent.bottom; bottomMargin: Theme.space4 }
                         spacing: Theme.space2
-                        Chip { visible: !parent.parent.parent.isIn; label: modelData.src === "flatpak" ? "Flatpak" : "Repo" }
-                        Chip { visible: parent.parent.parent.isIn; green: true; label: "Instalada" }
+                        Chip { visible: !parent.parent.parent.isIn && !modelData.other; label: modelData.src === "flatpak" ? "Flatpak" : "Repo" }
+                        // con dos versiones: elegir cuál instalar (la marcada es la que se instala)
+                        Repeater {
+                            model: !parent.parent.parent.isIn && modelData.other ? [modelData.src, modelData.other.src] : []
+                            Rectangle {
+                                id: pk
+                                required property string modelData
+                                readonly property var card: parent.parent.parent
+                                height: 22; radius: 11; width: pkT.implicitWidth + Theme.space3 * 2
+                                color: card.pick === modelData ? Qt.alpha(Theme.accentPurple, 0.35) : "transparent"
+                                border.width: 1; border.color: card.pick === modelData ? Qt.alpha(Theme.accentPurple, 0.7) : Theme.borderSpecular
+                                Txt { id: pkT; anchors.centerIn: parent; width: implicitWidth; text: pk.modelData === "flatpak" ? "Flatpak" : "Nativa"; font.pixelSize: Theme.labelSize; verticalAlignment: Text.AlignVCenter }
+                                HoverHandler { cursorShape: Qt.PointingHandCursor }
+                                TapHandler { onTapped: pk.card.pick = pk.modelData }
+                            }
+                        }
+                        Chip { visible: parent.parent.parent.isIn; green: true; label: "Instalada · " + (win.installedFrom(modelData) || "Repo") }
                     }
                     GlassButton {
                         id: mainBtn
@@ -349,7 +392,7 @@ AppWindow {
                         accent: !parent.parent.isIn && !parent.parent.busy
                         opacity: parent.parent.busy ? 0.6 : 1
                         text: parent.parent.busy ? "Trabajando…" : modelData.update ? "Actualizar" : parent.parent.isIn ? "Abrir" : "Instalar"
-                        onClicked: if (!parent.parent.busy) { parent.parent.isIn ? win.launch(modelData) : win.install(modelData) }
+                        onClicked: if (!parent.parent.busy) { parent.parent.isIn ? win.launch(modelData) : win.install(parent.parent.chosen) }
                     }
                     // quitar una app instalada desde la tienda
                     // «Quitar» discreto: solo texto, rojo al pasar el puntero
@@ -361,7 +404,9 @@ AppWindow {
                         color: qh.hovered ? Theme.error : Theme.textSecondary
                         font.pixelSize: Theme.labelSize + 1; font.weight: Font.Medium
                         HoverHandler { id: qh; cursorShape: Qt.PointingHandCursor }
-                        TapHandler { onTapped: win.uninstall(modelData) }
+                        // quita la versión que está instalada (la nativa o la de Flathub)
+                        TapHandler { onTapped: { const d = parent.parent.parent.modelData; const f = win.installedFrom(d)
+                            win.uninstall(d.other && (f === "Flatpak") !== (d.src === "flatpak") ? Object.assign({}, d, { src: d.other.src, id: d.other.id }) : d) } }
                     }
                 }
             }

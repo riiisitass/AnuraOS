@@ -168,6 +168,7 @@ ShellRoot {
     RibbitPanel {}
     LazyOverlay { name: "ribbit-welcome"; RibbitWelcome {} }
     LazyOverlay { name: "clipboard"; ClipboardPopover {} }
+    LazyOverlay { name: "emoji"; EmojiPicker {} }
     Osd { id: osd }
     Toast {}
     ResizeChip {}

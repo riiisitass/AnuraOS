@@ -22,8 +22,10 @@ PanelWindow {
     readonly property real sz: ({ chico: 0.85, normal: 1, grande: 1.2 })[o("size", "normal")] ?? 1
     // la música en estilo «Portada» es una tarjeta alta con la carátula grande
     readonly property bool cover: wid === "music" && o("style", "tarjeta") === "portada"
-    readonly property real cw: (cover ? 300 : (meta ? meta.w : 300)) * sz
-    readonly property real ch: cover ? 410 * sz : ((wid === "clock" ? ({ apilado: 250, analogico: 250, texto: 210 })[o("style", "normal")] : undefined) ?? (meta ? meta.h : 200)) * sz
+    // «Letras»: la canción con su letra sincronizada (línea anterior, actual y siguiente)
+    readonly property bool lyricsView: wid === "music" && o("style", "tarjeta") === "letras"
+    readonly property real cw: (cover ? 300 : lyricsView ? 400 : (meta ? meta.w : 300)) * sz
+    readonly property real ch: cover ? 410 * sz : lyricsView ? 300 * sz : ((wid === "clock" ? ({ apilado: 250, analogico: 250, texto: 210 })[o("style", "normal")] : undefined) ?? (meta ? meta.h : 200)) * sz
     // letra del widget (clic derecho › Letra): la del sistema, clásica con serifas o monoespaciada
     readonly property string fontKey: o("font", "sistema")
     readonly property string ff: Desk.fontFamily(fontKey)
@@ -217,7 +219,78 @@ PanelWindow {
     Component {
         id: musicW
         Item {
-            MediaCard { visible: !win.cover; anchors.centerIn: parent; width: parent.width + Theme.space6 * 2 - 2; artSize: 56; color: "transparent"; border.width: 0 }
+            MediaCard { visible: !win.cover && !win.lyricsView; anchors.centerIn: parent; width: parent.width + Theme.space6 * 2 - 2; artSize: 56; color: "transparent"; border.width: 0 }
+            // «Letras»: cabecera con carátula chica y, debajo, la letra que avanza con la canción
+            Item {
+                visible: win.lyricsView
+                width: parent.width; height: parent.height
+                // mientras está a la vista pide las letras (y la posición más seguido)
+                property bool counted: false
+                readonly property bool want: win.lyricsView
+                function sync() { if (want !== counted) { counted = want; Media.lyricsUsers += want ? 1 : -1 } }
+                onWantChanged: sync()
+                Component.onCompleted: sync()
+                Component.onDestruction: if (counted) Media.lyricsUsers--
+                Row {
+                    id: lyHead
+                    width: parent.width; spacing: Theme.space3
+                    Rectangle {
+                        width: 48; height: 48; radius: Theme.radiusSm; clip: true
+                        color: Qt.alpha(Theme.accentPurple, 0.4)
+                        Image { anchors.fill: parent; visible: !!Media.art; source: Media.art; sourceSize.width: 128; fillMode: Image.PreserveAspectCrop; asynchronous: true }
+                        Icon { visible: !Media.art; anchors.centerIn: parent; themeName: "audio-x-generic-symbolic"; size: 22; color: "white" }
+                    }
+                    Column {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - 48 - 36 - Theme.space3 * 2
+                        Txt { font.family: win.ff; width: parent.width; text: Media.title; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                        Txt { font.family: win.ff; width: parent.width; text: Media.artist; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
+                    }
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 36; height: 36; radius: 18; color: Theme.textPrimary
+                        Icon { anchors.centerIn: parent; themeName: Media.playing ? "media-playback-pause-symbolic" : "media-playback-start-symbolic"; size: 16; color: Theme.glassBase }
+                        HoverHandler { cursorShape: Qt.PointingHandCursor }
+                        TapHandler { onTapped: Media.toggle() }
+                    }
+                }
+                Column {
+                    anchors { top: lyHead.bottom; topMargin: Theme.space4; left: parent.left; right: parent.right; bottom: lyBar.top; bottomMargin: Theme.space3 }
+                    spacing: Theme.space2
+                    readonly property bool synced: Media.lyrics.length > 0 && Media.lyrics[0].t >= 0
+                    // sin letras: un aviso; sin sincronizar: las primeras líneas
+                    Txt {
+                        visible: Media.lyricsState !== "ok"
+                        width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight
+                        font.family: win.ff
+                        text: !Media.active ? "Pon música para ver su letra aquí"
+                            : Media.lyricsState === "buscando" ? "Buscando la letra…"
+                            : "No encontramos la letra de esta canción"
+                        color: Theme.textSecondary
+                    }
+                    Repeater {
+                        model: Media.lyricsState === "ok" ? [-1, 0, 1, 2] : []
+                        Txt {
+                            required property int modelData
+                            readonly property bool now: modelData === 0
+                            width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: now ? 2 : 1; elide: Text.ElideRight
+                            font.family: win.ff
+                            text: parent.synced ? (Media.lyricIndex < 0 && now ? "…" : Media.lyricAt(modelData)) : (Media.lyrics[modelData + 1]?.s ?? "")
+                            font.pixelSize: now ? Theme.bodySize + 5 : Theme.bodySize
+                            font.weight: now ? Font.Bold : Font.Normal
+                            color: now ? Theme.textPrimary : Theme.textSecondary
+                            opacity: now ? 1 : modelData < 0 ? 0.45 : 0.7
+                            Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+                        }
+                    }
+                }
+                Rectangle {
+                    id: lyBar
+                    anchors.bottom: parent.bottom
+                    width: parent.width; height: 3; radius: 1.5; color: Theme.hoverTint
+                    Rectangle { width: parent.width * Media.progress; height: parent.height; radius: 1.5; color: Theme.textPrimary }
+                }
+            }
             // «Portada»: la carátula ocupa casi toda la tarjeta, con título y controles abajo
             Column {
                 visible: win.cover
@@ -635,7 +708,7 @@ PanelWindow {
             weather: [{ k: "place", t: "Ciudad", c: yn, d: true }, { k: "range", t: "Máx. y mín.", c: yn, d: true }, { k: "days", t: "Próximos días", c: yn, d: false }, { k: "feels", t: "Sensación y sol", c: yn, d: true }],
             perf: [{ k: "cpu", t: "CPU", c: yn, d: true }, { k: "ram", t: "RAM", c: yn, d: true }, { k: "disco", t: "Disco", c: yn, d: true },
                    { k: "temp", t: "Temperatura", c: yn, d: false }, { k: "uptime", t: "Encendido", c: yn, d: true }],
-            music: [{ k: "style", t: "Estilo", c: [["tarjeta", "Tarjeta"], ["portada", "Portada"]], d: "tarjeta" }],
+            music: [{ k: "style", t: "Estilo", c: [["tarjeta", "Tarjeta"], ["portada", "Portada"], ["letras", "Letras"]], d: "tarjeta" }],
             calendar: [{ k: "sunday", t: "Semana desde", c: [[false, "Lunes"], [true, "Domingo"]], d: false }],
             notes: [{ k: "color", t: "Color", c: [["amarillo", "Amarillo"], ["morado", "Morado"], ["cian", "Cian"]], d: "amarillo" },
                     { k: "big", t: "Letra", c: [[false, "Normal"], [true, "Grande"]], d: false }],

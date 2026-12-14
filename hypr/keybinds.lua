@@ -74,6 +74,7 @@ hl.bind("SHIFT + Print", hl.dsp.exec_cmd("ranitax-screenshot completa"))
 hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd(qs .. "capture start"))       -- como en Windows: recorte
 hl.bind("ALT + Print", hl.dsp.exec_cmd("ranitax-screenshot ventana"))
 hl.bind(mod .. " + V", overlay("clipboard"))
+hl.bind(mod .. " + period", overlay("emoji"))                    -- panel de emojis
 -- más atajos de todos los días
 hl.bind(mod .. " + N", overlay("control"))                       -- notificaciones y ajustes rápidos
 hl.bind(mod .. " + B", hl.dsp.exec_cmd("xdg-open https://duckduckgo.com"))   -- navegador

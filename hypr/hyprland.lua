@@ -96,6 +96,8 @@ load("animations.lua")
 load("ventanas.lua")
 load("glass.lua")
 load("keybinds.lua")
+-- atajos cambiados o agregados en Personalizar › Atajos (lo genera el shell)
+pcall(dofile, dir .. "atajos.lua")
 
 hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 

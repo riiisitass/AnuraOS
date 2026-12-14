@@ -1,0 +1,146 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// Atajos de teclado editables (Personalizar › Atajos).
+// Lee los atajos de fábrica de ~/.config/hypr/keybinds.lua, les pone un nombre en español y guarda los cambios
+// del usuario en ~/.config/hypr/atajos.lua (hyprland.lua lo carga después de keybinds.lua al iniciar).
+// Al cambiar algo, se aplica al momento con hyprctl eval: se deshace lo aplicado antes y se aplica lo nuevo.
+Singleton {
+    id: root
+
+    readonly property string dir: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/hypr/"
+
+    // [{ combo: "SUPER + E", comboExpr, action (Lua), opts (Lua o ""), label }]
+    property var defaults: []
+    property string preamble: ""        // las líneas «local …» de keybinds.lua (mod, qs, overlay…)
+    // cambios del usuario: { "SUPER + E": "SUPER + K" } (cadena vacía = desactivado)
+    property var overrides: ({})
+    // atajos nuevos: [{ combo: "SUPER + K", cmd: "firefox" }]
+    property var custom: []
+    property var _applied: null         // lo último aplicado: { overrides, custom }
+
+    // nombres legibles según lo que hace cada atajo
+    readonly property var names: [
+        [/overlay superKey/, "Abrir el menú Inicio (soltar Super)"], [/overlay\("launcher"\)/, "Abrir el lanzador"],
+        [/exec_cmd\(terminal\)/, "Abrir la terminal"], [/exec_cmd\(files\)/, "Abrir Archivos"],
+        [/lock-session/, "Bloquear la pantalla"], [/overlay\("session"\)/, "Menú de sesión"],
+        [/ribbit-capsule/, "Preguntar a Ribbit"], [/ribbit-panel/, "Abrir la conversación con Ribbit"],
+        [/overlay\("keys"\)/, "Ver los atajos"], [/overlay\("dashboard"\)/, "Panel de inicio"],
+        [/overlay\("wallpapers"\)/, "Fondos de pantalla"], [/missioncenter/, "Administrador de tareas"],
+        [/app personalizar/, "Abrir Personalizar"], [/window\.close/, "Cerrar la ventana"],
+        [/fullscreen\(\)/, "Pantalla completa"], [/float\(/, "Ventana flotante o acoplada"],
+        [/switcher next/, "Cambiar de ventana"], [/switcher prev/, "Cambiar de ventana (al revés)"],
+        [/ventana izquierda/, "Ventana a la izquierda"], [/ventana derecha/, "Ventana a la derecha"],
+        [/ventana centrar/, "Centrar la ventana"], [/ventana escritorio/, "Mostrar el escritorio"],
+        [/ventana arriba/, "Ventana arriba"], [/ventana abajo/, "Ventana abajo"],
+        [/mode = "maximized"/, "Maximizar o restaurar"], [/special:minimizadas/, "Minimizar la ventana"],
+        [/toggle_special/, "Ver las minimizadas"], [/focus\(\{ workspace = "r-1"/, "Escritorio anterior"],
+        [/focus\(\{ workspace = "r\+1"/, "Escritorio siguiente"], [/move\(\{ workspace = "r-1"/, "Llevar la ventana al escritorio anterior"],
+        [/move\(\{ workspace = "r\+1"/, "Llevar la ventana al escritorio siguiente"], [/capture start/, "Captura con recorte"],
+        [/screenshot completa/, "Captura de toda la pantalla"], [/screenshot ventana/, "Captura de la ventana"],
+        [/overlay\("clipboard"\)/, "Portapapeles"], [/overlay\("emoji"\)/, "Panel de emojis"], [/overlay\("control"\)/, "Notificaciones y ajustes rápidos"],
+        [/duckduckgo/, "Abrir el navegador"], [/lupa mas/, "Lupa: acercar"], [/lupa menos/, "Lupa: alejar"],
+        [/lupa normal/, "Lupa: tamaño normal"], [/RaiseVolume|5%\+"\)/, "Subir el volumen"], [/set-volume @DEFAULT_AUDIO_SINK@ 5%-/, "Bajar el volumen"],
+        [/SINK@ toggle/, "Silenciar"], [/SOURCE@ toggle/, "Silenciar el micrófono"], [/brightnessctl set 5%\+/, "Subir el brillo"],
+        [/brightnessctl set 5%-/, "Bajar el brillo"], [/play-pause/, "Reproducir o pausar"], [/playerctl next/, "Siguiente canción"],
+        [/playerctl previous/, "Canción anterior"]
+    ]
+    function labelOf(action, comment) {
+        for (const n of names) if (n[0].test(action)) return n[1]
+        if (comment) return comment.charAt(0).toUpperCase() + comment.slice(1)
+        const m = action.match(/exec_cmd\("([^"]+)"\)/)
+        return m ? "Ejecutar «" + m[1] + "»" : action
+    }
+
+    // "mod .. \" + E\"" → "SUPER + E"
+    function evalCombo(expr) {
+        let out = ""
+        for (const t of expr.split("..").map(x => x.trim())) {
+            if (t === "mod") out += "SUPER"
+            else if (/^".*"$/.test(t)) out += t.slice(1, -1)
+            else return ""
+        }
+        return out
+    }
+    function norm(c) { return c.split("+").map(x => x.trim()).filter(x => x).map(x => x.length === 1 ? x.toUpperCase() : x).join(" + ") }
+
+    FileView {
+        id: src
+        path: root.dir + "keybinds.lua"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            const pre = [], list = []
+            for (const line of text().split("\n")) {
+                if (/^local /.test(line)) { pre.push(line); continue }
+                const m = line.match(/^hl\.bind\((.+?),\s*(hl\.dsp\..*?\)|overlay\("[^"]+"\))(\s*,\s*\{[^}]*\})?\)\s*(?:--\s*(.*))?$/)
+                if (!m) continue
+                const combo = root.evalCombo(m[1])
+                if (!combo || /mouse:/.test(combo)) continue
+                list.push({ combo: root.norm(combo), comboExpr: m[1], action: m[2], opts: (m[3] || "").replace(/^\s*,\s*/, ""), label: root.labelOf(m[2], m[4]) })
+            }
+            root.preamble = pre.join("\n")
+            root.defaults = list
+            if (root._applied === null) root._applied = { overrides: root.overrides, custom: root.custom }
+        }
+    }
+
+    // lo guardado (Prefs: keyOverrides, customKeys)
+    function load(o, c) {
+        overrides = o || {}; custom = c || []
+        _applied = { overrides: overrides, custom: custom }   // atajos.lua ya los aplicó al iniciar Hyprland
+    }
+
+    function comboOf(d) { return d.combo in overrides ? overrides[d.combo] : d.combo }
+    // quién usa ya esta combinación (para avisar antes de pisar otro atajo)
+    function usedBy(combo, exceptCombo) {
+        const c = norm(combo)
+        for (const d of defaults) if (d.combo !== exceptCombo && comboOf(d) === c) return d.label
+        for (const k of custom) if (k.combo !== exceptCombo && k.combo === c) return "«" + k.cmd + "»"
+        return ""
+    }
+
+    function setOverride(orig, combo) { const o = Object.assign({}, overrides); o[orig] = combo === "" ? "" : norm(combo); overrides = o; commit() }
+    function restore(orig) { const o = Object.assign({}, overrides); delete o[orig]; overrides = o; commit() }
+    function addCustom(combo, cmd) { custom = custom.concat([{ combo: norm(combo), cmd: cmd }]); commit() }
+    function removeCustom(i) { const c = custom.slice(); c.splice(i, 1); custom = c; commit() }
+
+    function q(s) { return '"' + s.replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"' }
+    function luaFor(state) {
+        const L = []
+        for (const orig in state.overrides) {
+            const d = defaults.find(x => x.combo === orig); if (!d) continue
+            L.push("pcall(hl.unbind, " + q(orig) + ")")
+            if (state.overrides[orig]) L.push("hl.bind(" + q(state.overrides[orig]) + ", " + d.action + (d.opts ? ", " + d.opts : "") + ")")
+        }
+        for (const k of state.custom) L.push("hl.bind(" + q(k.combo) + ", hl.dsp.exec_cmd(" + q(k.cmd) + "))")
+        return L
+    }
+    function undoFor(state) {
+        const L = []
+        for (const k of state.custom) L.push("pcall(hl.unbind, " + q(k.combo) + ")")
+        for (const orig in state.overrides) {
+            const d = defaults.find(x => x.combo === orig); if (!d) continue
+            if (state.overrides[orig]) L.push("pcall(hl.unbind, " + q(state.overrides[orig]) + ")")
+            L.push("hl.bind(" + q(orig) + ", " + d.action + (d.opts ? ", " + d.opts : "") + ")")
+        }
+        return L
+    }
+    function commit() {
+        const now = { overrides: overrides, custom: custom }
+        const body = luaFor(now)
+        // archivo para los próximos inicios
+        out.setText("-- RanitaxOS · atajos cambiados en Personalizar › Atajos (se genera solo; no editar a mano)\n"
+                    + preamble + "\n" + body.join("\n") + "\n")
+        // y ahora mismo: deshacer lo anterior y aplicar lo nuevo
+        const chunk = preamble + "\n" + (_applied ? undoFor(_applied).join("\n") : "") + "\n" + body.join("\n")
+        Quickshell.execDetached(["hyprctl", "eval", chunk])
+        _applied = now
+        saved()
+    }
+    signal saved()
+
+    FileView { id: out; path: root.dir + "atajos.lua"; atomicWrites: true; printErrors: false }
+}
