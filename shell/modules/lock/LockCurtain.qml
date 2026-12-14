@@ -15,7 +15,8 @@ PanelWindow {
     id: win
     WlrLayershell.namespace: "ranitax-lock"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+    // en el live la propia cortina es el bloqueo (sin hyprlock): toma el teclado para que una tecla la suba
+    WlrLayershell.keyboardFocus: live && active ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; bottom: true; left: true; right: true }
     color: "transparent"
@@ -24,6 +25,19 @@ PanelWindow {
     mask: Region { item: curtain }
 
     property bool active: false
+    // sesión en vivo: la cuenta no tiene contraseña y hyprlock no deja entrar con el campo vacío,
+    // así que la cortina baja igual pero se levanta con un clic o una tecla
+    property bool live: false
+    property bool waiting: false      // cortina abajo, esperando el clic o la tecla (solo en vivo)
+    Process {
+        running: true
+        command: ["sh", "-c", "test -d /run/archiso && echo live"]
+        stdout: StdioCollector { onStreamFinished: win.live = text.trim() === "live" }
+    }
+    // al tomar el teclado puede llegar una tecla que se venía apretando: no cuenta lo que pase en el primer medio segundo
+    onWaitingChanged: if (waiting) settle.restart()
+    Timer { id: settle; interval: 600 }
+    function unlockLive() { if (waiting && !settle.running) { waiting = false; up.start() } }
     readonly property real sh: screen ? screen.height : 1080
 
     IpcHandler {
@@ -79,6 +93,17 @@ PanelWindow {
                 font.pixelSize: 29
                 color: Theme.textSecondary
             }
+            Txt {
+                visible: win.waiting
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: parent.height - 120
+                width: implicitWidth
+                text: "Sesión en vivo · haz clic o pulsa una tecla para volver"
+                color: Theme.textSecondary
+                font.pixelSize: Theme.bodySize + 2
+            }
+            MouseArea { anchors.fill: parent; enabled: win.waiting; cursorShape: Qt.PointingHandCursor; onClicked: win.unlockLive() }
+            Item { anchors.fill: parent; focus: win.waiting; Keys.onReleased: e => { if (!e.isAutoRepeat) win.unlockLive() } }
             // brillo de vidrio en el canto curvo
             Rectangle {
                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
@@ -93,7 +118,7 @@ PanelWindow {
         id: down
         NumberAnimation { target: curtain; property: "y"; to: 0; duration: 480; easing.type: Easing.OutCubic }
         NumberAnimation { target: curtain; property: "edge"; to: 0; duration: 480; easing.type: Easing.InQuad }
-        onFinished: locker.running = true
+        onFinished: { if (win.live) win.waiting = true; else locker.running = true }
     }
     // sube y descubre el escritorio
     SequentialAnimation {
