@@ -8,7 +8,47 @@ import Quickshell.Services.Mpris
 Singleton {
     id: root
     readonly property var players: Mpris.players.values
-    readonly property var player: players.find(p => p.isPlaying) ?? players[0] ?? null
+    // Reproductor elegido, «pegajoso»: no se cambia en cuanto otro empieza a sonar. Los navegadores pausan
+    // un instante al saltar en la barra de tiempo, y con eso el shell se pasaba a otra pestaña (un anuncio
+    // de 30 s, otro video): la barra mostraba esa duración y el salto caía en el reproductor equivocado.
+    // Solo se cambia si el elegido desapareció, o si otro lleva sonando más de 2 s mientras este no.
+    property var chosen: null
+    readonly property var player: (chosen && players.indexOf(chosen) >= 0) ? chosen
+                                  : (players.find(p => p.isPlaying) ?? players[0] ?? null)
+    property var rival: null
+    property int rivalTicks: 0
+    Timer {
+        interval: 1000; repeat: true; running: root.players.length > 0
+        onTriggered: {
+            const cur = root.chosen && root.players.indexOf(root.chosen) >= 0 ? root.chosen : null
+            if (!cur) { root.chosen = root.players.find(p => p.isPlaying) ?? null; root.rivalTicks = 0; return }
+            const other = root.players.find(p => p !== cur && p.isPlaying)
+            if (!other || cur.isPlaying) { root.rival = null; root.rivalTicks = 0; return }
+            if (other !== root.rival) { root.rival = other; root.rivalTicks = 0 }
+            if (++root.rivalTicks >= 2) { root.chosen = other; root.rival = null; root.rivalTicks = 0 }
+        }
+    }
+    // al dar play/pausa o saltar desde el shell, ese reproductor pasa a ser el elegido
+    function pin() { if (player) chosen = player }
+    // salto a una fracción de la canción (posición absoluta). Mientras el navegador carga esa parte,
+    // Firefox/LibreWolf informa la posición 0: la barra parecía «reiniciarse». Por eso se sostiene el
+    // punto elegido hasta que el reproductor llega ahí (o pasan 10 s).
+    property real holdAt: -1
+    function seekTo(frac) {
+        const p = player
+        if (!p || !p.canSeek || !(length > 0)) return
+        pin()
+        const target = length * Math.max(0, Math.min(1, frac))
+        p.position = target
+        holdAt = target
+        holdEnd.restart()
+    }
+    Timer { id: holdEnd; interval: 10000; onTriggered: root.holdAt = -1 }
+    Timer {     // suelta el punto sostenido apenas el reproductor informa una posición cercana
+        interval: 500; repeat: true; running: root.holdAt >= 0
+        onTriggered: { const p = root.player; if (!p) { root.holdAt = -1; return } p.positionChanged(); if (Math.abs(p.position - root.holdAt) < 4) root.holdAt = -1 }
+    }
+    readonly property real position: holdAt >= 0 ? holdAt : (player?.position ?? 0)
     readonly property bool active: player !== null
     readonly property string title: player ? (player.trackTitle || (player.isPlaying ? "Reproduciendo" : "En pausa")) : "Nada sonando"
     readonly property string artist: {
@@ -17,14 +57,34 @@ Singleton {
         return a + (a && player.identity ? " · " : "") + (player.identity || "")
     }
     readonly property bool playing: player?.isPlaying ?? false
-    readonly property real progress: player && player.length > 0 ? Math.min(1, player.position / player.length) : 0
+    // Duración estable: YouTube en Firefox/LibreWolf alterna la pista real con otra de ~30 s ya «terminada»
+    // (anuncio o vista previa) bajo el mismo título; la barra saltaba a «30 s y al final». Para la misma
+    // pista se usa la duración más larga vista.
+    property string lenKey: ""
+    property real lenMax: 0
+    readonly property real length: {
+        const p = player
+        if (!p || !(p.length > 0)) return 0
+        return trackKey === lenKey ? Math.max(lenMax, p.length) : p.length
+    }
+    Connections {
+        target: root.player
+        function onLengthChanged() { root.noteLength() }
+    }
+    function noteLength() {
+        const p = player
+        if (!p) return
+        if (trackKey !== lenKey) { lenKey = trackKey; lenMax = p.length > 0 ? p.length : 0 }
+        else if (p.length > lenMax) lenMax = p.length
+    }
+    readonly property real progress: player && length > 0 ? Math.min(1, position / length) : 0
     // «1:23» a partir de segundos
     function clock(sec) { sec = Math.max(0, Math.floor(sec)); return Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0") }
-    readonly property string times: player && player.length > 0 ? clock(player.position) + " / " + clock(player.length) : ""
+    readonly property string times: player && length > 0 ? clock(position) + " / " + clock(length) : ""
     readonly property string art: player?.trackArtUrl || ""
-    function toggle() { if (player?.canTogglePlaying) player.togglePlaying() }
-    function next() { if (player?.canGoNext) player.next() }
-    function previous() { if (player?.canGoPrevious) player.previous() }
+    function toggle() { if (player?.canTogglePlaying) { pin(); player.togglePlaying() } }
+    function next() { if (player?.canGoNext) { pin(); player.next() } }
+    function previous() { if (player?.canGoPrevious) { pin(); player.previous() } }
 
     // la posición de MPRIS no emite cambios: se refresca mientras suena (más seguido si se muestran letras)
     Timer { interval: root.lyricsWanted ? 300 : 1000; repeat: true; running: root.playing; onTriggered: root.player?.positionChanged() }
@@ -38,13 +98,13 @@ Singleton {
     readonly property string trackKey: player ? (player.trackArtist || "") + "\u0001" + (player.trackTitle || "") : ""
     readonly property int lyricIndex: {
         if (!lyrics.length || lyrics[0].t < 0 || !player) return -1
-        const pos = player.position + 0.25
+        const pos = position + 0.25
         let i = -1
         for (let k = 0; k < lyrics.length; k++) { if (lyrics[k].t <= pos) i = k; else break }
         return i
     }
     function lyricAt(off) { const i = lyricIndex + off; return i >= 0 && i < lyrics.length ? lyrics[i].s : "" }
-    onTrackKeyChanged: fetchLyrics()
+    onTrackKeyChanged: { noteLength(); fetchLyrics() }
     onLyricsWantedChanged: if (lyricsWanted && lyricsState === "") fetchLyrics()
     function fetchLyrics() {
         lyrics = []; lyricsState = ""

@@ -35,7 +35,7 @@ Rectangle {
             source: Media.art
             fillMode: Image.PreserveAspectCrop
             sourceSize: Qt.size(root.artSize * 2, root.artSize * 2)
-            visible: status === Image.Ready
+            visible: cover.status === Image.Ready
         }
     }
 
