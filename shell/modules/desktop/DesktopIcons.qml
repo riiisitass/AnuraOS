@@ -29,7 +29,21 @@ PanelWindow {
     readonly property int leftX: Theme.barMargin + Theme.space4
     color: "transparent"
     visible: Prefs.showDesktopFiles && files.length > 0
-    mask: Region { item: win.dragging ? full : grid }
+    // al arrastrar, toda la ventana; si no, solo la casilla de cada ícono (con íconos sueltos por la
+    // pantalla, el recuadro que los envolvía tapaba el escritorio de entre medio: ni menú ni selección)
+    mask: win.dragging ? fullMask : iconsMask
+    Region { id: fullMask; item: full }
+    Region { id: iconsMask; regions: iconRegions.instances }
+    Variants {
+        id: iconRegions
+        model: win.place
+        Region {
+            required property var modelData
+            x: win.leftX + (modelData?.c ?? 0) * 96
+            y: win.topY + (modelData?.r ?? 0) * win.cell
+            width: 96; height: win.cell
+        }
+    }
     Item { id: full; anchors.fill: parent }
 
     readonly property int cell: 104
@@ -37,7 +51,8 @@ PanelWindow {
     Binding {
         target: Desk; property: "iconsRight"
         when: win.screenRef === Quickshell.screens[0]
-        value: win.visible ? win.leftX + Math.ceil(win.files.length / win.rows) * 96 : 0
+        // un ícono llevado lejos no empuja los widgets: cuenta solo el bloque de columnas que harían falta juntos
+        value: win.visible ? win.leftX + Math.min(win.maxCol + 1, Math.ceil(win.files.length / win.rows)) * 96 : 0
     }
     readonly property int rows: Math.max(1, Math.floor((screenRef.height - topY - Theme.barMargin - Theme.dockHeight - Theme.space6) / cell))
     // arrastre de íconos
@@ -45,13 +60,55 @@ PanelWindow {
     property string dragName: ""
     property point dragD: Qt.point(0, 0)
     readonly property rect trashRect: Qt.rect(leftX, Theme.barMargin + Theme.barHeight + Theme.space6, 96, 96)
+    // ── Ubicación libre en la grilla: cada ícono queda en la casilla donde lo soltaste ──
+    // (Prefs.iconPos); los que no tienen casilla guardada ocupan los primeros huecos, por columnas.
+    readonly property int cols: Math.max(1, Math.floor((screenRef.width - leftX - Theme.barMargin) / 96))
+    readonly property var place: {
+        const used = {}, out = new Array(files.length), saved = Prefs.iconPos || ({})
+        files.forEach((f, i) => {
+            const p = saved[f.name]
+            if (p && p[0] >= 0 && p[0] < cols && p[1] >= 0 && p[1] < rows && !used[p[0] + "," + p[1]]) {
+                out[i] = { c: p[0], r: p[1] }; used[p[0] + "," + p[1]] = true
+            }
+        })
+        let k = 0
+        files.forEach((f, i) => {
+            if (out[i]) return
+            while (used[Math.floor(k / rows) + "," + (k % rows)]) k++
+            out[i] = { c: Math.floor(k / rows), r: k % rows }; used[out[i].c + "," + out[i].r] = true
+        })
+        return out
+    }
+    readonly property int maxCol: place.reduce((m, p) => Math.max(m, p ? p.c : 0), 0)
+    readonly property int maxRow: place.reduce((m, p) => Math.max(m, p ? p.r : 0), 0)
+    function cellAt(gx, gy) {       // casilla bajo el punto (coordenadas de pantalla), o null
+        const lx = gx - leftX, ly = gy - topY
+        if (lx < -48 || ly < -cell / 2) return null
+        return { c: Math.max(0, Math.min(cols - 1, Math.floor(lx / 96))), r: Math.max(0, Math.min(rows - 1, Math.floor(ly / cell))) }
+    }
     function hitAt(gx, gy) {        // nombre del ícono bajo el punto (coordenadas de pantalla)
         const lx = gx - leftX, ly = gy - topY
         if (lx < 0 || ly < 0) return ""
         const c = Math.floor(lx / 96), r = Math.floor(ly / cell)
-        if (r >= rows) return ""
-        const i = c * rows + r
-        return i < files.length ? files[i].name : ""
+        const i = place.findIndex(p => p && p.c === c && p.r === r)
+        return i >= 0 ? files[i].name : ""
+    }
+    // deja los íconos arrastrados en la casilla elegida (y los siguientes en los huecos que sigan)
+    function placeAt(names, c0, r0) {
+        const pos = Object.assign({}, Prefs.iconPos || ({}))
+        const used = {}
+        files.forEach((f, i) => { if (names.indexOf(f.name) < 0) used[place[i].c + "," + place[i].r] = true })
+        // los que no se mueven quedan fijos donde se ven ahora
+        files.forEach((f, i) => { if (names.indexOf(f.name) < 0) pos[f.name] = [place[i].c, place[i].r] })
+        let k = c0 * rows + r0
+        for (const n of names) {
+            while (used[Math.floor(k / rows) + "," + (k % rows)] && k < cols * rows) k++
+            if (k >= cols * rows) break
+            pos[n] = [Math.floor(k / rows), k % rows]; used[pos[n][0] + "," + pos[n][1]] = true; k++
+        }
+        // se olvida lo de archivos que ya no están
+        for (const n in pos) if (!files.some(f => f.name === n)) delete pos[n]
+        Prefs.set("iconPos", pos)
     }
     // orden elegido por el usuario: los acomodados primero, en su lugar; los nuevos al final
     function rank(f) { const i = Prefs.iconOrder.indexOf(f.name); return i < 0 ? 100000 : i }
@@ -82,8 +139,8 @@ PanelWindow {
             refresh.restart()
             return
         }
-        const slot = slotAt(gx, gy)
-        if (slot >= 0 && !(tf && names.indexOf(t) >= 0 && names.length === 1)) reorder(names, slot)
+        const cl = cellAt(gx, gy)
+        if (cl && !(tf && names.indexOf(t) >= 0 && names.length === 1)) placeAt(names, cl.c, cl.r)
     }
     // recuadro de selección dibujado en el fondo (Desk.band, coordenadas de pantalla)
     Connections {
@@ -93,7 +150,7 @@ PanelWindow {
             if (!b) return
             const pick = []
             win.files.forEach((f, i) => {
-                const x = win.leftX + Math.floor(i / win.rows) * 96, y = win.topY + (i % win.rows) * win.cell
+                const x = win.leftX + win.place[i].c * 96, y = win.topY + win.place[i].r * win.cell
                 if (x < b.x + b.width && x + 96 > b.x && y < b.y + b.height && y + win.cell - 4 > b.y) pick.push(f.name)
             })
             win.sel = b.add ? Array.from(new Set(win.bandBase.concat(pick))) : pick
@@ -249,12 +306,8 @@ done`, "deshacer"].concat(lastTrashed))
         const t = hitAt(dropPt.x, dropPt.y), f = files.find(x => x.name === t)
         return !!(f && f.dir && sel.indexOf(t) < 0 && t !== dragName)
     }
-    readonly property int dropSlot: {
-        if (!dragging) return -1
-        const moved = sel.indexOf(dragName) >= 0 ? sel.length : 1
-        const s = slotAt(dropPt.x, dropPt.y)
-        return s < 0 ? -1 : Math.min(s, files.length - moved)
-    }
+    readonly property var dropCell: dragging ? cellAt(dropPt.x, dropPt.y) : null
+    readonly property int dropSlot: dropCell ? dropCell.c * rows + dropCell.r : -1
     // al arrastrar: casillas de vidrio alrededor del destino (más tenues cuanto más lejos).
     // Van en una capa aparte que Hyprland desenfoca, bajo los íconos y sobre el fondo.
     PanelWindow {
@@ -313,8 +366,8 @@ done`, "deshacer"].concat(lastTrashed))
     Item {
       id: grid
       x: win.leftX; y: win.topY
-      width: Math.max(1, Math.ceil(win.files.length / win.rows)) * 96
-      height: Math.max(1, Math.min(win.files.length, win.rows)) * win.cell
+      width: (win.maxCol + 1) * 96
+      height: (win.maxRow + 1) * win.cell
       Repeater {
         model: win.files
         Item {
@@ -324,8 +377,8 @@ done`, "deshacer"].concat(lastTrashed))
             readonly property bool on: win.isSel(modelData.name)
             readonly property bool moving: win.dragging && on && (win.sel.indexOf(win.dragName) >= 0) || (win.dragging && win.dragName === modelData.name)
             readonly property bool target: win.dragging && !on && modelData.dir && win.hitAt(win.dragD.x + win.pressAt.x, win.dragD.y + win.pressAt.y) === modelData.name
-            x: Math.floor(index / win.rows) * 96 + (moving ? win.dragD.x : 0)
-            y: (index % win.rows) * win.cell + (moving ? win.dragD.y : 0)
+            x: (win.place[index]?.c ?? 0) * 96 + (moving ? win.dragD.x : 0)
+            y: (win.place[index]?.r ?? 0) * win.cell + (moving ? win.dragD.y : 0)
             z: moving ? 10 : 0
             opacity: moving ? 0.85 : 1
             scale: moving ? 1.06 : 1

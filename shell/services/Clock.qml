@@ -18,7 +18,9 @@ Singleton {
         : Qt.formatTime(now, Prefs.clockSeconds ? "HH:mm:ss" : "HH:mm")
     // "ddd" en español trae punto ("vie."): se quita para la barra
     readonly property string day: _es.toString(now, "ddd").replace(".", "")
-    readonly property string date: day + " " + Qt.formatDate(now, "dd")
+    // el día del mes, de la fecha local (Qt.formatDate la pasaba a UTC: en Chile, desde las 21:00 salía
+    // el número de mañana junto al nombre de hoy, «lun 15»)
+    readonly property string date: day + " " + String(now.getDate()).padStart(2, "0")
     readonly property string text: time + " · " + date
     readonly property string longDate: _es.toString(now, "dddd d 'de' MMMM")
 

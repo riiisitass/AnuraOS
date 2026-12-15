@@ -67,7 +67,6 @@ PanelWindow {
         Region { item: bar.tucked && !bar.buttonsRight ? null : corner }
         Region { item: leftIsland }
         Region { item: centerIsland }
-        Region { item: timeTile.visible ? timeTile : null }
         Region { item: rightIsland }
     }
 
@@ -243,32 +242,6 @@ kill -TERM "$p"; for i in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$p" 2>/dev/null || e
         }
     }
 
-    // con música en la isla, la hora y la fecha pasan a una ficha chica colgando de su esquina
-    GlassPanel {
-        id: timeTile
-        tint: Prefs.blurIslands ? Theme.glassSmoke : Theme.glassBase; borderColor: Prefs.blurIslands ? Theme.smokeBorder : Theme.borderSpecular
-        radius: Theme.radiusFull
-        readonly property bool shown: centerIsland.visible && centerIsland.music
-        visible: opacity > 0
-        opacity: shown ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
-        x: centerIsland.x + centerIsland.width - width - Theme.space2
-        y: centerIsland.y + centerIsland.height + Theme.space1 + (shown ? 0 : -6)
-        Behavior on y { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
-        width: tileTxt.implicitWidth + Theme.space3 * 2
-        height: 24
-        Txt {
-            id: tileTxt
-            anchors.centerIn: parent
-            width: implicitWidth
-            verticalAlignment: Text.AlignVCenter
-            text: Clock.text
-            font.pixelSize: Theme.labelSize; font.weight: Font.Medium
-        }
-        HoverHandler { cursorShape: Qt.PointingHandCursor }
-        TapHandler { onTapped: bar.popoverRequested("calendar") }
-    }
-
     // ═════════════════ Isla central · Isla Dinámica ═════════════════
     GlassPanel {
         tint: Prefs.blurIslands ? Theme.glassSmoke : Theme.glassBase; borderColor: Prefs.blurIslands ? Theme.smokeBorder : Theme.borderSpecular
@@ -399,7 +372,7 @@ kill -TERM "$p"; for i in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$p" 2>/dev/null || e
                         GradientStop { position: 0.0; color: Theme.accentPurple }
                         GradientStop { position: 1.0; color: Theme.accentCyan }
                     }
-                    Image { id: barArt; anchors.fill: parent; source: Media.art; sourceSize: Qt.size(64, 64); fillMode: Image.PreserveAspectCrop; visible: status === Image.Ready }
+                    Image { id: barArt; anchors.fill: parent; source: Media.art; sourceSize: Qt.size(64, 64); fillMode: Image.PreserveAspectCrop; visible: barArt.status === Image.Ready }   // «barArt.status»: en esta barra hay otro elemento con id status
                     // sin carátula: una nota en vez del cuadro vacío
                     Icon { anchors.centerIn: parent; themeName: "audio-x-generic-symbolic"; size: 14; color: "white"; visible: barArt.status !== Image.Ready }
                 }
@@ -412,7 +385,6 @@ kill -TERM "$p"; for i in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$p" 2>/dev/null || e
                 Row {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 3
-                    rightPadding: Theme.space3
                     Repeater {
                         model: 4
                         Rectangle {
@@ -429,6 +401,16 @@ kill -TERM "$p"; for i in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$p" 2>/dev/null || e
                             }
                         }
                     }
+                }
+                // la hora sigue a la vista dentro de la isla (antes colgaba en una ficha bajo la barra,
+                // tapada por las ventanas)
+                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 20; color: Theme.borderSpecular }
+                Txt {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: implicitWidth; rightPadding: Theme.space3
+                    verticalAlignment: Text.AlignVCenter
+                    text: Clock.time; color: Theme.textSecondary
+                    font.pixelSize: Theme.bodySize - 1; font.weight: Font.Medium; font.features: { "tnum": 1 }
                 }
             }
 
