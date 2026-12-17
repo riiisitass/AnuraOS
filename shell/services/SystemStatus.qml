@@ -187,10 +187,16 @@ Singleton {
     property var _cpuPrev: null
     // solo se mide CPU/RAM mientras alguien lo muestra
     readonly property bool sampling: Overlays.active === "dashboard" || Desk.has("perf") || Prefs.barPerf
+    onSamplingChanged: if (sampling) { upFile.reload(); statFile.reload(); memFile.reload(); if (!extra.running) extra.running = true }
+    Timer {
+        interval: 60000; repeat: true; triggeredOnStart: true
+        running: true
+        onTriggered: upFile.reload()
+    }
     Timer {
         interval: 2000; repeat: true; triggeredOnStart: true
-        running: true
-        onTriggered: { upFile.reload(); if (root.sampling) { statFile.reload(); memFile.reload(); if (!extra.running) extra.running = true } }
+        running: root.sampling
+        onTriggered: { statFile.reload(); memFile.reload(); if (!extra.running) extra.running = true }
     }
     FileView {
         id: upFile; path: "/proc/uptime"
@@ -233,21 +239,21 @@ Singleton {
     // aunque nadie muestre la temperatura); se repite como mucho cada 10 minutos
     property int _hot: 0
     property double _hotWarned: 0
+    function checkHot(t) {
+        root._hot = t >= 92 ? root._hot + 1 : 0
+        if (root._hot >= 3 && Date.now() - root._hotWarned > 600000) {
+            root._hotWarned = Date.now()
+            Notifs.toast("El equipo está muy caliente", t + " °C hace más de 30 s. Revisa que las rejillas no estén tapadas o limpia el polvo", "temperature-symbolic")
+        }
+    }
     Process {
         id: heat
         command: ["sh", "-c", "t=0; for z in /sys/class/hwmon/hwmon*; do case $(cat $z/name 2>/dev/null) in coretemp|k10temp|zenpower|cpu_thermal|amdgpu|nouveau) v=$(cat $z/temp1_input 2>/dev/null || echo 0); [ \"$v\" -gt \"$t\" ] && t=$v;; esac; done; echo $((t / 1000))"]
         stdout: StdioCollector {
-            onStreamFinished: {
-                const t = parseInt(text) || 0
-                root._hot = t >= 92 ? root._hot + 1 : 0
-                if (root._hot >= 3 && Date.now() - root._hotWarned > 600000) {
-                    root._hotWarned = Date.now()
-                    Notifs.toast("El equipo está muy caliente", t + " °C hace más de 30 s. Revisa que las rejillas no estén tapadas o limpia el polvo", "temperature-symbolic")
-                }
-            }
+            onStreamFinished: root.checkHot(parseInt(text) || 0)
         }
     }
-    Timer { interval: 10000; repeat: true; running: true; onTriggered: heat.running = true }
+    Timer { interval: 15000; repeat: true; running: !root.sampling; onTriggered: heat.running = true }
     Process {
         id: extra
         command: ["sh", "-c", `
@@ -270,6 +276,7 @@ echo "$t|$g|$gt|$d|$p"`]
                 const d = (f[3] || "").trim().split(/\s+/).map(Number)
                 root.diskUsedGb = (d[0] || 0) / 1e9; root.diskTotalGb = (d[1] || 0) / 1e9
                 root.powerProfile = (f[4] || "").trim()
+                root.checkHot(Math.max(root.cpuTemp, root.gpuTemp))
             }
         }
     }

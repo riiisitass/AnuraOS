@@ -27,8 +27,8 @@ PanelWindow {
     implicitHeight: 96
     color: "transparent"
 
-    // estado de la papelera: lo vigila DesktopIcons con inotify (sin sondeo cada 5 s)
-    Timer { interval: 30000; repeat: true; running: true; triggeredOnStart: true; onTriggered: check.running = true }
+    // estado de la papelera: lo vigila DesktopIcons con inotify; aquí solo lectura inicial
+    Component.onCompleted: check.running = true
     Process {
         id: check
         command: ["sh", "-c", 'ls -A "${XDG_DATA_HOME:-$HOME/.local/share}/Trash/files" 2>/dev/null | grep -q .']
