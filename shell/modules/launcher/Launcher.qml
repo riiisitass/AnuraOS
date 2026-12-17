@@ -368,6 +368,18 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
         }
 
         // ── Categorías ──
+        // píldora morada única que se desliza hasta la categoría elegida
+        Rectangle {
+            readonly property Item target: pillRep.count > win.category ? pillRep.itemAt(win.category) : null
+            visible: !!target
+            x: pills.x + (target ? target.x : 0)
+            y: pills.y
+            width: target ? target.width : 0
+            height: 32; radius: 16
+            color: Theme.accentPurple
+            Behavior on x { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.1 } }
+            Behavior on width { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.1 } }
+        }
         Row {
             id: pills
             x: card.pad
@@ -375,6 +387,7 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
             anchors.topMargin: Theme.space4
             spacing: Theme.space2
             Repeater {
+                id: pillRep
                 model: win.categories
                 Rectangle {
                     id: pill
@@ -385,7 +398,7 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
                     width: lbl.implicitWidth + Theme.space4 * 2 + (count > 0 ? cnt.width + Theme.space2 : 0)
                     height: 32
                     radius: 16
-                    color: active ? Theme.accentPurple : pillHover.hovered ? Theme.pressTint : Theme.hoverTint
+                    color: active ? "transparent" : pillHover.hovered ? Theme.pressTint : Theme.hoverTint
                     border.width: active ? 0 : 1
                     border.color: Theme.borderSpecular
                     Behavior on color { ColorAnimation { duration: Motion.fast } }
