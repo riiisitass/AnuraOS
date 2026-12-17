@@ -35,7 +35,7 @@ OverlayWindow {
         property real s: pop.shown ? 1 : 0.94
         scale: s
         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
-        Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: Motion.qtEpsilon } }
+        Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: Motion.qtEpsilon } }
 
         Column {
             id: column

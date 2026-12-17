@@ -34,7 +34,7 @@ OverlayWindow {
         property real dy: win.shown ? 0 : -12
         transform: Translate { y: stack.dy }
         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
-        Behavior on dy { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.1 } }
+        Behavior on dy { SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: 0.1 } }
 
         GlassPanel {
             id: card
@@ -44,7 +44,7 @@ OverlayWindow {
             tint: Prefs.blurIslands ? Qt.alpha(Theme.glassSmoke, Math.min(1, Theme.glassSmoke.a + 0.06)) : Theme.glassElevated
             borderColor: Theme.smokeBorder
             veil: Prefs.blurIslands
-            radius: Theme.radiusLg
+            radius: Theme.radiusXl
             width: parent.width
             height: col.implicitHeight + Theme.space6 * 2
 
@@ -70,7 +70,7 @@ OverlayWindow {
                         anchors { right: parent.right; top: parent.top }
                         width: 36; height: 36; radius: 18
                         color: gearM.containsMouse ? Theme.pressTint : Theme.hoverTint
-                        border.width: 1; border.color: Theme.borderSpecular
+                        border.width: 1; border.color: Theme.innerBorder
                         Icon { anchors.centerIn: parent; themeName: "preferences-system-symbolic"; size: 16 }
                         MouseArea { id: gearM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                             onClicked: { Overlays.close(); Overlays.app("personalizar", "resumen") } }
@@ -154,7 +154,7 @@ OverlayWindow {
                         radius: Theme.radiusMd
                         color: Theme.hoverTint
                         border.width: 1
-                        border.color: Theme.borderSpecular
+                        border.color: Theme.innerBorder
                         Icon {
                             id: slIcon
                             x: Theme.space4; anchors.verticalCenter: parent.verticalCenter
@@ -265,11 +265,11 @@ OverlayWindow {
             id: moreNotifs
             z: 5
             readonly property int hidden: {
-                if (notifs.contentHeight <= notifs.height + 2 || notifs.atYEnd) return 0
+                if (Notifs.count === 0 || notifs.height <= 0 || notifs.contentHeight <= notifs.height + 2 || notifs.atYEnd) return 0
                 const per = notifs.count > 0 ? notifs.contentHeight / notifs.count : 1
-                return Math.max(1, Math.round((notifs.contentHeight - notifs.contentY - notifs.height) / per))
+                return Math.max(0, Math.round((notifs.contentHeight - notifs.contentY - notifs.height) / per))
             }
-            visible: opacity > 0
+            visible: Notifs.count > 0 && opacity > 0
             opacity: hidden > 0 ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Motion.fast } }
             anchors { horizontalCenter: notifs.horizontalCenter; bottom: notifs.bottom; bottomMargin: Theme.space1 }
@@ -346,7 +346,7 @@ OverlayWindow {
                     gradient: Gradient {
                         orientation: Gradient.Horizontal
                         GradientStop { position: 0.0; color: Theme.accentPurple }
-                        GradientStop { position: 1.0; color: Qt.lighter(Theme.accentPurple, 1.2) }
+                        GradientStop { position: 1.0; color: Theme.accentCyan }
                     }
                     Icon { anchors.centerIn: parent; size: 20; color: "white"; themeName: n.modelData.appIcon || "preferences-system-notifications-symbolic" }
                 }

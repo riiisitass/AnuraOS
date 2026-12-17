@@ -16,6 +16,9 @@ OverlayWindow {
     dismissable: false          // solo se cierra con sus botones (antes un clic en el fondo la quitaba)
 
     property int step: 0                       // 0 bienvenida · 1..4 pasos
+    property int _prevStep: 0
+    property int stepDir: 1
+    onStepChanged: { stepDir = step >= _prevStep ? 1 : -1; _prevStep = step }
     property string layout: "ranitax"
     property string profile: "trabajo"
     property string material: "glass"
@@ -62,7 +65,7 @@ OverlayWindow {
         gradient: Gradient {
             orientation: Gradient.Horizontal
             GradientStop { position: 0.0; color: Theme.accentPurple }
-            GradientStop { position: 1.0; color: Qt.lighter(Theme.accentPurple, 1.3) }
+            GradientStop { position: 1.0; color: Theme.accentCyan }
         }
         Txt { id: nl; anchors.centerIn: parent; width: implicitWidth; text: parent.label; color: "white"; font.weight: Font.DemiBold; font.pixelSize: Theme.bodySize + 2 }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: parent.clicked() }
@@ -71,15 +74,15 @@ OverlayWindow {
     // ── Bienvenida ──
     Column {
         id: hello
-        visible: win.step === 0
+        visible: opacity > 0
         anchors.centerIn: parent
-        anchors.verticalCenterOffset: shown ? 0 : 24
+        anchors.verticalCenterOffset: win.step === 0 && shown ? 0 : (win.step > 0 ? -18 : 24)
         spacing: Theme.space6
-        // entrada suave: sube y aparece
+        // entrada suave: sube y aparece, y se desvanece al pasar al Paso 1
         property bool shown: false
-        opacity: shown ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 600; easing.type: Easing.OutCubic } }
-        Behavior on anchors.verticalCenterOffset { NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }
+        opacity: win.step === 0 && shown ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
+        Behavior on anchors.verticalCenterOffset { SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: 0.2 } }
         Component.onCompleted: Qt.callLater(() => hello.shown = true)
         Item {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -122,7 +125,7 @@ OverlayWindow {
                 Rectangle {
                     required property var modelData
                     width: pr.implicitWidth + Theme.space4 * 2; height: 36; radius: 18
-                    color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
+                    color: Theme.hoverTint; border.width: 1; border.color: Theme.innerBorder
                     Row {
                         id: pr
                         anchors.centerIn: parent; spacing: Theme.space2
@@ -143,7 +146,9 @@ OverlayWindow {
 
     // ── Pasos ──
     Item {
-        visible: win.step > 0
+        visible: opacity > 0
+        opacity: win.step > 0 ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
         anchors.fill: parent
         anchors.margins: 120
 
@@ -172,7 +177,7 @@ OverlayWindow {
             radius: Theme.radiusLg
             color: Theme.glassElevated
             border.width: on ? 2 : 1
-            border.color: on ? Theme.accentPurple : Theme.borderSpecular
+            border.color: on ? Theme.accentPurple : Theme.innerBorder
             Item { id: pv; x: Theme.space3; y: Theme.space3; width: parent.width - Theme.space6; height: parent.height * 0.55 }
             Row {
                 x: Theme.space4; y: pv.y + pv.height + Theme.space3
@@ -204,14 +209,18 @@ OverlayWindow {
             signal clicked()
             width: pl.implicitWidth + Theme.space6 * 2; height: 40; radius: 20
             color: on ? Theme.accentPurple : Theme.hoverTint
-            border.width: on ? 0 : 1; border.color: Theme.borderSpecular
+            border.width: on ? 0 : 1; border.color: Theme.innerBorder
             Txt { id: pl; anchors.centerIn: parent; width: implicitWidth; text: parent.label; color: parent.on ? "white" : Theme.textPrimary; font.weight: Font.Medium }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: parent.clicked() }
         }
 
         // Paso 1 · apariencia y perfil
         Column {
-            visible: win.step === 1
+            visible: opacity > 0
+            opacity: win.step === 1 ? 1 : 0
+            x: win.step === 1 ? 0 : (1 > win.step ? 32 : -32)
+            Behavior on opacity { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
+            Behavior on x { SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: 0.2 } }
             y: head.height + Theme.space6 * 2
             width: parent.width
             spacing: Theme.space6
@@ -249,7 +258,11 @@ OverlayWindow {
 
         // Paso 2 · colores y fondo
         Column {
-            visible: win.step === 2
+            visible: opacity > 0
+            opacity: win.step === 2 ? 1 : 0
+            x: win.step === 2 ? 0 : (2 > win.step ? 32 : -32)
+            Behavior on opacity { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
+            Behavior on x { SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: 0.2 } }
             y: head.height + Theme.space6 * 2
             width: parent.width
             spacing: Theme.space6
@@ -281,7 +294,7 @@ OverlayWindow {
                         // en pantallas bajas (VM 922 px) las dos filas no deben llegar al pie
                         height: Math.min(width * 0.56, (win.height - 560) / 2)
                         radius: Theme.radiusMd; color: "transparent"; clip: true
-                        border.width: on ? 3 : 1; border.color: on ? Theme.accentPurple : Theme.borderSpecular
+                        border.width: on ? 3 : 1; border.color: on ? Theme.accentPurple : Theme.innerBorder
                         Image { anchors.fill: parent; anchors.margins: parent.border.width; source: "file://" + modelData.path; sourceSize.width: 480; fillMode: Image.PreserveAspectCrop; asynchronous: true }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Wallpaper.set(modelData.path) }
                     }
@@ -291,7 +304,11 @@ OverlayWindow {
 
         // Paso 3 · material
         Row {
-            visible: win.step === 3
+            visible: opacity > 0
+            opacity: win.step === 3 ? 1 : 0
+            x: win.step === 3 ? 0 : (3 > win.step ? 32 : -32)
+            Behavior on opacity { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
+            Behavior on x { SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: 0.2 } }
             y: head.height + Theme.space6 * 2
             spacing: Theme.space6
             readonly property real cw: (parent.width - spacing * 2) / 3
@@ -321,7 +338,11 @@ OverlayWindow {
 
         // Paso 4 · sonidos
         Column {
-            visible: win.step === 4
+            visible: opacity > 0
+            opacity: win.step === 4 ? 1 : 0
+            x: win.step === 4 ? 0 : (4 > win.step ? 32 : -32)
+            Behavior on opacity { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
+            Behavior on x { SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: 0.2 } }
             y: head.height + Theme.space6 * 2
             width: parent.width
             spacing: Theme.space6
@@ -339,7 +360,7 @@ OverlayWindow {
                         readonly property bool on: win.sound === modelData[0]
                         width: parent.cw; height: 80; radius: Theme.radiusMd
                         color: Theme.glassElevated
-                        border.width: on ? 2 : 1; border.color: on ? Theme.accentPurple : Theme.borderSpecular
+                        border.width: on ? 2 : 1; border.color: on ? Theme.accentPurple : Theme.innerBorder
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.sound = modelData[0] }
                         Rectangle {
                             id: play
@@ -368,7 +389,7 @@ OverlayWindow {
         Rectangle {
             anchors { left: parent.left; bottom: parent.bottom }
             width: bl.implicitWidth + Theme.space6 * 2; height: 46; radius: 23
-            color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
+            color: Theme.hoverTint; border.width: 1; border.color: Theme.innerBorder
             Txt { id: bl; anchors.centerIn: parent; width: implicitWidth; text: "← Atrás"; font.weight: Font.Medium }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.step-- }
         }
@@ -377,7 +398,7 @@ OverlayWindow {
             spacing: 6
             Repeater {
                 model: 4
-                Rectangle { required property int index; width: index + 1 === win.step ? 28 : 16; height: 4; radius: 2; color: index + 1 === win.step ? Theme.accentPurple : Theme.borderSpecular }
+                Rectangle { required property int index; width: index + 1 === win.step ? 28 : 16; height: 4; radius: 2; color: index + 1 === win.step ? Theme.accentPurple : Theme.innerBorder; Behavior on width { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } } }
             }
         }
         Next {

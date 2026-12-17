@@ -40,7 +40,7 @@ OverlayWindow {
         id: card
         elevated: true
         blockInput: true
-        radius: Theme.radiusLg + 4
+        radius: Theme.radiusXl
         width: 440
         height: col.implicitHeight + Theme.space6 * 2
         anchors.centerIn: parent
@@ -48,7 +48,7 @@ OverlayWindow {
         property real s: win.shown ? 1 : 0.94
         scale: s
         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
-        Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: Motion.qtEpsilon } }
+        Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: Motion.qtEpsilon } }
 
         transform: Translate { id: tr }
         SequentialAnimation {
@@ -93,7 +93,7 @@ OverlayWindow {
                 width: who.implicitWidth + 30 + Theme.space4 * 2
                 height: 40; radius: 20
                 color: Theme.hoverTint
-                border.width: 1; border.color: Theme.borderSpecular
+                border.width: 1; border.color: Theme.innerBorder
                 Rectangle {
                     x: 6; anchors.verticalCenter: parent.verticalCenter
                     width: 28; height: 28; radius: 14

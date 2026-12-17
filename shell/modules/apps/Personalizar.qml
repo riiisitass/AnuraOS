@@ -69,8 +69,8 @@ AppWindow {
         y: target ? target.y : 0
         visible: target !== null
         radius: Theme.radiusXs + 2
-        gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Qt.lighter(Theme.accentPurple, 1.25) } }
-        Behavior on y { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.25 } }
+        gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Theme.accentCyan } }
+        Behavior on y { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: 0.25 } }
       }
       Column {
         id: sideCol
@@ -111,7 +111,7 @@ AppWindow {
     Rectangle {
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: Theme.space2 }
         width: moreRow.implicitWidth + 20; height: 26; radius: 13
-        color: Theme.menuSmoke; border.width: 1; border.color: Theme.borderSpecular
+        color: Theme.menuSmoke; border.width: 1; border.color: Theme.innerBorder
         opacity: sideFlick.contentHeight > sideFlick.height + 4 && !sideFlick.atYEnd ? 1 : 0
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: Motion.fast } }
@@ -142,7 +142,7 @@ AppWindow {
         width: parent.width; height: sub ? 56 : 48
         radius: Theme.radiusMd
         color: Theme.hoverTint
-        border.width: 1; border.color: Theme.borderSpecular
+        border.width: 1; border.color: Theme.innerBorder
         Rectangle {
             id: trIcon
             visible: tr.icon !== ""
@@ -173,7 +173,7 @@ AppWindow {
         width: parent.width; height: minLabel !== "" ? 78 : 64
         radius: Theme.radiusMd
         color: Theme.hoverTint
-        border.width: 1; border.color: Theme.borderSpecular
+        border.width: 1; border.color: Theme.innerBorder
         Txt { x: Theme.space4; y: Theme.space2 + 2; width: parent.width / 2; text: sr.title; font.weight: Font.DemiBold }
         Txt { anchors.right: parent.right; anchors.rightMargin: Theme.space4; y: Theme.space2 + 2; width: implicitWidth; text: sr.shown !== "" ? sr.shown : Math.round(sr.value) + sr.suffix; color: Theme.textSecondary }
         QSlider { x: Theme.space4; y: 36; width: parent.width - Theme.space4 * 2; value: (sr.value - sr.from) / (sr.to - sr.from); onMoved: v => sr.moved(sr.from + v * (sr.to - sr.from)) }
@@ -190,7 +190,7 @@ AppWindow {
         radius: Theme.radiusMd
         color: Theme.hoverTint
         border.width: on ? 2 : 1
-        border.color: on ? Theme.accentPurple : Theme.borderSpecular
+        border.color: on ? Theme.accentPurple : Theme.innerBorder
         Rectangle { id: pv; x: Theme.space2; y: Theme.space2; width: parent.width - Theme.space4; height: parent.height - 62; radius: Theme.radiusXs + 2; color: Qt.rgba(0, 0, 0, 0.22); clip: true }
         Txt { x: Theme.space3; y: parent.height - 50; width: parent.width - x * 2; text: op.title; font.weight: Font.DemiBold }
         Txt { x: Theme.space3; y: parent.height - 30; width: parent.width - x * 2; text: op.sub; color: Theme.textSecondary; font.pixelSize: Theme.labelSize - 1 }
@@ -253,7 +253,7 @@ AppWindow {
                                     anchors { fill: parent; margins: 12; topMargin: 16 }
                                     radius: Theme.radiusXs + 4
                                     color: Qt.alpha(Theme.glassBase, modelData[3])
-                                    border.width: 1; border.color: Theme.borderSpecular
+                                    border.width: 1; border.color: Theme.innerBorder
                                     // brillo de arriba y dos líneas de «contenido»
                                     Rectangle {
                                         anchors { left: parent.left; right: parent.right; top: parent.top; margins: 1 }
@@ -280,7 +280,7 @@ AppWindow {
                         ToggleRow { width: (parent.width - parent.spacing) * 0.4; title: "Auto-ocultar widgets"; sub: "Se esconden mientras haya ventanas abiertas"; checked: Prefs.autoHideWidgets; onToggled: on => Prefs.set("autoHideWidgets", on) }
                         Rectangle {
                             width: (parent.width - parent.spacing) * 0.6; height: 48; radius: Theme.radiusMd
-                            color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
+                            color: Theme.hoverTint; border.width: 1; border.color: Theme.innerBorder
                             Txt { x: Theme.space4; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 60; text: "Excepciones de opacidad"; font.weight: Font.DemiBold }
                             Txt { anchors.right: parent.right; anchors.rightMargin: Theme.space4; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "›"; color: Theme.textSecondary; font.pixelSize: 18 }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.page = "ventanas" }
@@ -380,7 +380,7 @@ AppWindow {
                             required property var modelData
                             readonly property bool on: Wallpaper.source === modelData.path
                             width: (parent.width - Theme.space3 * 3) / 4; height: width * 0.58; radius: Theme.radiusMd; clip: true
-                            color: "transparent"; border.width: on ? 3 : 1; border.color: on ? Theme.accentPurple : Theme.borderSpecular
+                            color: "transparent"; border.width: on ? 3 : 1; border.color: on ? Theme.accentPurple : Theme.innerBorder
                             Image { anchors.fill: parent; anchors.margins: parent.border.width; source: "file://" + modelData.path; sourceSize.width: 400; fillMode: Image.PreserveAspectCrop; asynchronous: true
                                     // acercamiento suave al pasar el puntero
                                     scale: wpMa.containsMouse ? 1.06 : 1
@@ -449,7 +449,7 @@ AppWindow {
                             required property var modelData
                             width: parent.cw; height: 80; radius: Theme.radiusMd
                             color: cardMa.containsMouse ? Theme.pressTint : Theme.hoverTint; border.width: 1
-                            border.color: cardMa.containsMouse ? Qt.alpha(Theme.accentPurple, 0.6) : Theme.borderSpecular
+                            border.color: cardMa.containsMouse ? Qt.alpha(Theme.accentPurple, 0.6) : Theme.innerBorder
                             Behavior on color { ColorAnimation { duration: Motion.fast } }
                             // ícono de cada dato y una flecha que aparece al pasar el puntero (lleva a su página)
                             Rectangle {
@@ -509,7 +509,7 @@ AppWindow {
                 Label { text: "Nombre para mostrar" }
                 Rectangle {
                     width: parent.width; height: 46; radius: Theme.radiusMd; color: Theme.hoverTint
-                    border.width: 1; border.color: nameIn.activeFocus ? Theme.accentPurple : Theme.borderSpecular
+                    border.width: 1; border.color: nameIn.activeFocus ? Theme.accentPurple : Theme.innerBorder
                     TextInput {
                         id: nameIn
                         anchors.fill: parent; anchors.leftMargin: Theme.space4; anchors.rightMargin: Theme.space4 + 24
@@ -541,7 +541,7 @@ AppWindow {
                 Rectangle {
                     width: parent.width; height: profTxt.implicitHeight + Theme.space3 * 2
                     radius: Theme.radiusMd; color: Theme.hoverTint
-                    border.width: 1; border.color: Theme.borderSpecular
+                    border.width: 1; border.color: Theme.innerBorder
                     Icon { id: profIc; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; size: 20
                            themeName: Prefs.profile === "gaming" ? "input-gaming-symbolic" : Prefs.profile === "completo" ? "view-app-grid-symbolic" : "accessories-text-editor-symbolic" }
                     Txt {
@@ -566,7 +566,7 @@ AppWindow {
                     id: winPrev
                     width: parent.width; height: 130
                     radius: Theme.radiusMd; clip: true
-                    border.width: 1; border.color: Theme.borderSpecular
+                    border.width: 1; border.color: Theme.innerBorder
                     gradient: Gradient {
                         GradientStop { position: 0; color: Qt.alpha(Theme.accentCyan, 0.18) }
                         GradientStop { position: 1; color: Qt.alpha(Theme.accentPurple, 0.25) }
@@ -577,7 +577,7 @@ AppWindow {
                         property bool active
                         radius: winPrev.r
                         color: Theme.menuSmoke
-                        border.width: 1; border.color: active ? Qt.alpha(Theme.accentPurple, 0.8) : Theme.borderSpecular
+                        border.width: 1; border.color: active ? Qt.alpha(Theme.accentPurple, 0.8) : Theme.innerBorder
                         opacity: !active && Prefs.dimInactive ? 0.55 : 1
                         Behavior on opacity { NumberAnimation { duration: Motion.fast } }
                         Behavior on radius { NumberAnimation { duration: Motion.fast } }
@@ -642,7 +642,7 @@ AppWindow {
                             Rectangle {
                                 required property var modelData
                                 width: 150; height: 44; radius: 10; color: Theme.menuSmoke
-                                border.width: 1; border.color: Theme.borderSpecular
+                                border.width: 1; border.color: Theme.innerBorder
                                 Icon { x: 10; anchors.verticalCenter: parent.verticalCenter; themeName: modelData[0]; size: 16 }
                                 Column { x: 34; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 42
                                     Txt { width: parent.width; text: modelData[1]; font.pixelSize: 11; font.weight: Font.DemiBold; elide: Text.ElideRight }
@@ -652,7 +652,7 @@ AppWindow {
                     }
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 16
-                        width: 200; height: 26; radius: 13; color: Theme.menuSmoke; border.width: 1; border.color: Theme.borderSpecular
+                        width: 200; height: 26; radius: 13; color: Theme.menuSmoke; border.width: 1; border.color: Theme.innerBorder
                         Icon { x: 10; anchors.verticalCenter: parent.verticalCenter; themeName: "system-lock-screen-symbolic"; size: 12 }
                         Txt { x: 28; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 36; text: "Contraseña"; font.pixelSize: 11; color: Theme.textSecondary; elide: Text.ElideRight }
                     }
@@ -688,7 +688,7 @@ AppWindow {
                     id: barPrev
                     width: parent.width; height: 120
                     radius: Theme.radiusMd; clip: true
-                    border.width: 1; border.color: Theme.borderSpecular
+                    border.width: 1; border.color: Theme.innerBorder
                     gradient: Gradient {
                         GradientStop { position: 0; color: Qt.alpha(Theme.accentPurple, 0.25) }
                         GradientStop { position: 1; color: Qt.alpha(Theme.accentCyan, 0.18) }
@@ -701,7 +701,7 @@ AppWindow {
                         else h = ("0" + h).slice(-2)
                         return h + ":" + m + (Prefs.clockSeconds ? ":" + ("0" + d.getSeconds()).slice(-2) : "") + suf
                     }
-                    component Pill: Rectangle { height: 20; radius: 10; color: Theme.menuSmoke; border.width: 1; border.color: Theme.borderSpecular }
+                    component Pill: Rectangle { height: 20; radius: 10; color: Theme.menuSmoke; border.width: 1; border.color: Theme.innerBorder }
                     Pill {
                         x: Theme.space2; y: Theme.space2
                         width: lRow.implicitWidth + 16
@@ -729,7 +729,7 @@ AppWindow {
                         y: Prefs.dockAutoHide ? parent.height - 6 : parent.height - height - Theme.space2
                         Behavior on y { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
                         Behavior on height { NumberAnimation { duration: Motion.fast } }
-                        color: Theme.menuSmoke; border.width: 1; border.color: Theme.borderSpecular
+                        color: Theme.menuSmoke; border.width: 1; border.color: Theme.innerBorder
                         Row { anchors.centerIn: parent; spacing: 5
                             Repeater { model: 7
                                 Rectangle { required property int index; width: 14 * parent.parent.s; height: width; radius: width / 3.5
@@ -772,11 +772,11 @@ AppWindow {
                 Rectangle {
                     width: parent.width; height: kcol.implicitHeight + Theme.space4 * 2
                     radius: Theme.radiusMd; color: Theme.hoverTint
-                    border.width: 1; border.color: Theme.borderSpecular
+                    border.width: 1; border.color: Theme.innerBorder
                     component Key: Rectangle {
                         property string label
                         width: Math.max(28, kt.implicitWidth + 16); height: 26; radius: 7
-                        color: Theme.menuSmoke; border.width: 1; border.color: Theme.borderSpecular
+                        color: Theme.menuSmoke; border.width: 1; border.color: Theme.innerBorder
                         Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 1 } height: 3; radius: 6; color: Theme.pressTint }
                         Txt { id: kt; anchors.centerIn: parent; anchors.verticalCenterOffset: -1; text: parent.label; font.pixelSize: Theme.labelSize; font.weight: Font.DemiBold }
                     }
@@ -818,7 +818,7 @@ AppWindow {
                         required property string modelData
                         readonly property var entry: DesktopEntries.byId(modelData)
                         width: parent.width; height: 44; radius: Theme.radiusMd
-                        color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
+                        color: Theme.hoverTint; border.width: 1; border.color: Theme.innerBorder
                         Icon { id: hi; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; themeName: parent.entry ? parent.entry.icon : "application-x-executable"; size: 24 }
                         Txt { anchors { left: hi.right; leftMargin: Theme.space3; right: showBtn.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                               text: parent.entry ? parent.entry.name : parent.modelData; elide: Text.ElideRight }
@@ -840,7 +840,7 @@ AppWindow {
                     id: trashCard
                     width: parent.width; height: 64
                     radius: Theme.radiusMd; color: Theme.hoverTint
-                    border.width: 1; border.color: Theme.borderSpecular
+                    border.width: 1; border.color: Theme.innerBorder
                     property int items: 0
                     property string size: ""
                     function refresh() { trashProc.running = false; trashProc.running = true }
@@ -909,7 +909,7 @@ AppWindow {
                             readonly property bool on: Desk.has(modelData.id)
                             width: parent.cw; height: 64; radius: Theme.radiusMd
                             color: Theme.hoverTint
-                            border.width: 1; border.color: on ? Qt.alpha(Theme.accentPurple, 0.6) : Theme.borderSpecular
+                            border.width: 1; border.color: on ? Qt.alpha(Theme.accentPurple, 0.6) : Theme.innerBorder
                             Behavior on border.color { ColorAnimation { duration: Motion.fast } }
                             Rectangle {
                                 id: wcIcon
@@ -943,7 +943,7 @@ AppWindow {
                             readonly property bool on: Desk.designTarget === modelData.id
                             width: tr.implicitWidth + Theme.space4 * 2; height: 36; radius: 18
                             color: on ? Theme.accentPurple : th2.hovered ? Theme.hoverTint : "transparent"
-                            border.width: on ? 0 : 1; border.color: Theme.borderSpecular
+                            border.width: on ? 0 : 1; border.color: Theme.innerBorder
                             Row { id: tr; anchors.centerIn: parent; spacing: Theme.space2
                                 Icon { anchors.verticalCenter: parent.verticalCenter; themeName: parent.parent.modelData.icon; size: 16; color: parent.parent.on ? "white" : Theme.textPrimary }
                                 Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: parent.parent.modelData.name; color: parent.parent.on ? "white" : Theme.textPrimary } }
@@ -1004,7 +1004,7 @@ AppWindow {
                             Rectangle {
                                 width: 68; height: 64; radius: Theme.radiusMd
                                 color: stTile.on ? Theme.accentPurple : sth.hovered ? Theme.hoverTint : Qt.rgba(1, 1, 1, 0.05)
-                                border.width: stTile.on ? 0 : 1; border.color: Theme.borderSpecular
+                                border.width: stTile.on ? 0 : 1; border.color: Theme.innerBorder
                                 Behavior on color { ColorAnimation { duration: Motion.fast } }
                                 Txt {
                                     visible: !stTile.modelData[4]
@@ -1039,7 +1039,7 @@ AppWindow {
                             Rectangle {
                                 width: 80; height: 64; radius: Theme.radiusMd
                                 color: fTile.on ? Theme.accentPurple : fth.hovered ? Theme.hoverTint : Qt.rgba(1, 1, 1, 0.05)
-                                border.width: fTile.on ? 0 : 1; border.color: Theme.borderSpecular
+                                border.width: fTile.on ? 0 : 1; border.color: Theme.innerBorder
                                 Behavior on color { ColorAnimation { duration: Motion.fast } }
                                 Txt { anchors.centerIn: parent; width: implicitWidth; text: "12"; font.family: fTile.modelData[2]; font.pixelSize: 30; font.weight: Font.DemiBold
                                       color: fTile.on ? "white" : Theme.textPrimary }
@@ -1064,7 +1064,7 @@ AppWindow {
                             Rectangle {
                                 width: 96; height: 64; radius: Theme.radiusMd; clip: true
                                 color: "transparent"
-                                border.width: bTile.on ? 2 : 1; border.color: bTile.on ? Theme.accentPurple : Theme.borderSpecular
+                                border.width: bTile.on ? 2 : 1; border.color: bTile.on ? Theme.accentPurple : Theme.innerBorder
                                 Image { anchors.fill: parent; anchors.margins: parent.border.width; source: "file://" + Wallpaper.source; sourceSize.width: 200; fillMode: Image.PreserveAspectCrop; asynchronous: true }
                                 // una mini tarjeta con ese fondo
                                 Rectangle {
@@ -1156,7 +1156,7 @@ AppWindow {
                     width: parent.width; height: 32 + 46 * Prefs.scale
                     Behavior on height { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
                     radius: Theme.radiusMd; color: Theme.hoverTint
-                    border.width: 1; border.color: Theme.borderSpecular
+                    border.width: 1; border.color: Theme.innerBorder
                     clip: true
                     Row {
                         anchors { left: parent.left; leftMargin: Theme.space4; verticalCenter: parent.verticalCenter }
@@ -1221,7 +1221,7 @@ AppWindow {
                             readonly property bool on: ce.mods.includes(modelData[0])
                             height: 36; radius: Theme.radiusSm; width: mT.implicitWidth + Theme.space4 * 2
                             color: on ? Qt.alpha(Theme.accentPurple, 0.35) : Theme.hoverTint
-                            border.width: 1; border.color: on ? Qt.alpha(Theme.accentPurple, 0.7) : Theme.borderSpecular
+                            border.width: 1; border.color: on ? Qt.alpha(Theme.accentPurple, 0.7) : Theme.innerBorder
                             Txt { id: mT; anchors.centerIn: parent; width: implicitWidth; text: modelData[1]; verticalAlignment: Text.AlignVCenter }
                             HoverHandler { cursorShape: Qt.PointingHandCursor }
                             TapHandler { onTapped: ce.mods = parent.on ? ce.mods.filter(x => x !== parent.modelData[0]) : ce.mods.concat([parent.modelData[0]]) }
@@ -1230,7 +1230,7 @@ AppWindow {
                     Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "+"; color: Theme.textSecondary }
                     Rectangle {
                         width: 96; height: 36; radius: Theme.radiusSm; color: Theme.hoverTint
-                        border.width: 1; border.color: keyIn.activeFocus ? Theme.accentPurple : Theme.borderSpecular
+                        border.width: 1; border.color: keyIn.activeFocus ? Theme.accentPurple : Theme.innerBorder
                         TextInput {
                             id: keyIn
                             anchors.fill: parent; anchors.leftMargin: Theme.space3; anchors.rightMargin: Theme.space3
@@ -1246,7 +1246,7 @@ AppWindow {
                 Label { text: "Nuevo atajo" }
                 Rectangle {
                     width: parent.width; height: newCol.implicitHeight + Theme.space4 * 2
-                    radius: Theme.radiusMd; color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
+                    radius: Theme.radiusMd; color: Theme.hoverTint; border.width: 1; border.color: Theme.innerBorder
                     Column {
                         id: newCol
                         x: Theme.space4; y: Theme.space4; width: parent.width - Theme.space4 * 2
@@ -1254,7 +1254,7 @@ AppWindow {
                         ComboEdit { id: newCombo; mods: ["SUPER"] }
                         Rectangle {
                             width: parent.width; height: 40; radius: Theme.radiusSm; color: Qt.alpha(Theme.glassBase, 0.4)
-                            border.width: 1; border.color: cmdIn.activeFocus ? Theme.accentPurple : Theme.borderSpecular
+                            border.width: 1; border.color: cmdIn.activeFocus ? Theme.accentPurple : Theme.innerBorder
                             TextInput {
                                 id: cmdIn
                                 anchors.fill: parent; anchors.leftMargin: Theme.space3; anchors.rightMargin: Theme.space3
@@ -1291,7 +1291,7 @@ AppWindow {
                         required property var modelData
                         required property int index
                         width: keysPage.width; height: 46; radius: Theme.radiusMd; color: Theme.hoverTint
-                        border.width: 1; border.color: Theme.borderSpecular
+                        border.width: 1; border.color: Theme.innerBorder
                         Txt { x: Theme.space4; anchors.verticalCenter: parent.verticalCenter; width: parent.width * 0.45; text: "Abrir «" + modelData.cmd + "»"; elide: Text.ElideRight }
                         Txt { anchors.right: delMine.left; anchors.rightMargin: Theme.space4; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: modelData.combo; font.family: Theme.fontMono; color: Theme.textSecondary }
                         GlassButton { id: delMine; anchors.right: parent.right; anchors.rightMargin: Theme.space2; anchors.verticalCenter: parent.verticalCenter; text: "Quitar"; onClicked: Shortcuts.removeCustom(index) }
@@ -1309,7 +1309,7 @@ AppWindow {
                         readonly property bool changed: modelData.combo in Shortcuts.overrides
                         width: keysPage.width; height: editing ? 46 + editRow.height + Theme.space3 : 46
                         radius: Theme.radiusMd; color: Theme.hoverTint
-                        border.width: 1; border.color: changed ? Qt.alpha(Theme.accentPurple, 0.6) : Theme.borderSpecular
+                        border.width: 1; border.color: changed ? Qt.alpha(Theme.accentPurple, 0.6) : Theme.innerBorder
                         Txt { x: Theme.space4; y: 23 - height / 2; width: parent.width * 0.45; text: modelData.label; elide: Text.ElideRight }
                         Row {
                             anchors.right: parent.right; anchors.rightMargin: Theme.space2; y: 5
@@ -1360,7 +1360,7 @@ AppWindow {
                             required property var modelData
                             readonly property bool on: Prefs.sound === modelData[0]
                             width: parent.cw; height: 72; radius: Theme.radiusMd; color: Theme.hoverTint
-                            border.width: on ? 2 : 1; border.color: on ? Theme.accentPurple : Theme.borderSpecular
+                            border.width: on ? 2 : 1; border.color: on ? Theme.accentPurple : Theme.innerBorder
                             Rectangle {
                                 id: pb; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; width: 36; height: 36; radius: 18
                                 color: parent.on ? Theme.accentPurple : Theme.pressTint
@@ -1424,14 +1424,14 @@ AppWindow {
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: vl.implicitWidth + Theme.space6; height: 30; radius: Theme.radiusXs + 2
-                        color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
+                        color: Theme.hoverTint; border.width: 1; border.color: Theme.innerBorder
                         Txt { id: vl; anchors.centerIn: parent; width: implicitWidth; text: "v2.0"; color: Theme.accentPurple; font.weight: Font.DemiBold }
                     }
                     Item { width: 1; height: Theme.space3 }
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: 560; height: info.height + Theme.space2 * 2; radius: Theme.radiusMd
-                        color: Theme.glassElevated; border.width: 1; border.color: Theme.borderSpecular
+                        color: Theme.glassElevated; border.width: 1; border.color: Theme.innerBorder
                         Column {
                             id: info
                             y: Theme.space2; x: Theme.space4; width: parent.width - Theme.space4 * 2
@@ -1449,7 +1449,7 @@ AppWindow {
                                         color: index === 3 ? Qt.lighter(Theme.accentPurple, 1.3) : Theme.textPrimary
                                         MouseArea { enabled: index === 3; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Qt.openUrlExternally("https://ranitaxos.workers.dev") }
                                     }
-                                    Rectangle { visible: index < 3; anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.borderSpecular }
+                                    Rectangle { visible: index < 3; anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.dividerColor }
                                 }
                             }
                         }
@@ -1458,7 +1458,7 @@ AppWindow {
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: ul.implicitWidth + 64; height: 48; radius: Theme.radiusMd
-                        gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Qt.lighter(Theme.accentPurple, 1.3) } }
+                        gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Theme.accentCyan } }
                         Row {
                             anchors.centerIn: parent; spacing: Theme.space2
                             Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "folder-download-symbolic"; size: 16; color: "white" }
@@ -1508,7 +1508,7 @@ AppWindow {
                     Rectangle {
                         anchors.right: parent.right
                         width: sp.implicitWidth + 64; height: 44; radius: Theme.radiusMd
-                        gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Qt.lighter(Theme.accentPurple, 1.3) } }
+                        gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Theme.accentCyan } }
                         Row {
                             anchors.centerIn: parent; spacing: Theme.space2
                             Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "go-up-symbolic"; size: 14; color: "white" }
@@ -1525,7 +1525,7 @@ AppWindow {
                         Rectangle {
                             required property var modelData
                             width: parent.cw; height: 420; radius: Theme.radiusLg; clip: true
-                            color: Theme.glassElevated; border.width: 1; border.color: Theme.borderSpecular
+                            color: Theme.glassElevated; border.width: 1; border.color: Theme.innerBorder
                             Image { width: parent.width; height: 180; source: "file://" + Wallpaper.assetsDir + "/" + modelData.wall; sourceSize.width: 600; fillMode: Image.PreserveAspectCrop
                                 Rectangle { anchors.fill: parent; color: modelData.tint; opacity: modelData.tint === "transparent" ? 0 : 0.45 } }
                             Column {
@@ -1542,9 +1542,9 @@ AppWindow {
                                         property string icon
                                         property color dot: "transparent"
                                         height: 24; radius: 12; width: chRow.implicitWidth + 16
-                                        color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
+                                        color: Theme.hoverTint; border.width: 1; border.color: Theme.innerBorder
                                         Row { id: chRow; anchors.centerIn: parent; spacing: 5
-                                            Rectangle { visible: parent.parent.dot.a > 0; anchors.verticalCenter: parent.verticalCenter; width: 10; height: 10; radius: 5; color: parent.parent.dot; border.width: 1; border.color: Theme.borderSpecular }
+                                            Rectangle { visible: parent.parent.dot.a > 0; anchors.verticalCenter: parent.verticalCenter; width: 10; height: 10; radius: 5; color: parent.parent.dot; border.width: 1; border.color: Theme.innerBorder }
                                             Icon { visible: parent.parent.icon !== ""; anchors.verticalCenter: parent.verticalCenter; themeName: parent.parent.icon; size: 12 }
                                             Txt { anchors.verticalCenter: parent.verticalCenter; text: parent.parent.label; font.pixelSize: Theme.labelSize - 1 } }
                                     }

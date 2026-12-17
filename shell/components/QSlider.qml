@@ -25,7 +25,7 @@ Item {
         Behavior on height { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
         color: Theme.hoverTint
         border.width: 1
-        border.color: Theme.borderSpecular
+        border.color: Theme.innerBorder
 
         Rectangle {
             width: Math.max(height, track.width * root._v)

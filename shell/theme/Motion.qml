@@ -5,24 +5,28 @@ import QtQuick
 // (propiedades baratas para el scene graph, también en llvmpipe).
 QtObject {
     // Micro / Rápida
-    readonly property int fast: 150
-    readonly property int fastEasing: Easing.OutCubic
+    readonly property int fast: 160
+    readonly property int fastEasing: Easing.OutQuint
 
     // Ambiental / Suave
-    readonly property int ambient: 320
-    readonly property int ambientEasing: Easing.InOutQuad
+    readonly property int ambient: 300
+    readonly property int ambientEasing: Easing.OutQuart
 
     // Física / Elástica — valores de diseño (masa, rigidez, amortiguación)
     readonly property real springMass:      1.0
-    readonly property real springStiffness: 320
-    readonly property real springDamping:   26
+    readonly property real springStiffness: 360
+    readonly property real springDamping:   29
 
     // Conversión a los parámetros de SpringAnimation de Qt:
-    //   spring  = sqrt(k / m)              ≈ 17.9
-    //   damping = c / (2 · sqrt(k · m))    ≈ 0.73 (razón de amortiguación)
     readonly property real qtSpring:  Math.sqrt(springStiffness / springMass)
     readonly property real qtDamping: springDamping / (2 * Math.sqrt(springStiffness * springMass))
     readonly property real qtEpsilon: 0.005
+
+    // Perfiles dedicados: ágil (dock, píldoras, pestañas) y fluido (paneles grandes)
+    readonly property real snappySpring:  22.0
+    readonly property real snappyDamping: 0.78
+    readonly property real fluidSpring:   15.5
+    readonly property real fluidDamping:  0.84
 }
 
 /* ── hyprland.conf ──────────────────────────────────────────

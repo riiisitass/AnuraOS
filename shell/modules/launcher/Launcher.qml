@@ -302,7 +302,7 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
         tint: Prefs.blurIslands ? Qt.alpha(Theme.glassSmoke, Math.min(1, Theme.glassSmoke.a + 0.06)) : Theme.glassElevated
         borderColor: Theme.smokeBorder
         veil: Prefs.blurIslands
-        radius: Theme.radiusLg
+        radius: Theme.radiusXl
         width: 860
         height: Math.min(660, win.height - win.topZone - win.bottomZone - Theme.space6 * 2)
         anchors.centerIn: parent
@@ -310,10 +310,10 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
         property real s: win.shown ? 1 : 0.95
         scale: s
         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
-        Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: Motion.qtEpsilon } }
+        Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: Motion.qtEpsilon } }
         // como la búsqueda de iOS 26: el panel sube desde el dock con un resorte
-        property real rise: win.shown ? 0 : 56
-        Behavior on rise { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: Motion.qtEpsilon } }
+        property real rise: win.shown ? 0 : 48
+        Behavior on rise { SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: Motion.qtEpsilon } }
         transform: Translate { y: card.rise }
 
         readonly property int pad: Theme.space6
@@ -327,7 +327,7 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
             radius: Theme.radiusMd
             color: Theme.hoverTint
             border.width: 1
-            border.color: search.activeFocus ? Qt.alpha(Theme.accentPurple, 0.55) : Theme.borderSpecular
+            border.color: search.activeFocus ? Qt.alpha(Theme.accentPurple, 0.55) : Theme.innerBorder
             Icon { id: lupa; x: Theme.space4; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 18; color: Theme.textSecondary }
             TextInput {
                 id: search
@@ -339,8 +339,7 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
                 Txt {
                     anchors.fill: parent
                     visible: search.text === ""
-                    // antes decía «y archivos», pero no busca archivos
-                    text: "Buscar apps, ajustes y archivos · =2+2 · 10 km a mi · > comando · ? Ribbit AI"
+                    text: "Buscar apps, ajustes, calcular (=) o ? Ribbit…"
                     color: Theme.textSecondary
                     font.pixelSize: Theme.bodySize + 2
                 }
@@ -376,9 +375,13 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
             y: pills.y
             width: target ? target.width : 0
             height: 32; radius: 16
-            color: Theme.accentPurple
-            Behavior on x { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.1 } }
-            Behavior on width { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.1 } }
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: Theme.accentPurple }
+                GradientStop { position: 1.0; color: Theme.accentCyan }
+            }
+            Behavior on x { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: 0.1 } }
+            Behavior on width { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: 0.1 } }
         }
         Row {
             id: pills
@@ -400,7 +403,7 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
                     radius: 16
                     color: active ? "transparent" : pillHover.hovered ? Theme.pressTint : Theme.hoverTint
                     border.width: active ? 0 : 1
-                    border.color: Theme.borderSpecular
+                    border.color: Theme.innerBorder
                     Behavior on color { ColorAnimation { duration: Motion.fast } }
                     Txt {
                         id: cnt
@@ -534,9 +537,9 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
                 width: grid.cellWidth - Theme.space2; height: grid.cellHeight - Theme.space2
                 radius: Theme.radiusMd
                 color: Theme.pressTint
-                border.width: 1; border.color: Theme.borderSpecular
-                Behavior on x { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.1 } }
-                Behavior on y { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.1 } }
+                border.width: 1; border.color: Theme.innerBorder
+                Behavior on x { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: 0.1 } }
+                Behavior on y { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: 0.1 } }
             }
 
             delegate: Item {
@@ -570,7 +573,7 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
                     // Frame 8: la celda activa es vidrio claro con borde especular
                     color: !cell.sel && cellHover.hovered ? Theme.hoverTint : "transparent"
                     border.width: !cell.sel && cellHover.hovered ? 1 : 0
-                    border.color: Theme.borderSpecular
+                    border.color: Theme.innerBorder
                     Behavior on color { ColorAnimation { duration: Motion.fast } }
                 }
                 Icon {
@@ -701,8 +704,7 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
             height: 1
             anchors.bottom: footer.top
             anchors.bottomMargin: Theme.space4
-            color: Theme.borderSpecular
-            opacity: 0.6
+            color: Theme.dividerColor
         }
         Item {
             id: footer
@@ -745,7 +747,7 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
                         required property var modelData
                         spacing: Theme.space1
                         Rectangle { anchors.verticalCenter: parent.verticalCenter; width: kt.implicitWidth + 12; height: 20; radius: 5
-                            color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
+                            color: Theme.hoverTint; border.width: 1; border.color: Theme.innerBorder
                             Txt { id: kt; anchors.centerIn: parent; text: modelData.k; font.pixelSize: Theme.labelSize - 1; font.weight: Font.DemiBold } }
                         Txt { anchors.verticalCenter: parent.verticalCenter; text: modelData.t; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
                     }

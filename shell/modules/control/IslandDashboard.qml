@@ -26,13 +26,20 @@ OverlayWindow {
         return h < 6 ? "Buenas noches" : h < 12 ? "Buenos días" : h < 20 ? "Buenas tardes" : "Buenas noches"
     }
 
-    onOpenChanged: if (open) { tab = Overlays.dashTab; Overlays.dashTab = 0; Weather.refresh() }
+    onOpenChanged: if (open) { tab = Overlays.dashTab; Weather.refresh() } else { Overlays.dashTab = 0 }
+    Connections {
+        target: Overlays
+        function onDashTabChanged() { if (Overlays.active === "dashboard") win.tab = Overlays.dashTab }
+    }
 
     GlassPanel {
         id: card
         elevated: true
         blockInput: true
-        radius: 28
+        radius: Theme.radiusXl
+        tint: Prefs.blurIslands ? Qt.alpha(Theme.glassSmoke, Math.min(1, Theme.glassSmoke.a + 0.08)) : Theme.glassElevated
+        borderColor: Theme.smokeBorder
+        veil: Prefs.blurIslands
         width: 800
         height: Math.max(420, pages.implicitHeight + header.height + Theme.space6 * 3)
         x: (win.width - width) / 2
@@ -42,32 +49,55 @@ OverlayWindow {
         property real s: win.shown ? 1 : 0.92
         scale: s
         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
-        Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: Motion.qtEpsilon } }
+        Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: Motion.qtEpsilon } }
 
         // asa
-        Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: Theme.space2; width: 60; height: 4; radius: 2; color: Theme.borderSpecular }
+        Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: Theme.space2; width: 60; height: 4; radius: 2; color: Theme.innerBorder }
 
-        // Pestañas
-        Row {
+        // Pestañas con píldora deslizante
+        Item {
             id: header
             x: Theme.space6; y: Theme.space6
-            height: 36
-            spacing: Theme.space2
-            Repeater {
-                model: win.tabs
-                Rectangle {
-                    id: tb
-                    required property string modelData
-                    required property int index
-                    readonly property bool active: win.tab === index
-                    width: tl.implicitWidth + Theme.space4 * 2
-                    height: 36; radius: 18
-                    color: active ? Theme.accentPurple : th.hovered ? Theme.pressTint : Theme.hoverTint
-                    border.width: active ? 0 : 1
-                    border.color: Theme.borderSpecular
-                    Txt { id: tl; anchors.centerIn: parent; width: implicitWidth; text: tb.modelData; font.weight: Font.Medium; color: tb.active ? "white" : Theme.textPrimary }
-                    HoverHandler { id: th; cursorShape: Qt.PointingHandCursor }
-                    TapHandler { onTapped: win.tab = tb.index }
+            width: tabRow.implicitWidth; height: 36
+
+            Rectangle {
+                readonly property Item target: tabRep.count > win.tab ? tabRep.itemAt(win.tab) : null
+                visible: !!target
+                x: target ? target.x : 0
+                y: 0
+                width: target ? target.width : 0
+                height: 36; radius: 18
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: Theme.accentPurple }
+                    GradientStop { position: 1.0; color: Theme.accentCyan }
+                }
+                Behavior on x { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: 0.1 } }
+                Behavior on width { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: 0.1 } }
+            }
+
+            Row {
+                id: tabRow
+                height: 36
+                spacing: Theme.space2
+                Repeater {
+                    id: tabRep
+                    model: win.tabs
+                    Rectangle {
+                        id: tb
+                        required property string modelData
+                        required property int index
+                        readonly property bool active: win.tab === index
+                        width: tabLbl.implicitWidth + Theme.space4 * 2
+                        height: 36; radius: 18
+                        color: active ? "transparent" : th.hovered ? Theme.pressTint : Theme.hoverTint
+                        border.width: active ? 0 : 1
+                        border.color: Theme.innerBorder
+                        Behavior on color { ColorAnimation { duration: Motion.fast } }
+                        Txt { id: tabLbl; anchors.centerIn: parent; width: implicitWidth; text: tb.modelData; font.weight: Font.Medium; color: tb.active ? "white" : Theme.textPrimary }
+                        HoverHandler { id: th; cursorShape: Qt.PointingHandCursor }
+                        TapHandler { onTapped: win.tab = tb.index }
+                    }
                 }
             }
         }
@@ -106,7 +136,7 @@ OverlayWindow {
                         width: chipRow.implicitWidth + Theme.space4 * 2
                         height: 32; radius: 16
                         color: Qt.rgba(0, 0, 0, 0.3)
-                        border.width: 1; border.color: Theme.borderSpecular
+                        border.width: 1; border.color: Theme.innerBorder
                         Row {
                             id: chipRow
                             anchors.centerIn: parent
@@ -128,7 +158,7 @@ OverlayWindow {
                         width: parent.half; height: 150
                         radius: Theme.radiusLg
                         color: Theme.hoverTint
-                        border.width: 1; border.color: Theme.borderSpecular
+                        border.width: 1; border.color: Theme.innerBorder
                         Txt { x: Theme.space4; y: Theme.space4; width: parent.width - Theme.space4 * 2; text: "Accesos rápidos"; font.weight: Font.DemiBold }
                         Grid {
                             x: Theme.space4; y: 48
@@ -163,7 +193,7 @@ OverlayWindow {
                         width: parent.half; height: 150
                         radius: Theme.radiusLg
                         color: Theme.hoverTint
-                        border.width: 1; border.color: Theme.borderSpecular
+                        border.width: 1; border.color: Theme.innerBorder
                         Row {
                             x: Theme.space4; y: Theme.space4
                             spacing: Theme.space3
@@ -222,7 +252,7 @@ OverlayWindow {
                             id: pc
                             required property var modelData
                             width: parent.cw; height: 132; radius: Theme.radiusLg
-                            color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
+                            color: Theme.hoverTint; border.width: 1; border.color: Theme.innerBorder
                             Row {
                                 x: Theme.space4; y: Theme.space4; spacing: Theme.space2
                                 Icon { anchors.verticalCenter: parent.verticalCenter; themeName: pc.modelData.i === "cpu" ? "cpu-symbolic" : "video-display-symbolic"; size: 14 }
@@ -232,7 +262,7 @@ OverlayWindow {
                                 visible: pc.modelData.temp() > 0
                                 anchors.right: parent.right; anchors.rightMargin: Theme.space4; y: Theme.space4 - 2
                                 width: tl.implicitWidth + Theme.space4; height: 22; radius: 11
-                                color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
+                                color: Theme.hoverTint; border.width: 1; border.color: Theme.innerBorder
                                 Txt { id: tl; anchors.centerIn: parent; width: implicitWidth; text: pc.modelData.temp() + "°C"; font.pixelSize: Theme.labelSize - 1; color: Theme.textSecondary }
                             }
                             // cifra y, a su lado, cómo va la carga (con color de estado)
@@ -293,7 +323,7 @@ OverlayWindow {
                             id: rc
                             required property var modelData
                             width: parent.cw; height: 112; radius: Theme.radiusLg
-                            color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
+                            color: Theme.hoverTint; border.width: 1; border.color: Theme.innerBorder
                             Canvas {
                                 id: ring
                                 x: Theme.space4; anchors.verticalCenter: parent.verticalCenter
@@ -321,7 +351,7 @@ OverlayWindow {
                 Txt { width: parent.width; text: "Perfil de energía"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
                 Rectangle {
                     width: parent.width; height: 44; radius: 22
-                    color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
+                    color: Theme.hoverTint; border.width: 1; border.color: Theme.innerBorder
                     opacity: SystemStatus.powerProfile === "" ? 0.5 : 1
                     Row {
                         anchors.fill: parent; anchors.margins: 4
@@ -333,7 +363,7 @@ OverlayWindow {
                                 width: parent.width / 3; height: parent.height; radius: height / 2
                                 color: on ? "transparent" : "transparent"
                                 gradient: on ? pg : null
-                                Gradient { id: pg; orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Qt.lighter(Theme.accentPurple, 1.25) } }
+                                Gradient { id: pg; orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Theme.accentCyan } }
                                 Row {
                                     anchors.centerIn: parent; spacing: Theme.space2
                                     Icon { anchors.verticalCenter: parent.verticalCenter; themeName: modelData[2]; size: 12; color: parent.parent.on ? "white" : Theme.textPrimary }
@@ -408,7 +438,7 @@ OverlayWindow {
                         Rectangle {
                             required property var modelData
                             width: parent.width; height: 44; radius: Theme.radiusMd
-                            color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
+                            color: Theme.hoverTint; border.width: 1; border.color: Theme.innerBorder
                             Txt {
                                 anchors { left: parent.left; leftMargin: Theme.space4; right: hogInfo.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                                 text: modelData.name; font.weight: Font.Medium; elide: Text.ElideRight; verticalAlignment: Text.AlignVCenter
@@ -450,7 +480,7 @@ OverlayWindow {
                     Rectangle {
                         id: calc
                         width: (parent.width - parent.spacing) / 2; height: 196; radius: Theme.radiusLg
-                        color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
+                        color: Theme.hoverTint; border.width: 1; border.color: Theme.innerBorder
                         readonly property date now: new Date()
                         readonly property int first: (new Date(now.getFullYear(), now.getMonth(), 1).getDay() + 6) % 7
                         readonly property int days: new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
@@ -478,7 +508,7 @@ OverlayWindow {
                     // notas: las primeras tareas del widget de Tareas
                     Rectangle {
                         width: (parent.width - parent.spacing) / 2; height: 196; radius: Theme.radiusLg
-                        color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
+                        color: Theme.hoverTint; border.width: 1; border.color: Theme.innerBorder
                         // son las tareas del widget del escritorio: se titulan así y cuentan las pendientes
                         Txt { x: Theme.space4; y: Theme.space3; width: 120; text: "Tareas"; font.weight: Font.DemiBold }
                         Txt { anchors.right: parent.right; anchors.rightMargin: Theme.space4; y: Theme.space3; width: implicitWidth; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
@@ -509,7 +539,7 @@ OverlayWindow {
                 // dispositivos con batería
                 Rectangle {
                     width: parent.width; height: 78; radius: Theme.radiusLg
-                    color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
+                    color: Theme.hoverTint; border.width: 1; border.color: Theme.innerBorder
                     Txt { x: Theme.space4; y: Theme.space3; width: 200; text: "Dispositivos"; font.weight: Font.DemiBold }
                     Row {
                         x: Theme.space4; y: 40; spacing: Theme.space6
