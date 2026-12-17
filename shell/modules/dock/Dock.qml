@@ -242,12 +242,30 @@ PanelWindow {
         scale: ({ chico: 0.85, grande: 1.15 })[Prefs.dockSize] ?? 1
         transformOrigin: Item.Bottom
 
+        // brillo en el canto superior del dock, justo sobre el ícono apuntado
+        Rectangle {
+            readonly property Item target: dock.hoverIndex >= 0 && appRep.count > dock.hoverIndex ? appRep.itemAt(dock.hoverIndex) : null
+            property real cx: target ? row.x + target.x + target.width / 2 : width / 2
+            Behavior on cx { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.1 } }
+            x: cx - width / 2; y: 0
+            width: 96; height: 1
+            opacity: target ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: "transparent" }
+                GradientStop { position: 0.5; color: Qt.alpha(Theme.textPrimary, 0.8) }
+                GradientStop { position: 1.0; color: "transparent" }
+            }
+        }
+
         Row {
             id: row
             anchors.centerIn: parent
             spacing: Theme.space2
 
             Repeater {
+                id: appRep
                 model: dock.apps
 
                 Item {
