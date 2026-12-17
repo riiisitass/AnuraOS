@@ -235,21 +235,35 @@ AppWindow {
                     Txt { anchors.fill: parent; visible: q.text === ""; text: "Buscar aplicaciones"; color: Theme.textSecondary; verticalAlignment: Text.AlignVCenter }
                 }
             }
-            Row {
+            // selector segmentado: una píldora morada se desliza hasta el filtro elegido
+            Item {
+              width: filters.width; height: filters.height
+              Rectangle {
+                readonly property Item target: srcRep.count === 3 ? srcRep.itemAt(["todos", "flatpak", "repo"].indexOf(win.source)) : null
+                visible: !!target
+                x: target ? target.x : 0
+                width: target ? target.width : 0; height: 48; radius: 24
+                color: Theme.accentPurple
+                Behavior on x { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.1 } }
+                Behavior on width { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.1 } }
+              }
+              Row {
                 id: filters
                 spacing: Theme.space2
                 Repeater {
+                    id: srcRep
                     model: [["todos", "Todos"], ["flatpak", "Flatpak"], ["repo", "Repo"]]
                     Rectangle {
                         required property var modelData
                         readonly property bool on: win.source === modelData[0]
                         width: fl.implicitWidth + 44; height: 48; radius: 24
-                        color: on ? Theme.accentPurple : Theme.hoverTint
+                        color: on ? "transparent" : Theme.hoverTint
                         border.width: on ? 0 : 1; border.color: Theme.borderSpecular
                         Txt { id: fl; anchors.centerIn: parent; width: implicitWidth; text: modelData[1]; color: parent.on ? "white" : Theme.textPrimary; font.weight: Font.DemiBold }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.source = modelData[0] }
                     }
                 }
+              }
             }
             Txt { id: countL; anchors.verticalCenter: parent.verticalCenter; width: 150; horizontalAlignment: Text.AlignRight; text: win.total > 0 ? win.total.toLocaleString(Qt.locale("es_CL"), "f", 0) + " aplicaciones" : ""; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
         }
@@ -422,8 +436,11 @@ AppWindow {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: 64; height: 64; radius: 32
                 color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
-                Icon { anchors.centerIn: parent; size: 28
-                       themeName: parent.parent.upToDate ? "emblem-ok-symbolic" : parent.parent.noHits ? "edit-find-symbolic" : "system-search-symbolic" }
+                Icon { anchors.centerIn: parent; size: 28; visible: !parent.parent.noHits
+                       themeName: parent.parent.upToDate ? "emblem-ok-symbolic" : "system-search-symbolic" }
+                // sin resultados: la ranita en vez de una lupa
+                Image { anchors.centerIn: parent; visible: parent.parent.noHits; width: 36; height: 36
+                        source: Qt.resolvedUrl("../../assets/rana-blanca.png"); sourceSize: Qt.size(72, 72); opacity: 0.85 }
             }
             Txt {
                 anchors.horizontalCenter: parent.horizontalCenter
