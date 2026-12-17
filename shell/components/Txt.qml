@@ -12,5 +12,16 @@ Text {
     maximumLineCount: 1
     lineHeight: 1.0
     renderType: Text.NativeRendering
+    // títulos grandes con letras un poco más juntas (−2 %), como en el diseño; el texto chico queda igual.
+    // Se aplica al cambiar el tamaño (no como enlace: letterSpacing es parte de «font» y daba un bucle)
+    property int _trackedPx: -1
+    function _track() {
+        const px = font.pixelSize
+        if (px === _trackedPx) return
+        _trackedPx = px
+        if (px >= 20) font.letterSpacing = -px * 0.02
+    }
+    onFontChanged: _track()
+    Component.onCompleted: _track()
     Behavior on color { ColorAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
 }

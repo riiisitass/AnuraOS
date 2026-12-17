@@ -11,7 +11,7 @@ import "."
 Singleton {
     id: root
     property bool _auto: false
-    readonly property var gameRe: /^steam_app_|^gamescope|\.exe$|^wine|^proton|^steam_proton|^lutris-game|^heroic-game|^minecraft|^retroarch/i
+    readonly property var gameRe: /^steam_app_|^gamescope|\.exe$|^wine|^proton|^steam_proton|^lutris-game|^heroic-game|^minecraft|^retroarch|(^|\.)(rpcs3|dolphin-emu|pcsx2|ppsspp|duckstation|ryujinx|cemu|xemu|melonds|azahar|citra|shadps4|flycast|mgba)/i
 
     Connections {
         target: Hyprland

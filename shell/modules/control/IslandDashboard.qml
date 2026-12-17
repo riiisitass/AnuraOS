@@ -15,6 +15,7 @@ OverlayWindow {
 
     property int tab: 0
     property var hogs: []      // apps que más gastan (pestaña Rendimiento)
+    property int armedPid: -1  // app con «¿Cerrar…?» esperando confirmación
     readonly property var tabs: ["Inicio", "Rendimiento", "Widgets"]
     readonly property string userName: {
         const u = Quickshell.env("USER") || "liveuser"
@@ -350,12 +351,28 @@ OverlayWindow {
                                "balanced": "Rendimiento y consumo en equilibrio, para el uso de todos los días",
                                "performance": "Máxima velocidad para juegos y tareas pesadas; gasta más batería" })[SystemStatus.powerProfile] ?? "" }
 
+                // ── Liberar memoria: descarga el modelo de Ribbit y borra las miniaturas guardadas (se rehacen solas) ──
+                Process {
+                    id: freeProc
+                    command: ["sh", "-c", 'a=$(awk \'/MemAvailable/{print $2}\' /proc/meminfo); t=$(du -sm "$HOME/.cache/thumbnails" 2>/dev/null | cut -f1); rm -rf "$HOME/.cache/thumbnails/"*; sleep 2; b=$(awk \'/MemAvailable/{print $2}\' /proc/meminfo); echo "$(( (b - a) / 1024 )) ${t:-0}"']
+                    stdout: StdioCollector {
+                        onStreamFinished: {
+                            const f = text.trim().split(" "), ram = Math.max(0, parseInt(f[0]) || 0), th = parseInt(f[1]) || 0
+                            Notifs.toast("Memoria liberada", (ram > 0 ? ram + " MB de RAM libres de más" : "La RAM ya estaba libre") + (th > 0 ? " · " + th + " MB de miniaturas borradas" : ""), "edit-clear-all-symbolic")
+                        }
+                    }
+                }
+                GlassButton {
+                    text: "Liberar memoria"; themeIcon: "edit-clear-all-symbolic"
+                    onClicked: { Ribbit.unload(); freeProc.running = true }
+                }
+
                 // ── Apps que más gastan: las 3 de tu sesión con más CPU (o RAM), con botón para cerrarlas ──
                 Txt { width: parent.width; text: "Lo que más está gastando"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; elide: Text.ElideRight }
                 Process {
                     id: topProc
                     // procesos de la sesión ordenados por CPU; se dejan fuera el escritorio y el sistema
-                    command: ["sh", "-c", "ps -u \"$(id -u)\" -o pid=,pcpu=,rss=,comm= --sort=-pcpu | grep -vE ' (qs|quickshell|Hyprland|hypr[a-z]*|ps|sh|bash|grep|systemd|pipewire[a-z-]*|wireplumber|dbus-[a-z-]*|xdg-[a-z-]*|kworker.*|ranitax-[a-z-]*)$' | head -3"]
+                    command: ["sh", "-c", "ps -u \"$(id -u)\" -o pid=,pcpu=,rss=,comm= --sort=-pcpu | grep -vE ' (qs|quickshell|Hyprland|hypr[a-z]*|ps|sh|bash|grep|systemd|pipewire[a-z-]*|wireplumber|dbus-[a-z-]*|xdg-[a-z-]*|kworker.*|ranitax-[a-z-]*|Xwayland|gnome-keyring-d|at-spi[a-z0-9-]*|gvfs[a-z-]*|polkit[a-z-]*|ibus[a-z-]*|fcitx5?|obex[a-z]*|gamemoded|hypridle|swayosd[a-z-]*|uwsm|sddm[a-z-]*|gnome-session[a-z-]*|kded[0-9]*|plasmashell|nm-applet|blueman[a-z-]*|udiskie|mako|dunst|swaync)$' | awk '$2 >= 1 || $3 >= 204800' | head -3"]
                     stdout: StdioCollector {
                         onStreamFinished: win.hogs = text.trim().split("\n").filter(l => l.trim() !== "").map(l => {
                             const f = l.trim().split(/\s+/)
@@ -363,7 +380,14 @@ OverlayWindow {
                         })
                     }
                 }
-                Timer { interval: 3000; repeat: true; triggeredOnStart: true; running: win.open && win.tab === 1; onTriggered: topProc.running = true }
+                // la lista no se refresca mientras un «¿Cerrar…?» espera el segundo clic
+                Timer { interval: 3000; repeat: true; triggeredOnStart: true; running: win.open && win.tab === 1 && win.armedPid < 0; onTriggered: topProc.running = true }
+                Timer { id: disarm; interval: 3000; onTriggered: win.armedPid = -1 }
+                Txt {
+                    visible: win.hogs.length === 0
+                    width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
+                    text: "Ninguna app está gastando de más ahora mismo"
+                }
                 Column {
                     width: parent.width; spacing: Theme.space2
                     Repeater {
@@ -382,11 +406,18 @@ OverlayWindow {
                                 width: implicitWidth; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; font.features: { "tnum": 1 }
                                 text: Math.round(modelData.cpu) + " % CPU · " + modelData.mb + " MB"
                             }
+                            // dos pasos: el primer clic pregunta, el segundo (dentro de 3 s) cierra. Se pide cerrar
+                            // por las buenas (SIGTERM). Solo aparecen procesos de tu usuario: nada del sistema
                             GlassButton {
                                 id: hogKill
+                                readonly property bool armed: win.armedPid === modelData.pid
                                 anchors { right: parent.right; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
-                                text: "Cerrar"; danger: true
-                                onClicked: { Quickshell.execDetached(["kill", String(modelData.pid)]); topProc.running = true }
+                                text: armed ? "¿Cerrar " + modelData.name + "?" : "Cerrar"; danger: true
+                                onClicked: {
+                                    if (!armed) { win.armedPid = modelData.pid; disarm.restart(); return }
+                                    win.armedPid = -1
+                                    Quickshell.execDetached(["kill", String(modelData.pid)]); topProc.running = true
+                                }
                             }
                         }
                     }
