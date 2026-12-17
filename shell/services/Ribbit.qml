@@ -21,6 +21,17 @@ Singleton {
     property bool streaming: false       // ya llegan palabras de la respuesta
     property bool unread: false          // respondió con el panel cerrado (punto en el dock)
     property bool panelOpen: false
+    // memoria que ocupa el modelo ahora mismo (Ollama /api/ps), solo se consulta con el panel abierto
+    property real ramGb: 0
+    function checkRam() {
+        const x = new XMLHttpRequest()
+        x.onreadystatechange = () => {
+            if (x.readyState !== XMLHttpRequest.DONE) return
+            try { ramGb = (JSON.parse(x.responseText).models || []).reduce((s, m) => s + (m.size || 0), 0) / 1073741824 } catch (e) { ramGb = 0 }
+        }
+        x.open("GET", endpoint.replace(/\/api\/chat$/, "") + "/api/ps"); x.send()
+    }
+    Timer { interval: 4000; repeat: true; triggeredOnStart: true; running: root.panelOpen && root.online; onTriggered: root.checkRam() }
     onPanelOpenChanged: if (panelOpen) { unread = false; checkModel() }
     property var sent: []                // lo que escribió el usuario, para ↑ en la caja
     signal nudge()                       // cada tecla: el orbe asiente

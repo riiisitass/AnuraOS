@@ -54,8 +54,9 @@ OverlayWindow {
                     Repeater {
                         model: [
                             { t: Ribbit.statusLabel, c: Ribbit.online ? Theme.success : Theme.warning },
-                            { t: Ribbit.modelLabel, c: Theme.accentPurple }
-                        ]
+                            { t: Ribbit.modelLabel, c: Theme.accentPurple },
+                            Ribbit.online ? { t: Ribbit.ramGb > 0.05 ? "En RAM · " + Ribbit.ramGb.toLocaleString(Qt.locale("es_CL"), "f", 1) + " GB" : "Fuera de la RAM", c: Ribbit.ramGb > 0.05 ? Theme.warning : Theme.textSecondary } : null
+                        ].filter(m => m)
                         Rectangle {
                             required property var modelData
                             width: pt.implicitWidth + Theme.space3; height: 20
