@@ -172,7 +172,7 @@ AppWindow {
                     width: parent.width; height: 40; radius: Theme.radiusXs + 2
                     color: on ? "transparent" : sm.containsMouse ? Theme.hoverTint : "transparent"
                     gradient: on ? sg : null
-                    Gradient { id: sg; orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Qt.lighter(Theme.accentPurple, 1.25) } }
+                    Gradient { id: sg; orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Theme.accentCyan } }
                     Icon { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; themeName: modelData[2]; size: 16; color: parent.on ? "white" : Theme.textSecondary }
                     Txt { anchors.verticalCenter: parent.verticalCenter; x: Theme.space3 + 16 + Theme.space3; width: parent.width - x - Theme.space3; text: modelData[1]; color: parent.on ? "white" : Theme.textPrimary; font.weight: parent.on ? Font.DemiBold : Font.Normal; elide: Text.ElideRight }
                     // actualizaciones pendientes: un contador a la derecha
@@ -200,7 +200,7 @@ AppWindow {
         property bool green
         width: cl.implicitWidth + Theme.space4; height: 22; radius: 6
         color: green ? Theme.success : Theme.hoverTint
-        border.width: green ? 0 : 1; border.color: Theme.borderSpecular
+        border.width: green ? 0 : 1; border.color: Theme.innerBorder
         Txt { id: cl; anchors.centerIn: parent; width: implicitWidth; text: parent.label; font.pixelSize: Theme.labelSize - 1; color: parent.green ? "white" : Theme.textPrimary }
     }
     component AppIcon: Rectangle {
@@ -221,7 +221,7 @@ AppWindow {
             spacing: Theme.space3
             Rectangle {
                 width: parent.width - filters.width - countL.width - Theme.space3 * 2; height: 48; radius: Theme.radiusMd
-                color: Theme.hoverTint; border.width: 1; border.color: q.activeFocus ? Theme.accentPurple : Theme.borderSpecular
+                color: Theme.hoverTint; border.width: 1; border.color: q.activeFocus ? Theme.accentPurple : Theme.innerBorder
                 Icon { id: si; x: Theme.space4; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 16; color: Theme.textSecondary }
                 TextInput {
                     id: q
@@ -243,9 +243,13 @@ AppWindow {
                 visible: !!target
                 x: target ? target.x : 0
                 width: target ? target.width : 0; height: 48; radius: 24
-                color: Theme.accentPurple
-                Behavior on x { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.1 } }
-                Behavior on width { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.1 } }
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: Theme.accentPurple }
+                    GradientStop { position: 1.0; color: Theme.accentCyan }
+                }
+                Behavior on x { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: 0.1 } }
+                Behavior on width { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: 0.1 } }
               }
               Row {
                 id: filters
@@ -258,7 +262,7 @@ AppWindow {
                         readonly property bool on: win.source === modelData[0]
                         width: fl.implicitWidth + 44; height: 48; radius: 24
                         color: on ? "transparent" : Theme.hoverTint
-                        border.width: on ? 0 : 1; border.color: Theme.borderSpecular
+                        border.width: on ? 0 : 1; border.color: Theme.innerBorder
                         Txt { id: fl; anchors.centerIn: parent; width: implicitWidth; text: modelData[1]; color: parent.on ? "white" : Theme.textPrimary; font.weight: Font.DemiBold }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.source = modelData[0] }
                     }
@@ -282,7 +286,7 @@ AppWindow {
                 GradientStop { position: 0.6; color: Qt.alpha(Theme.accentPurple, 0.35) }
                 GradientStop { position: 1; color: Qt.alpha(Theme.accentCyan, 0.40) }
             }
-            border.width: 1; border.color: Theme.borderSpecular
+            border.width: 1; border.color: Theme.smokeBorder
             // brillo de cristal arriba
             Rectangle {
                 anchors { left: parent.left; right: parent.right; top: parent.top; margins: 1 }
@@ -369,7 +373,7 @@ AppWindow {
                     radius: Theme.radiusLg
                     color: ch.hovered ? Qt.alpha(Theme.textPrimary, 0.09) : Theme.hoverTint
                     Behavior on color { ColorAnimation { duration: Motion.fast } }
-                    border.width: 1; border.color: ch.hovered ? Qt.alpha(Theme.accentPurple, 0.45) : Theme.borderSpecular
+                    border.width: 1; border.color: ch.hovered ? Qt.alpha(Theme.accentPurple, 0.45) : Theme.innerBorder
                     Behavior on border.color { ColorAnimation { duration: Motion.fast } }
                     HoverHandler { id: ch }
                     AppIcon { id: ic; app: modelData; x: Theme.space4; y: Theme.space4 }
@@ -391,7 +395,7 @@ AppWindow {
                                 readonly property var card: parent.parent.parent
                                 height: 22; radius: 11; width: pkT.implicitWidth + Theme.space3 * 2
                                 color: card.pick === modelData ? Qt.alpha(Theme.accentPurple, 0.35) : "transparent"
-                                border.width: 1; border.color: card.pick === modelData ? Qt.alpha(Theme.accentPurple, 0.7) : Theme.borderSpecular
+                                border.width: 1; border.color: card.pick === modelData ? Qt.alpha(Theme.accentPurple, 0.7) : Theme.innerBorder
                                 Txt { id: pkT; anchors.centerIn: parent; width: implicitWidth; text: pk.modelData === "flatpak" ? "Flatpak" : "Nativa"; font.pixelSize: Theme.labelSize; verticalAlignment: Text.AlignVCenter }
                                 HoverHandler { cursorShape: Qt.PointingHandCursor }
                                 TapHandler { onTapped: pk.card.pick = pk.modelData }
@@ -435,7 +439,7 @@ AppWindow {
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: 64; height: 64; radius: 32
-                color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
+                color: Theme.hoverTint; border.width: 1; border.color: Theme.innerBorder
                 Icon { anchors.centerIn: parent; size: 28; visible: !parent.parent.noHits
                        themeName: parent.parent.upToDate ? "emblem-ok-symbolic" : "system-search-symbolic" }
                 // sin resultados: la ranita en vez de una lupa

@@ -43,7 +43,7 @@ Item {
              : hover.hovered ? Theme.hoverTint
              : Qt.alpha(Theme.glassElevated, 0.6)
         border.width: 1
-        border.color: root.focused ? Theme.accentPurple : Theme.borderSpecular
+        border.color: root.focused ? Theme.accentPurple : Theme.innerBorder
         Behavior on color { ColorAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
     }
     Rectangle {     // anillo de foco para el botón de gradiente

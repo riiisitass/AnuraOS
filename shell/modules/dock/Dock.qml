@@ -320,14 +320,16 @@ PanelWindow {
                             NumberAnimation { to: 0; duration: 320; easing.type: Easing.OutBounce }
                             PauseAnimation { duration: 120 }
                         }
-                        Behavior on lift { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.1 } }
-                        Behavior on grow { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: Motion.qtEpsilon } }
+                        Behavior on lift { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: 0.1 } }
+                        Behavior on grow { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: Motion.qtEpsilon } }
 
-                        // Inicio: insignia con el gradiente firma (las apps traen su propio fondo en WhiteSur)
+                        // Inicio: insignia con el gradiente firma y canto especular alineado con los squircles
                         Rectangle {
                             anchors.fill: parent
-                            radius: Theme.radiusMd
+                            radius: 11
                             visible: slot.modelData.id === "start"
+                            border.width: 1
+                            border.color: Qt.rgba(1, 1, 1, 0.32)
                             gradient: Gradient {
                                 orientation: Gradient.Horizontal
                                 GradientStop { position: 0.0; color: Theme.accentPurple }

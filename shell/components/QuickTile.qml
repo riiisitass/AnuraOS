@@ -14,21 +14,21 @@ Rectangle {
     implicitHeight: 52
     // forma según el estado: encendido se vuelve píldora, apagado esquina suave
     radius: checked ? height / 2 : Theme.radiusMd
-    Behavior on radius { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.25 } }
+    Behavior on radius { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: 0.25 } }
     opacity: available ? 1 : 0.45
     color: checked ? "transparent" : hover.hovered ? Theme.pressTint : Theme.hoverTint
     border.width: checked ? 0 : 1
-    border.color: Theme.borderSpecular
+    border.color: Theme.innerBorder
     gradient: checked ? onGradient : null
     Gradient {
         id: onGradient
         orientation: Gradient.Horizontal
         GradientStop { position: 0.0; color: Theme.accentPurple }
-        GradientStop { position: 1.0; color: Qt.lighter(Theme.accentPurple, 1.15) }
+        GradientStop { position: 1.0; color: Theme.accentCyan }
     }
     property real s: tap.pressed ? 0.97 : 1
     scale: s
-    Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: Motion.qtEpsilon } }
+    Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: Motion.qtEpsilon } }
     Behavior on color { ColorAnimation { duration: Motion.fast } }
 
     Row {

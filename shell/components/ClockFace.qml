@@ -64,7 +64,7 @@ Column {
         visible: parent.st === "analogico"
         width: 132; height: 132
         readonly property date t: Clock.now
-        Rectangle { anchors.fill: parent; radius: width / 2; color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular }
+        Rectangle { anchors.fill: parent; radius: width / 2; color: Theme.hoverTint; border.width: 1; border.color: Theme.innerBorder }
         Repeater {
             model: 12
             Item {

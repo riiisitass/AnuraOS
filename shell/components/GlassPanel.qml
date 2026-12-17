@@ -14,7 +14,7 @@ Item {
     property bool  elevated: false
     property real  radius: Theme.radiusLg
     property color tint: elevated ? Theme.glassElevated : Theme.glassBase
-    property color borderColor: Theme.borderSpecular
+    property color borderColor: Theme.smokeBorder
     // Sin sombra externa: con el blur de Hyprland (ignore_alpha = 0) cualquier capa
     // semitransparente alrededor del vidrio se desenfoca y deja aros escalonados.
     // Se conserva la propiedad para no romper a quien la asigne.
@@ -51,9 +51,8 @@ Item {
                 GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, Theme.isDark ? 0.01 : 0.03) }
             }
         }
-        // Reflejo especular: degradado blanco que se apaga hacia el centro
+        // Reflejo especular suave en tarjetas rectangulares
         Rectangle {
-            // en un panel casi circular la franja sobresale del círculo: ahí no va
             visible: root.highlight && root.radius < Math.min(root.width, root.height) * 0.4
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: 1 }
             height: Math.min(parent.height / 2, 24)
@@ -61,6 +60,22 @@ Item {
             gradient: Gradient {
                 GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, Theme.isDark ? 0.08 : 0.30) }
                 GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0) }
+            }
+        }
+        // Filo especular de 1 px arriba: funciona también en píldoras completas (barra, dock)
+        Rectangle {
+            visible: root.highlight && parent.width > 24
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 1
+            width: Math.max(0, parent.width - Math.min(parent.height, root.radius * 2) - 4)
+            height: 1
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: "transparent" }
+                GradientStop { position: 0.2; color: Qt.rgba(1, 1, 1, Theme.isDark ? 0.36 : 0.68) }
+                GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, Theme.isDark ? 0.48 : 0.85) }
+                GradientStop { position: 0.8; color: Qt.rgba(1, 1, 1, Theme.isDark ? 0.36 : 0.68) }
+                GradientStop { position: 1.0; color: "transparent" }
             }
         }
     }

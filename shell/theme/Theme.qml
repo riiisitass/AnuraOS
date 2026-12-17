@@ -20,7 +20,10 @@ QtObject {
     property real glassOpacity: 0
     // cristal ahumado (widgets, islas de la barra, dock): gris neutro y bajo, deja ver el blur
     readonly property color glassSmoke: isDark ? Qt.rgba(0.10, 0.11, 0.14, 0.26 + glassOpacity) : Qt.rgba(1, 1, 1, 0.40 + glassOpacity)
-    readonly property color smokeBorder: isDark ? Qt.rgba(1, 1, 1, 0.20) : Qt.rgba(1, 1, 1, 0.55)
+    readonly property color smokeBorder: isDark ? Qt.rgba(1, 1, 1, 0.28) : Qt.rgba(1, 1, 1, 0.62)
+    // bordes sutiles interiores (controles, filas y pistas dentro de una tarjeta)
+    readonly property color innerBorder: isDark ? Qt.rgba(1, 1, 1, 0.13) : Qt.rgba(14/255, 16/255, 28/255, 0.14)
+    readonly property color dividerColor: isDark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(14/255, 16/255, 28/255, 0.10)
     // menús contextuales y emergentes sin blur: gris ahumado casi opaco (no azul marino)
     readonly property color menuSmoke: isDark ? Qt.rgba(0.13, 0.14, 0.18, 0.95) : Qt.rgba(0.97, 0.97, 0.99, 0.96)
     readonly property color glassBase: isDark
@@ -53,6 +56,7 @@ QtObject {
     readonly property int radiusSm:   10
     readonly property int radiusMd:   14
     readonly property int radiusLg:   20
+    readonly property int radiusXl:   24
     readonly property int radiusFull: 999
 
     // ── Tipografía ──────────────────────────────────────────

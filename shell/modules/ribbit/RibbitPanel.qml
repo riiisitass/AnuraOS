@@ -34,7 +34,7 @@ OverlayWindow {
         height: win.height - y - win.bottomZone - Theme.space2
         x: win.width - width - Theme.barMargin + (win.shown ? 0 : width / 3)
         opacity: win.shown ? 1 : 0
-        Behavior on x { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.25 } }
+        Behavior on x { SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: 0.25 } }
         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
 
         // ── Encabezado ──
@@ -95,7 +95,7 @@ OverlayWindow {
             }
         }
 
-        Rectangle { x: Theme.space4; y: head.y + head.height + Theme.space3; width: parent.width - Theme.space4 * 2; height: 1; color: Theme.borderSpecular }
+        Rectangle { x: Theme.space4; y: head.y + head.height + Theme.space3; width: parent.width - Theme.space4 * 2; height: 1; color: Theme.dividerColor }
 
         // ── Chat ──
         ListView {
@@ -170,7 +170,7 @@ OverlayWindow {
                             anchors.horizontalCenter: parent.horizontalCenter
                             width: sgT.implicitWidth + 24; height: 32; radius: 16
                             color: sgM.containsMouse ? Theme.pressTint : Theme.hoverTint
-                            border.width: 1; border.color: sgM.containsMouse ? Qt.alpha(Theme.accentPurple, 0.6) : Theme.borderSpecular
+                            border.width: 1; border.color: sgM.containsMouse ? Qt.alpha(Theme.accentPurple, 0.6) : Theme.innerBorder
                             Txt { id: sgT; anchors.centerIn: parent; width: implicitWidth; text: modelData; font.pixelSize: Theme.labelSize + 1 }
                             MouseArea { id: sgM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                 onClicked: { input.text = modelData; input.cursorPosition = input.text.length; input.forceActiveFocus() } }
@@ -193,7 +193,7 @@ OverlayWindow {
                 radius: Theme.radiusFull
                 color: Theme.hoverTint
                 border.width: 1
-                border.color: input.activeFocus ? Qt.alpha(Theme.accentPurple, 0.7) : Theme.borderSpecular
+                border.color: input.activeFocus ? Qt.alpha(Theme.accentPurple, 0.7) : Theme.innerBorder
             }
             TextInput {
                 id: input

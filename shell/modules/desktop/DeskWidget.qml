@@ -69,21 +69,11 @@ PanelWindow {
         tint: Desk.cardTint(win.wid)
         Behavior on tint { ColorAnimation { duration: Motion.fast } }
         highlight: !win.noBg
+        veil: Desk.bgOf(win.wid) === "vidrio" || Desk.bgOf(win.wid) === "color"
         // el canto de luz se enciende al pasar el puntero
         // sin fondo, el borde solo aparece al pasar el puntero o arrastrar, para saber qué se mueve
         borderColor: cardHover.hovered || win.dragging ? Qt.rgba(1, 1, 1, Theme.isDark ? 0.42 : 0.85) : win.noBg ? "transparent" : Theme.smokeBorder
         HoverHandler { id: cardHover }
-        // velo ahumado: brillo suave arriba que se apaga hacia abajo, en toda la tarjeta
-        Rectangle {
-            visible: Desk.bgOf(win.wid) === "vidrio" || Desk.bgOf(win.wid) === "color"
-            x: 0; y: 0; width: card.width; height: card.height
-            radius: card.radius
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, Theme.isDark ? 0.10 : 0.22) }
-                GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, Theme.isDark ? 0.03 : 0.08) }
-                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, Theme.isDark ? 0.015 : 0.04) }
-            }
-        }
         // se levanta un poco al arrastrar
         scale: Desk.clean ? 0.96 : win.dragging ? 1.03 : 1
         // Auto-ocultar: se desvanecen mientras el escritorio actual tiene ventanas
@@ -159,9 +149,9 @@ PanelWindow {
                 Icon { themeName: Weather.icon; size: 40; color: Weather.tintFor(Weather.icon); tinted: color !== Theme.textPrimary }
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
-                    Txt { font.family: win.ff; width: implicitWidth; text: Weather.temp || "—"; font.pixelSize: Theme.titleSize + 10; font.weight: Font.DemiBold }
-                    Txt { font.family: win.ff; width: implicitWidth; visible: win.o("place", true); text: Weather.place; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
-                    Txt { font.family: win.ff; width: implicitWidth; visible: win.o("feels", true) && Weather.feels !== ""; text: "Sensación " + Weather.feels + (Weather.sunrise ? " · sol " + Weather.sunrise + "–" + Weather.sunset : ""); color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+                    Txt { font.family: win.ff; width: implicitWidth; text: Weather.temp || "—"; font.pixelSize: Theme.titleSize + 10; font.weight: Font.DemiBold; style: win.noBg ? Text.Raised : Text.Normal; styleColor: Qt.rgba(0, 0, 0, 0.45) }
+                    Txt { font.family: win.ff; width: implicitWidth; visible: win.o("place", true); text: Weather.place; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; style: win.noBg ? Text.Raised : Text.Normal; styleColor: Qt.rgba(0, 0, 0, 0.45) }
+                    Txt { font.family: win.ff; width: implicitWidth; visible: win.o("feels", true) && Weather.feels !== ""; text: "Sensación " + Weather.feels + (Weather.sunrise ? " · sol " + Weather.sunrise + "–" + Weather.sunset : ""); color: Theme.textSecondary; font.pixelSize: Theme.labelSize; style: win.noBg ? Text.Raised : Text.Normal; styleColor: Qt.rgba(0, 0, 0, 0.45) }
                 }
             }
             // pronóstico de hoy, mañana y pasado (opción del widget)
@@ -539,7 +529,7 @@ PanelWindow {
             Rectangle {
                 width: modes.implicitWidth + 6; height: 30; radius: 15
                 color: Theme.hoverTint
-                border.width: 1; border.color: Theme.borderSpecular
+                border.width: 1; border.color: Theme.innerBorder
                 Row {
                     id: modes
                     anchors.centerIn: parent
@@ -626,7 +616,7 @@ PanelWindow {
             Column {
                 id: head
                 width: parent.width
-                Txt { font.family: win.ff; width: parent.width; text: "Tareas"; font.pixelSize: Theme.bodySize + 3; font.weight: Font.DemiBold }
+                Txt { font.family: win.ff; width: parent.width; text: "Tareas"; font.pixelSize: Theme.bodySize + 3; font.weight: Font.DemiBold; style: win.noBg ? Text.Raised : Text.Normal; styleColor: Qt.rgba(0, 0, 0, 0.45) }
                 Row {
                     width: parent.width
                     Txt { font.family: win.ff; width: parent.width - clr.width; readonly property int pend: Desk.tasks.filter(t => !t.done).length; text: Desk.tasks.length === 0 ? "Lista vacía" : pend === 0 ? "Todo listo" : pend === 1 ? "1 pendiente" : pend + " pendientes"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
@@ -678,7 +668,7 @@ PanelWindow {
                     width: ListView.view.width
                     radius: Theme.radiusXs + 2
                     color: Theme.hoverTint
-                    border.width: 1; border.color: Theme.borderSpecular
+                    border.width: 1; border.color: Theme.innerBorder
                     Rectangle {
                         id: box
                         x: Theme.space3; anchors.verticalCenter: parent.verticalCenter
@@ -730,7 +720,7 @@ PanelWindow {
                 width: parent.width; height: 40
                 radius: Theme.radiusXs + 2
                 color: Theme.hoverTint
-                border.width: 1; border.color: ti.activeFocus ? Qt.alpha(Theme.accentPurple, 0.6) : Theme.borderSpecular
+                border.width: 1; border.color: ti.activeFocus ? Qt.alpha(Theme.accentPurple, 0.6) : Theme.innerBorder
                 Txt { font.family: win.ff; id: plus; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "+"; color: Theme.accentPurple; font.pixelSize: Theme.bodySize + 4 }
                 TextInput {
                     id: ti
@@ -810,7 +800,7 @@ PanelWindow {
                                     Rectangle {
                                         width: 70; height: 52; radius: Theme.radiusMd
                                         color: tile.on ? Theme.accentPurple : th.hovered ? Theme.hoverTint : Qt.rgba(1, 1, 1, 0.05)
-                                        border.width: tile.on ? 0 : 1; border.color: Theme.borderSpecular
+                                        border.width: tile.on ? 0 : 1; border.color: Theme.innerBorder
                                         Txt {
                                             visible: !tile.modelData[4]
                                             anchors.centerIn: parent; width: parent.width - 8
@@ -842,7 +832,7 @@ PanelWindow {
                                     readonly property bool on: optRow.cur === modelData[0]
                                     width: Math.max(52, cl.implicitWidth + Theme.space3 * 2); height: 28; radius: 14
                                     color: on ? Theme.accentPurple : ch.hovered ? Theme.hoverTint : "transparent"
-                                    border.width: on ? 0 : 1; border.color: Theme.borderSpecular
+                                    border.width: on ? 0 : 1; border.color: Theme.innerBorder
                                     Txt { id: cl; anchors.centerIn: parent; width: implicitWidth; text: parent.modelData[1]; font.pixelSize: Theme.labelSize + 1; color: parent.on ? "white" : Theme.textPrimary }
                                     HoverHandler { id: ch; cursorShape: Qt.PointingHandCursor }
                                     TapHandler { onTapped: { Desk.setOpt(win.wid, optRow.modelData.k, parent.modelData[0]); if (optRow.modelData.then) optRow.modelData.then(parent.modelData[0]) } }
@@ -851,7 +841,7 @@ PanelWindow {
                         }
                     }
                 }
-                Rectangle { width: parent.width; height: 1; color: Theme.borderSpecular }
+                Rectangle { width: parent.width; height: 1; color: Theme.dividerColor }
                 // estilo, letra y fondo con vista previa: en Personalizar › Widgets
                 Rectangle {
                     width: parent.width; height: 36; radius: Theme.radiusMd

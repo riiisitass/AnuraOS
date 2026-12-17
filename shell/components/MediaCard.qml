@@ -14,7 +14,7 @@ Rectangle {
     radius: Theme.radiusLg
     color: Theme.hoverTint
     border.width: 1
-    border.color: Theme.borderSpecular
+    border.color: Theme.innerBorder
 
     Rectangle {
         id: art
@@ -26,7 +26,7 @@ Rectangle {
         gradient: Gradient {
             orientation: Gradient.Horizontal
             GradientStop { position: 0.0; color: Theme.accentPurple }
-            GradientStop { position: 1.0; color: Qt.lighter(Theme.accentPurple, 1.2) }
+            GradientStop { position: 1.0; color: Theme.accentCyan }
         }
         Icon { anchors.centerIn: parent; themeName: "audio-x-generic-symbolic"; size: root.artSize * 0.4; color: "white"; visible: cover.status !== Image.Ready }
         Image {

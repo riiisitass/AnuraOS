@@ -9,7 +9,7 @@ Rectangle {
     width: 44; height: 26; radius: 13
     color: checked ? Theme.accentPurple : Theme.pressTint
     border.width: checked ? 0 : 1
-    border.color: Theme.borderSpecular
+    border.color: Theme.innerBorder
     Behavior on color { ColorAnimation { duration: Motion.fast } }
     // perilla con forma según el estado: chica apagada, grande encendida, más grande al presionar
     property real stretch: 0
