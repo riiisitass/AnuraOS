@@ -16,6 +16,8 @@ while :; do
     if [ $((now - first)) -gt 60 ]; then falls=0; first=$now; fi
     falls=$((falls + 1))
     cp "$log" "${log%.log}-caida-$now.log" 2>/dev/null
+    # se guardan solo los 5 registros de caída más recientes
+    ls -t "${log%.log}"-caida-*.log 2>/dev/null | tail -n +6 | xargs -r rm -f
     if [ $falls -gt 5 ]; then
         notify-send -u critical -a RanitaxOS "El escritorio se cerró varias veces" "Cierra la sesión y vuelve a entrar. El registro quedó en $log" 2>/dev/null
         exit 1

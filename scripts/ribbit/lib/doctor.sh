@@ -39,6 +39,8 @@ cmd_doctor() {
     else
         r=$(_doc_renderer)
         if [[ -z $r ]]; then _doc warn "GPU del escritorio" "sin sesión gráfica: no se puede comprobar"
+        elif [[ $r =~ llvmpipe|softpipe|SWR ]]; then
+            _doc err "GPU del escritorio" "dibuja la CPU ($r): falló el driver de la tarjeta; prueba ribbit rollback o reinstala el driver"
         elif [[ $r =~ AMD|Radeon ]]; then _doc ok "GPU del escritorio" "$r"
         else _doc err "GPU del escritorio" "$r (debería ser la Radeon: gasta más batería)"
         fi
@@ -85,6 +87,41 @@ cmd_doctor() {
 
     if grep -q '^/dev/zram' "$RIBBIT_ROOT/proc/swaps" 2>/dev/null; then _doc ok "zram + swap" "swap en zram activo"
     else _doc err "zram + swap" "no hay swap en zram (revisa /etc/systemd/zram-generator.conf)"; fi
+
+    # Servicios caídos y arranque lento
+    local caidos lentos
+    caidos=$(systemctl --failed --no-legend --plain 2>/dev/null | awk '{print $1}' | paste -sd ' ')
+    if [[ -z $caidos ]]; then _doc ok "Servicios" "ninguno falló"
+    else _doc warn "Servicios" "fallaron: $caidos (systemctl status <nombre> para ver por qué)"; fi
+    lentos=$(systemd-analyze blame --no-pager 2>/dev/null | awk '$1 ~ /^[0-9.]+s$/ && $1+0 >= 10 {print $2 " (" $1 ")"}' | head -3 | paste -sd ',' | sed 's/,/, /g')
+    if [[ -n $lentos ]]; then _doc warn "Arranque" "servicios lentos: $lentos"
+    else _doc ok "Arranque" "ningún servicio tarda 10 s o más"; fi
+
+    # Cable de red: un cable dañado negocia 100 Mb/s en una tarjeta de 1 Gb/s o más
+    local nic vel max
+    for nic in "$RIBBIT_ROOT"/sys/class/net/*; do
+        [[ -e $nic/device && ! -d $nic/wireless && $(cat "$nic/operstate" 2>/dev/null) == up ]] || continue
+        vel=$(cat "$nic/speed" 2>/dev/null) || continue
+        [[ $vel =~ ^[0-9]+$ ]] || continue
+        max=$(ethtool "$(basename "$nic")" 2>/dev/null | grep -oE '[0-9]+base' | grep -oE '[0-9]+' | sort -n | tail -1)
+        if ((vel < 1000)) && [[ -n $max ]] && ((max >= 1000)); then
+            _doc warn "Cable de red" "$(basename "$nic") va a $vel Mb/s pudiendo $max: cambia el cable o el puerto"
+        else _doc ok "Cable de red" "$(basename "$nic") a $vel Mb/s"; fi
+    done
+
+    # Audio sin cortes: PipeWire necesita prioridad de tiempo real (rtkit)
+    if systemctl is-active --quiet rtkit-daemon.service || pgrep -x rtkit-daemon >/dev/null; then _doc ok "Audio en tiempo real" "rtkit en marcha"
+    else _doc warn "Audio en tiempo real" "rtkit no corre: el audio puede crujir con carga (sudo pacman -S rtkit)"; fi
+
+    # Suspensión: con s2idle algunos portátiles se calientan en la mochila
+    local ms
+    ms=$(grep -oE '\[[a-z0-9]+\]' "$RIBBIT_ROOT/sys/power/mem_sleep" 2>/dev/null | tr -d '[]')
+    case $ms in
+        deep) _doc ok "Suspensión" "profunda (S3): casi no gasta batería" ;;
+        s2idle) _doc ok "Suspensión" "moderna (s2idle): si el portátil se calienta cerrado, revisa la BIOS" ;;
+        '') ;;
+        *) _doc ok "Suspensión" "$ms" ;;
+    esac
 
     _doc_activo grub-btrfsd.service "grub-btrfsd"
 

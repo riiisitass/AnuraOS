@@ -335,6 +335,35 @@ kill -TERM "$p"; for i in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$p" 2>/dev/null || e
                 Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
                 Behavior on scale { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
 
+                // Pomodoro en marcha: aro de progreso morado-cian y minutos restantes junto a la hora
+                Row {
+                    visible: Focus.running
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: Theme.space1 + 2
+                    Canvas {
+                        id: focusRing
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 16; height: 16
+                        readonly property real p: Focus.progress
+                        readonly property bool brk: Focus.onBreak
+                        onPChanged: requestPaint()
+                        onBrkChanged: requestPaint()
+                        onPaint: {
+                            const c = getContext("2d"); c.reset(); c.lineWidth = 2.5; c.lineCap = "round"
+                            c.strokeStyle = Theme.hoverTint; c.beginPath(); c.arc(8, 8, 6, 0, Math.PI * 2); c.stroke()
+                            const g = c.createLinearGradient(0, 0, 16, 16)
+                            g.addColorStop(0, brk ? Theme.success : Theme.accentPurple); g.addColorStop(1, Theme.accentCyan)
+                            c.strokeStyle = g; c.beginPath(); c.arc(8, 8, 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.02, p)); c.stroke()
+                        }
+                    }
+                    Txt {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: implicitWidth; text: Focus.text
+                        font.pixelSize: Theme.bodySize; font.weight: Font.Medium; font.features: { "tnum": 1 }
+                        color: Focus.onBreak ? Theme.success : Theme.textSecondary
+                    }
+                    Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "·"; color: Theme.textSecondary }
+                }
                 Txt {
                     text: Clock.time
                     width: implicitWidth
