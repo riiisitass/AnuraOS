@@ -683,18 +683,43 @@ PanelWindow {
                         id: box
                         x: Theme.space3; anchors.verticalCenter: parent.verticalCenter
                         width: 18; height: 18; radius: 5
-                        color: tk.modelData.done ? Theme.accentPurple : "transparent"
-                        border.width: tk.modelData.done ? 0 : 1.5
+                        color: "transparent"
+                        gradient: tk.modelData.done || tk.marking ? doneGrad : null
+                        Gradient { id: doneGrad; orientation: Gradient.Horizontal
+                            GradientStop { position: 0; color: Theme.accentPurple }
+                            GradientStop { position: 1; color: Theme.accentCyan } }
+                        border.width: tk.modelData.done || tk.marking ? 0 : 1.5
                         border.color: Theme.textSecondary
                         Icon { anchors.centerIn: parent; visible: tk.modelData.done; themeName: "object-select-symbolic"; size: 12; color: "white" }
                     }
-                    Txt { font.family: win.ff;
+                    Txt { font.family: win.ff; id: tkText
                         anchors { left: box.right; leftMargin: Theme.space3; right: del.left; verticalCenter: parent.verticalCenter }
                         text: tk.modelData.text
                         font.strikeout: tk.modelData.done
                         color: tk.modelData.done ? Theme.textSecondary : Theme.textPrimary
+                        // al marcarla, la línea se dibuja de izquierda a derecha antes de guardarla
+                        Rectangle {
+                            id: strike
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 0; height: 1.5; radius: 1
+                            color: Theme.textSecondary
+                        }
                     }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Desk.toggleTask(tk.index) }
+                    property bool marking: false
+                    SequentialAnimation {
+                        id: markAnim
+                        ScriptAction { script: tk.marking = true }
+                        ParallelAnimation {
+                            NumberAnimation { target: strike; property: "width"; from: 0; to: Math.min(tkText.contentWidth, tkText.width); duration: 220; easing.type: Easing.OutCubic }
+                            SequentialAnimation {
+                                NumberAnimation { target: box; property: "scale"; to: 1.25; duration: 110; easing.type: Easing.OutQuad }
+                                NumberAnimation { target: box; property: "scale"; to: 1; duration: 160; easing.type: Easing.OutBack }
+                            }
+                        }
+                        ScriptAction { script: Desk.toggleTask(tk.index) }
+                    }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                        onClicked: if (tk.modelData.done) Desk.toggleTask(tk.index); else if (!markAnim.running) markAnim.start() }
                     IslandButton { id: del; width: 28; height: 28; padding: 7; anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                         onClicked: Desk.removeTask(tk.index); Icon { name: "close"; size: 12; color: Theme.textSecondary } }
                 }
