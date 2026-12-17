@@ -113,6 +113,17 @@ cmd_doctor() {
     if systemctl is-active --quiet rtkit-daemon.service || pgrep -x rtkit-daemon >/dev/null; then _doc ok "Audio en tiempo real" "rtkit en marcha"
     else _doc warn "Audio en tiempo real" "rtkit no corre: el audio puede crujir con carga (sudo pacman -S rtkit)"; fi
 
+    # Salud de los discos (SMART): avisa antes de que un SSD o disco falle. Necesita root:
+    # sin «sudo ribbit doctor» se salta en silencio. Discos virtuales sin SMART tampoco se muestran.
+    if command -v smartctl >/dev/null && { [ "$(id -u)" = 0 ] || sudo -n true 2>/dev/null; }; then
+        local d sm
+        for d in $(lsblk -dno NAME,TYPE 2>/dev/null | awk '$2=="disk"{print $1}'); do
+            sm=$(sudo -n smartctl -H "/dev/$d" 2>/dev/null)
+            if grep -qE 'test result: PASSED|Health Status: OK' <<<"$sm"; then _doc ok "Salud de $d" "sin fallas (SMART)"
+            elif grep -qE 'test result: FAILED' <<<"$sm"; then _doc err "Salud de $d" "el disco reporta fallas: respalda tus archivos cuanto antes"; fi
+        done
+    fi
+
     # Suspensión: con s2idle algunos portátiles se calientan en la mochila
     local ms
     ms=$(grep -oE '\[[a-z0-9]+\]' "$RIBBIT_ROOT/sys/power/mem_sleep" 2>/dev/null | tr -d '[]')
