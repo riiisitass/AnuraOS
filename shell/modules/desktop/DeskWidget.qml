@@ -291,6 +291,17 @@ PanelWindow {
                     Rectangle { width: parent.width * Media.progress; height: parent.height; radius: 1.5; color: Theme.textPrimary }
                 }
             }
+            // halo con los colores de la carátula detrás de la portada: la imagen a 6×6 px agrandada
+            // ya se ve difusa, sin efectos de GPU
+            Image {
+                visible: win.cover && !!Media.art
+                x: -Theme.space6; y: -Theme.space6
+                width: parent.width + Theme.space6 * 2; height: width
+                source: visible ? Media.art : ""
+                sourceSize: Qt.size(6, 6)
+                fillMode: Image.Stretch; smooth: true; asynchronous: true
+                opacity: 0.5
+            }
             // «Portada»: la carátula ocupa casi toda la tarjeta, con título y controles abajo
             Column {
                 visible: win.cover
