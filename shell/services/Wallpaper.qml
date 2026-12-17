@@ -29,6 +29,16 @@ Singleton {
         Quickshell.execDetached(["sh", "-c", 'mkdir -p ~/.local/state/ranitax-v2 && ln -sf "$1" ~/.local/state/ranitax-v2/fondo', "sh", source])
     }
     onSourceChanged: link()
+    // fondos en pareja día/noche: al cambiar entre modo claro y oscuro, el fondo pasa a su pareja
+    readonly property var pairs: ({ "dunas-noche": "dunas-dia", "dunas-dia": "dunas-noche" })
+    Connections {
+        target: Theme
+        function onIsDarkChanged() {
+            if (!root.current) return
+            const b = root.baseName(root.current), want = Theme.isDark ? "dunas-noche" : "dunas-dia"
+            if (root.pairs[b] && b !== want) root.set(root.current.replace(/[^/]*$/, want + ".jpg"))
+        }
+    }
     function set(p) {
         current = p
         if (accentFromWallpaper) applyAccent()
