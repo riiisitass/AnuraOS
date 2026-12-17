@@ -206,5 +206,17 @@ cmd_doctor() {
         else _doc warn "Steam" "$faltan juego(s) sin la NVIDIA: cierra Steam y ejecuta ribbit steam dgpu"; fi
     fi
 
+    # bibliotecas de Steam en un disco de Windows (NTFS): Proton falla con permisos y nombres
+    local vdf=${RIBBIT_STEAM:-$HOME/.local/share/Steam}/steamapps/libraryfolders.vdf lib fs malas=()
+    if [[ -f $vdf ]]; then
+        while read -r lib; do
+            [[ -d $lib ]] || continue
+            fs=$(findmnt -n -o FSTYPE -T "$lib" 2>/dev/null)
+            [[ $fs == ntfs* || $fs == fuseblk ]] && malas+=("$lib")
+        done < <(sed -n 's/^[[:space:]]*"path"[[:space:]]*"\(.*\)"/\1/p' "$vdf")
+        if ((${#malas[@]})); then _doc warn "Biblioteca de Steam" "en disco de Windows (${malas[0]}): los juegos con Proton pueden fallar; muévela a un disco Linux"
+        else _doc ok "Biblioteca de Steam" "en disco Linux"; fi
+    fi
+
     ((_DOC_ROJOS == 0))
 }
