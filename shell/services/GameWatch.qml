@@ -16,6 +16,12 @@ Singleton {
     Connections {
         target: Hyprland
         function onRawEvent(ev) {
+            // al cerrar una ventana: si ya no queda ningún programa de Windows abierto, cierra el
+            // wineserver que quedó huérfano (si no, el juego a veces no vuelve a abrir)
+            if (ev.name === "closewindow") {
+                Quickshell.execDetached(["sh", "-c", "sleep 5; pgrep -x wineserver >/dev/null || exit 0; pgrep -fi '\\.exe( |$)' >/dev/null || pkill -x wineserver"])
+                return
+            }
             if (!Prefs.autoGameMode || ev.name !== "fullscreen") return
             if (ev.data === "1") check.running = true
             else if (root._auto) { root._auto = false; SystemStatus.setGameMode(false) }

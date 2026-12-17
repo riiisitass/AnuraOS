@@ -279,7 +279,7 @@ PanelWindow {
                             font.pixelSize: now ? Theme.bodySize + 5 : Theme.bodySize
                             font.weight: now ? Font.Bold : Font.Normal
                             color: now ? Theme.textPrimary : Theme.textSecondary
-                            opacity: now ? 1 : modelData < 0 ? 0.45 : 0.7
+                            opacity: now ? 1 : modelData < 0 ? 0.45 : modelData === 1 ? 0.7 : 0.35   // se desvanecen hacia los bordes
                             Behavior on opacity { NumberAnimation { duration: Motion.fast } }
                         }
                     }
