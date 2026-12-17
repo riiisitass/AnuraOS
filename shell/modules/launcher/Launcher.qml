@@ -512,7 +512,19 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             model: win.results
+            // una sola píldora de selección que se desliza de un ícono al siguiente con las flechas
             highlightFollowsCurrentItem: false
+            highlight: Rectangle {
+                visible: grid.count > 0
+                x: grid.currentItem ? grid.currentItem.x + Theme.space1 : 0
+                y: grid.currentItem ? grid.currentItem.y + Theme.space1 : 0
+                width: grid.cellWidth - Theme.space2; height: grid.cellHeight - Theme.space2
+                radius: Theme.radiusMd
+                color: Theme.pressTint
+                border.width: 1; border.color: Theme.borderSpecular
+                Behavior on x { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.1 } }
+                Behavior on y { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.1 } }
+            }
 
             delegate: Item {
                 id: cell
@@ -543,8 +555,8 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
                     anchors.margins: Theme.space1
                     radius: Theme.radiusMd
                     // Frame 8: la celda activa es vidrio claro con borde especular
-                    color: cell.sel ? Theme.pressTint : cellHover.hovered ? Theme.hoverTint : "transparent"
-                    border.width: cell.sel || cellHover.hovered ? 1 : 0
+                    color: !cell.sel && cellHover.hovered ? Theme.hoverTint : "transparent"
+                    border.width: !cell.sel && cellHover.hovered ? 1 : 0
                     border.color: Theme.borderSpecular
                     Behavior on color { ColorAnimation { duration: Motion.fast } }
                 }

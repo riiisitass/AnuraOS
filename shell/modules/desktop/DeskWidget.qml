@@ -553,7 +553,9 @@ PanelWindow {
                     anchors.centerIn: parent
                     width: 150; height: 150
                     property real p: Focus.progress
+                    property bool brk: Focus.onBreak
                     onPChanged: requestPaint()
+                    onBrkChanged: requestPaint()
                     onPaint: {
                         const ctx = getContext("2d"); ctx.reset()
                         const c = width / 2, r = c - 6
@@ -561,9 +563,17 @@ PanelWindow {
                         ctx.strokeStyle = Theme.hoverTint
                         ctx.beginPath(); ctx.arc(c, c, r, 0, Math.PI * 2); ctx.stroke()
                         const g = ctx.createLinearGradient(0, 0, width, height)
-                        g.addColorStop(0, Theme.accentPurple); g.addColorStop(1, Theme.accentCyan)
+                        // en descanso el aro pasa a verde-cian
+                        g.addColorStop(0, brk ? Theme.success : Theme.accentPurple); g.addColorStop(1, Theme.accentCyan)
                         ctx.strokeStyle = g
-                        ctx.beginPath(); ctx.arc(c, c, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.001, 1 - p)); ctx.stroke()
+                        const end = -Math.PI / 2 + Math.PI * 2 * Math.max(0.001, 1 - p)
+                        ctx.beginPath(); ctx.arc(c, c, r, -Math.PI / 2, end); ctx.stroke()
+                        // punta luminosa al final del arco
+                        const ex = c + r * Math.cos(end), ey = c + r * Math.sin(end)
+                        const glow = ctx.createRadialGradient(ex, ey, 0, ex, ey, 12)
+                        glow.addColorStop(0, Theme.textPrimary); glow.addColorStop(0.35, Theme.accentCyan); glow.addColorStop(1, "transparent")
+                        ctx.fillStyle = glow
+                        ctx.beginPath(); ctx.arc(ex, ey, 12, 0, Math.PI * 2); ctx.fill()
                     }
                 }
                 Column {
