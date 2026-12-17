@@ -34,6 +34,7 @@ Reglas:
 | Token | Valor | Uso |
 |---|---|---|
 | `radiusXs` | 8 px | chips, ítems de menú |
+| `radiusSm` | 10 px | carátulas chicas, miniaturas |
 | `radiusMd` | 14 px | filas, botones cuadrados, tarjetas chicas |
 | `radiusLg` | 20 px | tarjetas |
 | `radiusFull` | 999 px | píldoras, islas, interruptores |

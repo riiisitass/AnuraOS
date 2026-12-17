@@ -50,6 +50,7 @@ QtObject {
 
     // ── Radios ──────────────────────────────────────────────
     readonly property int radiusXs:   8
+    readonly property int radiusSm:   10
     readonly property int radiusMd:   14
     readonly property int radiusLg:   20
     readonly property int radiusFull: 999
