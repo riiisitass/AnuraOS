@@ -52,9 +52,10 @@ PanelWindow {
         radius: Theme.radiusLg
         width: 340
         height: Math.max(68, body.implicitHeight + Theme.space3 * 2 + 4) + extras.height
-        opacity: win.showing ? 1 : 0
+        opacity: (win.showing ? 1 : 0) * (1 - Math.min(1, swipe.dx / width))
         property real dy: win.showing ? 0 : -10
         y: dy
+        x: swipe.dx
         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
         Behavior on dy { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.1 } }
 
@@ -159,6 +160,23 @@ PanelWindow {
         }
 
         HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
+        // arrastrar hacia la derecha lo descarta; si se suelta antes de la mitad, vuelve con resorte
+        DragHandler {
+            id: swipe
+            property real dx: 0
+            target: null
+            xAxis.enabled: true; yAxis.enabled: false
+            onTranslationChanged: if (active) dx = Math.max(0, translation.x)
+            onActiveChanged: if (!active) {
+                if (dx > card.width * 0.3) { fling.to = card.width; fling.start() }
+                else back.start()
+            }
+            NumberAnimation on dx { id: back; running: false; to: 0; duration: Motion.fast; easing.type: Easing.OutBack }
+            NumberAnimation on dx {
+                id: fling; running: false; duration: Motion.fast; easing.type: Easing.OutCubic
+                onFinished: { win.showing = false; swipe.dx = 0 }
+            }
+        }
         TapHandler {
             onTapped: { win.showing = false; if (win.current && win.current.tap) win.current.tap(); else Overlays.open("control") }
         }
