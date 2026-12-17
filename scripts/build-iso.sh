@@ -87,6 +87,7 @@ DesktopNames=Hyprland
 DESK
 install -d "$R/usr/share/sddm/themes" "$R/usr/share/plymouth/themes" "$R/usr/share/grub/themes" "$R/usr/share/calamares/branding"
 cp -r system/sddm/ranitax-glass "$R/usr/share/sddm/themes/"
+rm -f "$R/usr/share/sddm/themes/ranitax-glass/fondo.jpg"
 cp -r system/plymouth/ranitax-glass "$R/usr/share/plymouth/themes/"
 install -d "$R/usr/share/grub/themes/ranitax-glass"
 cp -r system/grub/ranitax-glass/{fondo.png,logo.png,icons,theme.txt} system/grub/ranitax-glass/*_*.png "$R/usr/share/grub/themes/ranitax-glass/"
@@ -187,7 +188,7 @@ if ((TEST)); then
     sed -i 's/^iso_version="\(.*\)"$/iso_version="\1-test"/' "$P/profiledef.sh"
 fi
 if [[ ${FAST:-0} == 1 ]]; then
-    sed -i "s/'-Xcompression-level' '15'/'-Xcompression-level' '3'/" "$P/profiledef.sh"
+    sed -i "s/'-Xcompression-level' '[0-9]\\+'/'-Xcompression-level' '3'/" "$P/profiledef.sh"
 fi
 
 # Quita de las copias de los repositorios los paquetes que el live instala (pacman resuelve las dependencias).
