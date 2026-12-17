@@ -15,6 +15,7 @@ Singleton {
     readonly property var clockStyles: [
         ["clasico", "Clásico", "<small>mié</small><br>12:00"], ["normal", "Normal", "12:00<br><small>mié</small>"],
         ["fino", "Fino", "12:00", Font.Thin], ["apilado", "Apilado", "12<br>00", Font.Black], ["texto", "Texto", "las<br><b>doce</b>", Font.Normal],
+        ["cristal", "Cristal", "12:00", Font.Black],
         ["analogico", "Analógico", "", 0, "preferences-system-time-symbolic"], ["puntos", "Puntos", "", 0, "view-app-grid-symbolic"]]
     readonly property var fontChoices: [
         ["sistema", "Sistema", Theme.fontUi], ["redonda", "Redonda", Theme.fontRounded], ["geometrica", "Geométrica", Theme.fontGeometric],
@@ -103,6 +104,17 @@ Singleton {
     readonly property int leftLimit: Math.max(origin.x, iconsRight + 24)
     // si las columnas de íconos crecen (archivos nuevos), los widgets que quedaron encima se corren
     onLeftLimitChanged: Qt.callLater(() => widgets.forEach(w => refit(w.id)))
+    // guías de alineación: bordes izquierdo/superior de otros widgets a menos de 12 px
+    function alignLines(id, x, y) {
+        let gx = null, gy = null
+        for (const w of widgets) {
+            if (w.id === id) continue
+            if (gx === null && Math.abs(w.x - x) < 12) gx = w.x
+            if (gy === null && Math.abs(w.y - y) < 12) gy = w.y
+        }
+        return { x: gx, y: gy }
+    }
+    function alignTo(id, x, y) { const g = alignLines(id, x, y); return Qt.point(g.x ?? x, g.y ?? y) }
     function freeSpot(id, x, y, w, h, sw, sh) {
         const others = widgets.filter(o => o.id !== id).map(o => { const c = sizeOf(o.id); return { x: o.x, y: o.y, w: c.w, h: c.h } })
         const free = (px, py) => others.every(o => px + w + 8 <= o.x || o.x + o.w + 8 <= px || py + h + 8 <= o.y || o.y + o.h + 8 <= py)

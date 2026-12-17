@@ -109,11 +109,11 @@ PanelWindow {
                 if (!win.dragging && Math.abs(p.x - start.x) + Math.abs(p.y - start.y) < 6) return
                 win.dx = p.x - start.x; win.dy = p.y - start.y
                 win.dragging = true
-                Desk.drag = { id: win.wid, x: win.px, y: win.py, w: card.width, h: card.height }
+                Desk.drag = { id: win.wid, x: win.px, y: win.py, w: card.width, h: card.height, ox: card.x, oy: card.y }
             }
             onReleased: {
                 if (win.dragging) {
-                    let p = Prefs.snapGrid ? Desk.snap(win.px, win.py) : Qt.point(win.px, win.py)
+                    let p = Prefs.snapGrid ? Desk.snap(win.px, win.py) : Desk.alignTo(win.wid, win.px, win.py)
                     p = Desk.freeSpot(win.wid, p.x, p.y, card.width, card.height, win.sw, win.sh)
                     Desk.move(win.wid, p.x, p.y)
                 }

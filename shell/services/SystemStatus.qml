@@ -273,6 +273,17 @@ echo "$t|$g|$gt|$d|$p"`]
             }
         }
     }
+    // batería bajo 15 % y sin cargador: pasa sola a Ahorro de energía; al enchufar vuelve al perfil de antes
+    property string _beforeSaver: ""
+    readonly property bool _lowBat: _bat !== null && hasBattery && battery > 0 && battery <= 0.15 && !charging
+    on_LowBatChanged: {
+        if (_lowBat && powerProfile && powerProfile !== "power-saver") {
+            _beforeSaver = powerProfile; setPowerProfile("power-saver")
+            Notifs.toast("Batería baja", "Activé Ahorro de energía hasta que conectes el cargador", "battery-caution-symbolic")
+        } else if (!_lowBat && charging && _beforeSaver) {
+            setPowerProfile(_beforeSaver); _beforeSaver = ""
+        }
+    }
     function setPowerProfile(p) {
         powerProfile = p
         Quickshell.execDetached(["powerprofilesctl", "set", p])
