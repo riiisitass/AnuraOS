@@ -22,7 +22,7 @@ PanelWindow {
         { id: "ribbit",   label: "Ribbit AI",     theme: "",                          cmd: [],                match: "" },
         { id: "browser",  label: "Navegador",     theme: "librewolf",                 cmd: ["librewolf"],     match: "librewolf|firefox|chromium|brave" },
         { id: "files",    label: "Archivos",      theme: "ranitax-archivos",             cmd: ["thunar"],        match: "thunar|nautilus|dolphin" },
-        { id: "terminal", label: "Terminal",      theme: "kitty",                     cmd: ["kitty"],         match: "kitty" },
+        { id: "terminal", label: "Terminal",      theme: "ranitax-terminal",          cmd: ["kitty"],         match: "kitty" },
         { id: "games",    label: "Juegos",        theme: "steam",                     cmd: ["steam"],         match: "steam" },
         { id: "store",    label: "Ranitax Store", theme: "ranitax-tienda",            cmd: ["ranitax-store"], match: "ranitax-store|ranitax.store" }
     ]

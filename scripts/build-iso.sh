@@ -119,6 +119,8 @@ for f in sysctl.d/90-ranitax-rendimiento.conf modules-load.d/ranitax-bbr.conf tm
     install -Dm644 "system/etc/$f" "$R/etc/$f"
 done
 install -Dm644 system/etc/wireplumber/wireplumber.conf.d/51-ranitax-sin-suspender.conf "$R/etc/wireplumber/wireplumber.conf.d/51-ranitax-sin-suspender.conf"
+install -Dm644 system/usr/share/user-tmpfiles.d/ranitax-cache.conf "$R/usr/share/user-tmpfiles.d/ranitax-cache.conf"
+install -d "$R/etc/systemd/user/timers.target.wants" && ln -sf /usr/lib/systemd/user/systemd-tmpfiles-clean.timer "$R/etc/systemd/user/timers.target.wants/systemd-tmpfiles-clean.timer"
 install -Dm644 iso/ranitax-glass/ranitax-glass.hook "$R/usr/share/libalpm/hooks/ranitax-glass.hook"
 install -Dm755 iso/ranitax-glass/ajustes "$R/usr/lib/ranitax-glass/ajustes"
 find "$R" -name '*.sh' -path '*/grub/*' -delete
