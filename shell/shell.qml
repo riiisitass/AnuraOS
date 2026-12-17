@@ -3,6 +3,7 @@
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import Quickshell.Hyprland
 import QtQuick
 import QtQuick.Layouts
 import "theme"
@@ -59,7 +60,11 @@ ShellRoot {
 
     // Cortina de bloqueo (una sola, en el primer monitor)
     LockCurtain { screen: Quickshell.screens[0] }
-    ScaleConfirm { screen: Quickshell.screens[0] }
+    LazyLoader {
+        active: Prefs.scaleSecs > 0
+        onActiveChanged: if (!active) Qt.callLater(gc)
+        ScaleConfirm { screen: Quickshell.screens[0] }
+    }
 
     // Dock flotante en cada monitor
     Variants {
@@ -84,13 +89,13 @@ ShellRoot {
     }
 
     // ── Overlays (uno a la vez: services/Overlays.qml) ──
-    Launcher {}
+    LazyOverlay { name: "launcher"; Launcher {} }
     LazyOverlay { name: "volume"; VolumePopover {} }
     LazyOverlay { name: "gamepanel"; GamePanel {} }
     LazyOverlay { name: "music"; MusicPopover {} }
     LazyOverlay { name: "network"; NetworkPopover {} }
     LazyOverlay { name: "control"; ControlCenter {} }
-    IslandDashboard { id: dashboard }
+    LazyOverlay { name: "dashboard"; IslandDashboard {} }
     LazyOverlay { name: "session"; SessionMenu {} }
     LazyOverlay { name: "desktop-menu"; DesktopMenu {} }
     LazyOverlay { name: "widgets"; WidgetPicker {} }
@@ -110,19 +115,22 @@ ShellRoot {
         printErrors: false
         onLoadFailed: shellRoot.setupNeeded = true
     }
-    LazyLoader { id: setupL; active: shellRoot.setupNeeded || Overlays.active === "setup"; Setup {} }
+    LazyLoader { id: setupL; active: shellRoot.setupNeeded || Overlays.active === "setup"; onActiveChanged: if (!active) Qt.callLater(gc); Setup {} }
     LazyLoader {
         id: persL
+        onActiveChanged: if (!active) Qt.callLater(gc)
         Personalizar { onVisibleChanged: if (!visible) persOff.restart() }
     }
-    Timer { id: persOff; interval: 20000; onTriggered: if (persL.item && !persL.item.visible) persL.active = false }
+    Timer { id: persOff; interval: 8000; onTriggered: if (persL.item && !persL.item.visible) persL.active = false }
     LazyLoader {
         id: storeL
+        onActiveChanged: if (!active) Qt.callLater(gc)
         Store { onVisibleChanged: if (!visible) storeOff.restart() }
     }
-    Timer { id: storeOff; interval: 20000; onTriggered: if (storeL.item && !storeL.item.visible) storeL.active = false }
+    Timer { id: storeOff; interval: 8000; onTriggered: if (storeL.item && !storeL.item.visible) storeL.active = false }
     LazyLoader {
         id: anrL
+        onActiveChanged: if (!active) Qt.callLater(gc)
         Anr { onShownChanged: if (!shown) anrOff.restart() }
     }
     Timer { id: anrOff; interval: 3000; onTriggered: if (anrL.item && !anrL.item.shown) anrL.active = false }
@@ -153,10 +161,31 @@ ShellRoot {
             screenRef: Quickshell.screens[0]
         }
     }
+    // orden MRU del selector de ventanas incluso cuando Switcher está descargado de memoria
+    property var switcherMru: []
+    Connections {
+        target: Hyprland
+        function onActiveToplevelChanged() {
+            const t = Hyprland.activeToplevel?.wayland
+            if (t) shellRoot.switcherMru = [t].concat(shellRoot.switcherMru.filter(x => x !== t && ToplevelManager.toplevels.values.includes(x))).slice(0, 50)
+        }
+    }
     LazyOverlay { name: "keys"; KeysSheet {} }
-    Switcher { id: switcher }
-    RibbitCapsule {}
-    RibbitPanel {}
+    LazyLoader {
+        id: switcherL
+        onActiveChanged: if (!active) Qt.callLater(gc)
+        Switcher { mru: shellRoot.switcherMru }
+    }
+    Timer { id: switcherOff; interval: 8000; onTriggered: if (Overlays.active !== "switcher") switcherL.active = false }
+    Connections {
+        target: Overlays
+        function onActiveChanged() {
+            if (Overlays.active === "switcher") switcherOff.stop()
+            else if (switcherL.active) switcherOff.restart()
+        }
+    }
+    LazyOverlay { name: "ribbit-capsule"; RibbitCapsule {} }
+    LazyOverlay { name: "ribbit-panel"; RibbitPanel {} }
     LazyOverlay { name: "ribbit-welcome"; RibbitWelcome {} }
     LazyOverlay { name: "clipboard"; ClipboardPopover {} }
     LazyOverlay { name: "emoji"; EmojiPicker {} }
@@ -327,8 +356,8 @@ ShellRoot {
     // Alt + Tab: abre el selector o pasa a la siguiente ventana
     IpcHandler {
         target: "switcher"
-        function next(): void { switcher.next(1) }
-        function prev(): void { switcher.next(-1) }
+        function next(): void { switcherOff.stop(); switcherL.active = true; switcherL.item.next(1) }
+        function prev(): void { switcherOff.stop(); switcherL.active = true; switcherL.item.next(-1) }
     }
     // Impr Pant: captura inteligente
     IpcHandler {
@@ -350,7 +379,7 @@ ShellRoot {
     }
     IpcHandler {
         target: "dashboard"
-        function tab(n: int): void { Overlays.open("dashboard"); dashboard.tab = n }
+        function tab(n: int): void { Overlays.dashTab = n; Overlays.open("dashboard") }
     }
     IpcHandler {
         target: "gamemode"

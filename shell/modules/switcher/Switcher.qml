@@ -14,16 +14,8 @@ OverlayWindow {
     id: win
     name: "switcher"
 
-    // en orden de uso (la última usada primero): Alt+Tab una vez vuelve a la ventana anterior.
-    // Antes salían en el orden en que se abrieron.
+    // en orden de uso: el padre conserva `mru` aunque Switcher se descargue al cerrarse
     property var mru: []
-    Connections {
-        target: Hyprland
-        function onActiveToplevelChanged() {
-            const t = Hyprland.activeToplevel?.wayland
-            if (t) win.mru = [t].concat(win.mru.filter(x => x !== t && ToplevelManager.toplevels.values.includes(x))).slice(0, 50)
-        }
-    }
     readonly property var windows: {
         const all = ToplevelManager.toplevels.values.slice()
         const rank = t => { const i = mru.indexOf(t); return i < 0 ? 1000 : i }
@@ -180,7 +172,7 @@ OverlayWindow {
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
                     GradientStop { position: 0.0; color: Theme.accentPurple }
-                    GradientStop { position: 1.0; color: Qt.lighter(Theme.accentPurple, 1.25) }
+                    GradientStop { position: 1.0; color: Theme.accentCyan }
                 }
                 Icon { anchors.centerIn: parent; size: 40; themeName: win.entryFor(win.windows[win.current])?.icon ?? "application-x-executable" }
             }
@@ -189,7 +181,7 @@ OverlayWindow {
                 width: nm.implicitWidth + Theme.space6 * 2
                 height: 36; radius: Theme.radiusXs + 2
                 color: Theme.glassElevated
-                border.width: 1; border.color: Theme.borderSpecular
+                border.width: 1; border.color: Theme.innerBorder
                 Txt {
                     id: nm
                     anchors.centerIn: parent

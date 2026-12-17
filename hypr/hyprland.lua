@@ -82,6 +82,10 @@ hl.config({
     render = { direct_scanout = 2 },
     -- el cursor se esconde al escribir y vuelve al mover el mouse
     cursor = { no_warps = true, hide_on_key_press = true },
+    ecosystem = {
+        no_update_news = true,
+        no_donation_nag = true,
+    },
     misc = {
         disable_hyprland_logo = true,
         disable_splash_rendering = true,
