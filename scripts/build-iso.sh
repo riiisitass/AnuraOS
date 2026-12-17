@@ -115,7 +115,7 @@ Inherits=Bibata-Modern-Classic
 CUR
 install -Dm644 system/etc/sddm.conf.d/ranitax-sddm.conf "$R/etc/sddm.conf.d/10-ranitax-glass.conf"
 for f in sysctl.d/90-ranitax-rendimiento.conf modules-load.d/ranitax-bbr.conf tmpfiles.d/ranitax-memoria.conf systemd/journald.conf.d/20-ranitax-tamano.conf \
-         modprobe.d/ranitax-sin-pitido.conf systemd/coredump.conf.d/20-ranitax.conf udisks2/mount_options.conf; do
+         modprobe.d/ranitax-sin-pitido.conf systemd/coredump.conf.d/20-ranitax.conf udisks2/mount_options.conf pipewire/pipewire.conf.d/20-ranitax-frecuencias.conf; do
     install -Dm644 "system/etc/$f" "$R/etc/$f"
 done
 install -Dm644 system/etc/wireplumber/wireplumber.conf.d/51-ranitax-sin-suspender.conf "$R/etc/wireplumber/wireplumber.conf.d/51-ranitax-sin-suspender.conf"

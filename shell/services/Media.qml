@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Mpris
+import "../theme"
 
 // Reproductor activo (MPRIS): el que está sonando o, si no, el primero.
 Singleton {
@@ -82,6 +83,21 @@ Singleton {
     function clock(sec) { sec = Math.max(0, Math.floor(sec)); return Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0") }
     readonly property string times: player && length > 0 ? clock(position) + " / " + clock(length) : ""
     readonly property string art: player?.trackArtUrl || ""
+    // tono de la carátula (llevado al acento aprobado más cercano): tiñe el ecualizador de la isla
+    property color artTone: Theme.accentPurple
+    onArtChanged: {
+        artToneProc.running = false
+        if (!art) { artTone = Theme.accentPurple; return }
+        artToneProc.command = ["sh", "-c", 'f="$1"; case "$f" in file://*) f="${f#file://}";; http*) curl -sfL --max-time 4 -o /tmp/ranitax-arte "$f" && f=/tmp/ranitax-arte || exit;; esac; python3 -c "$2" "$f" "$3"',
+                               "sh", art, Wallpaper.toneScript, Theme.accents.join(",")]
+        artToneProc.running = true
+    }
+    Process {
+        id: artToneProc
+        stdout: StdioCollector {
+            onStreamFinished: { const c = this.text.trim(); if (/^#[0-9A-Fa-f]{6}$/.test(c) && c.toUpperCase() !== "#9CA3AF") root.artTone = c }
+        }
+    }
     function toggle() { if (player?.canTogglePlaying) { pin(); player.togglePlaying() } }
     function next() { if (player?.canGoNext) { pin(); player.next() } }
     function previous() { if (player?.canGoPrevious) { pin(); player.previous() } }
