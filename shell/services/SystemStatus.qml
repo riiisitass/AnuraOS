@@ -229,6 +229,25 @@ Singleton {
     property real diskUsedGb: 0
     property real diskTotalGb: 0
     property string powerProfile: ""          // power-saver | balanced | performance ("" sin powerprofilesctl)
+    // aviso de calor: si la CPU o la GPU pasan de 92 °C durante 30 s seguidos (mirado cada 10 s,
+    // aunque nadie muestre la temperatura); se repite como mucho cada 10 minutos
+    property int _hot: 0
+    property double _hotWarned: 0
+    Process {
+        id: heat
+        command: ["sh", "-c", "t=0; for z in /sys/class/hwmon/hwmon*; do case $(cat $z/name 2>/dev/null) in coretemp|k10temp|zenpower|cpu_thermal|amdgpu|nouveau) v=$(cat $z/temp1_input 2>/dev/null || echo 0); [ \"$v\" -gt \"$t\" ] && t=$v;; esac; done; echo $((t / 1000))"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const t = parseInt(text) || 0
+                root._hot = t >= 92 ? root._hot + 1 : 0
+                if (root._hot >= 3 && Date.now() - root._hotWarned > 600000) {
+                    root._hotWarned = Date.now()
+                    Notifs.toast("El equipo está muy caliente", t + " °C hace más de 30 s. Revisa que las rejillas no estén tapadas o limpia el polvo", "temperature-symbolic")
+                }
+            }
+        }
+    }
+    Timer { interval: 10000; repeat: true; running: true; onTriggered: heat.running = true }
     Process {
         id: extra
         command: ["sh", "-c", `
