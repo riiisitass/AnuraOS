@@ -127,9 +127,22 @@ PopoverCard {
         }
     }
     property string hoverName: ""
-    Txt {
-        width: parent.width
-        text: (pop.shown[grid.currentIndex]?.[1] || "") ? pop.shown[grid.currentIndex][1] : "Enter pega · Mayús+Enter solo copia · Tab cambia de grupo"
-        color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight
+    // vista previa: el emoji elegido en grande con su nombre en español
+    Item {
+        readonly property var cur: pop.shown[grid.currentIndex]
+        width: parent.width; height: 44
+        Rectangle {
+            id: bigBox
+            visible: !!parent.cur
+            width: 44; height: 44; radius: Theme.radiusMd
+            color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
+            Txt { anchors.centerIn: parent; width: implicitWidth; text: parent.parent.cur?.[0] ?? ""; font.family: "Noto Color Emoji"; font.pixelSize: 30; verticalAlignment: Text.AlignVCenter }
+        }
+        Column {
+            anchors { left: bigBox.visible ? bigBox.right : parent.left; leftMargin: bigBox.visible ? Theme.space3 : 0; right: parent.right; verticalCenter: parent.verticalCenter }
+            spacing: 2
+            Txt { visible: !!parent.parent.cur; width: parent.width; text: parent.parent.cur?.[1] ?? ""; font.weight: Font.DemiBold; elide: Text.ElideRight }
+            Txt { width: parent.width; text: "Enter pega · Mayús+Enter solo copia · Tab cambia de grupo"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
+        }
     }
 }
