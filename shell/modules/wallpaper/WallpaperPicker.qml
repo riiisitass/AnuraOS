@@ -158,6 +158,24 @@ OverlayWindow {
                         height: parent.height * 0.35; radius: parent.radius
                         gradient: Gradient { GradientStop { position: 0; color: Qt.alpha("white", 0.12) } GradientStop { position: 1; color: "transparent" } }
                     }
+                    // al pasar el mouse, un reflejo de luz cruza la tarjeta en diagonal
+                    Rectangle {
+                        id: shine
+                        width: parent.width * 0.3; height: parent.height * 2
+                        y: -parent.height / 2; x: -width * 2
+                        rotation: 20
+                        gradient: Gradient {
+                            orientation: Gradient.Horizontal
+                            GradientStop { position: 0.0; color: "transparent" }
+                            GradientStop { position: 0.5; color: Qt.alpha("white", 0.22) }
+                            GradientStop { position: 1.0; color: "transparent" }
+                        }
+                        NumberAnimation on x {
+                            id: sweep; running: false
+                            from: -shine.width * 1.5; to: shine.parent.width + shine.width
+                            duration: 650; easing.type: Easing.OutCubic
+                        }
+                    }
                     // «En uso» en el fondo actual
                     Rectangle {
                         visible: Wallpaper.baseName(card.modelData.path) === Wallpaper.baseName(Wallpaper.source)
@@ -173,6 +191,7 @@ OverlayWindow {
                     }
                 }
                 TapHandler { onTapped: card.front ? win.apply() : (win.current = card.index) }
+                HoverHandler { onHoveredChanged: if (hovered) sweep.restart() }
             }
         }
         // Videos: aún sin soporte

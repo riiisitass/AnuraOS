@@ -19,7 +19,14 @@ PopoverCard {
     property var info: ({ ip: "—", speed: "—", signal: "—", security: "", ssid: "" })
     property var networks: []           // [{ ssid, signal, security, inUse }]
 
-    onOpenChanged: if (open) { tab = 0; refresh() }
+    onOpenChanged: if (open) { tab = 0; refresh(); ping = "…"; pinger.running = true }
+    // latencia y pérdida hacia internet (3 paquetes a 1.1.1.1), medidas al abrir
+    property string ping: "—"
+    Process {
+        id: pinger
+        command: ["sh", "-c", "LC_ALL=C ping -c 3 -i 0.3 -W 2 -q 1.1.1.1 2>/dev/null | awk -F'[ /]' '/packet loss/{for(i=1;i<=NF;i++) if($i ~ /%$/) l=$i} /^rtt/{a=$8} END{print (a==\"\" ? \"sin respuesta\" : int(a+0.5) \" ms\" (l == \"0%\" ? \"\" : \" · \" l \" perdido\"))}'"]
+        stdout: StdioCollector { onStreamFinished: pop.ping = text.trim() || "sin respuesta" }
+    }
     function refresh() { infoProc.running = true; listProc.running = true }
 
     // ip local, velocidad y señal: sin dependencias más allá de iproute2 y nmcli
@@ -138,7 +145,8 @@ PopoverCard {
             model: [
                 { t: "IP local",  v: () => pop.info.ip,     x: -112, y: -50 },
                 { t: "Velocidad", v: () => pop.info.speed,  x: 112,  y: -18 },
-                { t: "Señal",     v: () => pop.info.signal, x: 0,    y: 70 }
+                { t: "Señal",     v: () => pop.info.signal, x: 0,    y: 70 },
+                { t: "Latencia",  v: () => pop.ping,        x: -104, y: 46 }
             ]
             Rectangle {
                 required property var modelData
