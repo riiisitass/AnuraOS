@@ -288,9 +288,20 @@ OverlayWindow {
             clip: true
             interactive: contentHeight > height
             model: Notifs.list.slice().reverse()
+            // avisos seguidos de la misma app se apilan: el primero adelante y los demás asomando detrás
+            property string openApp: ""
+            function keyOf(m) { return m ? (m.appName || m.summary || "") : "" }
             delegate: GlassPanel {
                 id: n
                 required property var modelData
+                required property int index
+                readonly property string gkey: notifs.keyOf(modelData)
+                readonly property var all: notifs.model
+                readonly property bool lead: index === 0 || notifs.keyOf(all[index - 1]) !== gkey
+                readonly property int groupSize: { if (!lead) return 0; let k = 1; while (index + k < all.length && notifs.keyOf(all[index + k]) === gkey) k++; return k }
+                readonly property bool folded: notifs.openApp !== gkey
+                visible: lead || !folded
+                z: -index
                 elevated: true
                 blockInput: true
             // cristal ahumado como la barra y los widgets (el overlay tiene blur); más denso que ellos para leerse
@@ -299,7 +310,32 @@ OverlayWindow {
             veil: Prefs.blurIslands
                 radius: Theme.radiusLg
                 width: notifs.width
-                height: Math.max(72, nb.implicitHeight + Theme.space4 * 2)
+                height: visible ? Math.max(72, nb.implicitHeight + Theme.space4 * 2) : -notifs.spacing
+                // tarjetas que asoman detrás (al 95 % y 90 %)
+                Repeater {
+                    model: n.lead && n.folded ? Math.min(2, n.groupSize - 1) : 0
+                    Rectangle {
+                        required property int index
+                        z: -1 - index
+                        width: n.width * (0.95 - index * 0.05); height: 16
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: n.height - 10 + index * 5
+                        radius: Theme.radiusLg
+                        color: Theme.glassElevated
+                        border.width: 1; border.color: Theme.smokeBorder
+                        opacity: 0.8 - index * 0.25
+                    }
+                }
+                // «+N»: despliega o vuelve a apilar el grupo
+                Rectangle {
+                    visible: n.lead && n.groupSize > 1
+                    z: 2
+                    anchors { right: parent.right; rightMargin: Theme.space4; bottom: parent.bottom; bottomMargin: Theme.space2 }
+                    width: gl.implicitWidth + 16; height: 22; radius: 11
+                    color: Qt.alpha(Theme.accentPurple, 0.85)
+                    Txt { id: gl; anchors.centerIn: parent; width: implicitWidth; text: n.folded ? "+" + (n.groupSize - 1) : "Apilar"; color: "white"; font.pixelSize: Theme.labelSize; font.weight: Font.DemiBold }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: notifs.openApp = n.folded ? n.gkey : "" }
+                }
                 // clic: la acción principal de la notificación (abrir el chat, el correo…)
                 TapHandler { onTapped: { const d = Notifs.defaultAction(n.modelData); if (d) { d(); Overlays.close() } } }
 
