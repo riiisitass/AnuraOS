@@ -114,8 +114,6 @@ hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 -- Juegos: «tearing» permitido para que el cuadro llegue apenas está listo (menos retraso de entrada).
 -- Solo en juegos a pantalla completa; el resto del escritorio sigue sin cortes.
 hl.config({ general = { allow_tearing = true } })
--- ventanas maximizadas con esquinas rectas: pegadas a los bordes no se ven recortadas
-hl.window_rule({ name = "maximizada-recta", match = { fullscreen_state_internal = 1 }, rounding = 0 })
 hl.window_rule({ name = "juegos-inmediato", match = { class = "^(steam_app_.*|gamescope|.*\\.exe)$" }, immediate = true })
 
 -- Ajustes personales: si existe, se carga al final y manda sobre todo lo anterior.
