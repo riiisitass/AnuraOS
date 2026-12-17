@@ -119,8 +119,12 @@ Column {
         width: parent.width
         text: { const n = Clock.now, f = parent.secs ? ":mm:ss" : ":mm"
                 return parent.h12 ? (n.getHours() % 12 || 12) + Qt.formatTime(n, f) + (n.getHours() < 12 ? " a. m." : " p. m.") : Qt.formatTime(n, "HH" + f) }
-        font.pixelSize: (parent.secs || parent.h12 ? 52 : 64) + (parent.st === "fino" ? 8 : 0)
-        font.weight: parent.st === "fino" ? Font.Thin : Font.DemiBold; font.features: { "tnum": 1 }
+        font.pixelSize: (parent.secs || parent.h12 ? 52 : 64) + (parent.st === "fino" ? 8 : parent.st === "cristal" ? 12 : 0)
+        font.weight: parent.st === "fino" ? Font.Thin : parent.st === "cristal" ? Font.Black : Font.DemiBold; font.features: { "tnum": 1 }
+        // «Cristal»: números de vidrio translúcido con canto claro, se ven bien sobre fondos claros y oscuros
+        color: parent.st === "cristal" ? Qt.alpha(Theme.textPrimary, 0.28) : Theme.textPrimary
+        style: parent.st === "cristal" ? Text.Outline : Text.Normal
+        styleColor: Qt.alpha(Theme.textPrimary, 0.85)
         elide: Text.ElideRight
     }
     Txt { font.family: face.fontFamily; width: parent.width; visible: face.showDate && parent.st !== "clasico"; text: Clock.longDate; font.pixelSize: Theme.bodySize + 3; font.weight: Font.Medium; elide: Text.ElideRight }

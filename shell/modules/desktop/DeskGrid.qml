@@ -20,17 +20,30 @@ PanelWindow {
     anchors { top: true; bottom: true; left: true; right: true }
     color: "transparent"
     mask: Region {}
-    visible: Prefs.snapGrid && (Desk.drag !== null || cells.opacity > 0.01)
+    visible: Desk.drag !== null || cells.opacity > 0.01
 
     readonly property var d: Desk.drag
     readonly property point center: d ? Qt.point(d.x + d.w / 2, d.y + d.h / 2) : Qt.point(-1000, -1000)
     readonly property point target: d ? Desk.snap(d.x, d.y) : Qt.point(0, 0)
     readonly property real half: Desk.step / 2      // casillas del tamaño de un ícono
 
+    // sin grilla: líneas de alineación con los otros widgets (como las guías de un editor de diseño)
+    readonly property var guide: d && !Prefs.snapGrid ? Desk.alignLines(d.id, d.x, d.y) : ({ x: null, y: null })
+    Rectangle {
+        visible: win.guide.x !== null
+        x: (win.guide.x ?? 0) + (win.d?.ox ?? 0) - 1; y: 0; width: 2; height: win.height
+        color: Qt.alpha(Theme.accentCyan, 0.8)
+    }
+    Rectangle {
+        visible: win.guide.y !== null
+        y: (win.guide.y ?? 0) + (win.d?.oy ?? 0) - 1; x: 0; height: 2; width: win.width
+        color: Qt.alpha(Theme.accentCyan, 0.8)
+    }
+
     Item {
         id: cells
         anchors.fill: parent
-        opacity: Desk.drag !== null ? 1 : 0
+        opacity: Prefs.snapGrid && Desk.drag !== null ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
 
         // casillas finas de la grilla alrededor del widget, que se desvanecen con la distancia
