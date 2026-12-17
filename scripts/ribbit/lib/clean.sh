@@ -23,5 +23,24 @@ cmd_clean() {
     ribbit_say info "Borrando instantáneas antiguas (se guardan las últimas 10)…"
     snapper -c root cleanup number || ribbit_say warn "snapper cleanup falló."
 
+    # cachés de shaders de Steam de juegos que ya no están instalados
+    local home steam lib id d libs=() quedan=() libre=0 kb
+    home=$(getent passwd "${SUDO_USER:-$(id -un)}" | cut -d: -f6)
+    steam=$home/.local/share/Steam/steamapps
+    if [[ -d $steam/shadercache ]]; then
+        libs=("$steam")
+        [[ -f $steam/libraryfolders.vdf ]] && while read -r lib; do libs+=("$lib/steamapps"); done < <(sed -n 's/^[[:space:]]*"path"[[:space:]]*"\(.*\)"/\1/p' "$steam/libraryfolders.vdf")
+        for lib in "${libs[@]}"; do for f in "$lib"/appmanifest_*.acf; do [[ -e $f ]] && quedan+=("$(basename "$f" .acf | cut -d_ -f2)"); done; done
+        for d in "$steam"/shadercache/*/; do
+            id=$(basename "$d")
+            [[ $id =~ ^[0-9]+$ ]] || continue
+            printf '%s\n' "${quedan[@]}" | grep -qx "$id" && continue
+            kb=$(du -sk "$d" | cut -f1); libre=$((libre + kb))
+            rm -rf "$d"
+        done
+        if ((libre > 0)); then ribbit_say info "Cachés de shaders de juegos desinstalados: $((libre / 1024)) MB liberados."
+        else ribbit_say info "No hay cachés de shaders de juegos desinstalados."; fi
+    fi
+
     ribbit_say ok "Limpieza terminada."
 }

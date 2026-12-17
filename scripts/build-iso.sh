@@ -127,15 +127,28 @@ find "$R" -type f \( -name '*.qml' -o -name '*.lua' -o -name '*.conf' -o -path '
 (cd "$PKGD" && PACKAGER="Ranitax <ranitax@ranitaxos.invalid>" makepkg -fd --nocheck >/dev/null)
 PKG=$(ls "$PKGD"/ranitax-glass-*.pkg.tar.zst)
 
+# ribbit con el código de la v2 encima del paquete de la v1 (que trae ranitax-dgpu-run y el ayudante de Steam).
+# pkgrel alto para que gane al de /srv/ranitax-repo.
+msg "Armando ribbit"
+RBD=$WORK/ribbit
+rm -rf -- "$RBD"; cp -r "${RANITAX_V1:-../RanitaxOS}/pkgs/ribbit" "$RBD"
+cp -r scripts/ribbit/. "$RBD/"
+find "$RBD" -type f -exec sed -i 's/\r$//' {} +
+sed -i 's/^pkgrel=.*/pkgrel=100/' "$RBD/PKGBUILD"
+(cd "$RBD" && PACKAGER="Ranitax <ranitax@ranitaxos.invalid>" makepkg -fd --nocheck >/dev/null)
+RPKG=$(ls "$RBD"/ribbit-*.pkg.tar.zst)
+
 # ── 2. Repositorio [ranitax] de la v2 ──
 msg "Repositorio de la v2 en $REPO"
 sudo rm -rf -- "$REPO"; sudo install -d -o "$USER" -g "$USER" "$REPO"
 for f in "$V1REPO"/*.pkg.tar.zst; do
-    case $(basename "$f") in ranitax-desktop-*|ranitax-interfaz-*|ranitax-sddm-theme-*) continue ;; esac
+    case $(basename "$f") in ranitax-desktop-*|ranitax-interfaz-*|ranitax-sddm-theme-*|ribbit-[0-9]*) continue ;; esac
     cp "$f" "$f.sig" "$REPO/"
 done
-cp "$PKG" "$REPO/"
-gpg --batch --yes --pinentry-mode loopback --passphrase-file "$RDIR/passphrase" -u "$FPR" --detach-sign "$REPO/$(basename "$PKG")"
+cp "$PKG" "$RPKG" "$REPO/"
+for k in "$PKG" "$RPKG"; do
+    gpg --batch --yes --pinentry-mode loopback --passphrase-file "$RDIR/passphrase" -u "$FPR" --detach-sign "$REPO/$(basename "$k")"
+done
 KEYGRIP=$(gpg --batch --with-colons --with-keygrip --list-secret-keys "$FPR" | awk -F: '/^grp:/{print $10; exit}')
 gpg-connect-agent /bye >/dev/null
 /usr/lib/gnupg/gpg-preset-passphrase --preset "$KEYGRIP" < "$RDIR/passphrase"
