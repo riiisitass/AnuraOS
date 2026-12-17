@@ -38,6 +38,7 @@ Uso: ribbit <subcomando> [opciones]
   theme reset                 Devuelve el tema de RanitaxOS (guarda antes una copia de tu ~/.config).
   ia estado|recomendar [--tsv] | instalar [--progreso] | quitar
                               Asistente con IA local: motor Ollama según la gráfica y modelo según la memoria.
+  bench                       Prueba rápida del equipo (arranque, RAM, disco y gráfica).
   help                        Muestra esta ayuda.
 AYUDA
 }
@@ -46,7 +47,7 @@ cmd=${1:-help}
 (($#)) && shift
 case $cmd in
     help | -h | --help) ribbit_help ;;
-    update | clean | rollback | snapshots | doctor | gpu | fan | battery | steam | boot-repair | secureboot | tienda | firewall | anticheat | theme | ia)
+    update | clean | rollback | snapshots | doctor | bench | gpu | fan | battery | steam | boot-repair | secureboot | tienda | firewall | anticheat | theme | ia)
         export RIBBIT_CMD=$cmd  # lo usa ribbit_need_root para volver a ejecutarse con sudo
         case $cmd in
             gpu | fan | battery) archivo=hw ;;
