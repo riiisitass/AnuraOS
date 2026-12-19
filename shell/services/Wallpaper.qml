@@ -71,10 +71,15 @@ Singleton {
         + "L=lambda c:(0.2126*c[0]+0.7152*c[1]+0.0722*c[2])/255\n"
         + "a=im.resize((1,1),Image.BOX).getpixel((0,0))\n"
         + "z=im.crop((0,0,max(1,int(w*0.35)),max(1,int(h*0.6)))).resize((1,1),Image.BOX).getpixel((0,0))\n"
-        + "print('#%02x%02x%02x %.4f %.4f'%(a[0],a[1],a[2],L(a),L(z)))\n"
+        + "r=float(sys.argv[2]) if len(sys.argv)>2 else w/h\n"
+        + "cw,ch=(min(w,int(h*r)),min(h,int(w/r)))\n"
+        + "g=im.crop(((w-cw)//2,(h-ch)//2,(w-cw)//2+cw,(h-ch)//2+ch)).resize((32,18),Image.BOX)\n"
+        + "G=','.join('%.2f'%L(g.getpixel((x,y))) for y in range(18) for x in range(32))\n"
+        + "print('#%02x%02x%02x %.4f %.4f %s'%(a[0],a[1],a[2],L(a),L(z),G))\n"
     function measureTint() {
         avg.running = false
-        avg.command = ["python3", "-c", root.lumaScript, source]
+        const s = Quickshell.screens[0]
+        avg.command = ["python3", "-c", root.lumaScript, source, String(s ? s.width / s.height : 16 / 9)]
         avg.running = true
     }
     Process {
@@ -87,8 +92,22 @@ Singleton {
                 const g = parseFloat(f[1]), z = parseFloat(f[2])
                 if (!isNaN(g)) Theme.wallLuma = g
                 if (!isNaN(z)) Theme.wallZoneLuma = z
+                root.lumaGrid = f.length > 3 ? f[3].split(",").map(parseFloat) : []
             }
         }
+    }
+    // luminancia del fondo en una grilla de 32×18 (recortado como en pantalla): cada etiqueta del
+    // escritorio elige tinta o blanco según lo que tiene justo debajo (un bosque oscuro en un fondo claro)
+    property var lumaGrid: []
+    function lightAt(x, y, w, h) {
+        const g = lumaGrid, s = Quickshell.screens[0]
+        if (g.length !== 576 || !s) return Theme.wallIsLight
+        const cx = v => Math.max(0, Math.min(31, Math.floor(v / s.width * 32)))
+        const cy = v => Math.max(0, Math.min(17, Math.floor(v / s.height * 18)))
+        let sum = 0, n = 0
+        for (let r = cy(y); r <= cy(y + h); r++)
+            for (let c = cx(x); c <= cx(x + w); c++) { sum += g[r * 32 + c]; n++ }
+        return sum / n > 0.56
     }
     function setAccent(c) { accentFromWallpaper = false; accent = c; Theme.accentPurple = c; save() }
     function setAccentFromWallpaper(on) { accentFromWallpaper = on; applyAccent(); save() }
