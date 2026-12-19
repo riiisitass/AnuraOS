@@ -45,16 +45,18 @@ cmd_battery() {
         exit 2
     fi
     n=$((10#$n))
-    if command -v asusctl >/dev/null && asusctl battery limit "$n" >/dev/null 2>&1; then
-        ribbit_say ok "La batería cargará hasta el $n %."
-        return
-    fi
-    # Respaldo: el umbral del kernel (no se guarda al reiniciar).
+    # Primero, que el equipo lo permita: sin el umbral del kernel no hay límite posible
+    # (asusctl responde «ok» aunque el equipo no sea ASUS, y daba un falso «cargará hasta…»).
     local f archivos=()
     for f in "$RIBBIT_ROOT"/sys/class/power_supply/BAT*/charge_control_end_threshold; do
         [[ -e $f ]] && archivos+=("$f")
     done
     ((${#archivos[@]})) || ribbit_die "Este equipo no permite limitar la carga de la batería."
+    if command -v asusctl >/dev/null && asusctl battery limit "$n" >/dev/null 2>&1; then
+        ribbit_say ok "La batería cargará hasta el $n %."
+        return
+    fi
+    # Respaldo: el umbral del kernel, que se vuelve a poner al arrancar (regla de udev).
     ribbit_need_root "$n"
     for f in "${archivos[@]}"; do
         echo "$n" > "$f" || ribbit_die "No se pudo escribir en $f."

@@ -1,5 +1,5 @@
-# RanitaxOS v2 · arranque (Figma Frame 31): fondo oscuro con brillo morado,
-# ícono de la rana, «RanitaxOS», anillo girando e «Iniciando…».
+# AnuraOS v2 · arranque (Figma Frame 31): fondo oscuro con brillo morado,
+# símbolo de AnuraOS, «AnuraOS», anillo girando e «Iniciando…».
 # También pide la contraseña de LUKS con un campo en píldora.
 
 W = Window.GetWidth();
@@ -16,7 +16,7 @@ logo = logo.Scale(logo.GetWidth() * escala, logo.GetHeight() * escala);
 logo_s = Sprite(logo);
 logo_s.SetPosition(W / 2 - logo.GetWidth() / 2, H * 0.465 - logo.GetHeight() / 2 - 40 * escala, 1);
 
-titulo = Image.Text("RanitaxOS", 1, 1, 1, 0.96, "Inter Bold " + Math.Int(30 * escala));
+titulo = Image.Text("AnuraOS", 1, 1, 1, 0.96, "Inter Bold " + Math.Int(30 * escala));
 titulo_s = Sprite(titulo);
 titulo_s.SetPosition(W / 2 - titulo.GetWidth() / 2, H * 0.535, 2);
 

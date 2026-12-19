@@ -79,8 +79,8 @@ done
 cp scripts/ranitax-anr scripts/ranitax-hypr-launch scripts/desktop/* "$R/usr/bin/"
 install -Dm644 /dev/stdin "$R/usr/share/wayland-sessions/ranitax.desktop" <<'DESK'
 [Desktop Entry]
-Name=RanitaxOS
-Comment=Escritorio Liquid Glass de RanitaxOS v2 (Hyprland)
+Name=AnuraOS
+Comment=Escritorio Liquid Glass de AnuraOS v2 (Hyprland)
 Exec=/usr/bin/ranitax-hypr-launch
 Type=Application
 DesktopNames=Hyprland

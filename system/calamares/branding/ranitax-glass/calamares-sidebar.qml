@@ -31,7 +31,7 @@ Rectangle {
         }
         Column {
             anchors.verticalCenter: parent.verticalCenter; spacing: 4
-            Text { text: "RanitaxOS"; color: root.text1; font.pixelSize: 16; font.weight: Font.Bold; font.family: "Inter" }
+            Text { text: "AnuraOS"; color: root.text1; font.pixelSize: 16; font.weight: Font.Bold; font.family: "Inter" }
             Rectangle {
                 width: vt.implicitWidth + 18; height: 22; radius: 11
                 color: "#2A2340"; border.width: 1; border.color: "#4D8B5CF6"

@@ -1,5 +1,5 @@
 [Unit]
-Description=Descarga en segundo plano de las actualizaciones de RanitaxOS
+Description=Descarga en segundo plano de las actualizaciones de AnuraOS
 
 [Timer]
 OnBootSec=20min

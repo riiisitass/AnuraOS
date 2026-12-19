@@ -4,8 +4,8 @@
 
 iso_name="ranitaxos-v2"
 iso_label="RANITAX_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"
-iso_publisher="RanitaxOS"
-iso_application="RanitaxOS v2: probar o instalar"
+iso_publisher="AnuraOS"
+iso_application="AnuraOS v2: probar o instalar"
 iso_version="$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y.%m.%d)"
 install_dir="ranitax"
 bootmodes=('bios.syslinux'

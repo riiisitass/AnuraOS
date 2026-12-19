@@ -67,7 +67,7 @@ Item {
                     textFormat: Text.RichText
                     text: "<ol style='margin-left:-12px'>" +
                           "<li style='margin-bottom:10px'><b>Secure Boot:</b> el USB en vivo arranca con Secure Boot desactivado. " +
-                          "Al instalar, RanitaxOS firma GRUB y el kernel con <tt style='color:#C4B5FD'>sbctl</tt>; después podrás " +
+                          "Al instalar, AnuraOS firma GRUB y el kernel con <tt style='color:#C4B5FD'>sbctl</tt>; después podrás " +
                           "volver a activarlo para <b>dual boot con Windows</b> desde <b>Personalizar → Salud del sistema</b> (conservando las llaves de Microsoft).</li>" +
                           "<li style='margin-bottom:10px'><b>BitLocker / Cifrado de dispositivo:</b> en una terminal de administrador ejecuta " +
                           "<tt style='color:#C4B5FD'>manage-bde -status</tt>. Si está activo, guarda la <b>clave de recuperación</b> " +

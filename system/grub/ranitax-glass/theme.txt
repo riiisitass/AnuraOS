@@ -19,7 +19,7 @@ terminal-box: "menu_*.png"
     top = 7%+150
     width = 100%
     align = "center"
-    text = "RanitaxOS"
+    text = "AnuraOS"
     font = "Inter Bold 26"
     color = "#F5F5F7"
 }

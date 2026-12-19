@@ -33,6 +33,6 @@ Presentation {
     Card { title: "Liquid Glass"; body: "Islas flotantes, dock y paneles de vidrio que se adaptan a tu fondo y a tu color favorito."; glyph: "" }
     Card { title: "Ribbit AI, en tu equipo"; body: "Pregúntale lo que necesites con Super + A. Corre en local con Ollama: tus datos no salen de tu PC."; glyph: "✦" }
     Card { title: "Listo para jugar"; body: "Steam, Heroic, Lutris y el Modo Juego a un toque desde el Centro de Control."; glyph: "▶" }
-    Card { title: "Ranitax Store"; body: "Instala apps de los repositorios y de Flathub desde un solo lugar."; glyph: "⬇" }
+    Card { title: "Anura Store"; body: "Instala apps de los repositorios y de Flathub desde un solo lugar."; glyph: "⬇" }
     Card { title: "Hecho a tu medida"; body: "Fondos, presets de la comunidad, widgets y sonidos desde Personalizar."; glyph: "◐" }
 }

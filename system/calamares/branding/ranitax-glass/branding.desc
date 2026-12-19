@@ -11,12 +11,12 @@ sidebar:    qml
 navigation: widget
 
 strings:
-    productName:         "RanitaxOS"
-    shortProductName:    "RanitaxOS"
+    productName:         "AnuraOS"
+    shortProductName:    "AnuraOS"
     version:             "2.0"
     shortVersion:        "2.0"
-    versionedName:       "RanitaxOS 2.0"
-    shortVersionedName:  "RanitaxOS 2.0"
+    versionedName:       "AnuraOS 2.0"
+    shortVersionedName:  "AnuraOS 2.0"
     bootloaderEntryName: "RanitaxOS"
     productUrl:          "https://ranitaxos.workers.dev"
     supportUrl:          "https://ranitaxos.workers.dev"

@@ -137,7 +137,7 @@ Rectangle {
                 }
                 Text {
                     width: col.width
-                    text: "Elige lo que quieres tener listo desde el primer día. Todo es gratis y puedes cambiarlo después en Ranitax Store."
+                    text: "Elige lo que quieres tener listo desde el primer día. Todo es gratis y puedes cambiarlo después en Anura Store."
                     color: "#A0A0AB"; font.pixelSize: 14
                     wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight
                 }
@@ -275,7 +275,7 @@ Rectangle {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 width: page.width - 140
-                text: page.picked.length === 0 ? "Sin apps extra: puedes instalarlas después desde Ranitax Store."
+                text: page.picked.length === 0 ? "Sin apps extra: puedes instalarlas después desde Anura Store."
                     : (page.picked.length === 1 ? "1 app" : page.picked.length + " apps") + " "
                       + (page.when === "now" ? "durante la instalación" : "al primer inicio")
                 color: "#F2F2F5"; font.pixelSize: 13; font.bold: true
