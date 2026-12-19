@@ -86,9 +86,11 @@ PanelWindow {
 
         // Frame 21: la app enfocada a continuación de la marca
         readonly property var active: ToplevelManager.activeToplevel
-        readonly property var activeEntry: active ? DesktopEntries.heuristicLookup(active.appId) : null
+        // con ID tipo io.calamares.calamares la búsqueda directa falla: se prueba con su último tramo
+        readonly property var activeEntry: active ? (DesktopEntries.heuristicLookup(active.appId)
+            ?? DesktopEntries.heuristicLookup((active.appId || "").split(".").pop())) : null
         // ventanas del propio shell (Personalizar, Tienda…): su título, no «Quickshell»
-        readonly property string activeName: !active ? "" : (active.appId === "org.quickshell" || active.appId.startsWith("ranitax-") ? (active.title || "AnuraOS") : (activeEntry?.name ?? active.appId ?? ""))
+        readonly property string activeName: !active ? "" : (active.appId === "org.quickshell" || active.appId.startsWith("ranitax-") ? (active.title || "AnuraOS") : (activeEntry?.name ?? (active.title || active.appId || "")))   // sin lanzador: el título, nunca el ID crudo
 
         IslandButton {
             id: brand
