@@ -1,0 +1,5 @@
+# AnuraOS: valores de fábrica de apps GTK
+# Mission Center abría en 600×400 (nombre de la CPU cortado y gráficas apretadas)
+[io.missioncenter.MissionCenter]
+window-width=1100
+window-height=720
