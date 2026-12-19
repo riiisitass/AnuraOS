@@ -68,11 +68,13 @@ PanelWindow {
         horizontalAlignment: Text.AlignHCenter
         text: "Papelera"
         font.pixelSize: Theme.labelSize + 1
-        // contraste según el fondo real: tinta #11151E sobre fondo claro, blanco con sombra suave sobre oscuro
-        color: Theme.deskText
-        font.weight: Theme.deskTextWeight
+        // contraste según el fondo justo debajo de la etiqueta (Wallpaper.lightAt): tinta sobre claro,
+        // blanco con sombra suave sobre oscuro
+        readonly property bool lit: Wallpaper.lightAt(win.margins.left + x, win.margins.top + y, width, 34)
+        color: lit ? Theme.ink : "#FFFFFF"
+        font.weight: lit ? Font.DemiBold : Font.Medium
         style: Text.Raised
-        styleColor: Theme.deskTextShadow
+        styleColor: lit ? Qt.rgba(1, 1, 1, 0.72) : Qt.rgba(0, 0, 0, 0.58)
     }
     HoverHandler { id: hover }
     TapHandler {
