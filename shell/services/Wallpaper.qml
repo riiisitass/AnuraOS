@@ -16,11 +16,11 @@ Singleton {
     property color accent: Theme.accents[0]
 
     readonly property string assetsDir: Quickshell.shellDir + "/../assets/wallpapers"
-    readonly property string fallback: assetsDir + "/" + (Theme.isDark ? "dunas-noche.jpg" : "dunas-dia.jpg")
+    readonly property string fallback: assetsDir + "/" + (Theme.isDark ? "ondas-noche.jpg" : "ondas-dia.jpg")
     readonly property string source: Quickshell.env("RANITAX_WALLPAPER") || current || fallback
 
     // acento sugerido por fondo (por nombre); el resto usa el morado
-    readonly property var tones: ({ "dunas-noche": "#3B82F6", "dunas-dia": "#9CA3AF", "charca": "#4ADE80", "cristal": "#22D3EE", "noche": "#8B5CF6", "glass": "#22D3EE", "minimal": "#9CA3AF" })
+    readonly property var tones: ({ "ondas-noche": "#8B5CF6", "ondas-dia": "#3B82F6", "horizonte-noche": "#3B82F6", "horizonte-dia": "#9CA3AF", "dunas-noche": "#3B82F6", "dunas-dia": "#9CA3AF", "charca": "#4ADE80", "cristal": "#22D3EE", "noche": "#8B5CF6", "glass": "#22D3EE", "minimal": "#9CA3AF" })
     function baseName(p) { return p.replace(/^.*\//, "").replace(/\.[^.]+$/, "") }
     function prettyName(p) { const b = baseName(p).replace(/[-_]+/g, " "); return b.charAt(0).toUpperCase() + b.slice(1) }
 
@@ -36,13 +36,15 @@ Singleton {
     }
     Connections { target: Theme; function onIsDarkChanged() { root.linkLockLogo() } }
     // fondos en pareja día/noche: al cambiar entre modo claro y oscuro, el fondo pasa a su pareja
-    readonly property var pairs: ({ "dunas-noche": "dunas-dia", "dunas-dia": "dunas-noche" })
+    readonly property var pairs: ({ "ondas-noche": "ondas-dia", "ondas-dia": "ondas-noche", "horizonte-noche": "horizonte-dia", "horizonte-dia": "horizonte-noche", "dunas-noche": "dunas-dia", "dunas-dia": "dunas-noche" })
     Connections {
         target: Theme
         function onIsDarkChanged() {
             if (!root.current) return
-            const b = root.baseName(root.current), want = Theme.isDark ? "dunas-noche" : "dunas-dia"
-            if (root.pairs[b] && b !== want) root.set(root.current.replace(/[^/]*$/, want + ".jpg"))
+            const b = root.baseName(root.current), mate = root.pairs[b]
+            if (!mate) return
+            const isNight = b.endsWith("-noche")
+            if (Theme.isDark !== isNight) root.set(root.current.replace(/[^/]*$/, mate + ".jpg"))
         }
     }
     function set(p) {

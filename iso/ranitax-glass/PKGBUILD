@@ -49,7 +49,7 @@ package() {
   install -d "$pkgdir/etc/skel/.config/ranitax"
   ln -s /usr/share/ranitax-glass/shell "$pkgdir/etc/skel/.config/ranitax/shell"
   ln -s /usr/share/ranitax-glass/assets "$pkgdir/etc/skel/.config/ranitax/assets"
-  # reutilizar el fondo día sin duplicar 2.5 MB en SDDM
+  # reutilizar el fondo noche de AnuraOS sin duplicar archivo en SDDM
   install -d "$pkgdir/usr/share/sddm/themes/ranitax-glass"
-  ln -sf /usr/share/ranitax-glass/assets/wallpapers/dunas-dia.jpg "$pkgdir/usr/share/sddm/themes/ranitax-glass/fondo.jpg"
+  ln -sf /usr/share/ranitax-glass/assets/wallpapers/ondas-noche.jpg "$pkgdir/usr/share/sddm/themes/ranitax-glass/fondo.jpg"
 }
