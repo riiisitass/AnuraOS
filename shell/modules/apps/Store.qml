@@ -104,7 +104,9 @@ AppWindow {
         const e = DesktopEntries.heuristicLookup(a.icon) ?? DesktopEntries.heuristicLookup(a.id) ?? DesktopEntries.heuristicLookup(a.n)
         if (e) e.execute()
         else if (a.src === "flatpak") Quickshell.execDetached(["flatpak", "run", a.id])
-        else Quickshell.execDetached(["kitty", "--hold", "sh", "-c", 'command -v "$1" >/dev/null && exec "$1"; echo "$1 no tiene un programa con ese nombre; búscalo en el lanzador."', "abrir", a.id])  // apps de terminal (sin .desktop)
+        // recién instalada o con un .desktop de otro nombre (mousepad → org.xfce.mousepad): se busca el lanzador
+        // cuyo Exec es el programa y se abre con gio, sin terminal. Solo los programas de consola van a kitty.
+        else Quickshell.execDetached(["sh", "-c", 'for d in "$HOME/.local/share/applications" /usr/share/applications /var/lib/flatpak/exports/share/applications; do for f in "$d"/*.desktop; do [ -f "$f" ] || continue; grep -qi "^NoDisplay=true" "$f" && continue; e=$(grep -m1 "^Exec=" "$f"); case "$e" in "Exec=$1"|"Exec=$1 %"*|"Exec=/usr/bin/$1"|"Exec=/usr/bin/$1 %"*) exec gio launch "$f" ;; esac; done; done; command -v "$1" >/dev/null && exec kitty --hold "$1"; notify-send -a AnuraOS "No encontré «$1»" "Búscalo en el lanzador."', "abrir", a.id])
     }
 
     Process {
