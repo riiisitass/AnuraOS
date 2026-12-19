@@ -21,7 +21,7 @@ PanelWindow {
     GlassPanel {
         anchors.fill: parent
         tint: Theme.menuSmoke
-        borderColor: Theme.smokeBorder
+        borderColor: Theme.menuBorder
         radius: Theme.radiusLg
         Column {
             x: Theme.space4; y: Theme.space4

@@ -5,7 +5,7 @@ import "../../theme"
 import "../../components"
 import "../../services"
 
-// Ranitax Store (Figma Frame 13): buscador, filtros Todos/Flatpak/Repo,
+// Anura Store (Figma Frame 13): buscador, filtros Todos/Flatpak/Repo,
 // destacados, grilla de apps con su origen y estado. Busca de verdad en
 // pacman y Flathub; instalar abre Kitty con el comando (pide contraseña ahí).
 // Abrir: qs … ipc call app store
@@ -206,7 +206,7 @@ AppWindow {
     component AppIcon: Rectangle {
         property var app
         width: 52; height: 52; radius: 14
-        color: Theme.pressTint
+        color: Theme.isDark ? Theme.pressTint : Theme.inkA(0.05)
         Icon { id: ai; anchors.centerIn: parent; themeName: parent.app.icon; size: 40 }
     }
 
@@ -221,7 +221,7 @@ AppWindow {
             spacing: Theme.space3
             Rectangle {
                 width: parent.width - filters.width - countL.width - Theme.space3 * 2; height: 48; radius: Theme.radiusMd
-                color: Theme.hoverTint; border.width: 1; border.color: q.activeFocus ? Theme.accentPurple : Theme.innerBorder
+                color: Theme.cardFill; border.width: 1; border.color: q.activeFocus ? Theme.accentPurple : Theme.innerBorder
                 Icon { id: si; x: Theme.space4; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 16; color: Theme.textSecondary }
                 TextInput {
                     id: q
@@ -261,7 +261,7 @@ AppWindow {
                         required property var modelData
                         readonly property bool on: win.source === modelData[0]
                         width: fl.implicitWidth + 44; height: 48; radius: 24
-                        color: on ? "transparent" : Theme.hoverTint
+                        color: on ? "transparent" : Theme.cardFill
                         border.width: on ? 0 : 1; border.color: Theme.innerBorder
                         Txt { id: fl; anchors.centerIn: parent; width: implicitWidth; text: modelData[1]; color: parent.on ? "white" : Theme.textPrimary; font.weight: Font.DemiBold }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.source = modelData[0] }
@@ -404,7 +404,7 @@ AppWindow {
                 Rectangle {
                     anchors.fill: parent; anchors.rightMargin: Theme.space6; anchors.bottomMargin: Theme.space6
                     radius: Theme.radiusLg
-                    color: ch.hovered ? Qt.alpha(Theme.textPrimary, 0.09) : Theme.hoverTint
+                    color: ch.hovered ? Qt.tint(Theme.cardFill, Theme.hoverTint) : Theme.cardFill
                     Behavior on color { ColorAnimation { duration: Motion.fast } }
                     border.width: 1; border.color: ch.hovered ? Qt.alpha(Theme.accentPurple, 0.45) : Theme.innerBorder
                     Behavior on border.color { ColorAnimation { duration: Motion.fast } }
@@ -499,7 +499,7 @@ AppWindow {
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: 64; height: 64; radius: 32
-                color: Theme.hoverTint; border.width: 1; border.color: Theme.innerBorder
+                color: Theme.cardFill; border.width: 1; border.color: Theme.innerBorder
                 Icon { anchors.centerIn: parent; size: 28; visible: !parent.parent.noHits
                        themeName: parent.parent.upToDate ? "emblem-ok-symbolic" : "system-search-symbolic" }
                 // sin resultados: el símbolo de AnuraOS en vez de una lupa

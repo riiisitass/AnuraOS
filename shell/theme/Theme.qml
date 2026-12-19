@@ -1,7 +1,7 @@
 pragma Singleton
 import QtQuick
 
-// RanitaxOS v2.0 · Liquid Glass (Figma «37 · Hoja de Design Tokens»).
+// AnuraOS v2 · Liquid Glass (Figma «37 · Hoja de Design Tokens»).
 // Único lugar con colores literales. Cambia `Theme.isDark` en caliente.
 QtObject {
     id: root
@@ -23,34 +23,69 @@ QtObject {
     function _tint(r, g, b, a) {
         return Qt.rgba(r * (1 - wallMix) + wallTint.r * wallMix, g * (1 - wallMix) + wallTint.g * wallMix, b * (1 - wallMix) + wallTint.b * wallMix, a)
     }
+    // luminancia perceptual del fondo (0.2126 R + 0.7152 G + 0.0722 B), global y de la zona de arriba a la
+    // izquierda (Papelera e íconos). La mide Wallpaper.measureTint(); mientras tanto se supone según el modo.
+    property real wallLuma: isDark ? 0.15 : 0.85
+    property real wallZoneLuma: wallLuma
+    // fondo claro detrás de los íconos del escritorio: las etiquetas pasan a tinta oscura
+    readonly property bool wallIsLight: wallZoneLuma > 0.56
+    // etiquetas y estados del escritorio: dependen del fondo real, no del modo
+    readonly property color deskText: wallIsLight ? ink : "#FFFFFF"
+    readonly property color deskTextShadow: wallIsLight ? Qt.rgba(1, 1, 1, 0.72) : Qt.rgba(0, 0, 0, 0.58)
+    readonly property int deskTextWeight: wallIsLight ? Font.DemiBold : Font.Medium
+    readonly property color deskHover: wallIsLight ? Qt.rgba(17/255, 21/255, 30/255, 0.07) : Qt.rgba(1, 1, 1, 0.10)
+    readonly property color deskEdge: wallIsLight ? Qt.rgba(17/255, 21/255, 30/255, 0.16) : Qt.rgba(1, 1, 1, 0.30)
+
+    // tinta de AnuraOS para el modo claro (#11151E)
+    readonly property color ink: "#11151E"
+    function inkA(a) { return Qt.rgba(17/255, 21/255, 30/255, a) }
+
     // Perfil de cristal (Personalizar › Estilos): Sutil +0.12, Liquid Glass 0, Intenso −0.14
     property real glassOpacity: 0
-    // cristal ahumado (widgets, islas de la barra, dock): gris neutro y bajo, deja ver el blur
-    readonly property color glassSmoke: isDark ? _tint(0.10, 0.11, 0.14, 0.26 + glassOpacity) : _tint(1, 1, 1, 0.40 + glassOpacity)
-    readonly property color smokeBorder: isDark ? Qt.rgba(1, 1, 1, 0.28) : Qt.rgba(1, 1, 1, 0.62)
+
+    // Nivel 1 · barra superior (3 islas), dock y widgets: cristal profundo y limpio, nunca gris lavado
+    readonly property color glassSmoke: isDark ? _tint(14/255, 18/255, 28/255, 0.48 + glassOpacity) : _tint(1, 1, 1, 0.62 + glassOpacity)
+    // borde exterior de 1 px del vidrio: blanco tenue de noche; de día, tinta muy suave que lo separa del fondo claro
+    readonly property color smokeBorder: isDark ? Qt.rgba(1, 1, 1, 0.18) : inkA(0.12)
+    readonly property color glassOuterBorder: isDark ? Qt.rgba(1, 1, 1, 0.18) : inkA(0.13)
+    // bisel interior luminoso (1 px adentro) y filo especular superior: el canto de un vidrio pulido
+    readonly property color glassBevel: isDark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(1, 1, 1, 0.85)
+    readonly property real glassSpecular: isDark ? 0.42 : 0.95
     // bordes sutiles interiores (controles, filas y pistas dentro de una tarjeta)
-    readonly property color innerBorder: isDark ? Qt.rgba(1, 1, 1, 0.13) : Qt.rgba(14/255, 16/255, 28/255, 0.14)
-    readonly property color dividerColor: isDark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(14/255, 16/255, 28/255, 0.10)
-    // menús contextuales y emergentes sin blur: gris ahumado casi opaco (no azul marino)
-    readonly property color menuSmoke: isDark ? Qt.rgba(0.13, 0.14, 0.18, 0.95) : Qt.rgba(0.97, 0.97, 0.99, 0.96)
+    readonly property color innerBorder: isDark ? Qt.rgba(1, 1, 1, 0.13) : inkA(0.12)
+    readonly property color dividerColor: isDark ? Qt.rgba(1, 1, 1, 0.10) : inkA(0.09)
+
+    // Nivel 2 · menús, centro de control, lanzador y popovers
+    // con blur del compositor (capas ranitax-overlay): vidrio translúcido de verdad, el fondo se siente vivo
+    readonly property color menuGlass: isDark ? _tint(15/255, 19/255, 30/255, 0.72 + glassOpacity) : _tint(252/255, 253/255, 1, 0.76 + glassOpacity)
+    // PopupWindow sin blur (menú del dock, de la papelera, de la barra): esmerilado más denso pero limpio
+    readonly property color menuSmoke: isDark ? Qt.rgba(18/255, 22/255, 34/255, 0.88) : Qt.rgba(250/255, 252/255, 1, 0.92)
+    readonly property color menuBorder: isDark ? Qt.rgba(1, 1, 1, 0.16) : inkA(0.14)
     readonly property color glassBase: isDark
-        ? _tint(13/255, 15/255, 28/255, 0.42 + glassOpacity)   // Figma: #0d0f1c6b
-        : _tint(245/255, 247/255, 252/255, 0.75 + glassOpacity)
+        ? _tint(15/255, 19/255, 30/255, 0.62 + glassOpacity)
+        : _tint(252/255, 253/255, 1, 0.72 + glassOpacity)
     readonly property color glassElevated: isDark
-        ? _tint(13/255, 15/255, 28/255, 0.52 + glassOpacity)
-        : _tint(1, 1, 1, 0.85 + glassOpacity)
-    // el canto de luz blanco es lo que hace que el panel se lea como cristal (Figma: #ffffff8c)
+        ? _tint(15/255, 19/255, 30/255, 0.72 + glassOpacity)
+        : _tint(252/255, 253/255, 1, 0.78 + glassOpacity)
+
+    // Nivel 3 · ventanas de apps (Personalizar, Anura Store): lateral translúcido + contenido más limpio
+    readonly property color windowSidebar: isDark ? Qt.rgba(14/255, 18/255, 28/255, 0.56) : Qt.rgba(246/255, 248/255, 252/255, 0.66)
+    readonly property color windowContent: isDark ? Qt.rgba(14/255, 17/255, 26/255, 0.80) : Qt.rgba(1, 1, 1, 0.86)
+    // tarjetas dentro de una ventana o panel: un plano más arriba, sin gris sucio en modo claro
+    readonly property color cardFill: isDark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(1, 1, 1, 0.70)
+
+    // canto de luz: de noche blanco; de día la tinta, porque el blanco sobre blanco desaparece
     readonly property color borderSpecular: isDark
-        ? Qt.rgba(1, 1, 1, 0.45)
-        : Qt.rgba(1, 1, 1, 0.65)
+        ? Qt.rgba(1, 1, 1, 0.32)
+        : inkA(0.13)
 
     // ── Texto (alto contraste según modo) ───────────────────
     readonly property color textPrimary: isDark
         ? Qt.rgba(1, 1, 1, 0.95)
-        : Qt.rgba(14/255, 16/255, 28/255, 0.92)
+        : inkA(0.96)
     readonly property color textSecondary: isDark
         ? Qt.rgba(1, 1, 1, 0.60)
-        : Qt.rgba(14/255, 16/255, 28/255, 0.60)
+        : inkA(0.62)
 
     // ── Semánticos ──────────────────────────────────────────
     readonly property color success: "#10B981"
@@ -104,6 +139,6 @@ QtObject {
     readonly property int dockHoverLift:   4
 
     // Estados de interacción sobre vidrio
-    readonly property color hoverTint: isDark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.06)
-    readonly property color pressTint: isDark ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(0, 0, 0, 0.10)
+    readonly property color hoverTint: isDark ? Qt.rgba(1, 1, 1, 0.08) : inkA(0.055)
+    readonly property color pressTint: isDark ? Qt.rgba(1, 1, 1, 0.14) : inkA(0.10)
 }

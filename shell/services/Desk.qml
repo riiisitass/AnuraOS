@@ -67,6 +67,10 @@ Singleton {
     signal bandStarted(bool add)
     signal iconKey(int key, int mods)
     property bool trashFull: false
+    // un ícono del escritorio está arrastrándose sobre la Papelera (ella se agranda para recibirlo)
+    property bool trashHot: false
+    // se soltó algo en la Papelera: pequeño pulso de confirmación
+    signal trashDropped()
     // Pegar en el escritorio los archivos copiados (Thunar o Ctrl+C en el escritorio: text/uri-list)
     function paste() {
         Quickshell.execDetached(["sh", "-c", 'd=$(xdg-user-dir DESKTOP 2>/dev/null); [ -d "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Escritorio"; wl-paste -t text/uri-list 2>/dev/null | tr -d "\\r" | while read -r u; do case "$u" in file://*) p=$(python3 -c "import sys,urllib.parse;print(urllib.parse.unquote(sys.argv[1][7:]))" "$u"); [ -e "$p" ] && cp -rn -- "$p" "$d"/;; esac; done'])

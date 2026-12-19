@@ -128,13 +128,20 @@ PanelWindow {
         files = nf
         Prefs.set("iconOrder", nf.map(f => f.name))
     }
+    function overTrash(gx, gy) {
+        return Prefs.showTrash && gx >= trashRect.x && gx <= trashRect.x + trashRect.width && gy >= trashRect.y && gy <= trashRect.y + trashRect.height
+    }
+    // la carpeta que recibió archivos hace un pulso corto
+    signal folderDropped(string name)
+    Binding { target: Desk; property: "trashHot"; value: win.dragging && win.overTrash(win.dropPt.x, win.dropPt.y) }
     function drop(gx, gy) {
         const names = sel.indexOf(dragName) >= 0 ? sel : [dragName]
-        if (Prefs.showTrash && gx >= trashRect.x && gx <= trashRect.x + trashRect.width && gy >= trashRect.y && gy <= trashRect.y + trashRect.height) { trash(names); return }
+        if (overTrash(gx, gy)) { trash(names); Desk.trashDropped(); return }
         const t = hitAt(gx, gy)
         const tf = files.find(f => f.name === t)
         if (tf && tf.dir && names.indexOf(t) < 0) {
             Quickshell.execDetached(["sh", "-c", 'd="$1"; shift; mv -n -- "$@" "$d"/', "mover", path(t)].concat(names.map(path)))
+            win.folderDropped(t)
             files = files.filter(f => names.indexOf(f.name) < 0); sel = []
             Notifs.toast("Movido a " + t, names.length === 1 ? names[0] : names.length + " elementos", "folder-symbolic")
             refresh.restart()
@@ -401,9 +408,17 @@ done`, "deshacer"].concat(lastTrashed))
             x: (win.place[index]?.c ?? 0) * 96 + (moving ? win.dragD.x : 0)
             y: (win.place[index]?.r ?? 0) * win.cell + (moving ? win.dragD.y : 0)
             z: moving ? 10 : 0
-            opacity: moving ? 0.85 : 1
-            scale: moving ? 1.06 : 1
-            Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+            opacity: moving ? 0.88 : 1
+            // al arrastrar se eleva; la carpeta destino se infla para recibir; al soltar, pulso corto
+            property real bump: 1
+            scale: (moving ? 1.08 : target ? 1.10 : 1) * bump
+            Behavior on scale { SpringAnimation { spring: 4.2; damping: 0.32; epsilon: 0.005 } }
+            SequentialAnimation {
+                id: pulse
+                NumberAnimation { target: it; property: "bump"; to: 1.14; duration: 110; easing.type: Easing.OutQuad }
+                NumberAnimation { target: it; property: "bump"; to: 1; duration: 260; easing.type: Easing.OutBack }
+            }
+            Connections { target: win; function onFolderDropped(name) { if (name === it.modelData.name) pulse.restart() } }
             // al soltar o reacomodar, el ícono vuela a su lugar en vez de aparecer de golpe
             Behavior on x { enabled: !it.moving; NumberAnimation { duration: Motion.ambient; easing.type: Easing.OutCubic } }
             Behavior on y { enabled: !it.moving; NumberAnimation { duration: Motion.ambient; easing.type: Easing.OutCubic } }
@@ -413,15 +428,17 @@ done`, "deshacer"].concat(lastTrashed))
                 anchors.fill: parent
                 radius: 18
                 // al arrastrar, el ícono lleva un marco de luz claro (como las casillas), no el morado de selección
-                color: it.moving ? Qt.alpha(Theme.textPrimary, 0.10) : it.on || it.target ? Qt.alpha(Theme.accentPurple, 0.28) : (hov.hovered ? Theme.hoverTint : "transparent")
+                color: it.moving ? Theme.deskHover : it.on || it.target ? Qt.alpha(Theme.accentPurple, 0.28) : (hov.hovered ? Theme.deskHover : "transparent")
                 border.width: it.on || it.target || hov.hovered ? 1 : 0
                 Behavior on color { ColorAnimation { duration: Motion.fast } }
-                border.color: it.moving ? Qt.alpha(Theme.textPrimary, 0.75) : it.on ? Qt.alpha(Theme.accentPurple, 0.7) : Theme.borderSpecular
+                border.color: it.moving ? Qt.alpha(Theme.deskText, 0.6) : it.on ? Qt.alpha(Theme.accentPurple, 0.7) : Theme.deskEdge
             }
             Icon {
                 visible: !thumb.visible
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: 8
+                // hover: el ícono sube 2 px (elevación suave)
+                y: hov.hovered && !win.dragging ? 6 : 8
+                Behavior on y { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
                 themeName: win.iconFor(it.modelData)
                 size: 48
             }
@@ -443,14 +460,16 @@ done`, "deshacer"].concat(lastTrashed))
                 horizontalAlignment: Text.AlignHCenter
                 text: win.labelFor(it.modelData)
                 font.pixelSize: Theme.labelSize + 1
-                font.weight: Font.Medium
                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere   // corta en guiones y espacios antes que a mitad de palabra
                 // nombre completo al pasar el mouse o al seleccionar; si no, dos líneas
                 maximumLineCount: hov.hovered || it.on ? 5 : 2
                 z: hov.hovered || it.on ? 5 : 0
                 elide: Text.ElideRight
+                // contraste según el fondo real (Theme.wallIsLight): tinta sobre fondo claro, blanco con sombra suave sobre oscuro
+                color: Theme.deskText
+                font.weight: Theme.deskTextWeight
                 style: Text.Raised
-                styleColor: Qt.rgba(0, 0, 0, 0.45)
+                styleColor: Theme.deskTextShadow
             }
             Rectangle {
                 visible: win.renaming === it.modelData.name
@@ -536,6 +555,7 @@ done`, "deshacer"].concat(lastTrashed))
             anchors.fill: parent
             elevated: true
             tint: Theme.menuSmoke
+            borderColor: Theme.menuBorder
             radius: Theme.radiusLg
             Column {
                 id: cm
