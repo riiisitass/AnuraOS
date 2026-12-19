@@ -166,7 +166,7 @@ cmd_ia() {
             ribbit_is_live && necesita=$((necesita + 1024))
             if [[ $libre =~ ^[0-9]+$ ]] && ((libre < necesita)); then
                 if ribbit_is_live; then
-                    ribbit_paso_die "Sesión en vivo: el motor ($paquete) necesita unos $((necesita / 1024 + 1)) GB y en la memoria quedan $((libre / 1024)) GB. Instala RanitaxOS para usar el asistente."
+                    ribbit_paso_die "Sesión en vivo: el motor ($paquete) necesita unos $((necesita / 1024 + 1)) GB y en la memoria quedan $((libre / 1024)) GB. Instala AnuraOS para usar el asistente."
                 fi
                 ribbit_paso_die "No hay espacio: el motor ($paquete) necesita unos $((necesita / 1024 + 1)) GB y quedan $((libre / 1024)) GB libres. Libera espacio con: ribbit clean"
             fi

@@ -13,7 +13,7 @@ cmd_bench() {
     gpu=$(vulkaninfo --summary 2>/dev/null | sed -n 's/^[[:space:]]*deviceName[[:space:]]*= *//p' | grep -v -i llvmpipe | head -1)
     [[ -z $gpu ]] && gpu="sin Vulkan por hardware (dibuja la CPU)"
 
-    printf '\n  RanitaxOS · prueba rápida\n  ─────────────────────────────\n'
+    printf '\n  AnuraOS · prueba rápida\n  ─────────────────────────────\n'
     printf '  Arranque       %s\n' "${boot:-—}"
     printf '  RAM en uso     %s de %s MB\n' "${ram:-?}" "${total:-?}"
     printf '  Disco escribe  %s\n' "${disco_w:-—}"

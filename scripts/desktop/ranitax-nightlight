@@ -7,8 +7,8 @@ if [[ ${1:-toggle} == toggle ]] && qs -c ranitax ipc call shell nightLight >/dev
 case ${1:-toggle} in
     on)     encendida || { hyprsunset -t 4000 >/dev/null 2>&1 & disown; } ;;
     off)    pkill -x hyprsunset ;;
-    toggle) if encendida; then pkill -x hyprsunset; notify-send -a RanitaxOS 'Luz nocturna desactivada'
-            else hyprsunset -t 4000 >/dev/null 2>&1 & disown; notify-send -a RanitaxOS 'Luz nocturna activada'; fi ;;
+    toggle) if encendida; then pkill -x hyprsunset; notify-send -a AnuraOS 'Luz nocturna desactivada'
+            else hyprsunset -t 4000 >/dev/null 2>&1 & disown; notify-send -a AnuraOS 'Luz nocturna activada'; fi ;;
     status) if encendida; then echo '{"text":"󰖔","tooltip":"Luz nocturna: activada (clic para quitar)","class":"on"}'
             else echo '{"text":"󰖨","tooltip":"Luz nocturna: desactivada (clic para activar)","class":"off"}'; fi ;;
     *) echo "Uso: ranitax-nightlight toggle|on|off|status" >&2; exit 2 ;;

@@ -1,7 +1,7 @@
 pragma Singleton
 import QtQuick
 
-// Duraciones y curvas de RanitaxOS v2.0. Animar solo opacity, scale, y, rotation
+// Duraciones y curvas de AnuraOS v2. Animar solo opacity, scale, y, rotation
 // (propiedades baratas para el scene graph, también en llvmpipe).
 QtObject {
     // Micro / Rápida

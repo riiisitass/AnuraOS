@@ -29,7 +29,7 @@ import "modules/apps"
 import "modules/lock"
 import "services"
 
-// RanitaxOS v2 · shell Liquid Glass
+// AnuraOS v2 · shell Liquid Glass
 // Ejecutar:  qs -p ~/RanitaxOS-v2/shell/shell.qml
 // Demo de RibbitOrb y tema:  RANITAX_DEMO=1 qs -p ~/RanitaxOS-v2/shell/shell.qml
 ShellRoot {

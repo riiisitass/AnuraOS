@@ -184,9 +184,9 @@ cmd_doctor() {
     if [[ ! -d $RIBBIT_ROOT/sys/firmware/efi ]]; then
         _doc warn "Entrada EFI" "el equipo no arrancó en modo UEFI"
     elif efibootmgr 2>/dev/null | grep -Eq '^Boot[0-9A-Fa-f]{4}\*? RanitaxOS([[:space:]]|$)'; then
-        _doc ok "Entrada EFI" "RanitaxOS está en el firmware"
+        _doc ok "Entrada EFI" "AnuraOS está en el firmware"
     else
-        _doc err "Entrada EFI" "no hay entrada «RanitaxOS» (reinstala GRUB con grub-install)"
+        _doc err "Entrada EFI" "no hay entrada de AnuraOS («RanitaxOS») (reinstala GRUB con grub-install)"
     fi
 
     # Seguridad de arranque (informativo: nunca bloquea ni devuelve error).

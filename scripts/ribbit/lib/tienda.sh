@@ -177,7 +177,7 @@ _tienda_accion() {  # instalar|desinstalar <origen> <id> [--progreso]
             _tienda_instalar_al_dia "$id" "El paquete «$id» no está en los repositorios."
         fi
     else
-        [[ $id =~ $_TIENDA_PROTEGIDOS ]] && ribbit_paso_die "$id es parte de RanitaxOS: no se desinstala desde la tienda."
+        [[ $id =~ $_TIENDA_PROTEGIDOS ]] && ribbit_paso_die "$id es parte de AnuraOS: no se desinstala desde la tienda."
         pacman -Q "$id" >/dev/null 2>&1 || ribbit_paso_die "$id no está instalado."
         ribbit_paso instalar "Desinstalando $id"
         ribbit_run pacman -Rns --noconfirm "$id" ||
