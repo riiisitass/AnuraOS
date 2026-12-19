@@ -20,7 +20,7 @@ Singleton {
     readonly property string source: Quickshell.env("RANITAX_WALLPAPER") || current || fallback
 
     // acento sugerido por fondo (por nombre); el resto usa el morado
-    readonly property var tones: ({ "ondas-noche": "#8B5CF6", "ondas-dia": "#3B82F6", "horizonte-noche": "#3B82F6", "horizonte-dia": "#9CA3AF", "dunas-noche": "#3B82F6", "dunas-dia": "#9CA3AF", "charca": "#4ADE80", "cristal": "#22D3EE", "noche": "#8B5CF6", "glass": "#22D3EE", "minimal": "#9CA3AF" })
+    readonly property var tones: ({ "ondas-noche": "#8B5CF6", "ondas-dia": "#3B82F6", "horizonte-noche": "#3B82F6", "horizonte-dia": "#9CA3AF", "noche": "#8B5CF6", "glass": "#22D3EE", "minimal": "#9CA3AF" })
     function baseName(p) { return p.replace(/^.*\//, "").replace(/\.[^.]+$/, "") }
     function prettyName(p) { const b = baseName(p).replace(/[-_]+/g, " "); return b.charAt(0).toUpperCase() + b.slice(1) }
 
@@ -36,7 +36,7 @@ Singleton {
     }
     Connections { target: Theme; function onIsDarkChanged() { root.linkLockLogo() } }
     // fondos en pareja día/noche: al cambiar entre modo claro y oscuro, el fondo pasa a su pareja
-    readonly property var pairs: ({ "ondas-noche": "ondas-dia", "ondas-dia": "ondas-noche", "horizonte-noche": "horizonte-dia", "horizonte-dia": "horizonte-noche", "dunas-noche": "dunas-dia", "dunas-dia": "dunas-noche" })
+    readonly property var pairs: ({ "ondas-noche": "ondas-dia", "ondas-dia": "ondas-noche", "horizonte-noche": "horizonte-dia", "horizonte-dia": "horizonte-noche" })
     Connections {
         target: Theme
         function onIsDarkChanged() {
