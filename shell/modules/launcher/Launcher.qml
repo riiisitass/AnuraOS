@@ -126,6 +126,12 @@ OverlayWindow {
         { name: "Vaciar la papelera sola", where: "Personalizar › Escritorio", icon: "preferences-system-symbolic", k: "papelera vaciar automatica", run: () => Overlays.app("personalizar", "escritorio") },
         { name: "Silencio de noche", where: "Personalizar › Notificaciones", icon: "preferences-system-symbolic", k: "silencio noche notificaciones", run: () => Overlays.app("personalizar", "notificaciones") },
         { name: "Modo juego", where: "Personalizar › Modos", icon: "preferences-system-symbolic", k: "juego gaming rendimiento mangohud", run: () => Overlays.app("personalizar", "modos") },
+        { name: "Modo avión", where: "Centro de control", icon: "airplane-mode-symbolic", k: "avion vuelo radios apagar wifi bluetooth airplane", run: () => SystemStatus.setAirplane(!SystemStatus.airplane) },
+        { name: "Micrófono sin ruido", where: "Mezclador de audio › Entradas", icon: "audio-input-microphone-symbolic", k: "ruido microfono filtro eco llamadas discord noise", run: () => SystemStatus.setNoiseSuppress(!SystemStatus.noiseSuppress) },
+        { name: "Escalado FSR y Proton en Wayland", where: "Personalizar › Modos", icon: "preferences-system-symbolic", k: "fsr escalado proton wine wayland juegos windows", run: () => Overlays.app("personalizar", "modos") },
+        { name: "Rendimiento extremo", where: "Personalizar › Modos", icon: "preferences-system-symbolic", k: "mitigaciones spectre meltdown rendimiento extremo cpu", run: () => Overlays.app("personalizar", "modos") },
+        { name: "DNS", where: "Personalizar › Modos", icon: "preferences-system-symbolic", k: "dns cloudflare google quad9 internet lento", run: () => Overlays.app("personalizar", "modos") },
+        { name: "Límite de carga de la batería", where: "Personalizar › Modos", icon: "preferences-system-symbolic", k: "bateria carga limite 80 cuidar", run: () => Overlays.app("personalizar", "modos") },
         { name: "Sonidos del sistema", where: "Personalizar › Sonidos", icon: "preferences-system-symbolic", k: "sonidos efectos silencio", run: () => Overlays.app("personalizar", "sonidos") },
         { name: "Velocidad del puntero", where: "Personalizar › Mouse y teclado", icon: "preferences-system-symbolic", k: "puntero mouse velocidad sensibilidad", run: () => Overlays.app("personalizar", "raton") },
         { name: "Desplazamiento natural", where: "Personalizar › Mouse y teclado", icon: "preferences-system-symbolic", k: "desplazamiento natural scroll rueda", run: () => Overlays.app("personalizar", "raton") },
@@ -259,6 +265,15 @@ OverlayWindow {
         if (e.action) { Overlays.close(); e.run(); return }
         Prefs.countLaunch(e.id)
         e.execute()
+        Overlays.close()
+    }
+    // juegos que no son de Steam (los de Steam se abren por URL: la superposición iría sobre Steam, no el juego)
+    function isGame(e) { return !!e && !e.action && (e.categories || []).includes("Game") && (e.command || [])[0] !== "steam" }
+    // con MangoHud (FPS y temperaturas encima) o dentro de gamescope (escalado FSR y pantalla completa propia)
+    function launchWith(e, wrap) {
+        if (!e || !(e.command || []).length) return
+        Prefs.countLaunch(e.id)
+        Quickshell.execDetached(["sh", "-c", 'cd "$1" 2>/dev/null; shift; exec "$@"', "juego", e.workingDirectory || Quickshell.env("HOME")].concat(wrap, e.command))
         Overlays.close()
     }
     // Desinstala en Kitty: el usuario ve qué paquete se quita y confirma ahí (pacman o flatpak preguntan).
@@ -471,7 +486,18 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
                     Rectangle {
                         id: box
                         required property var modelData
+                        required property int index
                         property string hov: ""
+                        // al entrar a Grupos las cajas se abren una tras otra (crecen desde 94 % y aparecen)
+                        opacity: 0; scale: 0.94
+                        SequentialAnimation {
+                            running: true
+                            PauseAnimation { duration: Math.min(box.index, 8) * 35 }
+                            ParallelAnimation {
+                                NumberAnimation { target: box; property: "opacity"; to: 1; duration: 200; easing.type: Easing.OutCubic }
+                                NumberAnimation { target: box; property: "scale"; to: 1; duration: 320; easing.type: Easing.OutBack; easing.overshoot: 1.2 }
+                            }
+                        }
                         // cajas de un tercio, o de dos tercios si el grupo es grande
                         width: modelData.apps.length > 8 ? (groupFlow.width - Theme.space3) * 2 / 3 : (groupFlow.width - Theme.space3 * 2) / 3
                         height: boxCol.height + Theme.space3 * 2
@@ -528,6 +554,7 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             model: win.results
+            reuseItems: true
             // una sola píldora de selección que se desliza de un ícono al siguiente con las flechas
             highlightFollowsCurrentItem: false
             highlight: Rectangle {
@@ -664,7 +691,7 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
             property var entry: null
             visible: false
             z: 50
-            width: 230
+            width: 250
             height: amc.implicitHeight + Theme.space2 * 2
             radius: Theme.radiusLg
             color: Theme.menuSmoke
@@ -676,10 +703,12 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
                 Repeater {
                     model: [
                         { t: "Abrir", i: "media-playback-start-symbolic", a: () => win.launch(appMenu.entry) },
+                        { t: "Abrir con FPS (MangoHud)", i: "utilities-system-monitor-symbolic", a: () => win.launchWith(appMenu.entry, ["mangohud"]), game: true },
+                        { t: "Abrir en gamescope", i: "input-gaming-symbolic", a: () => win.launchWith(appMenu.entry, ["gamescope", "-f", "-F", "fsr", "--"]), game: true },
                         { t: appMenu.entry && Pins.has(appMenu.entry.id) ? "Quitar del dock" : "Fijar en el dock", i: "view-pin-symbolic", a: () => Pins.toggle(appMenu.entry.id) },
                         { t: "Ocultar del lanzador", i: "view-conceal-symbolic", a: () => { const e = appMenu.entry; Prefs.set("hiddenApps", Prefs.hiddenApps.concat([e.id])); Notifs.toast("Oculta del lanzador", e.name + " · se vuelve a mostrar en Personalizar › Menú Inicio", "view-conceal-symbolic") } },
                         { t: "Desinstalar…", i: "user-trash-symbolic", a: () => win.uninstall(appMenu.entry), danger: true }
-                    ]
+                    ].filter(m => !m.game || win.isGame(appMenu.entry))
                     Rectangle {
                         required property var modelData
                         width: amc.width; height: 38; radius: Theme.radiusMd
@@ -687,7 +716,7 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
                         Row {
                             x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; spacing: Theme.space3
                             Icon { anchors.verticalCenter: parent.verticalCenter; themeName: modelData.i; size: 16; color: modelData.danger ? Theme.error : Theme.textPrimary }
-                            Txt { anchors.verticalCenter: parent.verticalCenter; width: 170; text: modelData.t; elide: Text.ElideRight; color: modelData.danger ? Theme.error : Theme.textPrimary }
+                            Txt { anchors.verticalCenter: parent.verticalCenter; width: 190; text: modelData.t; elide: Text.ElideRight; color: modelData.danger ? Theme.error : Theme.textPrimary }
                         }
                         HoverHandler { id: amh; cursorShape: Qt.PointingHandCursor }
                         TapHandler { onTapped: { appMenu.visible = false; modelData.a() } }

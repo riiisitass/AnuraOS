@@ -8,6 +8,10 @@ if [ -f "$p" ]; then
     sed -i -e 's|plymouth/themes/ranitax/ranitax.plymouth|plymouth/themes/ranitax-glass/ranitax-glass.plymouth|' \
            -e 's|plymouth-set-default-theme ranitax$|plymouth-set-default-theme ranitax-glass|' \
            -e 's|grub/themes/ranitax/theme.txt|grub/themes/ranitax-glass/theme.txt|g' "$p"
+    # sin otro sistema (Windows) en el disco, el menú de GRUB espera 2 s en vez de 5: se arranca antes
+    if ! grep -q 'ranitax-glass: espera corta' "$p"; then
+        sed -i 's|^grub-mkconfig -o "\$T/boot/grub/grub.cfg"$|# ranitax-glass: espera corta de GRUB si no hay otro sistema\nos-prober 2>/dev/null \| grep -q . \|\| sed -i -E "s/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=2/" "$T/etc/default/grub"\n&|' "$p"
+    fi
 fi
 d=/usr/share/grub/themes/ranitax-glass
 inter=/usr/share/fonts/inter/InterVariable.ttf

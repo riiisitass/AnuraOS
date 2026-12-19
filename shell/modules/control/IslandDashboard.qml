@@ -348,6 +348,29 @@ OverlayWindow {
                         }
                     }
                 }
+                // ── Presión del sistema (PSI): cuánto tiempo algo tuvo que esperar por CPU, memoria o disco ──
+                // el uso al 100 % no siempre es un problema; la espera sí (se nota como tirones)
+                Txt { width: parent.width; text: "Presión del sistema · últimos 10 s"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; elide: Text.ElideRight }
+                Row {
+                    width: parent.width; spacing: Theme.space2
+                    Repeater {
+                        model: [["Procesador", () => SystemStatus.psiCpu], ["Memoria", () => SystemStatus.psiMem], ["Disco", () => SystemStatus.psiIo]]
+                        Rectangle {
+                            required property var modelData
+                            readonly property real p: modelData[1]()
+                            readonly property color tone: p >= 25 ? Theme.error : p >= 5 ? Theme.warning : Theme.success
+                            width: (parent.width - Theme.space2 * 2) / 3; height: 44; radius: Theme.radiusMd
+                            color: Theme.hoverTint; border.width: 1; border.color: Theme.innerBorder
+                            Rectangle { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: 4; color: parent.tone }
+                            Column {
+                                x: Theme.space3 + 8 + Theme.space2; anchors.verticalCenter: parent.verticalCenter; width: parent.width - x - Theme.space2
+                                Txt { width: parent.width; text: modelData[0]; font.pixelSize: Theme.labelSize; color: Theme.textSecondary; elide: Text.ElideRight }
+                                Txt { width: parent.width; text: parent.parent.p < 1 ? "Sin esperas" : parent.parent.p.toFixed(parent.parent.p < 10 ? 1 : 0) + " % en espera"
+                                      font.pixelSize: Theme.labelSize + 1; font.weight: Font.DemiBold; font.features: { "tnum": 1 }; elide: Text.ElideRight }
+                            }
+                        }
+                    }
+                }
                 Txt { width: parent.width; text: "Perfil de energía"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
                 Rectangle {
                     width: parent.width; height: 44; radius: 22

@@ -16,6 +16,37 @@ AppWindow {
     property string page: "estilos"
     function show(p) { if (p) page = p; open() }
 
+    // ── Modos: variables de juegos, protecciones del procesador, DNS y batería ──
+    // variables de los juegos en ~/.config/environment.d (las lee la sesión al entrar), como MangoHud
+    function gameEnv(file, line) {
+        Quickshell.execDetached(["sh", "-c", 'd="${XDG_CONFIG_HOME:-$HOME/.config}/environment.d"; mkdir -p "$d"; if [ -n "$2" ]; then printf "%s\\n" "$2" > "$d/$1"; else rm -f "$d/$1"; fi', "juegos", file, line])
+    }
+    property bool mitigOff: false
+    property bool mitigArmed: false          // el primer toque solo avisa; el segundo apaga las protecciones
+    property string dns: "auto"
+    Timer { id: mitigDisarm; interval: 6000; onTriggered: win.mitigArmed = false }
+    Process {
+        running: win.visible && win.page === "modos"
+        command: ["sh", "-c", "ribbit mitigaciones 2>/dev/null; ribbit dns 2>/dev/null"]
+        stdout: StdioCollector { onStreamFinished: { const l = text.trim().split("\n"); win.mitigOff = l[0] === "off"; win.dns = l[1] || "auto" } }
+    }
+    Process {
+        id: mitigRun
+        onExited: code => code === 0
+            ? Notifs.toast("Rendimiento extremo", win.mitigOff ? "Listo: se aplica al reiniciar" : "Protecciones activas de nuevo al reiniciar", "system-reboot-symbolic")
+            : (win.mitigOff = !win.mitigOff, Notifs.toast("Rendimiento extremo", "No se aplicó (¿cancelaste la contraseña?)", "dialog-warning-symbolic"))
+    }
+    Process {
+        id: dnsRun
+        onExited: code => { if (code !== 0) { Notifs.toast("DNS", "No se cambió (¿cancelaste la contraseña?)", "dialog-warning-symbolic"); win.dns = "auto" } }
+    }
+    Process {
+        id: batRun
+        onExited: code => code === 0
+            ? Notifs.toast("Batería", "Cargará hasta el " + Prefs.chargeLimit + " %", "battery-good-charging-symbolic")
+            : Notifs.toast("Batería", "Este equipo no permite limitar la carga", "dialog-warning-symbolic")
+    }
+
     // ícono de cada sección en el menú lateral (simbólicos de WhiteSur)
     readonly property var sectionIcons: ({
         resumen: "user-home-symbolic", perfil: "avatar-default-symbolic", estilos: "preferences-desktop-appearance-symbolic",
@@ -876,6 +907,7 @@ AppWindow {
                 }
                 ToggleRow { title: "Vaciar la papelera sola"; sub: "Borra lo que lleva más de 30 días en la papelera"; checked: Prefs.trashAutoClean; onToggled: on => { Prefs.set("trashAutoClean", on); if (on) Avisos.cleanTrash() } }
                 ToggleRow { title: "Papelera en el escritorio"; sub: "Doble clic la abre; arrastra archivos encima para borrarlos"; checked: Prefs.showTrash; onToggled: on => Prefs.set("showTrash", on) }
+                ToggleRow { title: "Papelera en el dock"; sub: "Al final del dock, como en macOS; un clic la abre"; checked: Prefs.dockTrash; onToggled: on => Prefs.set("dockTrash", on) }
                 ToggleRow { title: "Archivos en el escritorio"; sub: "Muestra lo que hay en tu carpeta Escritorio"; checked: Prefs.showDesktopFiles; onToggled: on => Prefs.set("showDesktopFiles", on) }
                 ToggleRow { title: "Acomodar widgets a la grilla"; sub: "Al soltar un widget se pega a la celda más cercana"; checked: Prefs.snapGrid; onToggled: on => Prefs.set("snapGrid", on) }
             }
@@ -1131,6 +1163,66 @@ AppWindow {
                 ToggleRow { icon: "alarm-symbolic"; title: "Luz nocturna automática"; sub: "Se enciende a las 20:00 y se apaga a las 7:00"; checked: Prefs.autoNightLight; onToggled: on => Prefs.set("autoNightLight", on) }
                 ToggleRow { icon: "weather-clear-night-symbolic"; title: "Modo oscuro automático"; sub: "Oscuro desde las 19:00, claro desde las 7:00"; checked: Prefs.autoDark; onToggled: on => Prefs.set("autoDark", on) }
                 ToggleRow { icon: "power-profile-power-saver-symbolic"; title: "Modo Ligero"; sub: "Desactiva blur y sombras para ahorrar GPU"; checked: Prefs.lightMode; onToggled: on => Prefs.set("lightMode", on) }
+
+                // ── Juegos de Windows (Proton y Wine): variables que leen al abrirse ──
+                Label { text: "Juegos de Windows" }
+                ToggleRow {
+                    icon: "zoom-in-symbolic"
+                    title: "Escalado FSR"; sub: "Juegos a pantalla completa en menor resolución se ven más nítidos · al volver a entrar"
+                    checked: Prefs.gameFsr
+                    onToggled: on => { Prefs.set("gameFsr", on); win.gameEnv("90-ranitax-fsr.conf", on ? "WINE_FULLSCREEN_FSR=1" : "") }
+                }
+                ToggleRow {
+                    icon: "video-display-symbolic"
+                    title: "Proton en Wayland (experimental)"; sub: "Menos retraso y HDR en juegos compatibles; algunos no abren · al volver a entrar"
+                    checked: Prefs.protonWayland
+                    onToggled: on => { Prefs.set("protonWayland", on); win.gameEnv("90-ranitax-proton-wayland.conf", on ? "PROTON_ENABLE_WAYLAND=1" : "") }
+                }
+                // perfil sin mitigaciones del procesador: más FPS en CPU antiguas a cambio de seguridad (pide reiniciar)
+                ToggleRow {
+                    icon: "dialog-warning-symbolic"
+                    title: "Rendimiento extremo"; sub: win.mitigOff ? "Protecciones del procesador apagadas · vuelve a encenderlas si no juegas" : "Apaga las protecciones Spectre/Meltdown: +2 a 10 % en CPU antiguas, menos seguridad"
+                    checked: win.mitigOff
+                    onToggled: on => {
+                        if (on && !win.mitigArmed) { win.mitigArmed = true; mitigDisarm.restart()
+                            Notifs.toast("¿Seguro?", "Sin estas protecciones una página o un programa malicioso podría leer datos de otros. Vuelve a tocar el interruptor para confirmar", "dialog-warning-symbolic"); return }
+                        win.mitigArmed = false
+                        win.mitigOff = on
+                        mitigRun.command = ["pkexec", "/usr/bin/ribbit", "mitigaciones", on ? "off" : "on"]; mitigRun.running = true
+                    }
+                }
+
+                // ── Red: DNS del sistema (systemd-resolved con caché y DNS sobre TLS) ──
+                Label { text: "DNS" }
+                Row {
+                    spacing: Theme.space2
+                    Repeater {
+                        model: [["auto", "Automático"], ["cloudflare", "Cloudflare"], ["google", "Google"], ["quad9", "Quad9"]]
+                        GlassButton {
+                            required property var modelData
+                            text: modelData[1]; accent: win.dns === modelData[0]
+                            onClicked: if (win.dns !== modelData[0]) { win.dns = modelData[0]; dnsRun.command = ["pkexec", "/usr/bin/ribbit", "dns", modelData[0]]; dnsRun.running = true }
+                        }
+                    }
+                }
+                Txt { width: parent.width; text: "Automático usa los de tu router. Cloudflare y Quad9 suelen responder más rápido y ocultan las consultas a tu proveedor."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
+
+                // ── Batería: límite de carga (alarga su vida si el portátil pasa enchufado) ──
+                Label { visible: SystemStatus.hasBattery; text: "Batería" }
+                Row {
+                    visible: SystemStatus.hasBattery
+                    spacing: Theme.space2
+                    Txt { anchors.verticalCenter: parent.verticalCenter; width: 150; text: "Cargar hasta"; color: Theme.textSecondary; elide: Text.ElideRight }
+                    Repeater {
+                        model: [[60, "60 %"], [80, "80 %"], [100, "100 %"]]
+                        GlassButton {
+                            required property var modelData
+                            text: modelData[1]; accent: Prefs.chargeLimit === modelData[0]
+                            onClicked: if (Prefs.chargeLimit !== modelData[0]) { Prefs.set("chargeLimit", modelData[0]); batRun.command = ["pkexec", "/usr/bin/ribbit", "battery", String(modelData[0])]; batRun.running = true }
+                        }
+                    }
+                }
+                Txt { visible: SystemStatus.hasBattery; width: parent.width; text: "Con 80 % la batería dura más años si el portátil pasa casi siempre enchufado."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
             }
 
             // ════ Pantalla ════

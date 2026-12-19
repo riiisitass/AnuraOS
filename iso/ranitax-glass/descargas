@@ -1,0 +1,17 @@
+#!/bin/sh
+# RanitaxOS v2 (ranitax-descargas.service): deja en /var/cache/pacman/pkg lo que «Actualizar» va a instalar,
+# así la actualización es casi instantánea. Usa su propia base de paquetes (como checkupdates): la de
+# pacman no se toca y nunca queda el sistema a medio actualizar. No descarga con datos móviles.
+set -eu
+# conexión medida (datos del celular): NetworkManager dice 1 (sí) o 3 (probablemente sí)
+m=$(busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager org.freedesktop.NetworkManager Metered 2>/dev/null | awk '{print $2}')
+case ${m:-0} in 1|3) echo "Conexión medida: no se descarga nada."; exit 0 ;; esac
+db=/var/lib/ranitax-descargas
+mkdir -p "$db"
+ln -sfn /var/lib/pacman/local "$db/local"
+rm -f "$db/db.lck"
+pacman -Sy --dbpath "$db" --logfile /dev/null >/dev/null
+n=$(pacman -Qu --dbpath "$db" 2>/dev/null | wc -l)
+[ "$n" -gt 0 ] || { echo "Sin actualizaciones."; exit 0; }
+pacman -Suw --noconfirm --dbpath "$db" --logfile /dev/null >/dev/null
+echo "$n actualizaciones descargadas y listas para instalar."

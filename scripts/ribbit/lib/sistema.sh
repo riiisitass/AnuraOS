@@ -1,0 +1,69 @@
+# shellcheck shell=bash
+# ribbit dns / mitigaciones: ajustes del sistema que Personalizar cambia con pkexec.
+
+# DNS de systemd-resolved (con caché propia). «auto» vuelve a los que entrega la red (router o DHCP).
+_DNS_DIR=$RIBBIT_ROOT/etc/systemd/resolved.conf.d
+_DNS_FILE=$_DNS_DIR/50-ranitax-dns.conf
+
+_dns_servidores() {  # <nombre> → servidores con su nombre TLS (DNS sobre TLS oportunista: cae a normal si la red lo bloquea)
+    case $1 in
+        cloudflare) echo '1.1.1.1#cloudflare-dns.com 1.0.0.1#cloudflare-dns.com 2606:4700:4700::1111#cloudflare-dns.com 2606:4700:4700::1001#cloudflare-dns.com' ;;
+        google) echo '8.8.8.8#dns.google 8.8.4.4#dns.google 2001:4860:4860::8888#dns.google 2001:4860:4860::8844#dns.google' ;;
+        quad9) echo '9.9.9.9#dns.quad9.net 149.112.112.112#dns.quad9.net 2620:fe::fe#dns.quad9.net 2620:fe::9#dns.quad9.net' ;;
+        *) return 1 ;;
+    esac
+}
+
+cmd_dns() {
+    local modo=${1:-}
+    if [[ -z $modo ]]; then
+        if [[ -f $_DNS_FILE ]]; then sed -n 's/^# ribbit: //p' "$_DNS_FILE"; else echo auto; fi
+        return
+    fi
+    if [[ $modo != auto ]] && ! _dns_servidores "$modo" >/dev/null; then
+        ribbit_say err "Uso: ribbit dns [auto|cloudflare|google|quad9]"
+        exit 2
+    fi
+    ribbit_need_root "$modo"
+    if [[ $modo == auto ]]; then
+        rm -f -- "$_DNS_FILE"
+    else
+        install -d "$_DNS_DIR"
+        cat > "$_DNS_FILE" <<CONF
+# ribbit: $modo
+# Lo escribe RanitaxOS (Personalizar › Modos). Para volver a los DNS de la red: ribbit dns auto
+[Resolve]
+DNS=$(_dns_servidores "$modo")
+Domains=~.
+DNSOverTLS=opportunistic
+Cache=yes
+CONF
+    fi
+    if [[ ${RIBBIT_NO_ROOT:-0} != 1 ]]; then
+        systemctl restart systemd-resolved.service 2>/dev/null || ribbit_say warn "No se pudo reiniciar systemd-resolved."
+    fi
+    ribbit_say ok "DNS: $modo."
+}
+
+# Mitigaciones de Spectre, Meltdown y compañía: apagarlas da 2-10 % más en CPU antiguas a cambio de
+# seguridad. Solo para equipos de juego que no corren código ajeno; se aplica al reiniciar.
+cmd_mitigaciones() {
+    local modo=${1:-} g=$RIBBIT_ROOT/etc/default/grub
+    if [[ -z $modo ]]; then
+        if grep -qw 'mitigations=off' "$RIBBIT_ROOT/proc/cmdline" 2>/dev/null; then echo off; else echo on; fi
+        return
+    fi
+    [[ $modo == on || $modo == off ]] || { ribbit_say err "Uso: ribbit mitigaciones [on|off]"; exit 2; }
+    ribbit_is_live && ribbit_die "No disponible en la sesión en vivo: instala RanitaxOS para usarlo."
+    [[ -f $g ]] || ribbit_die "No encuentro $g."
+    ribbit_need_root "$modo"
+    sed -i -E 's/ ?mitigations=off//g' "$g"
+    if [[ $modo == off ]]; then
+        sed -i -E 's/^(GRUB_CMDLINE_LINUX_DEFAULT=")/\1mitigations=off /' "$g"
+    fi
+    if [[ ${RIBBIT_NO_ROOT:-0} != 1 ]]; then
+        grub-mkconfig -o "$RIBBIT_ROOT/boot/grub/grub.cfg" >/dev/null 2>&1 || ribbit_die "grub-mkconfig falló; el cambio no quedó aplicado."
+    fi
+    if [[ $modo == off ]]; then ribbit_say ok "Rendimiento extremo listo: se aplica al reiniciar (protecciones del procesador apagadas)."
+    else ribbit_say ok "Protecciones del procesador activas otra vez al reiniciar."; fi
+}

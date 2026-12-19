@@ -16,10 +16,17 @@ QtObject {
     readonly property color accentCyan:   "#38BDF8"
 
     // ── Superficies Liquid Glass ────────────────────────────
+    // color medio del fondo de pantalla (lo calcula Wallpaper): el vidrio toma un 7 % de él y deja de
+    // verse gris sobre fondos cálidos o fríos
+    property color wallTint: isDark ? "#0D0F1C" : "#F5F7FC"
+    readonly property real wallMix: 0.07
+    function _tint(r, g, b, a) {
+        return Qt.rgba(r * (1 - wallMix) + wallTint.r * wallMix, g * (1 - wallMix) + wallTint.g * wallMix, b * (1 - wallMix) + wallTint.b * wallMix, a)
+    }
     // Perfil de cristal (Personalizar › Estilos): Sutil +0.12, Liquid Glass 0, Intenso −0.14
     property real glassOpacity: 0
     // cristal ahumado (widgets, islas de la barra, dock): gris neutro y bajo, deja ver el blur
-    readonly property color glassSmoke: isDark ? Qt.rgba(0.10, 0.11, 0.14, 0.26 + glassOpacity) : Qt.rgba(1, 1, 1, 0.40 + glassOpacity)
+    readonly property color glassSmoke: isDark ? _tint(0.10, 0.11, 0.14, 0.26 + glassOpacity) : _tint(1, 1, 1, 0.40 + glassOpacity)
     readonly property color smokeBorder: isDark ? Qt.rgba(1, 1, 1, 0.28) : Qt.rgba(1, 1, 1, 0.62)
     // bordes sutiles interiores (controles, filas y pistas dentro de una tarjeta)
     readonly property color innerBorder: isDark ? Qt.rgba(1, 1, 1, 0.13) : Qt.rgba(14/255, 16/255, 28/255, 0.14)
@@ -27,11 +34,11 @@ QtObject {
     // menús contextuales y emergentes sin blur: gris ahumado casi opaco (no azul marino)
     readonly property color menuSmoke: isDark ? Qt.rgba(0.13, 0.14, 0.18, 0.95) : Qt.rgba(0.97, 0.97, 0.99, 0.96)
     readonly property color glassBase: isDark
-        ? Qt.rgba(13/255, 15/255, 28/255, 0.42 + glassOpacity)   // Figma: #0d0f1c6b
-        : Qt.rgba(245/255, 247/255, 252/255, 0.75 + glassOpacity)
+        ? _tint(13/255, 15/255, 28/255, 0.42 + glassOpacity)   // Figma: #0d0f1c6b
+        : _tint(245/255, 247/255, 252/255, 0.75 + glassOpacity)
     readonly property color glassElevated: isDark
-        ? Qt.rgba(13/255, 15/255, 28/255, 0.52 + glassOpacity)
-        : Qt.rgba(1, 1, 1, 0.85 + glassOpacity)
+        ? _tint(13/255, 15/255, 28/255, 0.52 + glassOpacity)
+        : _tint(1, 1, 1, 0.85 + glassOpacity)
     // el canto de luz blanco es lo que hace que el panel se lea como cristal (Figma: #ffffff8c)
     readonly property color borderSpecular: isDark
         ? Qt.rgba(1, 1, 1, 0.45)

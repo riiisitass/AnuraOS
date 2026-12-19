@@ -293,20 +293,50 @@ AppWindow {
                 height: parent.height * 0.5; radius: parent.radius - 1
                 gradient: Gradient { GradientStop { position: 0; color: Qt.alpha("white", 0.10) } GradientStop { position: 1; color: "transparent" } }
             }
+            // carrusel: cada 6 s el foco pasa a la siguiente app destacada (se detiene con el puntero encima)
+            readonly property var featured: win.catalog.filter(a => a.featured)
+            property int idx: 0
+            readonly property var cur: featured[idx] ?? null
+            HoverHandler { id: heroHover }
+            Timer { interval: 6000; repeat: true; running: hero.visible && win.visible && !heroHover.hovered && hero.featured.length > 1
+                    onTriggered: { heroText.opacity = 0; heroSwap.restart() } }
+            Timer { id: heroSwap; interval: 180; onTriggered: { hero.idx = (hero.idx + 1) % hero.featured.length; heroText.opacity = 1 } }
             Column {
+                id: heroText
                 x: Theme.space6; anchors.verticalCenter: parent.verticalCenter; spacing: 4
-                Txt { width: 360; text: "Destacados"; font.pixelSize: Theme.titleSize + 4; font.weight: Font.Bold; color: Theme.isDark ? "white" : Theme.textPrimary; elide: Text.ElideRight }
-                Txt { width: 360; text: "Apps elegidas para empezar con RanitaxOS"; color: Theme.isDark ? Qt.alpha("white", 0.8) : Theme.textSecondary; elide: Text.ElideRight }
+                Behavior on opacity { NumberAnimation { duration: 180 } }
+                Txt { width: 360; text: "Destacados"; color: Theme.isDark ? Qt.alpha("white", 0.7) : Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                Txt { width: 360; text: hero.cur ? hero.cur.n : "Apps para empezar"; font.pixelSize: Theme.titleSize + 4; font.weight: Font.Bold; color: Theme.isDark ? "white" : Theme.textPrimary; elide: Text.ElideRight }
+                Txt { width: 360; text: hero.cur ? hero.cur.d : "Apps elegidas para empezar con RanitaxOS"; color: Theme.isDark ? Qt.alpha("white", 0.8) : Theme.textSecondary; elide: Text.ElideRight }
+                // puntos: en cuál va el carrusel (clic para saltar)
+                Row {
+                    topPadding: Theme.space2; spacing: Theme.space2
+                    Repeater {
+                        model: hero.featured.length
+                        Rectangle {
+                            required property int index
+                            width: index === hero.idx ? 20 : 8; height: 8; radius: 4
+                            color: index === hero.idx ? (Theme.isDark ? "white" : Theme.accentPurple) : Qt.alpha(Theme.isDark ? "white" : Theme.textPrimary, 0.3)
+                            Behavior on width { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+                            TapHandler { onTapped: hero.idx = parent.index }
+                            HoverHandler { cursorShape: Qt.PointingHandCursor }
+                        }
+                    }
+                }
             }
             Row {
                 anchors { right: parent.right; rightMargin: Theme.space6; verticalCenter: parent.verticalCenter }
                 spacing: Theme.space4
                 Repeater {
-                    model: win.catalog.filter(a => a.featured)
+                    model: hero.featured
                     Rectangle {
                         required property var modelData
+                        required property int index
                         width: 210; height: 92; radius: Theme.radiusMd
-                        color: fm.containsMouse ? Qt.alpha("white", Theme.isDark ? 0.18 : 0.75) : Qt.alpha("white", Theme.isDark ? 0.10 : 0.55)
+                        // la tarjeta en foco del carrusel se adelanta un poco
+                        scale: index === hero.idx ? 1.05 : 1
+                        Behavior on scale { NumberAnimation { duration: Motion.ambient; easing.type: Motion.fastEasing } }
+                        color: fm.containsMouse || index === hero.idx ? Qt.alpha("white", Theme.isDark ? 0.18 : 0.75) : Qt.alpha("white", Theme.isDark ? 0.10 : 0.55)
                         Behavior on color { ColorAnimation { duration: Motion.fast } }
                         border.width: 1; border.color: Qt.alpha("white", 0.22)
                         AppIcon { app: modelData; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; width: 48; height: 48 }
@@ -359,8 +389,11 @@ AppWindow {
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             model: win.shown
+            reuseItems: true
             delegate: Item {
                 required property var modelData
+                // tarjeta reciclada para otra app: vuelve a su origen de fábrica (Nativa o Flatpak)
+                onModelDataChanged: pick = modelData.src
                 width: grid.cellWidth; height: grid.cellHeight
                 readonly property bool isIn: win.isInstalled(modelData) && !modelData.update
                 readonly property bool busy: win.busyId === modelData.id || (!!modelData.other && win.busyId === modelData.other.id)
@@ -409,8 +442,35 @@ AppWindow {
                         width: 110; height: 36; radius: Theme.radiusXs + 2
                         accent: !parent.parent.isIn && !parent.parent.busy
                         opacity: parent.parent.busy ? 0.6 : 1
-                        text: parent.parent.busy ? "Trabajando…" : modelData.update ? "Actualizar" : parent.parent.isIn ? "Abrir" : "Instalar"
+                        text: parent.parent.busy ? "Instalando…" : modelData.update ? "Actualizar" : parent.parent.isIn ? "Abrir" : "Instalar"
                         onClicked: if (!parent.parent.busy) { parent.parent.isIn ? win.launch(modelData) : win.install(parent.parent.chosen) }
+                        // progreso dentro del botón: una franja de luz lo recorre mientras se trabaja (pacman y
+                        // flatpak no dan un porcentaje fiable a la ventana, así que es indeterminado)
+                        Item {
+                            anchors.fill: parent; anchors.margins: 1
+                            visible: parent.parent.parent.busy
+                            clip: true
+                            Rectangle {
+                                id: sweep
+                                width: parent.width * 0.45; height: parent.height
+                                gradient: Gradient { orientation: Gradient.Horizontal
+                                    GradientStop { position: 0; color: "transparent" }
+                                    GradientStop { position: 0.5; color: Qt.alpha(Theme.accentCyan, 0.45) }
+                                    GradientStop { position: 1; color: "transparent" } }
+                                NumberAnimation on x { running: sweep.visible; loops: Animation.Infinite; from: -sweep.width; to: sweep.parent.width; duration: 1100; easing.type: Easing.InOutSine }
+                            }
+                        }
+                        // al terminar, el botón da un pequeño salto al pasar a «Abrir»
+                        property bool wasBusy: false
+                        Connections {
+                            target: mainBtn.parent.parent
+                            function onBusyChanged() { if (!mainBtn.parent.parent.busy && mainBtn.wasBusy) done.restart(); mainBtn.wasBusy = mainBtn.parent.parent.busy }
+                        }
+                        SequentialAnimation {
+                            id: done
+                            NumberAnimation { target: mainBtn; property: "scale"; to: 1.08; duration: 120; easing.type: Easing.OutQuad }
+                            NumberAnimation { target: mainBtn; property: "scale"; to: 1; duration: 260; easing.type: Easing.OutBack }
+                        }
                     }
                     // quitar una app instalada desde la tienda
                     // «Quitar» discreto: solo texto, rojo al pasar el puntero

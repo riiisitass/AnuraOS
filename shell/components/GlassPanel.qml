@@ -51,16 +51,29 @@ Item {
                 GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, Theme.isDark ? 0.01 : 0.03) }
             }
         }
-        // Reflejo especular suave en tarjetas rectangulares
+        // Reflejo especular en tarjetas rectangulares: las grandes (paneles, lanzador) lo llevan en su
+        // 20 % superior y con caída larga, como la luz curva sobre un vidrio grueso; las chicas, una franja corta
         Rectangle {
+            readonly property bool big: root.height >= 220
             visible: root.highlight && root.radius < Math.min(root.width, root.height) * 0.4
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: 1 }
-            height: Math.min(parent.height / 2, 24)
+            height: big ? parent.height * 0.2 : Math.min(parent.height / 2, 24)
             radius: Math.max(0, root.radius - 1)
             gradient: Gradient {
                 GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, Theme.isDark ? 0.08 : 0.30) }
+                GradientStop { position: 0.35; color: Qt.rgba(1, 1, 1, Theme.isDark ? 0.035 : 0.14) }
                 GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0) }
             }
+        }
+        // Segundo canto especular, 1 px hacia adentro: el borde se lee como un vidrio con grosor
+        Rectangle {
+            visible: root.highlight && root.width > 24 && root.height > 24
+            anchors.fill: parent
+            anchors.margins: 1
+            radius: Math.max(0, root.radius - 1)
+            color: "transparent"
+            border.width: 1
+            border.color: Qt.rgba(1, 1, 1, Theme.isDark ? 0.05 : 0.30)
         }
         // Filo especular de 1 px arriba: funciona también en píldoras completas (barra, dock)
         Rectangle {

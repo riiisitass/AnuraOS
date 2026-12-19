@@ -77,25 +77,87 @@ OverlayWindow {
                     }
                 }
 
+                // ── Bento: bloque de conexiones (2×2) a la izquierda y dos mosaicos 2×1 a la derecha ──
+                Row {
+                    width: parent.width
+                    spacing: Theme.space3
+                    readonly property real half: (width - spacing) / 2
+                    Rectangle {
+                        id: connBlock
+                        width: parent.half; height: 140
+                        radius: Theme.radiusLg
+                        color: Theme.hoverTint
+                        border.width: 1; border.color: Theme.innerBorder
+                        Grid {
+                            anchors.centerIn: parent
+                            columns: 2; columnSpacing: Theme.space4; rowSpacing: Theme.space2
+                            Repeater {
+                                model: [
+                                    { t: SystemStatus.wifi ? SystemStatus.wifi.name : "Wi-Fi", i: "network-wireless-symbolic", av: () => SystemStatus.hasWifi && !SystemStatus.airplane,
+                                      on: () => SystemStatus.hasWifi && SystemStatus.wifiEnabled && !SystemStatus.airplane, a: () => SystemStatus.setWifi(!SystemStatus.wifiEnabled), more: "network" },
+                                    { t: SystemStatus.btConnected > 0 ? SystemStatus.btConnected + (SystemStatus.btConnected === 1 ? " conectado" : " conectados") : "Bluetooth", i: "bluetooth-active-symbolic",
+                                      av: () => SystemStatus.btAvailable && !SystemStatus.airplane, on: () => SystemStatus.btEnabled && !SystemStatus.airplane, a: () => SystemStatus.setBluetooth(!SystemStatus.btEnabled) },
+                                    { t: "Modo avión", i: "airplane-mode-symbolic", av: () => true, on: () => SystemStatus.airplane, a: () => SystemStatus.setAirplane(!SystemStatus.airplane) },
+                                    { t: SystemStatus.micMuted ? "Micrófono off" : "Micrófono", i: SystemStatus.micMuted ? "microphone-disabled-symbolic" : "audio-input-microphone-symbolic",
+                                      av: () => SystemStatus.hasMic, on: () => SystemStatus.hasMic && !SystemStatus.micMuted, a: () => SystemStatus.toggleMic(), more: "volume" }
+                                ]
+                                Column {
+                                    id: cb
+                                    required property var modelData
+                                    readonly property bool on: modelData.on()
+                                    readonly property bool av: modelData.av()
+                                    width: 88; spacing: Theme.space1
+                                    opacity: av ? 1 : 0.45
+                                    Rectangle {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        width: 44; height: 44; radius: 22
+                                        color: cb.on ? "transparent" : cbHover.hovered ? Theme.pressTint : Theme.glassElevated
+                                        border.width: cb.on ? 0 : 1; border.color: Theme.innerBorder
+                                        gradient: cb.on ? cbGrad : null
+                                        Gradient { id: cbGrad; orientation: Gradient.Horizontal
+                                            GradientStop { position: 0.0; color: Theme.accentPurple } GradientStop { position: 1.0; color: Theme.accentCyan } }
+                                        property real s: cbTap.pressed ? 0.9 : 1
+                                        scale: s
+                                        Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: Motion.qtEpsilon } }
+                                        Icon { anchors.centerIn: parent; themeName: cb.modelData.i; size: 18; color: cb.on ? "white" : Theme.textPrimary }
+                                        HoverHandler { id: cbHover; cursorShape: cb.av ? Qt.PointingHandCursor : Qt.ArrowCursor }
+                                        TapHandler { id: cbTap; enabled: cb.av; onTapped: cb.modelData.a() }
+                                        // clic derecho: el panel completo (redes Wi-Fi o micrófonos)
+                                        TapHandler { acceptedButtons: Qt.RightButton; enabled: !!cb.modelData.more; onTapped: Overlays.open(cb.modelData.more) }
+                                    }
+                                    Txt {
+                                        width: parent.width; horizontalAlignment: Text.AlignHCenter
+                                        text: cb.modelData.t
+                                        font.pixelSize: Theme.labelSize; font.weight: Font.Medium
+                                        color: Theme.textSecondary
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Column {
+                        width: parent.half; spacing: Theme.space3
+                        QuickTile {
+                            width: parent.width; implicitHeight: 64; text: Theme.isDark ? "Modo oscuro" : "Modo claro"
+                            themeIcon: Theme.isDark ? "weather-clear-night-symbolic" : "weather-clear-symbolic"
+                            checked: Theme.isDark
+                            onClicked: Theme.isDark = !Theme.isDark
+                        }
+                        QuickTile {
+                            width: parent.width; implicitHeight: 64; text: "No molestar"
+                            themeIcon: "notifications-disabled-symbolic"
+                            checked: Notifs.doNotDisturb
+                            onClicked: Notifs.doNotDisturb = !Notifs.doNotDisturb
+                        }
+                    }
+                }
+
+                // ── Mosaicos 2×1 ──
                 Grid {
                     width: parent.width
                     columns: 2
                     spacing: Theme.space3
                     readonly property real half: (width - spacing) / 2
-                    QuickTile {
-                        width: parent.half; text: "Wi-Fi"
-                        themeIcon: "network-wireless-symbolic"
-                        available: SystemStatus.hasWifi
-                        checked: SystemStatus.hasWifi && SystemStatus.wifiEnabled
-                        onClicked: SystemStatus.setWifi(!SystemStatus.wifiEnabled)
-                    }
-                    QuickTile {
-                        width: parent.half; text: "Bluetooth"
-                        themeIcon: "bluetooth-active-symbolic"
-                        available: SystemStatus.btAvailable
-                        checked: SystemStatus.btEnabled
-                        onClicked: SystemStatus.setBluetooth(!SystemStatus.btEnabled)
-                    }
                     QuickTile {
                         width: parent.half; text: "Modo Juego"
                         themeIcon: "input-gaming-symbolic"
@@ -107,19 +169,6 @@ OverlayWindow {
                         themeIcon: "night-light-symbolic"
                         checked: SystemStatus.nightLight
                         onClicked: SystemStatus.setNightLight(!SystemStatus.nightLight)
-                    }
-                    QuickTile {
-                        width: parent.half; text: SystemStatus.micMuted ? "Micrófono apagado" : "Micrófono"
-                        themeIcon: SystemStatus.micMuted ? "microphone-disabled-symbolic" : "audio-input-microphone-symbolic"
-                        available: SystemStatus.hasMic
-                        checked: SystemStatus.hasMic && !SystemStatus.micMuted
-                        onClicked: SystemStatus.toggleMic()
-                    }
-                    QuickTile {
-                        width: parent.half; text: Theme.isDark ? "Modo oscuro" : "Modo claro"
-                        themeIcon: Theme.isDark ? "weather-clear-night-symbolic" : "weather-clear-symbolic"
-                        checked: Theme.isDark
-                        onClicked: Theme.isDark = !Theme.isDark
                     }
                     QuickTile {
                         width: parent.half; text: "Ahorro de energía"
@@ -135,55 +184,25 @@ OverlayWindow {
                         onClicked: SystemStatus.setCaffeine(!SystemStatus.caffeine)
                     }
                 }
-                QuickTile {
-                    width: parent.width; text: "No molestar"
-                    themeIcon: "notifications-disabled-symbolic"
-                    checked: Notifs.doNotDisturb
-                    onClicked: Notifs.doNotDisturb = !Notifs.doNotDisturb
-                }
 
-                // Brillo (solo con backlight) y volumen
-                Repeater {
-                    model: SystemStatus.hasBacklight ? ["brightness", "volume"] : ["volume"]
-                    Rectangle {
-                        id: sl
-                        required property string modelData
-                        readonly property bool isVol: modelData === "volume"
-                        width: col.width
-                        height: 60
-                        radius: Theme.radiusMd
-                        color: Theme.hoverTint
-                        border.width: 1
-                        border.color: Theme.innerBorder
-                        Icon {
-                            id: slIcon
-                            x: Theme.space4; anchors.verticalCenter: parent.verticalCenter
-                            size: 16
-                            // el parlante dibuja las ondas según el nivel
-                            themeName: sl.isVol ? (SystemStatus.muted || SystemStatus.volume <= 0.001 ? "audio-volume-muted-symbolic"
-                                       : SystemStatus.volume < 0.34 ? "audio-volume-low-symbolic" : SystemStatus.volume < 0.67 ? "audio-volume-medium-symbolic" : "audio-volume-high-symbolic")
-                                       : "display-brightness-symbolic"
-                            // clic en el parlante: silenciar o volver a oír
-                            MouseArea { anchors.fill: parent; anchors.margins: -8; enabled: sl.isVol; cursorShape: Qt.PointingHandCursor; onClicked: SystemStatus.toggleMute() }
-                        }
-                        Column {
-                            anchors { left: slIcon.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
-                            spacing: 2
-                            Txt {
-                                width: parent.width
-                                // con el porcentaje, y el nombre de la salida si hay más de una
-                                text: (sl.isVol ? (SystemStatus.sinks.length > 1 ? "Volumen · " + SystemStatus.sinkName(SystemStatus.defaultSink) : "Volumen") : "Brillo")
-                                      + "  ·  " + Math.round((sl.isVol ? (SystemStatus.muted ? 0 : SystemStatus.volume) : SystemStatus.brightness) * 100) + " %"
-                                elide: Text.ElideRight
-                                font.pixelSize: Theme.labelSize + 1; font.weight: Font.Medium
-                            }
-                            QSlider {
-                                width: parent.width
-                                value: sl.isVol ? (SystemStatus.muted ? 0 : SystemStatus.volume) : SystemStatus.brightness
-                                onMoved: v => sl.isVol ? SystemStatus.setVolume(v) : SystemStatus.setBrightness(v)
-                            }
-                        }
-                    }
+                // ── Deslizadores gruesos: brillo (solo con backlight) y volumen ──
+                ThickSlider {
+                    visible: SystemStatus.hasBacklight
+                    width: parent.width
+                    themeIcon: "display-brightness-symbolic"
+                    label: "Brillo"
+                    value: SystemStatus.brightness
+                    onMoved: v => SystemStatus.setBrightness(v)
+                }
+                ThickSlider {
+                    width: parent.width
+                    // el parlante dibuja las ondas según el nivel; clic en él: silenciar o volver a oír
+                    themeIcon: SystemStatus.muted || SystemStatus.volume <= 0.001 ? "audio-volume-muted-symbolic"
+                             : SystemStatus.volume < 0.34 ? "audio-volume-low-symbolic" : SystemStatus.volume < 0.67 ? "audio-volume-medium-symbolic" : "audio-volume-high-symbolic"
+                    label: SystemStatus.sinks.length > 1 ? SystemStatus.sinkName(SystemStatus.defaultSink) : "Volumen"
+                    value: SystemStatus.muted ? 0 : SystemStatus.volume
+                    onMoved: v => SystemStatus.setVolume(v)
+                    onIconClicked: SystemStatus.toggleMute()
                 }
 
                 MediaCard { width: parent.width }

@@ -55,7 +55,9 @@ PanelWindow {
         }
         return out
     }
-    readonly property var apps: pinnedApps.concat(runningApps)
+    // papelera opcional al final (como en macOS): clic la abre, se llena de ícono cuando tiene algo
+    readonly property var trashApp: Prefs.dockTrash ? [{ id: "trash", label: "Papelera", theme: Desk.trashFull ? "user-trash-full" : "user-trash", match: "" }] : []
+    readonly property var apps: pinnedApps.concat(runningApps).concat(trashApp)
 
     // ventanas abiertas de una app
     function windowsOf(app) {
@@ -71,6 +73,7 @@ PanelWindow {
         if (app.id === "ribbit") { dock.ribbitRequested(); return }
         if (app.id === "start") { dock.launcherRequested(); return }
         if (app.id === "store") { Overlays.app("store"); return }
+        if (app.id === "trash") { Quickshell.execDetached(["thunar", "trash:///"]); return }
         const w = windowsOf(app)
         if (w.length) {
             // minimizadas primero: clic en el ícono las trae de vuelta al escritorio actual
@@ -283,6 +286,7 @@ PanelWindow {
                     // Frame 6: separador entre Inicio/Ribbit y las apps, y antes de las abiertas sin fijar
                     readonly property bool sepAfter: (index === 1 && dock.apps.length > 2)
                         || (index === dock.pinnedApps.length - 1 && dock.runningApps.length > 0)
+                        || (index === dock.apps.length - 2 && dock.trashApp.length > 0)
 
                     width: Theme.dockTile + (sepAfter ? Theme.space4 + 2 : 0)
                     height: Theme.dockTile
@@ -430,11 +434,11 @@ PanelWindow {
                     // clic del medio: otra ventana; clic derecho: menú
                     TapHandler {
                         acceptedButtons: Qt.MiddleButton
-                        onTapped: if (slot.modelData.id !== "start" && slot.modelData.id !== "ribbit") dock.launch(slot.modelData)
+                        onTapped: if (!["start", "ribbit", "trash"].includes(slot.modelData.id)) dock.launch(slot.modelData)
                     }
                     TapHandler {
                         acceptedButtons: Qt.RightButton
-                        onTapped: if (slot.modelData.id !== "start" && slot.modelData.id !== "ribbit") menu.openFor(slot)
+                        onTapped: if (!["start", "ribbit", "trash"].includes(slot.modelData.id)) menu.openFor(slot)
                     }
                 }
             }

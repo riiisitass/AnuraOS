@@ -109,6 +109,38 @@ cmd_doctor() {
         else _doc ok "Cable de red" "$(basename "$nic") a $vel Mb/s"; fi
     done
 
+    # IPv6 a medias: el router reparte direcciones IPv6 pero no hay salida por ahí. Cada página primero
+    # pregunta por IPv6, espera el tiempo de espera y recién después usa IPv4 (se nota como «tarda en cargar»)
+    if ip -6 route show default 2>/dev/null | grep -q . && ip -6 addr show scope global 2>/dev/null | grep -q inet6; then
+        # ping primero; si la red bloquea ICMP, una conexión HTTPS de verdad
+        if ping -6 -c 1 -W 3 2606:4700:4700::1111 >/dev/null 2>&1 || curl -6 -so /dev/null --max-time 4 https://one.one.one.one; then
+            _doc ok "IPv6" "conectado"
+        else
+            _doc warn "IPv6" "la red da IPv6 pero no sale a internet: las páginas pueden tardar en abrir (revisa el router o desactiva IPv6 en esa red)"
+        fi
+    fi
+
+    # Resizable BAR (ReBAR / Smart Access Memory): sin él, la CPU ve la memoria de la gráfica por una
+    # ventana de 256 MB y algunos juegos pierden 5-15 % de FPS. Se lee de sysfs, sin despertar la NVIDIA.
+    local g bar mem nombre
+    for g in "$RIBBIT_ROOT"/sys/bus/pci/devices/*; do
+        [[ $(cat "$g/class" 2>/dev/null) == 0x03* ]] || continue
+        case $(cat "$g/vendor" 2>/dev/null) in
+            0x1002) nombre=Radeon; mem=$(cat "$g/mem_info_vram_total" 2>/dev/null || echo 0) ;;
+            0x10de) nombre=NVIDIA; mem=$((8 * 1024 ** 3)) ;;  # toda NVIDIA de juegos tiene más de 256 MB
+            *) continue ;;
+        esac
+        ((mem > 1024 ** 3)) || continue   # gráficas integradas: no aplica
+        # BAR prefetchable más grande (bandera 0x2000 en el tercer campo de «resource»)
+        bar=$(awk '{ s = strtonum($1); e = strtonum($2); f = strtonum($3); if (and(f, 0x2000) && e > s && e - s + 1 > m) m = e - s + 1 } END { printf "%d", m }' "$g/resource" 2>/dev/null)
+        [[ $bar =~ ^[0-9]+$ ]] && ((bar > 0)) || continue
+        if ((bar <= 256 * 1024 ** 2)); then
+            _doc warn "Resizable BAR" "apagado en la $nombre: actívalo en la BIOS (Above 4G Decoding y Re-Size BAR / Smart Access Memory) para más FPS"
+        else
+            _doc ok "Resizable BAR" "activo en la $nombre ($((bar / 1024 ** 2)) MB visibles)"
+        fi
+    done
+
     # Audio sin cortes: PipeWire necesita prioridad de tiempo real (rtkit)
     if systemctl is-active --quiet rtkit-daemon.service || pgrep -x rtkit-daemon >/dev/null; then _doc ok "Audio en tiempo real" "rtkit en marcha"
     else _doc warn "Audio en tiempo real" "rtkit no corre: el audio puede crujir con carga (sudo pacman -S rtkit)"; fi

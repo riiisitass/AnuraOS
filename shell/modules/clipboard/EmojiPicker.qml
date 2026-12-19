@@ -115,6 +115,8 @@ PopoverCard {
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         model: pop.shown
+        // los ~1900 emojis reciclan sus celdas al desplazarse en vez de crearlas y destruirlas
+        reuseItems: true
         highlightFollowsCurrentItem: true
         delegate: Rectangle {
             required property var modelData

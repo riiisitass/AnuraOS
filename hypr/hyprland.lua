@@ -36,6 +36,15 @@ end)
 hl.env("MESA_SHADER_CACHE_MAX_SIZE", "12G")
 hl.env("__GL_SHADER_DISK_CACHE_SIZE", "12000000000")
 hl.env("__GL_SHADER_DISK_CACHE_SKIP_CLEANUP", "1")
+-- con NVIDIA: Proton expone NVAPI a los juegos de Windows, así funcionan DLSS y NVIDIA Reflex
+-- (sin esto los juegos creen que la tarjeta es AMD y esconden esas opciones)
+local nv = io.open("/proc/driver/nvidia/version", "r")
+if nv then
+    nv:close()
+    hl.env("PROTON_ENABLE_NVAPI", "1")
+    hl.env("DXVK_ENABLE_NVAPI", "1")
+    hl.env("PROTON_ENABLE_NGX_UPDATER", "1")
+end
 hl.env("XCURSOR_THEME", "Bibata-Modern-Classic")
 hl.env("XCURSOR_SIZE", "24")
 hl.env("QT_QPA_PLATFORM", "wayland;xcb")
