@@ -631,12 +631,13 @@ AppWindow {
                         opacity: !active && Prefs.dimInactive ? 0.55 : 1
                         Behavior on opacity { NumberAnimation { duration: Motion.fast } }
                         Behavior on radius { NumberAnimation { duration: Motion.fast } }
-                        Row {
-                            y: 6; spacing: 4
+                        // los mismos − □ × sobrios de las ventanas reales (nunca puntos de colores)
+                        Txt {
+                            y: 3
                             x: Prefs.windowButtons === "izquierda" ? 8 : parent.width - width - 8
                             Behavior on x { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
-                            Repeater { model: [Theme.success, Theme.warning, Theme.error]
-                                Rectangle { required property color modelData; width: 7; height: 7; radius: 4; color: modelData } }
+                            text: Prefs.windowButtons === "izquierda" ? "×  □  −" : "−  □  ×"
+                            font.pixelSize: 9; color: Theme.textSecondary
                         }
                         Column { x: 10; y: 22; spacing: 5
                             Rectangle { width: parent.parent.width * 0.55; height: 5; radius: 3; color: Theme.hoverTint }
@@ -659,14 +660,6 @@ AppWindow {
                 ToggleRow { title: "Desenfoque tras ventanas"; sub: "Las ventanas translúcidas dejan ver el fondo difuminado"; checked: Prefs.blurWindows; onToggled: on => Prefs.set("blurWindows", on) }
                 ToggleRow { title: "Atenuar ventanas inactivas"; sub: "La ventana activa resalta sobre las demás"; checked: Prefs.dimInactive; onToggled: on => Prefs.set("dimInactive", on) }
                 ToggleRow { title: "Botones a la derecha"; sub: "Cerrar, minimizar y maximizar como en Windows (apagado: a la izquierda, como en macOS)"; checked: Prefs.windowButtons === "derecha"; onToggled: on => Prefs.set("windowButtons", on ? "derecha" : "izquierda") }
-                Row {
-                    spacing: Theme.space2
-                    Txt { anchors.verticalCenter: parent.verticalCenter; width: 150; text: "Teclado"; color: Theme.textSecondary; elide: Text.ElideRight }
-                    Repeater {
-                        model: [["latam", "Latinoamericano"], ["es", "Español (España)"], ["us", "Inglés (EE. UU.)"]]
-                        GlassButton { required property var modelData; text: modelData[1]; accent: Prefs.kbLayout === modelData[0]; onClicked: Prefs.set("kbLayout", modelData[0]) }
-                    }
-                }
                 ToggleRow { title: "Ventanas en mosaico"; sub: "Las ventanas nuevas se reparten la pantalla en vez de flotar · Super+T cambia una sola"; checked: Prefs.tiling; onToggled: on => Prefs.set("tiling", on) }
             }
 
@@ -1301,6 +1294,15 @@ AppWindow {
                 width: parent.width * 0.6; height: visible ? implicitHeight : 0
                 spacing: Theme.space3
                 SectionTitle { title: "Mouse y teclado"; sub: "Velocidad del puntero, rueda, touchpad y repetición de teclas." }
+                // la distribución del teclado vivía en «Ventanas», donde nadie la busca
+                Row {
+                    spacing: Theme.space2
+                    Txt { anchors.verticalCenter: parent.verticalCenter; width: 150; text: "Distribución"; color: Theme.textSecondary; elide: Text.ElideRight }
+                    Repeater {
+                        model: [["latam", "Latinoamericano"], ["es", "Español (España)"], ["us", "Inglés (EE. UU.)"]]
+                        GlassButton { required property var modelData; text: modelData[1]; accent: Prefs.kbLayout === modelData[0]; onClicked: Prefs.set("kbLayout", modelData[0]) }
+                    }
+                }
                 SliderRow { title: "Velocidad del puntero"; minLabel: "Lenta"; maxLabel: "Rápida"; value: Prefs.mouseSpeed; from: -1; to: 1
                             shown: Prefs.mouseSpeed === 0 ? "Normal" : (Prefs.mouseSpeed > 0 ? "+" : "") + Math.round(Prefs.mouseSpeed * 100) + " %"; onMoved: v => Prefs.set("mouseSpeed", Math.round(v * 10) / 10) }
                 ToggleRow { title: "Desplazamiento natural"; sub: "El contenido sigue al dedo, como en el celular"; checked: Prefs.naturalScroll; onToggled: on => Prefs.set("naturalScroll", on) }
