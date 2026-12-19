@@ -22,7 +22,8 @@ Singleton {
     // acento sugerido por fondo (por nombre); el resto usa el morado
     readonly property var tones: ({ "ondas-noche": "#8B5CF6", "ondas-dia": "#3B82F6", "horizonte-noche": "#3B82F6", "horizonte-dia": "#9CA3AF" })
     function baseName(p) { return p.replace(/^.*\//, "").replace(/\.[^.]+$/, "") }
-    function prettyName(p) { const b = baseName(p).replace(/[-_]+/g, " "); return b.charAt(0).toUpperCase() + b.slice(1) }
+    // «horizonte-dia» → «Horizonte día» (los nombres de archivo van sin tildes)
+    function prettyName(p) { const b = baseName(p).replace(/[-_]+/g, " ").replace(/\bdia\b/g, "día"); return b.charAt(0).toUpperCase() + b.slice(1) }
 
     // hyprlock lee este enlace como fondo (hypr/hyprlock.conf)
     function link() {
