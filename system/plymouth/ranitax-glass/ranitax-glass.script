@@ -10,11 +10,61 @@ Window.SetBackgroundBottomColor(0.043, 0.043, 0.063);
 fondo = Image("fondo.png").Scale(W, H);
 fondo_s = Sprite(fondo); fondo_s.SetZ(-10);
 
-logo = Image("logo.png");
+# Símbolo animado: la baldosa (logo-base.png) y las tres piezas en blanco, en el mismo lienzo de 272 px
+# (scripts/branding-logos.sh). Las olas entran en diagonales opuestas; a los 240 ms la gota emerge con
+# rebote y después pulsa suave. Sin piezas (tema viejo), queda el logo fijo.
 escala = H / 1080;
-logo = logo.Scale(logo.GetWidth() * escala, logo.GetHeight() * escala);
-logo_s = Sprite(logo);
-logo_s.SetPosition(W / 2 - logo.GetWidth() / 2, H * 0.465 - logo.GetHeight() / 2 - 40 * escala, 1);
+base = Image("logo-base.png");
+lado = base.GetWidth() * escala;
+base = base.Scale(lado, lado);
+lx = W / 2 - lado / 2;
+ly = H * 0.465 - lado / 2 - 40 * escala;
+base_s = Sprite(base); base_s.SetPosition(lx, ly, 1);
+ola1 = Image("logo-ola-sup.png").Scale(lado, lado);
+ola2 = Image("logo-ola-inf.png").Scale(lado, lado);
+gota = Image("logo-gota.png");
+ola1_s = Sprite(ola1); ola1_s.SetOpacity(0);
+ola2_s = Sprite(ola2); ola2_s.SetOpacity(0);
+gota_s = Sprite(); gota_s.SetOpacity(0);
+# centro de la gota en el lienzo de 272 px (símbolo de 97 px centrado; gota en 50.23, 20.22 del viewBox)
+gcx = (87 + 50.23 * 97 / 64) * escala;
+gcy = (87 + 20.22 * 97 / 64) * escala;
+paso = 0;
+# unidad del viewBox del símbolo en px de pantalla (las olas viajan 10 × 8 unidades)
+u = 97 / 64 * escala;
+
+fun pone_gota(s, dx, dy, a) {
+    t = lado * s;
+    if (t < 2) t = 2;
+    g = gota.Scale(t, t);
+    gota_s.SetImage(g);
+    gota_s.SetPosition(lx + gcx - gcx * s + dx, ly + gcy - gcy * s + dy, 4);
+    gota_s.SetOpacity(a);
+}
+
+fun anima_logo() {
+    paso = paso + 1;
+    # olas: 25 cuadros (≈500 ms a 50 Hz), OutCubic
+    if (paso <= 26) {
+        q = paso / 25; if (q > 1) q = 1;
+        e = 1 - (1 - q) * (1 - q) * (1 - q);
+        ola1_s.SetPosition(lx - 10 * u * (1 - e), ly - 8 * u * (1 - e), 2); ola1_s.SetOpacity(e);
+        ola2_s.SetPosition(lx + 10 * u * (1 - e), ly + 8 * u * (1 - e), 3); ola2_s.SetOpacity(e);
+    }
+    # gota: desde el cuadro 12 (240 ms), resorte amortiguado ~0.7 s
+    if (paso >= 12 && paso <= 48) {
+        r = (paso - 12) / 36;
+        d = (1 - r) * (1 - r);
+        v = 1 - d * Math.Cos(r * Math.Pi * 2.6);
+        a = v * 1.6; if (a > 1) a = 1; if (a < 0) a = 0;
+        pone_gota(0.15 + 0.85 * v, -4 * u * (1 - v), 4 * u * (1 - v), a);
+    }
+    # reposo: pulso y flotación suaves (3.2 s por ciclo), cada 2 cuadros para no gastar CPU
+    if (paso > 48 && paso % 2 == 0) {
+        o = Math.Sin((paso - 48) / 160 * Math.Pi * 2);
+        pone_gota(1 + 0.045 * o, 0, -1.2 * escala * o, 1);
+    }
+}
 
 titulo = Image.Text("AnuraOS", 1, 1, 1, 0.96, "Inter Bold " + Math.Int(30 * escala));
 titulo_s = Sprite(titulo);
@@ -28,6 +78,7 @@ estado_s.SetPosition(W / 2 - estado.GetWidth() / 2, H * 0.855, 3);
 
 angulo = 0;
 fun refresh_callback() {
+    anima_logo();
     angulo = angulo + 0.11;
     rot = anillo.Rotate(angulo);
     anillo_s.SetImage(rot);
