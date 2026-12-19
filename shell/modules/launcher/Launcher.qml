@@ -203,7 +203,7 @@ OverlayWindow {
                          || (e.keywords || []).some(k => norm(k).includes(q))
         const pool = (askMode || calc) ? allApps : allApps.filter(hit)
         if (c.frequent) return pool.filter(e => uses(e) > 0).length
-        if (c.groups) return groups.length
+        if (c.groups) return q ? pool.length : groups.length   // buscando, «Grupos» muestra la lista de resultados
         if (!c.match || !c.match.length) return pool.length
         return pool.filter(e => (e.categories || []).some(x => c.match.includes(x))).length
     }
