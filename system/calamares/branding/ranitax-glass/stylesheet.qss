@@ -1,4 +1,4 @@
-/* RanitaxOS v2 · instalador Liquid Glass (Figma Frame 18)
+/* AnuraOS · instalador Liquid Glass (Figma Frame 18)
    Fondo #1C1C26, tarjetas en vidrio, botones en píldora; el principal con el
    gradiente morado. Botones de 44px de alto y textos con aire vertical. */
 
@@ -8,6 +8,19 @@
     font-family: "Inter";
     font-size: 14px;
 }
+
+/* áreas con desplazamiento (opciones de particiones, resumen): sin esto quedaban con el gris claro
+   de la paleta de Qt y sus textos blancos no se leían */
+QScrollArea, QScrollArea > QWidget#qt_scrollarea_viewport, QScrollArea > QWidget > QWidget {
+    background: transparent;
+    border: none;
+}
+QRadioButton, QCheckBox { color: #F2F2F5; spacing: 10px; }
+/* Calamares pinta en negro fijo los nombres de la leyenda de particiones: va en una ficha clara
+   (sin relleno: la leyenda mide su alto justo y con padding se cortaba la segunda línea) */
+PartitionLabelsView { background-color: #ECEEF4; border-radius: 10px; }
+/* EFI/GPT y el ícono de recarga: sin el parche blanco de la paleta */
+BootInfoWidget, DeviceInfoWidget, QToolButton { background: transparent; border: none; }
 
 QLabel {
     color: #F2F2F5;
