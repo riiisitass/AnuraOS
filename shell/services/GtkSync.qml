@@ -29,7 +29,7 @@ done
 # cristal ahumado en las apps GTK 3 (Thunar…): fondo translúcido para que se vea el blur de Hyprland
 if [ "$dark" = 1 ]; then bg='rgba(26,28,36,0.82)'; side='rgba(255,255,255,0.035)'; else bg='rgba(246,247,250,0.86)'; side='rgba(0,0,0,0.035)'; fi
 cat > "\${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/gtk.css" <<FIN
-/* RanitaxOS: cristal ahumado (lo escribe el shell al cambiar de modo) */
+/* AnuraOS: cristal ahumado (lo escribe el shell al cambiar de modo) */
 window.background { background-color: $bg; }
 .view, iconview, treeview.view, scrolledwindow, viewport, notebook > stack, statusbar, .thunar .standard-view { background-color: transparent; }
 .sidebar, placessidebar list, placessidebar { background-color: $side; }

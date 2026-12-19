@@ -29,9 +29,10 @@ PanelWindow {
     readonly property int leftX: Theme.barMargin + Theme.space4
     color: "transparent"
     visible: Prefs.showDesktopFiles && files.length > 0
-    // al arrastrar, toda la ventana; si no, solo la casilla de cada ícono (con íconos sueltos por la
-    // pantalla, el recuadro que los envolvía tapaba el escritorio de entre medio: ni menú ni selección)
-    mask: win.dragging ? fullMask : iconsMask
+    // al arrastrar o al renombrar, toda la ventana (renombrando, un clic en el escritorio vacío tiene
+    // que llegar aquí para confirmar el nombre); si no, solo la casilla de cada ícono (con íconos
+    // sueltos por la pantalla, el recuadro que los envolvía tapaba el escritorio: ni menú ni selección)
+    mask: win.dragging || win.renaming !== "" ? fullMask : iconsMask
     Region { id: fullMask; item: full }
     Region { id: iconsMask; regions: iconRegions.instances }
     Variants {
@@ -206,12 +207,17 @@ done`, "deshacer"].concat(lastTrashed))
         Quickshell.execDetached(["sh", "-c", 'for p in "$@"; do printf "file://%s\\r\\n" "$(python3 -c "import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))" "$p")"; done | wl-copy -t text/uri-list', "copiar"].concat(sel.map(path)))
         Notifs.toast("Copiado", sel.length === 1 ? sel[0] : sel.length + " elementos", "edit-copy-symbolic")
     }
+    // confirma el renombrado en curso con lo que haya escrito el usuario
+    signal commitRename()
     function rename(oldN, newN) {
         renaming = ""
         newN = newN.trim().replace(/\//g, "-")
         if (!newN || newN === oldN) return
         if (files.some(f => f.name === newN)) { Notifs.toast("No se pudo renombrar", "Ya hay algo llamado «" + newN + "» en el escritorio", "dialog-warning-symbolic"); return }
         Quickshell.execDetached(["mv", "-n", "--", path(oldN), path(newN)])
+        // la casilla guardada pasa al nombre nuevo (si no, el ícono saltaba al primer hueco libre)
+        const pos = Prefs.iconPos || ({})
+        if (pos[oldN]) { const np = Object.assign({}, pos); np[newN] = np[oldN]; delete np[oldN]; Prefs.set("iconPos", np) }
         files = files.map(f => f.name === oldN ? { name: newN, dir: f.dir } : f)
         sel = [newN]
         refresh.restart()
@@ -327,11 +333,17 @@ done`, "deshacer"].concat(lastTrashed))
             anchors.fill: parent
             opacity: glassLayer.on ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Motion.fast } }
-            // la grilla rodea al puntero; la casilla destino marca dónde va a quedar
-            readonly property int col: Math.max(0, Math.floor((win.dropPt.x - win.leftX) / 96))
-            readonly property int row: Math.max(0, Math.min(win.rows - 1, Math.floor((win.dropPt.y - win.topY) / win.cell)))
-            readonly property int dCol: Math.floor(Math.max(0, win.dropSlot) / win.rows)
-            readonly property int dRow: Math.max(0, win.dropSlot) % win.rows
+            // la grilla rodea al puntero; la casilla destino marca dónde va a quedar.
+            // Al soltar, todo queda congelado en la última posición válida mientras se desvanece
+            // (antes dropSlot pasaba a -1 y el cuadro de luz salía volando a la esquina (0, 0))
+            property point pt: Qt.point(0, 0)
+            property int dCol: 0
+            property int dRow: 0
+            Binding on pt { when: glassLayer.on; value: win.dropPt; restoreMode: Binding.RestoreNone }
+            Binding on dCol { when: glassLayer.on; value: Math.floor(win.dropSlot / win.rows); restoreMode: Binding.RestoreNone }
+            Binding on dRow { when: glassLayer.on; value: win.dropSlot % win.rows; restoreMode: Binding.RestoreNone }
+            readonly property int col: Math.max(0, Math.floor((pt.x - win.leftX) / 96))
+            readonly property int row: Math.max(0, Math.min(win.rows - 1, Math.floor((pt.y - win.topY) / win.cell)))
             Repeater {
                 model: 49
                 DropGhost {
@@ -341,7 +353,7 @@ done`, "deshacer"].concat(lastTrashed))
                     readonly property int c: cellsBox.col + dc
                     readonly property int r: cellsBox.row + dr
                     // distancia real (px) del centro de la casilla al puntero: difuminado radial continuo
-                    readonly property real far: Math.hypot(win.leftX + c * 96 + 48 - win.dropPt.x, win.topY + r * win.cell + win.cell / 2 - win.dropPt.y)
+                    readonly property real far: Math.hypot(win.leftX + c * 96 + 48 - cellsBox.pt.x, win.topY + r * win.cell + win.cell / 2 - cellsBox.pt.y)
                     readonly property real k: Math.max(0, 1 - far / 290)
                     shown: !(c === cellsBox.dCol && r === cellsBox.dRow) && c >= 0 && r >= 0 && r < win.rows && k > 0
                     animate: false
@@ -361,6 +373,15 @@ done`, "deshacer"].concat(lastTrashed))
                 radius: Theme.radiusMd
             }
         }
+    }
+
+    // renombrando: un clic fuera del campo (en el escritorio vacío o en otro ícono) confirma el
+    // nombre nuevo, como en un explorador de archivos; Escape sigue cancelando
+    MouseArea {
+        anchors.fill: parent
+        enabled: win.renaming !== ""
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        onPressed: m => { m.accepted = true; win.commitRename() }
     }
 
     Item {
@@ -449,6 +470,10 @@ done`, "deshacer"].concat(lastTrashed))
                     Keys.onEnterPressed: win.rename(it.modelData.name, text)
                     Keys.onEscapePressed: { win.renaming = ""; keys.forceActiveFocus() }
                     onActiveFocusChanged: if (!activeFocus && win.renaming === it.modelData.name) win.rename(it.modelData.name, text)
+                    Connections {
+                        target: win
+                        function onCommitRename() { if (win.renaming === it.modelData.name) { win.rename(it.modelData.name, ed.text); keys.forceActiveFocus() } }
+                    }
                 }
             }
 
@@ -524,7 +549,7 @@ done`, "deshacer"].concat(lastTrashed))
                         if (["png", "jpg", "jpeg", "webp"].includes(ext))
                             extra.push({ t: "Usar como fondo de pantalla", i: "preferences-desktop-wallpaper-symbolic", a: () => Wallpaper.set(win.path(one)) })
                         if (["zip", "tar", "gz", "xz", "7z", "rar", "zst"].includes(ext) || one.endsWith(".tar.gz"))
-                            extra.push({ t: "Extraer aquí", i: "package-x-generic-symbolic", a: () => Quickshell.execDetached(["sh", "-c", 'cd "$(dirname "$1")" && bsdtar -xf "$1" && notify-send -a RanitaxOS "Extraído" "$(basename "$1")" || notify-send -a RanitaxOS "No se pudo extraer" "$(basename "$1")"', "extraer", win.path(one)]) })
+                            extra.push({ t: "Extraer aquí", i: "package-x-generic-symbolic", a: () => Quickshell.execDetached(["sh", "-c", 'cd "$(dirname "$1")" && bsdtar -xf "$1" && notify-send -a AnuraOS "Extraído" "$(basename "$1")" || notify-send -a AnuraOS "No se pudo extraer" "$(basename "$1")"', "extraer", win.path(one)]) })
                         return [
                         { t: "Abrir", i: "document-open-symbolic", a: () => win.sel.forEach(win.open) },
                         ].concat(extra, [

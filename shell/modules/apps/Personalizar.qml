@@ -42,9 +42,11 @@ AppWindow {
     }
     Process {
         id: batRun
-        onExited: code => code === 0
-            ? Notifs.toast("Batería", "Cargará hasta el " + Prefs.chargeLimit + " %", "battery-good-charging-symbolic")
-            : Notifs.toast("Batería", "Este equipo no permite limitar la carga", "dialog-warning-symbolic")
+        property int before: 100     // si no se aplica, el botón vuelve a lo que había
+        onExited: code => {
+            if (code === 0) Notifs.toast("Batería", "Cargará hasta el " + Prefs.chargeLimit + " %", "battery-good-charging-symbolic")
+            else { Prefs.set("chargeLimit", before); Notifs.toast("Batería", "Este equipo no permite limitar la carga", "dialog-warning-symbolic") }
+        }
     }
 
     // ícono de cada sección en el menú lateral (simbólicos de WhiteSur)
@@ -529,12 +531,12 @@ AppWindow {
                     Rectangle {
                         width: 96; height: 96; radius: 48
                         gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Theme.accentCyan } }
-                        Image { anchors.centerIn: parent; width: 56; height: 56; source: Qt.resolvedUrl("../../assets/rana-blanca.png"); sourceSize: Qt.size(112, 112) }
+                        AnuraLogo { anchors.centerIn: parent; size: 56; onAccent: true }
                     }
                     Column {
                         anchors.verticalCenter: parent.verticalCenter
                         Txt { width: implicitWidth; text: Prefs.displayName || Quickshell.env("USER") || "liveuser"; font.pixelSize: Theme.titleSize; font.weight: Font.Bold }
-                        Txt { width: implicitWidth; text: "RanitaxOS · Arch Linux"; color: Theme.textSecondary }
+                        Txt { width: implicitWidth; text: "AnuraOS · Arch Linux"; color: Theme.textSecondary }
                     }
                 }
                 Label { text: "Nombre para mostrar" }
@@ -551,7 +553,7 @@ AppWindow {
                         Txt {
                             anchors.fill: parent; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
                             visible: nameIn.text === "" && !nameIn.activeFocus
-                            text: "Escribe cómo quieres que te salude RanitaxOS (por ahora: " + (Quickshell.env("USER") || "liveuser") + ")"
+                            text: "Escribe cómo quieres que te salude AnuraOS (por ahora: " + (Quickshell.env("USER") || "liveuser") + ")"
                             color: Theme.textSecondary; opacity: 0.7; font.pixelSize: Theme.bodySize + 1
                         }
                     }
@@ -739,7 +741,7 @@ AppWindow {
                         Behavior on width { NumberAnimation { duration: Motion.fast } }
                         Row { id: lRow; anchors.centerIn: parent; spacing: 4
                             Rectangle { width: 8; height: 8; radius: 4; color: Theme.accentPurple; anchors.verticalCenter: parent.verticalCenter }
-                            Txt { text: "Ranitax"; font.pixelSize: 9; font.weight: Font.DemiBold }
+                            Txt { text: "AnuraOS"; font.pixelSize: 9; font.weight: Font.DemiBold }
                             Txt { visible: Prefs.showActiveApp; text: "·  Personalizar"; font.pixelSize: 9; color: Theme.textSecondary }
                         }
                     }
@@ -1218,7 +1220,7 @@ AppWindow {
                         GlassButton {
                             required property var modelData
                             text: modelData[1]; accent: Prefs.chargeLimit === modelData[0]
-                            onClicked: if (Prefs.chargeLimit !== modelData[0]) { Prefs.set("chargeLimit", modelData[0]); batRun.command = ["pkexec", "/usr/bin/ribbit", "battery", String(modelData[0])]; batRun.running = true }
+                            onClicked: if (Prefs.chargeLimit !== modelData[0] && !batRun.running) { batRun.before = Prefs.chargeLimit; Prefs.set("chargeLimit", modelData[0]); batRun.command = ["pkexec", "/usr/bin/ribbit", "battery", String(modelData[0])]; batRun.running = true }
                         }
                     }
                 }
@@ -1296,7 +1298,7 @@ AppWindow {
                 visible: win.page === "atajos"
                 width: parent.width * 0.6; height: visible ? implicitHeight : 0
                 spacing: Theme.space3
-                SectionTitle { title: "Atajos de teclado"; sub: "Cambia los atajos de RanitaxOS o crea los tuyos para abrir apps y comandos." }
+                SectionTitle { title: "Atajos de teclado"; sub: "Cambia los atajos de AnuraOS o crea los tuyos para abrir apps y comandos." }
 
                 // editor de una combinación: teclas modificadoras + una tecla
                 component ComboEdit: Row {
@@ -1390,7 +1392,7 @@ AppWindow {
                     }
                 }
                 // ── los de fábrica ──
-                Label { text: "Atajos de RanitaxOS" }
+                Label { text: "Atajos de AnuraOS" }
                 Repeater {
                     model: Shortcuts.defaults
                     Rectangle {
@@ -1510,9 +1512,9 @@ AppWindow {
                                 NumberAnimation { to: 1; duration: 2200; easing.type: Easing.InOutSine }
                             }
                         }
-                        Image { anchors.centerIn: parent; width: 84; height: 84; source: Qt.resolvedUrl("../../assets/rana-blanca.png"); sourceSize: Qt.size(168, 168) }
+                        AnuraLogo { anchors.centerIn: parent; size: 84; onAccent: true }
                     }
-                    Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: "RanitaxOS"; font.pixelSize: 30; font.weight: Font.Bold }
+                    Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: "AnuraOS"; font.pixelSize: 30; font.weight: Font.Bold }
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: vl.implicitWidth + Theme.space6; height: 30; radius: Theme.radiusXs + 2
@@ -1528,7 +1530,7 @@ AppWindow {
                             id: info
                             y: Theme.space2; x: Theme.space4; width: parent.width - Theme.space4 * 2
                             Repeater {
-                                model: [["Shell", "RanitaxShell 2.0 (Wayland)"], ["Kernel", sysinfo.kernel], ["Compositor", sysinfo.hypr], ["Sitio web", "ranitaxos.workers.dev"]]
+                                model: [["Shell", "AnuraOS Shell 2.0 (Wayland)"], ["Kernel", sysinfo.kernel], ["Compositor", sysinfo.hypr], ["Sitio web", "ranitaxos.workers.dev"]]
                                 Item {
                                     required property var modelData
                                     required property int index
@@ -1583,7 +1585,7 @@ AppWindow {
                     stdout: StdioCollector {
                         onStreamFinished: {
                             const n = parseInt(text.trim()) || 0
-                            sysinfo.updates = n === 0 ? "Tu sistema está actualizado." : n + (n === 1 ? " actualización disponible: ábrela en Ranitax Store." : " actualizaciones disponibles: ábrelas en Ranitax Store.")
+                            sysinfo.updates = n === 0 ? "Tu sistema está actualizado." : n + (n === 1 ? " actualización disponible: ábrela en Anura Store." : " actualizaciones disponibles: ábrelas en Anura Store.")
                         }
                     }
                 }
@@ -1596,7 +1598,7 @@ AppWindow {
                 spacing: Theme.space6
                 Item {
                     width: parent.width; height: 60
-                    SectionTitle { width: parent.width - 220; title: "Presets de la comunidad"; sub: "Explora, prueba e instala temas creados por la comunidad RanitaxOS." }
+                    SectionTitle { width: parent.width - 220; title: "Presets de la comunidad"; sub: "Explora, prueba e instala temas creados por la comunidad AnuraOS." }
                     Rectangle {
                         anchors.right: parent.right
                         width: sp.implicitWidth + 64; height: 44; radius: Theme.radiusMd
@@ -1659,9 +1661,9 @@ AppWindow {
     }
 
     readonly property var presets: [
-        { id: "liquid-dunas", name: "Liquid Dunas", by: "@ranitax", desc: "Oscuro profundo · Blur alto", wall: "dunas-noche.jpg", tint: "transparent", accent: "#3B82F6", dark: true, glass: "intenso" },
+        { id: "liquid-dunas", name: "Liquid Dunas", by: "@anura", desc: "Oscuro profundo · Blur alto", wall: "dunas-noche.jpg", tint: "transparent", accent: "#3B82F6", dark: true, glass: "intenso" },
         { id: "charca-zen", name: "Charca Zen", by: "@ribbit", desc: "Tonos cian · Vidrio suave", wall: "dunas-dia.jpg", tint: "#22D3EE", accent: "#22D3EE", dark: false, glass: "liquid" },
-        { id: "cyber-morado", name: "Cyber Morado", by: "@ranitax", desc: "Neón morado · Alto contraste", wall: "dunas-noche.jpg", tint: "#8B5CF6", accent: "#8B5CF6", dark: true, glass: "liquid" },
+        { id: "cyber-morado", name: "Cyber Morado", by: "@anura", desc: "Neón morado · Alto contraste", wall: "dunas-noche.jpg", tint: "#8B5CF6", accent: "#8B5CF6", dark: true, glass: "liquid" },
         { id: "minimal-cristal", name: "Minimal Cristal", by: "@ribbit", desc: "Minimalista · Sin distracciones", wall: "dunas-dia.jpg", tint: "transparent", accent: "#9CA3AF", dark: false, glass: "sutil" }
     ]
     property var _before: null
@@ -1679,7 +1681,7 @@ AppWindow {
     }
     function exportPreset() {
         const o = { name: "Mi preset", wallpaper: Wallpaper.source, accent: Theme.accentPurple.toString(), dark: Theme.isDark, glass: Prefs.glass }
-        Quickshell.execDetached(["sh", "-c", 'd="${XDG_DOCUMENTS_DIR:-$HOME/Documentos}"; mkdir -p "$d"; printf %s "$1" > "$d/mi-preset-ranitax.json"', "sh", JSON.stringify(o)])
-        Notifs.toast("Preset exportado", "~/Documentos/mi-preset-ranitax.json: súbelo a la comunidad", "document-save-symbolic")
+        Quickshell.execDetached(["sh", "-c", 'd="${XDG_DOCUMENTS_DIR:-$HOME/Documentos}"; mkdir -p "$d"; printf %s "$1" > "$d/mi-preset-anura.json"', "sh", JSON.stringify(o)])
+        Notifs.toast("Preset exportado", "~/Documentos/mi-preset-anura.json: súbelo a la comunidad", "document-save-symbolic")
     }
 }

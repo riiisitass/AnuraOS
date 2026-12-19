@@ -112,7 +112,7 @@ Singleton {
     readonly property string _noiseConf: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/pipewire/pipewire.conf.d/60-ranitax-sin-ruido.conf"
     function setNoiseSuppress(on) {
         noiseSuppress = on
-        const conf = "# Lo escribe RanitaxOS (Sonido › Micrófono sin ruido)\n"
+        const conf = "# Lo escribe AnuraOS (Sonido › Micrófono sin ruido)\n"
             + "context.modules = [\n  { name = libpipewire-module-echo-cancel\n    args = {\n"
             + "      library.name = aec/libspa-aec-webrtc\n"
             // el eco se toma del monitor de la salida actual: no aparece una salida extra en Sonido
@@ -235,7 +235,7 @@ Singleton {
     // mientras se juega, la pantalla no se apaga ni el equipo se suspende aunque solo se use el mando
     Process {
         running: root.gameMode
-        command: ["systemd-inhibit", "--what=idle:sleep", "--who=RanitaxOS", "--why=Modo Juego", "sleep", "infinity"]
+        command: ["systemd-inhibit", "--what=idle:sleep", "--who=AnuraOS", "--why=Modo Juego", "sleep", "infinity"]
     }
     Process {
         running: true

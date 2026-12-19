@@ -88,17 +88,15 @@ OverlayWindow {
                         GradientStop { position: 0.0; color: Theme.accentPurple }
                         GradientStop { position: 1.0; color: Qt.lighter(Theme.accentPurple, 1.25) }
                     }
-                    Image {
+                    AnuraLogo {
                         anchors.centerIn: parent
-                        width: 70; height: 70
-                        source: Qt.resolvedUrl("../../assets/rana-blanca.png")
-                        sourceSize: Qt.size(140, 140)
-                        smooth: true
+                        size: 70
+                        onAccent: true
                     }
                 }
                 Item { width: 1; height: Theme.space1 }
                 Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: win.userName; font.pixelSize: Theme.titleSize + 2; font.weight: Font.DemiBold }
-                Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: win.hint !== "" ? win.hint : "RanitaxOS · Arch Linux"; color: win.hint !== "" ? Theme.textPrimary : Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+                Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: win.hint !== "" ? win.hint : "AnuraOS · Arch Linux"; color: win.hint !== "" ? Theme.textPrimary : Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
             }
         }
 

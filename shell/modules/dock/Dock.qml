@@ -24,12 +24,12 @@ PanelWindow {
         { id: "files",    label: "Archivos",      theme: "ranitax-archivos",             cmd: ["thunar"],        match: "thunar|nautilus|dolphin" },
         { id: "terminal", label: "Terminal",      theme: "ranitax-terminal",          cmd: ["kitty"],         match: "kitty" },
         { id: "games",    label: "Juegos",        theme: "steam",                     cmd: ["steam"],         match: "steam" },
-        { id: "store",    label: "Ranitax Store", theme: "ranitax-tienda",            cmd: ["ranitax-store"], match: "ranitax-store|ranitax.store" }
+        { id: "store",    label: "Anura Store", theme: "ranitax-tienda",            cmd: ["ranitax-store"], match: "ranitax-store|ranitax.store" }
     ]
 
     // En la sesión live (Figma Frame 18) el dock suma «Instalar RanitaxOS»
     readonly property bool live: Quickshell.env("USER") === "liveuser" || Quickshell.env("RANITAX_LIVE") === "1"
-    readonly property var liveApps: live ? [{ id: "installer", label: "Instalar RanitaxOS", theme: "ranitax-instalar", cmd: ["sh", "-c", "pkexec calamares || sudo -E calamares"], match: "calamares" }] : []
+    readonly property var liveApps: live ? [{ id: "installer", label: "Instalar AnuraOS", theme: "ranitax-instalar", cmd: ["sh", "-c", "pkexec calamares || sudo -E calamares"], match: "calamares" }] : []
 
     function entryApp(e, id) {
         return { id: id, label: e.name, theme: e.icon || "application-x-executable", entry: e,
@@ -340,13 +340,12 @@ PanelWindow {
                                 GradientStop { position: 1.0; color: Theme.accentCyan }
                             }
                         }
-                        Image {
+                        // símbolo de AnuraOS en blanco sobre el degradado de Inicio, versión «sm», sin sombra
+                        AnuraLogo {
                             visible: slot.modelData.id === "start"
                             anchors.centerIn: parent
-                            width: Theme.dockGlyph + 2; height: width
-                            source: Qt.resolvedUrl("../../assets/rana-blanca.png")
-                            sourceSize: Qt.size(width * 2, height * 2)
-                            smooth: true
+                            size: 24
+                            onAccent: true
                         }
                         // Ícono de app de WhiteSur, a todo el tamaño de la celda
                         // Ribbit AI: el orbe en modo cristal

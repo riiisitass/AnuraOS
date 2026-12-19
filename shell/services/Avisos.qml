@@ -95,7 +95,7 @@ print(n)`]
                 Notifs.toast("Dispositivo conectado", (label || dev.replace("/dev/", "")) + " · " + size, "drive-removable-media-symbolic", {
                     actions: [
                         { t: "Abrir", a: () => Quickshell.execDetached(["sh", "-c", 'p=$(lsblk -no MOUNTPOINT "$1" | head -1); [ -n "$p" ] || p=$(udisksctl mount -b "$1" | sed -n "s/.* at \\(.*\\)$/\\1/p"); [ -n "$p" ] && exec thunar "$p"', "abrir", dev]) },
-                        { t: "Expulsar", a: () => Quickshell.execDetached(["sh", "-c", 'udisksctl unmount -b "$1" >/dev/null 2>&1; udisksctl power-off -b "$1" >/dev/null 2>&1; notify-send -a RanitaxOS "Ya puedes quitarlo" "$1"', "expulsar", dev]) }
+                        { t: "Expulsar", a: () => Quickshell.execDetached(["sh", "-c", 'udisksctl unmount -b "$1" >/dev/null 2>&1; udisksctl power-off -b "$1" >/dev/null 2>&1; notify-send -a AnuraOS "Ya puedes quitarlo" "$1"', "expulsar", dev]) }
                     ],
                     tap: () => Quickshell.execDetached(["sh", "-c", 'p=$(lsblk -no MOUNTPOINT "$1" | head -1); [ -n "$p" ] || p=$(udisksctl mount -b "$1" | sed -n "s/.* at \\(.*\\)$/\\1/p"); [ -n "$p" ] && exec thunar "$p"', "abrir", dev])
                 })

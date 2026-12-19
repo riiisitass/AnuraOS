@@ -138,7 +138,7 @@ OverlayWindow {
                     Column {
                         width: parent.half; spacing: Theme.space3
                         QuickTile {
-                            width: parent.width; implicitHeight: 64; text: Theme.isDark ? "Modo oscuro" : "Modo claro"
+                            width: parent.width; implicitHeight: 64; text: "Modo oscuro"     // un interruptor: en modo claro dice «Modo oscuro · Apagado» (antes, «Modo claro · Apagado»)
                             themeIcon: Theme.isDark ? "weather-clear-night-symbolic" : "weather-clear-symbolic"
                             checked: Theme.isDark
                             onClicked: Theme.isDark = !Theme.isDark
