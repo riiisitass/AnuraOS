@@ -280,14 +280,22 @@ OverlayWindow {
             }
         }
 
-        // leyenda
-        Txt {
+        // leyenda en cápsula de vidrio (como en Alt+Tab): sobre la cortina oscura, la tinta del modo claro no se leía
+        Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             y: parent.height - win.bottomZone - Theme.space6 - height
-            width: implicitWidth
-            text: "Tab siguiente  ·  Shift+Tab anterior  ·  Enter aplicar  ·  Esc salir"
-            color: Theme.textSecondary
-            font.pixelSize: Theme.labelSize + 1
+            width: legend.implicitWidth + Theme.space6 * 2
+            height: 36; radius: 18
+            color: Theme.glassElevated
+            border.width: 1; border.color: Theme.borderSpecular
+            Txt {
+                id: legend
+                anchors.centerIn: parent
+                width: implicitWidth
+                text: "Tab siguiente  ·  Shift+Tab anterior  ·  Enter aplicar  ·  Esc salir"
+                color: Theme.textSecondary
+                font.pixelSize: Theme.labelSize + 1
+            }
         }
     }
 }
