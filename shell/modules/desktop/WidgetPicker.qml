@@ -74,6 +74,7 @@ OverlayWindow {
                         color: Qt.rgba(0, 0, 0, 0.28)
                         Loader {
                             anchors.centerIn: parent
+                            asynchronous: true
                             sourceComponent: ({ clock: thClock, weather: thWeather, music: thMusic, perf: thPerf, calendar: thCal, notes: thNotes, pomodoro: thPomo, tasks: thTasks })[tile.modelData.id]
                         }
                         Rectangle {

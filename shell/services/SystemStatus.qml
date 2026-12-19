@@ -90,12 +90,72 @@ Singleton {
     // ── Bluetooth: encender/apagar ──
     function setBluetooth(on) { if (_adapter) _adapter.enabled = on }
 
+    // ── Modo avión: corta todas las radios (Wi-Fi, Bluetooth, celular) con rfkill; al salir vuelven ──
+    // /dev/rfkill es del usuario de la sesión (uaccess): no pide contraseña. Bluetooth queda sin radio
+    // y deja de buscar dispositivos; CUPS ya viene apagado de fábrica.
+    property bool airplane: false
+    function setAirplane(on) {
+        airplane = on
+        Quickshell.execDetached(["rfkill", on ? "block" : "unblock", "all"])
+        Notifs.toast(on ? "Modo avión activado" : "Modo avión desactivado",
+                     on ? "Wi-Fi y Bluetooth apagados" : "Wi-Fi y Bluetooth vuelven a encenderse", "airplane-mode-symbolic")
+    }
+    Process {
+        running: true
+        command: ["sh", "-c", "rfkill -rn -o SOFT 2>/dev/null | grep -q unblocked && echo no || { rfkill -rn -o SOFT 2>/dev/null | grep -q . && echo si || echo no; }"]
+        stdout: StdioCollector { onStreamFinished: root.airplane = text.trim() === "si" }
+    }
+
+    // ── Micrófono sin ruido: filtro de PipeWire (WebRTC) que quita ventiladores, teclado y eco ──
+    // Crea «Micrófono sin ruido» y lo deja como micrófono por defecto; apagado, vuelve el micrófono real.
+    property bool noiseSuppress: false
+    readonly property string _noiseConf: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/pipewire/pipewire.conf.d/60-ranitax-sin-ruido.conf"
+    function setNoiseSuppress(on) {
+        noiseSuppress = on
+        const conf = "# Lo escribe RanitaxOS (Sonido › Micrófono sin ruido)\n"
+            + "context.modules = [\n  { name = libpipewire-module-echo-cancel\n    args = {\n"
+            + "      library.name = aec/libspa-aec-webrtc\n"
+            // el eco se toma del monitor de la salida actual: no aparece una salida extra en Sonido
+            + "      monitor.mode = true\n"
+            + "      aec.args = { webrtc.noise_suppression = true webrtc.high_pass_filter = true webrtc.gain_control = true webrtc.extended_filter = false }\n"
+            + "      capture.props = { node.name = \"ranitax-mic-captura\" node.passive = true }\n"
+            + "      source.props = { node.name = \"ranitax-mic-limpio\" node.description = \"Micrófono sin ruido\" }\n"
+            + "    }\n  }\n]\n"
+        Quickshell.execDetached(["sh", "-c", 'f=$1; if [ "$2" = 1 ]; then mkdir -p "$(dirname "$f")"; printf %b "$3" > "$f"; else rm -f "$f"; fi; '
+            + 'systemctl --user restart pipewire.service; '
+            // con el filtro, su micrófono pasa a ser el de por defecto (WirePlumber recuerda el anterior para cuando se quita)
+            + 'if [ "$2" = 1 ]; then for i in $(seq 20); do sleep 0.5; pactl set-default-source ranitax-mic-limpio 2>/dev/null && break; done; fi',
+            "sin-ruido", _noiseConf, on ? "1" : "0", conf])
+        Notifs.toast(on ? "Micrófono sin ruido" : "Micrófono normal",
+                     on ? "Se filtran el ventilador, el teclado y el eco" : "El filtro de ruido está apagado", "audio-input-microphone-symbolic")
+    }
+    Process {
+        running: true
+        command: ["test", "-f", root._noiseConf]
+        onExited: code => root.noiseSuppress = code === 0
+    }
+
     // ── Brillo (brightnessctl; sin backlight queda hasBacklight = false) ──
     property bool hasBacklight: false
     property real brightness: 0                                     // 0..1
     function setBrightness(v) {
         v = Math.max(0.01, Math.min(1, v)); brightness = v
         Quickshell.execDetached(["brightnessctl", "-q", "set", Math.round(v * 100) + "%"])
+    }
+    // brillo propio enchufado y con batería: al desenchufar baja (o vuelve al que dejaste la última vez
+    // con batería) y al enchufar sube al que tenías con cargador. El cambio es gradual, sin saltos.
+    readonly property bool onBattery: hasBattery && UPower.onBattery
+    property real _brightAC: -1
+    property real _brightBat: -1
+    onOnBatteryChanged: {
+        if (!hasBacklight || !hasBattery) return
+        if (onBattery) { _brightAC = brightness; _fadeBrightness(_brightBat >= 0 ? _brightBat : Math.min(brightness, Math.max(0.3, brightness * 0.7))) }
+        else { _brightBat = brightness; if (_brightAC >= 0) _fadeBrightness(_brightAC) }
+    }
+    function _fadeBrightness(to) {
+        to = Math.max(0.05, Math.min(1, to))
+        brightness = to
+        Quickshell.execDetached(["sh", "-c", 'from=$(brightnessctl -m | cut -d, -f4 | tr -d %); to=$1; for i in 1 2 3 4 5 6 7 8; do brightnessctl -q set $(( from + (to - from) * i / 8 ))%; sleep 0.05; done', "brillo", String(Math.round(to * 100))])
     }
     Process {
         running: true
@@ -143,6 +203,7 @@ Singleton {
     }
 
     property bool gameMode: false
+    property string _beforeGame: ""
     // si el shell se reinició con Modo Juego puesto, Hyprland quedaba sin animaciones: se devuelven
     Component.onCompleted: Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.config({ animations = { enabled = true } }) end"])
     // Modo Juego: todo lo que se pueda soltar mientras se juega, y de vuelta como estaba al salir
@@ -157,6 +218,9 @@ Singleton {
             Ribbit.unload()
             // sincronizaciones pesadas en pausa (solo las que estaban corriendo; se anotan para reanudarlas)
             Quickshell.execDetached(["sh", "-c", 'f="$XDG_RUNTIME_DIR/ranitax-sync-pausadas"; : > "$f"; for u in syncthing.service rclone.service nextcloud.service insync.service; do systemctl --user is-active -q "$u" && systemctl --user stop "$u" && echo "$u" >> "$f"; done; for p in nextcloud megasync dropbox; do pkill -STOP -x "$p" && echo "proc:$p" >> "$f"; done; true'])
+            // procesador en perfil Rendimiento (EPP «performance»): sube de frecuencia sin titubear.
+            // Solo enchufado: con batería se respeta el perfil elegido
+            if (powerProfile && powerProfile !== "performance" && !onBattery) { _beforeGame = powerProfile; setPowerProfile("performance") }
             // audio de baja latencia: PipeWire trabaja en bloques de 128 muestras (≈2,7 ms a 48 kHz)
             Quickshell.execDetached(["pw-metadata", "-n", "settings", "0", "clock.force-quantum", "128"])
             // los avisos emergentes callan mientras dure (Notifs mira gameMode; los urgentes sí pasan)
@@ -164,6 +228,7 @@ Singleton {
             Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.config({ animations = { enabled = true }, input = { accel_profile = 'adaptive' } }) end"])
             Prefs.apply()        // desenfoque y sombras según las preferencias (Modo Ligero incluido)
             Quickshell.execDetached(["pw-metadata", "-n", "settings", "0", "clock.force-quantum", "0"])   // PipeWire decide otra vez
+            if (_beforeGame) { setPowerProfile(_beforeGame); _beforeGame = "" }
             Quickshell.execDetached(["sh", "-c", 'f="$XDG_RUNTIME_DIR/ranitax-sync-pausadas"; [ -f "$f" ] || exit 0; while read -r u; do case "$u" in proc:*) pkill -CONT -x "${u#proc:}";; *) systemctl --user start "$u";; esac; done < "$f"; rm -f "$f"'])
         }
     }
@@ -223,11 +288,18 @@ Singleton {
             root.ramTotalGb = kv.MemTotal / 1048576
             root.ramUsedGb = (kv.MemTotal - kv.MemAvailable) / 1048576
             root.ram = 1 - kv.MemAvailable / kv.MemTotal
+            root.ramHistory = root.ramHistory.concat([root.ram]).slice(-40)
         }
     }
     // ── Frame 10B: temperaturas, GPU, disco, historial y perfil de energía ──
     property var cpuHistory: []
     property var gpuHistory: []
+    property var ramHistory: []
+    // presión del sistema (PSI, % del tiempo en que algo esperó por CPU, memoria o disco en los últimos 10 s):
+    // dice si el equipo «no da abasto» mejor que el porcentaje de uso
+    property real psiCpu: 0
+    property real psiMem: 0
+    property real psiIo: 0
     property int cpuTemp: 0
     property real gpu: 0
     property int gpuTemp: 0
@@ -264,7 +336,8 @@ for c in /sys/class/drm/card*/device; do [ -r $c/gpu_busy_percent ] && { g=$(cat
 [ -z "$g" ] && command -v nvidia-smi >/dev/null && { set -- $(nvidia-smi --query-gpu=utilization.gpu,temperature.gpu --format=csv,noheader,nounits | tr -d ,); g=$1; gt=$(( $2 * 1000 )); }
 d=$(df -B1 --output=used,size / | tail -1)
 p=$(powerprofilesctl get 2>/dev/null)
-echo "$t|$g|$gt|$d|$p"`]
+ps=$(for r in cpu memory io; do sed -n '1s/.*avg10=\\([0-9.]*\\).*/\\1/p' /proc/pressure/$r 2>/dev/null || echo 0; done | paste -sd' ')
+echo "$t|$g|$gt|$d|$p|$ps"`]
         stdout: StdioCollector {
             onStreamFinished: {
                 const f = text.trim().split("|")
@@ -276,6 +349,8 @@ echo "$t|$g|$gt|$d|$p"`]
                 const d = (f[3] || "").trim().split(/\s+/).map(Number)
                 root.diskUsedGb = (d[0] || 0) / 1e9; root.diskTotalGb = (d[1] || 0) / 1e9
                 root.powerProfile = (f[4] || "").trim()
+                const ps = (f[5] || "").trim().split(" ").map(Number)
+                root.psiCpu = ps[0] || 0; root.psiMem = ps[1] || 0; root.psiIo = ps[2] || 0
                 root.checkHot(Math.max(root.cpuTemp, root.gpuTemp))
             }
         }

@@ -208,4 +208,24 @@ PopoverCard {
             }
         }
     }
+
+    // ── Entradas: filtro de ruido del micrófono (PipeWire con WebRTC) ──
+    Rectangle {
+        visible: pop.tab === 1
+        width: parent.width; height: visible ? 56 : 0
+        radius: Theme.radiusMd
+        color: Theme.hoverTint; border.width: 1; border.color: Theme.innerBorder
+        Icon { id: nsIcon; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; themeName: "audio-input-microphone-symbolic"; size: 16 }
+        Column {
+            anchors { left: nsIcon.right; leftMargin: Theme.space3; right: nsSwitch.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+            Txt { width: parent.width; text: "Micrófono sin ruido"; font.weight: Font.Medium }
+            Txt { width: parent.width; text: "Quita ventilador, teclado y eco en llamadas"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+        }
+        Switch {
+            id: nsSwitch
+            anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+            checked: SystemStatus.noiseSuppress
+            onToggled: on => SystemStatus.setNoiseSuppress(on)
+        }
+    }
 }

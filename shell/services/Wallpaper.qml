@@ -42,7 +42,20 @@ Singleton {
     function set(p) {
         current = p
         if (accentFromWallpaper) applyAccent()
+        measureTint()
         save()
+    }
+    // color medio del fondo (8×8 px): el vidrio toma un poco de él (Theme.wallTint)
+    function measureTint() {
+        avg.running = false
+        avg.command = ["python3", "-c", "import sys\nfrom PIL import Image\nr,g,b=Image.open(sys.argv[1]).convert('RGB').resize((1,1),Image.BOX).getpixel((0,0))\nprint('#%02x%02x%02x'%(r,g,b))", source]
+        avg.running = true
+    }
+    Process {
+        id: avg
+        stdout: StdioCollector {
+            onStreamFinished: { const c = this.text.trim(); if (/^#[0-9a-f]{6}$/i.test(c)) Theme.wallTint = c }
+        }
     }
     function setAccent(c) { accentFromWallpaper = false; accent = c; Theme.accentPurple = c; save() }
     function setAccentFromWallpaper(on) { accentFromWallpaper = on; applyAccent(); save() }
@@ -124,8 +137,9 @@ Singleton {
                 if (j.dark !== undefined) Theme.isDark = j.dark
                 root.applyAccent()
             } catch (e) {}
+            root.measureTint()
             root._loaded = true
         }
-        onLoadFailed: root._loaded = true
+        onLoadFailed: { root._loaded = true; root.measureTint() }
     }
 }

@@ -25,7 +25,14 @@ PanelWindow {
     // «Letras»: la canción con su letra sincronizada (línea anterior, actual y siguiente)
     readonly property bool lyricsView: wid === "music" && o("style", "tarjeta") === "letras"
     readonly property real cw: (cover ? 300 : lyricsView ? 400 : (meta ? meta.w : 300)) * sz
-    readonly property real ch: cover ? 410 * sz : lyricsView ? 300 * sz : ((wid === "clock" ? ({ apilado: 250, analogico: 250, texto: 210 })[o("style", "normal")] : undefined) ?? (meta ? meta.h : 200)) * sz
+    readonly property real ch: cover ? 410 * sz : lyricsView ? 300 * sz : ((wid === "clock" ? ({ apilado: 250, analogico: 250, texto: 210 })[o("style", "normal")] : undefined)
+        ?? (wid === "perf" ? perfH : undefined) ?? (meta ? meta.h : 200)) * sz
+    // Rendimiento crece con las filas que se muestran (GPU) y sus mini gráficas
+    readonly property real perfH: {
+        const gpu = o("gpu", false) && SystemStatus.hasGpu
+        const lines = (o("cpu", true) ? 1 : 0) + (o("ram", true) ? 1 : 0) + (gpu ? 1 : 0)
+        return 170 + (gpu ? 38 : 0) + (o("graficas", true) ? lines * 24 : 0) + (o("temp", false) ? 18 : 0)
+    }
     // letra del widget (clic derecho › Letra): la del sistema, clásica con serifas o monoespaciada
     readonly property string fontKey: o("font", "sistema")
     readonly property string ff: Desk.fontFamily(fontKey)
@@ -122,6 +129,8 @@ PanelWindow {
             height: win.ch / win.sz - Theme.space6 * 2
             scale: win.sz
             transformOrigin: Item.TopLeft
+            // se arma sin frenar el arranque del escritorio: cada widget aparece cuando está listo
+            asynchronous: true
             sourceComponent: ({ clock: clockW, weather: weatherW, music: musicW, perf: perfW, calendar: calW,
                                 notes: notesW, pomodoro: pomoW, tasks: tasksW })[win.wid] ?? null
         }
@@ -363,10 +372,11 @@ PanelWindow {
             spacing: perfRows.count > 2 ? Theme.space2 : Theme.space3
             Repeater {
                 model: [
-                    { t: "CPU", v: () => SystemStatus.cpu },
-                    { t: "RAM", v: () => SystemStatus.ram, g: () => [SystemStatus.ramUsedGb, SystemStatus.ramTotalGb] },
+                    { t: "CPU", v: () => SystemStatus.cpu, h: () => SystemStatus.cpuHistory },
+                    { t: "RAM", v: () => SystemStatus.ram, g: () => [SystemStatus.ramUsedGb, SystemStatus.ramTotalGb], h: () => SystemStatus.ramHistory },
+                    { t: "GPU", v: () => SystemStatus.gpu, h: () => SystemStatus.gpuHistory, gpu: true },
                     { t: "Disco", v: () => SystemStatus.diskTotalGb > 0 ? SystemStatus.diskUsedGb / SystemStatus.diskTotalGb : 0, g: () => [SystemStatus.diskUsedGb, SystemStatus.diskTotalGb] }
-                ].filter(m => win.o(m.t.toLowerCase(), true))
+                ].filter(m => win.o(m.t.toLowerCase(), !m.gpu) && (!m.gpu || SystemStatus.hasGpu))
                 id: perfRows
                 Column {
                     required property var modelData
@@ -389,6 +399,25 @@ PanelWindow {
                                 GradientStop { position: 0.0; color: modelData.v() > 0.85 ? Theme.warning : Theme.accentPurple }
                                 GradientStop { position: 1.0; color: modelData.v() > 0.85 ? Theme.error : Theme.accentCyan }
                             }
+                        }
+                    }
+                    // mini gráfica del último minuto y medio (CPU, RAM y GPU): línea con relleno tenue
+                    Canvas {
+                        visible: !!modelData.h && win.o("graficas", true)
+                        width: parent.width; height: visible ? 18 : 0
+                        readonly property var pts: modelData.h ? modelData.h() : []
+                        onPtsChanged: if (visible) requestPaint()
+                        onPaint: {
+                            const c = getContext("2d"); c.reset()
+                            const p = pts; if (p.length < 2) return
+                            const n = 39, xy = i => [i / n * width, height - 1 - p[i] * (height - 2)]
+                            c.beginPath(); c.moveTo(0, height)
+                            p.forEach((v, i) => { const q = xy(i); c.lineTo(q[0], q[1]) })
+                            c.lineTo((p.length - 1) / n * width, height); c.closePath()
+                            c.fillStyle = Qt.alpha(Theme.accentPurple, 0.16); c.fill()
+                            c.beginPath()
+                            p.forEach((v, i) => { const q = xy(i); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]) })
+                            c.strokeStyle = Theme.accentPurple; c.lineWidth = 1.5; c.lineJoin = "round"; c.stroke()
                         }
                     }
                 }
@@ -742,8 +771,8 @@ PanelWindow {
             clock: [{ k: "h12", t: "Formato", c: [[false, "24 h"], [true, "12 h"]], d: Prefs.clock12h }, { k: "seconds", t: "Segundos", c: yn, d: false },
                     { k: "date", t: "Fecha", c: yn, d: true }, { k: "weather", t: "Clima", c: yn, d: !Desk.widgets.some(w => w.id === "weather") }],
             weather: [{ k: "place", t: "Ciudad", c: yn, d: true }, { k: "range", t: "Máx. y mín.", c: yn, d: true }, { k: "days", t: "Próximos días", c: yn, d: false }, { k: "feels", t: "Sensación y sol", c: yn, d: true }],
-            perf: [{ k: "cpu", t: "CPU", c: yn, d: true }, { k: "ram", t: "RAM", c: yn, d: true }, { k: "disco", t: "Disco", c: yn, d: true },
-                   { k: "temp", t: "Temperatura", c: yn, d: false }, { k: "uptime", t: "Encendido", c: yn, d: true }],
+            perf: [{ k: "cpu", t: "CPU", c: yn, d: true }, { k: "ram", t: "RAM", c: yn, d: true }, { k: "gpu", t: "GPU", c: yn, d: false }, { k: "disco", t: "Disco", c: yn, d: true },
+                   { k: "graficas", t: "Gráficas", c: yn, d: true }, { k: "temp", t: "Temperatura", c: yn, d: false }, { k: "uptime", t: "Encendido", c: yn, d: true }],
             music: [{ k: "style", t: "Estilo", c: [["tarjeta", "Tarjeta"], ["portada", "Portada"], ["letras", "Letras"]], d: "tarjeta" }],
             calendar: [{ k: "sunday", t: "Semana desde", c: [[false, "Lunes"], [true, "Domingo"]], d: false }],
             notes: [{ k: "color", t: "Color", c: [["amarillo", "Amarillo"], ["morado", "Morado"], ["cian", "Cian"]], d: "amarillo" },

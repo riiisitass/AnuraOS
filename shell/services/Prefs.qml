@@ -45,6 +45,7 @@ Singleton {
     property int suspendMinutes: 30               // 0 = nunca
     property bool showActiveApp: true
     property bool showTrash: true
+    property bool dockTrash: false            // papelera al final del dock
     property bool snapGrid: true
     property bool showDesktopFiles: true      // archivos de ~/Escritorio como íconos
     property bool clockSeconds: false         // reloj de la isla con segundos
@@ -54,6 +55,9 @@ Singleton {
     property bool autoGameMode: true          // Modo Juego solo al jugar en pantalla completa
     property bool doNotDisturb: false
     property bool mangohud: false             // FPS y rendimiento sobre los juegos (MangoHud)
+    property bool gameFsr: false              // WINE_FULLSCREEN_FSR: escalado FSR en juegos de Windows
+    property bool protonWayland: false        // PROTON_ENABLE_WAYLAND (experimental)
+    property int chargeLimit: 100             // límite de carga de la batería (ribbit battery)
     property var launches: ({})               // veces que se abrió cada app (lanzador: Frecuentes)
     property var iconOrder: []                // orden de los íconos del escritorio elegido al arrastrar
     property var iconPos: ({})                // casilla donde el usuario dejó cada ícono: { nombre: [columna, fila] }
@@ -64,7 +68,7 @@ Singleton {
     property bool askWithQuestion: true       // «?» en el lanzador pregunta a Ribbit
 
     readonly property string path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/ranitax-v2/prefs.json"
-    readonly property var keys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "autoHideWidgets", "widgetLayout", "sound", "displayName", "rounding", "gaps", "profile", "dimInactive", "lockMinutes", "showActiveApp", "showTrash", "snapGrid", "showDesktopFiles", "clockSeconds", "clock12h", "batteryPercent", "barPerf", "autoGameMode", "mangohud", "doNotDisturb", "launches", "hiddenApps", "iconOrder", "iconPos", "superLauncher", "askWithQuestion", "windowButtons", "tiling", "mutedApps", "quietNights", "autoDark", "autoNightLight", "wallRotate", "kbLayout", "mouseSpeed", "naturalScroll", "tapClick", "repeatRate", "repeatDelay", "scale", "hotCorner", "dockAutoHide", "dockSize", "trashAutoClean", "screenOffMinutes", "suspendMinutes", "keyOverrides", "customKeys"]
+    readonly property var keys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "autoHideWidgets", "widgetLayout", "sound", "displayName", "rounding", "gaps", "profile", "dimInactive", "lockMinutes", "showActiveApp", "showTrash", "dockTrash", "snapGrid", "showDesktopFiles", "clockSeconds", "clock12h", "batteryPercent", "barPerf", "autoGameMode", "mangohud", "gameFsr", "protonWayland", "chargeLimit", "doNotDisturb", "launches", "hiddenApps", "iconOrder", "iconPos", "superLauncher", "askWithQuestion", "windowButtons", "tiling", "mutedApps", "quietNights", "autoDark", "autoNightLight", "wallRotate", "kbLayout", "mouseSpeed", "naturalScroll", "tapClick", "repeatRate", "repeatDelay", "scale", "hotCorner", "dockAutoHide", "dockSize", "trashAutoClean", "screenOffMinutes", "suspendMinutes", "keyOverrides", "customKeys"]
     // solo estas cambian Hyprland: las demás no mandan un hyprctl cada vez
     readonly property var visualKeys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "rounding", "gaps", "dimInactive", "windowButtons", "tiling", "kbLayout", "mouseSpeed", "naturalScroll", "tapClick", "repeatRate", "repeatDelay", "scale"]
     property bool _loaded: false
@@ -97,6 +101,10 @@ Singleton {
         if (lockMinutes > 0) c += L(lockMinutes, "loginctl lock-session")
         if (screenOffMinutes > 0) c += L(screenOffMinutes, "hyprctl dispatch 'hl.dsp.dpms({ action = \"off\" })'", "hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })'")
         if (suspendMinutes > 0) c += L(suspendMinutes, "systemctl suspend")
+        // portátiles con batería: la luz del teclado se apaga tras 30 s sin tocar nada y vuelve al escribir
+        c += "listener {\n    timeout = 30\n"
+           + "    on-timeout = grep -qs 0 /sys/class/power_supply/A*/online && brightnessctl -sd '*::kbd_backlight' set 0 >/dev/null && touch \"$XDG_RUNTIME_DIR/ranitax-kbd\"\n"
+           + "    on-resume = [ -f \"$XDG_RUNTIME_DIR/ranitax-kbd\" ] && rm -f \"$XDG_RUNTIME_DIR/ranitax-kbd\" && brightnessctl -rd '*::kbd_backlight' >/dev/null\n}\n"
         idleFile.setText(c)
         // se reinicia para leerlo (si Cafeína lo tenía en pausa, sigue en pausa)
         Quickshell.execDetached(["sh", "-c", 'sleep 0.3; st=$(ps -o stat= -C hypridle | head -1); pkill -CONT -x hypridle; pkill -x hypridle; sleep 0.5; pkill -KILL -x hypridle; setsid hypridle >/dev/null 2>&1 & sleep 0.5; case "$st" in T*) pkill -STOP -x hypridle;; esac'])
@@ -107,11 +115,14 @@ Singleton {
         const o = Object.assign({}, launches); o[id] = (o[id] || 0) + 1
         set("launches", o)
     }
-    function save() {
-        if (!_loaded) return
+    // se escribe medio segundo después del último cambio: arrastrar un deslizador o un ícono ya no lanza
+    // un proceso por cada paso
+    function save() { if (_loaded) saveTimer.restart() }
+    Timer { id: saveTimer; interval: 500; onTriggered: root._write() }
+    function _write() {
         const o = {}
         keys.forEach(k => o[k] = root[k])
-        Quickshell.execDetached(["sh", "-c", 'mkdir -p "$(dirname "$1")" && printf %s "$2" > "$1"', "sh", path, JSON.stringify(o)])
+        Quickshell.execDetached(["sh", "-c", 'mkdir -p "$(dirname "$1")" && printf %s "$2" > "$1.tmp" && mv -f "$1.tmp" "$1"', "sh", path, JSON.stringify(o)])
     }
     // Hyprland solo acepta escalas que dejen un tamaño lógico entero: se busca la más cercana
     // a la pedida (si no, muestra un aviso rojo y vuelve a 1)
