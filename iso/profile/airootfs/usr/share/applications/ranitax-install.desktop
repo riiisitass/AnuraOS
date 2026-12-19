@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Instalar RanitaxOS
-Comment=Instala RanitaxOS en este equipo
+Name=Instalar AnuraOS
+Comment=Instala AnuraOS en este equipo
 Exec=ranitax-install
 Icon=ranitax-instalar
 Terminal=false

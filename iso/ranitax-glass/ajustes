@@ -13,6 +13,10 @@ if [ -f "$p" ]; then
         sed -i 's|^grub-mkconfig -o "\$T/boot/grub/grub.cfg"$|# ranitax-glass: espera corta de GRUB si no hay otro sistema\nos-prober 2>/dev/null \| grep -q . \|\| sed -i -E "s/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=2/" "$T/etc/default/grub"\n&|' "$p"
     fi
 fi
+# nombre visible del sistema: AnuraOS (el ID interno «ranitaxos» no cambia, lo usan los scripts)
+for o in /usr/share/ranitax/os-release /usr/lib/os-release; do
+    [ -f "$o" ] && ! [ -L "$o" ] && sed -i -e 's/^NAME=.*/NAME="AnuraOS"/' -e 's/^PRETTY_NAME=.*/PRETTY_NAME="AnuraOS"/' "$o"
+done
 d=/usr/share/grub/themes/ranitax-glass
 inter=/usr/share/fonts/inter/InterVariable.ttf
 [ -f "$inter" ] || inter=$(fc-match -f '%{file}' Inter 2>/dev/null)

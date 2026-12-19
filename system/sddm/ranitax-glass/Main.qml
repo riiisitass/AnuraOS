@@ -92,7 +92,7 @@ Rectangle {
             Image {
                 anchors.centerIn: parent
                 width: 96; height: 96
-                // el avatar genérico del sistema se cambia por la rana
+                // el avatar genérico del sistema se cambia por el símbolo de AnuraOS
                 readonly property string face: userModel.data(userModel.index(root.userIndex, 0), Qt.UserRole + 4) || ""
                 source: face && !/default|faces\/\.face\.icon$/.test(face) ? face : "rana.png"
                 fillMode: Image.PreserveAspectFit
@@ -178,7 +178,7 @@ Rectangle {
             Glyph { kind: "screen"; anchors.verticalCenter: parent.verticalCenter }
             Label {
                 anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 16; font.weight: Font.Medium
-                text: (sessionModel.data(sessionModel.index(root.sessionIndex, 0), Qt.UserRole + 4) || "RanitaxOS (Hyprland)").replace(/^Hyprland.*$/, "RanitaxOS (Hyprland)")
+                text: (sessionModel.data(sessionModel.index(root.sessionIndex, 0), Qt.UserRole + 4) || "AnuraOS (Hyprland)").replace(/^Hyprland.*$/, "AnuraOS (Hyprland)")
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.sessionIndex = (root.sessionIndex + 1) % Math.max(1, sessionModel.count) }
             }
             Label { anchors.verticalCenter: parent.verticalCenter; text: "⌄"; color: root.text2; font.pixelSize: 16 }

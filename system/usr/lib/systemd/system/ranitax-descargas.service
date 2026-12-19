@@ -1,7 +1,7 @@
 # RanitaxOS v2 · baja en segundo plano las actualizaciones a la caché de pacman, sin instalarlas.
 # Usa una copia aparte de la base de paquetes: el sistema nunca queda a medio actualizar.
 [Unit]
-Description=Descarga en segundo plano de las actualizaciones de RanitaxOS
+Description=Descarga en segundo plano de las actualizaciones de AnuraOS
 After=network-online.target
 Wants=network-online.target
 ConditionACPower=true
