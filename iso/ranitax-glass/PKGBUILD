@@ -4,7 +4,7 @@
 # ranitax-sddm-theme). scripts/build-iso.sh arma root/ desde el repo antes de makepkg.
 pkgname=ranitax-glass
 pkgver=2.0
-pkgrel=6
+pkgrel=7
 pkgdesc="Escritorio Liquid Glass de RanitaxOS v2 (Quickshell + Hyprland)"
 arch=('any')
 url="https://ranitaxos.invalid"
@@ -26,6 +26,10 @@ depends=(
   'inter-font' 'ttf-jetbrains-mono' 'noto-fonts-emoji' 'noto-fonts' 'ttf-nunito' 'ttf-comfortaa' 'ttf-fantasque-sans-mono' 'ttf-dejavu' 'wqy-microhei'
   # Gráficas
   'vulkan-radeon' 'lib32-vulkan-radeon' 'vulkan-intel' 'lib32-vulkan-intel' 'nvidia-prime'
+  # Vulkan: elegir la GPU correcta en equipos híbridos; video por hardware (VA-API) en Intel y NVIDIA
+  'vulkan-mesa-layers' 'intel-media-driver' 'libva-nvidia-driver'
+  # Audio Bluetooth en LDAC y aptX (sin caer a SBC); control térmico en Intel
+  'libldac' 'libfreeaptx' 'thermald'
   # RanitaxOS
   'ranitax-branding' 'ribbit'
 )

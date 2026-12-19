@@ -20,6 +20,13 @@ cmd_clean() {
     ribbit_say info "Recortando los registros del sistema a 2 semanas…"
     journalctl --vacuum-time=2weeks >/dev/null || ribbit_say warn "journalctl falló."
 
+    # Flatpak: runtimes que ya ninguna app usa (GNOME y KDE viejos pesan cientos de MB cada uno)
+    if command -v flatpak >/dev/null; then
+        ribbit_say info "Quitando runtimes de Flatpak que ya no se usan…"
+        flatpak uninstall --system --unused -y --noninteractive >/dev/null 2>&1 || ribbit_say warn "Flatpak no pudo limpiar sus runtimes."
+        ribbit_as_user flatpak uninstall --user --unused -y --noninteractive >/dev/null 2>&1 || true
+    fi
+
     ribbit_say info "Borrando instantáneas antiguas (se guardan las últimas 10)…"
     snapper -c root cleanup number || ribbit_say warn "snapper cleanup falló."
 

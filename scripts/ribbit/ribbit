@@ -39,6 +39,9 @@ Uso: ribbit <subcomando> [opciones]
   ia estado|recomendar [--tsv] | instalar [--progreso] | quitar
                               Asistente con IA local: motor Ollama según la gráfica y modelo según la memoria.
   bench                       Prueba rápida del equipo (arranque, RAM, disco y gráfica).
+  dns [auto|cloudflare|google|quad9]
+                              Muestra o cambia los DNS del sistema (auto: los de la red).
+  mitigaciones [on|off]       Muestra o cambia las protecciones del procesador (off: más rendimiento, menos seguridad).
   help                        Muestra esta ayuda.
 AYUDA
 }
@@ -47,12 +50,13 @@ cmd=${1:-help}
 (($#)) && shift
 case $cmd in
     help | -h | --help) ribbit_help ;;
-    update | clean | rollback | snapshots | doctor | bench | gpu | fan | battery | steam | boot-repair | secureboot | tienda | firewall | anticheat | theme | ia)
+    update | clean | rollback | snapshots | doctor | bench | gpu | fan | battery | steam | boot-repair | secureboot | tienda | firewall | anticheat | theme | ia | dns | mitigaciones)
         export RIBBIT_CMD=$cmd  # lo usa ribbit_need_root para volver a ejecutarse con sudo
         case $cmd in
             gpu | fan | battery) archivo=hw ;;
             boot-repair) archivo=boot ;;
             snapshots) archivo=rollback ;;
+            dns | mitigaciones) archivo=sistema ;;
             *) archivo=$cmd ;;
         esac
         # shellcheck source=/dev/null

@@ -1,0 +1,4 @@
+# RanitaxOS v2: servicios del escritorio Liquid Glass (los aplica el instalador con systemctl preset)
+# control térmico de Intel (en AMD y en VMs no arranca: ver thermald.service.d)
+enable thermald.service
+enable ranitax-descargas.timer

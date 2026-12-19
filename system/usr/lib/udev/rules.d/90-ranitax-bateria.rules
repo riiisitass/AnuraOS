@@ -1,0 +1,3 @@
+# RanitaxOS v2 · vuelve a poner el límite de carga elegido en Personalizar › Energía (ribbit battery)
+# al arrancar: el kernel lo olvida al apagar.
+ACTION=="add", SUBSYSTEM=="power_supply", KERNEL=="BAT*", TEST=="charge_control_end_threshold", RUN+="/bin/sh -c 'n=$$(cat /etc/ranitax/bateria 2>/dev/null) && echo $$n > /sys%p/charge_control_end_threshold || true'"

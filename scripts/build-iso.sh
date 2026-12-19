@@ -121,6 +121,13 @@ for f in sysctl.d/90-ranitax-rendimiento.conf modules-load.d/ranitax-bbr.conf tm
 done
 install -Dm644 system/etc/wireplumber/wireplumber.conf.d/51-ranitax-sin-suspender.conf "$R/etc/wireplumber/wireplumber.conf.d/51-ranitax-sin-suspender.conf"
 install -Dm644 system/usr/share/user-tmpfiles.d/ranitax-cache.conf "$R/usr/share/user-tmpfiles.d/ranitax-cache.conf"
+install -Dm644 system/etc/pipewire/pipewire-pulse.conf.d/30-ranitax-remuestreo.conf "$R/etc/pipewire/pipewire-pulse.conf.d/30-ranitax-remuestreo.conf"
+# lectura anticipada por tipo de disco, límite de carga de la batería, thermald solo en Intel,
+# descargas de actualizaciones en segundo plano y video por hardware en LibreWolf y apps Electron
+(cd system && find usr/lib/udev usr/lib/systemd usr/lib/librewolf -type f) | while read -r f; do install -Dm644 "system/$f" "$R/$f"; done
+install -Dm755 iso/ranitax-glass/descargas "$R/usr/lib/ranitax-glass/descargas"
+install -d "$R/etc/systemd/system/timers.target.wants" && ln -sf /usr/lib/systemd/system/ranitax-descargas.timer "$R/etc/systemd/system/timers.target.wants/ranitax-descargas.timer"
+install -Dm644 config/electron/electron-flags.conf "$R/etc/skel/.config/electron-flags.conf"
 install -d "$R/etc/systemd/user/timers.target.wants" && ln -sf /usr/lib/systemd/user/systemd-tmpfiles-clean.timer "$R/etc/systemd/user/timers.target.wants/systemd-tmpfiles-clean.timer"
 install -Dm644 iso/ranitax-glass/ranitax-glass.hook "$R/usr/share/libalpm/hooks/ranitax-glass.hook"
 install -Dm755 iso/ranitax-glass/ajustes "$R/usr/lib/ranitax-glass/ajustes"
