@@ -78,7 +78,7 @@ PanelWindow {
         if (w.length) {
             // minimizadas primero: clic en el ícono las trae de vuelta al escritorio actual
             const hidden = w.filter(minimized)
-            if (hidden.length) { hidden.forEach(restore); hidden[0].activate(); return }
+            if (hidden.length) { hidden.forEach(restore); return }   // restore() ya le da el foco
             const i = w.findIndex(t => t.activated)
             // una sola ventana y ya está al frente: el clic la minimiza (como en Windows y macOS)
             if (w.length === 1 && i === 0) { minimize(w[0]); return }
@@ -93,12 +93,14 @@ PanelWindow {
         const h = hyprOf(t), ws = Hyprland.focusedWorkspace
         if (!h || !ws) return
         Hyprland.dispatch("hl.dsp.window.move({ workspace = '" + ws.id + "', follow = false, window = 'address:0x" + h.address + "' })")
+        // activate() del toplevel llegaba antes de que la ventana volviera y quedaba sin foco: se pide a Hyprland
+        Hyprland.dispatch("hl.dsp.focus({ window = 'address:0x" + h.address + "' })")
     }
     function minimize(t) {
         const h = hyprOf(t)
         if (h) Hyprland.dispatch("hl.dsp.window.move({ workspace = 'special:minimizadas', follow = false, window = 'address:0x" + h.address + "' })")
     }
-    function focusWin(t) { if (minimized(t)) restore(t); t.activate() }
+    function focusWin(t) { if (minimized(t)) restore(t); else t.activate() }
     property int hoverIndex: -1             // ícono bajo el puntero: sus vecinos crecen un poco
     property string launching: ""          // id que rebota hasta que abre su ventana
     Timer { id: launchEnd; interval: 4000; onTriggered: dock.launching = "" }
