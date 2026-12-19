@@ -102,6 +102,7 @@ PanelWindow {
     property int hoverIndex: -1             // ícono bajo el puntero: sus vecinos crecen un poco
     property string launching: ""          // id que rebota hasta que abre su ventana
     Timer { id: launchEnd; interval: 4000; onTriggered: dock.launching = "" }
+    property bool steamOk: false
     function launch(app, src) {
         // mientras la app todavía está abriendo, más clics no abren otra copia
         // (antes, varios clics seguidos abrían una ventana por clic y trababan el equipo)
@@ -111,6 +112,13 @@ PanelWindow {
         console.log("[dock] abrir:", app.label, app.cmd.join(" "))
         // Si el programa no está instalado, solo queda el aviso en el log.
         if (app.id === "installer") { Quickshell.execDetached(app.cmd); return }
+        // en la sesión de prueba todo vive en RAM: Steam baja más de 4 GB al abrirse y llena el sistema
+        if (app.id === "games" && live && !steamOk) {
+            launching = ""
+            Notifs.toast("Steam necesita mucho espacio", "En la sesión de prueba, al abrirse descarga más de 4 GB a la memoria y puede llenarla. Para jugar, instala AnuraOS.",
+                         "dialog-warning-symbolic", { actions: [{ t: "Abrir igual", a: () => { dock.steamOk = true; dock.launch(app, src) } }] })
+            return
+        }
         Quickshell.execDetached(["sh", "-c", 'command -v "$1" >/dev/null && exec "$@" || echo "[dock] no instalado: $1" >&2', "dock"].concat(app.cmd))
     }
 
@@ -395,7 +403,7 @@ PanelWindow {
                             readonly property int n: {
                                 const a = slot.modelData, lab = (a.label || "").toLowerCase(), id = (a.id || "").toLowerCase().replace(/\.desktop$/, "")
                                 if (!lab || a.id === "ribbit" || a.id === "start") return 0
-                                return Notifs.list.filter(x => { const k = (x.appName || "").toLowerCase(); return k && k !== "ranitaxos" && (k === lab || k === id || id.endsWith("." + k)) }).length
+                                return Notifs.list.filter(x => { const k = (x.appName || "").toLowerCase(); return k && k !== "ranitaxos" && k !== "anuraos" && (k === lab || k === id || id.endsWith("." + k)) }).length
                             }
                             visible: n > 0
                             z: 3
