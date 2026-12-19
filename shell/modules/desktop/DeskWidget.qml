@@ -24,15 +24,10 @@ PanelWindow {
     readonly property bool cover: wid === "music" && o("style", "tarjeta") === "portada"
     // «Letras»: la canción con su letra sincronizada (línea anterior, actual y siguiente)
     readonly property bool lyricsView: wid === "music" && o("style", "tarjeta") === "letras"
-    readonly property real cw: (cover ? 300 : lyricsView ? 400 : (meta ? meta.w : 300)) * sz
-    readonly property real ch: cover ? 410 * sz : lyricsView ? 300 * sz : ((wid === "clock" ? ({ apilado: 250, analogico: 250, texto: 210 })[o("style", "normal")] : undefined)
-        ?? (wid === "perf" ? perfH : undefined) ?? (meta ? meta.h : 200)) * sz
-    // Rendimiento crece con las filas que se muestran (GPU) y sus mini gráficas
-    readonly property real perfH: {
-        const gpu = o("gpu", false) && SystemStatus.hasGpu
-        const lines = (o("cpu", true) ? 1 : 0) + (o("ram", true) ? 1 : 0) + (gpu ? 1 : 0)
-        return 170 + (gpu ? 38 : 0) + (o("graficas", true) ? lines * 24 : 0) + (o("temp", false) ? 18 : 0)
-    }
+    // el tamaño sale de Desk.sizeOf, la misma cuenta con que se buscan huecos libres
+    readonly property var dims: Desk.sizeOf(wid)
+    readonly property real cw: dims.w
+    readonly property real ch: dims.h
     // letra del widget (clic derecho › Letra): la del sistema, clásica con serifas o monoespaciada
     readonly property string fontKey: o("font", "sistema")
     readonly property string ff: Desk.fontFamily(fontKey)
