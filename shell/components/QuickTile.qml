@@ -11,10 +11,9 @@ Rectangle {
     property bool available: true
     signal clicked()
 
-    implicitHeight: 52
-    // forma según el estado: encendido se vuelve píldora, apagado esquina suave
-    radius: checked ? height / 2 : Theme.radiusMd
-    Behavior on radius { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: 0.25 } }
+    implicitHeight: 48
+    // radio firme y uniforme para que la grilla se vea ordenada
+    radius: Theme.radiusMd
     opacity: available ? 1 : 0.45
     color: checked ? "transparent" : hover.hovered ? Theme.pressTint : Theme.hoverTint
     border.width: checked ? 0 : 1

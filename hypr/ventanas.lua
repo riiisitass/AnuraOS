@@ -43,20 +43,20 @@ do
     if v and v == hl.version() then pcall(hl.plugin.load, so) end
     if hl.plugin.hyprbars then
         hl.config({ plugin = { hyprbars = {
-            enabled = true, bar_height = 34,
+            enabled = true, bar_height = 36,
             -- vidrio oscuro del shell (Theme.glassBase) con desenfoque
             bar_color = "rgba(12141cc8)", bar_blur = true,
             ["col.text"] = "rgb(e4e4ea)",
             bar_text_font = "Inter", bar_text_size = 11, bar_text_weight = "semibold", bar_text_align = "center",
-            bar_padding = 12, bar_button_padding = 8, bar_part_of_window = true, bar_precedence_over_border = true,
-            bar_buttons_alignment = "right", icon_on_hover = true,
+            bar_padding = 12, bar_button_padding = 6, bar_part_of_window = true, bar_precedence_over_border = true,
+            bar_buttons_alignment = "right", icon_on_hover = false,
             inactive_button_color = "rgb(3a3a48)",
             on_double_click = ACT_MAX,
         } } })
-                -- se agregan de derecha a izquierda: queda «minimizar · maximizar · cerrar», cerrar en la punta
-        hl.plugin.hyprbars.add_button({ bg_color = "rgb(ff5f57)", fg_color = "rgba(00000099)", size = 13, icon = "×", action = ACT_CLOSE })
-        hl.plugin.hyprbars.add_button({ bg_color = "rgb(28c840)", fg_color = "rgba(00000099)", size = 13, icon = "+", action = ACT_MAX })
-        hl.plugin.hyprbars.add_button({ bg_color = "rgb(febc2e)", fg_color = "rgba(00000099)", size = 13, icon = "−", action = ACT_MIN })
+        -- botones sobrios de vidrio; se agregan de derecha a izquierda: «−  □  ×»
+        hl.plugin.hyprbars.add_button({ bg_color = "rgba(ef444438)", fg_color = "rgb(f87171)", size = 20, icon = "×", action = ACT_CLOSE })
+        hl.plugin.hyprbars.add_button({ bg_color = "rgba(ffffff1c)", fg_color = "rgb(e4e4ea)", size = 20, icon = "□", action = ACT_MAX })
+        hl.plugin.hyprbars.add_button({ bg_color = "rgba(ffffff1c)", fg_color = "rgb(e4e4ea)", size = 20, icon = "−", action = ACT_MIN })
         -- apps que ya dibujan su barra (libadwaita/Flatpak, navegadores, Steam, Electron): sin barra doble
         hl.window_rule({ name = "barra-propia", match = { class = "^([A-Za-z0-9_-]+\\.[A-Za-z0-9_.-]+|firefox|floorp|zen|vivaldi-stable|chromium|[Gg]oogle-chrome|brave-browser|[Ss]team|steamwebhelper|[Cc]ode|discord|vesktop|[Ss]potify|obsidian|[Ee]lectron|gnome-disks|missioncenter)$" }, ["hyprbars:no_bar"] = true })
         hl.window_rule({ name = "barra-propia-no", match = { class = "^(org\\.pulseaudio\\.pavucontrol|org\\.kde\\..*|org\\.xfce\\..*|com\\.obsproject\\.Studio|org\\.videolan\\.VLC|org\\.qbittorrent\\.qBittorrent)$" }, ["hyprbars:no_bar"] = false })
