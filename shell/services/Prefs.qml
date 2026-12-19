@@ -100,7 +100,9 @@ Singleton {
               + "    after_sleep_cmd = hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })'\n}\n"
         if (lockMinutes > 0) c += L(lockMinutes, "loginctl lock-session")
         if (screenOffMinutes > 0) c += L(screenOffMinutes, "hyprctl dispatch 'hl.dsp.dpms({ action = \"off\" })'", "hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })'")
-        if (suspendMinutes > 0) c += L(suspendMinutes, "systemctl suspend")
+        // no se suspende en la sesión live (todo vive en RAM y el instalador puede estar corriendo)
+        // ni con pacman a medias: un corte ahí puede dejar paquetes rotos
+        if (suspendMinutes > 0) c += L(suspendMinutes, '[ "$USER" = liveuser ] || pgrep -x pacman >/dev/null || pgrep -x calamares >/dev/null || systemctl suspend')
         // portátiles con batería: la luz del teclado se apaga tras 30 s sin tocar nada y vuelve al escribir
         c += "listener {\n    timeout = 30\n"
            + "    on-timeout = grep -qs 0 /sys/class/power_supply/A*/online && brightnessctl -sd '*::kbd_backlight' set 0 >/dev/null && touch \"$XDG_RUNTIME_DIR/ranitax-kbd\"\n"
