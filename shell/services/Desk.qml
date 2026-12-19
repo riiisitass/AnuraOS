@@ -125,7 +125,15 @@ Singleton {
         const inside = (px, py) => px >= leftLimit && py >= origin.y && px + w <= sw - 16 && py + h <= sh - 100
         // antes bastaba con no pisar otro widget: se podía soltar uno encima de los íconos
         if (free(x, y) && inside(x, y)) return Qt.point(x, y)
-        const cands = []
+        // primero los huecos pegados a otro widget (a la derecha o debajo, a 24 px como en arrange()):
+        // con solo la grilla quedaban desalineados (un widget nuevo en x 472 bajo otro en x 553)
+        const P = (px, py) => Qt.point(Math.round(px), Math.round(py))
+        const cands = [P(leftLimit, origin.y)]
+        for (const o of others)
+            cands.push(P(o.x + o.w + 24, o.y), P(o.x, o.y + o.h + 24), P(o.x + o.w + 24, origin.y), P(leftLimit, o.y + o.h + 24))
+        cands.sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))
+        for (const c of cands) if (inside(c.x, c.y) && free(c.x, c.y)) return c
+        cands.length = 0
         for (let gy = origin.y; gy + h <= sh - 100; gy += step / 2)
             for (let gx = leftLimit; gx + w <= sw - 16; gx += step / 2) cands.push(Qt.point(gx, gy))
         cands.sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))
@@ -134,10 +142,23 @@ Singleton {
     }
 
     // tamaño real en pantalla, con el tamaño elegido en sus opciones (chico/normal/grande)
+    // (DeskWidget usa esta misma cuenta: si difieren, un widget nuevo se encima al que creció)
     function sizeOf(id) {
         const c = info(id) || { w: 300, h: 200 }
         const k = ({ chico: 0.85, normal: 1, grande: 1.2 })[opt(id, "size", "normal")] ?? 1
-        return { w: c.w * k, h: c.h * k }
+        let w = c.w, h = c.h
+        if (id === "music") {
+            const st = opt(id, "style", "tarjeta")
+            if (st === "portada") { w = 300; h = 410 } else if (st === "letras") { w = 400; h = 300 }
+        } else if (id === "clock") {
+            h = ({ apilado: 250, analogico: 250, texto: 210 })[opt(id, "style", "normal")] ?? h
+        } else if (id === "perf") {
+            // Rendimiento crece con las filas que se muestran (GPU) y sus mini gráficas
+            const gpu = opt(id, "gpu", false) && SystemStatus.hasGpu
+            const lines = (opt(id, "cpu", true) ? 1 : 0) + (opt(id, "ram", true) ? 1 : 0) + (gpu ? 1 : 0)
+            h = 170 + (gpu ? 38 : 0) + (opt(id, "graficas", true) ? lines * 24 : 0) + (opt(id, "temp", false) ? 18 : 0)
+        }
+        return { w: w * k, h: h * k }
     }
     // tras cambiar el tamaño de un widget: si ahora pisa a otro (o se sale), pasa al hueco libre más cercano
     function refit(id) {
