@@ -35,10 +35,11 @@ OverlayWindow {
         if (!w) return
         // si estaba minimizada, primero vuelve al escritorio actual
         const h = hyprOf(w), ws = Hyprland.focusedWorkspace
-        if (minimized(w) && h && ws) {
+        if (minimized(w) && h && ws)
             Hyprland.dispatch("hl.dsp.window.move({ workspace = '" + ws.id + "', follow = false, window = 'address:0x" + h.address + "' })")
-            pending = w; focusLater.restart()      // el foco, cuando ya llegó al escritorio
-        } else w.activate()
+        // el foco va después de que el overlay suelte el teclado: activarla en el acto no servía,
+        // porque al cerrarse la capa Hyprland devolvía el foco a la ventana de antes
+        pending = w; focusLater.restart()
     }
     property var pending: null
     Timer { id: focusLater; interval: 120; onTriggered: { if (win.pending) win.pending.activate(); win.pending = null } }
@@ -93,6 +94,9 @@ OverlayWindow {
                     return r
                 }
                 readonly property bool front: rel === 0
+                // recién creada, la tarjeta aparece en su lugar (sin resortear desde el borde izquierdo)
+                property bool placed: false
+                Component.onCompleted: Qt.callLater(() => card.placed = true)
                 visible: Math.abs(rel) <= 3
                 z: 10 - Math.abs(rel)
                 width: 600; height: 390
@@ -100,13 +104,13 @@ OverlayWindow {
                 y: flow.height / 2 - height / 2 - 40
                 scale: front ? 1 : 0.78 - (Math.abs(rel) - 1) * 0.06
                 opacity: front ? 1 : 0.85 - (Math.abs(rel) - 1) * 0.2
-                Behavior on x { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.5 } }
-                Behavior on scale { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: Motion.qtEpsilon } }
+                Behavior on x { enabled: card.placed; SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.5 } }
+                Behavior on scale { enabled: card.placed; SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: Motion.qtEpsilon } }
                 transform: Rotation {
                     origin.x: card.width / 2; origin.y: card.height / 2
                     axis { x: 0; y: 1; z: 0 }
                     angle: card.front ? 0 : -Math.sign(card.rel) * 32
-                    Behavior on angle { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
+                    Behavior on angle { enabled: card.placed; NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
                 }
 
                 GlassPanel {
@@ -127,13 +131,13 @@ OverlayWindow {
                         font.pixelSize: Theme.labelSize + 1
                         font.weight: Font.Medium
                     }
-                    Row {
-                        anchors { right: parent.right; rightMargin: Theme.space4; top: parent.top; topMargin: Theme.space3 + 2 }
-                        spacing: 6
-                        Repeater {
-                            model: [Theme.success, Theme.warning, Theme.error]
-                            Rectangle { required property color modelData; width: 10; height: 10; radius: 5; color: modelData }
-                        }
+                    // botones sobrios de AnuraOS (solo de referencia; la tarjeta entera se elige con un clic)
+                    Txt {
+                        anchors { right: parent.right; rightMargin: Theme.space4; top: parent.top; topMargin: Theme.space3 }
+                        width: implicitWidth
+                        text: "−   □   ×"
+                        color: Theme.textSecondary
+                        font.pixelSize: Theme.labelSize + 1
                     }
                     // vista previa en vivo si el compositor la permite; si no, el ícono grande
                     Rectangle {
@@ -160,8 +164,9 @@ OverlayWindow {
             }
         }
 
-        // ícono y nombre de la ventana elegida
+        // ícono y nombre de la ventana elegida: el ícono monta el borde de la tarjeta, por delante de ella
         Column {
+            z: 20
             visible: win.windows.length > 0
             anchors.horizontalCenter: parent.horizontalCenter
             y: flow.height / 2 + 390 / 2 - 40 - 32
