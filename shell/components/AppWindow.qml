@@ -5,7 +5,7 @@ import "../theme"
 import "../services"
 
 // Ventana de app del shell (Personalizar, Store): vidrio con barra de título
-// centrada, semáforo a la derecha (amarillo oculta, verde maximiza, rojo cierra),
+// centrada, botones sobrios − □ × (respetando Prefs.windowButtons),
 // lateral opcional y contenido.
 FloatingWindow {
     id: win
@@ -41,31 +41,51 @@ FloatingWindow {
             width: parent.width; height: 56
             Txt { anchors.centerIn: parent; width: implicitWidth; text: win.heading; font.pixelSize: Theme.bodySize + 4; font.weight: Font.DemiBold }
             Row {
-                id: lights
-                anchors { right: parent.right; rightMargin: Theme.space6; verticalCenter: parent.verticalCenter }
+                id: winBtns
+                readonly property bool onRight: Prefs.windowButtons === "derecha"
+                anchors {
+                    right: onRight ? parent.right : undefined
+                    left: onRight ? undefined : parent.left
+                    rightMargin: Theme.space4
+                    leftMargin: Theme.space4
+                    verticalCenter: parent.verticalCenter
+                }
                 spacing: Theme.space2
-                HoverHandler { id: rowHover }
                 Repeater {
-                    model: [
-                        { c: "#FEBC2E", g: "−", act: "min" },
-                        { c: "#28C840", g: "+", act: "max" },
-                        { c: "#FF5F57", g: "×", act: "close" }
-                    ]
+                    model: winBtns.onRight
+                        ? [
+                            { i: "window-minimize-symbolic", act: "min", danger: false },
+                            { i: "window-maximize-symbolic", act: "max", danger: false },
+                            { i: "window-close-symbolic",    act: "close", danger: true }
+                        ]
+                        : [
+                            { i: "window-close-symbolic",    act: "close", danger: true },
+                            { i: "window-maximize-symbolic", act: "max", danger: false },
+                            { i: "window-minimize-symbolic", act: "min", danger: false }
+                        ]
                     Rectangle {
                         required property var modelData
-                        width: 14; height: 14; radius: 7; color: modelData.c
-                        border.width: 0.5; border.color: Qt.rgba(0, 0, 0, 0.22)
-                        Txt {
+                        width: 28; height: 28; radius: 14
+                        color: modelData.danger && btnMa.containsMouse
+                            ? Qt.alpha(Theme.error, 0.22)
+                            : (btnMa.containsMouse ? Theme.pressTint : Theme.hoverTint)
+                        border.width: 1
+                        border.color: modelData.danger && btnMa.containsMouse
+                            ? Qt.alpha(Theme.error, 0.55)
+                            : Theme.innerBorder
+                        Behavior on color { ColorAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+                        Behavior on border.color { ColorAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+                        Icon {
                             anchors.centerIn: parent
-                            width: implicitWidth
-                            text: modelData.g
-                            font.pixelSize: 10; font.weight: Font.Bold
-                            color: Qt.rgba(0, 0, 0, 0.7)
-                            opacity: rowHover.hovered ? 1 : 0
-                            Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+                            themeName: parent.modelData.i
+                            size: 13
+                            color: parent.modelData.danger && btnMa.containsMouse ? Theme.error : Theme.textPrimary
                         }
                         MouseArea {
-                            anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor
+                            id: btnMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
                             onClicked: {
                                 if (parent.modelData.act === "max") Hyprland.dispatch("hl.dsp.window.fullscreen({ mode = 'maximized' })")
                                 else win.visible = false

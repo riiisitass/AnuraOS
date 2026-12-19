@@ -77,8 +77,8 @@ PanelWindow {
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: false
             }
-            // igual que hyprlock (brightness = 0.9)
-            Rectangle { anchors.fill: parent; color: Qt.rgba(0, 0, 0, 0.1) }
+            // de noche atenúa un 10 % igual que hyprlock; de día deja el fondo limpio
+            Rectangle { anchors.fill: parent; color: Theme.isDark ? Qt.rgba(0, 0, 0, 0.1) : "transparent" }
             // símbolo de AnuraOS sobre la hora, en el mismo lugar y con la misma imagen que hyprlock
             // (de noche con sombra suave, de día sin halo)
             Image {
@@ -94,7 +94,7 @@ PanelWindow {
                 width: implicitWidth
                 text: Qt.formatTime(Clock.now, "HH:mm")
                 font.pixelSize: 160; font.weight: Font.Bold
-                color: "white"
+                color: Theme.isDark ? "white" : "#11151E"
             }
             Txt {
                 x: 124; y: curtain.height / 2 - 90 - height / 2

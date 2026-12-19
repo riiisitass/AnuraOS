@@ -88,12 +88,12 @@ AppWindow {
     sidebar: [Flickable {
         id: sideFlick
         anchors.fill: parent
-        contentHeight: sideCol.height
+        contentHeight: sideCol.height + 40
         clip: true
         boundsBehavior: Flickable.StopAtBounds
       Item {
         width: parent.width
-        height: sideCol.height
+        height: sideCol.height + 40
       // resaltado único que se desliza hasta la sección elegida
       Rectangle {
         id: navSlider
@@ -145,7 +145,7 @@ AppWindow {
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: Theme.space2 }
         width: moreRow.implicitWidth + 20; height: 26; radius: 13
         color: Theme.menuSmoke; border.width: 1; border.color: Theme.innerBorder
-        opacity: sideFlick.contentHeight > sideFlick.height + 4 && !sideFlick.atYEnd ? 1 : 0
+        opacity: sideFlick.contentHeight > sideFlick.height + 24 && sideFlick.contentY < sideFlick.contentHeight - sideFlick.height - 20 ? 1 : 0
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: Motion.fast } }
         Row { id: moreRow; anchors.centerIn: parent; spacing: 4

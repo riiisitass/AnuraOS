@@ -11,12 +11,57 @@ OverlayWindow {
     id: win
     name: "control"
 
-    readonly property int cardWidth: 520
+    readonly property int cardWidth: 448
     readonly property real cardX: width - cardWidth - Theme.barMargin
     readonly property bool recording: SystemStatus.recording
     // refresca «hace N min» mientras el panel está abierto
     QtObject { id: clock; property bool tick: false }
     Timer { interval: 30000; repeat: true; running: win.open; onTriggered: clock.tick = !clock.tick }
+
+    component SliderRow: Row {
+        id: sr
+        property string themeIcon: ""
+        property string label: ""
+        property real value: 0
+        signal moved(real v)
+        signal iconClicked()
+        spacing: Theme.space3
+        Rectangle {
+            anchors.verticalCenter: parent.verticalCenter
+            width: 32; height: 32; radius: 16
+            color: icoMa.containsMouse ? Theme.pressTint : Theme.hoverTint
+            border.width: 1; border.color: Theme.innerBorder
+            Icon { anchors.centerIn: parent; themeName: sr.themeIcon; size: 16; color: Theme.textPrimary }
+            MouseArea { id: icoMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sr.iconClicked() }
+        }
+        Column {
+            anchors.verticalCenter: parent.verticalCenter
+            width: parent.width - 32 - sr.spacing
+            spacing: 2
+            Item {
+                width: parent.width; height: 18
+                Txt {
+                    anchors { left: parent.left; right: srPct.left; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
+                    text: sr.label
+                    font.pixelSize: Theme.labelSize + 1; font.weight: Font.Medium
+                    elide: Text.ElideRight
+                }
+                Txt {
+                    id: srPct
+                    anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                    width: implicitWidth
+                    text: Math.round(Math.max(0, Math.min(1, sr.value)) * 100) + " %"
+                    font.pixelSize: Theme.labelSize; font.weight: Font.DemiBold; font.features: { "tnum": 1 }
+                    color: Theme.textSecondary
+                }
+            }
+            QSlider {
+                width: parent.width
+                value: sr.value
+                onMoved: v => sr.moved(v)
+            }
+        }
+    }
 
     function shot() { Overlays.capture() }
     function toggleRecord() {
@@ -46,118 +91,105 @@ OverlayWindow {
             veil: Prefs.blurIslands
             radius: Theme.radiusXl
             width: parent.width
-            height: col.implicitHeight + Theme.space6 * 2
+            height: col.implicitHeight + Theme.space4 * 2
 
             Column {
                 id: col
-                x: Theme.space6; y: Theme.space6
-                width: card.width - Theme.space6 * 2
+                x: Theme.space4; y: Theme.space4
+                width: card.width - Theme.space4 * 2
                 spacing: Theme.space3
 
                 Item {
-                    width: parent.width; height: ccTitle.implicitHeight
+                    width: parent.width; height: 32
                     Txt {
                         id: ccTitle
-                        width: parent.width - ccGear.width - Theme.space2
+                        anchors { left: parent.left; right: ccGear.left; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
                         text: "Centro de control"
-                        font.pixelSize: Theme.titleSize
+                        font.pixelSize: 18
                         font.weight: Font.DemiBold
-                        bottomPadding: Theme.space2
                     }
                     // atajo a Personalizar, donde están el resto de los ajustes
                     Rectangle {
                         id: ccGear
-                        anchors { right: parent.right; top: parent.top }
-                        width: 36; height: 36; radius: 18
+                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                        width: 32; height: 32; radius: 16
                         color: gearM.containsMouse ? Theme.pressTint : Theme.hoverTint
                         border.width: 1; border.color: Theme.innerBorder
-                        Icon { anchors.centerIn: parent; themeName: "preferences-system-symbolic"; size: 16 }
+                        Icon { anchors.centerIn: parent; themeName: "preferences-system-symbolic"; size: 15 }
                         MouseArea { id: gearM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                             onClicked: { Overlays.close(); Overlays.app("personalizar", "resumen") } }
                     }
                 }
 
-                // ── Bento: bloque de conexiones (2×2) a la izquierda y dos mosaicos 2×1 a la derecha ──
+                // ── Fila única de conectividad (sin caja pesada alrededor) ──
                 Row {
                     width: parent.width
-                    spacing: Theme.space3
-                    readonly property real half: (width - spacing) / 2
-                    Rectangle {
-                        id: connBlock
-                        width: parent.half; height: 140
-                        radius: Theme.radiusLg
-                        color: Theme.hoverTint
-                        border.width: 1; border.color: Theme.innerBorder
-                        Grid {
-                            anchors.centerIn: parent
-                            columns: 2; columnSpacing: Theme.space4; rowSpacing: Theme.space2
-                            Repeater {
-                                model: [
-                                    { t: SystemStatus.wifi ? SystemStatus.wifi.name : "Wi-Fi", i: "network-wireless-symbolic", av: () => SystemStatus.hasWifi && !SystemStatus.airplane,
-                                      on: () => SystemStatus.hasWifi && SystemStatus.wifiEnabled && !SystemStatus.airplane, a: () => SystemStatus.setWifi(!SystemStatus.wifiEnabled), more: "network" },
-                                    { t: SystemStatus.btConnected > 0 ? SystemStatus.btConnected + (SystemStatus.btConnected === 1 ? " conectado" : " conectados") : "Bluetooth", i: "bluetooth-active-symbolic",
-                                      av: () => SystemStatus.btAvailable && !SystemStatus.airplane, on: () => SystemStatus.btEnabled && !SystemStatus.airplane, a: () => SystemStatus.setBluetooth(!SystemStatus.btEnabled) },
-                                    { t: "Modo avión", i: "airplane-mode-symbolic", av: () => true, on: () => SystemStatus.airplane, a: () => SystemStatus.setAirplane(!SystemStatus.airplane) },
-                                    { t: SystemStatus.micMuted ? "Micrófono off" : "Micrófono", i: SystemStatus.micMuted ? "microphone-disabled-symbolic" : "audio-input-microphone-symbolic",
-                                      av: () => SystemStatus.hasMic, on: () => SystemStatus.hasMic && !SystemStatus.micMuted, a: () => SystemStatus.toggleMic(), more: "volume" }
-                                ]
-                                Column {
-                                    id: cb
-                                    required property var modelData
-                                    readonly property bool on: modelData.on()
-                                    readonly property bool av: modelData.av()
-                                    width: 88; spacing: Theme.space1
-                                    opacity: av ? 1 : 0.45
-                                    Rectangle {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        width: 44; height: 44; radius: 22
-                                        color: cb.on ? "transparent" : cbHover.hovered ? Theme.pressTint : Theme.glassElevated
-                                        border.width: cb.on ? 0 : 1; border.color: Theme.innerBorder
-                                        gradient: cb.on ? cbGrad : null
-                                        Gradient { id: cbGrad; orientation: Gradient.Horizontal
-                                            GradientStop { position: 0.0; color: Theme.accentPurple } GradientStop { position: 1.0; color: Theme.accentCyan } }
-                                        property real s: cbTap.pressed ? 0.9 : 1
-                                        scale: s
-                                        Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: Motion.qtEpsilon } }
-                                        Icon { anchors.centerIn: parent; themeName: cb.modelData.i; size: 18; color: cb.on ? "white" : Theme.textPrimary }
-                                        HoverHandler { id: cbHover; cursorShape: cb.av ? Qt.PointingHandCursor : Qt.ArrowCursor }
-                                        TapHandler { id: cbTap; enabled: cb.av; onTapped: cb.modelData.a() }
-                                        // clic derecho: el panel completo (redes Wi-Fi o micrófonos)
-                                        TapHandler { acceptedButtons: Qt.RightButton; enabled: !!cb.modelData.more; onTapped: Overlays.open(cb.modelData.more) }
-                                    }
-                                    Txt {
-                                        width: parent.width; horizontalAlignment: Text.AlignHCenter
-                                        text: cb.modelData.t
-                                        font.pixelSize: Theme.labelSize; font.weight: Font.Medium
-                                        color: Theme.textSecondary
-                                    }
-                                }
+                    readonly property real cellW: width / 4
+                    Repeater {
+                        model: [
+                            { t: SystemStatus.wifi ? SystemStatus.wifi.name : "Wi-Fi", i: "network-wireless-symbolic", av: () => SystemStatus.hasWifi && !SystemStatus.airplane,
+                              on: () => SystemStatus.hasWifi && SystemStatus.wifiEnabled && !SystemStatus.airplane, a: () => SystemStatus.setWifi(!SystemStatus.wifiEnabled), more: "network" },
+                            { t: SystemStatus.btConnected > 0 ? SystemStatus.btConnected + " conect." : "Bluetooth", i: "bluetooth-active-symbolic",
+                              av: () => SystemStatus.btAvailable && !SystemStatus.airplane, on: () => SystemStatus.btEnabled && !SystemStatus.airplane, a: () => SystemStatus.setBluetooth(!SystemStatus.btEnabled) },
+                            { t: "Modo avión", i: "airplane-mode-symbolic", av: () => true, on: () => SystemStatus.airplane, a: () => SystemStatus.setAirplane(!SystemStatus.airplane) },
+                            { t: SystemStatus.micMuted ? "Mic off" : "Micrófono", i: SystemStatus.micMuted ? "microphone-disabled-symbolic" : "audio-input-microphone-symbolic",
+                              av: () => SystemStatus.hasMic, on: () => SystemStatus.hasMic && !SystemStatus.micMuted, a: () => SystemStatus.toggleMic(), more: "volume" }
+                        ]
+                        Column {
+                            id: cb
+                            required property var modelData
+                            readonly property bool on: modelData.on()
+                            readonly property bool av: modelData.av()
+                            width: parent.cellW; spacing: Theme.space1 + 2
+                            opacity: av ? 1 : 0.45
+                            Rectangle {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: 42; height: 42; radius: 21
+                                color: cb.on ? "transparent" : cbHover.hovered ? Theme.pressTint : Theme.hoverTint
+                                border.width: cb.on ? 0 : 1; border.color: Theme.innerBorder
+                                gradient: cb.on ? cbGrad : null
+                                Gradient { id: cbGrad; orientation: Gradient.Horizontal
+                                    GradientStop { position: 0.0; color: Theme.accentPurple } GradientStop { position: 1.0; color: Theme.accentCyan } }
+                                property real s: cbTap.pressed ? 0.92 : 1
+                                scale: s
+                                Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: Motion.qtEpsilon } }
+                                Icon { anchors.centerIn: parent; themeName: cb.modelData.i; size: 18; color: cb.on ? "white" : Theme.textPrimary }
+                                HoverHandler { id: cbHover; cursorShape: cb.av ? Qt.PointingHandCursor : Qt.ArrowCursor }
+                                TapHandler { id: cbTap; enabled: cb.av; onTapped: cb.modelData.a() }
+                                // clic derecho: el panel completo (redes Wi-Fi o micrófonos)
+                                TapHandler { acceptedButtons: Qt.RightButton; enabled: !!cb.modelData.more; onTapped: Overlays.open(cb.modelData.more) }
                             }
-                        }
-                    }
-                    Column {
-                        width: parent.half; spacing: Theme.space3
-                        QuickTile {
-                            width: parent.width; implicitHeight: 64; text: "Modo oscuro"     // un interruptor: en modo claro dice «Modo oscuro · Apagado» (antes, «Modo claro · Apagado»)
-                            themeIcon: Theme.isDark ? "weather-clear-night-symbolic" : "weather-clear-symbolic"
-                            checked: Theme.isDark
-                            onClicked: Theme.isDark = !Theme.isDark
-                        }
-                        QuickTile {
-                            width: parent.width; implicitHeight: 64; text: "No molestar"
-                            themeIcon: "notifications-disabled-symbolic"
-                            checked: Notifs.doNotDisturb
-                            onClicked: Notifs.doNotDisturb = !Notifs.doNotDisturb
+                            Txt {
+                                width: parent.width; horizontalAlignment: Text.AlignHCenter
+                                text: cb.modelData.t
+                                font.pixelSize: Theme.labelSize; font.weight: Font.Medium
+                                color: cb.on ? Theme.textPrimary : Theme.textSecondary
+                                elide: Text.ElideRight
+                            }
                         }
                     }
                 }
 
-                // ── Mosaicos 2×1 ──
+                Rectangle { width: parent.width; height: 1; color: Theme.dividerColor }
+
+                // ── Grilla uniforme 2×3 de ajustes rápidos ──
                 Grid {
                     width: parent.width
                     columns: 2
-                    spacing: Theme.space3
+                    spacing: Theme.space2
                     readonly property real half: (width - spacing) / 2
+                    QuickTile {
+                        width: parent.half; text: "Modo oscuro"
+                        themeIcon: Theme.isDark ? "weather-clear-night-symbolic" : "weather-clear-symbolic"
+                        checked: Theme.isDark
+                        onClicked: Theme.isDark = !Theme.isDark
+                    }
+                    QuickTile {
+                        width: parent.half; text: "No molestar"
+                        themeIcon: "notifications-disabled-symbolic"
+                        checked: Notifs.doNotDisturb
+                        onClicked: Notifs.doNotDisturb = !Notifs.doNotDisturb
+                    }
                     QuickTile {
                         width: parent.half; text: "Modo Juego"
                         themeIcon: "input-gaming-symbolic"
@@ -185,8 +217,10 @@ OverlayWindow {
                     }
                 }
 
-                // ── Deslizadores gruesos: brillo (solo con backlight) y volumen ──
-                ThickSlider {
+                Rectangle { width: parent.width; height: 1; color: Theme.dividerColor }
+
+                // ── Deslizadores finos de vidrio: brillo y volumen ──
+                SliderRow {
                     visible: SystemStatus.hasBacklight
                     width: parent.width
                     themeIcon: "display-brightness-symbolic"
@@ -194,9 +228,8 @@ OverlayWindow {
                     value: SystemStatus.brightness
                     onMoved: v => SystemStatus.setBrightness(v)
                 }
-                ThickSlider {
+                SliderRow {
                     width: parent.width
-                    // el parlante dibuja las ondas según el nivel; clic en él: silenciar o volver a oír
                     themeIcon: SystemStatus.muted || SystemStatus.volume <= 0.001 ? "audio-volume-muted-symbolic"
                              : SystemStatus.volume < 0.34 ? "audio-volume-low-symbolic" : SystemStatus.volume < 0.67 ? "audio-volume-medium-symbolic" : "audio-volume-high-symbolic"
                     label: SystemStatus.sinks.length > 1 ? SystemStatus.sinkName(SystemStatus.defaultSink) : "Volumen"
@@ -209,16 +242,16 @@ OverlayWindow {
 
                 Row {
                     width: parent.width
-                    spacing: Theme.space3
+                    spacing: Theme.space2
                     readonly property real half: (width - spacing) / 2
                     GlassButton {
-                        width: parent.half; height: 48; radius: Theme.radiusMd
+                        width: parent.half; height: 42; radius: Theme.radiusMd
                         themeIcon: "camera-photo-symbolic"
                         text: "Captura de pantalla"
                         onClicked: win.shot()
                     }
                     GlassButton {
-                        width: parent.half; height: 48; radius: Theme.radiusMd
+                        width: parent.half; height: 42; radius: Theme.radiusMd
                         danger: win.recording
                         themeIcon: "media-record-symbolic"
                         iconTint: Theme.error
