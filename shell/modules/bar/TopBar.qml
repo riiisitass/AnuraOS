@@ -428,7 +428,7 @@ kill -TERM "$p"; for i in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$p" 2>/dev/null || e
                             anchors.bottom: parent.bottom
                             width: 3; radius: 1.5
                             color: Media.artTone
-                            Behavior on color { ColorAnimation { duration: Motion.medium } }
+                            Behavior on color { ColorAnimation { duration: Motion.ambient } }
                             height: 6
                             SequentialAnimation on height {
                                 running: centerIsland.music
