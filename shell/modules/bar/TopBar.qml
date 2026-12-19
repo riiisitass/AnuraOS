@@ -6,8 +6,8 @@ import "../../theme"
 import "../../components"
 import "../../services"
 
-// Barra superior de RanitaxOS: tres islas flotantes de Liquid Glass.
-//   Izquierda: marca Ranitax (abre el lanzador)
+// Barra superior de AnuraOS: tres islas flotantes de Liquid Glass.
+//   Izquierda: marca AnuraOS (abre el lanzador)
 //   Centro:    Isla Dinámica (reloj ↔ Ribbit AI con rebote elástico)
 //   Derecha:   estado del sistema (red, Bluetooth, volumen, batería, avisos, apagado)
 //
@@ -80,7 +80,8 @@ PanelWindow {
         y: bar.barY
         height: Theme.barHeight
         width: brand.implicitWidth + Theme.space1 * 2 + (wsRow.visible ? wsRow.implicitWidth + Theme.space2 : 0) + (appRow.visible ? appRow.implicitWidth + Theme.space2 : 0)
-        Behavior on width { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.5 } }
+        // transición elástica del ancho (se pasa apenas y se acomoda)
+        Behavior on width { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: 0.45; epsilon: 0.5 } }
         clip: true
 
         // Frame 21: la app enfocada a continuación de la marca
@@ -103,8 +104,25 @@ PanelWindow {
 
                 // símbolo de AnuraOS a 16 px, con la tinta del tema y sin sombra (el vidrio da el contraste)
                 AnuraLogo {
+                    id: brandLogo
                     anchors.verticalCenter: parent.verticalCenter
                     size: 16
+                    // micro-respuesta: se inclina y crece un poco al pasar el mouse; pulso al abrir el lanzador
+                    property real hov: brand.hovered ? 1.12 : 1
+                    property real pop: 1
+                    scale: hov * pop
+                    rotation: brand.hovered ? -8 : 0
+                    Behavior on hov { SpringAnimation { spring: 5; damping: 0.3; epsilon: 0.005 } }
+                    Behavior on rotation { SpringAnimation { spring: 5; damping: 0.3; epsilon: 0.1 } }
+                    SequentialAnimation {
+                        id: brandPop
+                        NumberAnimation { target: brandLogo; property: "pop"; to: 1.22; duration: 110; easing.type: Easing.OutQuad }
+                        NumberAnimation { target: brandLogo; property: "pop"; to: 1; duration: 320; easing.type: Easing.OutBack }
+                    }
+                    Connections {
+                        target: Overlays
+                        function onActiveChanged() { if (Overlays.active === "launcher") brandPop.restart() }
+                    }
                 }
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter
@@ -168,6 +186,7 @@ PanelWindow {
                 elevated: true
                 // los menús emergentes no tienen el desenfoque de Hyprland: tinte casi opaco para leerse
                 tint: Theme.menuSmoke
+                borderColor: Theme.menuBorder
                 radius: Theme.radiusLg
                 Column {
                     id: menuCol
@@ -257,7 +276,7 @@ kill -TERM "$p"; for i in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$p" 2>/dev/null || e
             SpringAnimation {
                 mass: Motion.springMass
                 spring: Motion.qtSpring
-                damping: Motion.qtDamping
+                damping: 0.42      // Isla Dinámica: rebote elástico al cambiar de contenido
                 epsilon: 0.25
             }
         }

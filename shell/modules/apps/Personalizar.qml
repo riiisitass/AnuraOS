@@ -98,12 +98,26 @@ AppWindow {
       Rectangle {
         id: navSlider
         property Item target: null
+        // la sección elegida siempre queda a la vista, por encima del botón «Más opciones»
+        onTargetChanged: if (target) Qt.callLater(() => {
+            const bottom = target.y + target.height + 48
+            if (bottom > sideFlick.contentY + sideFlick.height)
+                sideFlick.contentY = Math.min(sideFlick.contentHeight - sideFlick.height, bottom - sideFlick.height)
+        })
         width: parent.width; height: 34
         y: target ? target.y : 0
         visible: target !== null
         radius: Theme.radiusXs + 2
         gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Theme.accentCyan } }
-        Behavior on y { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: 0.25 } }
+        // al abrir directo en una sección la píldora aparece ya en su lugar (sin viajar desde arriba);
+        // el resorte solo se activa cuando la ventana lleva un momento abierta
+        property bool settled: false
+        Behavior on y { enabled: navSlider.settled; SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: 0.25 } }
+        Timer { id: navSettle; interval: 220; onTriggered: navSlider.settled = true }
+        Connections {
+            target: win
+            function onVisibleChanged() { navSlider.settled = false; if (win.visible) navSettle.restart() }
+        }
       }
       Column {
         id: sideCol
@@ -174,7 +188,7 @@ AppWindow {
         signal toggled(bool on)
         width: parent.width; height: sub ? 56 : 48
         radius: Theme.radiusMd
-        color: Theme.hoverTint
+        color: Theme.cardFill
         border.width: 1; border.color: Theme.innerBorder
         Rectangle {
             id: trIcon
@@ -205,7 +219,7 @@ AppWindow {
         signal moved(real v)
         width: parent.width; height: minLabel !== "" ? 78 : 64
         radius: Theme.radiusMd
-        color: Theme.hoverTint
+        color: Theme.cardFill
         border.width: 1; border.color: Theme.innerBorder
         Txt { x: Theme.space4; y: Theme.space2 + 2; width: parent.width / 2; text: sr.title; font.weight: Font.DemiBold }
         Txt { anchors.right: parent.right; anchors.rightMargin: Theme.space4; y: Theme.space2 + 2; width: implicitWidth; text: sr.shown !== "" ? sr.shown : Math.round(sr.value) + sr.suffix; color: Theme.textSecondary }
@@ -313,7 +327,7 @@ AppWindow {
                         ToggleRow { width: (parent.width - parent.spacing) * 0.4; title: "Auto-ocultar widgets"; sub: "Se esconden mientras haya ventanas abiertas"; checked: Prefs.autoHideWidgets; onToggled: on => Prefs.set("autoHideWidgets", on) }
                         Rectangle {
                             width: (parent.width - parent.spacing) * 0.6; height: 48; radius: Theme.radiusMd
-                            color: Theme.hoverTint; border.width: 1; border.color: Theme.innerBorder
+                            color: Theme.cardFill; border.width: 1; border.color: Theme.innerBorder
                             Txt { x: Theme.space4; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 60; text: "Excepciones de opacidad"; font.weight: Font.DemiBold }
                             Txt { anchors.right: parent.right; anchors.rightMargin: Theme.space4; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "›"; color: Theme.textSecondary; font.pixelSize: 18 }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.page = "ventanas" }
@@ -851,7 +865,7 @@ AppWindow {
                         required property string modelData
                         readonly property var entry: DesktopEntries.byId(modelData)
                         width: parent.width; height: 44; radius: Theme.radiusMd
-                        color: Theme.hoverTint; border.width: 1; border.color: Theme.innerBorder
+                        color: Theme.cardFill; border.width: 1; border.color: Theme.innerBorder
                         Icon { id: hi; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; themeName: parent.entry ? parent.entry.icon : "application-x-executable"; size: 24 }
                         Txt { anchors { left: hi.right; leftMargin: Theme.space3; right: showBtn.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                               text: parent.entry ? parent.entry.name : parent.modelData; elide: Text.ElideRight }
@@ -1037,7 +1051,7 @@ AppWindow {
                             width: 68; spacing: Theme.space1
                             Rectangle {
                                 width: 68; height: 64; radius: Theme.radiusMd
-                                color: stTile.on ? Theme.accentPurple : sth.hovered ? Theme.hoverTint : Qt.rgba(1, 1, 1, 0.05)
+                                color: stTile.on ? Theme.accentPurple : sth.hovered ? Theme.hoverTint : Theme.cardFill
                                 border.width: stTile.on ? 0 : 1; border.color: Theme.innerBorder
                                 Behavior on color { ColorAnimation { duration: Motion.fast } }
                                 Txt {
@@ -1072,7 +1086,7 @@ AppWindow {
                             width: 80; spacing: Theme.space1
                             Rectangle {
                                 width: 80; height: 64; radius: Theme.radiusMd
-                                color: fTile.on ? Theme.accentPurple : fth.hovered ? Theme.hoverTint : Qt.rgba(1, 1, 1, 0.05)
+                                color: fTile.on ? Theme.accentPurple : fth.hovered ? Theme.hoverTint : Theme.cardFill
                                 border.width: fTile.on ? 0 : 1; border.color: Theme.innerBorder
                                 Behavior on color { ColorAnimation { duration: Motion.fast } }
                                 Txt { anchors.centerIn: parent; width: implicitWidth; text: "12"; font.family: fTile.modelData[2]; font.pixelSize: 30; font.weight: Font.DemiBold
@@ -1340,7 +1354,7 @@ AppWindow {
                 Label { text: "Nuevo atajo" }
                 Rectangle {
                     width: parent.width; height: newCol.implicitHeight + Theme.space4 * 2
-                    radius: Theme.radiusMd; color: Theme.hoverTint; border.width: 1; border.color: Theme.innerBorder
+                    radius: Theme.radiusMd; color: Theme.cardFill; border.width: 1; border.color: Theme.innerBorder
                     Column {
                         id: newCol
                         x: Theme.space4; y: Theme.space4; width: parent.width - Theme.space4 * 2
@@ -1507,18 +1521,31 @@ AppWindow {
                             id: haloPulse
                             property real k: 1
                             SequentialAnimation on k {
-                                running: win.page === "acerca"; loops: Animation.Infinite
+                                running: win.visible && win.page === "acerca" && !SystemStatus.gameMode; loops: Animation.Infinite
                                 NumberAnimation { to: 1.25; duration: 2200; easing.type: Easing.InOutSine }
                                 NumberAnimation { to: 1; duration: 2200; easing.type: Easing.InOutSine }
                             }
                         }
-                        AnuraLogo { anchors.centerIn: parent; size: 84; onAccent: true }
+                        AnuraLogoAnimated {
+                            id: aboutLogo
+                            anchors.centerIn: parent
+                            size: 84
+                            onAccent: true
+                            idlePulse: true
+                            active: win.visible && win.page === "acerca"
+                            Connections {
+                                target: win
+                                function onPageChanged() { if (win.page === "acerca") aboutLogo.replay() }
+                                function onVisibleChanged() { if (win.visible && win.page === "acerca") aboutLogo.replay() }
+                            }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: aboutLogo.replay() }
+                        }
                     }
                     Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: "AnuraOS"; font.pixelSize: 30; font.weight: Font.Bold }
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: vl.implicitWidth + Theme.space6; height: 30; radius: Theme.radiusXs + 2
-                        color: Theme.hoverTint; border.width: 1; border.color: Theme.innerBorder
+                        color: Theme.cardFill; border.width: 1; border.color: Theme.innerBorder
                         Txt { id: vl; anchors.centerIn: parent; width: implicitWidth; text: "v2.0"; color: Theme.accentPurple; font.weight: Font.DemiBold }
                     }
                     Item { width: 1; height: Theme.space3 }
@@ -1636,7 +1663,7 @@ AppWindow {
                                         property string icon
                                         property color dot: "transparent"
                                         height: 24; radius: 12; width: chRow.implicitWidth + 16
-                                        color: Theme.hoverTint; border.width: 1; border.color: Theme.innerBorder
+                                        color: Theme.cardFill; border.width: 1; border.color: Theme.innerBorder
                                         Row { id: chRow; anchors.centerIn: parent; spacing: 5
                                             Rectangle { visible: parent.parent.dot.a > 0; anchors.verticalCenter: parent.verticalCenter; width: 10; height: 10; radius: 5; color: parent.parent.dot; border.width: 1; border.color: Theme.innerBorder }
                                             Icon { visible: parent.parent.icon !== ""; anchors.verticalCenter: parent.verticalCenter; themeName: parent.parent.icon; size: 12 }

@@ -25,7 +25,7 @@ OverlayWindow {
     property int category: 0
 
     // utilidades técnicas que vienen con otros paquetes y llenan la grilla (siguen instaladas),
-    // el instalador repetido (queda «Instalar RanitaxOS») y las que ocultó el usuario
+    // el instalador repetido (queda «Instalar AnuraOS») y las que ocultó el usuario
     readonly property var clutter: ["lftp", "lstopo", "qv4l2", "qvidcap", "stoken-gui", "stoken-gui-small",
         "thunar-bulk-rename", "thunar-settings", "thunar-volman-settings", "xfce4-about", "qt6ct",
         "kvantummanager", "calamares", "vim", "avahi-discover", "bssh", "bvnc", "electron", "cmake-gui"]
@@ -314,7 +314,7 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
         elevated: true
         blockInput: true
         // cristal ahumado como el resto del escritorio; algo más denso para la lista de apps
-        tint: Prefs.blurIslands ? Qt.alpha(Theme.glassSmoke, Math.min(1, Theme.glassSmoke.a + 0.06)) : Theme.glassElevated
+        tint: Prefs.blurIslands ? Theme.menuGlass : Theme.glassElevated
         borderColor: Theme.smokeBorder
         veil: Prefs.blurIslands
         radius: Theme.radiusXl
@@ -395,8 +395,9 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
                 GradientStop { position: 0.0; color: Theme.accentPurple }
                 GradientStop { position: 1.0; color: Theme.accentCyan }
             }
-            Behavior on x { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: 0.1 } }
-            Behavior on width { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: 0.1 } }
+            // indicador elástico: se pasa un poco y vuelve, como una gota que se acomoda
+            Behavior on x { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: 0.5; epsilon: 0.1 } }
+            Behavior on width { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: 0.55; epsilon: 0.1 } }
         }
         Row {
             id: pills
@@ -502,8 +503,8 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
                         width: modelData.apps.length > 8 ? (groupFlow.width - Theme.space3) * 2 / 3 : (groupFlow.width - Theme.space3 * 2) / 3
                         height: boxCol.height + Theme.space3 * 2
                         radius: Theme.radiusMd
-                        color: Theme.hoverTint
-                        border.width: 1; border.color: Theme.smokeBorder
+                        color: Theme.cardFill
+                        border.width: 1; border.color: Theme.innerBorder
                         Column {
                             id: boxCol
                             x: Theme.space3; y: Theme.space3
@@ -606,7 +607,10 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
                 Icon {
                     id: appIcon
                     anchors.horizontalCenter: parent.horizontalCenter
-                    y: cell.modelData.where ? 14 : 24
+                    // al pasar el mouse el ícono se eleva 3 px con resorte
+                    property real lift: cellHover.hovered && !cellTap.pressed ? -3 : 0
+                    Behavior on lift { SpringAnimation { spring: 5; damping: 0.4; epsilon: 0.05 } }
+                    y: (cell.modelData.where ? 14 : 24) + lift
                     size: cell.modelData.where ? 44 : 52
                     themeName: cell.modelData.icon || "application-x-executable"
                     property real s: cellTap.pressed ? 0.92 : cellHover.hovered ? 1.06 : 1
@@ -776,7 +780,7 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
                         required property var modelData
                         spacing: Theme.space1
                         Rectangle { anchors.verticalCenter: parent.verticalCenter; width: kt.implicitWidth + 12; height: 20; radius: 5
-                            color: Theme.hoverTint; border.width: 1; border.color: Theme.innerBorder
+                            color: Theme.cardFill; border.width: 1; border.color: Theme.innerBorder
                             Txt { id: kt; anchors.centerIn: parent; text: modelData.k; font.pixelSize: Theme.labelSize - 1; font.weight: Font.DemiBold } }
                         Txt { anchors.verticalCenter: parent.verticalCenter; text: modelData.t; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
                     }
