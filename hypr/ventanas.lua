@@ -25,6 +25,8 @@ hl.window_rule({ name = "dialogos-modales", match = { modal = true }, float = tr
 hl.window_rule({ name = "calculadora", match = { class = "^(org.gnome.Calculator)$" }, size = "380 600" })
 hl.window_rule({ name = "volumen", match = { class = "^(org.pulseaudio.pavucontrol)$" }, size = "760 520" })
 hl.window_rule({ name = "redes", match = { class = "^(nm-connection-editor)$" }, size = "640 460" })
+-- Satty pide su tamaño después de abrirse y quedaba centrada sin contar la barra de título (− □ × bajo la barra)
+hl.window_rule({ name = "editor-capturas", match = { class = "^(com.gabm.satty)$" }, size = "monitor_w*0.84 monitor_h*0.7", center = true })
 hl.window_rule({ name = "pantallas", match = { class = "^(nwg-displays)$" }, size = "1000 640" })
 -- diálogos de abrir y guardar archivos: medianos y sobre su ventana
 hl.window_rule({ name = "dialogos-archivos", match = { title = "^(Abrir.*|Guardar.*|Open.*|Save.*|Seleccionar.*|Elegir.*)$" }, float = true, center = true, size = "900 600" })
@@ -59,7 +61,7 @@ do
         hl.plugin.hyprbars.add_button({ bg_color = "rgba(ffffff1c)", fg_color = "rgb(e4e4ea)", size = 20, icon = "−", action = ACT_MIN })
         -- apps que ya dibujan su barra (libadwaita/Flatpak, navegadores, Steam, Electron): sin barra doble
         hl.window_rule({ name = "barra-propia", match = { class = "^([A-Za-z0-9_-]+\\.[A-Za-z0-9_.-]+|firefox|floorp|zen|vivaldi-stable|chromium|[Gg]oogle-chrome|brave-browser|[Ss]team|steamwebhelper|[Cc]ode|discord|vesktop|[Ss]potify|obsidian|[Ee]lectron|gnome-disks|missioncenter)$" }, ["hyprbars:no_bar"] = true })
-        hl.window_rule({ name = "barra-propia-no", match = { class = "^(org\\.pulseaudio\\.pavucontrol|org\\.kde\\..*|org\\.xfce\\..*|com\\.obsproject\\.Studio|org\\.videolan\\.VLC|org\\.qbittorrent\\.qBittorrent)$" }, ["hyprbars:no_bar"] = false })
+        hl.window_rule({ name = "barra-propia-no", match = { class = "^(org\\.pulseaudio\\.pavucontrol|org\\.kde\\..*|org\\.xfce\\..*|com\\.obsproject\\.Studio|org\\.videolan\\.VLC|org\\.qbittorrent\\.qBittorrent|com\\.gabm\\.satty)$" }, ["hyprbars:no_bar"] = false })
         -- las ventanas del propio shell (Personalizar, Store) y el instalador traen su barra
         hl.window_rule({ name = "barra-shell", match = { class = "^(org.quickshell|calamares|io.calamares.calamares)$" }, ["hyprbars:no_bar"] = true })
     end
