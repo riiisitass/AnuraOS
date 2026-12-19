@@ -21,6 +21,7 @@ QRadioButton, QCheckBox { color: #F2F2F5; spacing: 10px; }
 PartitionLabelsView { background-color: #ECEEF4; border-radius: 10px; }
 /* EFI/GPT y el ícono de recarga: sin el parche blanco de la paleta */
 BootInfoWidget, DeviceInfoWidget, QToolButton { background: transparent; border: none; }
+BootInfoWidget QLabel, DeviceInfoWidget QLabel { background: transparent; }   /* el parche era la etiqueta */
 
 QLabel {
     color: #F2F2F5;
