@@ -11,7 +11,7 @@ import "../../services"
 // Abrir: qs … ipc call app store
 AppWindow {
     id: win
-    heading: "Ranitax Store"
+    heading: "Anura Store"
     sidebarWidth: 300
 
     property string cat: "inicio"
@@ -82,14 +82,14 @@ AppWindow {
     property string busyId: ""
     property string busyVerb: ""
     function run(a, verb) {
-        if (busyId !== "") { Notifs.toast("Ranitax Store", "Espera a que termine " + busyVerb.toLowerCase() + " en curso", "dialog-information-symbolic"); return }
+        if (busyId !== "") { Notifs.toast("Anura Store", "Espera a que termine " + busyVerb.toLowerCase() + " en curso", "dialog-information-symbolic"); return }
         const f = a.src === "flatpak"
         const cmd = verb === "Quitar"
             ? (f ? 'flatpak uninstall -y "$1"' : 'sudo pacman -Rns "$1"')
             : (f ? 'flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo 2>/dev/null; flatpak install -y flathub "$1"'
                  : '[ -s /var/lib/pacman/sync/extra.db ] && pacman -Si "$1" >/dev/null 2>&1 || { echo "Actualizando la lista de paquetes…"; sudo pacman -Sy; }; sudo pacman -S --needed "$1"')
         busyId = a.id; busyVerb = verb === "Quitar" ? "La desinstalación" : "La instalación"
-        runner.command = ["kitty", "--class", "ranitax-tarea", "--title", "Ranitax Store · " + a.n, "sh", "-c",
+        runner.command = ["kitty", "--class", "ranitax-tarea", "--title", "Anura Store · " + a.n, "sh", "-c",
             'echo "' + (verb === "Quitar" ? "Quitando" : "Instalando") + ' $2…"; echo; ' + cmd + '; r=$?; echo; if [ $r -eq 0 ]; then echo "Listo. Puedes cerrar esta ventana."; else echo "No se pudo completar (código $r)."; fi; read _',
             "tienda", a.id, a.n]
         runner.running = true
@@ -191,7 +191,7 @@ AppWindow {
             anchors.bottom: parent.bottom
             width: parent.width; height: 48; radius: Theme.radiusMd
             text: count.running ? "Actualizando…" : "Actualizar catálogo"
-            onClicked: Quickshell.execDetached(["kitty", "--class", "ranitax-tarea", "--title", "Ranitax Store · catálogo", "sh", "-c", 'sudo pacman -Sy; flatpak update --appstream; echo; echo "Listo."; read _'])
+            onClicked: Quickshell.execDetached(["kitty", "--class", "ranitax-tarea", "--title", "Anura Store · catálogo", "sh", "-c", 'sudo pacman -Sy; flatpak update --appstream; echo; echo "Listo."; read _'])
         }
     }
 
@@ -307,7 +307,7 @@ AppWindow {
                 Behavior on opacity { NumberAnimation { duration: 180 } }
                 Txt { width: 360; text: "Destacados"; color: Theme.isDark ? Qt.alpha("white", 0.7) : Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; font.weight: Font.DemiBold; elide: Text.ElideRight }
                 Txt { width: 360; text: hero.cur ? hero.cur.n : "Apps para empezar"; font.pixelSize: Theme.titleSize + 4; font.weight: Font.Bold; color: Theme.isDark ? "white" : Theme.textPrimary; elide: Text.ElideRight }
-                Txt { width: 360; text: hero.cur ? hero.cur.d : "Apps elegidas para empezar con RanitaxOS"; color: Theme.isDark ? Qt.alpha("white", 0.8) : Theme.textSecondary; elide: Text.ElideRight }
+                Txt { width: 360; text: hero.cur ? hero.cur.d : "Apps elegidas para empezar con AnuraOS"; color: Theme.isDark ? Qt.alpha("white", 0.8) : Theme.textSecondary; elide: Text.ElideRight }
                 // puntos: en cuál va el carrusel (clic para saltar)
                 Row {
                     topPadding: Theme.space2; spacing: Theme.space2
@@ -377,7 +377,7 @@ AppWindow {
             height: 36; accent: true
             themeIcon: "software-update-available-symbolic"
             text: "Actualizar todo (" + win.updates.length + ")"
-            onClicked: Quickshell.execDetached(["kitty", "--class", "ranitax-tarea", "--title", "Ranitax Store · actualizar todo", "sh", "-c",
+            onClicked: Quickshell.execDetached(["kitty", "--class", "ranitax-tarea", "--title", "Anura Store · actualizar todo", "sh", "-c",
                 'echo "Actualizando el sistema…"; echo; sudo pacman -Syu; flatpak update -y 2>/dev/null; echo; echo "Listo. Puedes cerrar esta ventana."; read _'])
         }
         // grilla
@@ -502,9 +502,8 @@ AppWindow {
                 color: Theme.hoverTint; border.width: 1; border.color: Theme.innerBorder
                 Icon { anchors.centerIn: parent; size: 28; visible: !parent.parent.noHits
                        themeName: parent.parent.upToDate ? "emblem-ok-symbolic" : "system-search-symbolic" }
-                // sin resultados: la ranita en vez de una lupa
-                Image { anchors.centerIn: parent; visible: parent.parent.noHits; width: 36; height: 36
-                        source: Qt.resolvedUrl("../../assets/rana-blanca.png"); sourceSize: Qt.size(72, 72); opacity: 0.85 }
+                // sin resultados: el símbolo de AnuraOS en vez de una lupa
+                AnuraLogo { anchors.centerIn: parent; visible: parent.parent.noHits; size: 36; opacity: 0.85 }
             }
             Txt {
                 anchors.horizontalCenter: parent.horizontalCenter

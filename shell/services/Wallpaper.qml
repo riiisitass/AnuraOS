@@ -29,6 +29,12 @@ Singleton {
         Quickshell.execDetached(["sh", "-c", 'mkdir -p ~/.local/state/ranitax-v2 && ln -sf "$1" ~/.local/state/ranitax-v2/fondo', "sh", source])
     }
     onSourceChanged: link()
+    // logo del bloqueo para hyprlock (no sabe del tema): de noche con sombra suave, de día sin halo
+    function linkLockLogo() {
+        const f = Qt.resolvedUrl("../assets/anura-bloqueo-" + (Theme.isDark ? "noche" : "dia") + ".png").toString().replace(/^file:\/\//, "")
+        Quickshell.execDetached(["sh", "-c", 'mkdir -p ~/.local/state/ranitax-v2 && ln -sf "$1" ~/.local/state/ranitax-v2/logo-bloqueo.png', "sh", f])
+    }
+    Connections { target: Theme; function onIsDarkChanged() { root.linkLockLogo() } }
     // fondos en pareja día/noche: al cambiar entre modo claro y oscuro, el fondo pasa a su pareja
     readonly property var pairs: ({ "dunas-noche": "dunas-dia", "dunas-dia": "dunas-noche" })
     Connections {
@@ -108,7 +114,7 @@ Singleton {
         repeat: true
         onTriggered: root.next()
     }
-    Component.onCompleted: rescan()
+    Component.onCompleted: { rescan(); linkLockLogo() }
     Process {
         id: scan
         command: ["sh", "-c", 'for d in "$1" "$1/v1" "$HOME/Imágenes/Fondos" "$HOME/Pictures/Wallpapers"; do ls -1 "$d" 2>/dev/null | grep -iE "\\.(jpe?g|png|webp)$" | sed "s|^|$d/|"; done', "sh", root.assetsDir]

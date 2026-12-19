@@ -30,7 +30,7 @@ Singleton {
     // extra (opcional): { image: ruta de una vista previa, actions: [{ t, a }], tap: función al hacer clic }
     function toast(summary, body, icon, extra) {
         const x = extra || {}
-        toastRequested({ summary: summary, body: body || "", icon: icon || "", appName: "RanitaxOS",
+        toastRequested({ summary: summary, body: body || "", icon: icon || "", appName: "AnuraOS",
                          image: x.image || "", actions: x.actions || [], tap: x.tap || null })
     }
 

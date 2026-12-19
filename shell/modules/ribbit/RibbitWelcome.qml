@@ -89,7 +89,7 @@ OverlayWindow {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
             maximumLineCount: 2
-            text: "Tu asistente local en RanitaxOS. Privado, rápido y siempre listo con Super + A."
+            text: "Tu asistente local en AnuraOS. Privado, rápido y siempre listo con Super + A."
             font.pixelSize: Theme.bodySize + 2
             color: Theme.textSecondary
         }

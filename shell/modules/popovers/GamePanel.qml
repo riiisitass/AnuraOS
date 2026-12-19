@@ -28,7 +28,7 @@ PopoverCard {
         printErrors: false
         onLoaded: {
             const t = text()
-            pop.userConf = t.trim() !== "" && t.indexOf("# RanitaxOS") !== 0
+            pop.userConf = t.trim() !== "" && t.indexOf("# RanitaxOS") !== 0 && t.indexOf("# AnuraOS") !== 0
             const m = t.match(/^fps_limit=(\d+)/m)
             pop.fpsLimit = m ? parseInt(m[1]) : 0
         }
@@ -38,7 +38,7 @@ PopoverCard {
         if (userConf) { Notifs.toast("Límite de FPS", "Tienes tu propio MangoHud.conf: agrega fps_limit=" + n + " ahí", "input-gaming-symbolic"); return }
         fpsLimit = n
         Quickshell.execDetached(["sh", "-c",
-            'f="$1"; mkdir -p "$(dirname "$f")"; [ -s "$f" ] || printf "# RanitaxOS: MangoHud\\n" > "$f"; sed -i "/^fps_limit=/d" "$f"; [ "$2" -gt 0 ] && printf "fps_limit=%s\\n" "$2" >> "$f"; true',
+            'f="$1"; mkdir -p "$(dirname "$f")"; [ -s "$f" ] || printf "# AnuraOS: MangoHud\\n" > "$f"; sed -i "/^fps_limit=/d" "$f"; [ "$2" -gt 0 ] && printf "fps_limit=%s\\n" "$2" >> "$f"; true',
             "mh", mhConf, String(n)])
     }
     onOpenChanged: if (open) mh.reload()

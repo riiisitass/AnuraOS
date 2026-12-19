@@ -87,7 +87,7 @@ PanelWindow {
         readonly property var active: ToplevelManager.activeToplevel
         readonly property var activeEntry: active ? DesktopEntries.heuristicLookup(active.appId) : null
         // ventanas del propio shell (Personalizar, Tienda…): su título, no «Quickshell»
-        readonly property string activeName: !active ? "" : (active.appId === "org.quickshell" || active.appId.startsWith("ranitax-") ? (active.title || "RanitaxOS") : (activeEntry?.name ?? active.appId ?? ""))
+        readonly property string activeName: !active ? "" : (active.appId === "org.quickshell" || active.appId.startsWith("ranitax-") ? (active.title || "AnuraOS") : (activeEntry?.name ?? active.appId ?? ""))
 
         IslandButton {
             id: brand
@@ -101,26 +101,14 @@ PanelWindow {
                 leftPadding: 0
                 rightPadding: Theme.space2
 
-                Rectangle {     // badge con el gradiente firma
-                    width: 28; height: 28
-                    radius: Theme.radiusFull
+                // símbolo de AnuraOS a 16 px, con la tinta del tema y sin sombra (el vidrio da el contraste)
+                AnuraLogo {
                     anchors.verticalCenter: parent.verticalCenter
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-                        GradientStop { position: 0.0; color: Theme.accentPurple }
-                        GradientStop { position: 1.0; color: Theme.accentCyan }
-                    }
-                    Image {
-                        anchors.centerIn: parent
-                        width: 18; height: 18
-                        source: Qt.resolvedUrl("../../assets/rana-blanca.png")
-                        sourceSize: Qt.size(36, 36)
-                        smooth: true
-                    }
+                    size: 16
                 }
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "Ranitax"
+                    text: "AnuraOS"
                     width: implicitWidth
                     font.pixelSize: Theme.bodySize + 2
                     font.weight: Font.DemiBold

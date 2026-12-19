@@ -111,10 +111,10 @@ OverlayWindow {
                     GradientStop { position: 1; color: Qt.alpha(Theme.accentCyan, 0.35) }
                 }
                 border.width: 1; border.color: Theme.borderSpecular
-                Image { anchors.centerIn: parent; width: 72; height: 72; source: Qt.resolvedUrl("../../assets/rana-blanca.png"); sourceSize: Qt.size(144, 144) }
+                AnuraLogo { anchors.centerIn: parent; size: 72; onAccent: true }
             }
         }
-        Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: "Te damos la bienvenida a RanitaxOS"; font.pixelSize: 44; font.weight: Font.Bold }
+        Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: "Te damos la bienvenida a AnuraOS"; font.pixelSize: 44; font.weight: Font.Bold }
         Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: "Un sistema rápido, personalizable y hecho a tu medida"; color: Theme.textSecondary; font.pixelSize: Theme.bodySize + 4 }
         // tres razones, en píldoras de vidrio
         Row {
@@ -228,7 +228,7 @@ OverlayWindow {
                 spacing: Theme.space6
                 readonly property real cw: (parent.width - spacing * 3) / 4
                 Repeater {
-                    model: [["ranitax", "Ranitax", "Barra, isla y dock flotantes."], ["clasico", "Clásico", "Una barra inferior con inicio."],
+                    model: [["ranitax", "AnuraOS", "Barra, isla y dock flotantes."], ["clasico", "Clásico", "Una barra inferior con inicio."],
                             ["lateral", "Lateral", "Barra vertical con apps y estado."], ["minimal", "Minimal", "Escritorio limpio, interfaz oculta."]]
                     Choice {
                         required property var modelData

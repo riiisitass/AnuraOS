@@ -98,7 +98,7 @@ OverlayWindow {
                     x: 6; anchors.verticalCenter: parent.verticalCenter
                     width: 28; height: 28; radius: 14
                     color: Theme.accentPurple
-                    Image { anchors.centerIn: parent; width: 18; height: 18; source: Qt.resolvedUrl("../../assets/rana-blanca.png"); sourceSize: Qt.size(36, 36) }
+                    AnuraLogo { anchors.centerIn: parent; size: 18; onAccent: true }
                 }
                 Txt {
                     id: who

@@ -132,7 +132,7 @@ Singleton {
         const now = { overrides: overrides, custom: custom }
         const body = luaFor(now)
         // archivo para los próximos inicios
-        out.setText("-- RanitaxOS · atajos cambiados en Personalizar › Atajos (se genera solo; no editar a mano)\n"
+        out.setText("-- AnuraOS · atajos cambiados en Personalizar › Atajos (se genera solo; no editar a mano)\n"
                     + preamble + "\n" + body.join("\n") + "\n")
         // y ahora mismo: deshacer lo anterior y aplicar lo nuevo
         const chunk = preamble + "\n" + (_applied ? undoFor(_applied).join("\n") : "") + "\n" + body.join("\n")

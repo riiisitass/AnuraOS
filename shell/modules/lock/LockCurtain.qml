@@ -79,6 +79,15 @@ PanelWindow {
             }
             // igual que hyprlock (brightness = 0.9)
             Rectangle { anchors.fill: parent; color: Qt.rgba(0, 0, 0, 0.1) }
+            // símbolo de AnuraOS sobre la hora, en el mismo lugar y con la misma imagen que hyprlock
+            // (de noche con sombra suave, de día sin halo)
+            Image {
+                x: 116; y: curtain.height / 2 - 320 - 32
+                width: 64; height: 64
+                source: Qt.resolvedUrl("../../assets/anura-bloqueo-" + (Theme.isDark ? "noche" : "dia") + ".png")
+                sourceSize: Qt.size(128, 128)
+                smooth: true
+            }
             // la hora en el mismo lugar que hyprlock
             Txt {
                 x: 120; y: curtain.height / 2 - 200 - height / 2

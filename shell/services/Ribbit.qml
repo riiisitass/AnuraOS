@@ -58,7 +58,7 @@ Singleton {
     }
 
     readonly property string systemPrompt:
-        "Eres Ribbit, el asistente de RanitaxOS (Arch Linux con Hyprland). Responde en español, breve y claro. " +
+        "Eres Ribbit, el asistente de AnuraOS (Arch Linux con Hyprland). Responde en español, breve y claro. " +
         "Cuando sugieras comandos, ponlos en un bloque ```bash``` para que el usuario pueda ejecutarlos."
 
     function checkModel() {
@@ -123,7 +123,7 @@ Singleton {
             const norm = x => (x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
             const hit = apps.find(a => norm(a.name) === want) || apps.find(a => norm(a.name).startsWith(want))
                      || apps.find(a => norm(a.name).includes(want) || norm(a.genericName).includes(want) || norm(a.id).includes(want))
-            if (!hit) return "No encontré una app llamada «" + m[1] + "». Puedes buscarla en la Ranitax Store."
+            if (!hit) return "No encontré una app llamada «" + m[1] + "». Puedes buscarla en la Anura Store."
             hit.execute()
             return "Listo, abrí " + hit.name + "."
         }

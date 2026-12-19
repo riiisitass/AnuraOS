@@ -97,7 +97,7 @@ OverlayWindow {
         { name: Theme.isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro", icon: Theme.isDark ? "weather-clear-symbolic" : "weather-clear-night-symbolic", k: "modo claro oscuro tema apariencia dark light", run: () => Theme.isDark = !Theme.isDark },
         { name: "No molestar por 1 hora", icon: "notifications-disabled-symbolic", k: "no molestar hora silencio", run: () => Notifs.dndFor(60) },
         { name: "No molestar", where: "Centro de control", icon: "notifications-disabled-symbolic", k: "no molestar notificaciones silencio", run: () => Notifs.doNotDisturb = !Notifs.doNotDisturb },
-        { name: "Vaciar papelera", where: "Papelera", icon: "user-trash-full-symbolic", k: "vaciar papelera basura trash", run: sh('gio trash --empty && notify-send -a RanitaxOS "Papelera vacía"') },
+        { name: "Vaciar papelera", where: "Papelera", icon: "user-trash-full-symbolic", k: "vaciar papelera basura trash", run: sh('gio trash --empty && notify-send -a AnuraOS "Papelera vacía"') },
         { name: "Mouse y teclado", where: "Personalizar › Mouse y teclado", icon: "input-mouse-symbolic", k: "mouse raton puntero touchpad teclado velocidad repeticion distribucion", run: () => Overlays.app("personalizar", "raton") },
         { name: "Pantalla y escala", where: "Personalizar › Pantalla", icon: "video-display-symbolic", k: "pantalla escala tamano monitor brillo resolucion", run: () => Overlays.app("personalizar", "pantalla") },
         { name: "Notificaciones", where: "Personalizar › Notificaciones", icon: "preferences-system-notifications-symbolic", k: "notificaciones avisos silenciar app", run: () => Overlays.app("personalizar", "notificaciones") },
@@ -187,7 +187,7 @@ OverlayWindow {
                               run: () => Quickshell.execDetached(["xdg-open", /^https?:/i.test(raw) ? raw : "https://" + raw]) })
             if (/^[~\/]/.test(raw))
                 direct.push({ name: "Abrir la carpeta " + raw, icon: "folder-open-symbolic", action: true, id: "ruta",
-                              run: () => Quickshell.execDetached(["sh", "-c", 'p="$1"; case "$p" in "~"*) p="$HOME${p#?}";; esac; [ -e "$p" ] && exec xdg-open "$p"; notify-send -a RanitaxOS "No existe" "$1"', "ruta", raw]) })
+                              run: () => Quickshell.execDetached(["sh", "-c", 'p="$1"; case "$p" in "~"*) p="$HOME${p#?}";; esac; [ -e "$p" ] && exec xdg-open "$p"; notify-send -a AnuraOS "No existe" "$1"', "ruta", raw]) })
             if (/^>\s*\S/.test(raw))
                 return [{ name: "Ejecutar en la terminal: " + raw.replace(/^>\s*/, ""), icon: "utilities-terminal-symbolic", action: true, id: "cmd",
                           run: () => Quickshell.execDetached(["kitty", "--hold", "sh", "-c", raw.replace(/^>\s*/, "")]) }]
@@ -679,7 +679,7 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
             Txt {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter
                 visible: !win.askMode && !win.calc && win.query !== ""
-                text: "Escribe ? al inicio para preguntarle a Ribbit AI, o búscala en la Ranitax Store"
+                text: "Escribe ? al inicio para preguntarle a Ribbit AI, o búscala en la Anura Store"
                 color: Theme.textSecondary
                 font.pixelSize: Theme.labelSize + 1
             }
@@ -719,7 +719,9 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
                             Txt { anchors.verticalCenter: parent.verticalCenter; width: 190; text: modelData.t; elide: Text.ElideRight; color: modelData.danger ? Theme.error : Theme.textPrimary }
                         }
                         HoverHandler { id: amh; cursorShape: Qt.PointingHandCursor }
-                        TapHandler { onTapped: { appMenu.visible = false; modelData.a() } }
+                        // MouseArea y no TapHandler: el clic tiene que quedarse en el menú (con TapHandler
+                        // lo tomaba el ícono de debajo y se abría esa app en vez de la opción elegida)
+                        MouseArea { anchors.fill: parent; onClicked: { appMenu.visible = false; modelData.a() } }
                     }
                 }
             }
@@ -752,12 +754,10 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
                     GradientStop { position: 0.0; color: Theme.accentPurple }
                     GradientStop { position: 1.0; color: Theme.accentCyan }
                 }
-                Image {
+                AnuraLogo {
                     anchors.centerIn: parent
-                    width: 22; height: 22
-                    source: Qt.resolvedUrl("../../assets/rana-blanca.png")
-                    sourceSize: Qt.size(44, 44)
-                    smooth: true
+                    size: 22
+                    onAccent: true
                 }
             }
             Column {

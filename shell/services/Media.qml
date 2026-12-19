@@ -126,7 +126,7 @@ Singleton {
         lyrics = []; lyricsState = ""
         if (!lyricsWanted || !player || !player.trackTitle) return
         lyricsState = "buscando"
-        lrc.command = ["sh", "-c", 'curl -sfG --max-time 8 -A "RanitaxOS" https://lrclib.net/api/get --data-urlencode "artist_name=$1" --data-urlencode "track_name=$2" ' + (player.length > 0 ? '--data-urlencode "duration=$3"' : '') + ' || curl -sfG --max-time 8 -A "RanitaxOS" https://lrclib.net/api/search --data-urlencode "track_name=$2" --data-urlencode "artist_name=$1"',
+        lrc.command = ["sh", "-c", 'curl -sfG --max-time 8 -A "AnuraOS" https://lrclib.net/api/get --data-urlencode "artist_name=$1" --data-urlencode "track_name=$2" ' + (player.length > 0 ? '--data-urlencode "duration=$3"' : '') + ' || curl -sfG --max-time 8 -A "AnuraOS" https://lrclib.net/api/search --data-urlencode "track_name=$2" --data-urlencode "artist_name=$1"',
                        "letra", player.trackArtist || "", player.trackTitle || "", String(Math.round(player.length || 0))]
         lrc.key = trackKey
         lrc.running = true
