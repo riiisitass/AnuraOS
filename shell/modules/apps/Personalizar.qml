@@ -1661,10 +1661,10 @@ AppWindow {
     }
 
     readonly property var presets: [
-        { id: "liquid-dunas", name: "Liquid Dunas", by: "@anura", desc: "Oscuro profundo · Blur alto", wall: "dunas-noche.jpg", tint: "transparent", accent: "#3B82F6", dark: true, glass: "intenso" },
-        { id: "charca-zen", name: "Charca Zen", by: "@ribbit", desc: "Tonos cian · Vidrio suave", wall: "dunas-dia.jpg", tint: "#22D3EE", accent: "#22D3EE", dark: false, glass: "liquid" },
-        { id: "cyber-morado", name: "Cyber Morado", by: "@anura", desc: "Neón morado · Alto contraste", wall: "dunas-noche.jpg", tint: "#8B5CF6", accent: "#8B5CF6", dark: true, glass: "liquid" },
-        { id: "minimal-cristal", name: "Minimal Cristal", by: "@ribbit", desc: "Minimalista · Sin distracciones", wall: "dunas-dia.jpg", tint: "transparent", accent: "#9CA3AF", dark: false, glass: "sutil" }
+        { id: "anura-ondas", name: "Anura Ondas", by: "@anura", desc: "Cristal oscuro · Ondas fluidas", wall: "ondas-noche.jpg", tint: "transparent", accent: "#8B5CF6", dark: true, glass: "intenso" },
+        { id: "cristal-dia", name: "Cristal Día", by: "@anura", desc: "Claro sereno · Vidrio suave", wall: "ondas-dia.jpg", tint: "transparent", accent: "#3B82F6", dark: false, glass: "liquid" },
+        { id: "horizonte-noche", name: "Horizonte Noche", by: "@anura", desc: "Lago nocturno · Tonos azules", wall: "horizonte-noche.jpg", tint: "transparent", accent: "#3B82F6", dark: true, glass: "liquid" },
+        { id: "horizonte-dia", name: "Horizonte Día", by: "@anura", desc: "Bruma matinal · Sin distracciones", wall: "horizonte-dia.jpg", tint: "transparent", accent: "#9CA3AF", dark: false, glass: "sutil" }
     ]
     property var _before: null
     function applyPreset(p, keep) {
