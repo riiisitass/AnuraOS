@@ -6,7 +6,7 @@ import "../../theme"
 import "../../components"
 import "../../services"
 
-// Dock flotante de RanitaxOS: píldora de Liquid Glass centrada abajo.
+// Dock flotante de AnuraOS: píldora de Liquid Glass centrada abajo.
 // Íconos con elevación elástica al pasar el mouse, pulsación, tooltip de vidrio
 // y punto de «app abierta» (ToplevelManager de Quickshell, protocolo wlr-foreign-toplevel).
 // Solo la píldora y el tooltip reciben clics (mask). Blur: namespace "ranitax-dock".
@@ -27,7 +27,7 @@ PanelWindow {
         { id: "store",    label: "Anura Store", theme: "ranitax-tienda",            cmd: ["ranitax-store"], match: "ranitax-store|ranitax.store" }
     ]
 
-    // En la sesión live (Figma Frame 18) el dock suma «Instalar RanitaxOS»
+    // En la sesión live (Figma Frame 18) el dock suma «Instalar AnuraOS»
     readonly property bool live: Quickshell.env("USER") === "liveuser" || Quickshell.env("RANITAX_LIVE") === "1"
     readonly property var liveApps: live ? [{ id: "installer", label: "Instalar AnuraOS", theme: "ranitax-instalar", cmd: ["sh", "-c", "pkexec calamares || sudo -E calamares"], match: "calamares" }] : []
 
@@ -188,6 +188,7 @@ PanelWindow {
         GlassPanel {
             anchors.fill: parent; elevated: true; radius: Theme.radiusLg
             tint: Theme.menuSmoke
+            borderColor: Theme.menuBorder
             Column {
                 id: mcol
                 x: Theme.space2; y: Theme.space2; width: parent.width - Theme.space4
@@ -311,7 +312,8 @@ PanelWindow {
                         transformOrigin: Item.Bottom
 
                         property real lift: slot.hovered ? -Theme.dockHoverLift : slot.neighbor ? -Theme.dockHoverLift / 2 : 0
-                        property real grow: tap.pressed ? 0.94 : slot.hovered ? Theme.dockHoverScale : slot.neighbor ? 1 + (Theme.dockHoverScale - 1) * 0.4 : 1.0
+                        // lupa continua con resorte; al clic se comprime (0.88) y suelta con rebote elástico
+                        property real grow: tap.pressed ? 0.88 : slot.hovered ? Theme.dockHoverScale : slot.neighbor ? 1 + (Theme.dockHoverScale - 1) * 0.4 : 1.0
                         y: lift + bounce
                         scale: grow
                         // rebote mientras la app abre
@@ -325,7 +327,7 @@ PanelWindow {
                             PauseAnimation { duration: 120 }
                         }
                         Behavior on lift { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: 0.1 } }
-                        Behavior on grow { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: Motion.qtEpsilon } }
+                        Behavior on grow { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: tap.pressed ? Motion.snappyDamping : 0.42; epsilon: Motion.qtEpsilon } }
 
                         // Inicio: insignia con el gradiente firma y canto especular alineado con los squircles
                         Rectangle {
@@ -342,10 +344,39 @@ PanelWindow {
                         }
                         // símbolo de AnuraOS en blanco sobre el degradado de Inicio, versión «sm», sin sombra
                         AnuraLogo {
+                            id: startLogo
                             visible: slot.modelData.id === "start"
                             anchors.centerIn: parent
                             size: 24
                             onAccent: true
+                            // micro-pulso al abrir el lanzador
+                            property real pop: 1
+                            scale: pop
+                            SequentialAnimation {
+                                id: startPop
+                                NumberAnimation { target: startLogo; property: "pop"; to: 1.2; duration: 110; easing.type: Easing.OutQuad }
+                                NumberAnimation { target: startLogo; property: "pop"; to: 1; duration: 340; easing.type: Easing.OutBack }
+                            }
+                            Connections {
+                                target: Overlays
+                                enabled: startLogo.visible
+                                function onActiveChanged() { if (Overlays.active === "launcher") startPop.restart() }
+                            }
+                        }
+                        // brillo especular al pasar el mouse: luz cenital sobre el squircle del ícono
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.margins: 2
+                            radius: 11
+                            z: 2
+                            opacity: slot.hovered ? 1 : 0
+                            visible: opacity > 0 && slot.modelData.id !== "ribbit"
+                            Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+                            gradient: Gradient {
+                                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.26) }
+                                GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0.04) }
+                                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0) }
+                            }
                         }
                         // Ícono de app de WhiteSur, a todo el tamaño de la celda
                         // Ribbit AI: el orbe en modo cristal
@@ -405,7 +436,9 @@ PanelWindow {
                                 height: 5; radius: 2.5
                                 // claro sobre el vidrio (antes celeste, se perdía en fondos azules)
                                 color: slot.focused ? Theme.textPrimary : Qt.alpha(Theme.textPrimary, 0.55)
-                                Behavior on width { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+                                // la píldora de la ventana enfocada se estira con resorte elástico
+                                Behavior on width { SpringAnimation { spring: 6; damping: 0.32; epsilon: 0.05 } }
+                                Behavior on color { ColorAnimation { duration: Motion.fast } }
                             }
                         }
                     }

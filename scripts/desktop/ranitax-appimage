@@ -11,7 +11,7 @@ nombre=$(basename -- "$f")
 nombre=${nombre%.[Aa]pp[Ii]mage}
 nombre=${nombre%%-x86_64}
 
-aviso() { notify-send -a RanitaxOS -i application-x-executable "$@" 2>/dev/null || true; }
+aviso() { notify-send -a AnuraOS -i application-x-executable "$@" 2>/dev/null || true; }
 
 abrir() {
     chmod u+x -- "$1" || { aviso "No se pudo abrir «$nombre»" "No hay permiso para cambiar el archivo."; exit 1; }

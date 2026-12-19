@@ -14,9 +14,10 @@ Item {
     Canvas {
         id: cv
         anchors.fill: parent
-        property real v: Math.max(0, Math.min(1, ring.value))
+        // sin animación y en pasos de 2 %: animar el aro cada 2 s mantenía vivo el reloj de animaciones,
+        // y con él Qt repintaba todas las capas del shell (y Hyprland recalculaba el blur bajo cada ventana)
+        property real v: Math.round(Math.max(0, Math.min(1, ring.value)) * 50) / 50
         property color c: ring.tint
-        Behavior on v { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
         onVChanged: requestPaint()
         onCChanged: requestPaint()
         onPaint: {

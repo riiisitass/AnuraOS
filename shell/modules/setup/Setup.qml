@@ -9,6 +9,9 @@ import "../../services"
 // perfil, Colores y fondo, Material y Sonidos. Lo elegido queda en
 // ~/.local/state/ranitax-v2/setup.json; el color, el fondo y el modo se
 // aplican al momento con Wallpaper/Theme. Para repetirlo: ipc call setup open
+//
+// Rendimiento (llvmpipe): las únicas animaciones continuas (anillos de la portada y reposo del logo)
+// corren solo con el asistente abierto, en el Paso 0 y fuera del Modo Juego.
 OverlayWindow {
     id: win
     name: "setup"
@@ -18,11 +21,15 @@ OverlayWindow {
     property int step: 0                       // 0 bienvenida · 1..4 pasos
     property int _prevStep: 0
     property int stepDir: 1
-    onStepChanged: { stepDir = step >= _prevStep ? 1 : -1; _prevStep = step }
+    onStepChanged: {
+        stepDir = step >= _prevStep ? 1 : -1; _prevStep = step
+        if (step === 0) win.playIntro()
+    }
     property string layout: "ranitax"
     property string profile: "trabajo"
     property string material: "glass"
     property string sound: "original"
+    property bool leaving: false               // salida suave hacia el escritorio
 
     readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/ranitax-v2"
 
@@ -40,12 +47,15 @@ OverlayWindow {
         onLoadFailed: first.start()
     }
     Timer { id: first; interval: 800; onTriggered: { win.step = 0; Overlays.open("setup") } }
+    onShownChanged: if (shown) { leaving = false; playIntro() }
 
     function finish() {
         const o = { layout, profile, material, sound, done: true }
         Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && printf %s "$2" > "$1/setup.json"', "sh", stateDir, JSON.stringify(o)])
-        Overlays.close()
+        leaving = true
+        bye.restart()
     }
+    Timer { id: bye; interval: 380; onTriggered: Overlays.close() }
     // muestra del tema de sonido (los mismos .wav que suenan con cada aviso)
     function preview(id) { Notifs.chime(id) }
 
@@ -54,12 +64,66 @@ OverlayWindow {
         if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { if (step < 4) step++; else finish(); event.accepted = true }
     }
 
-    // fondo desenfocado y oscurecido (no hay blur en QML: velo denso sobre el blur de Hyprland)
-    Image { anchors.fill: parent; source: "file://" + Wallpaper.source; sourceSize.width: 480; fillMode: Image.PreserveAspectCrop; smooth: true }
-    Rectangle { anchors.fill: parent; color: Qt.alpha(Theme.glassBase, 0.7) }
+    // entrada escalonada de la portada: logo → título → subtítulo → píldoras → botones (un solo reloj: introT)
+    property real introT: 1
+    NumberAnimation { id: intro; target: win; property: "introT"; from: 0; to: 1; duration: 1500; easing.type: Easing.Linear }
+    function playIntro() { intro.restart(); heroLogo.replay() }
+    // progreso propio de cada pieza: arranca a los `d` ms y dura 520 ms (OutCubic)
+    function stagger(d) { const q = Math.max(0, Math.min(1, (introT * 1500 - d) / 520)); return 1 - Math.pow(1 - q, 3) }
+
+    // ── Atmósfera: fondo nítido con fundido al cambiar de fondo o de modo, y velo de vidrio ──
+    Item {
+        anchors.fill: parent
+        Image {
+            id: bgNow
+            anchors.fill: parent
+            source: "file://" + Wallpaper.source
+            sourceSize.width: 1920
+            fillMode: Image.PreserveAspectCrop
+            smooth: true
+            cache: false
+        }
+        // el fondo anterior se queda encima y se desvanece (crossfade)
+        Image {
+            id: bgOld
+            anchors.fill: parent
+            sourceSize.width: 1920
+            fillMode: Image.PreserveAspectCrop
+            smooth: true
+            cache: false
+            opacity: 0
+            visible: opacity > 0
+            NumberAnimation on opacity { id: bgFade; running: false; from: 1; to: 0; duration: 520; easing.type: Easing.InOutQuad }
+            onOpacityChanged: if (opacity === 0) source = ""
+        }
+        Connections {
+            target: Wallpaper
+            function onSourceChanged() {
+                bgOld.source = bgNow.source
+                bgOld.opacity = 1
+                bgFade.restart()
+            }
+        }
+        // velo equilibrado: deja ver el fondo y asegura contraste (tinta #11151E de día, blanco de noche)
+        Rectangle {
+            anchors.fill: parent
+            color: Theme.isDark ? Qt.rgba(12/255, 15/255, 24/255, 0.58) : Qt.rgba(248/255, 250/255, 253/255, 0.58)
+            Behavior on color { ColorAnimation { duration: 420; easing.type: Easing.InOutQuad } }
+        }
+    }
+
+    // todo el contenido sale junto al terminar
+    Item {
+        id: stage
+        anchors.fill: parent
+        opacity: win.leaving ? 0 : 1
+        scale: win.leaving ? 1.03 : 1
+        Behavior on opacity { NumberAnimation { duration: 340; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: 340; easing.type: Easing.OutCubic } }
 
     component Next: Rectangle {
-        property string label: "Siguiente →"
+        id: nx
+        property string label: "Siguiente"
         signal clicked()
         width: nl.implicitWidth + Theme.space6 * 2; height: 46; radius: 23
         gradient: Gradient {
@@ -67,56 +131,86 @@ OverlayWindow {
             GradientStop { position: 0.0; color: Theme.accentPurple }
             GradientStop { position: 1.0; color: Theme.accentCyan }
         }
+        border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.28)
+        scale: nma.pressed ? 0.95 : nma.containsMouse ? 1.03 : 1
+        Behavior on scale { SpringAnimation { spring: 5; damping: 0.35; epsilon: 0.005 } }
         Txt { id: nl; anchors.centerIn: parent; width: implicitWidth; text: parent.label; color: "white"; font.weight: Font.DemiBold; font.pixelSize: Theme.bodySize + 2 }
-        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: parent.clicked() }
+        MouseArea { id: nma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: nx.clicked() }
     }
 
-    // ── Bienvenida ──
+    // ── Paso 0 · Portada ──
+
     Column {
         id: hello
         visible: opacity > 0
         anchors.centerIn: parent
-        anchors.verticalCenterOffset: win.step === 0 && shown ? 0 : (win.step > 0 ? -18 : 24)
-        spacing: Theme.space6
-        // entrada suave: sube y aparece, y se desvanece al pasar al Paso 1
-        property bool shown: false
-        opacity: win.step === 0 && shown ? 1 : 0
+        anchors.horizontalCenterOffset: win.step === 0 ? 0 : -28
+        spacing: Theme.space4
+        opacity: win.step === 0 ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
-        Behavior on anchors.verticalCenterOffset { SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: 0.2 } }
-        Component.onCompleted: Qt.callLater(() => hello.shown = true)
+        Behavior on anchors.horizontalCenterOffset { SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: 0.2 } }
+
         Item {
             anchors.horizontalCenter: parent.horizontalCenter
-            width: 200; height: 200
-            // halo de color que respira detrás del logo
+            width: 220; height: 200
+            opacity: win.stagger(0)
+            // anillos sutiles que respiran detrás del logo (solo en el Paso 0 y con el asistente abierto)
             Repeater {
                 model: 3
                 Rectangle {
                     required property int index
                     anchors.centerIn: parent
-                    width: 120 + (index + 1) * 24; height: width; radius: width / 2
+                    width: 132 + (index + 1) * 26; height: width; radius: width / 2
                     color: "transparent"
                     border.width: 1
-                    border.color: Qt.alpha(index === 1 ? Theme.accentCyan : Theme.accentPurple, 0.35 - index * 0.1)
+                    border.color: Qt.alpha(index === 1 ? Theme.accentCyan : Theme.accentPurple, 0.32 - index * 0.09)
                     SequentialAnimation on scale {
+                        running: win.shown && win.step === 0 && !win.leaving && !SystemStatus.gameMode
                         loops: Animation.Infinite
                         NumberAnimation { from: 0.96; to: 1.04; duration: 2400 + index * 400; easing.type: Easing.InOutSine }
                         NumberAnimation { from: 1.04; to: 0.96; duration: 2400 + index * 400; easing.type: Easing.InOutSine }
                     }
                 }
             }
+            // baldosa de cristal con el degradado firma y el símbolo animado
             Rectangle {
-                anchors.centerIn: parent; width: 120; height: 120; radius: 60
+                anchors.centerIn: parent; width: 128; height: 128; radius: 34
                 gradient: Gradient {
-                    GradientStop { position: 0; color: Qt.alpha(Theme.accentPurple, 0.55) }
-                    GradientStop { position: 1; color: Qt.alpha(Theme.accentCyan, 0.35) }
+                    orientation: Gradient.Vertical
+                    GradientStop { position: 0; color: Qt.lighter(Theme.accentPurple, 1.12) }
+                    GradientStop { position: 1; color: Qt.darker(Theme.accentPurple, 1.18) }
                 }
-                border.width: 1; border.color: Theme.borderSpecular
-                AnuraLogo { anchors.centerIn: parent; size: 72; onAccent: true }
+                border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.32)
+                Rectangle {
+                    anchors.fill: parent; anchors.margins: 1; radius: 33
+                    gradient: Gradient {
+                        GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 0.22) }
+                        GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.0) }
+                    }
+                }
+                AnuraLogoAnimated {
+                    id: heroLogo
+                    anchors.centerIn: parent
+                    size: 88
+                    onAccent: true
+                    idlePulse: true
+                    active: win.shown && win.step === 0 && !win.leaving
+                }
+                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: heroLogo.replay() }
             }
         }
-        Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: "Te damos la bienvenida a AnuraOS"; font.pixelSize: 44; font.weight: Font.Bold }
-        Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: "Un sistema rápido, personalizable y hecho a tu medida"; color: Theme.textSecondary; font.pixelSize: Theme.bodySize + 4 }
-        // tres razones, en píldoras de vidrio
+        Txt {
+            anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth
+            text: "Te damos la bienvenida a AnuraOS"; font.pixelSize: 44; font.weight: Font.Bold
+            opacity: win.stagger(260); transform: Translate { y: 14 * (1 - win.stagger(260)) }
+        }
+        Txt {
+            anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth
+            text: "Un sistema rápido, personalizable y hecho a tu medida"; color: Theme.textSecondary; font.pixelSize: Theme.bodySize + 4
+            opacity: win.stagger(400); transform: Translate { y: 14 * (1 - win.stagger(400)) }
+        }
+        Item { width: 1; height: Theme.space1 }
+        // tres razones, en píldoras de vidrio limpias
         Row {
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: Theme.space3
@@ -124,8 +218,12 @@ OverlayWindow {
                 model: [["Liquid Glass", "applications-graphics-symbolic"], ["Listo para jugar", "input-gaming-symbolic"], ["Ribbit AI en tu equipo", "user-available-symbolic"]]
                 Rectangle {
                     required property var modelData
+                    required property int index
                     width: pr.implicitWidth + Theme.space4 * 2; height: 36; radius: 18
-                    color: Theme.hoverTint; border.width: 1; border.color: Theme.innerBorder
+                    color: Theme.menuGlass; border.width: 1; border.color: Theme.glassOuterBorder
+                    opacity: win.stagger(540 + index * 70)
+                    transform: Translate { y: 12 * (1 - win.stagger(540 + index * 70)) }
+                    Rectangle { anchors.fill: parent; anchors.margins: 1; radius: 17; color: "transparent"; border.width: 1; border.color: Theme.glassBevel }
                     Row {
                         id: pr
                         anchors.centerIn: parent; spacing: Theme.space2
@@ -136,36 +234,143 @@ OverlayWindow {
             }
         }
         Item { width: 1; height: Theme.space4 }
-        Next { anchors.horizontalCenter: parent.horizontalCenter; label: "Empezar →"; onClicked: win.step = 1 }
+        Next {
+            anchors.horizontalCenter: parent.horizontalCenter; label: "Empezar"; onClicked: win.step = 1
+            opacity: win.stagger(780); transform: Translate { y: 12 * (1 - win.stagger(780)) }
+        }
         Txt {
             anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth
             text: "Saltar configuración"; color: Theme.textSecondary
-            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.finish() }
+            opacity: win.stagger(900)
+            font.underline: skipMa.containsMouse
+            MouseArea { id: skipMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.finish() }
+        }
+    }
+
+    // ── Vista previa viva del escritorio AnuraOS ──
+    // refleja en tiempo real el tema, el acento, el fondo y el perfil de cristal elegido
+    component MiniDesk: Rectangle {
+        id: md
+        readonly property real u: width / 480
+        function mat(c) {
+            if (win.material === "solido") return Qt.alpha(c, 0.96)
+            if (win.material === "translucido") return Qt.alpha(c, Math.min(1, c.a + 0.14))
+            return c
+        }
+        radius: Theme.radiusLg
+        color: "transparent"
+        clip: true
+        border.width: 1; border.color: Theme.glassOuterBorder
+        Image { anchors.fill: parent; anchors.margins: 1; source: "file://" + Wallpaper.source; sourceSize.width: 640; fillMode: Image.PreserveAspectCrop; asynchronous: true }
+        // 3 islas
+        Rectangle {
+            x: 10 * md.u; y: 8 * md.u; width: 92 * md.u; height: 18 * md.u; radius: height / 2
+            color: md.mat(Theme.glassSmoke); border.width: 1; border.color: Theme.glassOuterBorder
+            AnuraLogo { x: 7 * md.u; anchors.verticalCenter: parent.verticalCenter; size: Math.max(8, Math.round(10 * md.u)) }
+            Rectangle { x: 22 * md.u; anchors.verticalCenter: parent.verticalCenter; width: 40 * md.u; height: 4 * md.u; radius: 2 * md.u; color: Theme.textPrimary; opacity: 0.8 }
+        }
+        Rectangle {
+            anchors.horizontalCenter: parent.horizontalCenter; y: 8 * md.u; width: 74 * md.u; height: 18 * md.u; radius: height / 2
+            color: md.mat(Theme.glassSmoke); border.width: 1; border.color: Theme.glassOuterBorder
+            Rectangle { anchors.centerIn: parent; width: 34 * md.u; height: 4 * md.u; radius: 2 * md.u; color: Theme.textPrimary; opacity: 0.8 }
+        }
+        Rectangle {
+            anchors.right: parent.right; anchors.rightMargin: 10 * md.u; y: 8 * md.u; width: 64 * md.u; height: 18 * md.u; radius: height / 2
+            color: md.mat(Theme.glassSmoke); border.width: 1; border.color: Theme.glassOuterBorder
+            Row {
+                anchors.centerIn: parent; spacing: 5 * md.u
+                Repeater { model: 4; Rectangle { width: 6 * md.u; height: 6 * md.u; radius: 3 * md.u; color: Theme.textPrimary; opacity: 0.75 } }
+            }
+        }
+        // mini ventana de dos planos con − □ ×
+        Rectangle {
+            id: mw
+            x: 70 * md.u; y: 46 * md.u; width: 300 * md.u; height: 150 * md.u; radius: 12 * md.u
+            color: md.mat(Theme.windowSidebar); border.width: 1; border.color: Theme.glassOuterBorder
+            Rectangle {
+                x: 78 * md.u; y: 1; width: parent.width - x - 1; height: parent.height - 2
+                topRightRadius: 11 * md.u; bottomRightRadius: 11 * md.u
+                color: md.mat(Theme.windowContent)
+            }
+            Rectangle { x: 78 * md.u; y: 1; width: 1; height: parent.height - 2; color: Theme.dividerColor }
+            Column {
+                x: 10 * md.u; y: 26 * md.u; spacing: 6 * md.u
+                Rectangle { width: 56 * md.u; height: 9 * md.u; radius: 4.5 * md.u; color: Theme.accentPurple }
+                Repeater { model: 4; Rectangle { width: (48 - index * 6) * md.u; height: 5 * md.u; radius: 2.5 * md.u; color: Theme.textSecondary; opacity: 0.6 } }
+            }
+            Row {
+                anchors.right: parent.right; anchors.rightMargin: 8 * md.u; y: 7 * md.u; spacing: 4 * md.u
+                Repeater {
+                    model: ["window-minimize-symbolic", "window-maximize-symbolic", "window-close-symbolic"]
+                    Rectangle {
+                        required property string modelData
+                        width: 12 * md.u; height: width; radius: width / 2
+                        color: Theme.cardFill; border.width: 1; border.color: Theme.innerBorder
+                        Icon { anchors.centerIn: parent; themeName: parent.modelData; size: Math.max(6, Math.round(7 * md.u)) }
+                    }
+                }
+            }
+            Column {
+                x: 92 * md.u; y: 26 * md.u; spacing: 7 * md.u
+                Rectangle { width: 110 * md.u; height: 10 * md.u; radius: 5 * md.u; color: Theme.textPrimary; opacity: 0.85 }
+                Row {
+                    spacing: 7 * md.u
+                    Repeater {
+                        model: 3
+                        Rectangle { width: 60 * md.u; height: 56 * md.u; radius: 8 * md.u; color: Theme.cardFill; border.width: 1; border.color: Theme.innerBorder }
+                    }
+                }
+            }
+        }
+        // mini dock con Inicio y los 4 íconos de AnuraOS
+        Rectangle {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom; anchors.bottomMargin: 8 * md.u
+            width: dockRow.width + 14 * md.u; height: 30 * md.u; radius: height / 2
+            color: md.mat(Theme.glassSmoke); border.width: 1; border.color: Theme.glassOuterBorder
+            Row {
+                id: dockRow
+                anchors.centerIn: parent; spacing: 5 * md.u
+                Rectangle {
+                    width: 21 * md.u; height: width; radius: 6 * md.u
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0; color: Theme.accentPurple }
+                        GradientStop { position: 1; color: Theme.accentCyan }
+                    }
+                    AnuraLogo { anchors.centerIn: parent; size: Math.max(8, Math.round(13 * md.u)); onAccent: true }
+                }
+                Repeater {
+                    model: ["ranitax-archivos", "ranitax-terminal", "ranitax-tienda", "ranitax-instalar"]
+                    Icon { required property string modelData; themeName: modelData; size: Math.round(21 * md.u) }
+                }
+            }
         }
     }
 
     // ── Pasos ──
     Item {
+        id: steps
         visible: opacity > 0
         opacity: win.step > 0 ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
         anchors.fill: parent
-        anchors.margins: 120
+        anchors.margins: 112
 
         Column {
             id: head
             spacing: Theme.space2
             width: parent.width
-            Txt { width: parent.width; text: "Paso " + win.step + " de 4"; color: Theme.textSecondary }
+            Txt { width: parent.width; text: "Paso " + win.step + " de 4"; color: Theme.textSecondary; font.weight: Font.Medium }
             Txt { width: parent.width; text: ["", "Elige la apariencia de tu escritorio", "Colores y fondo", "Material y rendimiento", "Sonidos del escritorio"][win.step]; font.pixelSize: 40; font.weight: Font.Bold }
             Txt {
                 width: parent.width
-                text: ["", "", "Elige un color de acento y un fondo. Puedes cambiarlos cuando quieras.", "Ajusta el nivel de transparencia y efectos según tu equipo.", "Toca ▶ para escuchar una muestra. Podrás cambiarlo cuando quieras desde Personalizar."][win.step]
+                text: ["", "Así se acomodan la barra, la isla y el dock. Puedes cambiarlo cuando quieras.", "Elige un color de acento y un fondo. El modo claro u oscuro sigue al fondo.", "Ajusta el nivel de transparencia y efectos según tu equipo.", "Toca el botón de reproducir para escuchar una muestra."][win.step]
                 visible: text !== ""; color: Theme.textSecondary
             }
         }
 
-        // tarjeta de opción reutilizable
+        // tarjeta de opción: el mismo vidrio de la interfaz (bisel de 1 px, sin gris sucio)
         component Choice: Rectangle {
             id: ch
             property bool on: false
@@ -175,9 +380,13 @@ OverlayWindow {
             default property alias preview: pv.data
             signal picked()
             radius: Theme.radiusLg
-            color: Theme.glassElevated
+            color: Theme.menuGlass
             border.width: on ? 2 : 1
-            border.color: on ? Theme.accentPurple : Theme.innerBorder
+            border.color: on ? Theme.accentPurple : Theme.glassOuterBorder
+            scale: chMa.pressed ? 0.98 : chMa.containsMouse ? 1.01 : 1
+            Behavior on scale { SpringAnimation { spring: 5; damping: 0.4; epsilon: 0.002 } }
+            Behavior on border.color { ColorAnimation { duration: Motion.fast } }
+            Rectangle { anchors.fill: parent; anchors.margins: ch.border.width; radius: ch.radius - ch.border.width; color: "transparent"; border.width: 1; border.color: Theme.glassBevel }
             Item { id: pv; x: Theme.space3; y: Theme.space3; width: parent.width - Theme.space6; height: parent.height * 0.55 }
             Row {
                 x: Theme.space4; y: pv.y + pv.height + Theme.space3
@@ -196,192 +405,272 @@ OverlayWindow {
                 wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight
             }
             Rectangle {
-                visible: ch.on; x: parent.width - 14; y: -10
+                x: parent.width - 14; y: -10
                 width: 24; height: 24; radius: 12; color: Theme.accentPurple
+                scale: ch.on ? 1 : 0
+                Behavior on scale { SpringAnimation { spring: 6; damping: 0.35; epsilon: 0.005 } }
                 Icon { anchors.centerIn: parent; themeName: "object-select-symbolic"; size: 12; color: "white" }
             }
-            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ch.picked() }
+            MouseArea { id: chMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ch.picked() }
         }
 
         component Pill: Rectangle {
+            id: pil
             property bool on
             property string label
             signal clicked()
             width: pl.implicitWidth + Theme.space6 * 2; height: 40; radius: 20
-            color: on ? Theme.accentPurple : Theme.hoverTint
-            border.width: on ? 0 : 1; border.color: Theme.innerBorder
+            color: on ? Theme.accentPurple : Theme.menuGlass
+            border.width: on ? 0 : 1; border.color: Theme.glassOuterBorder
+            Behavior on color { ColorAnimation { duration: Motion.fast } }
             Txt { id: pl; anchors.centerIn: parent; width: implicitWidth; text: parent.label; color: parent.on ? "white" : Theme.textPrimary; font.weight: Font.Medium }
-            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: parent.clicked() }
+            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pil.clicked() }
+        }
+
+        // desplazamiento direccional: entra desde ±28 px según el sentido y sale hacia el otro lado
+        component StepPane: Item {
+            property int n
+            visible: opacity > 0
+            opacity: win.step === n ? 1 : 0
+            x: win.step === n ? 0 : (n > win.step ? 28 : -28)
+            y: head.height + Theme.space6 * 2
+            width: parent.width
+            height: parent.height - y - 80
+            Behavior on opacity { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
+            Behavior on x { SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: 0.2 } }
         }
 
         // Paso 1 · apariencia y perfil
-        Column {
-            visible: opacity > 0
-            opacity: win.step === 1 ? 1 : 0
-            x: win.step === 1 ? 0 : (1 > win.step ? 32 : -32)
-            Behavior on opacity { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
-            Behavior on x { SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: 0.2 } }
-            y: head.height + Theme.space6 * 2
-            width: parent.width
-            spacing: Theme.space6
+        StepPane {
+            n: 1
+            Column {
+                width: parent.width
+                spacing: Theme.space6
+                Row {
+                    spacing: Theme.space6
+                    readonly property real cw: (parent.width - spacing * 3) / 4
+                    Repeater {
+                        model: [["ranitax", "AnuraOS", "Barra, isla y dock flotantes."], ["clasico", "Clásico", "Una barra inferior con inicio."],
+                                ["lateral", "Lateral", "Barra vertical con apps y estado."], ["minimal", "Minimal", "Escritorio limpio, interfaz oculta."]]
+                        Choice {
+                            required property var modelData
+                            width: parent.cw; height: 280
+                            on: win.layout === modelData[0]; title: modelData[1]; desc: modelData[2]; recommended: modelData[0] === "ranitax"
+                            onPicked: win.layout = modelData[0]
+                            Rectangle {
+                                anchors.fill: parent; radius: Theme.radiusMd; clip: true; color: "transparent"
+                                Image { anchors.fill: parent; source: "file://" + Wallpaper.source; sourceSize.width: 480; fillMode: Image.PreserveAspectCrop; asynchronous: true }
+                                readonly property color g: Theme.glassSmoke
+                                Rectangle { visible: modelData[0] === "ranitax"; x: 8; y: 8; width: 54; height: 12; radius: 6; color: parent.g; border.width: 1; border.color: Theme.glassOuterBorder }
+                                Rectangle { visible: modelData[0] === "ranitax"; anchors.horizontalCenter: parent.horizontalCenter; y: 8; width: 44; height: 12; radius: 6; color: parent.g; border.width: 1; border.color: Theme.glassOuterBorder }
+                                Rectangle { visible: modelData[0] === "ranitax"; anchors.right: parent.right; anchors.rightMargin: 8; y: 8; width: 40; height: 12; radius: 6; color: parent.g; border.width: 1; border.color: Theme.glassOuterBorder }
+                                Rectangle { visible: modelData[0] === "ranitax" || modelData[0] === "minimal"; anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 8; width: modelData[0] === "minimal" ? 30 : parent.width * 0.4; height: modelData[0] === "minimal" ? 4 : 14; radius: 7; color: parent.g; border.width: 1; border.color: Theme.glassOuterBorder }
+                                Rectangle { visible: modelData[0] === "clasico"; anchors.bottom: parent.bottom; width: parent.width; height: 14; color: parent.g; border.width: 1; border.color: Theme.glassOuterBorder }
+                                Rectangle { visible: modelData[0] === "lateral"; x: 8; y: 8; width: 16; height: parent.height - 16; radius: 8; color: parent.g; border.width: 1; border.color: Theme.glassOuterBorder }
+                            }
+                        }
+                    }
+                }
+                Txt { width: parent.width; text: "Perfil de uso"; font.weight: Font.DemiBold }
+                Row {
+                    spacing: Theme.space3
+                    Repeater {
+                        model: [["trabajo", "Trabajo y estudio"], ["gaming", "Gaming"], ["completo", "Completo"]]
+                        Pill { required property var modelData; on: win.profile === modelData[0]; label: modelData[1]; onClicked: win.profile = modelData[0] }
+                    }
+                }
+            }
+        }
+
+        // Paso 2 · colores y fondo: grilla 2×2 con los 4 fondos oficiales + vista previa viva
+        StepPane {
+            id: p2
+            n: 2
+            readonly property var official: [["ondas-noche", "Ondas Noche"], ["ondas-dia", "Ondas Día"], ["horizonte-noche", "Horizonte Noche"], ["horizonte-dia", "Horizonte Día"]]
+            Column {
+                id: p2left
+                width: parent.width * 0.5
+                spacing: Theme.space4
+                Row {
+                    spacing: Theme.space3
+                    // acentos con un anillo de selección que se desliza con rebote
+                    Item {
+                        width: accRow.width; height: 44
+                        anchors.verticalCenter: parent.verticalCenter
+                        Rectangle {
+                            id: accRing
+                            readonly property int idx: Theme.accents.findIndex(a => Qt.colorEqual(a, Theme.accentPurple))
+                            visible: idx >= 0
+                            x: idx * (44 + accRow.spacing) - 4; y: -4
+                            width: 52; height: 52; radius: 26
+                            color: "transparent"; border.width: 2; border.color: Theme.textPrimary
+                            Behavior on x { SpringAnimation { spring: 5.5; damping: 0.32; epsilon: 0.1 } }
+                        }
+                        Row {
+                            id: accRow
+                            spacing: Theme.space3
+                            Repeater {
+                                model: Theme.accents
+                                Rectangle {
+                                    required property string modelData
+                                    width: 44; height: 44; radius: 22; color: modelData
+                                    border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.3)
+                                    scale: am.pressed ? 0.9 : am.containsMouse ? 1.06 : 1
+                                    Behavior on scale { SpringAnimation { spring: 5; damping: 0.35; epsilon: 0.005 } }
+                                    MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Wallpaper.setAccent(modelData) }
+                                }
+                            }
+                        }
+                    }
+                    Item { width: Theme.space4; height: 1 }
+                    // selector Oscuro / Claro: el fondo pasa a su pareja día/noche (Wallpaper.pairs)
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 196; height: 40; radius: 20
+                        color: Theme.menuGlass; border.width: 1; border.color: Theme.glassOuterBorder
+                        Rectangle {
+                            x: Theme.isDark ? 3 : parent.width / 2 + 0; y: 3
+                            width: parent.width / 2 - 3; height: parent.height - 6; radius: height / 2
+                            color: Theme.accentPurple
+                            Behavior on x { SpringAnimation { spring: 5; damping: 0.38; epsilon: 0.1 } }
+                        }
+                        Row {
+                            anchors.fill: parent
+                            Repeater {
+                                model: [["Oscuro", true], ["Claro", false]]
+                                Item {
+                                    required property var modelData
+                                    width: 98; height: 40
+                                    Txt { anchors.centerIn: parent; width: implicitWidth; text: modelData[0]; font.weight: Font.Medium
+                                          color: Theme.isDark === modelData[1] ? "white" : Theme.textPrimary }
+                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Theme.isDark = modelData[1] }
+                                }
+                            }
+                        }
+                    }
+                }
+                Grid {
+                    columns: 2
+                    spacing: Theme.space4
+                    readonly property real cw: (p2left.width - spacing) / 2
+                    Repeater {
+                        model: p2.official
+                        Rectangle {
+                            id: wt
+                            required property var modelData
+                            readonly property string path: Wallpaper.assetsDir + "/" + modelData[0] + ".jpg"
+                            readonly property bool on: Wallpaper.baseName(Wallpaper.source) === modelData[0]
+                            width: parent.cw
+                            // en pantallas bajas (VM 922 px) las dos filas no deben llegar al pie
+                            height: Math.min(width * 0.56, (p2.height - 64 - Theme.space4 * 2) / 2)
+                            radius: Theme.radiusMd; color: "transparent"; clip: true
+                            border.width: on ? 3 : 1; border.color: on ? Theme.accentPurple : Theme.glassOuterBorder
+                            scale: wm.pressed ? 0.97 : wm.containsMouse ? 1.015 : 1
+                            Behavior on scale { SpringAnimation { spring: 5; damping: 0.4; epsilon: 0.002 } }
+                            Image { anchors.fill: parent; anchors.margins: parent.border.width; source: "file://" + wt.path; sourceSize.width: 480; fillMode: Image.PreserveAspectCrop; asynchronous: true }
+                            Rectangle {
+                                anchors { left: parent.left; bottom: parent.bottom; margins: Theme.space2 }
+                                width: wl.implicitWidth + Theme.space3 * 2; height: 24; radius: 12
+                                color: Qt.rgba(12/255, 15/255, 24/255, 0.55)
+                                Txt { id: wl; anchors.centerIn: parent; width: implicitWidth; text: wt.modelData[1]; color: "white"; font.pixelSize: Theme.labelSize; font.weight: Font.DemiBold }
+                            }
+                            MouseArea { id: wm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Wallpaper.set(wt.path) }
+                        }
+                    }
+                }
+            }
+            MiniDesk {
+                x: parent.width * 0.5 + Theme.space6 * 2
+                width: Math.min(parent.width * 0.5 - Theme.space6 * 2, (p2.height - Theme.space6) * 480 / 300)
+                height: width * 300 / 480
+                anchors.verticalCenter: p2left.verticalCenter
+            }
+        }
+
+        // Paso 3 · material (cada tarjeta muestra el escritorio con ese cristal)
+        StepPane {
+            n: 3
             Row {
                 spacing: Theme.space6
-                readonly property real cw: (parent.width - spacing * 3) / 4
+                readonly property real cw: (parent.width - spacing * 2) / 3
                 Repeater {
-                    model: [["ranitax", "AnuraOS", "Barra, isla y dock flotantes."], ["clasico", "Clásico", "Una barra inferior con inicio."],
-                            ["lateral", "Lateral", "Barra vertical con apps y estado."], ["minimal", "Minimal", "Escritorio limpio, interfaz oculta."]]
+                    model: [["glass", "Liquid Glass", "Transparencia, desenfoque y bordes de cristal. Ideal para gráficas modernas.", 0.25],
+                            ["translucido", "Translúcido", "Vidrio suave con desenfoque ligero. Equilibrio entre estética y fluidez.", 0.5],
+                            ["solido", "Sólido", "Paneles opacos y nítidos, sin desenfoque. Máximo rendimiento y batería.", 0.92]]
                     Choice {
                         required property var modelData
-                        width: parent.cw; height: 280
-                        on: win.layout === modelData[0]; title: modelData[1]; desc: modelData[2]; recommended: modelData[0] === "ranitax"
-                        onPicked: win.layout = modelData[0]
+                        width: parent.cw; height: 340
+                        on: win.material === modelData[0]; title: modelData[1]; desc: modelData[2]; recommended: modelData[0] === "glass"
+                        onPicked: win.material = modelData[0]
                         Rectangle {
-                            anchors.fill: parent; radius: Theme.radiusMd; color: Qt.rgba(0, 0, 0, 0.25)
-                            Rectangle { visible: modelData[0] === "ranitax"; x: 8; y: 8; width: parent.width - 16; height: 8; radius: 4; color: Theme.borderSpecular }
-                            Rectangle { visible: modelData[0] === "ranitax"; anchors.horizontalCenter: parent.horizontalCenter; y: 6; width: 40; height: 12; radius: 6; color: Theme.accentPurple }
-                            Rectangle { visible: modelData[0] === "ranitax" || modelData[0] === "minimal"; anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 8; width: modelData[0] === "minimal" ? 30 : parent.width * 0.4; height: modelData[0] === "minimal" ? 4 : 12; radius: 6; color: Theme.borderSpecular }
-                            Rectangle { visible: modelData[0] === "clasico"; anchors.bottom: parent.bottom; width: parent.width; height: 12; color: Theme.borderSpecular }
-                            Rectangle { visible: modelData[0] === "lateral"; x: 8; y: 8; width: 14; height: parent.height - 16; radius: 7; color: Theme.borderSpecular }
+                            anchors.fill: parent; radius: Theme.radiusMd; clip: true; color: "transparent"
+                            Image { anchors.fill: parent; source: "file://" + Wallpaper.source; sourceSize.width: 480; fillMode: Image.PreserveAspectCrop; asynchronous: true }
+                            Rectangle {
+                                anchors.centerIn: parent; width: parent.width * 0.6; height: parent.height * 0.6; radius: Theme.radiusMd
+                                color: Qt.alpha(Theme.glassBase, modelData[3]); border.width: 1; border.color: Theme.glassOuterBorder
+                                Rectangle { anchors.fill: parent; anchors.margins: 1; radius: Theme.radiusMd - 1; color: "transparent"; border.width: 1; border.color: Theme.glassBevel }
+                                Rectangle { x: 12; y: 12; width: 40; height: 8; radius: 4; color: Theme.accentPurple }
+                                Rectangle { x: 12; y: 30; width: parent.width - 24; height: 6; radius: 3; color: Theme.textSecondary; opacity: 0.5 }
+                                Rectangle { x: 12; y: 44; width: parent.width * 0.6; height: 6; radius: 3; color: Theme.textSecondary; opacity: 0.5 }
+                            }
                         }
                     }
                 }
             }
-            Txt { width: parent.width; text: "Perfil de uso"; font.weight: Font.DemiBold }
-            Row {
-                spacing: Theme.space3
-                Repeater {
-                    model: [["trabajo", "Trabajo y estudio"], ["gaming", "Gaming"], ["completo", "Completo"]]
-                    Pill { required property var modelData; on: win.profile === modelData[0]; label: modelData[1]; onClicked: win.profile = modelData[0] }
-                }
-            }
         }
 
-        // Paso 2 · colores y fondo
-        Column {
-            visible: opacity > 0
-            opacity: win.step === 2 ? 1 : 0
-            x: win.step === 2 ? 0 : (2 > win.step ? 32 : -32)
-            Behavior on opacity { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
-            Behavior on x { SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: 0.2 } }
-            y: head.height + Theme.space6 * 2
-            width: parent.width
-            spacing: Theme.space6
-            Row {
-                spacing: Theme.space4
-                Repeater {
-                    model: Theme.accents
-                    Rectangle {
-                        required property string modelData
-                        readonly property bool on: Qt.colorEqual(Theme.accentPurple, modelData)
-                        width: 44; height: 44; radius: 22; color: modelData
-                        border.width: on ? 3 : 0; border.color: Theme.textPrimary
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Wallpaper.setAccent(modelData) }
-                    }
-                }
-                Item { width: Theme.space6; height: 1 }
-                Pill { label: "Oscuro"; on: Theme.isDark; onClicked: Theme.isDark = true }
-                Pill { label: "Claro"; on: !Theme.isDark; onClicked: Theme.isDark = false }
-            }
-            Flow {
+        // Paso 4 · sonidos (al elegir o escuchar, el botón late con la muestra)
+        StepPane {
+            n: 4
+            Column {
                 width: parent.width
-                spacing: Theme.space4
-                Repeater {
-                    model: Wallpaper.list.slice(0, 8)
-                    Rectangle {
-                        required property var modelData
-                        readonly property bool on: Wallpaper.source === modelData.path
-                        width: (parent.width - Theme.space4 * 3) / 4
-                        // en pantallas bajas (VM 922 px) las dos filas no deben llegar al pie
-                        height: Math.min(width * 0.56, (win.height - 560) / 2)
-                        radius: Theme.radiusMd; color: "transparent"; clip: true
-                        border.width: on ? 3 : 1; border.color: on ? Theme.accentPurple : Theme.innerBorder
-                        Image { anchors.fill: parent; anchors.margins: parent.border.width; source: "file://" + modelData.path; sourceSize.width: 480; fillMode: Image.PreserveAspectCrop; asynchronous: true }
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Wallpaper.set(modelData.path) }
-                    }
-                }
-            }
-        }
-
-        // Paso 3 · material
-        Row {
-            visible: opacity > 0
-            opacity: win.step === 3 ? 1 : 0
-            x: win.step === 3 ? 0 : (3 > win.step ? 32 : -32)
-            Behavior on opacity { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
-            Behavior on x { SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: 0.2 } }
-            y: head.height + Theme.space6 * 2
-            spacing: Theme.space6
-            readonly property real cw: (parent.width - spacing * 2) / 3
-            Repeater {
-                model: [["glass", "Liquid Glass", "Transparencia, desenfoque y bordes de cristal. Ideal para gráficas modernas.", 0.25],
-                        ["translucido", "Translúcido", "Vidrio suave con desenfoque ligero. Equilibrio entre estética y fluidez.", 0.5],
-                        ["solido", "Sólido", "Paneles opacos y nítidos, sin desenfoque. Máximo rendimiento y batería.", 0.92]]
-                Choice {
-                    required property var modelData
-                    width: parent.cw; height: 340
-                    on: win.material === modelData[0]; title: modelData[1]; desc: modelData[2]; recommended: modelData[0] === "glass"
-                    onPicked: win.material = modelData[0]
-                    Rectangle {
-                        anchors.fill: parent; radius: Theme.radiusMd; clip: true; color: "transparent"
-                        Image { anchors.fill: parent; source: "file://" + Wallpaper.source; sourceSize.width: 480; fillMode: Image.PreserveAspectCrop }
-                        Rectangle {
-                            anchors.centerIn: parent; width: parent.width * 0.6; height: parent.height * 0.6; radius: Theme.radiusMd
-                            color: Qt.alpha(Theme.glassBase, modelData[3]); border.width: 1; border.color: Theme.borderSpecular
-                            Rectangle { x: 12; y: 12; width: 40; height: 8; radius: 4; color: Theme.accentPurple }
-                            Rectangle { x: 12; y: 30; width: parent.width - 24; height: 6; radius: 3; color: Theme.borderSpecular }
-                            Rectangle { x: 12; y: 44; width: parent.width * 0.6; height: 6; radius: 3; color: Theme.borderSpecular }
-                        }
-                    }
-                }
-            }
-        }
-
-        // Paso 4 · sonidos
-        Column {
-            visible: opacity > 0
-            opacity: win.step === 4 ? 1 : 0
-            x: win.step === 4 ? 0 : (4 > win.step ? 32 : -32)
-            Behavior on opacity { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
-            Behavior on x { SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: 0.2 } }
-            y: head.height + Theme.space6 * 2
-            width: parent.width
-            spacing: Theme.space6
-            Grid {
-                columns: 4
                 spacing: Theme.space6
-                readonly property real cw: (parent.width - spacing * 3) / 4
-                Repeater {
-                    model: [["original", "Original", "Campanas de cristal suaves."], ["cristal", "Cristal", "Campanitas brillantes y claras."],
-                            ["zen", "Zen", "Kalimba y madera, tranquilo y suave."], ["espacial", "Espacial", "Sintetizadores con eco ambiental."],
-                            ["minimo", "Mínimo", "Toques cortos y sutiles."], ["burbujas", "Burbujas", "Burbujas de agua, ligero y divertido."],
-                            ["piano", "Piano", "Notas de piano suaves."], ["synthwave", "Synthwave", "Ochentero y con energía."]]
-                    Rectangle {
-                        required property var modelData
-                        readonly property bool on: win.sound === modelData[0]
-                        width: parent.cw; height: 80; radius: Theme.radiusMd
-                        color: Theme.glassElevated
-                        border.width: on ? 2 : 1; border.color: on ? Theme.accentPurple : Theme.innerBorder
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.sound = modelData[0] }
+                Grid {
+                    columns: 4
+                    spacing: Theme.space6
+                    readonly property real cw: (parent.width - spacing * 3) / 4
+                    Repeater {
+                        model: [["original", "Original", "Campanas de cristal suaves."], ["cristal", "Cristal", "Campanitas brillantes y claras."],
+                                ["zen", "Zen", "Kalimba y madera, tranquilo y suave."], ["espacial", "Espacial", "Sintetizadores con eco ambiental."],
+                                ["minimo", "Mínimo", "Toques cortos y sutiles."], ["burbujas", "Burbujas", "Burbujas de agua, ligero y divertido."],
+                                ["piano", "Piano", "Notas de piano suaves."], ["synthwave", "Synthwave", "Ochentero y con energía."]]
                         Rectangle {
-                            id: play
-                            x: Theme.space4; anchors.verticalCenter: parent.verticalCenter
-                            width: 40; height: 40; radius: 20
-                            color: parent.on ? Theme.accentPurple : Theme.pressTint
-                            Txt { anchors.centerIn: parent; width: implicitWidth; text: "▶"; color: parent.parent.on ? "white" : Theme.textPrimary }
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { win.sound = modelData[0]; win.preview(modelData[0]) } }
-                        }
-                        Column {
-                            anchors { left: play.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
-                            Txt { width: parent.width; text: modelData[1]; font.weight: Font.DemiBold; font.pixelSize: Theme.bodySize + 2; elide: Text.ElideRight }
-                            Txt { width: parent.width; text: modelData[2]; color: Theme.textSecondary; elide: Text.ElideRight }
+                            id: sc
+                            required property var modelData
+                            readonly property bool on: win.sound === modelData[0]
+                            width: parent.cw; height: 80; radius: Theme.radiusMd
+                            color: Theme.menuGlass
+                            border.width: on ? 2 : 1; border.color: on ? Theme.accentPurple : Theme.glassOuterBorder
+                            Behavior on border.color { ColorAnimation { duration: Motion.fast } }
+                            Rectangle { anchors.fill: parent; anchors.margins: sc.border.width; radius: sc.radius - sc.border.width; color: "transparent"; border.width: 1; border.color: Theme.glassBevel }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { win.sound = sc.modelData[0]; beat.restart() } }
+                            Rectangle {
+                                id: play
+                                x: Theme.space4; anchors.verticalCenter: parent.verticalCenter
+                                width: 40; height: 40; radius: 20
+                                color: sc.on ? Theme.accentPurple : Theme.pressTint
+                                Behavior on color { ColorAnimation { duration: Motion.fast } }
+                                Icon { anchors.centerIn: parent; anchors.horizontalCenterOffset: 1; themeName: "media-playback-start-symbolic"; size: 16; color: sc.on ? "white" : Theme.textPrimary }
+                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { win.sound = sc.modelData[0]; win.preview(sc.modelData[0]); beat.restart() } }
+                                SequentialAnimation {
+                                    id: beat
+                                    NumberAnimation { target: play; property: "scale"; to: 1.18; duration: 120; easing.type: Easing.OutQuad }
+                                    NumberAnimation { target: play; property: "scale"; to: 1; duration: 360; easing.type: Easing.OutBack }
+                                }
+                            }
+                            Column {
+                                anchors { left: play.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                                Txt { width: parent.width; text: sc.modelData[1]; font.weight: Font.DemiBold; font.pixelSize: Theme.bodySize + 2; elide: Text.ElideRight }
+                                Txt { width: parent.width; text: sc.modelData[2]; color: Theme.textSecondary; elide: Text.ElideRight }
+                            }
                         }
                     }
                 }
-            }
-            Pill {
-                anchors.horizontalCenter: parent.horizontalCenter
-                label: "Prefiero sin sonidos"; on: win.sound === "ninguno"
-                onClicked: win.sound = "ninguno"
+                Pill {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    label: "Prefiero sin sonidos"; on: win.sound === "ninguno"
+                    onClicked: win.sound = "ninguno"
+                }
             }
         }
 
@@ -389,22 +678,31 @@ OverlayWindow {
         Rectangle {
             anchors { left: parent.left; bottom: parent.bottom }
             width: bl.implicitWidth + Theme.space6 * 2; height: 46; radius: 23
-            color: Theme.hoverTint; border.width: 1; border.color: Theme.innerBorder
-            Txt { id: bl; anchors.centerIn: parent; width: implicitWidth; text: "← Atrás"; font.weight: Font.Medium }
+            color: Theme.menuGlass; border.width: 1; border.color: Theme.glassOuterBorder
+            Txt { id: bl; anchors.centerIn: parent; width: implicitWidth; text: "Atrás"; font.weight: Font.Medium }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.step-- }
         }
-        Row {
-            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 20 }
-            spacing: 6
-            Repeater {
-                model: 4
-                Rectangle { required property int index; width: index + 1 === win.step ? 28 : 16; height: 4; radius: 2; color: index + 1 === win.step ? Theme.accentPurple : Theme.innerBorder; Behavior on width { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } } }
+        // progreso: una cápsula elástica que se estira hasta el paso actual
+        Item {
+            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 21 }
+            width: 100; height: 4
+            Row {
+                spacing: 8
+                Repeater { model: 4; Rectangle { required property int index; width: index === 3 ? 28 : 16; height: 4; radius: 2; color: Theme.innerBorder } }
+            }
+            Rectangle {
+                height: 4; radius: 2
+                color: Theme.accentPurple
+                x: 0
+                width: [16, 16, 40, 64, 100][win.step]
+                Behavior on width { SpringAnimation { spring: 4.5; damping: 0.3; epsilon: 0.1 } }
             }
         }
         Next {
             anchors { right: parent.right; bottom: parent.bottom }
-            label: win.step < 4 ? "Siguiente →" : "Finalizar →"
+            label: win.step < 4 ? "Siguiente" : "Finalizar"
             onClicked: win.step < 4 ? win.step++ : win.finish()
         }
+    }
     }
 }
