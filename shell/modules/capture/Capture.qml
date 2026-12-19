@@ -59,7 +59,10 @@ OverlayWindow {
     readonly property string cutPath: "/tmp/ranitax-recorte.png"
     function run(action) {
         if (!hasSel) return
-        cropper.grabToImage(r => {
+        // el overlay se cierra recién con el recorte listo: grabToImage necesita que la ventana dibuje un
+        // cuadro más, y cerrarla antes dejaba la captura sin hacer (Copiar, Guardar, QR y Texto no hacían nada)
+        const ok = cropper.grabToImage(r => {
+            Overlays.close()
             if (!r.saveToFile(win.cutPath)) { Notifs.toast("No se pudo guardar la captura", "", "dialog-warning-symbolic"); return }
             const out = win.cutPath
             const cmds = {
@@ -73,7 +76,7 @@ OverlayWindow {
             act.command = ["sh", "-c", cmds[action]]
             act.running = true
         }, Qt.size(Math.round(win.sel.width), Math.round(win.sel.height)))
-        Overlays.close()
+        if (!ok) { Overlays.close(); Notifs.toast("No se pudo capturar", "Vuelve a intentarlo", "dialog-warning-symbolic") }
     }
     // guardar lo que ya se copió (desde el aviso)
     function saveCopied() {
