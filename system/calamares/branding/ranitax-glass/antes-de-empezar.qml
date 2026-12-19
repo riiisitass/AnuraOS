@@ -80,7 +80,7 @@ Item {
                           "<li style='margin-bottom:10px'><b>Encoge C:</b> desde Administración de discos (al menos 60 GB) y deja ese espacio <b>sin asignar</b>.</li>" +
                           "<li style='margin-bottom:10px'><b>Teclado:</b> si la <b>@</b> está en la tecla <b>Q</b> elige " +
                           "<b>Español (Latinoamericano)</b>; si está en el <b>2</b>, <b>Español (España)</b>. " +
-                          "Puedes cambiarlo después en <b>Personalizar → Teclado y mouse</b>.</li>" +
+                          "Puedes cambiarlo después en <b>Personalizar → Mouse y teclado</b>.</li>" +
                           "<li>En la pantalla de particiones elige <b>Reemplazar</b> y selecciona el <b>espacio libre</b>. " +
                           "Si hay Windows, «Borrar disco» no se ofrece.</li>" +
                           "</ol>"
