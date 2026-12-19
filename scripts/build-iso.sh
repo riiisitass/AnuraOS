@@ -121,6 +121,8 @@ for f in sysctl.d/90-ranitax-rendimiento.conf modules-load.d/ranitax-bbr.conf tm
 done
 install -Dm644 system/etc/wireplumber/wireplumber.conf.d/51-ranitax-sin-suspender.conf "$R/etc/wireplumber/wireplumber.conf.d/51-ranitax-sin-suspender.conf"
 install -Dm644 system/usr/share/user-tmpfiles.d/ranitax-cache.conf "$R/usr/share/user-tmpfiles.d/ranitax-cache.conf"
+# tamaños de fábrica de apps GTK (el hook de glib2 recompila los esquemas al instalar el paquete)
+install -Dm644 system/usr/share/glib-2.0/schemas/zz_anuraos.gschema.override "$R/usr/share/glib-2.0/schemas/zz_anuraos.gschema.override"
 install -Dm644 system/etc/pipewire/pipewire-pulse.conf.d/30-ranitax-remuestreo.conf "$R/etc/pipewire/pipewire-pulse.conf.d/30-ranitax-remuestreo.conf"
 # lectura anticipada por tipo de disco, límite de carga de la batería, thermald solo en Intel,
 # descargas de actualizaciones en segundo plano y video por hardware en LibreWolf y apps Electron
