@@ -16,12 +16,12 @@ cmd_boot_repair() {
     fi
     orden=$(awk '/^BootOrder:/{print $2; exit}' <<<"$salida")
     if [[ ${orden%%,*} == "$num" ]]; then
-        ribbit_say ok "RanitaxOS ya es la primera opción de arranque."
+        ribbit_say ok "AnuraOS ya es la primera opción de arranque."
         return 0
     fi
     local nuevo=$num e
     IFS=, read -ra resto <<<"$orden"
     for e in "${resto[@]}"; do [[ $e != "$num" ]] && nuevo+=",$e"; done
     efibootmgr -o "$nuevo" >/dev/null || ribbit_die "efibootmgr no pudo cambiar el orden."
-    ribbit_say ok "RanitaxOS vuelve a ser la primera opción de arranque ($nuevo)."
+    ribbit_say ok "AnuraOS vuelve a ser la primera opción de arranque ($nuevo)."
 }

@@ -25,7 +25,7 @@ cmd_theme() {
             cp -a "$conf/$i" "$copia/" || ribbit_die "No se pudo copiar $conf/$i a $copia. No se cambió nada."
         fi
     done
-    ((${#hay[@]})) || ribbit_die "En $skel no hay nada del tema de RanitaxOS."
+    ((${#hay[@]})) || ribbit_die "En $skel no hay nada del tema de AnuraOS."
 
     # 2) Reemplazo por la versión de /etc/skel.
     for i in "${hay[@]}"; do

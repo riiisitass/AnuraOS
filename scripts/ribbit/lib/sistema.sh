@@ -54,7 +54,7 @@ cmd_mitigaciones() {
         return
     fi
     [[ $modo == on || $modo == off ]] || { ribbit_say err "Uso: ribbit mitigaciones [on|off]"; exit 2; }
-    ribbit_is_live && ribbit_die "No disponible en la sesión en vivo: instala RanitaxOS para usarlo."
+    ribbit_is_live && ribbit_die "No disponible en la sesión en vivo: instala AnuraOS para usarlo."
     [[ -f $g ]] || ribbit_die "No encuentro $g."
     ribbit_need_root "$modo"
     sed -i -E 's/ ?mitigations=off//g' "$g"

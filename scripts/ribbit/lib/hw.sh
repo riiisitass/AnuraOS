@@ -5,7 +5,7 @@ cmd_gpu() {
     command -v supergfxctl >/dev/null || ribbit_die "supergfxctl no está instalado: este equipo no tiene gráfica dual."
     # En el USB en vivo supergfxctl no puede cambiar el modo (y responde «Graphics mode change error.» en inglés).
     if [[ -n ${1:-} ]] && ribbit_is_live; then
-        ribbit_die "El cambio de gráfica no está disponible en la sesión en vivo. Instala RanitaxOS para usarlo."
+        ribbit_die "El cambio de gráfica no está disponible en la sesión en vivo. Instala AnuraOS para usarlo."
     fi
     case ${1:-} in
         '') ribbit_say info "Modo de la gráfica: $(supergfxctl -g)" ;;

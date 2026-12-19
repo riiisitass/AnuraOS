@@ -2,7 +2,7 @@
 # ribbit secureboot [--tsv]: estado de Secure Boot y de las firmas de arranque (sin root).
 #   --tsv: «estado<TAB>clave<TAB>texto» y luego «archivo<TAB>ruta<TAB>firmado|sin-firmar» por cada
 #          archivo de la base de datos de sbctl. clave: sin-uefi|desactivado|modo-setup|activo-propio|activo-ajeno.
-# ribbit secureboot activar [--progreso]: con el firmware en modo Setup, enrola las llaves de RanitaxOS
+# ribbit secureboot activar [--progreso]: con el firmware en modo Setup, enrola las llaves de AnuraOS
 #   junto a las de Microsoft (Windows y las ROM de las gráficas las necesitan) y vuelve a firmar el arranque.
 
 _SB_GUID=8be4df61-93ca-11d2-aa0d-00e098032b8c
@@ -65,17 +65,17 @@ _sb_estado() {
     if [[ ! -d $RIBBIT_ROOT/sys/firmware/efi ]]; then
         ribbit_tsv sin-uefi "el equipo arrancó en modo BIOS: Secure Boot no aplica"
     elif [[ $(_sb_var SetupMode) == 01 ]]; then
-        ribbit_tsv modo-setup "el firmware está en modo Setup: acepta las llaves de RanitaxOS"
+        ribbit_tsv modo-setup "el firmware está en modo Setup: acepta las llaves de AnuraOS"
     elif [[ $(_sb_var SecureBoot) != 01 ]]; then
         if _sb_pk_propio; then
-            ribbit_tsv desactivado "las llaves de RanitaxOS ya están enroladas: falta activar Secure Boot en la BIOS"
+            ribbit_tsv desactivado "las llaves de AnuraOS ya están enroladas: falta activar Secure Boot en la BIOS"
         else
             ribbit_tsv desactivado "Secure Boot está apagado en la BIOS"
         fi
     elif _sb_pk_propio; then
-        ribbit_tsv activo-propio "activo con las llaves de RanitaxOS y las de Microsoft"
+        ribbit_tsv activo-propio "activo con las llaves de AnuraOS y las de Microsoft"
     else
-        ribbit_tsv activo-ajeno "activo con llaves que no son de RanitaxOS"
+        ribbit_tsv activo-ajeno "activo con llaves que no son de AnuraOS"
     fi
 }
 
@@ -112,12 +112,12 @@ _sb_activar() {
     case $clave in
         modo-setup) ;;
         sin-uefi) ribbit_paso_die "El equipo arrancó en modo BIOS: Secure Boot no aplica." ;;
-        activo-propio) ribbit_paso_die "Secure Boot ya está activo con las llaves de RanitaxOS." ;;
+        activo-propio) ribbit_paso_die "Secure Boot ya está activo con las llaves de AnuraOS." ;;
         *) ribbit_paso_die "El firmware no está en modo Setup. Entra a la BIOS, borra las llaves de Secure Boot (Clear Secure Boot keys) y vuelve a intentarlo." ;;
     esac
     command -v sbctl >/dev/null || ribbit_paso_die "Falta sbctl (sudo pacman -S sbctl)."
 
-    ribbit_paso llaves "Preparando las llaves de RanitaxOS"
+    ribbit_paso llaves "Preparando las llaves de AnuraOS"
     if [[ ! -d $(_sb_dir)/keys ]]; then
         ribbit_run sbctl create-keys || ribbit_paso_die "sbctl no pudo crear las llaves."
     fi

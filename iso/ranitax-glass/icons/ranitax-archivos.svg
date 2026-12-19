@@ -1,51 +1,32 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- AnuraOS · Archivos: carpeta de vidrio azul-índigo en capas -->
   <defs>
-    <linearGradient id="bg" x1="0.10" y1="0" x2="0.90" y2="1">
+    <linearGradient id="fondo" x1="0.1" y1="0" x2="0.9" y2="1">
       <stop offset="0" stop-color="#38BDF8"/>
-      <stop offset="0.48" stop-color="#3B82F6"/>
-      <stop offset="1" stop-color="#1D4ED8"/>
+      <stop offset="0.55" stop-color="#4F7CF4"/>
+      <stop offset="1" stop-color="#6366F1"/>
     </linearGradient>
-    <radialGradient id="bloom" cx="0.82" cy="0.86" r="0.65">
-      <stop offset="0" stop-color="#8B5CF6" stop-opacity="0.45"/>
-      <stop offset="1" stop-color="#8B5CF6" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="topGloss" cx="0.30" cy="0.12" r="0.72">
-      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.36"/>
+    <linearGradient id="frente" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.98"/>
+      <stop offset="1" stop-color="#E0E7FF" stop-opacity="0.92"/>
+    </linearGradient>
+    <radialGradient id="luz" cx="0.3" cy="0.04" r="0.78">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.34"/>
       <stop offset="0.55" stop-color="#FFFFFF" stop-opacity="0.06"/>
       <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="tabGlass" x1="0.2" y1="0" x2="0.8" y2="1">
-      <stop offset="0" stop-color="#E0F2FE" stop-opacity="0.82"/>
-      <stop offset="1" stop-color="#93C5FD" stop-opacity="0.66"/>
-    </linearGradient>
-    <linearGradient id="frontGlass" x1="0.15" y1="0" x2="0.85" y2="1">
-      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.98"/>
-      <stop offset="0.58" stop-color="#F0F9FF" stop-opacity="0.93"/>
-      <stop offset="1" stop-color="#DBEAFE" stop-opacity="0.88"/>
+    <linearGradient id="hondo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0.55" stop-color="#0F172A" stop-opacity="0"/>
+      <stop offset="1" stop-color="#0F172A" stop-opacity="0.22"/>
     </linearGradient>
   </defs>
-
-  <rect width="256" height="256" rx="60" fill="url(#bg)"/>
-  <rect width="256" height="256" rx="60" fill="url(#bloom)"/>
-  <rect width="256" height="256" rx="60" fill="url(#topGloss)"/>
-  <rect x="1.5" y="1.5" width="253" height="253" rx="58.5" stroke="#FFFFFF" stroke-opacity="0.36" stroke-width="3"/>
-
-  <!-- Back tab of Liquid Glass folder -->
-  <path d="M 42 78 C 42 66 51 58 63 58 L 98 58 C 106 58 112 62 117 68 L 122 74 C 125 77 129 79 134 79 L 194 79 C 205 79 214 88 214 99 L 214 176 C 214 188 205 198 193 198 L 63 198 C 51 198 42 188 42 176 Z"
-        fill="url(#tabGlass)" stroke="#FFFFFF" stroke-opacity="0.48" stroke-width="2"/>
-
-  <!-- Frosted paper sheet peeking inside -->
-  <rect x="56" y="84" width="144" height="36" rx="10" fill="#FFFFFF" fill-opacity="0.58"/>
-  <path d="M 66 85 L 190 85" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="2" stroke-linecap="round"/>
-
-  <!-- Subtle depth shadow under front pocket -->
-  <rect x="40" y="102" width="176" height="102" rx="22" fill="#0F172A" fill-opacity="0.22"/>
-
-  <!-- Front sculpted frosted pocket -->
-  <rect x="42" y="96" width="172" height="102" rx="22" fill="url(#frontGlass)" stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="2"/>
-  <path d="M 64 98 L 192 98" stroke="#FFFFFF" stroke-opacity="0.95" stroke-width="2.5" stroke-linecap="round"/>
-
-  <!-- Minimalist recessed handle pill -->
-  <rect x="102" y="142" width="52" height="10" rx="5" fill="#2563EB" fill-opacity="0.26"/>
-  <path d="M 107 152.5 L 149 152.5" stroke="#FFFFFF" stroke-opacity="0.75" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M32 2C50.6 2 55.8 2.6 59 5 61.4 8.2 62 13.4 62 32S61.4 55.8 59 59C55.8 61.4 50.6 62 32 62S8.2 61.4 5 59C2.6 55.8 2 50.6 2 32S2.6 8.2 5 5C8.2 2.6 13.4 2 32 2Z" fill="url(#fondo)"/>
+  <path d="M32 2C50.6 2 55.8 2.6 59 5 61.4 8.2 62 13.4 62 32S61.4 55.8 59 59C55.8 61.4 50.6 62 32 62S8.2 61.4 5 59C2.6 55.8 2 50.6 2 32S2.6 8.2 5 5C8.2 2.6 13.4 2 32 2Z" fill="url(#hondo)"/>
+  <path d="M32 2C50.6 2 55.8 2.6 59 5 61.4 8.2 62 13.4 62 32S61.4 55.8 59 59C55.8 61.4 50.6 62 32 62S8.2 61.4 5 59C2.6 55.8 2 50.6 2 32S2.6 8.2 5 5C8.2 2.6 13.4 2 32 2Z" fill="url(#luz)"/>
+  <path d="M32 2C50.6 2 55.8 2.6 59 5 61.4 8.2 62 13.4 62 32S61.4 55.8 59 59C55.8 61.4 50.6 62 32 62S8.2 61.4 5 59C2.6 55.8 2 50.6 2 32S2.6 8.2 5 5C8.2 2.6 13.4 2 32 2Z" fill="none" stroke="#FFFFFF" stroke-opacity="0.32" stroke-width="1"/>
+  <path d="M14 21.5C14 19.6 15.6 18 17.5 18H26.4C27.5 18 28.5 18.5 29.2 19.4L31.2 22H46.5C48.4 22 50 23.6 50 25.5V31H14Z" fill="#E0F2FE" fill-opacity="0.7"/>
+  <rect x="14" y="27" width="36" height="22" rx="4.5" fill="#0F172A" fill-opacity="0.18" transform="translate(0 1.6)"/>
+  <rect x="14" y="27" width="36" height="22" rx="4.5" fill="url(#frente)"/>
+  <path d="M18.5 27.6H45.5" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round"/>
+  <rect x="25" y="35.5" width="14" height="3.4" rx="1.7" fill="#6366F1" fill-opacity="0.55"/>
 </svg>
