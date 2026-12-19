@@ -17,7 +17,7 @@ n=2; base="${archivo%.png}"
 while [ -e "$archivo" ]; do archivo="$base ($n).png"; n=$((n + 1)); done
 # aviso con botones: Abrir, Editar (Satty) y Mostrar en la carpeta; espera la respuesta en segundo plano
 avisar() {
-    (r=$(notify-send -a RanitaxOS -i "$archivo" -A abrir=Abrir -A editar=Editar -A carpeta="Mostrar en carpeta" "$1" "$2")
+    (r=$(notify-send -a AnuraOS -i "$archivo" -A abrir=Abrir -A editar=Editar -A carpeta="Mostrar en carpeta" "$1" "$2")
      case $r in
         abrir) xdg-open "$archivo" ;;
         editar) satty --filename "$archivo" --output-filename "$archivo" --copy-command wl-copy --early-exit ;;
@@ -33,7 +33,7 @@ case ${1:-zona} in
     espera)
         # pantalla completa tras unos segundos (para abrir un menú antes): ranitax-screenshot espera 5
         n=${2:-5}
-        notify-send -a RanitaxOS -t $((n * 1000 - 300)) -h string:x-canonical-private-synchronous:captura "Captura en $n segundos" "Prepara la pantalla"
+        notify-send -a AnuraOS -t $((n * 1000 - 300)) -h string:x-canonical-private-synchronous:captura "Captura en $n segundos" "Prepara la pantalla"
         sleep "$n"
         grim "$archivo" && wl-copy --type image/png < "$archivo" 9>&- &&
             avisar 'Captura guardada' "Imágenes › Capturas · también copiada" ;;

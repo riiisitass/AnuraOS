@@ -87,7 +87,10 @@ AppWindow {
 
     sidebar: [Flickable {
         id: sideFlick
-        anchors.fill: parent
+        // cuando el menú no cabe, se reserva una franja abajo para «Más opciones»:
+        // el botón nunca tapa una sección
+        readonly property bool overflows: sideCol.height + 40 > parent.height
+        anchors { fill: parent; bottomMargin: overflows ? 34 : 0 }
         contentHeight: sideCol.height + 40
         clip: true
         boundsBehavior: Flickable.StopAtBounds
@@ -156,10 +159,10 @@ AppWindow {
     },
     // aviso de que el menú sigue más abajo: botón con flecha que baja hasta el final
     Rectangle {
-        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: Theme.space2 }
+        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 4 }
         width: moreRow.implicitWidth + 20; height: 26; radius: 13
         color: Theme.menuSmoke; border.width: 1; border.color: Theme.innerBorder
-        opacity: sideFlick.contentHeight > sideFlick.height + 24 && sideFlick.contentY < sideFlick.contentHeight - sideFlick.height - 20 ? 1 : 0
+        opacity: sideFlick.overflows && sideFlick.contentY < sideFlick.contentHeight - sideFlick.height - 20 ? 1 : 0
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: Motion.fast } }
         Row { id: moreRow; anchors.centerIn: parent; spacing: 4

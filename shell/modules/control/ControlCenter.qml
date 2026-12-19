@@ -269,22 +269,38 @@ OverlayWindow {
             anchors.top: card.bottom
             anchors.topMargin: Theme.space4
             width: parent.width
-            height: 24
-            Txt {
+            height: 26
+            // los títulos van en cápsulas de vidrio: nunca texto suelto sobre ventanas o fondos
+            GlassPanel {
                 anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - clearBtn.width
-                text: Notifs.count > 0 ? "Notificaciones · " + Notifs.count : "Notificaciones"
-                font.weight: Font.DemiBold
-                color: Notifs.count > 0 ? Theme.textPrimary : Theme.textSecondary
+                width: notifTitle.implicitWidth + 24; height: 26
+                implicitWidth: 0; implicitHeight: 0
+                radius: 13
+                tint: Prefs.blurIslands ? Theme.glassSmoke : Theme.glassElevated
+                borderColor: Theme.smokeBorder
+                Txt {
+                    id: notifTitle
+                    anchors.centerIn: parent
+                    text: Notifs.count > 0 ? "Notificaciones · " + Notifs.count : "Notificaciones"
+                    font.weight: Font.DemiBold
+                    color: Notifs.count > 0 ? Theme.textPrimary : Theme.textSecondary
+                }
             }
-            Txt {
-                id: clearBtn
+            GlassPanel {
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                width: implicitWidth
                 visible: Notifs.count > 0
-                text: "Limpiar todo"
-                color: Theme.accentPurple
-                font.weight: Font.Medium
+                width: clearBtn.implicitWidth + 24; height: 26
+                implicitWidth: 0; implicitHeight: 0
+                radius: 13
+                tint: Prefs.blurIslands ? Theme.glassSmoke : Theme.glassElevated
+                borderColor: Theme.smokeBorder
+                Txt {
+                    id: clearBtn
+                    anchors.centerIn: parent
+                    text: "Limpiar todo"
+                    color: Theme.accentPurple
+                    font.weight: Font.Medium
+                }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Notifs.clearAll() }
             }
         }
