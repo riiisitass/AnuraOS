@@ -87,8 +87,13 @@ PanelWindow {
         // Frame 21: la app enfocada a continuación de la marca
         readonly property var active: ToplevelManager.activeToplevel
         // con ID tipo io.calamares.calamares la búsqueda directa falla: se prueba con su último tramo
-        readonly property var activeEntry: active ? (DesktopEntries.heuristicLookup(active.appId)
-            ?? DesktopEntries.heuristicLookup((active.appId || "").split(".").pop())) : null
+        // depende también de la lista de lanzadores: al arrancar aún no está cargada y la primera ventana
+        // quedaba con su título y el ícono genérico hasta cambiar de ventana
+        readonly property var activeEntry: {
+            if (!active || DesktopEntries.applications.values.length === 0) return null
+            return DesktopEntries.heuristicLookup(active.appId)
+                ?? DesktopEntries.heuristicLookup((active.appId || "").split(".").pop())
+        }
         // ventanas del propio shell (Personalizar, Tienda…): su título, no «Quickshell»
         readonly property string activeName: !active ? "" : (active.appId === "org.quickshell" || active.appId.startsWith("ranitax-") ? (active.title || "AnuraOS") : (activeEntry?.name ?? (active.title || active.appId || "")))   // sin lanzador: el título, nunca el ID crudo
 
