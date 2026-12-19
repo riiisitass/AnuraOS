@@ -145,6 +145,7 @@ PanelWindow {
                 }
             }
             Row {
+                id: actionsRow
                 spacing: Theme.space2
                 visible: !!win.current && (win.current.actions || []).length > 0
                 Repeater {
@@ -178,7 +179,11 @@ PanelWindow {
             }
         }
         TapHandler {
-            onTapped: { win.showing = false; if (win.current && win.current.tap) win.current.tap(); else Overlays.open("control") }
+            // un clic en «Editar», «Abrir»… también llegaba aquí y abría además el Centro de control
+            onTapped: (point) => {
+                const p = actionsRow.mapFromItem(card, point.position)
+                if (actionsRow.visible && actionsRow.contains(p)) return
+                win.showing = false; if (win.current && win.current.tap) win.current.tap(); else Overlays.open("control") }
         }
     }
 
