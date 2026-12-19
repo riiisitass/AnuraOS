@@ -16,7 +16,11 @@ PanelWindow {
 
     WlrLayershell.namespace: "ranitax-wallpaper"
     WlrLayershell.layer: WlrLayer.Background
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+    // teclado «a pedido» (Supr, Ctrl+Z sobre los íconos tras un clic en el escritorio), pero no al nacer:
+    // Hyprland le daba el foco al crearse y desde ahí ninguna ventana nueva lo recibía hasta un clic
+    WlrLayershell.keyboardFocus: keysReady ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    property bool keysReady: false
+    Timer { interval: 2000; running: true; onTriggered: bg.keysReady = true }
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; bottom: true; left: true; right: true }
     color: "black"
