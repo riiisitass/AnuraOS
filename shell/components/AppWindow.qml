@@ -29,11 +29,26 @@ FloatingWindow {
         anchors.fill: parent
         elevated: true
         radius: Theme.radiusXl
-        // cristal ahumado denso (hay texto encima): gris neutro sobre el blur de la ventana
-        tint: Prefs.blurWindows ? (Theme.isDark ? Qt.rgba(0.10, 0.11, 0.14, 0.80) : Qt.rgba(0.97, 0.97, 0.99, 0.86))
-                                 : Qt.alpha(Theme.glassBase, 0.95)
-        borderColor: Theme.smokeBorder
-        veil: Prefs.blurWindows
+        // Nivel 3 · dos planos: la base es el cristal translúcido del lateral; el contenido lleva encima
+        // un plano más limpio (contentPlane). Sin blur de ventana, vidrio casi opaco para que se lea.
+        tint: Prefs.blurWindows ? Theme.windowSidebar : Qt.alpha(Theme.glassBase, 0.96)
+        borderColor: Theme.glassOuterBorder
+
+        // plano de contenido: a la derecha del lateral, de arriba abajo (incluye la barra de título)
+        Rectangle {
+            id: contentPlane
+            // 2 px adentro: deja ver el borde y el bisel del vidrio
+            x: sideBg.visible ? sideBg.width : 2
+            y: 2
+            width: parent.width - x - 2
+            height: parent.height - 4
+            topLeftRadius: sideBg.visible ? 0 : Theme.radiusXl - 2
+            bottomLeftRadius: sideBg.visible ? 0 : Theme.radiusXl - 2
+            topRightRadius: Theme.radiusXl - 2
+            bottomRightRadius: Theme.radiusXl - 2
+            color: Prefs.blurWindows ? Theme.windowContent : "transparent"
+            Behavior on color { ColorAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
+        }
 
         // barra de título
         Item {
@@ -102,19 +117,15 @@ FloatingWindow {
             visible: side.children.length > 0
             y: titleBar.height
             width: win.sidebarWidth; height: parent.height - y
-            color: Theme.hoverTint
-            bottomLeftRadius: Theme.radiusXl - 1
+            color: "transparent"
             Item { id: side; anchors.fill: parent; anchors.margins: Theme.space4 }
-            Rectangle {
-                anchors { right: parent.right; top: parent.top; bottom: parent.bottom; margins: Theme.space4 }
-                width: 1
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: "transparent" }
-                    GradientStop { position: 0.2; color: Theme.innerBorder }
-                    GradientStop { position: 0.8; color: Theme.innerBorder }
-                    GradientStop { position: 1.0; color: "transparent" }
-                }
-            }
+        }
+        // divisor vertical hairline entre lateral y contenido, de arriba abajo
+        Rectangle {
+            visible: sideBg.visible
+            x: sideBg.width - 1; y: 2
+            width: 1; height: parent.height - 4
+            color: Theme.dividerColor
         }
 
         Item {

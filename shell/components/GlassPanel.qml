@@ -14,13 +14,13 @@ Item {
     property bool  elevated: false
     property real  radius: Theme.radiusLg
     property color tint: elevated ? Theme.glassElevated : Theme.glassBase
-    property color borderColor: Theme.smokeBorder
+    property color borderColor: Theme.glassOuterBorder
     // Sin sombra externa: con el blur de Hyprland (ignore_alpha = 0) cualquier capa
     // semitransparente alrededor del vidrio se desenfoca y deja aros escalonados.
     // Se conserva la propiedad para no romper a quien la asigne.
     property bool  shadow: false
-    property bool  highlight: true     // brillo especular en el borde superior
-    property bool  veil: false         // velo de cristal ahumado: brillo suave en toda la superficie
+    property bool  highlight: true     // bisel interior y filo especular superior
+    property bool  veil: true          // tinte direccional: volumen muy sutil de arriba abajo
     property real  padding: 0
 
     default property alias content: body.data
@@ -29,6 +29,8 @@ Item {
     implicitHeight: body.childrenRect.height + padding * 2
 
     // ── Vidrio ──
+    // Bisel óptico de 1 px: borde exterior (separa del fondo) + canto luminoso 1 px adentro + filo de luz
+    // cenital arriba. Sin franjas anchas: en modo claro ensuciaban el vidrio.
     Rectangle {
         id: glass
         anchors.fill: parent
@@ -40,42 +42,29 @@ Item {
         Behavior on color { ColorAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
         Behavior on border.color { ColorAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
 
-        // Velo ahumado (el de los widgets): claro arriba, casi nada abajo
+        // Velo vertical casi imperceptible: da volumen sin agrisar
         Rectangle {
             visible: root.veil
             anchors.fill: parent
-            radius: root.radius
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, Theme.isDark ? 0.08 : 0.18) }
-                GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, Theme.isDark ? 0.025 : 0.06) }
-                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, Theme.isDark ? 0.01 : 0.03) }
-            }
-        }
-        // Reflejo especular en tarjetas rectangulares: las grandes (paneles, lanzador) lo llevan en su
-        // 20 % superior y con caída larga, como la luz curva sobre un vidrio grueso; las chicas, una franja corta
-        Rectangle {
-            readonly property bool big: root.height >= 220
-            visible: root.highlight && root.radius < Math.min(root.width, root.height) * 0.4
-            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 1 }
-            height: big ? parent.height * 0.2 : Math.min(parent.height / 2, 24)
+            anchors.margins: 1
             radius: Math.max(0, root.radius - 1)
             gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, Theme.isDark ? 0.08 : 0.30) }
-                GradientStop { position: 0.35; color: Qt.rgba(1, 1, 1, Theme.isDark ? 0.035 : 0.14) }
-                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0) }
+                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, Theme.isDark ? 0.06 : 0.28) }
+                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, Theme.isDark ? 0.0 : 0.04) }
             }
         }
-        // Segundo canto especular, 1 px hacia adentro: el borde se lee como un vidrio con grosor
+        // Bisel interior luminoso, 1 px hacia adentro: el canto del vidrio pulido
         Rectangle {
-            visible: root.highlight && root.width > 24 && root.height > 24
+            visible: root.highlight && root.width > 16 && root.height > 16
             anchors.fill: parent
             anchors.margins: 1
             radius: Math.max(0, root.radius - 1)
             color: "transparent"
             border.width: 1
-            border.color: Qt.rgba(1, 1, 1, Theme.isDark ? 0.05 : 0.30)
+            border.color: Theme.glassBevel
+            antialiasing: true
         }
-        // Filo especular de 1 px arriba: funciona también en píldoras completas (barra, dock)
+        // Filo especular de 1 px arriba (luz cenital): funciona también en píldoras completas (barra, dock)
         Rectangle {
             visible: root.highlight && parent.width > 24
             anchors.horizontalCenter: parent.horizontalCenter
@@ -85,9 +74,9 @@ Item {
             gradient: Gradient {
                 orientation: Gradient.Horizontal
                 GradientStop { position: 0.0; color: "transparent" }
-                GradientStop { position: 0.2; color: Qt.rgba(1, 1, 1, Theme.isDark ? 0.36 : 0.68) }
-                GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, Theme.isDark ? 0.48 : 0.85) }
-                GradientStop { position: 0.8; color: Qt.rgba(1, 1, 1, Theme.isDark ? 0.36 : 0.68) }
+                GradientStop { position: 0.2; color: Qt.rgba(1, 1, 1, Theme.glassSpecular * 0.7) }
+                GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, Theme.glassSpecular) }
+                GradientStop { position: 0.8; color: Qt.rgba(1, 1, 1, Theme.glassSpecular * 0.7) }
                 GradientStop { position: 1.0; color: "transparent" }
             }
         }

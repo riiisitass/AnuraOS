@@ -35,8 +35,9 @@ OverlayWindow {
         id: menu
         elevated: true
         blockInput: true
-        // menú sobre widgets y ventanas: vidrio más denso para que el texto de abajo no compita
-        tint: Theme.menuSmoke
+        // corre en ranitax-overlay, con blur real de Hyprland: vidrio translúcido, no una caja opaca
+        tint: Theme.menuGlass
+        borderColor: Theme.menuBorder
         radius: Theme.radiusLg
         width: 290
         height: col.implicitHeight + Theme.space2 * 2
@@ -65,7 +66,7 @@ OverlayWindow {
                         visible: !!it.modelData.sep
                         anchors.centerIn: parent
                         width: parent.width - Theme.space4; height: 1
-                        color: Theme.borderSpecular; opacity: 0.6
+                        color: Theme.dividerColor
                     }
                     Rectangle {
                         visible: !it.modelData.sep

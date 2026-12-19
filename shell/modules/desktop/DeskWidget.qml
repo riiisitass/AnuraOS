@@ -799,6 +799,7 @@ PanelWindow {
             anchors.fill: parent
             elevated: true
             tint: Theme.menuSmoke
+            borderColor: Theme.menuBorder
             radius: Theme.radiusLg
             Column {
                 id: mcol
@@ -828,7 +829,7 @@ PanelWindow {
                                     width: 70; spacing: 2
                                     Rectangle {
                                         width: 70; height: 52; radius: Theme.radiusMd
-                                        color: tile.on ? Theme.accentPurple : th.hovered ? Theme.hoverTint : Qt.rgba(1, 1, 1, 0.05)
+                                        color: tile.on ? Theme.accentPurple : th.hovered ? Theme.hoverTint : Theme.cardFill
                                         border.width: tile.on ? 0 : 1; border.color: Theme.innerBorder
                                         Txt {
                                             visible: !tile.modelData[4]

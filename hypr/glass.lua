@@ -1,4 +1,4 @@
--- RanitaxOS v2 · Liquid Glass
+-- AnuraOS v2 · Liquid Glass
 -- QML solo pinta el tinte del vidrio (Theme.glassBase). El desenfoque real del
 -- fondo lo hace Hyprland sobre las capas de Quickshell que nombran estos namespaces
 -- (WlrLayershell.namespace en cada PanelWindow).
@@ -10,15 +10,16 @@
 hl.config({
     decoration = {
         -- Materiales N1–N3 de Figma: blur 24–40 px · saturación 140–160 %.
-        -- Hyprland usa un solo blur global; size 8 × 3 pasadas ≈ 24–32 px visibles.
+        -- Hyprland usa un solo blur global; size 11 × 3 pasadas: esmerilado cremoso con saturación (vibrancy).
         blur = {
             enabled = true,
-            size = 8,
+            size = 11,
             passes = 3,
-            vibrancy = 0.55,
-            noise = 0.012,
-            contrast = 1.04,
-            brightness = 1.0,
+            vibrancy = 0.65,
+            vibrancy_darkness = 0.12,
+            noise = 0.015,
+            contrast = 1.06,
+            brightness = 1.02,
             new_optimizations = true,
             xray = false,
         },

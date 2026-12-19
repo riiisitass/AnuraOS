@@ -15,7 +15,7 @@ Rectangle {
     // radio firme y uniforme para que la grilla se vea ordenada
     radius: Theme.radiusMd
     opacity: available ? 1 : 0.45
-    color: checked ? "transparent" : hover.hovered ? Theme.pressTint : Theme.hoverTint
+    color: checked ? "transparent" : hover.hovered ? Qt.tint(Theme.cardFill, Theme.pressTint) : Theme.cardFill
     border.width: checked ? 0 : 1
     border.color: Theme.innerBorder
     gradient: checked ? onGradient : null

@@ -38,15 +38,28 @@ PanelWindow {
     Rectangle {
         anchors.fill: parent
         radius: 22
-        color: hover.hovered ? Theme.hoverTint : "transparent"
-        border.width: hover.hovered ? 1 : 0
-        border.color: Theme.borderSpecular
+        color: hover.hovered || Desk.trashHot ? Theme.deskHover : "transparent"
+        border.width: hover.hovered || Desk.trashHot ? 1 : 0
+        border.color: Desk.trashHot ? Qt.alpha(Theme.accentPurple, 0.6) : Theme.deskEdge
+        Behavior on color { ColorAnimation { duration: Motion.fast } }
     }
     Icon {
+        id: can
         anchors.horizontalCenter: parent.horizontalCenter
-        y: 8
+        y: hover.hovered ? 6 : 8
+        Behavior on y { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
         themeName: win.full ? "user-trash-full" : "user-trash"
         size: 48
+        // se abre para recibir un ícono arrastrado; al soltar, pulso corto
+        property real bump: 1
+        scale: (Desk.trashHot ? 1.14 : 1) * bump
+        Behavior on scale { SpringAnimation { spring: 4.2; damping: 0.32; epsilon: 0.005 } }
+        SequentialAnimation {
+            id: gulp
+            NumberAnimation { target: can; property: "bump"; to: 0.86; duration: 120; easing.type: Easing.OutQuad }
+            NumberAnimation { target: can; property: "bump"; to: 1; duration: 320; easing.type: Easing.OutBack }
+        }
+        Connections { target: Desk; function onTrashDropped() { gulp.restart() } }
     }
     Txt {
         anchors.horizontalCenter: parent.horizontalCenter
@@ -55,9 +68,11 @@ PanelWindow {
         horizontalAlignment: Text.AlignHCenter
         text: "Papelera"
         font.pixelSize: Theme.labelSize + 1
-        font.weight: Font.Medium
+        // contraste según el fondo real: tinta #11151E sobre fondo claro, blanco con sombra suave sobre oscuro
+        color: Theme.deskText
+        font.weight: Theme.deskTextWeight
         style: Text.Raised
-        styleColor: Qt.rgba(0, 0, 0, 0.45)
+        styleColor: Theme.deskTextShadow
     }
     HoverHandler { id: hover }
     TapHandler {
@@ -80,6 +95,7 @@ PanelWindow {
         GlassPanel {
             anchors.fill: parent; elevated: true; radius: Theme.radiusLg
             tint: Theme.menuSmoke
+            borderColor: Theme.menuBorder
             Column {
                 x: Theme.space2; y: Theme.space2; width: parent.width - Theme.space4
                 Repeater {

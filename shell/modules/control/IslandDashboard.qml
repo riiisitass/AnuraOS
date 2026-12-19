@@ -37,7 +37,7 @@ OverlayWindow {
         elevated: true
         blockInput: true
         radius: Theme.radiusXl
-        tint: Prefs.blurIslands ? Qt.alpha(Theme.glassSmoke, Math.min(1, Theme.glassSmoke.a + 0.08)) : Theme.glassElevated
+        tint: Prefs.blurIslands ? Theme.menuGlass : Theme.glassElevated
         borderColor: Theme.smokeBorder
         veil: Prefs.blurIslands
         width: 800
