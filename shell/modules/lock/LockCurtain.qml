@@ -103,14 +103,24 @@ PanelWindow {
                 font.pixelSize: 29
                 color: Theme.textSecondary
             }
-            Txt {
+            // en cápsula de vidrio: suelta, sobre el agua de «Horizonte día» casi no se leía
+            Rectangle {
                 visible: win.waiting
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: parent.height - 120
-                width: implicitWidth
-                text: "Sesión en vivo · haz clic o pulsa una tecla para volver"
-                color: Theme.textSecondary
-                font.pixelSize: Theme.bodySize + 2
+                y: parent.height - 120 - Theme.space2
+                width: hint.implicitWidth + Theme.space6 * 2
+                height: hint.implicitHeight + Theme.space3 * 2
+                radius: height / 2
+                color: Theme.glassElevated
+                border.width: 1; border.color: Theme.borderSpecular
+                Txt {
+                    id: hint
+                    anchors.centerIn: parent
+                    width: implicitWidth
+                    text: "Sesión en vivo · haz clic o pulsa una tecla para volver"
+                    color: Theme.textPrimary
+                    font.pixelSize: Theme.bodySize + 2
+                }
             }
             MouseArea { anchors.fill: parent; enabled: win.waiting; cursorShape: Qt.PointingHandCursor; onClicked: win.unlockLive() }
             Item { anchors.fill: parent; focus: win.waiting; Keys.onReleased: e => { if (!e.isAutoRepeat) win.unlockLive() } }
