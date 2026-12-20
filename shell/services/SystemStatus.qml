@@ -204,8 +204,12 @@ Singleton {
 
     property bool gameMode: false
     property string _beforeGame: ""
-    // si el shell se reinició con Modo Juego puesto, Hyprland quedaba sin animaciones: se devuelven
-    Component.onCompleted: Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.config({ animations = { enabled = true } }) end"])
+    // si el shell se reinició con Modo Juego puesto, Hyprland quedaba sin animaciones, con el mouse
+    // sin aceleración y PipeWire en baja latencia: se devuelve todo (desenfoque y sombras, en Prefs.apply)
+    Component.onCompleted: {
+        Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.config({ animations = { enabled = true }, input = { accel_profile = 'adaptive' } }) end"])
+        Quickshell.execDetached(["pw-metadata", "-n", "settings", "0", "clock.force-quantum", "0"])
+    }
     // Modo Juego: todo lo que se pueda soltar mientras se juega, y de vuelta como estaba al salir
     function setGameMode(on) {
         if (on === gameMode) return
