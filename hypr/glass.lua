@@ -1,4 +1,4 @@
--- AnuraOS v2 · Liquid Glass
+-- AnuraOS v2 · Tonal Translúcido
 -- QML solo pinta el tinte del vidrio (Theme.glassBase). El desenfoque real del
 -- fondo lo hace Hyprland sobre las capas de Quickshell que nombran estos namespaces
 -- (WlrLayershell.namespace en cada PanelWindow).
@@ -9,17 +9,17 @@
 
 hl.config({
     decoration = {
-        -- Materiales N1–N3 de Figma: blur 24–40 px · saturación 140–160 %.
-        -- Hyprland usa un solo blur global; size 11 × 3 pasadas: esmerilado cremoso con saturación (vibrancy).
+        -- Hyprland usa un solo blur global; size 10 × 3 pasadas: esmerilado cremoso y limpio, sin
+        -- sobresaturar ni agrisar el modo claro
         blur = {
             enabled = true,
-            size = 11,
+            size = 10,
             passes = 3,
-            vibrancy = 0.65,
-            vibrancy_darkness = 0.12,
-            noise = 0.015,
-            contrast = 1.06,
-            brightness = 1.02,
+            vibrancy = 0.45,
+            vibrancy_darkness = 0.08,
+            noise = 0.010,
+            contrast = 1.02,
+            brightness = 1.00,
             new_optimizations = true,
             xray = false,
         },
