@@ -9,7 +9,7 @@ import "../theme"
 Singleton {
     id: root
 
-    property string glass: "liquid"          // sutil | liquid | intenso
+    property string glass: "liquid"          // densidad: sutil | liquid (Equilibrado) | solido («intenso» = sutil, de antes)
     property bool blurWindows: true
     property bool blurIslands: true
     property bool blurDock: true                 // cristal ahumado en el dock, como la barra y los widgets
@@ -18,7 +18,7 @@ Singleton {
     property string widgetLayout: "clean"     // clean | izquierda | derecha | dashboard
     property string sound: "original"
     property string displayName: ""
-    property int rounding: 14
+    property int rounding: 22
     property int gaps: 12
     property string profile: "trabajo"
     property bool dimInactive: true
@@ -140,7 +140,8 @@ Singleton {
         return 1
     }
     function apply() {
-        Theme.glassOpacity = glass === "sutil" ? 0.12 : glass === "intenso" ? -0.14 : 0
+        // Sutil: más transparencia; Equilibrado: la de diseño; Sólido: opaco del todo (0 % transparencia)
+        Theme.glassOpacity = glass === "solido" ? 0.3 : (glass === "sutil" || glass === "intenso") ? -0.12 : 0
         const on = b => (b && !lightMode) ? "true" : "false"
         const rule = (ns, b) => 'hl.layer_rule({ name = "glass-' + ns + '", match = { namespace = "^' + ns + '$" }, blur = ' + on(b) + ', ignore_alpha = 0 })'
         const lua = "function() "
@@ -150,7 +151,9 @@ Singleton {
             + rule("ranitax-bar", blurIslands) + " " + rule("ranitax-dock", blurDock) + " "
             + rule("ranitax-overlay", true) + " " + rule("ranitax-widgets", true) + " "
             // botones de la barra de ventana a la izquierda o a la derecha (con cerrar en la punta)
-            + "if hl.plugin.hyprbars then hl.config({ plugin = { hyprbars = { bar_buttons_alignment = '" + (windowButtons === "derecha" ? "right" : "left") + "' } } }) end "
+            + "if hl.plugin.hyprbars then hl.config({ plugin = { hyprbars = { bar_buttons_alignment = '" + (windowButtons === "derecha" ? "right" : "left") + "', "
+            // barra de las ventanas y sombra al tono del modo: de día un plano niebla con tinta y sombra suave
+            + toneLua() + " end "
             // mosaico: las ventanas nuevas se acomodan en cuadrícula (las de diálogo siguen flotando)
             + "hl.monitor({ output = '', mode = 'preferred', position = 'auto', scale = " + validScale(scale) + " }) "
             + "hl.config({ input = { kb_layout = '" + kbLayout + "', sensitivity = " + mouseSpeed.toFixed(2) + ", natural_scroll = " + naturalScroll
@@ -162,6 +165,20 @@ Singleton {
         Quickshell.execDetached(["hyprctl", "dispatch", lua])
     }
 
+    // barra de las ventanas (hyprbars) y sombra al tono del modo: de día un plano niebla con tinta
+    // #11151E y una sombra suave para que las ventanas blancas floten limpias sobre el fondo claro
+    function toneLua() {
+        return "bar_color = '" + (Theme.isDark ? "rgba(111318cc)" : "rgba(eaeff7dc)") + "', ['col.text'] = '" + (Theme.isDark ? "rgb(f2f4f8)" : "rgb(11151e)") + "' } } }) "
+            + "hl.config({ decoration = { shadow = { color = '" + (Theme.isDark ? "rgba(00000048)" : "rgba(11151e1a)") + "' } } }) "
+            // hyprbars guarda el título ya dibujado: con esta regla por ventana lo repinta en las ventanas abiertas
+            + "hl.window_rule({ name = 'anura-titulo', match = { class = '.*' }, ['hyprbars:title_color'] = '" + (Theme.isDark ? "rgb(f2f4f8)" : "rgb(11151e)") + "' })"
+    }
+    Connections {
+        target: Theme
+        function onIsDarkChanged() {
+            if (root._loaded) Quickshell.execDetached(["hyprctl", "dispatch", "function() if hl.plugin.hyprbars then hl.config({ plugin = { hyprbars = { " + root.toneLua() + " end end"])
+        }
+    }
     Connections {
         target: Shortcuts
         function onSaved() { root.keyOverrides = Shortcuts.overrides; root.customKeys = Shortcuts.custom; root.save() }

@@ -5,12 +5,12 @@
 local dir = (os.getenv("XDG_CONFIG_HOME") or (os.getenv("HOME") .. "/.config")) .. "/hypr/"
 local function load(name) dofile(dir .. name) end
 
--- Paleta Liquid Glass (shell/theme/Theme.qml)
+-- Paleta Tonal Translúcido (shell/theme/Theme.qml)
 RANITAX = {
     purple = "rgb(8b5cf6)",
     cyan   = "rgb(38bdf8)",
     border = "rgba(ffffff24)", -- borderSpecular oscuro (0.14)
-    shadow = "rgba(00000073)", -- 0.45
+    shadow = "rgba(00000048)", -- 0.28 (de día la pone más suave Prefs.qml)
     mod    = "SUPER",
 }
 
@@ -64,9 +64,9 @@ hl.config({
     general = {
         gaps_in = 4,
         gaps_out = 12,
-        border_size = 1,
+        -- sin borde: la sombra nativa y el salto de tono separan la ventana del fondo
+        border_size = 0,
         col = {
-            -- canto de vidrio neutro (antes un degradado morado-cian que se veía recargado)
             active_border = "rgba(ffffff38)",
             inactive_border = RANITAX.border,
         },
@@ -78,13 +78,13 @@ hl.config({
         hover_icon_on_border = true,
     },
     decoration = {
-        rounding = 14, -- Theme.radiusMd
-        -- Frame 21: la ventana activa resalta; las demás quedan un poco atenuadas
+        rounding = 22, -- Theme.radiusLg: esquinas suaves
+        -- la ventana activa resalta apenas: las demás, un velo muy suave (sin transparentarlas)
         active_opacity = 1.0,
-        inactive_opacity = 0.94,
+        inactive_opacity = 1.0,
         dim_inactive = true,
-        dim_strength = 0.12,
-        shadow = { enabled = true, range = 32, offset = "0 12", color = RANITAX.shadow },
+        dim_strength = 0.08,
+        shadow = { enabled = true, range = 30, render_power = 3, offset = "0 10", color = RANITAX.shadow },
     },
     dwindle = { preserve_split = true },
     -- juego a pantalla completa: la imagen va directo al monitor sin pasar por el compositor (menos latencia)
