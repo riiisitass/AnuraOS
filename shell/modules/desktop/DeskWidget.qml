@@ -47,8 +47,11 @@ PanelWindow {
     readonly property real minY: Theme.barMargin + Theme.barHeight + Theme.space2
     readonly property real sw: screen ? screen.width : 1920
     readonly property real sh: screen ? screen.height : 1080
-    readonly property real px: Math.max(0, Math.min(sw - card.width, pos.x + dx))
-    readonly property real py: Math.max(minY, Math.min(sh - card.height, pos.y + dy))
+    // con un respiro al borde: guardados a 100 % y vistos a 125 % o 150 % quedaban pegados al
+    // costado y cortados abajo
+    readonly property real edge: Theme.space4
+    readonly property real px: Math.max(edge, Math.min(sw - card.width - edge, pos.x + dx))
+    readonly property real py: Math.max(minY, Math.min(sh - card.height - edge, pos.y + dy))
     anchors { top: true; left: true; right: dragging; bottom: dragging }
     margins.left: dragging ? 0 : px
     margins.top: dragging ? 0 : py
