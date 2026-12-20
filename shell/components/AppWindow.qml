@@ -25,6 +25,20 @@ FloatingWindow {
 
     function open() { visible = true }
 
+    // Al cambiar la escala con la ventana abierta, Hyprland mantenía su tamaño anterior y a 125 % o 150 %
+    // se salía de la pantalla (y el dock la tapaba): se pide el tamaño nuevo y se vuelve a centrar.
+    onImplicitWidthChanged: refit.restart()
+    onImplicitHeightChanged: refit.restart()
+    Timer {
+        id: refit; interval: 300
+        onTriggered: {
+            if (!win.visible || win.heading === "") return
+            const sel = "title:^(" + win.heading + ")$"
+            Hyprland.dispatch("hl.dsp.window.resize({ x = " + Math.round(win.implicitWidth) + ", y = " + Math.round(win.implicitHeight) + ", relative = false, window = '" + sel + "' })")
+            Hyprland.dispatch("hl.dsp.window.center({ window = '" + sel + "' })")
+        }
+    }
+
     GlassPanel {
         anchors.fill: parent
         elevated: true
