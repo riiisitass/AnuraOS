@@ -73,6 +73,8 @@ PanelWindow {
         if (app.id === "ribbit") { dock.ribbitRequested(); return }
         if (app.id === "start") { dock.launcherRequested(); return }
         if (app.id === "store") { Overlays.app("store"); return }
+        // con el lanzador abierto el dock queda encima de su velo: abrir una app desde aquí lo cierra
+        if (Overlays.active === "launcher") Overlays.close()
         if (app.id === "trash") { Quickshell.execDetached(["thunar", "trash:///"]); return }
         const w = windowsOf(app)
         if (w.length) {
@@ -126,7 +128,9 @@ PanelWindow {
 
     // ── Capa ────────────────────────────────────────────────
     WlrLayershell.namespace: "ranitax-dock"
-    WlrLayershell.layer: WlrLayer.Top
+    // con el lanzador abierto el dock sube a la capa de los overlays y queda sobre su velo
+    // desenfocado (nítido y a mano); el resto del tiempo va en la capa normal
+    WlrLayershell.layer: Overlays.active === "launcher" ? WlrLayer.Overlay : WlrLayer.Top
     anchors.bottom: true
     color: "transparent"
     // Ancho de la píldora + aire para el ícono escalado; alto + espacio para el tooltip
