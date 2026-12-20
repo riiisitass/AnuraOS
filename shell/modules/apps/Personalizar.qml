@@ -242,7 +242,7 @@ AppWindow {
         color: Theme.surfaceHigh
         border.width: on ? 2 : 1
         border.color: on ? Theme.accentPurple : Theme.innerBorder
-        Rectangle { id: pv; x: Theme.space2; y: Theme.space2; width: parent.width - Theme.space4; height: parent.height - 62; radius: Theme.radiusXs + 2; color: Qt.rgba(0, 0, 0, 0.22); clip: true }
+        Rectangle { id: pv; x: Theme.space2; y: Theme.space2; width: parent.width - Theme.space4; height: parent.height - 62; radius: Theme.radiusXs + 2; color: (Theme.isDark ? Qt.rgba(0, 0, 0, 0.22) : Theme.surfaceHigh); clip: true }
         Txt { x: Theme.space3; y: parent.height - 50; width: parent.width - x * 2; text: op.title; font.weight: Font.DemiBold }
         Txt { x: Theme.space3; y: parent.height - 30; width: parent.width - x * 2; text: op.sub; color: Theme.textSecondary; font.pixelSize: Theme.labelSize - 1 }
         Rectangle {
