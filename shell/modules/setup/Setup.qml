@@ -126,12 +126,9 @@ OverlayWindow {
         property string label: "Siguiente"
         signal clicked()
         width: nl.implicitWidth + Theme.space6 * 2; height: 46; radius: 23
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-            GradientStop { position: 0.0; color: Theme.accentPurple }
-            GradientStop { position: 1.0; color: Theme.accentCyan }
-        }
-        border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.28)
+        // llamado a la acción: acento plano, sin degradado ni borde
+        color: nma.containsMouse ? Qt.lighter(Theme.accentSolid, 1.08) : Theme.accentSolid
+        Behavior on color { ColorAnimation { duration: Motion.fast } }
         scale: nma.pressed ? 0.95 : nma.containsMouse ? 1.03 : 1
         Behavior on scale { SpringAnimation { spring: 5; damping: 0.35; epsilon: 0.005 } }
         Txt { id: nl; anchors.centerIn: parent; width: implicitWidth; text: parent.label; color: "white"; font.weight: Font.DemiBold; font.pixelSize: Theme.bodySize + 2 }
@@ -215,7 +212,7 @@ OverlayWindow {
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: Theme.space3
             Repeater {
-                model: [["Liquid Glass", "applications-graphics-symbolic"], ["Listo para jugar", "input-gaming-symbolic"], ["Ribbit AI en tu equipo", "user-available-symbolic"]]
+                model: [["Tonal Translúcido", "applications-graphics-symbolic"], ["Listo para jugar", "input-gaming-symbolic"], ["Ribbit AI en tu equipo", "user-available-symbolic"]]
                 Rectangle {
                     required property var modelData
                     required property int index
@@ -254,7 +251,7 @@ OverlayWindow {
         readonly property real u: width / 480
         function mat(c) {
             if (win.material === "solido") return Qt.alpha(c, 0.96)
-            if (win.material === "translucido") return Qt.alpha(c, Math.min(1, c.a + 0.14))
+            if (win.material === "translucido") return Qt.alpha(c, Math.max(0, c.a - 0.12))
             return c
         }
         radius: Theme.radiusLg
@@ -336,7 +333,7 @@ OverlayWindow {
                     gradient: Gradient {
                         orientation: Gradient.Horizontal
                         GradientStop { position: 0; color: Theme.accentPurple }
-                        GradientStop { position: 1; color: Theme.accentCyan }
+                        GradientStop { position: 1; color: Theme.accentPurple }
                     }
                     AnuraLogo { anchors.centerIn: parent; size: Math.max(8, Math.round(13 * md.u)); onAccent: true }
                 }
@@ -420,10 +417,10 @@ OverlayWindow {
             property string label
             signal clicked()
             width: pl.implicitWidth + Theme.space6 * 2; height: 40; radius: 20
-            color: on ? Theme.accentPurple : Theme.menuGlass
+            color: on ? Theme.tonalContainer : Theme.menuGlass
             border.width: on ? 0 : 1; border.color: Theme.glassOuterBorder
             Behavior on color { ColorAnimation { duration: Motion.fast } }
-            Txt { id: pl; anchors.centerIn: parent; width: implicitWidth; text: parent.label; color: parent.on ? "white" : Theme.textPrimary; font.weight: Font.Medium }
+            Txt { id: pl; anchors.centerIn: parent; width: implicitWidth; text: parent.label; color: parent.on ? Theme.inkOnTonal : Theme.textPrimary; font.weight: Font.Medium }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pil.clicked() }
         }
 
@@ -594,14 +591,15 @@ OverlayWindow {
                 spacing: Theme.space6
                 readonly property real cw: (parent.width - spacing * 2) / 3
                 Repeater {
-                    model: [["glass", "Liquid Glass", "Transparencia, desenfoque y bordes de cristal. Ideal para gráficas modernas.", 0.25],
-                            ["translucido", "Translúcido", "Vidrio suave con desenfoque ligero. Equilibrio entre estética y fluidez.", 0.5],
-                            ["solido", "Sólido", "Paneles opacos y nítidos, sin desenfoque. Máximo rendimiento y batería.", 0.92]]
+                    model: [["glass", "Tonal Translúcido", "Planos tonales sin bordes sobre cristal esmerilado real. El recomendado.", 0.25],
+                            ["translucido", "Sutil", "Más transparencia: el fondo se siente vivo detrás de cada panel.", 0.5],
+                            ["solido", "Sólido", "Paneles opacos y nítidos, sin transparencia. Máximo rendimiento y batería.", 0.92]]
                     Choice {
                         required property var modelData
                         width: parent.cw; height: 340
                         on: win.material === modelData[0]; title: modelData[1]; desc: modelData[2]; recommended: modelData[0] === "glass"
-                        onPicked: win.material = modelData[0]
+                        // se aplica al momento (antes solo se guardaba): Equilibrado, Sutil o Sólido
+                        onPicked: { win.material = modelData[0]; Prefs.set("glass", ({ glass: "liquid", translucido: "sutil", solido: "solido" })[modelData[0]]) }
                         Rectangle {
                             anchors.fill: parent; radius: Theme.radiusMd; clip: true; color: "transparent"
                             Image { anchors.fill: parent; source: "file://" + Wallpaper.source; sourceSize.width: 480; fillMode: Image.PreserveAspectCrop; asynchronous: true }
@@ -648,9 +646,9 @@ OverlayWindow {
                                 id: play
                                 x: Theme.space4; anchors.verticalCenter: parent.verticalCenter
                                 width: 40; height: 40; radius: 20
-                                color: sc.on ? Theme.accentPurple : Theme.pressTint
+                                color: sc.on ? Theme.tonalContainer : Theme.pressTint
                                 Behavior on color { ColorAnimation { duration: Motion.fast } }
-                                Icon { anchors.centerIn: parent; anchors.horizontalCenterOffset: 1; themeName: "media-playback-start-symbolic"; size: 16; color: sc.on ? "white" : Theme.textPrimary }
+                                Icon { anchors.centerIn: parent; anchors.horizontalCenterOffset: 1; themeName: "media-playback-start-symbolic"; size: 16; color: sc.on ? Theme.inkOnTonal : Theme.textPrimary }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { win.sound = sc.modelData[0]; win.preview(sc.modelData[0]); beat.restart() } }
                                 SequentialAnimation {
                                     id: beat
