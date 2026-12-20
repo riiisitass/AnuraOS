@@ -52,7 +52,7 @@ OverlayWindow {
         Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: Motion.qtEpsilon } }
 
         // asa
-        Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: Theme.space2; width: 60; height: 4; radius: 2; color: Theme.innerBorder }
+        Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: Theme.space2; width: 60; height: 4; radius: 2; color: Theme.surfaceHighest }
 
         // Pestañas con píldora deslizante
         Item {
