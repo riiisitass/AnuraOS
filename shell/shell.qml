@@ -137,8 +137,10 @@ ShellRoot {
     Connections {
         target: Overlays
         function onAppRequested(name, page) {
-            if (name === "store") { storeOff.stop(); storeL.active = true; storeL.item.show() }
-            else { persOff.stop(); persL.active = true; persL.item.show(page) }
+            // una ventana oculta se crea de nuevo: si la cerró Hyprland (Super+Q, Alt+F4),
+            // Quickshell ya no podía volver a mostrarla y abrirla otra vez no hacía nada
+            if (name === "store") { storeOff.stop(); if (storeL.item && !storeL.item.visible) storeL.active = false; storeL.active = true; storeL.item.show() }
+            else { persOff.stop(); if (persL.item && !persL.item.visible) persL.active = false; persL.active = true; persL.item.show(page) }
         }
         function onActiveChanged() { if (Overlays.active !== "setup" && setupL.item) shellRoot.setupNeeded = false }
     }
