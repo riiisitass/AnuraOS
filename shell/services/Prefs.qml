@@ -175,6 +175,8 @@ Singleton {
             root.apply()
             Shortcuts.load(root.keyOverrides, root.customKeys)
         }
-        onLoadFailed: root._loaded = true
+        // sin preferencias guardadas (sesión en vivo, primer arranque) también se aplican las de fábrica:
+        // si no, un Modo Juego interrumpido dejaba el desenfoque y las sombras apagados
+        onLoadFailed: { root._loaded = true; root.apply() }
     }
 }
