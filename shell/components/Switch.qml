@@ -1,15 +1,13 @@
 import QtQuick
 import "../theme"
 
-// Interruptor Liquid Glass: píldora con el acento cuando está encendido.
+// Interruptor tonal: cápsula sin borde; acento plano encendido, plano tonal apagado.
 Rectangle {
     id: root
     property bool checked: false
     signal toggled(bool on)
     width: 44; height: 26; radius: 13
-    color: checked ? Theme.accentPurple : Theme.pressTint
-    border.width: checked ? 0 : 1
-    border.color: Theme.innerBorder
+    color: checked ? Theme.accentSolid : Theme.surfaceHighest
     Behavior on color { ColorAnimation { duration: Motion.fast } }
     // perilla con forma según el estado: chica apagada, grande encendida, más grande al presionar
     property real stretch: 0

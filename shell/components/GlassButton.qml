@@ -1,7 +1,8 @@
 import QtQuick
 import "../theme"
 
-// Botón del shell: vidrio (por defecto) o gradiente firma (`accent: true`).
+// Botón del shell: plano tonal (por defecto), pastilla tonal del acento (`accent: true`)
+// o acento plano para llamados a la acción (`primary: true`). Sin bordes.
 // Alto 36 px, ícono opcional (Icon.name o themeName) + texto.
 //
 //   GlassButton { text: "Abrir"; accent: true; onClicked: … }
@@ -13,6 +14,7 @@ Item {
     property string icon: ""          // nombre del shell (Icon.name)
     property string themeIcon: ""     // ícono del tema (Icon.themeName)
     property bool accent: false
+    property bool primary: false
     property bool danger: false
     property color iconTint: "transparent"   // color propio del ícono (p. ej. el punto rojo de grabar)
     property bool iconPulse: false           // el ícono late suave (grabando)
@@ -23,37 +25,26 @@ Item {
     implicitHeight: Theme.hitSize
     implicitWidth: row.implicitWidth + horizontalPadding * 2
 
+    // accent: pastilla tonal del acento; primary: acento plano para los llamados a la acción
     Rectangle {
         anchors.fill: parent
         radius: Math.min(root.radius, height / 2)
-        visible: root.accent
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-            GradientStop { position: 0.0; color: Theme.accentPurple }
-            GradientStop { position: 1.0; color: Theme.accentCyan }
-        }
-        opacity: hover.hovered ? 1 : 0.92
-    }
-    Rectangle {
-        anchors.fill: parent
-        radius: Math.min(root.radius, height / 2)
-        visible: !root.accent
-        color: root.danger && hover.hovered ? Qt.alpha(Theme.error, 0.22)
+        color: root.primary ? (tap.pressed ? Qt.darker(Theme.accentSolid, 1.12) : hover.hovered ? Qt.lighter(Theme.accentSolid, 1.08) : Theme.accentSolid)
+             : root.accent ? (tap.pressed || hover.hovered ? Theme.tonalContainerHover : Theme.tonalContainer)
+             : root.danger && hover.hovered ? Qt.alpha(Theme.error, 0.18)
              : tap.pressed ? Theme.pressTint
-             : hover.hovered ? Theme.hoverTint
-             : Qt.alpha(Theme.glassElevated, 0.6)
-        border.width: 1
-        border.color: root.focused ? Theme.accentPurple : Theme.innerBorder
+             : hover.hovered ? Theme.surfaceHighest
+             : Theme.surfaceHigh
         Behavior on color { ColorAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
     }
-    Rectangle {     // anillo de foco para el botón de gradiente
+    Rectangle {     // anillo de foco de teclado (lo único con línea)
         anchors.fill: parent
         anchors.margins: -3
         radius: Math.min(root.radius, height / 2) + 3
         color: "transparent"
         border.width: 2
-        border.color: Qt.alpha(Theme.accentCyan, 0.7)
-        visible: root.accent && root.focused
+        border.color: Qt.alpha(Theme.accentSolid, 0.7)
+        visible: root.focused
     }
 
     Row {
@@ -69,7 +60,7 @@ Item {
             name: root.icon
             themeName: root.themeIcon !== "" ? root.themeIcon : (themeNames[root.icon] ?? "")
             size: 16
-            color: root.iconTint.a > 0 ? root.iconTint : Theme.textPrimary
+            color: root.iconTint.a > 0 ? root.iconTint : root.primary ? "white" : root.accent ? Theme.inkOnTonal : Theme.textPrimary
             tinted: root.iconTint.a > 0
             SequentialAnimation on opacity {
                 running: root.iconPulse; loops: Animation.Infinite
@@ -84,7 +75,7 @@ Item {
             text: root.text
             width: implicitWidth
             font.weight: Font.Medium
-            color: root.accent ? "white" : root.danger ? Theme.error : Theme.textPrimary
+            color: root.primary ? "white" : root.accent ? Theme.inkOnTonal : root.danger ? Theme.error : Theme.textPrimary
         }
     }
 

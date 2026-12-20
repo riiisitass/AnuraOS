@@ -1,7 +1,7 @@
 import QtQuick
 import "../theme"
 
-// Botón de ajuste rápido (Frame 9): vidrio apagado, gradiente firma encendido.
+// Botón de ajuste rápido: plano tonal apagado, pastilla pastel del acento encendido.
 //   QuickTile { text: "Wi-Fi"; themeIcon: "network-wireless-symbolic"; checked: …; onClicked: … }
 Rectangle {
     id: root
@@ -11,20 +11,13 @@ Rectangle {
     property bool available: true
     signal clicked()
 
-    implicitHeight: 48
+    implicitHeight: 52
     // radio firme y uniforme para que la grilla se vea ordenada
     radius: Theme.radiusMd
     opacity: available ? 1 : 0.45
-    color: checked ? "transparent" : hover.hovered ? Qt.tint(Theme.cardFill, Theme.pressTint) : Theme.cardFill
-    border.width: checked ? 0 : 1
-    border.color: Theme.innerBorder
-    gradient: checked ? onGradient : null
-    Gradient {
-        id: onGradient
-        orientation: Gradient.Horizontal
-        GradientStop { position: 0.0; color: Theme.accentPurple }
-        GradientStop { position: 1.0; color: Theme.accentCyan }
-    }
+    // apagado: plano tonal; encendido: pastilla pastel del acento (sin bordes ni degradado)
+    color: checked ? (hover.hovered ? Theme.tonalContainerHover : Theme.tonalContainer)
+         : hover.hovered ? Theme.surfaceHighest : Theme.surfaceHigh
     property real s: tap.pressed ? 0.97 : 1
     scale: s
     Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: Motion.qtEpsilon } }
@@ -34,7 +27,7 @@ Rectangle {
         x: Theme.space4
         anchors.verticalCenter: parent.verticalCenter
         spacing: Theme.space3
-        Icon { anchors.verticalCenter: parent.verticalCenter; themeName: root.themeIcon; size: 18; color: root.checked ? "white" : Theme.textPrimary }
+        Icon { anchors.verticalCenter: parent.verticalCenter; themeName: root.themeIcon; size: 18; color: root.checked ? Theme.inkOnTonal : Theme.textPrimary }
         Column {
             anchors.verticalCenter: parent.verticalCenter
             width: root.width - Theme.space4 * 2 - 30
@@ -42,7 +35,7 @@ Rectangle {
                 width: parent.width
                 text: root.text
                 font.weight: Font.Medium
-                color: root.checked ? "white" : Theme.textPrimary
+                color: root.checked ? Theme.inkOnTonal : Theme.textPrimary
                 elide: Text.ElideRight
             }
             // sin hardware: lo dice en vez de solo verse apagado
@@ -51,7 +44,7 @@ Rectangle {
                 width: parent.width
                 text: !root.available ? "No disponible" : root.checked ? "Encendido" : "Apagado"
                 font.pixelSize: Theme.labelSize - 1
-                color: root.checked ? Qt.alpha("white", 0.8) : Theme.textSecondary
+                color: root.checked ? Qt.alpha(Theme.inkOnTonal, 0.75) : Theme.textSecondary
                 elide: Text.ElideRight
             }
         }
