@@ -1,0 +1,10 @@
+// Despliegue de la web en Cloudflare Workers (https://web.ranitaxos.workers.dev).
+// Fija la carpeta publicada: sin esto, Cloudflare la autodetecta y si aparece
+// un index.html en la raíz publica el repo entero (la web se ve sin estilos).
+{
+  "name": "web",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./web"
+  }
+}
