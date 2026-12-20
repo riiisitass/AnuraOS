@@ -71,7 +71,7 @@ OverlayWindow {
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
                     GradientStop { position: 0.0; color: Theme.accentPurple }
-                    GradientStop { position: 1.0; color: Theme.accentCyan }
+                    GradientStop { position: 1.0; color: Theme.accentPurple }
                 }
                 Icon { anchors.centerIn: parent; themeName: "system-lock-screen-symbolic"; size: 30; color: "white" }
             }
@@ -92,7 +92,7 @@ OverlayWindow {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: who.implicitWidth + 30 + Theme.space4 * 2
                 height: 40; radius: 20
-                color: Theme.hoverTint
+                color: Theme.surfaceHigh
                 border.width: 1; border.color: Theme.innerBorder
                 Rectangle {
                     x: 6; anchors.verticalCenter: parent.verticalCenter

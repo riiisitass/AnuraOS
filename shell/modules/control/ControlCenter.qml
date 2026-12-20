@@ -144,16 +144,14 @@ OverlayWindow {
                             opacity: av ? 1 : 0.45
                             Rectangle {
                                 anchors.horizontalCenter: parent.horizontalCenter
-                                width: 42; height: 42; radius: 21
-                                color: cb.on ? "transparent" : cbHover.hovered ? Theme.pressTint : Theme.hoverTint
-                                border.width: cb.on ? 0 : 1; border.color: Theme.innerBorder
-                                gradient: cb.on ? cbGrad : null
-                                Gradient { id: cbGrad; orientation: Gradient.Horizontal
-                                    GradientStop { position: 0.0; color: Theme.accentPurple } GradientStop { position: 1.0; color: Theme.accentCyan } }
+                                width: 44; height: 44; radius: 22
+                                // apagado: plano tonal; encendido: pastilla pastel del acento (sin borde ni degradado)
+                                color: cb.on ? (cbHover.hovered ? Theme.tonalContainerHover : Theme.tonalContainer) : cbHover.hovered ? Theme.surfaceHighest : Theme.surfaceHigh
+                                Behavior on color { ColorAnimation { duration: Motion.fast } }
                                 property real s: cbTap.pressed ? 0.92 : 1
                                 scale: s
                                 Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: Motion.qtEpsilon } }
-                                Icon { anchors.centerIn: parent; themeName: cb.modelData.i; size: 18; color: cb.on ? "white" : Theme.textPrimary }
+                                Icon { anchors.centerIn: parent; themeName: cb.modelData.i; size: 18; color: cb.on ? Theme.inkOnTonal : Theme.textPrimary }
                                 HoverHandler { id: cbHover; cursorShape: cb.av ? Qt.PointingHandCursor : Qt.ArrowCursor }
                                 TapHandler { id: cbTap; enabled: cb.av; onTapped: cb.modelData.a() }
                                 // clic derecho: el panel completo (redes Wi-Fi o micrófonos)
@@ -414,7 +412,7 @@ OverlayWindow {
                     gradient: Gradient {
                         orientation: Gradient.Horizontal
                         GradientStop { position: 0.0; color: Theme.accentPurple }
-                        GradientStop { position: 1.0; color: Theme.accentCyan }
+                        GradientStop { position: 1.0; color: Theme.accentPurple }
                     }
                     Icon { anchors.centerIn: parent; size: 20; color: "white"; themeName: n.modelData.appIcon || "preferences-system-notifications-symbolic" }
                 }

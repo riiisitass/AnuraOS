@@ -380,12 +380,12 @@ OverlayWindow {
                     readonly property bool on: win.mode === modelData[0]
                     anchors.verticalCenter: parent.verticalCenter
                     width: mrow.implicitWidth + Theme.space4 * 2; height: 36; radius: Theme.radiusXs + 2
-                    color: on ? Theme.accentPurple : Theme.hoverTint
+                    color: on ? Theme.tonalContainer : Theme.hoverTint
                     border.width: on ? 0 : 1; border.color: Theme.borderSpecular
                     Row {
                         id: mrow; anchors.centerIn: parent; spacing: Theme.space2
-                        Icon { anchors.verticalCenter: parent.verticalCenter; size: 16; themeName: modelData[2]; color: parent.parent.on ? "white" : Theme.textPrimary }
-                        Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: modelData[1]; font.weight: Font.Medium; color: parent.parent.on ? "white" : Theme.textPrimary }
+                        Icon { anchors.verticalCenter: parent.verticalCenter; size: 16; themeName: modelData[2]; color: parent.parent.on ? Theme.inkOnTonal : Theme.textPrimary }
+                        Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: modelData[1]; font.weight: Font.Medium; color: parent.parent.on ? Theme.inkOnTonal : Theme.textPrimary }
                     }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { win.sel = Qt.rect(0, 0, 0, 0); win.mode = modelData[0] } }
                 }

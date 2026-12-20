@@ -63,7 +63,7 @@ PopoverCard {
                     if (v <= 0) return
                     const g = ctx.createLinearGradient(0, 0, width, height)
                     g.addColorStop(0, Theme.accentPurple)
-                    g.addColorStop(1, Theme.accentCyan)
+                    g.addColorStop(1, Theme.accentPurple)
                     ctx.strokeStyle = g
                     ctx.beginPath()
                     ctx.arc(c, c, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, v))
@@ -102,7 +102,7 @@ PopoverCard {
         width: parent.width
         height: 36
         radius: Theme.radiusXs + 2
-        color: Theme.hoverTint
+        color: Theme.surfaceHigh
         border.width: 1; border.color: Theme.borderSpecular
         Row {
             anchors.fill: parent
@@ -116,14 +116,14 @@ PopoverCard {
                     width: parent.width / 3
                     height: parent.height
                     radius: Theme.radiusXs
-                    color: pop.tab === index ? Theme.accentPurple : "transparent"
+                    color: pop.tab === index ? Theme.tonalContainer : "transparent"
                     Behavior on color { ColorAnimation { duration: Motion.fast } }
                     Txt {
                         anchors.centerIn: parent; width: implicitWidth
                         text: seg.modelData
                         font.weight: Font.Medium
                         font.pixelSize: Theme.labelSize + 1
-                        color: pop.tab === seg.index ? "white" : Theme.textSecondary
+                        color: pop.tab === seg.index ? Theme.inkOnTonal : Theme.textSecondary
                     }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pop.tab = seg.index }
                 }
@@ -164,9 +164,9 @@ PopoverCard {
             width: pop.cardWidth - Theme.space4 * 2
             height: 60
             radius: Theme.radiusMd
-            color: row.isDefault ? Qt.alpha(Theme.accentPurple, 0.14) : Theme.hoverTint
+            color: row.isDefault ? Theme.tonalContainer : Theme.hoverTint
             border.width: 1
-            border.color: row.isDefault ? Qt.alpha(Theme.accentPurple, 0.45) : Theme.borderSpecular
+            border.color: "transparent"
 
             Icon {
                 id: ri
@@ -214,7 +214,7 @@ PopoverCard {
         visible: pop.tab === 1
         width: parent.width; height: visible ? 56 : 0
         radius: Theme.radiusMd
-        color: Theme.hoverTint; border.width: 1; border.color: Theme.innerBorder
+        color: Theme.surfaceHigh; border.width: 1; border.color: Theme.innerBorder
         Icon { id: nsIcon; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; themeName: "audio-input-microphone-symbolic"; size: 16 }
         Column {
             anchors { left: nsIcon.right; leftMargin: Theme.space3; right: nsSwitch.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }

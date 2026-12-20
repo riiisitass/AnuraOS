@@ -71,7 +71,7 @@ OverlayWindow {
                 Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     width: tabsRow.implicitWidth + 6; height: 34; radius: Theme.radiusXs + 2
-                    color: Theme.hoverTint
+                    color: Theme.surfaceHigh
                     Row {
                         id: tabsRow
                         anchors.centerIn: parent
@@ -81,8 +81,8 @@ OverlayWindow {
                                 required property string modelData
                                 required property int index
                                 width: tt.implicitWidth + Theme.space4 * 2; height: 28; radius: Theme.radiusXs
-                                color: win.tab === index ? Theme.accentPurple : "transparent"
-                                Txt { id: tt; anchors.centerIn: parent; width: implicitWidth; text: modelData; font.pixelSize: Theme.labelSize + 1; font.weight: Font.Medium; color: win.tab === index ? "white" : Theme.textSecondary }
+                                color: win.tab === index ? Theme.tonalContainer : "transparent"
+                                Txt { id: tt; anchors.centerIn: parent; width: implicitWidth; text: modelData; font.pixelSize: Theme.labelSize + 1; font.weight: Font.Medium; color: win.tab === index ? Theme.inkOnTonal : Theme.textSecondary }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.tab = index }
                             }
                         }
@@ -240,7 +240,7 @@ OverlayWindow {
                 Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     width: modeRow.implicitWidth + 6; height: 34; radius: Theme.radiusXs + 2
-                    color: Theme.hoverTint
+                    color: Theme.surfaceHigh
                     Row {
                         id: modeRow
                         anchors.centerIn: parent
@@ -251,8 +251,8 @@ OverlayWindow {
                                 required property int index
                                 readonly property bool on: Theme.isDark === (index === 0)
                                 width: ml.implicitWidth + Theme.space4 * 2; height: 28; radius: Theme.radiusXs
-                                color: on ? Theme.accentPurple : "transparent"
-                                Txt { id: ml; anchors.centerIn: parent; width: implicitWidth; text: modelData; font.pixelSize: Theme.labelSize + 1; font.weight: Font.Medium; color: parent.on ? "white" : Theme.textSecondary }
+                                color: on ? Theme.tonalContainer : "transparent"
+                                Txt { id: ml; anchors.centerIn: parent; width: implicitWidth; text: modelData; font.pixelSize: Theme.labelSize + 1; font.weight: Font.Medium; color: parent.on ? Theme.inkOnTonal : Theme.textSecondary }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Theme.isDark = index === 0 }
                             }
                         }

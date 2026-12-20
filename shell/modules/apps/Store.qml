@@ -174,16 +174,16 @@ AppWindow {
                     width: parent.width; height: 40; radius: Theme.radiusXs + 2
                     color: on ? "transparent" : sm.containsMouse ? Theme.hoverTint : "transparent"
                     gradient: on ? sg : null
-                    Gradient { id: sg; orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Theme.accentCyan } }
-                    Icon { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; themeName: modelData[2]; size: 16; color: parent.on ? "white" : Theme.textSecondary }
-                    Txt { anchors.verticalCenter: parent.verticalCenter; x: Theme.space3 + 16 + Theme.space3; width: parent.width - x - Theme.space3; text: modelData[1]; color: parent.on ? "white" : Theme.textPrimary; font.weight: parent.on ? Font.DemiBold : Font.Normal; elide: Text.ElideRight }
+                    Gradient { id: sg; orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.tonalContainer } GradientStop { position: 1; color: Theme.tonalContainer } }
+                    Icon { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; themeName: modelData[2]; size: 16; color: parent.on ? Theme.inkOnTonal : Theme.textSecondary }
+                    Txt { anchors.verticalCenter: parent.verticalCenter; x: Theme.space3 + 16 + Theme.space3; width: parent.width - x - Theme.space3; text: modelData[1]; color: parent.on ? Theme.inkOnTonal : Theme.textPrimary; font.weight: parent.on ? Font.DemiBold : Font.Normal; elide: Text.ElideRight }
                     // actualizaciones pendientes: un contador a la derecha
                     Rectangle {
                         visible: modelData[0] === "actualizaciones" && win.updates.length > 0
                         anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                         width: Math.max(20, uc.implicitWidth + 10); height: 20; radius: 10
-                        color: parent.on ? Qt.alpha("white", 0.25) : Theme.accentPurple
-                        Txt { id: uc; anchors.centerIn: parent; width: implicitWidth; text: win.updates.length > 99 ? "99+" : win.updates.length; color: "white"; font.pixelSize: Theme.labelSize - 1; font.weight: Font.DemiBold }
+                        color: parent.on ? Qt.alpha(Theme.inkOnTonal, 0.16) : Theme.accentPurple
+                        Txt { id: uc; anchors.centerIn: parent; width: implicitWidth; text: win.updates.length > 99 ? "99+" : win.updates.length; color: parent.parent.on ? Theme.inkOnTonal : "white"; font.pixelSize: Theme.labelSize - 1; font.weight: Font.DemiBold }
                     }
                     MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { win.cat = modelData[0]; win.query = ""; q.text = "" } }
                 }
@@ -245,11 +245,7 @@ AppWindow {
                 visible: !!target
                 x: target ? target.x : 0
                 width: target ? target.width : 0; height: 48; radius: 24
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: Theme.accentPurple }
-                    GradientStop { position: 1.0; color: Theme.accentCyan }
-                }
+                color: Theme.tonalContainer
                 Behavior on x { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: 0.1 } }
                 Behavior on width { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: 0.1 } }
               }
@@ -265,7 +261,7 @@ AppWindow {
                         width: fl.implicitWidth + 44; height: 48; radius: 24
                         color: on ? "transparent" : Theme.cardFill
                         border.width: on ? 0 : 1; border.color: Theme.innerBorder
-                        Txt { id: fl; anchors.centerIn: parent; width: implicitWidth; text: modelData[1]; color: parent.on ? "white" : Theme.textPrimary; font.weight: Font.DemiBold }
+                        Txt { id: fl; anchors.centerIn: parent; width: implicitWidth; text: modelData[1]; color: parent.on ? Theme.inkOnTonal : Theme.textPrimary; font.weight: Font.DemiBold }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.source = modelData[0] }
                     }
                 }
@@ -286,7 +282,7 @@ AppWindow {
                 orientation: Gradient.Horizontal
                 GradientStop { position: 0; color: Qt.alpha(Theme.accentPurple, 0.55) }
                 GradientStop { position: 0.6; color: Qt.alpha(Theme.accentPurple, 0.35) }
-                GradientStop { position: 1; color: Qt.alpha(Theme.accentCyan, 0.40) }
+                GradientStop { position: 1; color: Qt.alpha(Theme.accentPurple, 0.40) }
             }
             border.width: 1; border.color: Theme.smokeBorder
             // brillo de cristal arriba
@@ -340,7 +336,6 @@ AppWindow {
                         Behavior on scale { NumberAnimation { duration: Motion.ambient; easing.type: Motion.fastEasing } }
                         color: fm.containsMouse || index === hero.idx ? Qt.alpha("white", Theme.isDark ? 0.18 : 0.75) : Qt.alpha("white", Theme.isDark ? 0.10 : 0.55)
                         Behavior on color { ColorAnimation { duration: Motion.fast } }
-                        border.width: 1; border.color: Qt.alpha("white", 0.22)
                         AppIcon { app: modelData; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; width: 48; height: 48 }
                         Column {
                             x: 72; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 80
@@ -408,7 +403,7 @@ AppWindow {
                     radius: Theme.radiusLg
                     color: ch.hovered ? Qt.tint(Theme.cardFill, Theme.hoverTint) : Theme.cardFill
                     Behavior on color { ColorAnimation { duration: Motion.fast } }
-                    border.width: 1; border.color: ch.hovered ? Qt.alpha(Theme.accentPurple, 0.45) : Theme.innerBorder
+                    border.width: 1; border.color: "transparent"
                     Behavior on border.color { ColorAnimation { duration: Motion.fast } }
                     HoverHandler { id: ch }
                     AppIcon { id: ic; app: modelData; x: Theme.space4; y: Theme.space4 }
@@ -429,8 +424,8 @@ AppWindow {
                                 required property string modelData
                                 readonly property var card: parent.parent.parent
                                 height: 22; radius: 11; width: pkT.implicitWidth + Theme.space3 * 2
-                                color: card.pick === modelData ? Qt.alpha(Theme.accentPurple, 0.35) : "transparent"
-                                border.width: 1; border.color: card.pick === modelData ? Qt.alpha(Theme.accentPurple, 0.7) : Theme.innerBorder
+                                color: card.pick === modelData ? Theme.tonalContainer : "transparent"
+                                border.width: 1; border.color: "transparent"
                                 Txt { id: pkT; anchors.centerIn: parent; width: implicitWidth; text: pk.modelData === "flatpak" ? "Flatpak" : "Nativa"; font.pixelSize: Theme.labelSize; verticalAlignment: Text.AlignVCenter }
                                 HoverHandler { cursorShape: Qt.PointingHandCursor }
                                 TapHandler { onTapped: pk.card.pick = pk.modelData }
@@ -457,7 +452,7 @@ AppWindow {
                                 width: parent.width * 0.45; height: parent.height
                                 gradient: Gradient { orientation: Gradient.Horizontal
                                     GradientStop { position: 0; color: "transparent" }
-                                    GradientStop { position: 0.5; color: Qt.alpha(Theme.accentCyan, 0.45) }
+                                    GradientStop { position: 0.5; color: Qt.alpha(Theme.accentPurple, 0.45) }
                                     GradientStop { position: 1; color: "transparent" } }
                                 NumberAnimation on x { running: sweep.visible; loops: Animation.Infinite; from: -sweep.width; to: sweep.parent.width; duration: 1100; easing.type: Easing.InOutSine }
                             }

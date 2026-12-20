@@ -98,7 +98,7 @@ PanelWindow {
             width: 6
             height: icon.y - y - Theme.space3
             radius: 3
-            color: Theme.hoverTint
+            color: Theme.surfaceHigh
 
             Rectangle {
                 anchors.bottom: parent.bottom
@@ -106,7 +106,7 @@ PanelWindow {
                 height: Math.max(width, parent.height * (osd.muted ? 0 : osd.value))
                 radius: 3
                 gradient: Gradient {
-                    GradientStop { position: 0.0; color: Theme.accentCyan }
+                    GradientStop { position: 0.0; color: Theme.accentPurple }
                     GradientStop { position: 1.0; color: Theme.accentPurple }
                 }
                 Behavior on height { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }

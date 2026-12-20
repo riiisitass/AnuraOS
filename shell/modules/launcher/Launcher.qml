@@ -340,7 +340,7 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
             width: card.width - card.pad * 2
             height: 46
             radius: Theme.radiusMd
-            color: Theme.hoverTint
+            color: Theme.surfaceHigh
             border.width: 1
             border.color: search.activeFocus ? Qt.alpha(Theme.accentPurple, 0.55) : Theme.innerBorder
             Icon { id: lupa; x: Theme.space4; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 18; color: Theme.textSecondary }
@@ -390,11 +390,7 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
             y: pills.y
             width: target ? target.width : 0
             height: 32; radius: 16
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: Theme.accentPurple }
-                GradientStop { position: 1.0; color: Theme.accentCyan }
-            }
+            color: Theme.tonalContainer
             // indicador elástico: se pasa un poco y vuelve, como una gota que se acomoda
             Behavior on x { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: 0.5; epsilon: 0.1 } }
             Behavior on width { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: 0.55; epsilon: 0.1 } }
@@ -429,7 +425,7 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
                         width: implicitWidth
                         text: pill.count
                         font.pixelSize: Theme.labelSize; font.features: { "tnum": 1 }
-                        color: pill.active ? Qt.rgba(1, 1, 1, 0.75) : Theme.textSecondary
+                        color: pill.active ? Qt.alpha(Theme.inkOnTonal, 0.7) : Theme.textSecondary
                     }
                     Txt {
                         id: lbl
@@ -438,7 +434,7 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
                         width: implicitWidth
                         text: pill.modelData.label
                         font.weight: Font.Medium
-                        color: pill.active ? "white" : Theme.textPrimary
+                        color: pill.active ? Theme.inkOnTonal : Theme.textPrimary
                     }
                     HoverHandler { id: pillHover; cursorShape: Qt.PointingHandCursor }
                     TapHandler { onTapped: { win.category = pill.index; search.forceActiveFocus() } }
@@ -753,11 +749,7 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
                 id: avatar
                 anchors.verticalCenter: parent.verticalCenter
                 width: 36; height: 36; radius: 18
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: Theme.accentPurple }
-                    GradientStop { position: 1.0; color: Theme.accentCyan }
-                }
+                color: Theme.tonalContainer
                 AnuraLogo {
                     anchors.centerIn: parent
                     size: 22
