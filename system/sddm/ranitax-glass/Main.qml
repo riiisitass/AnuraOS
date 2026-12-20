@@ -1,7 +1,7 @@
 import QtQuick
 import SddmComponents 2.0
 
-// RanitaxOS v2 · inicio de sesión (Figma Frame 14): reloj y fecha, avatar con
+// AnuraOS v2 · inicio de sesión (Tonal Translúcido: cápsulas tonales sin bordes duros) (Figma Frame 14): reloj y fecha, avatar con
 // la rana, nombre, campo de contraseña en píldora con flecha, sesión y teclado
 // abajo a la izquierda; suspender, reiniciar y apagar abajo a la derecha.
 // Colores en theme.conf (los mismos tokens de shell/theme/Theme.qml).
@@ -32,7 +32,7 @@ Rectangle {
     Rectangle { anchors.fill: parent; color: Qt.rgba(0, 0, 0, 0.12) }
 
     component Glass: Rectangle {
-        color: root.glass; border.width: 1; border.color: root.border; radius: height / 2
+        color: root.glass; border.width: border.color.a > 0 ? 1 : 0; border.color: root.border; radius: height / 2
     }
     component Label: Text { color: root.text1; font.family: root.font; renderType: Text.NativeRendering }
     component Glyph: Canvas {
@@ -84,11 +84,7 @@ Rectangle {
         Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             width: 160; height: 160; radius: 80
-            gradient: Gradient {
-                GradientStop { position: 0; color: root.accent }
-                GradientStop { position: 1; color: Qt.darker(root.accent, 1.25) }
-            }
-            border.width: 2; border.color: Qt.rgba(1, 1, 1, 0.35)
+            color: root.accent
             Image {
                 anchors.centerIn: parent
                 width: 96; height: 96
@@ -125,7 +121,7 @@ Rectangle {
                 id: go
                 anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                 width: 40; height: 40; radius: 20
-                gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: root.accent } GradientStop { position: 1; color: Qt.lighter(root.accent, 1.25) } }
+                color: root.accent
                 Glyph { kind: "arrow"; anchors.centerIn: parent }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: sddm.login(who.login, pass.text, root.sessionIndex) }
             }
