@@ -64,7 +64,7 @@ Column {
         visible: parent.st === "analogico"
         width: 132; height: 132
         readonly property date t: Clock.now
-        Rectangle { anchors.fill: parent; radius: width / 2; color: Theme.hoverTint; border.width: 1; border.color: Theme.innerBorder }
+        Rectangle { anchors.fill: parent; radius: width / 2; color: Theme.surfaceHigh; border.width: 1; border.color: Theme.innerBorder }
         Repeater {
             model: 12
             Item {
@@ -139,10 +139,10 @@ Column {
     Item {
         width: parent.width; height: 3 + Theme.space2
         readonly property real p: (Clock.now.getHours() * 60 + Clock.now.getMinutes()) / 1440
-        Rectangle { y: Theme.space2; width: parent.width; height: 3; radius: 1.5; color: Theme.hoverTint }
+        Rectangle { y: Theme.space2; width: parent.width; height: 3; radius: 1.5; color: Theme.surfaceHigh }
         Rectangle {
             y: Theme.space2; width: Math.max(3, parent.width * parent.p); height: 3; radius: 1.5
-            gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Theme.accentCyan } }
+            gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Theme.accentPurple } }
         }
     }
 }

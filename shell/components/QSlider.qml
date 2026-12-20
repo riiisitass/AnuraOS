@@ -1,7 +1,7 @@
 import QtQuick
 import "../theme"
 
-// Deslizador horizontal de vidrio: pista + relleno con el gradiente firma + perilla.
+// Deslizador tonal: pista en plano tonal + relleno en acento plano + perilla blanca, sin bordes.
 // `value` 0..1; emite moved(v) al arrastrar o hacer clic.
 Item {
     id: root
@@ -23,20 +23,14 @@ Item {
         height: drag.pressed || hh.hovered ? 10 : 6
         radius: height / 2
         Behavior on height { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
-        color: Theme.hoverTint
-        border.width: 1
-        border.color: Theme.innerBorder
+        color: Theme.surfaceHigh
 
         Rectangle {
             width: Math.max(height, track.width * root._v)
             height: parent.height
             radius: height / 2
             opacity: root.enabled_ ? 1 : 0.4
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: Theme.accentPurple }
-                GradientStop { position: 1.0; color: Theme.accentCyan }
-            }
+            color: Theme.accentSolid
         }
     }
     Rectangle {
@@ -53,7 +47,6 @@ Item {
             anchors.bottom: parent.top; anchors.bottomMargin: Theme.space2
             width: 40; height: 22; radius: 11
             color: Theme.menuSmoke
-            border.width: 1; border.color: Theme.smokeBorder
             opacity: drag.pressed ? 1 : 0
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: Motion.fast } }
@@ -66,8 +59,6 @@ Item {
             }
         }
         color: "white"
-        border.width: 1
-        border.color: Qt.rgba(0, 0, 0, 0.15)
         scale: drag.pressed || hh.hovered ? 1.15 : 1
         Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
     }

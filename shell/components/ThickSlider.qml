@@ -22,8 +22,7 @@ Item {
         id: track
         anchors.fill: parent
         radius: height / 2
-        color: Theme.hoverTint
-        border.width: 1; border.color: Theme.innerBorder
+        color: Theme.surfaceHigh
         clip: true
 
         Rectangle {
@@ -31,18 +30,8 @@ Item {
             width: Math.max(track.height, track.width * root._v)
             height: parent.height
             radius: height / 2
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: Theme.accentPurple }
-                GradientStop { position: 1.0; color: Theme.accentCyan }
-            }
+            color: Theme.accentSolid
             Behavior on width { enabled: !drag.pressed; NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
-            // brillo de vidrio en la mitad de arriba del relleno
-            Rectangle {
-                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 1 }
-                height: parent.height / 2; radius: height / 2
-                gradient: Gradient { GradientStop { position: 0; color: Qt.alpha("white", 0.22) } GradientStop { position: 1; color: "transparent" } }
-            }
         }
     }
     Icon {
