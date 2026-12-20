@@ -12,9 +12,7 @@ import "../../services"
 OverlayWindow {
     id: win
     name: "launcher"
-    // sin velo de pantalla completa: la tarjeta flota sobre el escritorio y la barra y el dock
-    // siguen a la vista (el velo, en la capa de arriba, los tapaba y desenfocaba)
-    scrim: false
+    scrim: true
 
     readonly property var categories: [
         { label: "Todas",    match: [] },
