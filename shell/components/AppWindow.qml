@@ -23,7 +23,15 @@ FloatingWindow {
     color: "transparent"
     title: heading
 
-    function open() { visible = true }
+    // si ya estaba abierta (por ejemplo detrás de Personalizar), abrirla otra vez la trae al frente
+    function open() {
+        if (visible && heading !== "") {
+            // enfocar una ventana flotante no la sube: además se trae arriba de la pila
+            Hyprland.dispatch("hl.dsp.focus({ window = 'title:^(" + heading + ")$' })")
+            Hyprland.dispatch("hl.dsp.window.bring_to_top()")
+        }
+        visible = true
+    }
 
     // Al cambiar la escala con la ventana abierta, Hyprland mantenía su tamaño anterior y a 125 % o 150 %
     // se salía de la pantalla (y el dock la tapaba): se pide el tamaño nuevo y se vuelve a centrar.
@@ -43,23 +51,22 @@ FloatingWindow {
         anchors.fill: parent
         elevated: true
         radius: Theme.radiusXl
-        // Nivel 3 · dos planos: la base es el cristal translúcido del lateral; el contenido lleva encima
-        // un plano más limpio (contentPlane). Sin blur de ventana, vidrio casi opaco para que se lea.
+        // dos planos tonales: la base es el cristal translúcido del lateral; el contenido lleva encima
+        // un plano más denso (contentPlane). El salto de tono los divide: sin línea entre ambos.
+        // Sin blur de ventana, vidrio casi opaco para que se lea.
         tint: Prefs.blurWindows ? Theme.windowSidebar : Qt.alpha(Theme.glassBase, 0.96)
         borderColor: Theme.glassOuterBorder
 
         // plano de contenido: a la derecha del lateral, de arriba abajo (incluye la barra de título)
         Rectangle {
             id: contentPlane
-            // 2 px adentro: deja ver el borde y el bisel del vidrio
-            x: sideBg.visible ? sideBg.width : 2
-            y: 2
-            width: parent.width - x - 2
-            height: parent.height - 4
-            topLeftRadius: sideBg.visible ? 0 : Theme.radiusXl - 2
-            bottomLeftRadius: sideBg.visible ? 0 : Theme.radiusXl - 2
-            topRightRadius: Theme.radiusXl - 2
-            bottomRightRadius: Theme.radiusXl - 2
+            x: sideBg.visible ? sideBg.width : 0
+            width: parent.width - x
+            height: parent.height
+            topLeftRadius: sideBg.visible ? 0 : Theme.radiusXl
+            bottomLeftRadius: sideBg.visible ? 0 : Theme.radiusXl
+            topRightRadius: Theme.radiusXl
+            bottomRightRadius: Theme.radiusXl
             color: Prefs.blurWindows ? Theme.windowContent : "transparent"
             Behavior on color { ColorAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
         }
@@ -95,15 +102,11 @@ FloatingWindow {
                     Rectangle {
                         required property var modelData
                         width: 28; height: 28; radius: 14
+                        // − □ × circulares sin borde: plano tonal; cerrar se tiñe de rojo al pasar
                         color: modelData.danger && btnMa.containsMouse
-                            ? Qt.alpha(Theme.error, 0.22)
-                            : (btnMa.containsMouse ? Theme.pressTint : Theme.hoverTint)
-                        border.width: 1
-                        border.color: modelData.danger && btnMa.containsMouse
-                            ? Qt.alpha(Theme.error, 0.55)
-                            : Theme.innerBorder
+                            ? Qt.alpha(Theme.error, 0.18)
+                            : (btnMa.containsMouse ? Theme.surfaceHighest : Theme.surfaceHigh)
                         Behavior on color { ColorAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
-                        Behavior on border.color { ColorAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
                         Icon {
                             anchors.centerIn: parent
                             themeName: parent.modelData.i
@@ -134,14 +137,6 @@ FloatingWindow {
             color: "transparent"
             Item { id: side; anchors.fill: parent; anchors.margins: Theme.space4 }
         }
-        // divisor vertical hairline entre lateral y contenido, de arriba abajo
-        Rectangle {
-            visible: sideBg.visible
-            x: sideBg.width - 1; y: 2
-            width: 1; height: parent.height - 4
-            color: Theme.dividerColor
-        }
-
         Item {
             id: body
             x: sideBg.visible ? sideBg.width : 0
