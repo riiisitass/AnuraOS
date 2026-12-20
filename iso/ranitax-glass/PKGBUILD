@@ -4,8 +4,8 @@
 # ranitax-sddm-theme). scripts/build-iso.sh arma root/ desde el repo antes de makepkg.
 pkgname=ranitax-glass
 pkgver=2.0
-pkgrel=10
-pkgdesc="Escritorio Liquid Glass de AnuraOS v2 (Quickshell + Hyprland)"
+pkgrel=11
+pkgdesc="Escritorio Tonal Translúcido de AnuraOS v2 (Quickshell + Hyprland)"
 arch=('any')
 url="https://ranitaxos.invalid"
 license=('GPL-3.0-or-later')
