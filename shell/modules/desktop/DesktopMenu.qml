@@ -71,10 +71,9 @@ OverlayWindow {
                     Rectangle {
                         visible: !it.modelData.sep
                         anchors.fill: parent
-                        radius: Theme.radiusXs + 2
-                        color: ih.hovered ? Qt.alpha(Theme.accentPurple, 0.18) : "transparent"
-                        border.width: ih.hovered ? 1 : 0
-                        border.color: Qt.alpha(Theme.accentPurple, 0.4)
+                        radius: Theme.radiusSm
+                        // hover en plano tonal, sin borde (como «Nueva carpeta» en la referencia)
+                        color: ih.hovered ? Theme.surfaceHighest : "transparent"
                         Icon { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; themeName: it.modelData.i ?? ""; size: 16 }
                         Txt { x: 40; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 70; text: it.modelData.t ?? ""; font.weight: Font.Medium }
                         // atajo de teclado real de esa acción, a la derecha

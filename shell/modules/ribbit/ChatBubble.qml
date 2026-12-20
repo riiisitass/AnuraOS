@@ -39,9 +39,9 @@ Item {
         width: Math.min(root.maxWidth, col.implicitW + Theme.space3 * 2)
         height: col.implicitHeight + Theme.space3 * 2
         radius: Theme.radiusMd
-        color: root.mine ? Qt.alpha(Theme.accentPurple, 0.32) : Theme.glassElevated
+        color: root.mine ? Theme.tonalContainer : Theme.glassElevated
         border.width: 1
-        border.color: root.mine ? Qt.alpha(Theme.accentPurple, 0.55) : Theme.borderSpecular
+        border.color: "transparent"
 
         Column {
             id: col

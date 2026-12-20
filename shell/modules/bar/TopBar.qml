@@ -6,7 +6,7 @@ import "../../theme"
 import "../../components"
 import "../../services"
 
-// Barra superior de AnuraOS: tres islas flotantes de Liquid Glass.
+// Barra superior de AnuraOS: tres islas flotantes en Tonal Translúcido.
 //   Izquierda: marca AnuraOS (abre el lanzador)
 //   Centro:    Isla Dinámica (reloj ↔ Ribbit AI con rebote elástico)
 //   Derecha:   estado del sistema (red, Bluetooth, volumen, batería, avisos, apagado)
@@ -311,14 +311,14 @@ kill -TERM "$p"; for i in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$p" 2>/dev/null || e
                 Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     width: 150; height: 6; radius: 3
-                    color: Theme.hoverTint
+                    color: Theme.surfaceHigh
                     Rectangle {
                         width: parent.width * (OsdState.muted ? 0 : OsdState.value); height: parent.height; radius: 3
                         Behavior on width { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
                         gradient: Gradient {
                             orientation: Gradient.Horizontal
                             GradientStop { position: 0.0; color: Theme.accentPurple }
-                            GradientStop { position: 1.0; color: Theme.accentCyan }
+                            GradientStop { position: 1.0; color: Theme.accentPurple }
                         }
                     }
                     // marcas en 25, 50 y 75 %: se lee el nivel sin mirar la cifra
@@ -366,7 +366,7 @@ kill -TERM "$p"; for i in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$p" 2>/dev/null || e
                             const c = getContext("2d"); c.reset(); c.lineWidth = 2.5; c.lineCap = "round"
                             c.strokeStyle = Theme.hoverTint; c.beginPath(); c.arc(8, 8, 6, 0, Math.PI * 2); c.stroke()
                             const g = c.createLinearGradient(0, 0, 16, 16)
-                            g.addColorStop(0, brk ? Theme.success : Theme.accentPurple); g.addColorStop(1, Theme.accentCyan)
+                            g.addColorStop(0, brk ? Theme.success : Theme.accentPurple); g.addColorStop(1, Theme.accentPurple)
                             c.strokeStyle = g; c.beginPath(); c.arc(8, 8, 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.02, p)); c.stroke()
                         }
                     }
@@ -413,7 +413,7 @@ kill -TERM "$p"; for i in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$p" 2>/dev/null || e
                     clip: true
                     gradient: Gradient {
                         GradientStop { position: 0.0; color: Theme.accentPurple }
-                        GradientStop { position: 1.0; color: Theme.accentCyan }
+                        GradientStop { position: 1.0; color: Theme.accentPurple }
                     }
                     Image { id: barArt; anchors.fill: parent; source: Media.art; sourceSize: Qt.size(64, 64); fillMode: Image.PreserveAspectCrop; visible: barArt.status === Image.Ready }   // «barArt.status»: en esta barra hay otro elemento con id status
                     // sin carátula: una nota en vez del cuadro vacío

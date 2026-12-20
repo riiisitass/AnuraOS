@@ -23,7 +23,7 @@ PopoverCard {
             width: 120; height: 120; radius: Theme.radiusMd
             clip: true
             gradient: Gradient {
-                GradientStop { position: 0.0; color: Theme.accentCyan }
+                GradientStop { position: 0.0; color: Theme.accentPurple }
                 GradientStop { position: 1.0; color: Theme.accentPurple }
             }
             Image { id: popArt; anchors.fill: parent; source: Media.art; sourceSize: Qt.size(240, 240); fillMode: Image.PreserveAspectCrop; visible: popArt.status === Image.Ready }

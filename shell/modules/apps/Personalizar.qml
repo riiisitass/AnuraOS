@@ -110,8 +110,9 @@ AppWindow {
         width: parent.width; height: 34
         y: target ? target.y : 0
         visible: target !== null
-        radius: Theme.radiusXs + 2
-        gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Theme.accentCyan } }
+        radius: height / 2
+        // píldora pastel-tonal de la sección elegida (sin degradado)
+        color: Theme.tonalContainer
         // al abrir directo en una sección la píldora aparece ya en su lugar (sin viajar desde arriba);
         // el resorte solo se activa cuando la ventana lleva un momento abierta
         property bool settled: false
@@ -148,8 +149,8 @@ AppWindow {
                     onOnChanged: if (on) navSlider.target = parent
                     Component.onCompleted: if (on) navSlider.target = parent
                     Icon { id: navIcon; anchors.verticalCenter: parent.verticalCenter; x: Theme.space3; size: 16; themeName: win.sectionIcons[modelData.id] ?? ""
-                           color: parent.on ? "white" : Theme.textSecondary }
-                    Txt { anchors.verticalCenter: parent.verticalCenter; x: navIcon.x + 16 + Theme.space2 + 2; width: parent.width - x - Theme.space3; elide: Text.ElideRight; text: modelData.t ?? ""; color: parent.on ? "white" : Theme.textPrimary; font.weight: parent.on ? Font.DemiBold : Font.Normal }
+                           color: parent.on ? Theme.inkOnTonal : Theme.textSecondary }
+                    Txt { anchors.verticalCenter: parent.verticalCenter; x: navIcon.x + 16 + Theme.space2 + 2; width: parent.width - x - Theme.space3; elide: Text.ElideRight; text: modelData.t ?? ""; color: parent.on ? Theme.inkOnTonal : Theme.textPrimary; font.weight: parent.on ? Font.DemiBold : Font.Normal }
                     MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.page = modelData.id }
                 }
             }
@@ -198,7 +199,7 @@ AppWindow {
             visible: tr.icon !== ""
             anchors { left: parent.left; leftMargin: Theme.space3; verticalCenter: parent.verticalCenter }
             width: visible ? 32 : 0; height: 32; radius: 10
-            color: tr.checked ? Theme.accentPurple : Theme.hoverTint
+            color: tr.checked ? Theme.tonalContainer : Theme.hoverTint
             Behavior on color { ColorAnimation { duration: Motion.fast } }
             Icon { anchors.centerIn: parent; themeName: tr.icon; size: 16 }
         }
@@ -238,7 +239,7 @@ AppWindow {
         default property alias art: pv.data
         signal picked()
         radius: Theme.radiusMd
-        color: Theme.hoverTint
+        color: Theme.surfaceHigh
         border.width: on ? 2 : 1
         border.color: on ? Theme.accentPurple : Theme.innerBorder
         Rectangle { id: pv; x: Theme.space2; y: Theme.space2; width: parent.width - Theme.space4; height: parent.height - 62; radius: Theme.radiusXs + 2; color: Qt.rgba(0, 0, 0, 0.22); clip: true }
@@ -285,11 +286,11 @@ AppWindow {
                         spacing: Theme.space3
                         readonly property real cw: (estL.width - spacing * 2) / 3
                         Repeater {
-                            model: [["sutil", "Sutil", "Menos blur, más nítido", 0.85], ["liquid", "Liquid Glass", "Equilibrio recomendado", 0.6], ["intenso", "Intenso", "Máxima translucidez", 0.35]]
+                            model: [["sutil", "Sutil", "Más transparencia, el fondo se siente vivo", 0.5], ["liquid", "Equilibrado", "Tonal Translúcido, recomendado", 0.75], ["solido", "Sólido", "Opaco, sin transparencia", 1.0]]
                             Option {
                                 required property var modelData
                                 width: parent.cw; height: 150
-                                on: Prefs.glass === modelData[0]; title: modelData[1]; sub: modelData[2]
+                                on: Prefs.glass === modelData[0] || (modelData[0] === "sutil" && Prefs.glass === "intenso"); title: modelData[1]; sub: modelData[2]
                                 onPicked: Prefs.set("glass", modelData[0])
                                 // vista previa real: el fondo actual detrás de un panel con la translucidez del perfil
                                 Image {
@@ -411,7 +412,7 @@ AppWindow {
                     }
                 }
                 ToggleRow { title: "Colores del fondo"; sub: "El acento sigue al fondo de pantalla"; checked: Wallpaper.accentFromWallpaper; onToggled: on => Wallpaper.setAccentFromWallpaper(on) }
-                ToggleRow { title: "Modo oscuro"; sub: "Liquid Glass oscuro o claro"; checked: Theme.isDark; onToggled: on => Theme.isDark = on }
+                ToggleRow { title: "Modo oscuro"; sub: "Tonal Translúcido oscuro o claro"; checked: Theme.isDark; onToggled: on => Theme.isDark = on }
                 Label { text: "Fondo de pantalla" }
                 Row {
                     spacing: Theme.space2
@@ -493,13 +494,13 @@ AppWindow {
                     columns: 4; spacing: Theme.space3; width: parent.width
                     readonly property real cw: (width - spacing * 3) / 4
                     Repeater {
-                        model: [["Fondo", Wallpaper.prettyName(Wallpaper.source), "fondo"], ["Cristal", Prefs.glass === "sutil" ? "Sutil" : Prefs.glass === "intenso" ? "Intenso" : "Liquid Glass", "estilos"],
+                        model: [["Fondo", Wallpaper.prettyName(Wallpaper.source), "fondo"], ["Cristal", Prefs.glass === "solido" ? "Sólido" : (Prefs.glass === "sutil" || Prefs.glass === "intenso") ? "Sutil" : "Equilibrado", "estilos"],
                                 ["Modo", Theme.isDark ? "Oscuro" : "Claro", "fondo"], ["Widgets", Desk.widgets.length === 0 ? "Ninguno en el escritorio" : Desk.widgets.length === 1 ? "1 en el escritorio" : Desk.widgets.length + " en el escritorio", "widgets"]]
                         Rectangle {
                             required property var modelData
                             width: parent.cw; height: 80; radius: Theme.radiusMd
                             color: cardMa.containsMouse ? Theme.pressTint : Theme.hoverTint; border.width: 1
-                            border.color: cardMa.containsMouse ? Qt.alpha(Theme.accentPurple, 0.6) : Theme.innerBorder
+                            border.color: "transparent"
                             Behavior on color { ColorAnimation { duration: Motion.fast } }
                             // ícono de cada dato y una flecha que aparece al pasar el puntero (lleva a su página)
                             Rectangle {
@@ -547,7 +548,7 @@ AppWindow {
                     spacing: Theme.space4
                     Rectangle {
                         width: 96; height: 96; radius: 48
-                        gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Theme.accentCyan } }
+                        gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Theme.accentPurple } }
                         AnuraLogo { anchors.centerIn: parent; size: 56; onAccent: true }
                     }
                     Column {
@@ -558,7 +559,7 @@ AppWindow {
                 }
                 Label { text: "Nombre para mostrar" }
                 Rectangle {
-                    width: parent.width; height: 46; radius: Theme.radiusMd; color: Theme.hoverTint
+                    width: parent.width; height: 46; radius: Theme.radiusMd; color: Theme.surfaceHigh
                     border.width: 1; border.color: nameIn.activeFocus ? Theme.accentPurple : Theme.innerBorder
                     TextInput {
                         id: nameIn
@@ -590,7 +591,7 @@ AppWindow {
                 // qué cambia con el perfil elegido
                 Rectangle {
                     width: parent.width; height: profTxt.implicitHeight + Theme.space3 * 2
-                    radius: Theme.radiusMd; color: Theme.hoverTint
+                    radius: Theme.radiusMd; color: Theme.surfaceHigh
                     border.width: 1; border.color: Theme.innerBorder
                     Icon { id: profIc; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; size: 20
                            themeName: Prefs.profile === "gaming" ? "input-gaming-symbolic" : Prefs.profile === "completo" ? "view-app-grid-symbolic" : "accessories-text-editor-symbolic" }
@@ -618,7 +619,7 @@ AppWindow {
                     radius: Theme.radiusMd; clip: true
                     border.width: 1; border.color: Theme.innerBorder
                     gradient: Gradient {
-                        GradientStop { position: 0; color: Qt.alpha(Theme.accentCyan, 0.18) }
+                        GradientStop { position: 0; color: Qt.alpha(Theme.accentPurple, 0.18) }
                         GradientStop { position: 1; color: Qt.alpha(Theme.accentPurple, 0.25) }
                     }
                     readonly property real g: Prefs.gaps * 0.5 + 2
@@ -640,8 +641,8 @@ AppWindow {
                             font.pixelSize: 9; color: Theme.textSecondary
                         }
                         Column { x: 10; y: 22; spacing: 5
-                            Rectangle { width: parent.parent.width * 0.55; height: 5; radius: 3; color: Theme.hoverTint }
-                            Rectangle { width: parent.parent.width * 0.35; height: 5; radius: 3; color: Theme.hoverTint } }
+                            Rectangle { width: parent.parent.width * 0.55; height: 5; radius: 3; color: Theme.surfaceHigh }
+                            Rectangle { width: parent.parent.width * 0.35; height: 5; radius: 3; color: Theme.surfaceHigh } }
                     }
                     MiniWin {
                         active: true
@@ -734,7 +735,7 @@ AppWindow {
                     border.width: 1; border.color: Theme.innerBorder
                     gradient: Gradient {
                         GradientStop { position: 0; color: Qt.alpha(Theme.accentPurple, 0.25) }
-                        GradientStop { position: 1; color: Qt.alpha(Theme.accentCyan, 0.18) }
+                        GradientStop { position: 1; color: Qt.alpha(Theme.accentPurple, 0.18) }
                     }
                     readonly property string clockText: {
                         const d = Clock.now
@@ -814,7 +815,7 @@ AppWindow {
                 // atajos del lanzador dibujados como teclas
                 Rectangle {
                     width: parent.width; height: kcol.implicitHeight + Theme.space4 * 2
-                    radius: Theme.radiusMd; color: Theme.hoverTint
+                    radius: Theme.radiusMd; color: Theme.surfaceHigh
                     border.width: 1; border.color: Theme.innerBorder
                     component Key: Rectangle {
                         property string label
@@ -882,7 +883,7 @@ AppWindow {
                 Rectangle {
                     id: trashCard
                     width: parent.width; height: 64
-                    radius: Theme.radiusMd; color: Theme.hoverTint
+                    radius: Theme.radiusMd; color: Theme.surfaceHigh
                     border.width: 1; border.color: Theme.innerBorder
                     property int items: 0
                     property string size: ""
@@ -935,11 +936,11 @@ AppWindow {
                     spacing: Theme.space3
                     Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; color: Theme.textSecondary
                           text: Desk.widgets.length + " de " + Desk.catalog.length + " en el escritorio" }
-                    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 120; height: 6; radius: 3; color: Theme.hoverTint
+                    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 120; height: 6; radius: 3; color: Theme.surfaceHigh
                         Rectangle { height: parent.height; radius: 3; width: parent.width * Desk.widgets.length / Desk.catalog.length
                             Behavior on width { NumberAnimation { duration: Motion.fast } }
                             gradient: Gradient { orientation: Gradient.Horizontal
-                                GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Theme.accentCyan } } } }
+                                GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Theme.accentPurple } } } }
                 }
                 // tarjetas en dos columnas: ícono, qué muestra y su interruptor
                 Grid {
@@ -952,14 +953,14 @@ AppWindow {
                             required property var modelData
                             readonly property bool on: Desk.has(modelData.id)
                             width: parent.cw; height: 64; radius: Theme.radiusMd
-                            color: Theme.hoverTint
+                            color: Theme.surfaceHigh
                             border.width: 1; border.color: on ? Qt.alpha(Theme.accentPurple, 0.6) : Theme.innerBorder
                             Behavior on border.color { ColorAnimation { duration: Motion.fast } }
                             Rectangle {
                                 id: wcIcon
                                 x: Theme.space3; anchors.verticalCenter: parent.verticalCenter
                                 width: 40; height: 40; radius: 12
-                                color: wc.on ? Theme.accentPurple : Theme.hoverTint
+                                color: wc.on ? Theme.tonalContainer : Theme.hoverTint
                                 Behavior on color { ColorAnimation { duration: Motion.fast } }
                                 Icon { anchors.centerIn: parent; themeName: wc.modelData.icon; size: 20 }
                             }
@@ -986,11 +987,11 @@ AppWindow {
                             required property var modelData
                             readonly property bool on: Desk.designTarget === modelData.id
                             width: tr.implicitWidth + Theme.space4 * 2; height: 36; radius: 18
-                            color: on ? Theme.accentPurple : th2.hovered ? Theme.hoverTint : "transparent"
+                            color: on ? Theme.tonalContainer : th2.hovered ? Theme.hoverTint : "transparent"
                             border.width: on ? 0 : 1; border.color: Theme.innerBorder
                             Row { id: tr; anchors.centerIn: parent; spacing: Theme.space2
-                                Icon { anchors.verticalCenter: parent.verticalCenter; themeName: parent.parent.modelData.icon; size: 16; color: parent.parent.on ? "white" : Theme.textPrimary }
-                                Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: parent.parent.modelData.name; color: parent.parent.on ? "white" : Theme.textPrimary } }
+                                Icon { anchors.verticalCenter: parent.verticalCenter; themeName: parent.parent.modelData.icon; size: 16; color: parent.parent.on ? Theme.inkOnTonal : Theme.textPrimary }
+                                Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: parent.parent.modelData.name; color: parent.parent.on ? Theme.inkOnTonal : Theme.textPrimary } }
                             HoverHandler { id: th2; cursorShape: Qt.PointingHandCursor }
                             TapHandler { onTapped: Desk.designTarget = parent.modelData.id }
                         }
@@ -1004,7 +1005,7 @@ AppWindow {
                     readonly property string ff: Desk.fontFamily(Desk.opt(tid, "font", "sistema"))
                     readonly property string st: Desk.opt("clock", "style", "normal")
                     width: parent.width; height: 260; radius: Theme.radiusLg; clip: true
-                    color: Theme.hoverTint
+                    color: Theme.surfaceHigh
                     Image { anchors.fill: parent; source: "file://" + Wallpaper.source; sourceSize.width: 900; fillMode: Image.PreserveAspectCrop; asynchronous: true }
                     Rectangle {
                         anchors.centerIn: parent
@@ -1047,7 +1048,7 @@ AppWindow {
                             width: 68; spacing: Theme.space1
                             Rectangle {
                                 width: 68; height: 64; radius: Theme.radiusMd
-                                color: stTile.on ? Theme.accentPurple : sth.hovered ? Theme.hoverTint : Theme.cardFill
+                                color: stTile.on ? Theme.tonalContainer : sth.hovered ? Theme.hoverTint : Theme.cardFill
                                 border.width: stTile.on ? 0 : 1; border.color: Theme.innerBorder
                                 Behavior on color { ColorAnimation { duration: Motion.fast } }
                                 Txt {
@@ -1059,9 +1060,9 @@ AppWindow {
                                     font.family: dprev.ff
                                     font.pixelSize: stTile.modelData[2].indexOf("<br>") >= 0 ? 15 : 18
                                     font.weight: stTile.modelData[3] || Font.DemiBold
-                                    color: stTile.on ? "white" : Theme.textPrimary
+                                    color: stTile.on ? Theme.inkOnTonal : Theme.textPrimary
                                 }
-                                Icon { visible: !!stTile.modelData[4]; anchors.centerIn: parent; size: 26; themeName: stTile.modelData[4] || ""; color: stTile.on ? "white" : Theme.textPrimary }
+                                Icon { visible: !!stTile.modelData[4]; anchors.centerIn: parent; size: 26; themeName: stTile.modelData[4] || ""; color: stTile.on ? Theme.inkOnTonal : Theme.textPrimary }
                                 HoverHandler { id: sth; cursorShape: Qt.PointingHandCursor }
                                 TapHandler { onTapped: Desk.setOpt("clock", "style", stTile.modelData[0]) }
                             }
@@ -1082,11 +1083,11 @@ AppWindow {
                             width: 80; spacing: Theme.space1
                             Rectangle {
                                 width: 80; height: 64; radius: Theme.radiusMd
-                                color: fTile.on ? Theme.accentPurple : fth.hovered ? Theme.hoverTint : Theme.cardFill
+                                color: fTile.on ? Theme.tonalContainer : fth.hovered ? Theme.hoverTint : Theme.cardFill
                                 border.width: fTile.on ? 0 : 1; border.color: Theme.innerBorder
                                 Behavior on color { ColorAnimation { duration: Motion.fast } }
                                 Txt { anchors.centerIn: parent; width: implicitWidth; text: "12"; font.family: fTile.modelData[2]; font.pixelSize: 30; font.weight: Font.DemiBold
-                                      color: fTile.on ? "white" : Theme.textPrimary }
+                                      color: fTile.on ? Theme.inkOnTonal : Theme.textPrimary }
                                 HoverHandler { id: fth; cursorShape: Qt.PointingHandCursor }
                                 TapHandler { onTapped: Desk.setOpt(dprev.tid, "font", fTile.modelData[0]) }
                             }
@@ -1149,7 +1150,7 @@ AppWindow {
                     spacing: Theme.space2
                     GlassButton { themeIcon: "edit-clear-all-symbolic"; enabled: Notifs.count > 0; opacity: enabled ? 1 : 0.45
                         text: Notifs.count > 0 ? "Borrar las " + Notifs.count + " notificaciones" : "No hay notificaciones guardadas"; onClicked: { Notifs.clearAll(); Notifs.toast("Notificaciones borradas", "El Centro de Control quedó vacío", "edit-clear-all-symbolic") } }
-                    GlassButton { themeIcon: "preferences-system-notifications-symbolic"; text: "Probar un aviso"; onClicked: Notifs.toast("Así se ven los avisos", "Liquid Glass bajo la barra superior", "preferences-system-notifications-symbolic") }
+                    GlassButton { themeIcon: "preferences-system-notifications-symbolic"; text: "Probar un aviso"; onClicked: Notifs.toast("Así se ven los avisos", "Tonal Translúcido bajo la barra superior", "preferences-system-notifications-symbolic") }
                 }
             }
 
@@ -1259,7 +1260,7 @@ AppWindow {
                 Rectangle {
                     width: parent.width; height: 32 + 46 * Prefs.scale
                     Behavior on height { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
-                    radius: Theme.radiusMd; color: Theme.hoverTint
+                    radius: Theme.radiusMd; color: Theme.surfaceHigh
                     border.width: 1; border.color: Theme.innerBorder
                     clip: true
                     Row {
@@ -1269,7 +1270,7 @@ AppWindow {
                             anchors.verticalCenter: parent.verticalCenter
                             width: 36 * Prefs.scale; height: width; radius: width / 3
                             gradient: Gradient { orientation: Gradient.Horizontal
-                                GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Theme.accentCyan } }
+                                GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Theme.accentPurple } }
                             Behavior on width { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
                             Icon { anchors.centerIn: parent; themeName: "preferences-desktop-font-symbolic"; size: 18 * Prefs.scale }
                         }
@@ -1333,8 +1334,8 @@ AppWindow {
                             required property var modelData
                             readonly property bool on: ce.mods.includes(modelData[0])
                             height: 36; radius: Theme.radiusSm; width: mT.implicitWidth + Theme.space4 * 2
-                            color: on ? Qt.alpha(Theme.accentPurple, 0.35) : Theme.hoverTint
-                            border.width: 1; border.color: on ? Qt.alpha(Theme.accentPurple, 0.7) : Theme.innerBorder
+                            color: on ? Theme.tonalContainer : Theme.hoverTint
+                            border.width: 1; border.color: "transparent"
                             Txt { id: mT; anchors.centerIn: parent; width: implicitWidth; text: modelData[1]; verticalAlignment: Text.AlignVCenter }
                             HoverHandler { cursorShape: Qt.PointingHandCursor }
                             TapHandler { onTapped: ce.mods = parent.on ? ce.mods.filter(x => x !== parent.modelData[0]) : ce.mods.concat([parent.modelData[0]]) }
@@ -1342,7 +1343,7 @@ AppWindow {
                     }
                     Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "+"; color: Theme.textSecondary }
                     Rectangle {
-                        width: 96; height: 36; radius: Theme.radiusSm; color: Theme.hoverTint
+                        width: 96; height: 36; radius: Theme.radiusSm; color: Theme.surfaceHigh
                         border.width: 1; border.color: keyIn.activeFocus ? Theme.accentPurple : Theme.innerBorder
                         TextInput {
                             id: keyIn
@@ -1403,7 +1404,7 @@ AppWindow {
                     Rectangle {
                         required property var modelData
                         required property int index
-                        width: keysPage.width; height: 46; radius: Theme.radiusMd; color: Theme.hoverTint
+                        width: keysPage.width; height: 46; radius: Theme.radiusMd; color: Theme.surfaceHigh
                         border.width: 1; border.color: Theme.innerBorder
                         Txt { x: Theme.space4; anchors.verticalCenter: parent.verticalCenter; width: parent.width * 0.45; text: "Abrir «" + modelData.cmd + "»"; elide: Text.ElideRight }
                         Txt { anchors.right: delMine.left; anchors.rightMargin: Theme.space4; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: modelData.combo; font.family: Theme.fontMono; color: Theme.textSecondary }
@@ -1421,7 +1422,7 @@ AppWindow {
                         readonly property string cur: Shortcuts.comboOf(modelData)
                         readonly property bool changed: modelData.combo in Shortcuts.overrides
                         width: keysPage.width; height: editing ? 46 + editRow.height + Theme.space3 : 46
-                        radius: Theme.radiusMd; color: Theme.hoverTint
+                        radius: Theme.radiusMd; color: Theme.surfaceHigh
                         border.width: 1; border.color: changed ? Qt.alpha(Theme.accentPurple, 0.6) : Theme.innerBorder
                         Txt { x: Theme.space4; y: 23 - height / 2; width: parent.width * 0.45; text: modelData.label; elide: Text.ElideRight }
                         Row {
@@ -1472,12 +1473,12 @@ AppWindow {
                         Rectangle {
                             required property var modelData
                             readonly property bool on: Prefs.sound === modelData[0]
-                            width: parent.cw; height: 72; radius: Theme.radiusMd; color: Theme.hoverTint
+                            width: parent.cw; height: 72; radius: Theme.radiusMd; color: Theme.surfaceHigh
                             border.width: on ? 2 : 1; border.color: on ? Theme.accentPurple : Theme.innerBorder
                             Rectangle {
                                 id: pb; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; width: 36; height: 36; radius: 18
-                                color: parent.on ? Theme.accentPurple : Theme.pressTint
-                                Txt { anchors.centerIn: parent; anchors.horizontalCenterOffset: 1; width: implicitWidth; text: "▶"; color: parent.parent.on ? "white" : Theme.textPrimary }
+                                color: parent.on ? Theme.tonalContainer : Theme.pressTint
+                                Txt { anchors.centerIn: parent; anchors.horizontalCenterOffset: 1; width: implicitWidth; text: "▶"; color: parent.parent.on ? Theme.inkOnTonal : Theme.textPrimary }
                             }
                             Column {
                                 anchors { left: pb.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
@@ -1584,7 +1585,7 @@ AppWindow {
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: ul.implicitWidth + 64; height: 48; radius: Theme.radiusMd
-                        gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Theme.accentCyan } }
+                        gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Theme.accentPurple } }
                         Row {
                             anchors.centerIn: parent; spacing: Theme.space2
                             Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "folder-download-symbolic"; size: 16; color: "white" }
@@ -1597,7 +1598,7 @@ AppWindow {
                 QtObject {
                     id: sysinfo
                     property string kernel: "Linux"
-                    property string hypr: "Hyprland · Liquid Glass"
+                    property string hypr: "Hyprland · Tonal Translúcido"
                     property string updates: "Toca para buscar actualizaciones."
                 }
                 Process {
@@ -1607,7 +1608,7 @@ AppWindow {
                         onStreamFinished: {
                             const l = text.trim().split("\n")
                             sysinfo.kernel = "Linux " + (l[0] || "").replace(/-/, " · ")
-                            sysinfo.hypr = "Hyprland " + (l[1] ? l[1] + " " : "") + "· Liquid Glass"
+                            sysinfo.hypr = "Hyprland " + (l[1] ? l[1] + " " : "") + "· Tonal Translúcido"
                         }
                     }
                 }
@@ -1634,7 +1635,7 @@ AppWindow {
                     Rectangle {
                         anchors.right: parent.right
                         width: sp.implicitWidth + 64; height: 44; radius: Theme.radiusMd
-                        gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Theme.accentCyan } }
+                        gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Theme.accentPurple } }
                         Row {
                             anchors.centerIn: parent; spacing: Theme.space2
                             Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "go-up-symbolic"; size: 14; color: "white" }
@@ -1676,7 +1677,7 @@ AppWindow {
                                     }
                                     Chip { label: "Acento"; dot: modelData.accent }
                                     Chip { label: modelData.dark ? "Oscuro" : "Claro"; icon: modelData.dark ? "weather-clear-night-symbolic" : "weather-clear-symbolic" }
-                                    Chip { label: modelData.glass === "intenso" ? "Cristal intenso" : modelData.glass === "sutil" ? "Cristal sutil" : "Liquid Glass"; icon: "applications-graphics-symbolic" }
+                                    Chip { label: modelData.glass === "solido" ? "Sólido" : (modelData.glass === "intenso" || modelData.glass === "sutil") ? "Cristal sutil" : "Tonal Translúcido"; icon: "applications-graphics-symbolic" }
                                 }
                             }
                             Row {

@@ -6,7 +6,7 @@ import "../../theme"
 import "../../components"
 import "../../services"
 
-// Dock flotante de AnuraOS: píldora de Liquid Glass centrada abajo.
+// Dock flotante de AnuraOS: píldora tonal translúcida centrada abajo.
 // Íconos con elevación elástica al pasar el mouse, pulsación, tooltip de vidrio
 // y punto de «app abierta» (ToplevelManager de Quickshell, protocolo wlr-foreign-toplevel).
 // Solo la píldora y el tooltip reciben clics (mask). Blur: namespace "ranitax-dock".
@@ -349,7 +349,7 @@ PanelWindow {
                             gradient: Gradient {
                                 orientation: Gradient.Horizontal
                                 GradientStop { position: 0.0; color: Theme.accentPurple }
-                                GradientStop { position: 1.0; color: Theme.accentCyan }
+                                GradientStop { position: 1.0; color: Theme.accentPurple }
                             }
                         }
                         // símbolo de AnuraOS en blanco sobre el degradado de Inicio, versión «sm», sin sombra

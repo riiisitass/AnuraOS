@@ -173,7 +173,7 @@ PopoverCard {
         width: parent.width
         height: 36
         radius: Theme.radiusXs + 2
-        color: Theme.hoverTint
+        color: Theme.surfaceHigh
         border.width: 1; border.color: Theme.borderSpecular
         Row {
             anchors.fill: parent
@@ -226,7 +226,7 @@ PopoverCard {
         height: 40
         visible: pop.tab === 0
         radius: Theme.radiusXs + 2
-        color: Theme.hoverTint
+        color: Theme.surfaceHigh
         border.width: 1; border.color: Theme.borderSpecular
         Txt {
             x: Theme.space3; anchors.verticalCenter: parent.verticalCenter
@@ -327,7 +327,7 @@ PopoverCard {
             width: pop.cardWidth - Theme.space4 * 2
             height: 40
             radius: Theme.radiusXs + 2
-            color: bt.modelData.connected ? Qt.alpha(Theme.accentPurple, 0.14) : bh.hovered ? Theme.hoverTint : "transparent"
+            color: bt.modelData.connected ? Theme.tonalContainer : bh.hovered ? Theme.hoverTint : "transparent"
             Icon { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; size: 16; themeName: (bt.modelData.icon || "bluetooth") + "-symbolic" }
             Txt { x: 40; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 120; text: bt.modelData.name || bt.modelData.address }
             Txt { anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }

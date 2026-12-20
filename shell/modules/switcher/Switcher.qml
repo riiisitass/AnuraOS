@@ -183,7 +183,7 @@ OverlayWindow {
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
                     GradientStop { position: 0.0; color: Theme.accentPurple }
-                    GradientStop { position: 1.0; color: Theme.accentCyan }
+                    GradientStop { position: 1.0; color: Theme.accentPurple }
                 }
                 Icon { anchors.centerIn: parent; size: 40; themeName: win.entryFor(win.windows[win.current])?.icon ?? "application-x-executable" }
             }

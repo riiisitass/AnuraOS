@@ -183,12 +183,12 @@ PanelWindow {
                             readonly property real lo: Math.min.apply(null, Weather.days.map(d => +d.min))
                             readonly property real hi: Math.max.apply(null, Weather.days.map(d => +d.max))
                             readonly property real span: Math.max(1, hi - lo)
-                            Rectangle { anchors.fill: parent; radius: 2; color: Theme.hoverTint }
+                            Rectangle { anchors.fill: parent; radius: 2; color: Theme.surfaceHigh }
                             Rectangle {
                                 x: parent.width * (+modelData.min - parent.lo) / parent.span
                                 width: Math.max(height, parent.width * (+modelData.max - +modelData.min) / parent.span)
                                 height: parent.height; radius: 2
-                                gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentCyan } GradientStop { position: 1; color: Theme.warning } }
+                                gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Theme.warning } }
                             }
                             // hoy: punto blanco donde está la temperatura de ahora
                             Rectangle {
@@ -284,7 +284,7 @@ PanelWindow {
                 Rectangle {
                     id: lyBar
                     anchors.bottom: parent.bottom
-                    width: parent.width; height: 3; radius: 1.5; color: Theme.hoverTint
+                    width: parent.width; height: 3; radius: 1.5; color: Theme.surfaceHigh
                     Rectangle { width: parent.width * Media.progress; height: parent.height; radius: 1.5; color: Theme.textPrimary }
                 }
             }
@@ -305,11 +305,11 @@ PanelWindow {
                 width: parent.width; spacing: Theme.space2
                 Rectangle {
                     width: parent.width; height: width; radius: Theme.radiusMd; clip: true
-                    color: Theme.hoverTint
+                    color: Theme.surfaceHigh
                     gradient: Media.art ? null : noArt
                     Gradient { id: noArt
                         GradientStop { position: 0; color: Qt.alpha(Theme.accentPurple, 0.55) }
-                        GradientStop { position: 1; color: Qt.alpha(Theme.accentCyan, 0.35) } }
+                        GradientStop { position: 1; color: Qt.alpha(Theme.accentPurple, 0.35) } }
                     Image {
                         anchors.fill: parent; visible: !!Media.art
                         source: Media.art; sourceSize.width: 512; fillMode: Image.PreserveAspectCrop; asynchronous: true
@@ -339,7 +339,7 @@ PanelWindow {
                 Txt { font.family: win.ff; width: parent.width; text: Media.title; font.weight: Font.DemiBold; font.pixelSize: Theme.bodySize + 2; elide: Text.ElideRight }
                 Txt { font.family: win.ff; width: parent.width; text: Media.artist; color: Theme.textSecondary; elide: Text.ElideRight }
                 Rectangle {
-                    width: parent.width; height: 3; radius: 1.5; color: Theme.hoverTint
+                    width: parent.width; height: 3; radius: 1.5; color: Theme.surfaceHigh
                     Rectangle { width: parent.width * Media.progress; height: parent.height; radius: 1.5; color: Theme.textPrimary }
                 }
                 Row {
@@ -387,7 +387,7 @@ PanelWindow {
                             text: (modelData.g && modelData.g()[1] > 0 ? "<font color='" + Theme.textSecondary + "'>" + modelData.g()[0].toFixed(1) + " de " + Math.round(modelData.g()[1]) + " GB · </font>" : "") + Math.round(modelData.v() * 100) + " %"; font.features: { "tnum": 1 } }
                     }
                     Rectangle {
-                        width: parent.width; height: 8; radius: 4; color: Theme.hoverTint
+                        width: parent.width; height: 8; radius: 4; color: Theme.surfaceHigh
                         Rectangle {
                             width: Math.max(8, parent.width * modelData.v()); height: 8; radius: 4
                             Behavior on width { NumberAnimation { duration: Motion.ambient } }
@@ -395,7 +395,7 @@ PanelWindow {
                                 orientation: Gradient.Horizontal
                                 // sobre 85 % la barra pasa a naranja: se nota cuando algo está al límite
                                 GradientStop { position: 0.0; color: modelData.v() > 0.85 ? Theme.warning : Theme.accentPurple }
-                                GradientStop { position: 1.0; color: modelData.v() > 0.85 ? Theme.error : Theme.accentCyan }
+                                GradientStop { position: 1.0; color: modelData.v() > 0.85 ? Theme.error : Theme.accentPurple }
                             }
                         }
                     }
@@ -555,7 +555,7 @@ PanelWindow {
             Txt { font.family: win.ff; width: parent.width; text: "Pomodoro"; font.pixelSize: Theme.bodySize + 3; font.weight: Font.DemiBold }
             Rectangle {
                 width: modes.implicitWidth + 6; height: 30; radius: 15
-                color: Theme.hoverTint
+                color: Theme.surfaceHigh
                 border.width: 1; border.color: Theme.innerBorder
                 Row {
                     id: modes
@@ -567,8 +567,8 @@ PanelWindow {
                             required property int index
                             readonly property bool on: Focus.onBreak === (index === 1)
                             width: ml.implicitWidth + Theme.space4 * 2; height: 24; radius: 12
-                            color: on ? Theme.accentPurple : "transparent"
-                            Txt { font.family: win.ff; id: ml; anchors.centerIn: parent; width: implicitWidth; text: modelData; font.pixelSize: Theme.labelSize + 1; font.weight: Font.Medium; color: parent.on ? "white" : Theme.textSecondary }
+                            color: on ? Theme.tonalContainer : "transparent"
+                            Txt { font.family: win.ff; id: ml; anchors.centerIn: parent; width: implicitWidth; text: modelData; font.pixelSize: Theme.labelSize + 1; font.weight: Font.Medium; color: parent.on ? Theme.inkOnTonal : Theme.textSecondary }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Focus.setMode(index === 1) }
                         }
                     }
@@ -592,14 +592,14 @@ PanelWindow {
                         ctx.beginPath(); ctx.arc(c, c, r, 0, Math.PI * 2); ctx.stroke()
                         const g = ctx.createLinearGradient(0, 0, width, height)
                         // en descanso el aro pasa a verde-cian
-                        g.addColorStop(0, brk ? Theme.success : Theme.accentPurple); g.addColorStop(1, Theme.accentCyan)
+                        g.addColorStop(0, brk ? Theme.success : Theme.accentPurple); g.addColorStop(1, Theme.accentPurple)
                         ctx.strokeStyle = g
                         const end = -Math.PI / 2 + Math.PI * 2 * Math.max(0.001, 1 - p)
                         ctx.beginPath(); ctx.arc(c, c, r, -Math.PI / 2, end); ctx.stroke()
                         // punta luminosa al final del arco
                         const ex = c + r * Math.cos(end), ey = c + r * Math.sin(end)
                         const glow = ctx.createRadialGradient(ex, ey, 0, ex, ey, 12)
-                        glow.addColorStop(0, Theme.textPrimary); glow.addColorStop(0.35, Theme.accentCyan); glow.addColorStop(1, "transparent")
+                        glow.addColorStop(0, Theme.textPrimary); glow.addColorStop(0.35, Theme.accentPurple); glow.addColorStop(1, "transparent")
                         ctx.fillStyle = glow
                         ctx.beginPath(); ctx.arc(ex, ey, 12, 0, Math.PI * 2); ctx.fill()
                     }
@@ -661,7 +661,7 @@ PanelWindow {
                 Rectangle {
                     visible: Desk.tasks.length > 0
                     width: parent.width; height: 4; radius: 2
-                    color: Theme.hoverTint
+                    color: Theme.surfaceHigh
                     Rectangle {
                         readonly property real done: Desk.tasks.length ? Desk.tasks.filter(t => t.done).length / Desk.tasks.length : 0
                         width: parent.width * done; height: parent.height; radius: 2
@@ -694,7 +694,7 @@ PanelWindow {
                     required property int index
                     width: ListView.view.width
                     radius: Theme.radiusXs + 2
-                    color: Theme.hoverTint
+                    color: Theme.surfaceHigh
                     border.width: 1; border.color: Theme.innerBorder
                     Rectangle {
                         id: box
@@ -704,7 +704,7 @@ PanelWindow {
                         gradient: tk.modelData.done || tk.marking ? doneGrad : null
                         Gradient { id: doneGrad; orientation: Gradient.Horizontal
                             GradientStop { position: 0; color: Theme.accentPurple }
-                            GradientStop { position: 1; color: Theme.accentCyan } }
+                            GradientStop { position: 1; color: Theme.accentPurple } }
                         border.width: tk.modelData.done || tk.marking ? 0 : 1.5
                         border.color: Theme.textSecondary
                         Icon { anchors.centerIn: parent; visible: tk.modelData.done; themeName: "object-select-symbolic"; size: 12; color: "white" }
@@ -746,7 +746,7 @@ PanelWindow {
                 anchors.bottom: parent.bottom
                 width: parent.width; height: 40
                 radius: Theme.radiusXs + 2
-                color: Theme.hoverTint
+                color: Theme.surfaceHigh
                 border.width: 1; border.color: ti.activeFocus ? Qt.alpha(Theme.accentPurple, 0.6) : Theme.innerBorder
                 Txt { font.family: win.ff; id: plus; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "+"; color: Theme.accentPurple; font.pixelSize: Theme.bodySize + 4 }
                 TextInput {
@@ -827,7 +827,7 @@ PanelWindow {
                                     width: 70; spacing: 2
                                     Rectangle {
                                         width: 70; height: 52; radius: Theme.radiusMd
-                                        color: tile.on ? Theme.accentPurple : th.hovered ? Theme.hoverTint : Theme.cardFill
+                                        color: tile.on ? Theme.tonalContainer : th.hovered ? Theme.hoverTint : Theme.cardFill
                                         border.width: tile.on ? 0 : 1; border.color: Theme.innerBorder
                                         Txt {
                                             visible: !tile.modelData[4]
@@ -838,9 +838,9 @@ PanelWindow {
                                             font.family: tile.modelData[5] || win.ff
                                             font.pixelSize: tile.modelData[2].indexOf("<br>") >= 0 ? 14 : 18
                                             font.weight: tile.modelData[3] || Font.DemiBold
-                                            color: tile.on ? "white" : Theme.textPrimary
+                                            color: tile.on ? Theme.inkOnTonal : Theme.textPrimary
                                         }
-                                        Icon { visible: !!tile.modelData[4]; anchors.centerIn: parent; size: 24; themeName: tile.modelData[4] || ""; color: tile.on ? "white" : Theme.textPrimary }
+                                        Icon { visible: !!tile.modelData[4]; anchors.centerIn: parent; size: 24; themeName: tile.modelData[4] || ""; color: tile.on ? Theme.inkOnTonal : Theme.textPrimary }
                                         HoverHandler { id: th; cursorShape: Qt.PointingHandCursor }
                                         TapHandler { onTapped: Desk.setOpt(win.wid, optRow.modelData.k, tile.modelData[0]) }
                                     }
@@ -859,9 +859,9 @@ PanelWindow {
                                     required property var modelData
                                     readonly property bool on: optRow.cur === modelData[0]
                                     width: Math.max(52, cl.implicitWidth + Theme.space3 * 2); height: 28; radius: 14
-                                    color: on ? Theme.accentPurple : ch.hovered ? Theme.hoverTint : "transparent"
+                                    color: on ? Theme.tonalContainer : ch.hovered ? Theme.hoverTint : "transparent"
                                     border.width: on ? 0 : 1; border.color: Theme.innerBorder
-                                    Txt { id: cl; anchors.centerIn: parent; width: implicitWidth; text: parent.modelData[1]; font.pixelSize: Theme.labelSize + 1; color: parent.on ? "white" : Theme.textPrimary }
+                                    Txt { id: cl; anchors.centerIn: parent; width: implicitWidth; text: parent.modelData[1]; font.pixelSize: Theme.labelSize + 1; color: parent.on ? Theme.inkOnTonal : Theme.textPrimary }
                                     HoverHandler { id: ch; cursorShape: Qt.PointingHandCursor }
                                     TapHandler { onTapped: { Desk.setOpt(win.wid, optRow.modelData.k, parent.modelData[0]); if (optRow.modelData.then) optRow.modelData.then(parent.modelData[0]) } }
                                 }

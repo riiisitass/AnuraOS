@@ -170,7 +170,7 @@ OverlayWindow {
                             anchors.horizontalCenter: parent.horizontalCenter
                             width: sgT.implicitWidth + 24; height: 32; radius: 16
                             color: sgM.containsMouse ? Theme.pressTint : Theme.hoverTint
-                            border.width: 1; border.color: sgM.containsMouse ? Qt.alpha(Theme.accentPurple, 0.6) : Theme.innerBorder
+                            border.width: 1; border.color: "transparent"
                             Txt { id: sgT; anchors.centerIn: parent; width: implicitWidth; text: modelData; font.pixelSize: Theme.labelSize + 1 }
                             MouseArea { id: sgM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                 onClicked: { input.text = modelData; input.cursorPosition = input.text.length; input.forceActiveFocus() } }
@@ -191,7 +191,7 @@ OverlayWindow {
             Rectangle {
                 anchors.fill: parent
                 radius: Theme.radiusFull
-                color: Theme.hoverTint
+                color: Theme.surfaceHigh
                 border.width: 1
                 border.color: input.activeFocus ? Qt.alpha(Theme.accentPurple, 0.7) : Theme.innerBorder
             }
@@ -222,7 +222,7 @@ OverlayWindow {
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
                     GradientStop { position: 0.0; color: Theme.accentPurple }
-                    GradientStop { position: 1.0; color: Theme.accentCyan }
+                    GradientStop { position: 1.0; color: Theme.accentPurple }
                 }
                 // mientras responde, el botón detiene
                 Icon { anchors.centerIn: parent; themeName: Ribbit.busy ? "media-playback-stop-symbolic" : "go-up-symbolic"; size: Ribbit.busy ? 15 : 18; color: "white" }

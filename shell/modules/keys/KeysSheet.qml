@@ -68,7 +68,7 @@ OverlayWindow {
             z: 2
             anchors { right: parent.right; rightMargin: 48; top: parent.top; topMargin: 48 }
             width: 260; height: 40; radius: 20
-            color: Theme.hoverTint
+            color: Theme.surfaceHigh
             border.width: 1; border.color: fi.activeFocus ? Theme.accentPurple : Theme.borderSpecular
             Icon { id: fiIc; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; themeName: "system-search-symbolic"; size: 16 }
             TextInput {

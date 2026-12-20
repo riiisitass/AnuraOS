@@ -62,7 +62,7 @@ PopoverCard {
     // buscador
     Rectangle {
         width: parent.width; height: 40; radius: Theme.radiusMd
-        color: Theme.hoverTint
+        color: Theme.surfaceHigh
         border.width: 1; border.color: search.activeFocus ? Qt.alpha(Theme.accentPurple, 0.6) : Theme.borderSpecular
         Icon { id: lupa; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 16; color: Theme.textSecondary }
         TextInput {
@@ -92,7 +92,7 @@ PopoverCard {
                 required property var modelData
                 required property int index
                 width: (pop.cardWidth - Theme.space4 * 2 - 2 * 9) / 10; height: 34; radius: Theme.radiusSm
-                color: pop.tab === index ? Qt.alpha(Theme.accentPurple, 0.35) : th.hovered ? Theme.hoverTint : "transparent"
+                color: pop.tab === index ? Theme.tonalContainer : th.hovered ? Theme.hoverTint : "transparent"
                 Txt { visible: parent.index > 0; anchors.centerIn: parent; width: implicitWidth; text: parent.modelData[1]; font.family: "Noto Color Emoji"; font.pixelSize: 18; verticalAlignment: Text.AlignVCenter }
                 Icon { visible: parent.index === 0; anchors.centerIn: parent; themeName: "document-open-recent-symbolic"; size: 18 }
                 HoverHandler { id: th; cursorShape: Qt.PointingHandCursor }
@@ -137,7 +137,7 @@ PopoverCard {
             id: bigBox
             visible: !!parent.cur
             width: 44; height: 44; radius: Theme.radiusMd
-            color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
+            color: Theme.surfaceHigh; border.width: 1; border.color: Theme.borderSpecular
             Txt { anchors.centerIn: parent; width: implicitWidth; text: parent.parent.cur?.[0] ?? ""; font.family: "Noto Color Emoji"; font.pixelSize: 30; verticalAlignment: Text.AlignVCenter }
         }
         Column {

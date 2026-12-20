@@ -102,7 +102,7 @@ PopoverCard {
         width: parent.width
         height: Theme.hitSize
         radius: Theme.radiusMd
-        color: Theme.hoverTint
+        color: Theme.surfaceHigh
         border.width: 1
         border.color: search.activeFocus ? Qt.alpha(Theme.accentPurple, 0.6) : Theme.borderSpecular
         Icon { id: lupa; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 16; color: Theme.textSecondary }
@@ -165,9 +165,9 @@ PopoverCard {
             width: list.width
             height: row.kind === "image" && thumb.status === Image.Ready ? 96 : Math.max(52, txt.implicitHeight + Theme.space3 * 2)
             radius: Theme.radiusMd
-            color: list.currentIndex === index || hover.hovered ? Qt.alpha(Theme.accentPurple, 0.14) : Theme.hoverTint
+            color: list.currentIndex === index || hover.hovered ? Theme.tonalContainer : Theme.hoverTint
             border.width: 1
-            border.color: list.currentIndex === index ? Qt.alpha(Theme.accentPurple, 0.45) : Theme.borderSpecular
+            border.color: "transparent"
 
             HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor; onHoveredChanged: if (hovered) list.currentIndex = row.index }
             TapHandler { onTapped: pop.copy(row.modelData) }
@@ -176,7 +176,7 @@ PopoverCard {
                 id: kindBadge
                 x: Theme.space3; anchors.verticalCenter: parent.verticalCenter
                 width: 28; height: 28; radius: Theme.radiusXs
-                color: Theme.hoverTint
+                color: Theme.surfaceHigh
                 border.width: 1; border.color: Theme.borderSpecular
                 Icon {
                     anchors.centerIn: parent; size: 16

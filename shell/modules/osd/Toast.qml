@@ -66,7 +66,7 @@ PanelWindow {
             gradient: Gradient {
                 orientation: Gradient.Horizontal
                 GradientStop { position: 0.0; color: Theme.accentPurple }
-                GradientStop { position: 1.0; color: Theme.accentCyan }
+                GradientStop { position: 1.0; color: Theme.accentPurple }
             }
             Image {
                 anchors.centerIn: parent
@@ -118,7 +118,7 @@ PanelWindow {
             gradient: Gradient {
                 orientation: Gradient.Horizontal
                 GradientStop { position: 0.0; color: Theme.accentPurple }
-                GradientStop { position: 1.0; color: Theme.accentCyan }
+                GradientStop { position: 1.0; color: Theme.accentPurple }
             }
         }
 

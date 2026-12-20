@@ -43,7 +43,7 @@ OverlayWindow {
             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.top; bottomMargin: Theme.space2 }
             width: rcRow.implicitWidth + 24; height: 30; radius: 15
             color: rcM.containsMouse ? Theme.pressTint : Theme.glassElevated
-            border.width: 1; border.color: rcM.containsMouse ? Qt.alpha(Theme.accentPurple, 0.6) : Theme.borderSpecular
+            border.width: 1; border.color: "transparent"
             Row {
                 id: rcRow; anchors.centerIn: parent; spacing: Theme.space2
                 Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "mail-reply-sender-symbolic"; size: 14 }
@@ -103,7 +103,7 @@ OverlayWindow {
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
                     GradientStop { position: 0.0; color: Theme.accentPurple }
-                    GradientStop { position: 1.0; color: Theme.accentCyan }
+                    GradientStop { position: 1.0; color: Theme.accentPurple }
                 }
                 Icon { anchors.centerIn: parent; themeName: "go-up-symbolic"; size: 18; color: "white" }
                 HoverHandler { id: sendHover; cursorShape: Qt.PointingHandCursor }

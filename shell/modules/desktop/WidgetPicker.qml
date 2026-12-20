@@ -133,7 +133,7 @@ OverlayWindow {
     Component { id: thMusic; Row { spacing: 8
         Rectangle { width: 30; height: 30; radius: 8; color: Theme.accentPurple }
         Column { anchors.verticalCenter: parent.verticalCenter; spacing: 5; Rectangle { width: 70; height: 5; radius: 2; color: Theme.textPrimary } Rectangle { width: 46; height: 5; radius: 2; color: Theme.textSecondary } } } }
-    Component { id: thPerf; Column { spacing: 6; Repeater { model: [0.7, 0.45]; Rectangle { required property real modelData; width: 120; height: 6; radius: 3; color: Theme.hoverTint
+    Component { id: thPerf; Column { spacing: 6; Repeater { model: [0.7, 0.45]; Rectangle { required property real modelData; width: 120; height: 6; radius: 3; color: Theme.surfaceHigh
         Rectangle { width: parent.width * modelData; height: 6; radius: 3; color: Theme.accentPurple } } } } }
     Component { id: thCal; Grid { columns: 5; spacing: 6; Repeater { model: 10; Rectangle { required property int index; width: 10; height: 10; radius: 3; color: index === 6 ? Theme.accentPurple : Theme.textSecondary; opacity: index === 6 ? 1 : 0.5 } } } }
     Component { id: thNotes; Column { spacing: 6; Repeater { model: [110, 90, 70]; Rectangle { required property int modelData; width: modelData; height: 5; radius: 2; color: Theme.textSecondary } } } }

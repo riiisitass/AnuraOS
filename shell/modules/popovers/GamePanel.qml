@@ -58,7 +58,7 @@ PopoverCard {
         Rectangle {
             required property var modelData
             width: pop.cardWidth - Theme.space4 * 2; height: 56
-            radius: Theme.radiusMd; color: Theme.hoverTint; border.width: 1; border.color: Theme.borderSpecular
+            radius: Theme.radiusMd; color: Theme.surfaceHigh; border.width: 1; border.color: Theme.borderSpecular
             Column {
                 anchors { left: parent.left; leftMargin: Theme.space3; right: sw.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                 spacing: 2
@@ -84,8 +84,8 @@ PopoverCard {
                 required property var modelData
                 readonly property bool on: pop.fpsLimit === modelData[0]
                 height: 36; width: lt.implicitWidth + Theme.space4 * 2; radius: Theme.radiusSm
-                color: on ? Qt.alpha(Theme.accentPurple, 0.35) : Theme.hoverTint
-                border.width: 1; border.color: on ? Qt.alpha(Theme.accentPurple, 0.7) : Theme.borderSpecular
+                color: on ? Theme.tonalContainer : Theme.hoverTint
+                border.width: 1; border.color: "transparent"
                 Txt { id: lt; anchors.centerIn: parent; width: implicitWidth; text: parent.modelData[1]; verticalAlignment: Text.AlignVCenter }
                 HoverHandler { cursorShape: Qt.PointingHandCursor }
                 TapHandler { onTapped: pop.setLimit(parent.modelData[0]) }
