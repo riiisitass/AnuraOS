@@ -34,7 +34,7 @@ OverlayWindow {
 
     function submit() { if (flow && pass.text !== "") { flow.submit(pass.text) } }
 
-    Rectangle { anchors.fill: parent; color: Qt.rgba(0, 0, 0, 0.45) }
+    Rectangle { anchors.fill: parent; color: (Theme.isDark ? Qt.rgba(0, 0, 0, 0.45) : Qt.rgba(234 / 255, 239 / 255, 247 / 255, 0.55)) }
 
     GlassPanel {
         id: card

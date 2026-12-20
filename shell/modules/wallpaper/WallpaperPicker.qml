@@ -134,7 +134,7 @@ OverlayWindow {
                 Rectangle {
                     anchors.fill: parent
                     radius: Theme.radiusLg
-                    color: Qt.rgba(0, 0, 0, 0.4)
+                    color: (Theme.isDark ? Qt.rgba(0, 0, 0, 0.4) : Theme.surfaceHigh)
                     border.width: card.front ? 2 : 1
                     border.color: card.front ? Theme.accentPurple : Theme.borderSpecular
                     clip: true
