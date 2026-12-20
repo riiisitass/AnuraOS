@@ -438,7 +438,7 @@ kill -TERM "$p"; for i in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$p" 2>/dev/null || e
                             Behavior on color { ColorAnimation { duration: Motion.ambient } }
                             height: 6
                             SequentialAnimation on height {
-                                running: centerIsland.music
+                                running: centerIsland.music && !SystemStatus.gameMode   // jugando con música: barras quietas
                                 loops: Animation.Infinite
                                 NumberAnimation { to: 16 - index * 2; duration: 260 + index * 70; easing.type: Easing.InOutSine }
                                 NumberAnimation { to: 5; duration: 260 + index * 70; easing.type: Easing.InOutSine }
@@ -498,7 +498,7 @@ kill -TERM "$p"; for i in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$p" 2>/dev/null || e
                             transformOrigin: Item.Center
                             scale: 0.35
                             SequentialAnimation on scale {
-                                running: Ribbit.busy
+                                running: Ribbit.busy && !SystemStatus.gameMode
                                 loops: Animation.Infinite
                                 PauseAnimation { duration: wbar.index * 90 }
                                 NumberAnimation { to: 1.0;  duration: Motion.ambient; easing.type: Motion.ambientEasing }

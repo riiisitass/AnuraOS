@@ -111,7 +111,8 @@ PopoverCard {
             border.color: Theme.accentPurple
             opacity: SystemStatus.online || SystemStatus.wired ? 1 - (d - 52) / 110 : 0
             NumberAnimation on d {
-                running: true
+                // solo con el panel abierto: seguía 8 s después de cerrarlo (hasta liberarse)
+                running: pop.open && !SystemStatus.gameMode
                 from: 52; to: 160; duration: 2200; loops: Animation.Infinite; easing.type: Easing.OutCubic
             }
         }
