@@ -44,7 +44,10 @@ QtObject {
     property real glassOpacity: 0
 
     // Nivel 1 · barra superior (3 islas), dock y widgets: cristal profundo y limpio, nunca gris lavado
-    readonly property color glassSmoke: isDark ? _tint(14/255, 18/255, 28/255, 0.48 + glassOpacity) : _tint(1, 1, 1, 0.62 + glassOpacity)
+    // modo oscuro sobre una foto clara propia: al 48 % el blur del fondo dejaba las islas gris medio y el
+    // texto blanco sin contraste; se espesan lo justo para seguir siendo vidrio oscuro
+    readonly property real smokeBoost: isDark && wallLuma > 0.56 ? 0.22 : 0
+    readonly property color glassSmoke: isDark ? _tint(14/255, 18/255, 28/255, 0.48 + smokeBoost + glassOpacity) : _tint(1, 1, 1, 0.62 + glassOpacity)
     // borde exterior de 1 px del vidrio: blanco tenue de noche; de día, tinta muy suave que lo separa del fondo claro
     readonly property color smokeBorder: isDark ? Qt.rgba(1, 1, 1, 0.18) : inkA(0.12)
     readonly property color glassOuterBorder: isDark ? Qt.rgba(1, 1, 1, 0.18) : inkA(0.13)
