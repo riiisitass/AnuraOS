@@ -72,8 +72,19 @@ Singleton {
     // se soltó algo en la Papelera: pequeño pulso de confirmación
     signal trashDropped()
     // Pegar en el escritorio los archivos copiados (Thunar o Ctrl+C en el escritorio: text/uri-list)
+    // pega en el escritorio los archivos copiados (Ctrl+C en Archivos); sin ninguno, lo avisa
+    // en vez de no hacer nada
     function paste() {
-        Quickshell.execDetached(["sh", "-c", 'd=$(xdg-user-dir DESKTOP 2>/dev/null); [ -d "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Escritorio"; wl-paste -t text/uri-list 2>/dev/null | tr -d "\\r" | while read -r u; do case "$u" in file://*) p=$(python3 -c "import sys,urllib.parse;print(urllib.parse.unquote(sys.argv[1][7:]))" "$u"); [ -e "$p" ] && cp -rn -- "$p" "$d"/;; esac; done'])
+        pasteProc.running = false
+        pasteProc.running = true
+    }
+    Process {
+        id: pasteProc
+        command: ["sh", "-c", 'd=$(xdg-user-dir DESKTOP 2>/dev/null); [ -d "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Escritorio"; n=0; for u in $(wl-paste -t text/uri-list 2>/dev/null | tr -d "\\r"); do case "$u" in file://*) p=$(python3 -c "import sys,urllib.parse;print(urllib.parse.unquote(sys.argv[1][7:]))" "$u"); [ -e "$p" ] && cp -rn -- "$p" "$d"/ && n=$((n+1));; esac; done; echo $n']
+        stdout: StdioCollector {
+            onStreamFinished: if (parseInt(text) === 0)
+                Notifs.toast("No hay archivos para pegar", "Copia un archivo en Archivos con Ctrl+C y pégalo aquí", "edit-paste-symbolic")
+        }
     }
     function newFolder() { newItem("carpeta") }
     // carpeta o documento de texto nuevo en el escritorio, con nombre libre y listo para renombrar
