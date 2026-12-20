@@ -132,11 +132,7 @@ PopoverCard {
         Rectangle {
             x: diagram.c.x - 26; y: diagram.c.y - 26
             width: 52; height: 52; radius: 26
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: Theme.accentPurple }
-                GradientStop { position: 1.0; color: Qt.lighter(Theme.accentPurple, 1.25) }
-            }
+            color: Theme.accentSolid
             Icon {
                 anchors.centerIn: parent; size: 22; color: "white"
                 themeName: SystemStatus.wired ? "network-wired-symbolic" : SystemStatus.online ? "network-wireless-signal-excellent-symbolic" : "network-offline-symbolic"
@@ -187,14 +183,9 @@ PopoverCard {
                     width: parent.width / 2
                     height: parent.height
                     radius: Theme.radiusXs
-                    gradient: pop.tab === index ? on : null
-                    color: "transparent"
-                    Gradient {
-                        id: on
-                        orientation: Gradient.Horizontal
-                        GradientStop { position: 0.0; color: Theme.accentPurple }
-                        GradientStop { position: 1.0; color: Qt.lighter(Theme.accentPurple, 1.2) }
-                    }
+                    // pestaña elegida: pastilla pastel tonal
+                    color: pop.tab === index ? Theme.tonalContainer : "transparent"
+                    Behavior on color { ColorAnimation { duration: Motion.fast } }
                     // punto de estado: verde si el equipo tiene ese adaptador, gris si no
                     Row {
                         anchors.centerIn: parent
@@ -211,7 +202,7 @@ PopoverCard {
                             text: seg.modelData
                             font.weight: Font.Medium
                             font.pixelSize: Theme.labelSize + 1
-                            color: pop.tab === seg.index ? "white" : Theme.textSecondary
+                            color: pop.tab === seg.index ? Theme.inkOnTonal : Theme.textSecondary
                         }
                     }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pop.tab = seg.index }

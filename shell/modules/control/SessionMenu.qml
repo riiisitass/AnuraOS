@@ -41,10 +41,11 @@ OverlayWindow {
         if (k) { win.run(k); event.accepted = true }
     }
 
-    // Velo oscuro
+    // Velo: penumbra de noche, niebla clara de día (nunca gris sucio); entra con el menú
     Rectangle {
         anchors.fill: parent
-        color: Qt.rgba(0, 0, 0, 0.45)
+        color: Theme.isDark ? Qt.rgba(0, 0, 0, 0.45) : Qt.rgba(234 / 255, 239 / 255, 247 / 255, 0.55)
+        opacity: stage.opacity
     }
 
     Item {
@@ -65,7 +66,7 @@ OverlayWindow {
                 // sin puntos bajo los cuatro botones (arriba, abajo, izquierda, derecha)
                 visible: Math.abs(Math.sin(a * 2)) > 0.36
                 width: 3; height: 3; radius: 1.5
-                color: Theme.borderSpecular
+                color: Qt.alpha(Theme.textSecondary, 0.35)
                 x: win.c.x + Math.cos(a) * win.ring - 1.5
                 y: win.c.y + Math.sin(a) * win.ring - 1.5
             }
@@ -83,11 +84,7 @@ OverlayWindow {
                 Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: 108; height: 108; radius: 54
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-                        GradientStop { position: 0.0; color: Theme.accentPurple }
-                        GradientStop { position: 1.0; color: Qt.lighter(Theme.accentPurple, 1.25) }
-                    }
+                    color: Theme.accentSolid
                     AnuraLogo {
                         anchors.centerIn: parent
                         size: 70
@@ -131,7 +128,7 @@ OverlayWindow {
                 elevated: true
                 blockInput: true
                 width: 220; height: 64; radius: 32
-                borderColor: danger ? Qt.alpha(Theme.error, 0.7) : Theme.borderSpecular
+                borderColor: "transparent"
                 tint: danger && ah.hovered ? Qt.alpha(Theme.error, 0.28) : danger ? Qt.alpha(Theme.error, 0.14)
                       : ah.hovered ? Theme.pressTint : Theme.glassElevated
                 x: win.c.x + modelData.dx * win.ring - width / 2

@@ -1511,7 +1511,7 @@ AppWindow {
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: 120; height: 120; radius: 28
-                        gradient: Gradient { GradientStop { position: 0; color: Qt.lighter(Theme.accentPurple, 1.2) } GradientStop { position: 1; color: Theme.accentPurple } }
+                        color: Theme.accentSolid
                         // halo suave que respira detrás del ícono (anillos concéntricos, sin efectos caros)
                         Repeater {
                             model: 4

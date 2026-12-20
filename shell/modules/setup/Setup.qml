@@ -169,22 +169,10 @@ OverlayWindow {
                     }
                 }
             }
-            // baldosa de cristal con el degradado firma y el símbolo animado
+            // baldosa en acento plano (sin bisel ni brillo) con el símbolo animado
             Rectangle {
                 anchors.centerIn: parent; width: 128; height: 128; radius: 34
-                gradient: Gradient {
-                    orientation: Gradient.Vertical
-                    GradientStop { position: 0; color: Qt.lighter(Theme.accentPurple, 1.12) }
-                    GradientStop { position: 1; color: Qt.darker(Theme.accentPurple, 1.18) }
-                }
-                border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.32)
-                Rectangle {
-                    anchors.fill: parent; anchors.margins: 1; radius: 33
-                    gradient: Gradient {
-                        GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 0.22) }
-                        GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.0) }
-                    }
-                }
+                color: Theme.accentSolid
                 AnuraLogoAnimated {
                     id: heroLogo
                     anchors.centerIn: parent
@@ -686,7 +674,7 @@ OverlayWindow {
             width: 100; height: 4
             Row {
                 spacing: 8
-                Repeater { model: 4; Rectangle { required property int index; width: index === 3 ? 28 : 16; height: 4; radius: 2; color: Theme.innerBorder } }
+                Repeater { model: 4; Rectangle { required property int index; width: index === 3 ? 28 : 16; height: 4; radius: 2; color: Theme.surfaceHighest } }
             }
             Rectangle {
                 height: 4; radius: 2

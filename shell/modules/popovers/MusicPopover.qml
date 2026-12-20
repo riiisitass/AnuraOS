@@ -50,7 +50,7 @@ PopoverCard {
                 Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - pop.timeW * 2 - Theme.space2 * 2; height: 4; radius: 2
-                    color: Theme.borderSpecular
+                    color: Theme.surfaceHighest
                     id: track
                     // mientras se arrastra, la barra sigue al puntero; al soltar se salta ahí
                     property real dragFrac: -1
