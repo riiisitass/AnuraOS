@@ -1,5 +1,5 @@
 # AnuraOS v2 · arranque (Figma Frame 31): fondo oscuro con brillo morado,
-# símbolo de AnuraOS, «AnuraOS», anillo girando e «Iniciando…».
+# símbolo de AnuraOS, «AnuraOS», anillo girando e «Iniciando...» (tres puntos: la fuente del initramfs no trae «…»).
 # También pide la contraseña de LUKS con un campo en píldora.
 
 W = Window.GetWidth();
@@ -72,7 +72,7 @@ titulo_s.SetPosition(W / 2 - titulo.GetWidth() / 2, H * 0.535, 2);
 
 anillo = Image("anillo.png");
 anillo_s = Sprite(); anillo_s.SetZ(3);
-estado = Image.Text("Iniciando…", 1, 1, 1, 0.45, "Inter " + Math.Int(12 * escala));
+estado = Image.Text("Iniciando...", 1, 1, 1, 0.45, "Inter " + Math.Int(12 * escala));
 estado_s = Sprite(estado);
 estado_s.SetPosition(W / 2 - estado.GetWidth() / 2, H * 0.855, 3);
 
