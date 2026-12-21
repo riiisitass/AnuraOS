@@ -23,12 +23,11 @@ PartitionLabelsView { background-color: #ECEEF4; border-radius: 10px; }
 BootInfoWidget, DeviceInfoWidget, QToolButton { background: transparent; border: none; }
 BootInfoWidget QLabel, DeviceInfoWidget QLabel { background: transparent; }   /* el parche era la etiqueta */
 /* Resumen: Calamares rellena cada descripción con la paleta clara (blanco) y el texto es claro:
-   no se leía. Son las únicas QLabel con autoFillBackground. */
+   no se leía. Son las únicas QLabel con autoFillBackground. Sin padding ni borde: la página
+   crecía y los botones Atrás/Instalar quedaban fuera de la ventana. */
 QWidget#summaryStep QLabel[autoFillBackground="true"] {
     background-color: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 10px;
-    padding: 10px 14px;
     color: #D6D6DE;
 }
 
