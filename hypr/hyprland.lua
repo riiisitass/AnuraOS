@@ -7,8 +7,8 @@ local function load(name) dofile(dir .. name) end
 
 -- Paleta Tonal Translúcido (shell/theme/Theme.qml)
 ANURA = {
-    purple = "rgb(8b5cf6)",
-    cyan   = "rgb(38bdf8)",
+    purple = "rgb(3b82f6)",
+    cyan   = "rgb(60a5fa)",
     border = "rgba(ffffff24)", -- borderSpecular oscuro (0.14)
     shadow = "rgba(00000048)", -- 0.28 (de día la pone más suave Prefs.qml)
     mod    = "SUPER",

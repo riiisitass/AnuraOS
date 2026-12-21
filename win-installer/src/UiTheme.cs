@@ -13,20 +13,20 @@ namespace AnuraInstaller
     // Cero bordes decorativos de 1 px; jerarquía por escalones tonales y radios amplios.
     public static class UiTheme
     {
-        public static readonly Color ColBg = Color.FromRgb(0x11, 0x13, 0x18);
-        public static readonly Color ColBgDeep = Color.FromRgb(0x0c, 0x0e, 0x13);
-        public static readonly Color ColSurface = Color.FromRgb(0x1b, 0x1e, 0x26);
-        public static readonly Color ColSurfaceHigh = Color.FromRgb(0x25, 0x2a, 0x35);
-        public static readonly Color ColSurfaceHover = Color.FromRgb(0x2e, 0x34, 0x43);
+        public static readonly Color ColBg = Color.FromRgb(0x0f, 0x13, 0x1b);
+        public static readonly Color ColBgDeep = Color.FromRgb(0x0a, 0x0d, 0x14);
+        public static readonly Color ColSurface = Color.FromRgb(0x17, 0x1c, 0x26);
+        public static readonly Color ColSurfaceHigh = Color.FromRgb(0x21, 0x28, 0x36);
+        public static readonly Color ColSurfaceHover = Color.FromRgb(0x29, 0x32, 0x44);
 
-        public static readonly Color ColTonal = Color.FromRgb(0x42, 0x38, 0x6b);
-        public static readonly Color ColTonalHover = Color.FromRgb(0x4e, 0x42, 0x7e);
-        public static readonly Color ColOnTonal = Color.FromRgb(0xe5, 0xea, 0xff);
+        public static readonly Color ColTonal = Color.FromRgb(0x1e, 0x32, 0x56);
+        public static readonly Color ColTonalHover = Color.FromRgb(0x26, 0x40, 0x6e);
+        public static readonly Color ColOnTonal = Color.FromRgb(0xe6, 0xf0, 0xff);
 
-        public static readonly Color ColAccent = Color.FromRgb(0x8b, 0x5c, 0xf6);
-        public static readonly Color ColAccentFill = Color.FromRgb(0x7c, 0x3a, 0xed);
-        public static readonly Color ColAccentHover = Color.FromRgb(0x8b, 0x5c, 0xf6);
-        public static readonly Color ColAccentPress = Color.FromRgb(0x6d, 0x28, 0xd9);
+        public static readonly Color ColAccent = Color.FromRgb(0x3b, 0x82, 0xf6);
+        public static readonly Color ColAccentFill = Color.FromRgb(0x25, 0x63, 0xeb);
+        public static readonly Color ColAccentHover = Color.FromRgb(0x3b, 0x82, 0xf6);
+        public static readonly Color ColAccentPress = Color.FromRgb(0x1d, 0x4e, 0xd8);
 
         public static readonly Color ColFgStrong = Color.FromRgb(0xf2, 0xf4, 0xf8);
         public static readonly Color ColFg = Color.FromRgb(0xd7, 0xdc, 0xe8);
@@ -84,9 +84,9 @@ namespace AnuraInstaller
             wash.GradientOrigin = new Point(0.84, 0.10);
             wash.RadiusX = 0.62;
             wash.RadiusY = 0.56;
-            wash.GradientStops.Add(new GradientStop(Color.FromArgb(52, 0x8b, 0x5c, 0xf6), 0.0));
-            wash.GradientStops.Add(new GradientStop(Color.FromArgb(20, 0x42, 0x38, 0x6b), 0.48));
-            wash.GradientStops.Add(new GradientStop(Color.FromArgb(0, 0x11, 0x13, 0x18), 1.0));
+            wash.GradientStops.Add(new GradientStop(Color.FromArgb(52, 0x3b, 0x82, 0xf6), 0.0));
+            wash.GradientStops.Add(new GradientStop(Color.FromArgb(20, 0x1e, 0x32, 0x56), 0.48));
+            wash.GradientStops.Add(new GradientStop(Color.FromArgb(0, 0x0f, 0x13, 0x1b), 1.0));
             wash.Freeze();
             dg.Children.Add(new GeometryDrawing(wash, null, new RectangleGeometry(new Rect(0, 0, 1, 1))));
 
@@ -102,9 +102,9 @@ namespace AnuraInstaller
             b.Center = new Point(0.5, 0.5);
             b.RadiusX = 0.5;
             b.RadiusY = 0.5;
-            b.GradientStops.Add(new GradientStop(Color.FromArgb(115, 0x8b, 0x5c, 0xf6), 0.0));
-            b.GradientStops.Add(new GradientStop(Color.FromArgb(36, 0x7c, 0x3a, 0xed), 0.55));
-            b.GradientStops.Add(new GradientStop(Color.FromArgb(0, 0x7c, 0x3a, 0xed), 1.0));
+            b.GradientStops.Add(new GradientStop(Color.FromArgb(115, 0x3b, 0x82, 0xf6), 0.0));
+            b.GradientStops.Add(new GradientStop(Color.FromArgb(36, 0x25, 0x63, 0xeb), 0.55));
+            b.GradientStops.Add(new GradientStop(Color.FromArgb(0, 0x25, 0x63, 0xeb), 1.0));
             b.Freeze();
             return b;
         }
@@ -171,7 +171,7 @@ namespace AnuraInstaller
             {
                 bgCol = ColTonal;
                 hoverCol = ColTonalHover;
-                pressCol = Color.FromRgb(0x37, 0x2f, 0x59);
+                pressCol = Color.FromRgb(0x18, 0x28, 0x45);
                 fgCol = ColOnTonal;
             }
             else if (variant == "warning")
@@ -297,11 +297,11 @@ namespace AnuraInstaller
                 "<Setter TargetName='box' Property='Background' Value='#2E3443'/>" +
                 "</Trigger>" +
                 "<Trigger Property='IsChecked' Value='True'>" +
-                "<Setter TargetName='box' Property='Background' Value='#7C3AED'/>" +
+                "<Setter TargetName='box' Property='Background' Value='#2563EB'/>" +
                 "<Setter TargetName='mark' Property='Visibility' Value='Visible'/>" +
                 "</Trigger>" +
                 "<Trigger Property='IsKeyboardFocused' Value='True'>" +
-                "<Setter TargetName='box' Property='BorderBrush' Value='#8B5CF6'/>" +
+                "<Setter TargetName='box' Property='BorderBrush' Value='#3B82F6'/>" +
                 "<Setter TargetName='box' Property='BorderThickness' Value='2'/>" +
                 "</Trigger>" +
                 "</ControlTemplate.Triggers>" +
@@ -329,11 +329,11 @@ namespace AnuraInstaller
                 "</Border>" +
                 "<ControlTemplate.Triggers>" +
                 "<Trigger Property='IsHighlighted' Value='True'>" +
-                "<Setter TargetName='itemBd' Property='Background' Value='#2E3443'/>" +
+                "<Setter TargetName='itemBd' Property='Background' Value='#293244'/>" +
                 "</Trigger>" +
                 "<Trigger Property='IsSelected' Value='True'>" +
-                "<Setter TargetName='itemBd' Property='Background' Value='#42386B'/>" +
-                "<Setter Property='Foreground' Value='#E5EAFF'/>" +
+                "<Setter TargetName='itemBd' Property='Background' Value='#1E3256'/>" +
+                "<Setter Property='Foreground' Value='#E6F0FF'/>" +
                 "</Trigger>" +
                 "</ControlTemplate.Triggers>" +
                 "</ControlTemplate>" +
@@ -356,7 +356,7 @@ namespace AnuraInstaller
                 "IsChecked='{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}'>" +
                 "<ToggleButton.Template>" +
                 "<ControlTemplate TargetType='ToggleButton'>" +
-                "<Border x:Name='tbBd' CornerRadius='12' Background='#252A35' BorderThickness='0' Padding='14,0,12,0'>" +
+                "<Border x:Name='tbBd' CornerRadius='12' Background='#212836' BorderThickness='0' Padding='14,0,12,0'>" +
                 "<Grid>" +
                 "<Grid.ColumnDefinitions>" +
                 "<ColumnDefinition Width='*'/>" +
@@ -368,10 +368,10 @@ namespace AnuraInstaller
                 "</Border>" +
                 "<ControlTemplate.Triggers>" +
                 "<Trigger Property='IsMouseOver' Value='True'>" +
-                "<Setter TargetName='tbBd' Property='Background' Value='#2E3443'/>" +
+                "<Setter TargetName='tbBd' Property='Background' Value='#293244'/>" +
                 "</Trigger>" +
                 "<Trigger Property='IsChecked' Value='True'>" +
-                "<Setter TargetName='tbBd' Property='Background' Value='#2E3443'/>" +
+                "<Setter TargetName='tbBd' Property='Background' Value='#293244'/>" +
                 "</Trigger>" +
                 "</ControlTemplate.Triggers>" +
                 "</ControlTemplate>" +
@@ -386,7 +386,7 @@ namespace AnuraInstaller
                 "AllowsTransparency='True' Focusable='False' PopupAnimation='Slide'>" +
                 "<Grid x:Name='DropDown' SnapsToDevicePixels='True' " +
                 "MinWidth='{TemplateBinding ActualWidth}' MaxHeight='{TemplateBinding MaxDropDownHeight}'>" +
-                "<Border x:Name='DropDownBorder' Background='#1B1E26' BorderThickness='0' CornerRadius='14' Margin='0,6,0,0' Padding='5'>" +
+                "<Border x:Name='DropDownBorder' Background='#171C26' BorderThickness='0' CornerRadius='14' Margin='0,6,0,0' Padding='5'>" +
                 "<ScrollViewer VerticalScrollBarVisibility='Auto'>" +
                 "<StackPanel IsItemsHost='True' KeyboardNavigation.DirectionalNavigation='Contained'/>" +
                 "</ScrollViewer>" +
@@ -423,10 +423,10 @@ namespace AnuraInstaller
                 "<Thumb>" +
                 "<Thumb.Template>" +
                 "<ControlTemplate TargetType='Thumb'>" +
-                "<Border x:Name='th' CornerRadius='4' Background='#2E3443' Margin='1,2'/>" +
+                "<Border x:Name='th' CornerRadius='4' Background='#293244' Margin='1,2'/>" +
                 "<ControlTemplate.Triggers>" +
                 "<Trigger Property='IsMouseOver' Value='True'>" +
-                "<Setter TargetName='th' Property='Background' Value='#42386B'/>" +
+                "<Setter TargetName='th' Property='Background' Value='#1E3256'/>" +
                 "</Trigger>" +
                 "</ControlTemplate.Triggers>" +
                 "</ControlTemplate>" +

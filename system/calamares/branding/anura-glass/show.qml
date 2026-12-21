@@ -20,7 +20,7 @@ Presentation {
                 Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: 72; height: 72; radius: 20
-                    gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: "#6366F1" } GradientStop { position: 1; color: "#A855F7" } }
+                    gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: "#2563EB" } GradientStop { position: 1; color: "#38BDF8" } }
                     Image { anchors.centerIn: parent; width: 46; height: 46; source: "logo-blanco.png"; fillMode: Image.PreserveAspectFit; visible: glyph === "" }
                     Text { anchors.centerIn: parent; visible: glyph !== ""; text: glyph; color: "white"; font.pixelSize: 30; font.family: "Inter" }
                 }

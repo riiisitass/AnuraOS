@@ -945,7 +945,7 @@ namespace AnuraInstaller
                 pillRef = new Border
                 {
                     CornerRadius = new CornerRadius(10),
-                    Background = UiTheme.Br(Color.FromRgb(0x53, 0x46, 0x87)),
+                    Background = UiTheme.Br(Color.FromRgb(0x27, 0x43, 0x75)),
                     Padding = new Thickness(8, 2, 8, 2),
                     VerticalAlignment = VerticalAlignment.Center,
                     Child = pillTextRef
@@ -993,7 +993,7 @@ namespace AnuraInstaller
             _radioNoUsbDot.Visibility = noUsb ? Visibility.Visible : Visibility.Collapsed;
 
             if (_recPill != null)
-                _recPill.Background = UiTheme.Br(noUsb ? Color.FromRgb(0x53, 0x46, 0x87) : UiTheme.ColSurfaceHigh);
+                _recPill.Background = UiTheme.Br(noUsb ? Color.FromRgb(0x27, 0x43, 0x75) : UiTheme.ColSurfaceHigh);
             if (_recPillText != null)
                 _recPillText.Foreground = UiTheme.Br(noUsb ? UiTheme.ColOnTonal : UiTheme.ColFgMuted);
 

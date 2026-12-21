@@ -1694,10 +1694,10 @@ AppWindow {
     }
 
     readonly property var presets: [
-        { id: "anura-ondas", name: "Anura Ondas", by: "@anura", desc: "Cristal oscuro · Ondas fluidas", wall: "ondas-noche.jpg", tint: "transparent", accent: "#8B5CF6", dark: true, glass: "intenso" },
-        { id: "cristal-dia", name: "Cristal Día", by: "@anura", desc: "Claro sereno · Vidrio suave", wall: "ondas-dia.jpg", tint: "transparent", accent: "#3B82F6", dark: false, glass: "liquid" },
-        { id: "horizonte-noche", name: "Horizonte Noche", by: "@anura", desc: "Lago nocturno · Tonos azules", wall: "horizonte-noche.jpg", tint: "transparent", accent: "#3B82F6", dark: true, glass: "liquid" },
-        { id: "horizonte-dia", name: "Horizonte Día", by: "@anura", desc: "Bruma matinal · Sin distracciones", wall: "horizonte-dia.jpg", tint: "transparent", accent: "#9CA3AF", dark: false, glass: "sutil" }
+        { id: "anura-lago", name: "Anura Lago", by: "@anura", desc: "Zafiro profundo · Lago alpino", wall: "lago-noche.jpg", tint: "transparent", accent: "#3B82F6", dark: true, glass: "liquid" },
+        { id: "lago-dia", name: "Lago Día", by: "@anura", desc: "Cielo celeste · Cristal luminoso", wall: "lago-dia.jpg", tint: "transparent", accent: "#2563EB", dark: false, glass: "liquid" },
+        { id: "anura-ondas", name: "Anura Ondas", by: "@anura", desc: "Cristal oscuro · Ondas fluidas", wall: "ondas-noche.jpg", tint: "transparent", accent: "#3B82F6", dark: true, glass: "intenso" },
+        { id: "horizonte-dia", name: "Horizonte Día", by: "@anura", desc: "Bruma matinal · Sin distracciones", wall: "horizonte-dia.jpg", tint: "transparent", accent: "#60A5FA", dark: false, glass: "sutil" }
     ]
     property var _before: null
     function applyPreset(p, keep) {
