@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # AnuraOS: arranca Hyprland con la Radeon como GPU principal.
-# AQ_DRM_DEVICES lista primero la integrada (enlaces de 70-ranitax-gpu.rules, ranitax-settings): el escritorio se dibuja en
+# AQ_DRM_DEVICES lista primero la integrada (enlaces de 70-anura-gpu.rules, anura-settings): el escritorio se dibuja en
 # la Radeon y la NVIDIA queda libre para PRIME y RTD3. Si no hay ningún enlace (VM, otro equipo), Hyprland elige solo.
 r=${ANURA_ROOT:-}
 r=${r%/}
 devs=()
-for n in ranitax-igpu ranitax-dgpu; do
+for n in anura-igpu anura-dgpu; do
     [[ -e $r/dev/dri/$n ]] && devs+=("/dev/dri/$n")
 done
 if ((${#devs[@]})); then

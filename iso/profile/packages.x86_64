@@ -1,7 +1,7 @@
 # AnuraOS: paquetes del live. Base de releng (sin el kernel de Arch, archinstall, cloud-init ni lectores de pantalla)
 # y los de AnuraOS. linux-cachyos va explícito: ntsync-autoload pide NTSYNC-MODULE y así no entra el kernel de Arch.
-# ranitax-installer trae la configuración de Calamares (post-install los quita a los dos del sistema instalado).
-# ranitax-testkit solo lo añade build-iso.sh con TEST=1.
+# anura-installer trae la configuración de Calamares (post-install los quita a los dos del sistema instalado).
+# anura-testkit solo lo añade build-iso.sh con TEST=1.
 alsa-utils
 amd-ucode
 arch-install-scripts
@@ -73,13 +73,12 @@ cachyos/nvidia-utils
 cachyos/lib32-nvidia-utils
 cachyos-keyring
 cachyos-mirrorlist
-ranitax-keyring
-ranitax-settings
-ranitax-branding
+anura-keyring
+anura-settings
 anura-glass
 ribbit
 calamares
-ranitax-installer
+anura-installer
 os-prober
 cage
 asusctl

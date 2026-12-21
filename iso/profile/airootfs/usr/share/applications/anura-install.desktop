@@ -2,7 +2,7 @@
 Type=Application
 Name=Instalar AnuraOS
 Comment=Instala AnuraOS en este equipo
-Exec=ranitax-install
+Exec=anura-install
 Icon=anura-instalar
 Terminal=false
 Categories=System;

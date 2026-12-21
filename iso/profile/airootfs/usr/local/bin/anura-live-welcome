@@ -5,5 +5,5 @@ accion=$(notify-send --app-name=AnuraOS --icon=anura-logo --wait \
     --action=instalar="Instalar AnuraOS" \
     "Bienvenido a AnuraOS" \
     "Estás probando AnuraOS sin instalarlo. Para instalarlo, usa este botón, el menú (tecla Super) o el botón de la barra.")
-[ "$accion" = instalar ] && exec ranitax-install
+[ "$accion" = instalar ] && exec anura-install
 exit 0

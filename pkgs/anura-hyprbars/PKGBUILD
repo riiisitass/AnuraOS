@@ -1,0 +1,51 @@
+# AnuraOS: barras de título con botones (cerrar, minimizar, maximizar) para todas las ventanas.
+# minimizar.patch: el botón «minimizar» de las apps con barra propia (Discord, Steam, GTK) también minimiza.
+# Es el plugin oficial hyprbars (hyprwm/hyprland-plugins), compilado para la versión exacta de Hyprland del
+# repositorio: un plugin solo carga en el Hyprland con el que se compiló. hyprland.lua lo carga solo si la versión
+# coincide (/usr/share/anura/hyprbars-hyprland). Si Arch actualiza hyprland antes que este paquete, anura-tema lo
+# nota (huella en /usr/share/anura/hyprbars-build) y anura-hyprbars-local lo recompila en el equipo. Del lado de
+# AnuraOS, scripts/check-hyprbars.sh avisa al compilar. Al actualizar Hyprland: _hypr y _commit (pin de hyprpm.toml).
+pkgname=anura-hyprbars
+_hypr=0.57.2
+_commit=2e03a09a92ba8b0adcd2840a69d84ffc2174b886   # hyprpm.toml: pin para Hyprland 0.57.2 (11cbc6c)
+pkgver=0.57.2
+pkgrel=8
+pkgdesc='Barras de título con botones para todas las ventanas (plugin hyprbars para AnuraOS)'
+arch=('x86_64')
+url='https://github.com/hyprwm/hyprland-plugins'
+license=('BSD-3-Clause')
+provides=('ranitax-hyprbars')
+conflicts=('ranitax-hyprbars')
+replaces=('ranitax-hyprbars')
+# gcc, make, pkgconf y curl: si Arch actualiza hyprland antes que este paquete, anura-hyprbars-local recompila
+# el plugin en el equipo (lo lanza anura-tema) para que las ventanas no se queden sin botones.
+depends=('hyprland' 'gcc' 'make' 'patch' 'pkgconf' 'curl' 'python')
+makedepends=('git' "hyprland=$_hypr" 'pkgconf' 'pixman' 'libdrm' 'libinput' 'systemd-libs' 'wayland' 'libxkbcommon')
+options=('!debug')
+source=("hyprland-plugins::git+$url.git#commit=$_commit"
+        'minimizar.patch')
+sha256sums=('SKIP'
+            'fc0b6753b46a80caaced63175f8d46a1907b4e4f09691e337dca3725bb33a032')
+
+prepare() {
+  cd hyprland-plugins
+  patch -Np1 -i "$srcdir/minimizar.patch"
+}
+
+build() {
+  cd hyprland-plugins/hyprbars
+  make all
+}
+
+package() {
+  cd hyprland-plugins
+  install -Dm755 hyprbars/hyprbars.so "$pkgdir/usr/lib/hyprland-plugins/hyprbars.so"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -dm755 "$pkgdir/usr/share/anura"
+  echo "$_hypr" > "$pkgdir/usr/share/anura/hyprbars-hyprland"
+  echo "$_commit" > "$pkgdir/usr/share/anura/hyprbars-commit"
+  # Huella del Hyprland con el que se compiló: anura-tema la compara con la instalada.
+  pacman -Q hyprland aquamarine hyprgraphics hyprutils hyprlang hyprcursor > "$pkgdir/usr/share/anura/hyprbars-build"
+  install -Dm755 "$startdir/anura-hyprbars-local" "$pkgdir/usr/bin/anura-hyprbars-local"
+  install -Dm644 "$srcdir/minimizar.patch" "$pkgdir/usr/share/anura/hyprbars-minimizar.patch"
+}

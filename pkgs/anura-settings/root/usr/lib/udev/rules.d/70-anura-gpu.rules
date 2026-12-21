@@ -1,0 +1,5 @@
+# AnuraOS: enlaces estables a las GPU, sin ":" en la ruta (Hyprland no lo acepta en AQ_DRM_DEVICES).
+# GPU de arranque (la Radeon integrada; en equipos con una sola GPU, esa).
+SUBSYSTEM=="drm", KERNEL=="card[0-9]*", ATTRS{boot_vga}=="1", SYMLINK+="dri/anura-igpu"
+# NVIDIA que no es la GPU de arranque (la dedicada).
+SUBSYSTEM=="drm", KERNEL=="card[0-9]*", ATTRS{vendor}=="0x10de", ATTRS{boot_vga}=="0", SYMLINK+="dri/anura-dgpu"

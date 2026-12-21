@@ -1,0 +1,40 @@
+diff -ru a/hyprbars/barDeco.cpp b/hyprbars/barDeco.cpp
+--- a/hyprbars/barDeco.cpp
++++ b/hyprbars/barDeco.cpp
+@@ -22,6 +22,7 @@
+ #include <hyprland/src/animation/AnimationManager.hpp>
+ #include <hyprland/src/protocols/LayerShell.hpp>
+ #include <hyprland/src/event/EventBus.hpp>
++#include <hyprland/src/managers/eventLoop/EventLoopManager.hpp>
+ #include <hyprland/src/layout/LayoutManager.hpp>
+ #include <hyprland/src/render/OpenGL.hpp>
+ #include <hyprland/src/state/MonitorState.hpp>
+@@ -52,6 +53,17 @@
+     m_pTouchMoveCallback = Event::bus()->m_events.input.touch.motion.listen([&](ITouch::SMotionEvent e, Event::SCallbackInfo& info) { onTouchMove(info, e); });
+     m_pMouseMoveCallback = Event::bus()->m_events.input.mouse.move.listen([&](Vector2D c, Event::SCallbackInfo& info) { onMouseMove(c); });
+ 
++    // AnuraOS: Hyprland ignora el «minimizar» que pide la propia app (xdg_toplevel.set_minimized o
++    // WM_CHANGE_STATE de X11): se reenvía como window.minimize, el evento que atiende la configuración.
++    m_pMinimizeRequest = pWindow->backend().m_events.stateRequest.listen([ref = PHLWINDOWREF{pWindow}](const Desktop::View::SBackendStateRequest& request) {
++        if (!request.minimized.value_or(false))
++            return;
++        g_pEventLoopManager->doLater([ref] {
++            if (const auto WINDOW = ref.lock(); WINDOW && WINDOW->mapped())
++                Event::bus()->m_events.window.minimize.emit(WINDOW, true);
++        });
++    });
++
+     Animation::mgr()->createAnimation(configColor(g_pGlobalState->config.barColor->value()), m_cRealBarColor, Config::animationTree()->getAnimationPropertyConfig("border"),
+                                       pWindow, AVARDAMAGE_NONE);
+     m_cRealBarColor->setUpdateCallback([&](auto) { damageEntire(); });
+diff -ru a/hyprbars/barDeco.hpp b/hyprbars/barDeco.hpp
+--- a/hyprbars/barDeco.hpp
++++ b/hyprbars/barDeco.hpp
+@@ -107,6 +107,7 @@
+ 
+     CHyprSignalListener m_pTouchMoveCallback;
+     CHyprSignalListener m_pMouseMoveCallback;
++    CHyprSignalListener m_pMinimizeRequest;
+ 
+     std::string         m_szLastTitle;
+     int                 m_iLastScaledTextSize = 0;

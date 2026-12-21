@@ -1,0 +1,9 @@
+#!/bin/sh
+# AnuraOS: valores iniciales del cortafuegos. Solo se ejecuta en la primera instalación de anura-settings.
+# No usa `ufw enable` (falla dentro de un chroot): deja ENABLED=yes y ufw.service lo aplica al arrancar.
+set -e
+ufw default deny incoming
+ufw default allow outgoing
+ufw allow Steam-RemotePlay
+ufw allow LocalSend
+sed -i 's/^ENABLED=no$/ENABLED=yes/' /etc/ufw/ufw.conf

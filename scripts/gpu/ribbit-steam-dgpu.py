@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ribbit steam dgpu: antepone ranitax-dgpu-run a las opciones de lanzamiento de los juegos de Steam instalados.
+"""ribbit steam dgpu: antepone anura-dgpu-run a las opciones de lanzamiento de los juegos de Steam instalados.
 
 Uso: ribbit-steam-dgpu.py <carpeta de Steam> [--check] [--quiet]
   --check  solo cuenta los juegos instalados que aún no usan la NVIDIA (imprime el número).
@@ -12,7 +12,7 @@ import sys
 
 import vdf
 
-WRAP = "ranitax-dgpu-run"
+WRAP = "anura-dgpu-run"
 # Herramientas de Steam con appmanifest que no son juegos (runtimes y Proton).
 TOOL_APPIDS = {"228980", "1070560", "1391110", "1628350", "2180100"}
 TOOL_PREFIXES = ("proton", "steamlinuxruntime", "steamworks")

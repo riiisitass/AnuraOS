@@ -1,0 +1,6 @@
+#!/bin/sh
+# Lo ejecuta anura-os-release.hook.
+set -e
+install -m644 /usr/share/anura-glass/os-release /usr/lib/os-release
+# /etc/os-release es un enlace a /usr/lib/os-release; se repone si falta.
+[ -e /etc/os-release ] || ln -s ../usr/lib/os-release /etc/os-release

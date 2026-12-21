@@ -1,0 +1,25 @@
+# AnuraOS: servicios activados y desactivados por defecto (los aplica el instalador con systemctl preset).
+enable NetworkManager.service
+enable sddm.service
+enable scx_loader.service
+enable ananicy-cpp.service
+enable grub-btrfsd.service
+enable ufw.service
+enable systemd-timesyncd.service
+enable fstrim.timer
+# Dynamic Boost de NVIDIA; sin NVIDIA no hace nada.
+enable nvidia-powerd.service
+# Bluetooth activo: la interfaz lee el adaptador por D-Bus y sin bluetoothd muestra "no hay adaptador".
+# El adaptador se enciende y apaga desde el centro de control.
+enable bluetooth.service
+disable cups.service
+disable avahi-daemon.service
+# La red la lleva NetworkManager (con systemd-resolved): sin esto el preset de systemd activaría también
+# systemd-networkd y su wait-online. systemd-homed no se usa (cuentas clásicas de /etc/passwd).
+enable systemd-resolved.service
+disable systemd-networkd.service
+disable systemd-networkd.socket
+disable systemd-networkd-wait-online.service
+disable systemd-network-generator.service
+disable systemd-homed.service
+disable systemd-homed-activate.service

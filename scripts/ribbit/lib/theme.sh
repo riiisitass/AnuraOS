@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# ribbit theme reset: devuelve el tema de AnuraOS a las carpetas que pone ranitax-desktop en /etc/skel.
+# ribbit theme reset: devuelve el tema de AnuraOS a las carpetas que pone anura-desktop en /etc/skel.
 
 RIBBIT_THEME_ITEMS=(hypr waybar rofi swaync kitty fastfetch gtk-3.0 gtk-4.0 qt6ct Kvantum MangoHud starship.toml)
 
@@ -9,7 +9,7 @@ cmd_theme() {
         exit 2
     fi
     local skel="$RIBBIT_ROOT/etc/skel/.config"
-    [[ -d $skel ]] || ribbit_die "No existe $skel: ¿está instalado ranitax-desktop?"
+    [[ -d $skel ]] || ribbit_die "No existe $skel: ¿está instalado anura-desktop?"
     local conf=${XDG_CONFIG_HOME:-$HOME/.config}
     local copia
     copia="$conf.ribbit-backup-$(date +%Y%m%d-%H%M%S)"

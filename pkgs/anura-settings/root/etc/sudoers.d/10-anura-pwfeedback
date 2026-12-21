@@ -1,0 +1,2 @@
+# AnuraOS: muestra asteriscos al escribir la contraseña de sudo.
+Defaults pwfeedback

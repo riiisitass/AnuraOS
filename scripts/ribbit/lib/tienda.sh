@@ -114,7 +114,7 @@ _tienda_post_install_flatpak() {
     local id=$1
     case $id in
         org.vinegarhq.Sober)
-            if [[ -e /dev/dri/ranitax-dgpu || -d /proc/driver/nvidia ]]; then
+            if [[ -e /dev/dri/anura-dgpu || -d /proc/driver/nvidia ]]; then
                 flatpak override --user --nosocket=wayland --socket=x11 org.vinegarhq.Sober 2>/dev/null || true
             fi
             ;;

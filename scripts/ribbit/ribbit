@@ -17,7 +17,7 @@ Uso: ribbit <subcomando> [opciones]
 
   update [--from <carpeta>] [--progreso]
                               Crea una instantánea y actualiza todo (pacman, AUR, Flatpak, firmware).
-                              Con --from, instala el repositorio [ranitax] copiado en un USB, sin internet.
+                              Con --from, instala el repositorio [anura] copiado en un USB, sin internet.
   clean                       Borra paquetes viejos de la caché, huérfanos, registros y instantáneas antiguas.
   rollback [<id>]             Vuelve a una instantánea anterior (si arrancaste desde una, a esa).
   snapshots [--tsv]           Lista las instantáneas (id, fecha, tipo, descripción).

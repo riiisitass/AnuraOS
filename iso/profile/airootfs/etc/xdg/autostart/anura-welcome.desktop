@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
 Name=Bienvenida de AnuraOS
-Exec=ranitax-live-welcome
+Exec=anura-live-welcome
 OnlyShowIn=Hyprland;
 NoDisplay=true

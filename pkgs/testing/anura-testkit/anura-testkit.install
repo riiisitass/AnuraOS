@@ -1,0 +1,7 @@
+# anura-testkit: el cortafuegos de AnuraOS niega lo entrante; en las VMs de prueba hace falta SSH.
+post_install() {
+    ufw allow ssh >/dev/null
+}
+post_upgrade() {
+    post_install
+}

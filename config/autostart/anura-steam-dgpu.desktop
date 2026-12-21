@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=AnuraOS: juegos de Steam en la NVIDIA
+Comment=Antepone anura-dgpu-run a los juegos de Steam (ribbit steam dgpu)
+Exec=ribbit steam dgpu --quiet
+NoDisplay=true
+OnlyShowIn=Hyprland;

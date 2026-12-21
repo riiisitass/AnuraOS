@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=AnuraOS
+Comment=Sesión rota a propósito (anura-break, prueba de vuelta atrás)
+Exec=/usr/bin/false
+Type=Application
+DesktopNames=Hyprland

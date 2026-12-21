@@ -157,7 +157,13 @@ AppWindow {
             })
         }
     }
-    onCatChanged: if (cat === "actualizaciones") upd.running = true
+    // cambio de categoría: el contenido entra suave (opacidad + 10 px), como las secciones de Personalizar
+    onCatChanged: { if (cat === "actualizaciones") upd.running = true; grid.positionViewAtBeginning(); catIn.restart() }
+    ParallelAnimation {
+        id: catIn
+        NumberAnimation { targets: [hero, secTitle, grid]; property: "opacity"; from: 0; to: 1; duration: Motion.ambient; easing.type: Motion.fastEasing }
+        NumberAnimation { target: gridShift; property: "y"; from: 10; to: 0; duration: Motion.ambient; easing.type: Motion.fastEasing }
+    }
 
     sidebar: Item {
         anchors.fill: parent
@@ -380,6 +386,7 @@ AppWindow {
         // grilla
         GridView {
             id: grid
+            transform: Translate { id: gridShift }
             y: secTitle.y + secTitle.height + Theme.space3
             width: parent.width; height: parent.height - y
             cellWidth: width / 3; cellHeight: 152

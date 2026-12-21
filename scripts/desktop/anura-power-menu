@@ -6,7 +6,7 @@ op=$(printf '%s\n' "蟀尵  Bloquear" "蟀崈  Cerrar sesi贸n" "蟀  Suspender" "蟀
      rofi -dmenu -i -p "Sesi贸n" -no-custom) || exit 0
 case $op in
     *Bloquear) loginctl lock-session ;;
-    *"Cerrar sesi贸n") if [[ -x /usr/local/bin/ranitax-live-cerrar-sesion ]]; then exec /usr/local/bin/ranitax-live-cerrar-sesion; fi
+    *"Cerrar sesi贸n") if [[ -x /usr/local/bin/anura-live-cerrar-sesion ]]; then exec /usr/local/bin/anura-live-cerrar-sesion; fi
                       hyprctl dispatch 'hl.dsp.exit()' ;;
     *Suspender) systemctl suspend ;;
     *Reiniciar) systemctl reboot ;;

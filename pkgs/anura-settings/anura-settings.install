@@ -1,0 +1,10 @@
+post_install() {
+    # Solo en la primera instalación: en las actualizaciones no se pisan los cambios del usuario en ufw.
+    if [ -x usr/bin/ufw ]; then
+        usr/lib/anura/ufw-defaults || echo "anura-settings: no se pudo configurar ufw; ejecuta /usr/lib/anura/ufw-defaults"
+    fi
+}
+
+post_upgrade() {
+    :
+}

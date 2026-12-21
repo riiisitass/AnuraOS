@@ -27,6 +27,8 @@ OverlayWindow {
         radius: Theme.radiusLg
         width: pop.cardWidth
         height: column.implicitHeight + Theme.space4 * 2
+        // cuando cambia el contenido (lista de redes, dispositivos) crece suave en vez de saltar
+        Behavior on height { enabled: pop.shown; NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
         x: pop.centered ? (pop.width - width) / 2 : pop.width - width - Theme.barMargin
         y: Theme.barMargin + Theme.barHeight + Theme.space2
 

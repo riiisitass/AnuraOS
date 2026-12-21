@@ -1,0 +1,22 @@
+# Mantenedor: AnuraOS
+# SOLO para la prueba de vuelta atrás (§3.4): vive en [anura-testing], nunca en [anura] ni en la ISO de release.
+# Rompe el escritorio a propósito: SDDM solo ve una sesión "AnuraOS" cuyo Exec es /usr/bin/false.
+pkgname=anura-break
+pkgver=2026.12.03
+pkgrel=2
+pkgdesc='AnuraOS: rompe la sesión gráfica para probar ribbit rollback (no instalar en equipos reales)'
+arch=('any')
+url='https://anuraos.ranitaxos.workers.dev'
+license=('GPL-3.0-or-later')
+provides=('ranitax-break')
+conflicts=('ranitax-break')
+replaces=('ranitax-break')
+depends=('sddm')
+
+package() {
+  cd "$startdir/root"
+  local f
+  while IFS= read -r -d '' f; do
+    install -Dm644 "$f" "$pkgdir/${f#./}"
+  done < <(find . -type f -print0)
+}

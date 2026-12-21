@@ -1,0 +1,2 @@
+# anura-testkit: el instalador aplica "systemctl preset-all"; sin esto apagaría sshd en el sistema instalado.
+enable sshd.service

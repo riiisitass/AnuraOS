@@ -227,7 +227,7 @@ cmd_doctor() {
     fi
 
     if ! command -v anura-tema >/dev/null; then
-        _doc warn "Tema de interfaz" "falta anura-tema (paquete ranitax-interfaz)"
+        _doc warn "Tema de interfaz" "falta anura-tema (paquete anura-interfaz)"
     else
         local tema_err
         if tema_err=$(ANURA_DEV=1 anura-tema check 2>&1); then

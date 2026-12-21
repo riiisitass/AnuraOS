@@ -1,0 +1,20 @@
+# Mantenedor: AnuraOS
+pkgname=anura-keyring
+pkgver=2026.12.02
+pkgrel=2
+pkgdesc='Llave GPG del repositorio [anura] de AnuraOS'
+arch=('any')
+url='https://anuraos.ranitaxos.workers.dev'
+license=('GPL-3.0-or-later')
+provides=('ranitax-keyring')
+conflicts=('ranitax-keyring')
+replaces=('ranitax-keyring')
+install=anura-keyring.install
+source=('anura.gpg' 'anura-trusted' 'anura-revoked')
+sha256sums=('7f4f2ef396bc1ee971c0e2bfddb9964bdf960ea51a57159ba16ef61988470737'
+            'a1895ee0762a4c4beff6c15570f2af7d922f1398c8ba26eed07045971a55806f'
+            'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855')
+
+package() {
+    install -Dm644 -t "$pkgdir/usr/share/pacman/keyrings/" anura.gpg anura-trusted anura-revoked
+}

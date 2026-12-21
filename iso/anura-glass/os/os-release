@@ -1,0 +1,9 @@
+NAME="AnuraOS"
+PRETTY_NAME="AnuraOS"
+ID=anuraos
+ID_LIKE=arch
+BUILD_ID=rolling
+ANSI_COLOR="38;2;139;92;246"
+HOME_URL="https://anuraos.ranitaxos.workers.dev"
+SUPPORT_URL="https://github.com/riiisitass/AnuraOS"
+LOGO=anura-logo

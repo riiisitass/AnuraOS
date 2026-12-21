@@ -90,8 +90,8 @@ _sb_archivos() {
 
 # Archivos que hay que firmar: GRUB en la ESP (y su respaldo en EFI/BOOT si es nuestro) y los kernels.
 _sb_arranque() {
-    local f efi=("$RIBBIT_ROOT"/boot/efi/EFI/RanitaxOS/grubx64.efi)
-    [[ -f $RIBBIT_ROOT/boot/efi/EFI/BOOT/ranitax-respaldo ]] && efi+=("$RIBBIT_ROOT"/boot/efi/EFI/BOOT/BOOTX64.EFI)
+    local f efi=("$RIBBIT_ROOT"/boot/efi/EFI/AnuraOS/grubx64.efi)
+    [[ -f $RIBBIT_ROOT/boot/efi/EFI/BOOT/anura-respaldo ]] && efi+=("$RIBBIT_ROOT"/boot/efi/EFI/BOOT/BOOTX64.EFI)
     for f in "${efi[@]}" "$RIBBIT_ROOT"/boot/vmlinuz-*; do
         [[ -f $f ]] && echo "${f#"$RIBBIT_ROOT"}"
     done
