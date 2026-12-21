@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# RanitaxOS: arranca Hyprland con la Radeon como GPU principal.
+# AnuraOS: arranca Hyprland con la Radeon como GPU principal.
 # AQ_DRM_DEVICES lista primero la integrada (enlaces de 70-ranitax-gpu.rules, ranitax-settings): el escritorio se dibuja en
 # la Radeon y la NVIDIA queda libre para PRIME y RTD3. Si no hay ningún enlace (VM, otro equipo), Hyprland elige solo.
-r=${RANITAX_ROOT:-}
+r=${ANURA_ROOT:-}
 r=${r%/}
 devs=()
 for n in ranitax-igpu ranitax-dgpu; do
@@ -17,11 +17,11 @@ fi
 # apps (hyprland.lua lo aplica a lo que lanza); exportar LIBGL_ALWAYS_SOFTWARE aquí afectaría también a Hyprland.
 # Además su EDID falso hace que la escala automática elija 2 (todo enorme): hyprland.lua usa escala 1 en VirtualBox.
 if [[ $(systemd-detect-virt 2>/dev/null) == oracle ]]; then
-    export RANITAX_APPS_GL_SOFTWARE=1
-    export RANITAX_VIRTUALBOX=1
+    export ANURA_APPS_GL_SOFTWARE=1
+    export ANURA_VIRTUALBOX=1
 fi
 # Apps de Flatpak en el lanzador y el dock: sus .desktop viven en las carpetas exports (de sistema y de usuario).
-# SDDM no siempre carga /etc/profile.d/flatpak.sh; sin esto lo recién instalado en Ranitax Store no aparecía.
+# SDDM no siempre carga /etc/profile.d/flatpak.sh; sin esto lo recién instalado en Anura Store no aparecía.
 case ":${XDG_DATA_DIRS:-}:" in
     *flatpak/exports/share*) ;;
     *) XDG_DATA_DIRS="${XDG_DATA_HOME:-$HOME/.local/share}/flatpak/exports/share:/var/lib/flatpak/exports/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"

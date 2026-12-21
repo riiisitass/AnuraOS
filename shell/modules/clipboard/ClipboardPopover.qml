@@ -8,7 +8,7 @@ import "../popovers"
 
 // Portapapeles (Figma Frame 29): historial de cliphist con buscador, fijar,
 // borrar y copiar al hacer clic. Los fijados se guardan en
-// ~/.local/state/ranitax-v2/clipboard-pins.json y van siempre arriba.
+// ~/.local/state/anura/clipboard-pins.json y van siempre arriba.
 // Sin cliphist muestra un estado vacío con la instrucción para instalarlo.
 PopoverCard {
     id: pop
@@ -22,11 +22,11 @@ PopoverCard {
     property var entries: []          // [{ id, text }]
     property var pins: []             // textos fijados
     property int thumbs: 0            // sube cuando hay miniaturas nuevas
-    readonly property string thumbDir: Quickshell.env("XDG_RUNTIME_DIR") + "/ranitax-clip"
+    readonly property string thumbDir: Quickshell.env("XDG_RUNTIME_DIR") + "/anura-clip"
     property bool available: true
     property string query: ""
 
-    readonly property string pinsPath: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/ranitax-v2/clipboard-pins.json"
+    readonly property string pinsPath: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/anura/clipboard-pins.json"
 
     function kindOf(t) {
         if (/^https?:\/\//.test(t)) return "link"
@@ -75,7 +75,7 @@ PopoverCard {
     Process {
         id: listProc
         // las imágenes copiadas se decodifican a miniaturas (una vez cada una) para verlas en la lista
-        command: ["sh", "-c", 'command -v cliphist >/dev/null || exit 127; d="$XDG_RUNTIME_DIR/ranitax-clip"; mkdir -p "$d"; cliphist list | head -n 200 | tee "$d/lista" ; grep -aE "binary data" "$d/lista" | head -n 30 | while IFS="$(printf "\\t")" read -r id rest; do [ -s "$d/$id.png" ] || printf "%s\\t%s\\n" "$id" "$rest" | cliphist decode > "$d/$id.png" 2>/dev/null; done']
+        command: ["sh", "-c", 'command -v cliphist >/dev/null || exit 127; d="$XDG_RUNTIME_DIR/anura-clip"; mkdir -p "$d"; cliphist list | head -n 200 | tee "$d/lista" ; grep -aE "binary data" "$d/lista" | head -n 30 | while IFS="$(printf "\\t")" read -r id rest; do [ -s "$d/$id.png" ] || printf "%s\\t%s\\n" "$id" "$rest" | cliphist decode > "$d/$id.png" 2>/dev/null; done']
         stdout: StdioCollector {
             onStreamFinished: {
                 const out = []

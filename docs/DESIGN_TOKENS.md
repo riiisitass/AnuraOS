@@ -1,4 +1,4 @@
-# RanitaxOS v2 · Tokens de diseño Liquid Glass
+# AnuraOS v2 · Tokens de diseño Liquid Glass
 
 Única fuente de verdad: `shell/theme/Theme.qml` (color, forma, tipo, espacio) y
 `shell/theme/Motion.qml` (movimiento). El desenfoque real lo pinta Hyprland
@@ -76,7 +76,7 @@ Radios concéntricos: un elemento dentro de otro usa `radio interior = radio ext
 | `ambient` | 320 ms, InOutQuad | aparecer y desaparecer paneles, colores |
 | resorte | masa 1, rigidez 320, amortiguación 26 | elevación del dock, islas que crecen |
 
-Curvas de Hyprland: `ranitax` (0.16, 1, 0.3, 1) para mover ventanas, `liquido`
+Curvas de Hyprland: `anura` (0.16, 1, 0.3, 1) para mover ventanas, `liquido`
 (0.34, 1.32, 0.5, 1) para abrirlas con un leve rebote, `micro` (0.22, 1, 0.36, 1)
 para cerrar y `ambient` para desvanecer.
 
@@ -84,8 +84,8 @@ para cerrar y `ambient` para desvanecer.
 
 Desenfoque de tamaño 8 con 3 pasadas (se ven unos 24 a 32 px), vibrancy 0,4 (los
 colores del fondo brillan a través del vidrio) y noise 0,01 (grano que evita las
-bandas en los degradados). Solo las capas con namespace `ranitax-bar`, `ranitax-dock`,
-`ranitax-overlay` y `ranitax-widgets` reciben desenfoque, con `ignore_alpha = 0` para que siga
+bandas en los degradados). Solo las capas con namespace `anura-bar`, `anura-dock`,
+`anura-overlay` y `anura-widgets` reciben desenfoque, con `ignore_alpha = 0` para que siga
 el borde redondeado.
 
 En Modo Juego y en Modo Ligero se apagan el desenfoque, las sombras y las animaciones.

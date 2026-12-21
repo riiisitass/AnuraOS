@@ -17,7 +17,7 @@ OverlayWindow {
     property string mode: "region"            // region | window | screen
     property rect sel: Qt.rect(0, 0, 0, 0)
     property var clients: []                   // ventanas de Hyprland (para el modo Ventana)
-    readonly property string frozen: "/tmp/ranitax-captura.png"
+    readonly property string frozen: "/tmp/anura-captura.png"
     property bool ready: false
     readonly property bool hasSel: sel.width > 4 && sel.height > 4
     property real mx: -1; property real my: -1   // mouse (lupa)
@@ -56,7 +56,7 @@ OverlayWindow {
 
     // Recorta la imagen congelada con Qt (sin depender de ImageMagick) y luego
     // copia, guarda o la pasa por zbarimg / tesseract si están instalados.
-    readonly property string cutPath: "/tmp/ranitax-recorte.png"
+    readonly property string cutPath: "/tmp/anura-recorte.png"
     function run(action) {
         if (!hasSel) return
         // el overlay se cierra recién con el recorte listo: grabToImage necesita que la ventana dibuje un
@@ -88,7 +88,7 @@ OverlayWindow {
     function delayed(sec) {
         Overlays.close()
         Notifs.toast("Captura en " + sec + " s", "Prepara la pantalla; se guarda en Imágenes › Capturas", "alarm-symbolic")
-        Quickshell.execDetached(["sh", "-c", "sleep " + sec + "; exec ranitax-screenshot completa"])
+        Quickshell.execDetached(["sh", "-c", "sleep " + sec + "; exec anura-screenshot completa"])
     }
     // cuentagotas: copia el color de un punto (hyprpicker)
     function pickColor() {

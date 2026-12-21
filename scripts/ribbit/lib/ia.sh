@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # ribbit ia estado [--tsv] | recomendar [--tsv] | instalar [--progreso] | quitar
 # Asistente con IA local: el motor (Ollama) se instala solo si se pide, según la gráfica. Los modelos
-# los baja cada usuario con ranitax-ia (en su carpeta), así la ISO no crece ni hace falta root para ellos.
+# los baja cada usuario con anura-ia (en su carpeta), así la ISO no crece ni hace falta root para ellos.
 
 # Variantes de Ollama en [extra]: la que corresponde a la gráfica.
 IA_PAQUETES=(ollama ollama-cuda ollama-vulkan ollama-rocm)
@@ -194,7 +194,7 @@ cmd_ia() {
                 pacman -Syu --needed --noconfirm "$paquete" >&2 ||
                     ribbit_paso_die "pacman no pudo instalar $paquete. Prueba con: ribbit update"
             fi
-            # sin servicio de sistema: ranitax-ia lo levanta como usuario solo mientras se usa
+            # sin servicio de sistema: anura-ia lo levanta como usuario solo mientras se usa
             systemctl disable --now ollama.service &>/dev/null || true
             if ((progreso)); then
                 ribbit_tsv fin ok "Motor de IA instalado ($paquete)."

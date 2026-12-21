@@ -23,7 +23,7 @@ PanelWindow {
     property bool keyboard: true
     property bool fullScreen: false   // también tapa barra y dock (captura, sesión)
     // Figma (Frames 8 y 11): el escritorio entero queda desenfocado y en penumbra.
-    // Un velo apenas opaco basta: la regla de capa de ranitax-overlay lo desenfoca.
+    // Un velo apenas opaco basta: la regla de capa de anura-overlay lo desenfoca.
     property bool scrim: false
     // falso en los asistentes (bienvenida): un clic en el fondo o Esc no los cierran por accidente;
     // el clic afuera hace que la tarjeta «rebote» (señal nudge) para indicar que sigue ahí
@@ -36,7 +36,7 @@ PanelWindow {
 
     default property alias content: layer.data
 
-    WlrLayershell.namespace: "ranitax-overlay"
+    WlrLayershell.namespace: "anura-overlay"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: open && keyboard ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore

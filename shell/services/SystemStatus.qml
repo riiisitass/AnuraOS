@@ -109,7 +109,7 @@ Singleton {
     // ── Micrófono sin ruido: filtro de PipeWire (WebRTC) que quita ventiladores, teclado y eco ──
     // Crea «Micrófono sin ruido» y lo deja como micrófono por defecto; apagado, vuelve el micrófono real.
     property bool noiseSuppress: false
-    readonly property string _noiseConf: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/pipewire/pipewire.conf.d/60-ranitax-sin-ruido.conf"
+    readonly property string _noiseConf: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/pipewire/pipewire.conf.d/60-anura-sin-ruido.conf"
     function setNoiseSuppress(on) {
         noiseSuppress = on
         const conf = "# Lo escribe AnuraOS (Sonido › Micrófono sin ruido)\n"
@@ -118,13 +118,13 @@ Singleton {
             // el eco se toma del monitor de la salida actual: no aparece una salida extra en Sonido
             + "      monitor.mode = true\n"
             + "      aec.args = { webrtc.noise_suppression = true webrtc.high_pass_filter = true webrtc.gain_control = true webrtc.extended_filter = false }\n"
-            + "      capture.props = { node.name = \"ranitax-mic-captura\" node.passive = true }\n"
-            + "      source.props = { node.name = \"ranitax-mic-limpio\" node.description = \"Micrófono sin ruido\" }\n"
+            + "      capture.props = { node.name = \"anura-mic-captura\" node.passive = true }\n"
+            + "      source.props = { node.name = \"anura-mic-limpio\" node.description = \"Micrófono sin ruido\" }\n"
             + "    }\n  }\n]\n"
         Quickshell.execDetached(["sh", "-c", 'f=$1; if [ "$2" = 1 ]; then mkdir -p "$(dirname "$f")"; printf %b "$3" > "$f"; else rm -f "$f"; fi; '
             + 'systemctl --user restart pipewire.service; '
             // con el filtro, su micrófono pasa a ser el de por defecto (WirePlumber recuerda el anterior para cuando se quita)
-            + 'if [ "$2" = 1 ]; then for i in $(seq 20); do sleep 0.5; pactl set-default-source ranitax-mic-limpio 2>/dev/null && break; done; fi',
+            + 'if [ "$2" = 1 ]; then for i in $(seq 20); do sleep 0.5; pactl set-default-source anura-mic-limpio 2>/dev/null && break; done; fi',
             "sin-ruido", _noiseConf, on ? "1" : "0", conf])
         Notifs.toast(on ? "Micrófono sin ruido" : "Micrófono normal",
                      on ? "Se filtran el ventilador, el teclado y el eco" : "El filtro de ruido está apagado", "audio-input-microphone-symbolic")
@@ -221,7 +221,7 @@ Singleton {
             // Ribbit suelta su modelo: varios GB de RAM o VRAM para el juego
             Ribbit.unload()
             // sincronizaciones pesadas en pausa (solo las que estaban corriendo; se anotan para reanudarlas)
-            Quickshell.execDetached(["sh", "-c", 'f="$XDG_RUNTIME_DIR/ranitax-sync-pausadas"; : > "$f"; for u in syncthing.service rclone.service nextcloud.service insync.service; do systemctl --user is-active -q "$u" && systemctl --user stop "$u" && echo "$u" >> "$f"; done; for p in nextcloud megasync dropbox; do pkill -STOP -x "$p" && echo "proc:$p" >> "$f"; done; true'])
+            Quickshell.execDetached(["sh", "-c", 'f="$XDG_RUNTIME_DIR/anura-sync-pausadas"; : > "$f"; for u in syncthing.service rclone.service nextcloud.service insync.service; do systemctl --user is-active -q "$u" && systemctl --user stop "$u" && echo "$u" >> "$f"; done; for p in nextcloud megasync dropbox; do pkill -STOP -x "$p" && echo "proc:$p" >> "$f"; done; true'])
             // procesador en perfil Rendimiento (EPP «performance»): sube de frecuencia sin titubear.
             // Solo enchufado: con batería se respeta el perfil elegido
             if (powerProfile && powerProfile !== "performance" && !onBattery) { _beforeGame = powerProfile; setPowerProfile("performance") }
@@ -233,7 +233,7 @@ Singleton {
             Prefs.apply()        // desenfoque y sombras según las preferencias (Modo Ligero incluido)
             Quickshell.execDetached(["pw-metadata", "-n", "settings", "0", "clock.force-quantum", "0"])   // PipeWire decide otra vez
             if (_beforeGame) { setPowerProfile(_beforeGame); _beforeGame = "" }
-            Quickshell.execDetached(["sh", "-c", 'f="$XDG_RUNTIME_DIR/ranitax-sync-pausadas"; [ -f "$f" ] || exit 0; while read -r u; do case "$u" in proc:*) pkill -CONT -x "${u#proc:}";; *) systemctl --user start "$u";; esac; done < "$f"; rm -f "$f"'])
+            Quickshell.execDetached(["sh", "-c", 'f="$XDG_RUNTIME_DIR/anura-sync-pausadas"; [ -f "$f" ] || exit 0; while read -r u; do case "$u" in proc:*) pkill -CONT -x "${u#proc:}";; *) systemctl --user start "$u";; esac; done < "$f"; rm -f "$f"'])
         }
     }
     // mientras se juega, la pantalla no se apaga ni el equipo se suspende aunque solo se use el mando

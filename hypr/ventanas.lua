@@ -1,4 +1,4 @@
--- RanitaxOS v2 · Ventanas: botones, flotantes y minimizar
+-- AnuraOS v2 · Ventanas: botones, flotantes y minimizar
 -- Antes las ventanas (kitty, Thunar…) no tenían cerrar, minimizar ni maximizar y se abrían en
 -- mosaico ocupando la pantalla. Ahora:
 --  · barra con los tres botones de colores (plugin hyprbars, paquete ranitax-hyprbars). Solo se carga

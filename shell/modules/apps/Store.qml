@@ -78,7 +78,7 @@ AppWindow {
     // al cerrarse Kitty se vuelve a leer qué está instalado (sin sondeo)
     // sin base de paquetes descargada (live o recién instalado), la tienda busca en una copia propia
     // del usuario (fakeroot, como checkupdates): buscar no pide contraseña ni actualiza el sistema a medias
-    readonly property string dbSh: 'db=/var/lib/pacman; if [ ! -s /var/lib/pacman/sync/core.db ] || [ ! -s /var/lib/pacman/sync/extra.db ]; then db="${XDG_CACHE_HOME:-$HOME/.cache}/ranitax-store/db"; mkdir -p "$db"; ln -sfn /var/lib/pacman/local "$db/local"; flock "$db/../lock" sh -c "[ -s \\"\\$1/sync/extra.db\\" ] || { rm -f \\"\\$1/db.lck\\"; fakeroot -- pacman -Sy --dbpath \\"\\$1\\" --logfile /dev/null >/dev/null 2>&1; }" sh "$db"; fi; '
+    readonly property string dbSh: 'db=/var/lib/pacman; if [ ! -s /var/lib/pacman/sync/core.db ] || [ ! -s /var/lib/pacman/sync/extra.db ]; then db="${XDG_CACHE_HOME:-$HOME/.cache}/anura-store/db"; mkdir -p "$db"; ln -sfn /var/lib/pacman/local "$db/local"; flock "$db/../lock" sh -c "[ -s \\"\\$1/sync/extra.db\\" ] || { rm -f \\"\\$1/db.lck\\"; fakeroot -- pacman -Sy --dbpath \\"\\$1\\" --logfile /dev/null >/dev/null 2>&1; }" sh "$db"; fi; '
     property string busyId: ""
     property string busyVerb: ""
     function run(a, verb) {
@@ -89,7 +89,7 @@ AppWindow {
             : (f ? 'flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo 2>/dev/null; flatpak install -y flathub "$1"'
                  : '[ -s /var/lib/pacman/sync/extra.db ] && pacman -Si "$1" >/dev/null 2>&1 || { echo "Actualizando la lista de paquetes…"; sudo pacman -Sy; }; sudo pacman -S --needed "$1"')
         busyId = a.id; busyVerb = verb === "Quitar" ? "La desinstalación" : "La instalación"
-        runner.command = ["kitty", "--class", "ranitax-tarea", "--title", "Anura Store · " + a.n, "sh", "-c",
+        runner.command = ["kitty", "--class", "anura-tarea", "--title", "Anura Store · " + a.n, "sh", "-c",
             'echo "' + (verb === "Quitar" ? "Quitando" : "Instalando") + ' $2…"; echo; ' + cmd + '; r=$?; echo; if [ $r -eq 0 ]; then echo "Listo. Puedes cerrar esta ventana."; else echo "No se pudo completar (código $r)."; fi; read _',
             "tienda", a.id, a.n]
         runner.running = true
@@ -193,7 +193,7 @@ AppWindow {
             anchors.bottom: parent.bottom
             width: parent.width; height: 48; radius: Theme.radiusMd
             text: count.running ? "Actualizando…" : "Actualizar catálogo"
-            onClicked: Quickshell.execDetached(["kitty", "--class", "ranitax-tarea", "--title", "Anura Store · catálogo", "sh", "-c", 'sudo pacman -Sy; flatpak update --appstream; echo; echo "Listo."; read _'])
+            onClicked: Quickshell.execDetached(["kitty", "--class", "anura-tarea", "--title", "Anura Store · catálogo", "sh", "-c", 'sudo pacman -Sy; flatpak update --appstream; echo; echo "Listo."; read _'])
         }
     }
 
@@ -374,7 +374,7 @@ AppWindow {
             height: 36; accent: true
             themeIcon: "software-update-available-symbolic"
             text: "Actualizar todo (" + win.updates.length + ")"
-            onClicked: Quickshell.execDetached(["kitty", "--class", "ranitax-tarea", "--title", "Anura Store · actualizar todo", "sh", "-c",
+            onClicked: Quickshell.execDetached(["kitty", "--class", "anura-tarea", "--title", "Anura Store · actualizar todo", "sh", "-c",
                 'echo "Actualizando el sistema…"; echo; sudo pacman -Syu; flatpak update -y 2>/dev/null; echo; echo "Listo. Puedes cerrar esta ventana."; read _'])
         }
         // grilla

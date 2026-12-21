@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# RanitaxOS: perfil de archiso (adaptado de releng). Lo construye scripts/build-iso.sh.
+# AnuraOS: perfil de archiso (adaptado de releng). Lo construye scripts/build-iso.sh.
 # shellcheck disable=SC2034
 
-iso_name="ranitaxos-v2"
-iso_label="RANITAX_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"
+iso_name="anuraos"
+iso_label="ANURA_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"
 iso_publisher="AnuraOS"
 iso_application="AnuraOS v2: probar o instalar"
 iso_version="$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y.%m.%d)"
-install_dir="ranitax"
+install_dir="anura"
 bootmodes=('bios.syslinux'
            'uefi.systemd-boot')
 pacman_conf="pacman.conf"

@@ -5,7 +5,7 @@ import Quickshell.Io
 import "../theme"
 
 // Estado del escritorio: widgets activos con su posición, tareas, notas y
-// si la isla muestra el reloj. Se guarda en ~/.local/state/ranitax-v2/desk.json.
+// si la isla muestra el reloj. Se guarda en ~/.local/state/anura/desk.json.
 Singleton {
     id: root
 
@@ -89,7 +89,7 @@ Singleton {
     function newFolder() { newItem("carpeta") }
     // carpeta o documento de texto nuevo en el escritorio, con nombre libre y listo para renombrar
     function newItem(kind) {
-        Quickshell.execDetached(["sh", "-c", 'd=$(xdg-user-dir DESKTOP 2>/dev/null); [ -d "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Escritorio"; mkdir -p "$d"; if [ "$1" = carpeta ]; then b="Carpeta nueva"; e=""; else b="Documento nuevo"; e=".txt"; fi; n="$b$e"; i=2; while [ -e "$d/$n" ]; do n="$b $i$e"; i=$((i+1)); done; if [ "$1" = carpeta ]; then mkdir "$d/$n"; else : > "$d/$n"; fi && echo "$n" > "${XDG_RUNTIME_DIR:-/tmp}/ranitax-carpeta-nueva"', "nuevo", kind])
+        Quickshell.execDetached(["sh", "-c", 'd=$(xdg-user-dir DESKTOP 2>/dev/null); [ -d "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Escritorio"; mkdir -p "$d"; if [ "$1" = carpeta ]; then b="Carpeta nueva"; e=""; else b="Documento nuevo"; e=".txt"; fi; n="$b$e"; i=2; while [ -e "$d/$n" ]; do n="$b $i$e"; i=$((i+1)); done; if [ "$1" = carpeta ]; then mkdir "$d/$n"; else : > "$d/$n"; fi && echo "$n" > "${XDG_RUNTIME_DIR:-/tmp}/anura-carpeta-nueva"', "nuevo", kind])
         _nfArmed = true
         newFolderName.restart()
     }
@@ -97,7 +97,7 @@ Singleton {
     Timer { id: newFolderName; interval: 250; onTriggered: nfFile.reload() }
     FileView {
         id: nfFile
-        path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/ranitax-carpeta-nueva"
+        path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/anura-carpeta-nueva"
         blockLoading: false
         printErrors: false
         onLoaded: if (root._nfArmed) { root._nfArmed = false; root.pendingRename = text().trim() }
@@ -225,7 +225,7 @@ Singleton {
     function setNotes(t) { notes = t; saveLater.restart() }
     function setHideIslandClock(v) { hideIslandClock = v; save() }
 
-    readonly property string path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/ranitax-v2/desk.json"
+    readonly property string path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/anura/desk.json"
     property bool _loaded: false
     function save() {
         if (!_loaded) return

@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 import "../theme"
 
-// Preferencias de Personalizar: se guardan en ~/.local/state/ranitax-v2/prefs.json
+// Preferencias de Personalizar: se guardan en ~/.local/state/anura/prefs.json
 // y se aplican al momento (Theme, reglas de blur de Hyprland, animaciones).
 Singleton {
     id: root
@@ -67,7 +67,7 @@ Singleton {
     property bool superLauncher: true         // soltar Super abre el lanzador
     property bool askWithQuestion: true       // «?» en el lanzador pregunta a Ribbit
 
-    readonly property string path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/ranitax-v2/prefs.json"
+    readonly property string path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/anura/prefs.json"
     readonly property var keys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "autoHideWidgets", "widgetLayout", "sound", "displayName", "rounding", "gaps", "profile", "dimInactive", "lockMinutes", "showActiveApp", "showTrash", "dockTrash", "snapGrid", "showDesktopFiles", "clockSeconds", "clock12h", "batteryPercent", "barPerf", "autoGameMode", "mangohud", "gameFsr", "protonWayland", "chargeLimit", "doNotDisturb", "launches", "hiddenApps", "iconOrder", "iconPos", "superLauncher", "askWithQuestion", "windowButtons", "tiling", "mutedApps", "quietNights", "autoDark", "autoNightLight", "wallRotate", "kbLayout", "mouseSpeed", "naturalScroll", "tapClick", "repeatRate", "repeatDelay", "scale", "hotCorner", "dockAutoHide", "dockSize", "trashAutoClean", "screenOffMinutes", "suspendMinutes", "keyOverrides", "customKeys"]
     // solo estas cambian Hyprland: las demás no mandan un hyprctl cada vez
     readonly property var visualKeys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "rounding", "gaps", "dimInactive", "windowButtons", "tiling", "kbLayout", "mouseSpeed", "naturalScroll", "tapClick", "repeatRate", "repeatDelay", "scale"]
@@ -96,7 +96,7 @@ Singleton {
     // hypridle: bloqueo, pantalla apagada y suspensión según Personalizar › Bloqueo
     function writeIdle() {
         const L = (t, on, res) => "listener {\n    timeout = " + t * 60 + "\n    on-timeout = " + on + (res ? "\n    on-resume = " + res : "") + "\n}\n"
-        let c = "# Lo escribe AnuraOS (Personalizar › Bloqueo)\ngeneral {\n    lock_cmd = pidof hyprlock || qs -p ~/.config/ranitax/shell/shell.qml ipc call lock now || hyprlock\n    before_sleep_cmd = loginctl lock-session\n"
+        let c = "# Lo escribe AnuraOS (Personalizar › Bloqueo)\ngeneral {\n    lock_cmd = pidof hyprlock || qs -p ~/.config/anura/shell/shell.qml ipc call lock now || hyprlock\n    before_sleep_cmd = loginctl lock-session\n"
               + "    after_sleep_cmd = hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })'\n}\n"
         if (lockMinutes > 0) c += L(lockMinutes, "loginctl lock-session")
         if (screenOffMinutes > 0) c += L(screenOffMinutes, "hyprctl dispatch 'hl.dsp.dpms({ action = \"off\" })'", "hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })'")
@@ -105,8 +105,8 @@ Singleton {
         if (suspendMinutes > 0) c += L(suspendMinutes, '[ "$USER" = liveuser ] || pgrep -x pacman >/dev/null || pgrep -x calamares >/dev/null || systemctl suspend')
         // portátiles con batería: la luz del teclado se apaga tras 30 s sin tocar nada y vuelve al escribir
         c += "listener {\n    timeout = 30\n"
-           + "    on-timeout = grep -qs 0 /sys/class/power_supply/A*/online && brightnessctl -sd '*::kbd_backlight' set 0 >/dev/null && touch \"$XDG_RUNTIME_DIR/ranitax-kbd\"\n"
-           + "    on-resume = [ -f \"$XDG_RUNTIME_DIR/ranitax-kbd\" ] && rm -f \"$XDG_RUNTIME_DIR/ranitax-kbd\" && brightnessctl -rd '*::kbd_backlight' >/dev/null\n}\n"
+           + "    on-timeout = grep -qs 0 /sys/class/power_supply/A*/online && brightnessctl -sd '*::kbd_backlight' set 0 >/dev/null && touch \"$XDG_RUNTIME_DIR/anura-kbd\"\n"
+           + "    on-resume = [ -f \"$XDG_RUNTIME_DIR/anura-kbd\" ] && rm -f \"$XDG_RUNTIME_DIR/anura-kbd\" && brightnessctl -rd '*::kbd_backlight' >/dev/null\n}\n"
         idleFile.setText(c)
         // se reinicia para leerlo (si Cafeína lo tenía en pausa, sigue en pausa)
         Quickshell.execDetached(["sh", "-c", 'sleep 0.3; st=$(ps -o stat= -C hypridle | head -1); pkill -CONT -x hypridle; pkill -x hypridle; sleep 0.5; pkill -KILL -x hypridle; setsid hypridle >/dev/null 2>&1 & sleep 0.5; case "$st" in T*) pkill -STOP -x hypridle;; esac'])
@@ -147,9 +147,9 @@ Singleton {
         const lua = "function() "
             + "hl.config({ decoration = { rounding = " + rounding + ", blur = { enabled = " + on(true) + " }, shadow = { enabled = " + (lightMode ? "false" : "true") + " } }, general = { gaps_out = " + gaps + " } }) "
             + "hl.config({ decoration = { dim_inactive = " + (dimInactive ? "true" : "false") + " } }) "
-            + "hl.window_rule({ name = 'ranitax-noblur', match = { class = '.*' }, no_blur = " + (blurWindows && !lightMode ? "false" : "true") + " }) "
-            + rule("ranitax-bar", blurIslands) + " " + rule("ranitax-dock", blurDock) + " "
-            + rule("ranitax-overlay", true) + " " + rule("ranitax-widgets", true) + " "
+            + "hl.window_rule({ name = 'anura-noblur', match = { class = '.*' }, no_blur = " + (blurWindows && !lightMode ? "false" : "true") + " }) "
+            + rule("anura-bar", blurIslands) + " " + rule("anura-dock", blurDock) + " "
+            + rule("anura-overlay", true) + " " + rule("anura-widgets", true) + " "
             // botones de la barra de ventana a la izquierda o a la derecha (con cerrar en la punta)
             + "if hl.plugin.hyprbars then hl.config({ plugin = { hyprbars = { bar_buttons_alignment = '" + (windowButtons === "derecha" ? "right" : "left") + "', "
             // barra de las ventanas y sombra al tono del modo: de día un plano niebla con tinta y sombra suave

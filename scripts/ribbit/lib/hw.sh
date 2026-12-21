@@ -61,7 +61,7 @@ cmd_battery() {
     for f in "${archivos[@]}"; do
         echo "$n" > "$f" || ribbit_die "No se pudo escribir en $f."
     done
-    # se guarda para volver a ponerlo al arrancar (regla de udev de ranitax-glass)
-    install -d "$RIBBIT_ROOT/etc/ranitax" && echo "$n" > "$RIBBIT_ROOT/etc/ranitax/bateria"
+    # se guarda para volver a ponerlo al arrancar (regla de udev de anura-glass)
+    install -d "$RIBBIT_ROOT/etc/anura" && echo "$n" > "$RIBBIT_ROOT/etc/anura/bateria"
     ribbit_say ok "La batería cargará hasta el $n %."
 }

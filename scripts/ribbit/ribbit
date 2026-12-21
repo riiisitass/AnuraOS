@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ribbit: mantenimiento de RanitaxOS.
+# ribbit: mantenimiento de AnuraOS.
 # Códigos de salida: 0 = éxito, 1 = error del usuario o del entorno, 2 = uso incorrecto.
 # shellcheck source-path=SCRIPTDIR
 set -uo pipefail
@@ -11,7 +11,7 @@ source "$RIBBIT_LIB/common.sh" || { echo "ribbit: falta $RIBBIT_LIB/common.sh (r
 
 ribbit_help() {
     cat <<'AYUDA'
-ribbit: mantenimiento de RanitaxOS
+ribbit: mantenimiento de AnuraOS
 
 Uso: ribbit <subcomando> [opciones]
 
@@ -27,15 +27,15 @@ Uso: ribbit <subcomando> [opciones]
   fan [quiet|balanced|turbo]  Muestra o cambia el perfil de ventilador.
   battery <50-100>            Limita la carga de la batería a ese porcentaje.
   steam dgpu [--quiet]        Hace que los juegos de Steam usen la NVIDIA (con Steam cerrado).
-  boot-repair                 Vuelve a poner RanitaxOS primero en el arranque (si Windows lo cambió).
+  boot-repair                 Vuelve a poner AnuraOS primero en el arranque (si Windows lo cambió).
   secureboot [--tsv]          Muestra el estado de Secure Boot y de las firmas de GRUB y los kernels.
   secureboot activar [--progreso]
-                              En modo Setup, enrola las llaves de RanitaxOS (con las de Microsoft) y firma el arranque.
+                              En modo Setup, enrola las llaves de AnuraOS (con las de Microsoft) y firma el arranque.
   tienda catalogo --tsv | detalle <origen> <id> --tsv | instalar|desinstalar <origen> <id> [--progreso] | actualizar
-                              Datos y acciones de Ranitax Store (Flathub y el repositorio).
+                              Datos y acciones de Anura Store (Flathub y el repositorio).
   firewall allow <perfil>     Abre en el cortafuegos un perfil de «ufw app list».
   anticheat <juego>           Consulta si el anticheat de un juego funciona en Linux.
-  theme reset                 Devuelve el tema de RanitaxOS (guarda antes una copia de tu ~/.config).
+  theme reset                 Devuelve el tema de AnuraOS (guarda antes una copia de tu ~/.config).
   ia estado|recomendar [--tsv] | instalar [--progreso] | quitar
                               Asistente con IA local: motor Ollama según la gráfica y modelo según la memoria.
   bench                       Prueba rápida del equipo (arranque, RAM, disco y gráfica).

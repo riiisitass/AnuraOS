@@ -1,0 +1,55 @@
+# Maintainer: Anura <anura@anuraos.invalid>
+# Escritorio Liquid Glass de AnuraOS v2: shell en Quickshell, Hyprland, temas de SDDM, Plymouth,
+# GRUB y Calamares. Reemplaza al escritorio de la v1 (ranitax-desktop, ranitax-interfaz,
+# ranitax-sddm-theme). scripts/build-iso.sh arma root/ desde el repo antes de makepkg.
+pkgname=anura-glass
+pkgver=2.0
+pkgrel=12
+pkgdesc="Escritorio Tonal Translúcido de AnuraOS v2 (Quickshell + Hyprland)"
+arch=('any')
+url="https://anuraos.ranitaxos.workers.dev"
+license=('GPL-3.0-or-later')
+provides=('ranitax-desktop' 'ranitax-glass')
+conflicts=('ranitax-glass' 'ranitax-desktop' 'ranitax-interfaz' 'ranitax-sddm-theme')
+replaces=('ranitax-glass' 'ranitax-desktop' 'ranitax-interfaz' 'ranitax-sddm-theme')
+depends=(
+  # Escritorio y shell
+  'hyprland' 'ranitax-hyprbars' 'hypridle' 'hyprlock' 'hyprsunset' 'hyprpicker'
+  'xdg-desktop-portal-hyprland' 'xdg-desktop-portal-gtk' 'xdg-utils'
+  'quickshell' 'qt6-declarative' 'qt6-svg' 'qt6-multimedia' 'qt6-multimedia-ffmpeg'
+  'networkmanager' 'bluez' 'upower' 'power-profiles-daemon' 'pipewire' 'wireplumber' 'playerctl'
+  'libnotify' 'kitty' 'fastfetch' 'thunar'
+  'brightnessctl' 'grim' 'slurp' 'wl-clipboard' 'cliphist' 'curl' 'jq' 'pacman-contrib' 'flatpak'
+  'grub' 'plymouth' 'sddm'
+  # Tema
+  'inotify-tools' 'qt6ct' 'kvantum' 'adw-gtk-theme' 'whitesur-icon-theme' 'bibata-cursor-theme-bin'
+  'inter-font' 'ttf-jetbrains-mono' 'noto-fonts-emoji' 'noto-fonts' 'ttf-nunito' 'ttf-comfortaa' 'ttf-fantasque-sans-mono' 'ttf-dejavu' 'wqy-microhei'
+  # Gráficas
+  'vulkan-radeon' 'lib32-vulkan-radeon' 'vulkan-intel' 'lib32-vulkan-intel' 'nvidia-prime'
+  # Vulkan: elegir la GPU correcta en equipos híbridos; video por hardware (VA-API) en Intel y NVIDIA
+  'vulkan-mesa-layers' 'intel-media-driver' 'libva-nvidia-driver'
+  # Audio Bluetooth en LDAC y aptX (sin caer a SBC); control térmico en Intel
+  'libldac' 'libfreeaptx' 'thermald'
+  # AnuraOS
+  'ranitax-branding' 'ribbit'
+)
+optdepends=('tesseract: leer texto de una captura (OCR)'
+            'zbar: leer códigos QR de una captura'
+            'ollama: Ribbit AI local')
+
+package() {
+  cd "$startdir/root"
+  local f mode
+  while IFS= read -r -d '' f; do
+    mode=644
+    case $f in ./usr/bin/*|./usr/lib/anura-glass/*) mode=755 ;; esac
+    install -Dm$mode "$f" "$pkgdir/${f#./}"
+  done < <(find . -type f -print0)
+  # enlaces del usuario nuevo al shell y sus fondos (el shell busca ../assets junto a sí)
+  install -d "$pkgdir/etc/skel/.config/anura"
+  ln -s /usr/share/anura-glass/shell "$pkgdir/etc/skel/.config/anura/shell"
+  ln -s /usr/share/anura-glass/assets "$pkgdir/etc/skel/.config/anura/assets"
+  # reutilizar el fondo noche de AnuraOS sin duplicar archivo en SDDM
+  install -d "$pkgdir/usr/share/sddm/themes/anura-glass"
+  ln -sf /usr/share/anura-glass/assets/wallpapers/ondas-noche.jpg "$pkgdir/usr/share/sddm/themes/anura-glass/fondo.jpg"
+}

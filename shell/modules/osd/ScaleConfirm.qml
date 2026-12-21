@@ -11,7 +11,7 @@ PanelWindow {
     id: win
     visible: Prefs.scaleSecs > 0
     color: "transparent"
-    WlrLayershell.namespace: "ranitax-overlay"
+    WlrLayershell.namespace: "anura-overlay"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore

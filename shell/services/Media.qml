@@ -88,7 +88,7 @@ Singleton {
     onArtChanged: {
         artToneProc.running = false
         if (!art) { artTone = Theme.accentPurple; return }
-        artToneProc.command = ["sh", "-c", 'f="$1"; case "$f" in file://*) f="${f#file://}";; http*) curl -sfL --max-time 4 -o /tmp/ranitax-arte "$f" && f=/tmp/ranitax-arte || exit;; esac; python3 -c "$2" "$f" "$3"',
+        artToneProc.command = ["sh", "-c", 'f="$1"; case "$f" in file://*) f="${f#file://}";; http*) curl -sfL --max-time 4 -o /tmp/anura-arte "$f" && f=/tmp/anura-arte || exit;; esac; python3 -c "$2" "$f" "$3"',
                                "sh", art, Wallpaper.toneScript, Theme.accents.join(",")]
         artToneProc.running = true
     }

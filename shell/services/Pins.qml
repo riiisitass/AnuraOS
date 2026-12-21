@@ -4,11 +4,11 @@ import Quickshell
 import Quickshell.Io
 
 // Apps fijadas en el dock por el usuario (ids de DesktopEntry).
-// Se guardan en ~/.local/state/ranitax-v2/dock.json.
+// Se guardan en ~/.local/state/anura/dock.json.
 Singleton {
     id: root
 
-    readonly property string dir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/ranitax-v2"
+    readonly property string dir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/anura"
     property var ids: []
 
     function has(id) { return ids.indexOf(id) >= 0 }

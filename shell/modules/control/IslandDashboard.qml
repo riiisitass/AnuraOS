@@ -434,7 +434,7 @@ OverlayWindow {
                 Process {
                     id: topProc
                     // procesos de la sesión ordenados por CPU; se dejan fuera el escritorio y el sistema
-                    command: ["sh", "-c", "ps -u \"$(id -u)\" -o pid=,pcpu=,rss=,comm= --sort=-pcpu | grep -vE ' (qs|quickshell|Hyprland|hypr[a-z]*|ps|sh|bash|grep|systemd|pipewire[a-z-]*|wireplumber|dbus-[a-z-]*|xdg-[a-z-]*|kworker.*|ranitax-[a-z-]*|Xwayland|gnome-keyring-d|at-spi[a-z0-9-]*|gvfs[a-z-]*|polkit[a-z-]*|ibus[a-z-]*|fcitx5?|obex[a-z]*|gamemoded|hypridle|swayosd[a-z-]*|uwsm|sddm[a-z-]*|gnome-session[a-z-]*|kded[0-9]*|plasmashell|nm-applet|blueman[a-z-]*|udiskie|mako|dunst|swaync)$' | awk '$2 >= 1 || $3 >= 204800' | head -3"]
+                    command: ["sh", "-c", "ps -u \"$(id -u)\" -o pid=,pcpu=,rss=,comm= --sort=-pcpu | grep -vE ' (qs|quickshell|Hyprland|hypr[a-z]*|ps|sh|bash|grep|systemd|pipewire[a-z-]*|wireplumber|dbus-[a-z-]*|xdg-[a-z-]*|kworker.*|anura-[a-z-]*|Xwayland|gnome-keyring-d|at-spi[a-z0-9-]*|gvfs[a-z-]*|polkit[a-z-]*|ibus[a-z-]*|fcitx5?|obex[a-z]*|gamemoded|hypridle|swayosd[a-z-]*|uwsm|sddm[a-z-]*|gnome-session[a-z-]*|kded[0-9]*|plasmashell|nm-applet|blueman[a-z-]*|udiskie|mako|dunst|swaync)$' | awk '$2 >= 1 || $3 >= 204800' | head -3"]
                     stdout: StdioCollector {
                         onStreamFinished: win.hogs = text.trim().split("\n").filter(l => l.trim() !== "").map(l => {
                             const f = l.trim().split(/\s+/)

@@ -1,11 +1,11 @@
--- RanitaxOS v2 · atajos
+-- AnuraOS v2 · atajos
 -- Las acciones del shell van por IPC de Quickshell (un solo proceso qs):
---   qs -p ~/.config/ranitax/shell/shell.qml ipc call <destino> <función> [args]
+--   qs -p ~/.config/anura/shell/shell.qml ipc call <destino> <función> [args]
 
-local mod = RANITAX.mod
+local mod = ANURA.mod
 local terminal = "kitty"
 local files = "thunar"
-local qs = "qs -p ~/.config/ranitax/shell/shell.qml ipc call "
+local qs = "qs -p ~/.config/anura/shell/shell.qml ipc call "
 local function overlay(name) return hl.dsp.exec_cmd(qs .. "overlay toggle " .. name) end
 
 -- Sistema
@@ -32,7 +32,7 @@ hl.bind("CTRL + ALT + Delete", overlay("session"))
 -- Modo Juego al vuelo y salida de emergencia de un juego congelado
 hl.bind(mod .. " + G", hl.dsp.exec_cmd(qs .. "gamemode toggle"))
 hl.bind(mod .. " + SHIFT + G", overlay("gamepanel"))
-hl.bind("CTRL + ALT + BackSpace", hl.dsp.exec_cmd("ranitax-matar-juego"))
+hl.bind("CTRL + ALT + BackSpace", hl.dsp.exec_cmd("anura-matar-juego"))
 hl.bind(mod .. " + I", hl.dsp.exec_cmd(qs .. "app personalizar \"\""))
 
 -- Ventanas
@@ -43,11 +43,11 @@ hl.bind(mod .. " + T", hl.dsp.window.float({ action = "toggle" }))
 hl.bind("ALT + Tab", hl.dsp.exec_cmd(qs .. "switcher next"))
 hl.bind("ALT + SHIFT + Tab", hl.dsp.exec_cmd(qs .. "switcher prev"))
 -- como en Windows: Super+← / Super+→ acoplan la ventana a media pantalla (otra vez: vuelve a su tamaño)
-hl.bind(mod .. " + left", hl.dsp.exec_cmd("ranitax-ventana izquierda"))
-hl.bind(mod .. " + right", hl.dsp.exec_cmd("ranitax-ventana derecha"))
-hl.bind(mod .. " + C", hl.dsp.exec_cmd("ranitax-ventana centrar"))
+hl.bind(mod .. " + left", hl.dsp.exec_cmd("anura-ventana izquierda"))
+hl.bind(mod .. " + right", hl.dsp.exec_cmd("anura-ventana derecha"))
+hl.bind(mod .. " + C", hl.dsp.exec_cmd("anura-ventana centrar"))
 -- Super+D: mostrar el escritorio (y otra vez, volver a las ventanas)
-hl.bind(mod .. " + D", hl.dsp.exec_cmd("ranitax-ventana escritorio"))
+hl.bind(mod .. " + D", hl.dsp.exec_cmd("anura-ventana escritorio"))
 hl.bind(mod .. " + SHIFT + D", hl.dsp.exec_cmd(qs .. "desk clean"))
 -- mover el foco entre ventanas con Super+Alt+flechas
 for _, d in ipairs({ "left", "right", "up", "down" }) do
@@ -64,8 +64,8 @@ hl.bind(mod .. " + CTRL + right", hl.dsp.focus({ workspace = "r+1" }))
 hl.bind(mod .. " + CTRL + SHIFT + left", hl.dsp.window.move({ workspace = "r-1" }))
 hl.bind(mod .. " + CTRL + SHIFT + right", hl.dsp.window.move({ workspace = "r+1" }))
 -- Super+Mayús+↑/↓: mitad de arriba o de abajo (si ya estaba a un lado, queda en esa esquina)
-hl.bind(mod .. " + SHIFT + up", hl.dsp.exec_cmd("ranitax-ventana arriba"))
-hl.bind(mod .. " + SHIFT + down", hl.dsp.exec_cmd("ranitax-ventana abajo"))
+hl.bind(mod .. " + SHIFT + up", hl.dsp.exec_cmd("anura-ventana arriba"))
+hl.bind(mod .. " + SHIFT + down", hl.dsp.exec_cmd("anura-ventana abajo"))
 for i = 1, 9 do
     hl.bind(mod .. " + " .. i, hl.dsp.focus({ workspace = i }))
     hl.bind(mod .. " + SHIFT + " .. i, hl.dsp.window.move({ workspace = i }))
@@ -75,21 +75,21 @@ hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
 -- Capturas
 hl.bind("Print", hl.dsp.exec_cmd(qs .. "capture start"))
-hl.bind("SHIFT + Print", hl.dsp.exec_cmd("ranitax-screenshot completa"))
+hl.bind("SHIFT + Print", hl.dsp.exec_cmd("anura-screenshot completa"))
 hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd(qs .. "capture start"))       -- como en Windows: recorte
-hl.bind("ALT + Print", hl.dsp.exec_cmd("ranitax-screenshot ventana"))
+hl.bind("ALT + Print", hl.dsp.exec_cmd("anura-screenshot ventana"))
 hl.bind(mod .. " + V", overlay("clipboard"))
 hl.bind(mod .. " + period", overlay("emoji"))                    -- panel de emojis
 -- más atajos de todos los días
 hl.bind(mod .. " + N", overlay("control"))                       -- notificaciones y ajustes rápidos
 hl.bind(mod .. " + B", hl.dsp.exec_cmd("xdg-open https://duckduckgo.com"))   -- navegador
 hl.bind(mod .. " + Tab", hl.dsp.exec_cmd(qs .. "switcher next"))
-hl.bind(mod .. " + equal", hl.dsp.exec_cmd("ranitax-lupa mas"))   -- lupa
-hl.bind(mod .. " + plus", hl.dsp.exec_cmd("ranitax-lupa mas"))
-hl.bind(mod .. " + minus", hl.dsp.exec_cmd("ranitax-lupa menos"))
-hl.bind(mod .. " + KP_Add", hl.dsp.exec_cmd("ranitax-lupa mas"))
-hl.bind(mod .. " + KP_Subtract", hl.dsp.exec_cmd("ranitax-lupa menos"))
-hl.bind(mod .. " + 0", hl.dsp.exec_cmd("ranitax-lupa normal"))
+hl.bind(mod .. " + equal", hl.dsp.exec_cmd("anura-lupa mas"))   -- lupa
+hl.bind(mod .. " + plus", hl.dsp.exec_cmd("anura-lupa mas"))
+hl.bind(mod .. " + minus", hl.dsp.exec_cmd("anura-lupa menos"))
+hl.bind(mod .. " + KP_Add", hl.dsp.exec_cmd("anura-lupa mas"))
+hl.bind(mod .. " + KP_Subtract", hl.dsp.exec_cmd("anura-lupa menos"))
+hl.bind(mod .. " + 0", hl.dsp.exec_cmd("anura-lupa normal"))
 
 -- Multimedia
 hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true })

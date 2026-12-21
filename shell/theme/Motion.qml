@@ -32,12 +32,12 @@ QtObject {
 /* ── hyprland.conf ──────────────────────────────────────────
 animations {
     enabled = true
-    bezier = ranitax, 0.16, 1, 0.3, 1
-    animation = windowsIn, 1, 4, ranitax, popin 90%
-    animation = windowsOut, 1, 4, ranitax, popin 90%
-    animation = windowsMove, 1, 4, ranitax
-    animation = fade, 1, 3, ranitax
-    animation = layers, 1, 4, ranitax, fade
-    animation = workspaces, 1, 4, ranitax, slide
+    bezier = anura, 0.16, 1, 0.3, 1
+    animation = windowsIn, 1, 4, anura, popin 90%
+    animation = windowsOut, 1, 4, anura, popin 90%
+    animation = windowsMove, 1, 4, anura
+    animation = fade, 1, 3, anura
+    animation = layers, 1, 4, anura, fade
+    animation = workspaces, 1, 4, anura, slide
 }
 ─────────────────────────────────────────────────────────── */

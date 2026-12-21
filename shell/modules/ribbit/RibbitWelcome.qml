@@ -7,13 +7,13 @@ import "../../services"
 
 // Primer contacto con Ribbit AI (Figma Frame 35): tarjeta modal sobre un velo oscuro.
 // Se muestra sola una única vez; después queda la marca en
-// ~/.local/state/ranitax-v2/ribbit-welcome-seen. Para volver a verla:
+// ~/.local/state/anura/ribbit-welcome-seen. Para volver a verla:
 //   qs -p … ipc call ribbit welcome
 OverlayWindow {
     id: win
     name: "ribbit-welcome"
 
-    readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/ranitax-v2"
+    readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/anura"
 
     function markSeen() {
         Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && touch "$1/ribbit-welcome-seen"', "sh", stateDir])

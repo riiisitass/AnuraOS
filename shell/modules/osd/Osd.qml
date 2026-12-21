@@ -28,7 +28,7 @@ PanelWindow {
     }
     function showBrightness() { brightnessProc.running = true }
 
-    WlrLayershell.namespace: "ranitax-overlay"
+    WlrLayershell.namespace: "anura-overlay"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore

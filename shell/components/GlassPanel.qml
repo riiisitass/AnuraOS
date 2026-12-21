@@ -6,7 +6,7 @@ import "../theme"
 //   GlassPanel { elevated: true; radius: Theme.radiusLg; Txt { … } }
 //
 // El tinte lo pinta QML; el desenfoque del fondo lo hace Hyprland (hypr/glass.lua)
-// para los namespaces ranitax-*. Sin sombra QML (ver abajo) ni MultiEffect ni Shapes.
+// para los namespaces anura-*. Sin sombra QML (ver abajo) ni MultiEffect ni Shapes.
 Item {
     id: root
 

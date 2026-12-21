@@ -1,5 +1,5 @@
-# RanitaxOS: paquetes del live. Base de releng (sin el kernel de Arch, archinstall, cloud-init ni lectores de pantalla)
-# y los de RanitaxOS. linux-cachyos va explícito: ntsync-autoload pide NTSYNC-MODULE y así no entra el kernel de Arch.
+# AnuraOS: paquetes del live. Base de releng (sin el kernel de Arch, archinstall, cloud-init ni lectores de pantalla)
+# y los de AnuraOS. linux-cachyos va explícito: ntsync-autoload pide NTSYNC-MODULE y así no entra el kernel de Arch.
 # ranitax-installer trae la configuración de Calamares (post-install los quita a los dos del sistema instalado).
 # ranitax-testkit solo lo añade build-iso.sh con TEST=1.
 alsa-utils
@@ -62,7 +62,7 @@ wpa_supplicant
 xdg-utils
 xfsprogs
 
-# RanitaxOS
+# AnuraOS
 linux-cachyos
 linux-cachyos-nvidia-open
 linux-cachyos-lts
@@ -76,7 +76,7 @@ cachyos-mirrorlist
 ranitax-keyring
 ranitax-settings
 ranitax-branding
-ranitax-glass
+anura-glass
 ribbit
 calamares
 ranitax-installer
@@ -86,7 +86,7 @@ asusctl
 supergfxctl
 rog-control-center
 virtualbox-guest-utils
-# Apps que trae RanitaxOS v2 (instaladas aparte del escritorio: el usuario las puede desinstalar)
+# Apps que trae AnuraOS v2 (instaladas aparte del escritorio: el usuario las puede desinstalar)
 nm-connection-editor
 pavucontrol
 gnome-disk-utility

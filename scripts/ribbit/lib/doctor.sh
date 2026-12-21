@@ -183,10 +183,10 @@ cmd_doctor() {
 
     if [[ ! -d $RIBBIT_ROOT/sys/firmware/efi ]]; then
         _doc warn "Entrada EFI" "el equipo no arrancó en modo UEFI"
-    elif efibootmgr 2>/dev/null | grep -Eq '^Boot[0-9A-Fa-f]{4}\*? RanitaxOS([[:space:]]|$)'; then
+    elif efibootmgr 2>/dev/null | grep -Eq '^Boot[0-9A-Fa-f]{4}\*? AnuraOS([[:space:]]|$)'; then
         _doc ok "Entrada EFI" "AnuraOS está en el firmware"
     else
-        _doc err "Entrada EFI" "no hay entrada de AnuraOS («RanitaxOS») (reinstala GRUB con grub-install)"
+        _doc err "Entrada EFI" "no hay entrada de AnuraOS («AnuraOS») (reinstala GRUB con grub-install)"
     fi
 
     # Seguridad de arranque (informativo: nunca bloquea ni devuelve error).
@@ -217,7 +217,7 @@ cmd_doctor() {
     else _doc warn "ASUS (asusd)" "no aplica (no es un portátil ASUS)"; fi
 
     # Salud de la interfaz: ajustes válidos, claves conocidas y tema aplicable.
-    local cfg=${XDG_CONFIG_HOME:-$HOME/.config}/ranitax/settings.json
+    local cfg=${XDG_CONFIG_HOME:-$HOME/.config}/anura/settings.json
     if [[ ! -f $cfg ]]; then
         _doc ok "Ajustes de interfaz" "sin personalizar (se usan los de fábrica)"
     elif ! python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$cfg" 2>/dev/null; then
@@ -226,14 +226,14 @@ cmd_doctor() {
         _doc ok "Ajustes de interfaz" "settings.json válido"
     fi
 
-    if ! command -v ranitax-tema >/dev/null; then
-        _doc warn "Tema de interfaz" "falta ranitax-tema (paquete ranitax-interfaz)"
+    if ! command -v anura-tema >/dev/null; then
+        _doc warn "Tema de interfaz" "falta anura-tema (paquete ranitax-interfaz)"
     else
         local tema_err
-        if tema_err=$(RANITAX_DEV=1 ranitax-tema check 2>&1); then
-            _doc ok "Tema de interfaz" "ranitax-tema aplica los ajustes actuales sin errores"
+        if tema_err=$(ANURA_DEV=1 anura-tema check 2>&1); then
+            _doc ok "Tema de interfaz" "anura-tema aplica los ajustes actuales sin errores"
         else
-            _doc err "Tema de interfaz" "${tema_err:-ranitax-tema check falló}"
+            _doc err "Tema de interfaz" "${tema_err:-anura-tema check falló}"
         fi
     fi
 

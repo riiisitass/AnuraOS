@@ -13,7 +13,7 @@ import "../../services"
 // (hypridle, el menú de sesión y Personalizar usan eso; si el shell no corre, hyprlock directo).
 PanelWindow {
     id: win
-    WlrLayershell.namespace: "ranitax-lock"
+    WlrLayershell.namespace: "anura-lock"
     WlrLayershell.layer: WlrLayer.Overlay
     // en el live la propia cortina es el bloqueo (sin hyprlock): toma el teclado para que una tecla la suba
     WlrLayershell.keyboardFocus: live && active ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None

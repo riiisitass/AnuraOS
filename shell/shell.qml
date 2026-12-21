@@ -30,18 +30,18 @@ import "modules/lock"
 import "services"
 
 // AnuraOS v2 · shell Tonal Translúcido
-// Ejecutar:  qs -p ~/RanitaxOS-v2/shell/shell.qml
-// Demo de RibbitOrb y tema:  RANITAX_DEMO=1 qs -p ~/RanitaxOS-v2/shell/shell.qml
+// Ejecutar:  qs -p ~/AnuraOS/shell/shell.qml
+// Demo de RibbitOrb y tema:  ANURA_DEMO=1 qs -p ~/AnuraOS/shell/shell.qml
 ShellRoot {
     id: shellRoot
 
-    property bool showDemo: Quickshell.env("RANITAX_DEMO") === "1"
+    property bool showDemo: Quickshell.env("ANURA_DEMO") === "1"
 
     // Overlay abierto (uno a la vez). La fuente de verdad es services/Overlays.qml,
     // para que barra, dock y overlays lo lean y lo cambien sin pasar por aquí.
     readonly property string activeOverlay: Overlays.active
 
-    // qs -p ~/RanitaxOS-v2/shell/shell.qml ipc call theme toggle | dark | light
+    // qs -p ~/AnuraOS/shell/shell.qml ipc call theme toggle | dark | light
     IpcHandler {
         target: "theme"
         function toggle(): void { Theme.isDark = !Theme.isDark }
@@ -111,7 +111,7 @@ ShellRoot {
     // (ahorra memoria y arranque; antes vivían siempre aunque nunca se abrieran).
     property bool setupNeeded: false
     FileView {
-        path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/ranitax-v2/setup.json"
+        path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/anura/setup.json"
         printErrors: false
         onLoadFailed: shellRoot.setupNeeded = true
     }
@@ -195,7 +195,7 @@ ShellRoot {
     Toast {}
     ResizeChip {}
 
-    // qs -p ~/RanitaxOS-v2/shell/shell.qml ipc call overlay toggle launcher
+    // qs -p ~/AnuraOS/shell/shell.qml ipc call overlay toggle launcher
     IpcHandler {
         target: "overlay"
         function toggle(name: string): void { Overlays.toggle(name) }
@@ -231,7 +231,7 @@ ShellRoot {
             implicitHeight: card.implicitHeight
             exclusiveZone: 0
             color: "transparent"
-            WlrLayershell.namespace: "ranitax-demo"
+            WlrLayershell.namespace: "anura-demo"
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 

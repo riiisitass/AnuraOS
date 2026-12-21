@@ -1,0 +1,31 @@
+#!/bin/sh
+# AnuraOS: arranca el shell (Quickshell) y lo vuelve a abrir si se cae.
+# Antes, si qs se caía, la sesión quedaba en negro sin barra, widgets ni notificaciones hasta reiniciar.
+# Se reinicia solo si murió por un fallo: un cierre pedido (pkill/TERM, salida normal) no se repite.
+# Más de 5 caídas en un minuto: se detiene y avisa, para no entrar en un bucle.
+# Sin el manejador de caídas de Quickshell: al caerse dejaba el proceso colgado esperando (pantalla en
+# negro para siempre, sin barra ni widgets) en vez de terminar, así que nada lo volvía a abrir.
+export QS_DISABLE_CRASH_HANDLER=1
+# QtWayland da por oculta una capa si el compositor tarda más de 100 ms en devolver el frame callback,
+# y al volver la redibuja entera. Con blur en llvmpipe Hyprland tarda más que eso con una ventana abierta:
+# las 5 capas del shell entraban en un ciclo ocultar/exponer/redibujar que dejaba la CPU en ~62 %.
+# Con 1 s de margen el ciclo desaparece (~40 %, igual que el escritorio vacío).
+export QT_WAYLAND_FRAME_CALLBACK_TIMEOUT=1000
+log="${XDG_RUNTIME_DIR:-/tmp}/anura-shell.log"
+falls=0; first=$(date +%s)
+while :; do
+    qs -p "$HOME/.config/anura/shell/shell.qml" >"$log" 2>&1
+    code=$?
+    case $code in 0|130|143) exit 0 ;; esac
+    now=$(date +%s)
+    if [ $((now - first)) -gt 60 ]; then falls=0; first=$now; fi
+    falls=$((falls + 1))
+    cp "$log" "${log%.log}-caida-$now.log" 2>/dev/null
+    # se guardan solo los 5 registros de caída más recientes
+    ls -t "${log%.log}"-caida-*.log 2>/dev/null | tail -n +6 | xargs -r rm -f
+    if [ $falls -gt 5 ]; then
+        notify-send -u critical -a AnuraOS "El escritorio se cerró varias veces" "Cierra la sesión y vuelve a entrar. El registro quedó en $log" 2>/dev/null
+        exit 1
+    fi
+    sleep 1
+done

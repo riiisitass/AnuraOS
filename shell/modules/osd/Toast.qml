@@ -16,7 +16,7 @@ PanelWindow {
     // con botones dura más, para alcanzar a usarlos
     readonly property int life: current && (current.actions || []).length ? 9000 : 5000
 
-    WlrLayershell.namespace: "ranitax-overlay"
+    WlrLayershell.namespace: "anura-overlay"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore

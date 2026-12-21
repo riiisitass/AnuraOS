@@ -1,0 +1,32 @@
+#!/bin/sh
+# AnuraOS v2 (gancho de pacman): el instalador de la v1 (ranitax-installer) nombra los temas «anura»;
+# aquí se cambian por los Liquid Glass y se generan las fuentes Inter de GRUB (.pf2).
+s=/etc/calamares/settings.conf
+[ -f "$s" ] && sed -i 's/^branding: .*/branding: anura-glass/' "$s"
+p=/usr/lib/ranitax/installer/post-install
+if [ -f "$p" ]; then
+    sed -i -e 's|plymouth/themes/ranitax/anura.plymouth|plymouth/themes/anura-glass/anura-glass.plymouth|' \
+           -e 's|plymouth-set-default-theme ranitax$|plymouth-set-default-theme anura-glass|' \
+           -e 's|grub/themes/ranitax/theme.txt|grub/themes/anura-glass/theme.txt|g' "$p"
+    # sin otro sistema (Windows) en el disco, el menú de GRUB espera 2 s en vez de 5: se arranca antes
+    if ! grep -q 'anura-glass: espera corta' "$p"; then
+        sed -i 's|^grub-mkconfig -o "\$T/boot/grub/grub.cfg"$|# anura-glass: espera corta de GRUB si no hay otro sistema\nos-prober 2>/dev/null \| grep -q . \|\| sed -i -E "s/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=2/" "$T/etc/default/grub"\n&|' "$p"
+    fi
+fi
+# nombre visible del sistema: AnuraOS (el ID interno «ranitaxos» no cambia, lo usan los scripts)
+for o in /usr/share/ranitax/os-release /usr/lib/os-release; do
+    [ -f "$o" ] && ! [ -L "$o" ] && sed -i -e 's/^NAME=.*/NAME="AnuraOS"/' -e 's/^PRETTY_NAME=.*/PRETTY_NAME="AnuraOS"/' "$o"
+done
+d=/usr/share/grub/themes/anura-glass
+inter=/usr/share/fonts/inter/InterVariable.ttf
+[ -f "$inter" ] || inter=$(fc-match -f '%{file}' Inter 2>/dev/null)
+if command -v grub-mkfont >/dev/null && [ -f "$inter" ] && [ -d "$d" ]; then
+    for t in 13 14 16; do grub-mkfont -s $t -n Inter -o "$d/inter-$t.pf2" "$inter" 2>/dev/null; done
+    for t in 16 26; do grub-mkfont -s $t -b -n Inter -o "$d/inter-bold-$t.pf2" "$inter" 2>/dev/null; done
+fi
+# impresoras de la red (IPP Everywhere / AirPrint): resolver nombres .local con nss-mdns
+n=/etc/nsswitch.conf
+if [ -f "$n" ] && [ -f /usr/lib/libnss_mdns_minimal.so.2 ] && ! grep -q mdns_minimal "$n"; then
+    sed -i 's/^hosts: mymachines resolve/hosts: mymachines mdns_minimal [NOTFOUND=return] resolve/' "$n"
+fi
+exit 0

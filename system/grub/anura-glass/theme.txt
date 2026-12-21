@@ -1,0 +1,76 @@
+# AnuraOS v2 · menú de arranque (Figma Frame 33)
+# Fondo oscuro con brillo morado, ícono de la rana, «AnuraOS», subtítulo,
+# panel de vidrio con las entradas (la elegida con borde morado), cuenta
+# regresiva y atajos abajo. Fuentes: ranitax-grub-install genera los .pf2 de Inter.
+
+title-text: ""
+desktop-image: "fondo.png"
+desktop-color: "#0B0B10"
+terminal-font: "Inter Regular 16"
+terminal-box: "menu_*.png"
+
++ image {
+    left = 50%-74
+    top = 7%
+    file = "logo.png"
+}
++ label {
+    left = 0
+    top = 7%+150
+    width = 100%
+    align = "center"
+    text = "AnuraOS"
+    font = "Inter Bold 26"
+    color = "#F5F5F7"
+}
++ label {
+    left = 0
+    top = 7%+188
+    width = 100%
+    align = "center"
+    text = "Selecciona un sistema para iniciar"
+    font = "Inter Regular 14"
+    color = "#8E8E99"
+}
+
++ boot_menu {
+    left = 50%-330
+    top = 31%
+    width = 660
+    height = 340
+    menu_pixmap_style = "menu_*.png"
+    item_pixmap_style = "item_*.png"
+    selected_item_pixmap_style = "sel_*.png"
+    item_font = "Inter Regular 16"
+    selected_item_font = "Inter Bold 16"
+    item_color = "#E4E4EA"
+    selected_item_color = "#FFFFFF"
+    icon_width = 24
+    icon_height = 24
+    item_icon_space = 18
+    item_height = 56
+    item_padding = 20
+    item_spacing = 12
+    scrollbar = false
+}
+
++ label {
+    id = "__timeout__"
+    left = 0
+    top = 31%+372
+    width = 100%
+    align = "center"
+    text = "Iniciando en %d s…"
+    font = "Inter Regular 14"
+    color = "#A78BFA"
+}
+
++ label {
+    left = 0
+    top = 91%
+    width = 100%
+    align = "center"
+    text = "↑↓ Seleccionar     ·     Enter Iniciar     ·     E Editar"
+    font = "Inter Regular 13"
+    color = "#6B6B78"
+}

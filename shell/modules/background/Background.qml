@@ -6,7 +6,7 @@ import "../../services"
 
 // Fondo de pantalla nativo (capa Background), en el mismo proceso que el shell.
 // Reemplaza a hyprpaper, que falla en la VM (GBM).
-//   RANITAX_WALLPAPER=/ruta/imagen.jpg  fuerza una imagen (si no, la del selector, Super+W).
+//   ANURA_WALLPAPER=/ruta/imagen.jpg  fuerza una imagen (si no, la del selector, Super+W).
 PanelWindow {
     id: bg
 
@@ -14,7 +14,7 @@ PanelWindow {
     // noche en modo oscuro y día en modo claro (cambia con fundido).
     property url source: "file://" + Wallpaper.source
 
-    WlrLayershell.namespace: "ranitax-wallpaper"
+    WlrLayershell.namespace: "anura-wallpaper"
     WlrLayershell.layer: WlrLayer.Background
     // teclado «a pedido» (Supr, Ctrl+Z sobre los íconos tras un clic en el escritorio), pero no al nacer:
     // Hyprland le daba el foco al crearse y desde ahí ninguna ventana nueva lo recibía hasta un clic

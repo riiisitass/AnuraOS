@@ -1,7 +1,7 @@
 #!/bin/sh
-# RanitaxOS (live): al entrar, una notificación con un botón para instalar.
+# AnuraOS (live): al entrar, una notificación con un botón para instalar.
 [ -d /run/archiso ] || exit 0
-accion=$(notify-send --app-name=AnuraOS --icon=ranitax-logo --wait \
+accion=$(notify-send --app-name=AnuraOS --icon=anura-logo --wait \
     --action=instalar="Instalar AnuraOS" \
     "Bienvenido a AnuraOS" \
     "Estás probando AnuraOS sin instalarlo. Para instalarlo, usa este botón, el menú (tecla Super) o el botón de la barra.")

@@ -3,7 +3,7 @@
 
 # DNS de systemd-resolved (con caché propia). «auto» vuelve a los que entrega la red (router o DHCP).
 _DNS_DIR=$RIBBIT_ROOT/etc/systemd/resolved.conf.d
-_DNS_FILE=$_DNS_DIR/50-ranitax-dns.conf
+_DNS_FILE=$_DNS_DIR/50-anura-dns.conf
 
 _dns_servidores() {  # <nombre> → servidores con su nombre TLS (DNS sobre TLS oportunista: cae a normal si la red lo bloquea)
     case $1 in
@@ -31,7 +31,7 @@ cmd_dns() {
         install -d "$_DNS_DIR"
         cat > "$_DNS_FILE" <<CONF
 # ribbit: $modo
-# Lo escribe RanitaxOS (Personalizar › Modos). Para volver a los DNS de la red: ribbit dns auto
+# Lo escribe AnuraOS (Personalizar › Modos). Para volver a los DNS de la red: ribbit dns auto
 [Resolve]
 DNS=$(_dns_servidores "$modo")
 Domains=~.
