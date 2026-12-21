@@ -1,239 +1,229 @@
-// AnuraOS 2: escaparate de capturas, visor, descarga y copiar.
+// AnuraOS: animaciones al bajar, recorrido, comparador, visor, descarga y copiar.
 (function () {
   "use strict";
 
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  document.documentElement.classList.add("js");
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+  const cap = (name, w) => "assets/capturas/" + name + "-" + w + ".webp";
+  const setOf = (name) => cap(name, 960) + " 960w, " + cap(name, 1920) + " 1920w, " + cap(name, 3840) + " 3840w";
 
-  // Navegación: fondo al bajar, menú móvil y sección activa
-  const nav = $(".nav");
-  const onScroll = () => nav && nav.classList.toggle("is-scrolled", window.scrollY > 12);
-  window.addEventListener("scroll", onScroll, { passive: true });
-  onScroll();
-
+  // ---------- navegación ----------
+  const nav = $("#nav");
   const toggle = $(".nav__toggle");
   const links = $("#nav-links");
   const setMenu = (open, focusBack) => {
-    if (!toggle || !links) return;
-    links.classList.toggle("is-open", open);
+    nav.classList.toggle("is-open", open);
     toggle.setAttribute("aria-expanded", String(open));
     toggle.setAttribute("aria-label", open ? "Cerrar menú" : "Abrir menú");
     if (!open && focusBack) toggle.focus();
   };
-  if (toggle && links) {
-    toggle.addEventListener("click", () => setMenu(!links.classList.contains("is-open")));
-    $$("a", links).forEach((a) => a.addEventListener("click", () => setMenu(false)));
-    document.addEventListener("keydown", (ev) => {
-      if (ev.key === "Escape" && links.classList.contains("is-open")) setMenu(false, true);
-    });
-  }
+  toggle.addEventListener("click", () => setMenu(!nav.classList.contains("is-open")));
+  $$("a", links).forEach((a) => a.addEventListener("click", () => setMenu(false)));
+  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && nav.classList.contains("is-open")) setMenu(false, true); });
 
-  if ("IntersectionObserver" in window && links) {
+  if ("IntersectionObserver" in window) {
     const navLinks = $$("a[href^='#']", links);
     const spy = new IntersectionObserver((entries) => {
       entries.forEach((e) => {
         if (!e.isIntersecting) return;
-        navLinks.forEach((a) => a.classList.toggle("is-active", a.getAttribute("href") === "#" + e.target.id));
+        navLinks.forEach((a) => a.classList.toggle("is-current", a.getAttribute("href") === "#" + e.target.id));
       });
-    }, { rootMargin: "-35% 0px -55% 0px" });
-    navLinks.forEach((a) => {
-      const target = document.getElementById(a.getAttribute("href").slice(1));
-      if (target) spy.observe(target);
-    });
+    }, { rootMargin: "-40% 0px -55% 0px" });
+    navLinks.forEach((a) => { const t = document.getElementById(a.getAttribute("href").slice(1)); if (t) spy.observe(t); });
   }
 
-  // Visor de capturas
+  // ---------- aparición al entrar en pantalla ----------
+  const rises = $$(".rise");
+  if (reduced || !("IntersectionObserver" in window)) {
+    rises.forEach((el) => el.classList.add("is-in"));
+  } else {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("is-in"); io.unobserve(e.target); } });
+    }, { rootMargin: "0px 0px -12% 0px" });
+    rises.forEach((el) => io.observe(el));
+  }
+
+  // ---------- scroll: barra, pantalla que se endereza y recorrido ----------
+  const device = $("#hero-device");
+  const stage = $("#hero-stage");
+  const steps = $$(".tour__step");
+  const shots = $$(".tour__shot");
+  const bar = $("#tour-bar");
+  const desktopTour = window.matchMedia("(min-width: 961px)");
+  let active = -1;
+
+  const loadShot = (img) => {
+    if (!img || img.getAttribute("src")) return;
+    const name = img.getAttribute("data-src");
+    img.sizes = "(max-width: 1280px) 64vw, 800px";
+    img.srcset = setOf(name);
+    img.src = cap(name, 1920);
+  };
+  const setStep = (i) => {
+    if (i === active) return;
+    active = i;
+    steps.forEach((s, n) => s.classList.toggle("is-active", n === i));
+    shots.forEach((s, n) => { if (n === i) loadShot(s); s.classList.toggle("is-shown", n === i); });
+    loadShot(shots[i + 1]);
+    if (bar) bar.style.width = ((i + 1) / steps.length * 100) + "%";
+  };
+
+  let ticking = false;
+  const frame = () => {
+    ticking = false;
+    const vh = window.innerHeight;
+    nav.classList.toggle("is-scrolled", window.scrollY > 12);
+    if (device && !reduced) {
+      const r = stage.getBoundingClientRect();
+      const p = Math.min(1, Math.max(0, (vh - r.top) / (vh * 0.9) - 0.35));
+      device.style.setProperty("--p", p.toFixed(3));
+    }
+    if (steps.length && desktopTour.matches) {
+      let pick = 0;
+      steps.forEach((s, n) => { if (s.getBoundingClientRect().top < vh * 0.55) pick = n; });
+      setStep(pick);
+    }
+  };
+  const onScroll = () => { if (!ticking) { ticking = true; window.requestAnimationFrame(frame); } };
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onScroll);
+  frame();
+
+  // ---------- comparador claro / oscuro ----------
+  const compare = $("#compare");
+  const range = $("#compare-range");
+  if (compare && range) {
+    const paint = (v) => compare.style.setProperty("--pos", v + "%");
+    const touched = () => { range.dataset.touched = "1"; };
+    range.addEventListener("input", () => paint(range.value));
+    range.addEventListener("pointerdown", () => { touched(); compare.classList.add("is-drag"); });
+    range.addEventListener("keydown", touched);
+    window.addEventListener("pointerup", () => compare.classList.remove("is-drag"));
+    paint(range.value);
+    // un vaivén la primera vez que aparece, para que se note que se arrastra
+    if (!reduced && "IntersectionObserver" in window) {
+      const hint = new IntersectionObserver((entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        hint.disconnect();
+        window.setTimeout(() => {
+          const t0 = performance.now();
+          const step = (t) => {
+            if (range.dataset.touched) return;
+            const k = Math.min(1, (t - t0) / 2000);
+            const v = 50 + Math.sin(k * Math.PI * 2) * 20 * (1 - k);
+            range.value = v; paint(v);
+            if (k < 1) window.requestAnimationFrame(step);
+          };
+          window.requestAnimationFrame(step);
+        }, 400);
+      }, { threshold: 0.6 });
+      hint.observe(compare);
+    }
+  }
+
+  // ---------- contador de apps ----------
+  const count = $("#app-count");
+  if (count && !reduced && "IntersectionObserver" in window) {
+    const to = parseInt(count.getAttribute("data-to"), 10);
+    const fmt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
+    count.textContent = "0";
+    const watch = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      watch.disconnect();
+      const t0 = performance.now();
+      const tick = (t) => {
+        const k = Math.min(1, (t - t0) / 1600);
+        count.textContent = fmt(Math.round(to * (1 - Math.pow(1 - k, 4))));
+        if (k < 1) window.requestAnimationFrame(tick);
+      };
+      window.requestAnimationFrame(tick);
+    }, { threshold: 0.5 });
+    watch.observe(count);
+  }
+
+  // ---------- personalizar: oscuro / claro ----------
+  const customImg = $("#custom-img");
+  const customBtns = $$("[data-custom]");
+  customBtns.forEach((b) => b.addEventListener("click", () => {
+    const name = b.getAttribute("data-custom");
+    customBtns.forEach((o) => { const on = o === b; o.classList.toggle("is-active", on); o.setAttribute("aria-pressed", String(on)); });
+    customImg.style.opacity = "0";
+    window.setTimeout(() => {
+      customImg.onload = () => { customImg.style.opacity = "1"; };
+      customImg.srcset = setOf(name);
+      customImg.src = cap(name, 1920);
+      customImg.alt = name === "personalizar" ? "Personalizar en modo oscuro, en Estilos y Cristal" : "Personalizar en modo claro";
+    }, reduced ? 0 : 220);
+    $("#custom-frame").setAttribute("data-lb", name === "personalizar" ? "2" : "3");
+  }));
+
+  // ---------- visor ----------
   const GALLERY = [
-    { src: "assets/capturas/escritorio-oscuro.webp", cap: "Escritorio en modo oscuro con el menú del clic derecho" },
-    { src: "assets/capturas/escritorio-claro.webp", cap: "Escritorio en modo claro" },
-    { src: "assets/capturas/lanzador-oscuro.webp", cap: "Lanzador de aplicaciones" },
-    { src: "assets/capturas/personalizar-oscuro.webp", cap: "Personalizar, sección Estilos" },
-    { src: "assets/capturas/personalizar-claro.webp", cap: "Personalizar, sección Fondo y colores" },
-    { src: "assets/capturas/tienda-oscuro.webp", cap: "Anura Store: nativa o Flatpak desde la misma ficha" },
-    { src: "assets/capturas/control-oscuro.webp", cap: "Centro de control con Modo Juego" },
-    { src: "assets/capturas/bienvenida-claro.webp", cap: "Bienvenida en español al primer arranque" }
+    { name: "escritorio", cap: "Escritorio en modo oscuro" },
+    { name: "tienda", cap: "Anura Store" },
+    { name: "personalizar", cap: "Personalizar, en Estilos y Cristal" },
+    { name: "personalizar-claro", cap: "Personalizar en modo claro" },
+    { name: "lanzador", cap: "Lanzador de aplicaciones" },
+    { name: "control", cap: "Centro de control" },
+    { name: "dashboard", cap: "Panel de inicio" },
+    { name: "ribbit", cap: "Ribbit AI" },
+    { name: "escritorio-claro", cap: "Escritorio en modo claro" },
+    { name: "bienvenida", cap: "Bienvenida al primer arranque" }
   ];
   const lb = $("#lightbox");
   const lbImg = $("#lb-img");
-  const lbCap = $("#lb-cap");
-  const lbCount = $("#lb-count");
-  let current = -1;
+  const big = window.matchMedia("(min-width: 1600px)");
+  let current = 0;
   let opener = null;
-
   const show = (i, trigger) => {
-    if (!lb) return;
     const first = lb.hidden;
     if (trigger) opener = trigger;
     current = (i + GALLERY.length) % GALLERY.length;
-    lbImg.src = GALLERY[current].src;
-    lbImg.alt = GALLERY[current].cap;
-    lbCap.textContent = GALLERY[current].cap;
-    lbCount.textContent = (current + 1) + " de " + GALLERY.length;
+    const g = GALLERY[current];
+    lbImg.src = cap(g.name, big.matches ? 3840 : 1920);
+    lbImg.alt = g.cap;
+    $("#lb-cap").textContent = g.cap;
+    $("#lb-count").textContent = (current + 1) + " de " + GALLERY.length;
     lb.hidden = false;
     document.body.classList.add("lb-open");
     if (first) $(".lightbox__close", lb).focus();
   };
   const close = () => {
-    if (!lb || lb.hidden) return;
+    if (lb.hidden) return;
     lb.hidden = true;
     document.body.classList.remove("lb-open");
     if (opener) opener.focus();
     opener = null;
   };
-
-  $$("[data-lb-open]").forEach((b) => b.addEventListener("click", () => show(parseInt(b.getAttribute("data-lb-open"), 10) || 0, b)));
-  if (lb) {
-    $(".lightbox__close", lb).addEventListener("click", close);
-    $(".lightbox__prev", lb).addEventListener("click", () => show(current - 1));
-    $(".lightbox__next", lb).addEventListener("click", () => show(current + 1));
-    lb.addEventListener("click", (ev) => { if (ev.target === lb) close(); });
-    let sx = 0;
-    lb.addEventListener("touchstart", (ev) => { sx = ev.changedTouches[0].clientX; }, { passive: true });
-    lb.addEventListener("touchend", (ev) => {
-      const dx = ev.changedTouches[0].clientX - sx;
-      if (Math.abs(dx) > 48) show(current + (dx < 0 ? 1 : -1));
-    }, { passive: true });
-    document.addEventListener("keydown", (ev) => {
-      if (lb.hidden) return;
-      if (ev.key === "Escape") close();
-      else if (ev.key === "ArrowLeft") show(current - 1);
-      else if (ev.key === "ArrowRight") show(current + 1);
-      else if (ev.key === "Tab") {
-        const f = $$("button", lb);
-        const first = f[0];
-        const last = f[f.length - 1];
-        if (ev.shiftKey && document.activeElement === first) { ev.preventDefault(); last.focus(); }
-        else if (!ev.shiftKey && document.activeElement === last) { ev.preventDefault(); first.focus(); }
-      }
-    });
-  }
-
-  // Escaparate: rota las capturas oscuras mientras está a la vista; el usuario puede pausar.
-  // Las capturas que no se ven se cargan después, para no competir con lo primero que se lee.
-  const showcase = $("#escritorio");
-  const tabs = $$(".tab");
-  const shots = $$(".shot");
-  const cap = $("#sim-cap");
-  const pauseBtn = $("[data-sim-pausa]");
-  const island = $("#island");
-
-  const loadShot = (img) => {
-    const set = img && img.getAttribute("data-srcset");
-    if (!set) return;
-    img.srcset = set;
-    img.src = set.split(",").pop().trim().split(" ")[0];
-    img.removeAttribute("data-srcset");
-  };
-  window.addEventListener("load", () => {
-    const later = () => shots.forEach(loadShot);
-    if ("requestIdleCallback" in window) window.requestIdleCallback(later, { timeout: 4000 });
-    else window.setTimeout(later, 2500);
+  $$("[data-lb]").forEach((b) => b.addEventListener("click", () => show(parseInt(b.getAttribute("data-lb"), 10) || 0, b)));
+  $(".lightbox__close", lb).addEventListener("click", close);
+  $(".lightbox__prev", lb).addEventListener("click", () => show(current - 1));
+  $(".lightbox__next", lb).addEventListener("click", () => show(current + 1));
+  lb.addEventListener("click", (ev) => { if (ev.target === lb) close(); });
+  let sx = 0;
+  lb.addEventListener("touchstart", (ev) => { sx = ev.changedTouches[0].clientX; }, { passive: true });
+  lb.addEventListener("touchend", (ev) => { const dx = ev.changedTouches[0].clientX - sx; if (Math.abs(dx) > 48) show(current + (dx < 0 ? 1 : -1)); }, { passive: true });
+  document.addEventListener("keydown", (ev) => {
+    if (lb.hidden) return;
+    if (ev.key === "Escape") close();
+    else if (ev.key === "ArrowLeft") show(current - 1);
+    else if (ev.key === "ArrowRight") show(current + 1);
+    else if (ev.key === "Tab") {
+      const f = $$("button", lb).filter((b) => b.offsetParent !== null);
+      const a = f[0], z = f[f.length - 1];
+      if (ev.shiftKey && document.activeElement === a) { ev.preventDefault(); z.focus(); }
+      else if (!ev.shiftKey && document.activeElement === z) { ev.preventDefault(); a.focus(); }
+    }
   });
 
-  // Isla dinámica con la hora de quien visita
-  const islandStates = ["clock", "music", "ribbit", "volume"];
-  let islandIdx = 0;
-  let islandTimer = 0;
-  let islandDone = false;
-  const paintClock = () => {
-    const now = new Date();
-    const t = $("#island-time");
-    const d = $("#island-date");
-    if (t) t.textContent = now.toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit", hour12: false });
-    if (d) d.textContent = now.toLocaleDateString("es", { weekday: "short" }).replace(".", "") + " " + now.getDate();
-  };
-  paintClock();
-  window.setInterval(paintClock, 30000);
-  const stopIsland = () => { window.clearInterval(islandTimer); islandTimer = 0; };
-  const runIsland = (on) => {
-    if (!island || reduced.matches || islandDone || !on) { stopIsland(); return; }
-    if (islandTimer) return;
-    islandTimer = window.setInterval(() => {
-      islandIdx += 1;
-      if (islandIdx >= islandStates.length) { islandIdx = 0; islandDone = true; stopIsland(); }
-      island.setAttribute("data-state", islandStates[islandIdx]);
-    }, 3200);
-  };
-
-  if (showcase && tabs.length) {
-    let idx = 0;
-    let userPaused = reduced.matches;
-    let hover = false;
-    let inView = false;
-    let timer = 0;
-
-    const setScene = (i) => {
-      idx = (i + tabs.length) % tabs.length;
-      const layer = tabs[idx].getAttribute("data-scene");
-      tabs.forEach((t, n) => {
-        t.classList.toggle("is-active", n === idx);
-        t.setAttribute("aria-pressed", String(n === idx));
-      });
-      shots.forEach((s) => {
-        const on = s.getAttribute("data-layer") === layer;
-        if (on) loadShot(s);
-        s.classList.toggle("is-shown", on);
-      });
-      if (cap) cap.textContent = tabs[idx].getAttribute("data-cap");
-    };
-    const nextAuto = () => {
-      for (let k = 1; k <= tabs.length; k++) {
-        const n = (idx + k) % tabs.length;
-        if (tabs[n].hasAttribute("data-auto")) return n;
-      }
-      return idx;
-    };
-    const paintPause = () => {
-      if (!pauseBtn) return;
-      pauseBtn.setAttribute("aria-pressed", String(userPaused));
-      pauseBtn.setAttribute("aria-label", userPaused ? "Reanudar el cambio de capturas" : "Pausar el cambio de capturas");
-      $("use", pauseBtn).setAttribute("href", userPaused ? "#i-play" : "#i-pause");
-    };
-    const sync = () => {
-      window.clearInterval(timer);
-      const running = !userPaused && !hover && inView && !document.hidden;
-      runIsland(!userPaused && inView && !document.hidden);
-      if (!running) return;
-      timer = window.setInterval(() => setScene(nextAuto()), 5000);
-    };
-    const pauseByUser = () => { userPaused = true; paintPause(); sync(); };
-
-    tabs.forEach((t, n) => t.addEventListener("click", () => { setScene(n); pauseByUser(); }));
-    $(".tabs").addEventListener("keydown", (ev) => {
-      if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
-      const pos = tabs.indexOf(document.activeElement);
-      if (pos < 0) return;
-      ev.preventDefault();
-      const n = (pos + (ev.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
-      tabs[n].focus();
-      setScene(n);
-      pauseByUser();
-    });
-    if (pauseBtn) pauseBtn.addEventListener("click", () => { userPaused = !userPaused; paintPause(); sync(); });
-    const zoom = $("#sim-zoom");
-    if (zoom) zoom.addEventListener("click", () => { pauseByUser(); show(parseInt(tabs[idx].getAttribute("data-scene"), 10), zoom); });
-    $("#sim-stage").addEventListener("mouseenter", () => { hover = true; sync(); });
-    $("#sim-stage").addEventListener("mouseleave", () => { hover = false; sync(); });
-    document.addEventListener("visibilitychange", sync);
-    if ("IntersectionObserver" in window) {
-      new IntersectionObserver((entries) => { inView = entries.some((e) => e.isIntersecting); sync(); }, { threshold: 0.3 }).observe(showcase);
-    } else { inView = true; sync(); }
-    paintPause();
-    setScene(0);
-  }
-
-  // Pestañas Windows / Linux
+  // ---------- pestañas Windows / Linux ----------
   const osTabs = $$("[data-os-tab]");
   const osPanes = $$("[data-os-pane]");
   const pickOs = (tab, focus) => {
     const key = tab.getAttribute("data-os-tab");
-    osTabs.forEach((t) => {
-      const on = t === tab;
-      t.classList.toggle("is-active", on);
-      t.setAttribute("aria-selected", String(on));
-      t.tabIndex = on ? 0 : -1;
-    });
+    osTabs.forEach((t) => { const on = t === tab; t.classList.toggle("is-active", on); t.setAttribute("aria-selected", String(on)); t.tabIndex = on ? 0 : -1; });
     osPanes.forEach((p) => { p.hidden = p.getAttribute("data-os-pane") !== key; });
     if (focus) tab.focus();
   };
@@ -246,10 +236,8 @@
     });
   });
 
-  // Descarga: se activa solo con enlaces https; mientras tanto, aviso por Discord.
-  const httpsUrl = (raw) => {
-    try { const u = new URL((raw || "").trim()); return u.protocol === "https:" ? u.href : ""; } catch (_) { return ""; }
-  };
+  // ---------- descarga: se activa solo con enlaces https ----------
+  const httpsUrl = (raw) => { try { const u = new URL((raw || "").trim()); return u.protocol === "https:" ? u.href : ""; } catch (_) { return ""; } };
   const box = $("#download-box");
   if (box) {
     const isoUrl = httpsUrl(box.getAttribute("data-iso-url"));
@@ -269,7 +257,7 @@
       btn.removeAttribute("target");
       btn.textContent = "Descargar la ISO";
       $("#download-status").textContent = "Imagen oficial lista. Comprueba el SHA-256 y la firma antes de instalar.";
-      $("#download-status-wrap").classList.add("is-ready");
+      $(".status", box).classList.add("is-ready");
       $("#iso-sha-link").href = isoUrl + ".sha256";
       $("#iso-sig-link").href = isoUrl + ".sig";
       $("#iso-links").hidden = false;
@@ -279,7 +267,7 @@
     if (exeUrl && exeBtn) {
       exeBtn.href = exeUrl;
       exeBtn.setAttribute("download", "");
-      exeBtn.classList.remove("btn--quiet", "is-disabled");
+      exeBtn.classList.remove("is-disabled");
       exeBtn.removeAttribute("aria-disabled");
       $("span", exeBtn).textContent = "Descargar el asistente para Windows";
       const sha = $("#exe-sha");
@@ -291,7 +279,7 @@
     }
   }
 
-  // Copiar comandos
+  // ---------- copiar comandos ----------
   $$(".copy[data-copy]").forEach((btn) => {
     const use = $("use", btn);
     btn.addEventListener("click", async () => {
