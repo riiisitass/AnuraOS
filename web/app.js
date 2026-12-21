@@ -46,8 +46,6 @@
   }
 
   // ---------- scroll: barra, pantalla que se endereza y recorrido ----------
-  const device = $("#hero-device");
-  const stage = $("#hero-stage");
   const steps = $$(".tour__step");
   const shots = $$(".tour__shot");
   const bar = $("#tour-bar");
@@ -75,11 +73,6 @@
     ticking = false;
     const vh = window.innerHeight;
     nav.classList.toggle("is-scrolled", window.scrollY > 12);
-    if (device && !reduced) {
-      const r = stage.getBoundingClientRect();
-      const p = Math.min(1, Math.max(0, (vh - r.top) / (vh * 0.9) - 0.35));
-      device.style.setProperty("--p", p.toFixed(3));
-    }
     if (steps.length && desktopTour.matches) {
       let pick = 0;
       steps.forEach((s, n) => { if (s.getBoundingClientRect().top < vh * 0.55) pick = n; });
@@ -90,6 +83,91 @@
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("resize", onScroll);
   frame();
+
+
+  // ---------- portada: la pantalla sigue al puntero y la isla cobra vida ----------
+  const device = $("#hero-device");
+  const stage = $("#hero-stage");
+  if (device && !reduced && window.matchMedia("(pointer: fine)").matches) {
+    stage.addEventListener("pointermove", (ev) => {
+      const r = stage.getBoundingClientRect();
+      const x = (ev.clientX - r.left) / r.width - 0.5;
+      const y = (ev.clientY - r.top) / r.height - 0.5;
+      device.style.setProperty("--ry", (-6 + x * 8).toFixed(2) + "deg");
+      device.style.setProperty("--rx", (-y * 6).toFixed(2) + "deg");
+    });
+    stage.addEventListener("pointerleave", () => { device.style.removeProperty("--ry"); device.style.removeProperty("--rx"); });
+  }
+
+  const isle = $("#isle");
+  const paintClock = () => {
+    const now = new Date();
+    const t = $("#isle-time"), d = $("#isle-date");
+    if (t) t.textContent = now.toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit", hour12: false });
+    if (d) d.textContent = now.toLocaleDateString("es", { weekday: "short" }).replace(".", "") + " " + now.getDate();
+  };
+  paintClock();
+  window.setInterval(paintClock, 30000);
+  if (isle && !reduced) {
+    const order = ["clock", "music", "clock", "ribbit", "clock", "game"];
+    let k = 0, rounds = 0, timer = 0, seen = false;
+    const run = (on) => {
+      window.clearInterval(timer);
+      if (!on || rounds >= 3) return;
+      timer = window.setInterval(() => {
+        k = (k + 1) % order.length;
+        if (k === 0) rounds += 1;
+        isle.setAttribute("data-state", order[k]);
+        if (rounds >= 3) { isle.setAttribute("data-state", "clock"); window.clearInterval(timer); }
+      }, 2600);
+    };
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver((e) => { seen = e[0].isIntersecting; run(seen && !document.hidden); }, { threshold: 0.3 }).observe(isle);
+      document.addEventListener("visibilitychange", () => run(seen && !document.hidden));
+    }
+  }
+
+  // ---------- Ribbit acompaña la visita ----------
+  const orb = $("#buddy-orb");
+  const say = $("#buddy-say");
+  const face = $("#buddy-img");
+  if (orb && say) {
+    const LINES = {
+      top: ["feliz", "¡Hola! Soy Ribbit. Vivo dentro de AnuraOS y te ayudo con lo que necesites."],
+      escritorio: ["escuchando", "Pulsa Super + A en AnuraOS y pregúntame lo que quieras."],
+      tienda: ["pensando", "¿Buscas una app? Escríbela en la tienda y te muestro la mejor versión."],
+      juegos: ["feliz", "Steam ya viene instalado. Solo inicia sesión y a jugar."],
+      instalar: ["escuchando", "No necesitas pendrive: el asistente de Windows prepara todo."],
+      descarga: ["feliz", "¡Te espero del otro lado!"]
+    };
+    const said = new Set();
+    const roomy = window.matchMedia("(min-width: 700px)");
+    let hideT = 0;
+    const speak = (key, force) => {
+      const line = LINES[key];
+      if (!line || (said.has(key) && !force)) return;
+      if (!force && !roomy.matches) return;
+      said.add(key);
+      face.src = "assets/ribbit-" + line[0] + ".webp";
+      say.textContent = line[1];
+      say.hidden = false;
+      orb.setAttribute("aria-expanded", "true");
+      window.clearTimeout(hideT);
+      hideT = window.setTimeout(() => { say.hidden = true; orb.setAttribute("aria-expanded", "false"); face.src = "assets/ribbit-quieto.webp"; }, 5200);
+    };
+    let last = "top";
+    orb.addEventListener("click", () => {
+      if (!say.hidden) { say.hidden = true; orb.setAttribute("aria-expanded", "false"); return; }
+      speak(last, true);
+    });
+    window.setTimeout(() => speak("top"), reduced ? 0 : 2400);
+    if ("IntersectionObserver" in window) {
+      const sectionWatch = new IntersectionObserver((entries) => {
+        entries.forEach((e) => { if (e.isIntersecting) { last = e.target.id; speak(e.target.id); } });
+      }, { rootMargin: "-45% 0px -45% 0px" });
+      ["escritorio", "tienda", "juegos", "instalar", "descarga"].forEach((id) => { const el = document.getElementById(id); if (el) sectionWatch.observe(el); });
+    }
+  }
 
   // ---------- comparador claro / oscuro ----------
   const compare = $("#compare");
