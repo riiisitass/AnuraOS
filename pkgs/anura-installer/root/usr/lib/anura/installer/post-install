@@ -183,6 +183,7 @@ mapfile -t quitar < <(pacman -Qq "${quitar[@]}" 2>/dev/null || true)
 
 msg "13. Quitando el instalador"
 # Es la copia del disco instalado; el Calamares que está corriendo es el del live.
-pacman -Rns --noconfirm calamares anura-installer cage
+# cage se queda: el inicio de sesión de SDDM (anura-glass) corre dentro de él.
+pacman -Rns --noconfirm calamares anura-installer
 
 msg "Listo."
