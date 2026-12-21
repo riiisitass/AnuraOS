@@ -77,7 +77,7 @@ for f in usr/lib/librewolf/defaults/pref/ranitax.js etc/xdg/autostart/ranitax-st
     [[ -f $V1ROOT/$f ]] && install -Dm644 "$V1ROOT/$f" "$R/$f"
 done
 cp scripts/anura-anr scripts/ranitax-hypr-launch scripts/desktop/* "$R/usr/bin/"
-install -Dm644 /dev/stdin "$R/usr/share/wayland-sessions/anura.desktop" <<'DESK'
+install -Dm644 /dev/stdin "$R/usr/share/wayland-sessions/ranitax.desktop" <<'DESK'
 [Desktop Entry]
 Name=AnuraOS
 Comment=Escritorio Liquid Glass de AnuraOS v2 (Hyprland)

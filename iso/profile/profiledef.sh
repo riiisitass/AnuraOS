@@ -23,6 +23,6 @@ file_permissions=(
   ["/usr/local/bin/choose-mirror"]="0:0:755"
   ["/usr/local/bin/livecd-sound"]="0:0:755"
   ["/usr/local/bin/ranitax-install"]="0:0:755"
-  ["/usr/local/bin/anura-live-welcome"]="0:0:755"
-  ["/usr/local/bin/anura-live-cerrar-sesion"]="0:0:755"
+  ["/usr/local/bin/ranitax-live-welcome"]="0:0:755"
+  ["/usr/local/bin/ranitax-live-cerrar-sesion"]="0:0:755"
 )
