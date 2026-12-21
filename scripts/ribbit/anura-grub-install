@@ -16,15 +16,18 @@ MODULOS=(
 is_efi=0
 has_no_nvram=0
 efi_dir=/boot/efi
+boot_id=""
 prev=""
 for a in "$@"; do
     case $a in
         --target=x86_64-efi) is_efi=1 ;;
         --no-nvram) has_no_nvram=1 ;;
         --efi-directory=*) efi_dir=${a#--efi-directory=} ;;
+        --bootloader-id=*) boot_id=${a#--bootloader-id=} ;;
     esac
     [[ $prev == --target && $a == x86_64-efi ]] && is_efi=1
     [[ $prev == --efi-directory ]] && efi_dir=$a
+    [[ $prev == --bootloader-id ]] && boot_id=$a
     prev=$a
 done
 
@@ -40,6 +43,24 @@ fi
 ((${#mods_ok[@]})) || mods_ok=("${MODULOS[@]}")
 
 base=(grub-install --disable-shim-lock --modules="${mods_ok[*]}")
+
+# GRUB solo compara la ruta (\EFI\<id>\grubx64.efi): si ya hay una entrada con ese nombre de una instalación
+# anterior en otra partición, dice «already registered» y la deja apuntando a una ESP que ya no existe (al
+# reinstalar, el equipo no arranca). Se borran las entradas con nuestro nombre que no apuntan a esta ESP.
+limpiar_nvram() {
+    ((has_no_nvram)) && return 0
+    [[ -n $boot_id ]] && command -v efibootmgr >/dev/null || return 0
+    local dev uuid cab ruta
+    dev=$(findmnt -no SOURCE --target "$efi_dir" 2>/dev/null) || return 0
+    uuid=$(blkid -s PARTUUID -o value "$dev" 2>/dev/null) || return 0
+    [[ -n $uuid ]] || return 0
+    while IFS=$'\t' read -r cab ruta; do
+        [[ $cab =~ ^Boot([0-9A-Fa-f]{4})\*?[[:space:]]+(.*[^[:space:]])[[:space:]]*$ ]] || continue
+        [[ ${BASH_REMATCH[2]} == "$boot_id" && ${ruta,,} == *hd\(* && ${ruta,,} != *"${uuid,,}"* ]] || continue
+        efibootmgr -q -b "${BASH_REMATCH[1]}" -B || true
+    done < <(efibootmgr 2>/dev/null)
+}
+limpiar_nvram
 
 # Respaldo en la ruta removible (EFI/BOOT/BOOTX64.EFI), nunca encima de uno ajeno (el de Windows). La marca
 # anura-respaldo dice que es nuestro: se actualiza al reinstalar y post-install y ribbit secureboot lo firman.
