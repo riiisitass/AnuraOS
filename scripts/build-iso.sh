@@ -153,8 +153,11 @@ RPKG=$(ls "$RBD"/ribbit-*.pkg.tar.zst)
 # ── 2. Repositorio [anura] de la v2 ──
 msg "Repositorio de la v2 en $REPO"
 sudo rm -rf -- "$REPO"; sudo install -d -o "$USER" -g "$USER" "$REPO"
-for f in "$PKGREPO"/*.pkg.tar.zst; do
-    cp "$f" "$f.sig" "$REPO/"
+# Solo los que su base de datos registra: si quedan versiones viejas en la carpeta,
+# repo-add las sumaría en orden alfabético y una vieja (2.9) taparía a la nueva (2.10).
+tar -xzOf "$PKGREPO/anura.db.tar.gz" --wildcards '*/desc' | awk '/^%FILENAME%$/{getline; print}' |
+while read -r f; do
+    cp "$PKGREPO/$f" "$PKGREPO/$f.sig" "$REPO/"
 done
 cp "$PKG" "$RPKG" "$REPO/"
 for k in "$PKG" "$RPKG"; do
