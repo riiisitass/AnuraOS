@@ -41,7 +41,7 @@ package() {
   local f mode
   while IFS= read -r -d '' f; do
     mode=644
-    case $f in ./usr/bin/*|./usr/lib/anura-glass/*) mode=755 ;; esac
+    case $f in ./usr/bin/*|./usr/lib/anura-glass/*|./usr/share/libalpm/scripts/*) mode=755 ;; esac
     install -Dm$mode "$f" "$pkgdir/${f#./}"
   done < <(find . -type f -print0)
   # enlaces del usuario nuevo al shell y sus fondos (el shell busca ../assets junto a sí)
