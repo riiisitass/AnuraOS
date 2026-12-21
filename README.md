@@ -1,6 +1,7 @@
-# AnuraOS v2
+# AnuraOS
 
-Escritorio Liquid Glass para AnuraOS: Quickshell (Qt 6 / QML) sobre Hyprland.
+Distribución sobre Arch Linux y CachyOS con escritorio propio: Quickshell (Qt 6 / QML) sobre Hyprland.
+Todo lo necesario para armar la ISO vive en este repositorio.
 
 | Carpeta | Contenido |
 |---|---|
@@ -8,20 +9,22 @@ Escritorio Liquid Glass para AnuraOS: Quickshell (Qt 6 / QML) sobre Hyprland.
 | `hypr/` | Hyprland en Lua (>= 0.55): `hyprland.lua`, `animations.lua`, `glass.lua`, `keybinds.lua`; hypridle e hyprlock en hyprlang |
 | `scripts/` | `ribbit/` (CLI y `lib/`), `gpu/` (GPU híbrida), `desktop/` (capturas, portapapeles, luz nocturna…) |
 | `system/` | Archivos de `/etc` (NVIDIA, zram, red, scx, ufw, logind, SDDM…) y temas del sistema: `sddm/`, `plymouth/`, `grub/`, `calamares/` |
-| `config/` | Kitty, fastfetch y el prompt de bash (Frame 17) |
-| `assets/` | `wallpapers/` (Dunas día y noche, Cristal, Charca; los de v1 en `v1/`), `branding/` (logo horizontal, rana morada y blanca, plymouth), `icons/` |
+| `config/` | Kitty, fastfetch, prompt de bash y configs de apps (Kvantum, MangoHud, Heroic, Lutris, LibreWolf) |
+| `pkgs/` | Paquetes del repositorio `[anura]`: `anura-settings`, `anura-installer`, `anura-keyring`, `anura-hyprbars`, los de `aur/` y los de prueba en `testing/` |
+| `assets/` | `wallpapers/` (Ondas y Horizonte, de día y de noche), `branding/` (logo 5B en sus dos tamaños), `icons/` |
 
 Diseño: Figma «37 · Hoja de Design Tokens».
 
 ## ISO
 
 ```sh
-# en WSL, como builder (necesita el [ranitax] de la v1 en /srv/ranitax-repo)
+# en WSL, como builder (la llave de firma en ~/.anura: scripts/gpg-key.sh la crea)
+bash scripts/build-repo.sh           # compila pkgs/ en un chroot limpio → /srv/anura-pkgs (solo lo que cambió)
 FAST=1 bash scripts/build-iso.sh     # → out/anuraos-<fecha>-x86_64.iso (+ .sha256 y .sig)
 ```
 
-`iso/profile` es el perfil de archiso; `iso/anura-glass` el paquete que lleva el shell, Hyprland, las configs y
-los temas, y reemplaza al escritorio de la v1 (ranitax-desktop, ranitax-interfaz, ranitax-hyprbars, ranitax-sddm-theme).
+`iso/profile` es el perfil de archiso; `iso/anura-glass` el paquete que lleva el shell, Hyprland, las configs,
+los temas y la identidad del sistema (os-release). Los paquetes `anura-*` reemplazan a los `ranitax-*` de la v1.
 
 ## Probar
 
@@ -42,7 +45,7 @@ qs -p ~/AnuraOS/shell/shell.qml ipc call theme toggle
 
 ## Pendiente de adaptar
 
-Siguen llamando a la interfaz vieja (rofi, waybar, swaync o `qs -c anura`):
+Siguen llamando a la interfaz vieja (rofi, waybar o swaync):
 `scripts/desktop/anura-{appimage,clipboard,keys,power-menu}`, `scripts/ribbit/lib/{hw,theme}.sh`.
 `ribbit-steam-dgpu.py` se movió a `scripts/gpu/`: `lib/steam.sh` y `lib/doctor.sh` lo buscan en `$RIBBIT_LIB`.
 

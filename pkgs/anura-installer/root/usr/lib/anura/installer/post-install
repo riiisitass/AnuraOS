@@ -1,0 +1,188 @@
+#!/usr/bin/env bash
+# AnuraOS: último paso de Calamares (shellprocess@post). Corre en el chroot del SISTEMA INSTALADO y deja
+# limpio lo que unpackfs copió del live. Si un paso falla, sale con error y Calamares lo muestra.
+# TARGET (vacío en la instalación real) solo lo usan los tests para apuntar a una copia falsa.
+set -euo pipefail
+
+T=${TARGET:-}
+msg() { printf '==> %s\n' "$*"; }
+
+# Lo que solo tiene sentido en el live (perfil de archiso: profile/airootfs y profile/symlinks.txt).
+LIVE_FILES=(
+    etc/sudoers.d/10-liveuser
+    etc/polkit-1/rules.d/49-liveuser.rules
+    etc/sddm.conf.d/00-live-autologin.conf
+    etc/xdg/autostart/anura-welcome.desktop
+    etc/sysusers.d/anura-live.conf
+    etc/tmpfiles.d/anura-live.conf
+    etc/mkinitcpio.conf.d/zz-archiso.conf
+    etc/systemd/journald.conf.d/volatile-storage.conf
+    etc/systemd/logind.conf.d/do-not-suspend.conf
+    etc/systemd/resolved.conf.d/archiso.conf
+    etc/systemd/system-generators/systemd-gpt-auto-generator
+    usr/local/bin/choose-mirror
+    usr/local/bin/livecd-sound
+    usr/local/bin/anura-install
+    usr/local/bin/anura-live-welcome
+    usr/local/bin/anura-live-cerrar-sesion
+    usr/local/share/livecd-sound
+    usr/local/share/anura-live
+    usr/share/applications/anura-install.desktop
+    usr/share/wayland-sessions/anura-safe.desktop
+)
+# Unidades del live: se borran el archivo y todos sus enlaces (*.wants/).
+LIVE_UNITS=(choose-mirror.service pacman-init.service livecd-alsa-unmuter.service etc-pacman.d-gnupg.mount)
+# Herramientas de rescate del live (profile/packages.x86_64) que sobran en el sistema instalado.
+LIVE_PKGS=(
+    bcachefs-tools bind darkhttpd ddrescue dmraid edk2-shell fsarchiver grml-zsh-config jfsutils ldns lftp
+    livecd-sounds mc mkinitcpio-archiso mkinitcpio-nfs-utils nbd ndisc6 nfs-utils nilfs-utils nmap
+    open-iscsi openconnect openpgp-card-tools openvpn partclone pptpclient screen sdparm sequoia-sq
+    sg3_utils syslinux tcpdump testdisk vpnc wvdial xl2tpd
+)
+
+# snap-pac no debe crear instantáneas de estos cambios del instalador.
+export SNAP_PAC_SKIP=y
+
+# Repositorio [anura] en internet: de ahí llegan las actualizaciones de AnuraOS al sistema instalado.
+# El live usa la copia de la ISO (/opt/anura/repo); el sistema instalado no debe quedarse con esa copia congelada.
+ANURA_REPO_URL=${ANURA_REPO_URL:-https://github.com/riiisitass/AnuraOS/releases/download/repo}
+
+msg "1. Bloqueando root"
+passwd -l root
+
+# Con «passwd» (o Personalizar → Pantalla de bloqueo → Cambiar contraseña) el llavero de GNOME cambia junto con la
+# contraseña: si no, quedaba con la vieja y al entrar pedía «desbloquear el depósito de claves».
+if [[ -f $T/etc/pam.d/passwd ]] && ! grep -q 'pam_gnome_keyring' "$T/etc/pam.d/passwd"; then
+    echo '-password optional pam_gnome_keyring.so' >> "$T/etc/pam.d/passwd"
+fi
+
+msg "2. Quitando el usuario del live"
+userdel -rf liveuser || true
+
+msg "3. Quitando la configuración del live"
+for f in "${LIVE_FILES[@]}"; do
+    # shellcheck disable=SC2115  # $f nunca está vacío (lista fija de arriba) y $T vacío es la instalación real.
+    rm -rf -- "$T/$f"
+done
+for u in "${LIVE_UNITS[@]}"; do
+    find "$T/etc/systemd/system" -name "$u" -exec rm -f -- {} +
+done
+
+msg "4. Creando el swapfile de 4 GiB en @swap"
+if [[ ! -e $T/swap/swapfile ]]; then
+    btrfs filesystem mkswapfile --size 4g "$T/swap/swapfile"
+fi
+grep -q '^/swap/swapfile ' "$T/etc/fstab" ||
+    echo '/swap/swapfile none swap defaults,pri=10 0 0' >> "$T/etc/fstab"
+
+msg "5. Configurando snapper sobre @snapshots"
+# create-config exige que /.snapshots no exista y crea un subvolumen anidado: se cambia por @snapshots (fstab).
+umount "$T/.snapshots"
+rmdir "$T/.snapshots"
+snapper --no-dbus -c root create-config -t anura "$T/"
+btrfs subvolume delete "$T/.snapshots"
+mkdir -p "$T/.snapshots"
+mount "$T/.snapshots"
+chmod 750 "$T/.snapshots"
+
+msg "6. Reponiendo los kernels en /boot"
+# mkarchiso quita /boot del squashfs; cada kernel trae su vmlinuz en /usr/lib/modules/<versión>/.
+for d in "$T"/usr/lib/modules/*/; do
+    [[ -f $d/pkgbase && -f $d/vmlinuz ]] || continue
+    install -Dm644 "$d/vmlinuz" "$T/boot/vmlinuz-$(<"$d/pkgbase")"
+done
+
+msg "6b. Gráfica NVIDIA"
+# nvidia-open solo maneja de Turing (GTX 16, RTX 20, ID PCI 0x1e00) en adelante. Si todas las NVIDIA del equipo
+# son anteriores (GTX 10xx, 9xx o previas), se quitan nvidia-open y nvidia-utils, que bloquea nouveau.
+# Va antes del initramfs: el bloqueo de nouveau viaja dentro de él.
+nvidia_anterior_a_turing() {
+    local d vendor class id viejas=0
+    for d in "$T"/sys/bus/pci/devices/*; do
+        vendor=$(cat "$d/vendor" 2>/dev/null || true)
+        class=$(cat "$d/class" 2>/dev/null || true)
+        [[ $vendor == 0x10de && $class == 0x03* ]] || continue
+        id=$(cat "$d/device" 2>/dev/null || true)
+        [[ $id =~ ^0x[0-9a-fA-F]+$ ]] || return 1
+        ((id >= 0x1e00)) && return 1
+        viejas=1
+    done
+    ((viejas == 1))
+}
+if nvidia_anterior_a_turing; then
+    msg "NVIDIA anterior a Turing: se queda con nouveau"
+    mapfile -t nv < <(pacman -Qq linux-cachyos-nvidia-open linux-cachyos-lts-nvidia-open nvidia-utils lib32-nvidia-utils 2>/dev/null || true)
+    if ((${#nv[@]} > 0)) && ! pacman -Rns --noconfirm "${nv[@]}"; then
+        msg "Aviso: no se pudo quitar el driver de NVIDIA; se desbloquea nouveau igual."
+        mkdir -p "$T/etc/modprobe.d"
+        : > "$T/etc/modprobe.d/nvidia-utils.conf"
+    fi
+    find "$T/etc/systemd/system" -name nvidia-powerd.service -exec rm -f -- {} +
+fi
+
+msg "7. Generando el initramfs (con el arranque gráfico de AnuraOS)"
+# Sin el tema, Plymouth usa el suyo y el arranque sigue igual.
+[[ -f $T/usr/share/plymouth/themes/anura-glass/anura-glass.plymouth ]] && plymouth-set-default-theme anura-glass
+mkinitcpio -P
+
+msg "8. Configurando GRUB (con os-prober para ver Windows y el tema de AnuraOS)"
+sed -i -E '/^#?(GRUB_DISABLE_OS_PROBER|GRUB_THEME|GRUB_GFXMODE)=/d' "$T/etc/default/grub"
+grep -q '^GRUB_CMDLINE_LINUX_DEFAULT=.*splash' "$T/etc/default/grub" ||
+    sed -i -E 's/^(GRUB_CMDLINE_LINUX_DEFAULT=")/\1splash /' "$T/etc/default/grub"
+{
+    echo 'GRUB_DISABLE_OS_PROBER=false'
+    # Si el tema no está o falla, GRUB usa su menú de texto: el arranque no depende de él.
+    [[ -f $T/usr/share/grub/themes/anura-glass/theme.txt ]] && echo 'GRUB_THEME="/usr/share/grub/themes/anura-glass/theme.txt"'
+    echo 'GRUB_GFXMODE=auto'
+} >> "$T/etc/default/grub"
+# sin otro sistema (Windows) en el disco, el menú espera 2 s en vez de 5
+os-prober 2>/dev/null | grep -q . || sed -i -E "s/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=2/" "$T/etc/default/grub"
+grub-mkconfig -o "$T/boot/grub/grub.cfg"
+
+msg "9. Firmando GRUB y los kernels con llaves propias (Secure Boot)"
+# Solo se crean las llaves y se firma: no se enrola nada. El usuario las enrola cuando quiera desde
+# Salud (ribbit secureboot activar), con el firmware en modo Setup. Si falla, el arranque sigue igual.
+if [[ -d $T/sys/firmware/efi ]]; then
+    firmar() {
+        sbctl create-keys || return 1
+        local f efi=("$T/boot/efi/EFI/AnuraOS/grubx64.efi")
+        # respaldo de anura-grub-install en la ruta removible (solo si es nuestro, nunca el de Windows)
+        [[ -f $T/boot/efi/EFI/BOOT/anura-respaldo ]] && efi+=("$T/boot/efi/EFI/BOOT/BOOTX64.EFI")
+        for f in "${efi[@]}" "$T"/boot/vmlinuz-*; do
+            [[ -f $f ]] || continue
+            sbctl sign -s "$f" || return 1
+        done
+    }
+    firmar || msg "Aviso: no se pudo firmar el arranque; se puede repetir con ribbit secureboot activar."
+fi
+
+msg "10. Repositorio de actualizaciones de AnuraOS"
+sed -i "s|^Server = file:///opt/anura/repo\$|Server = $ANURA_REPO_URL|" "$T/etc/pacman.conf"
+grep -qxF "Server = $ANURA_REPO_URL" "$T/etc/pacman.conf"
+rm -rf -- "$T/opt/anura/repo"
+rmdir --ignore-fail-on-non-empty "$T/opt/anura" 2>/dev/null || true
+
+msg "10b. Llaves de pacman"
+pacman-key --init
+pacman-key --populate archlinux cachyos anura
+
+msg "11. Servicios por defecto"
+# SYSTEMD_OFFLINE: nunca hablar con el systemd del live que ejecuta Calamares.
+SYSTEMD_OFFLINE=1 systemctl preset-all
+
+msg "12. Quitando las herramientas del live y de las máquinas virtuales que no se usan"
+virt=$(systemd-detect-virt || true)
+quitar=("${LIVE_PKGS[@]}")
+[[ $virt == oracle ]] || quitar+=(virtualbox-guest-utils)
+[[ $virt == vmware ]] || quitar+=(open-vm-tools)
+[[ $virt == kvm || $virt == qemu ]] || quitar+=(qemu-guest-agent)
+[[ $virt == microsoft ]] || quitar+=(hyperv)
+# Solo los instalados; -u salta los que otro paquete necesita en vez de fallar.
+mapfile -t quitar < <(pacman -Qq "${quitar[@]}" 2>/dev/null || true)
+((${#quitar[@]} == 0)) || pacman -Rnsu --noconfirm "${quitar[@]}"
+
+msg "13. Quitando el instalador"
+# Es la copia del disco instalado; el Calamares que está corriendo es el del live.
+pacman -Rns --noconfirm calamares anura-installer cage
+
+msg "Listo."

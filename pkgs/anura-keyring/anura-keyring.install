@@ -1,0 +1,10 @@
+post_upgrade() {
+    # Solo si el llavero de pacman ya está inicializado (en la ISO lo hace pacman-init.service).
+    if usr/bin/pacman-key -l >/dev/null 2>&1; then
+        usr/bin/pacman-key --populate anura
+    fi
+}
+
+post_install() {
+    post_upgrade
+}

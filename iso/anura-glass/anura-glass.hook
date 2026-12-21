@@ -1,15 +1,11 @@
-# AnuraOS v2: deja el instalador y el arranque con los temas Liquid Glass y genera las fuentes de GRUB.
+# AnuraOS: genera las fuentes Inter del tema de GRUB y activa la impresión en red.
 [Trigger]
 Operation = Install
 Operation = Upgrade
 Type = Path
 Target = usr/share/anura-glass/version
-Target = etc/calamares/settings.conf
-Target = usr/lib/ranitax/installer/post-install
-Target = usr/share/ranitax/os-release
-Target = usr/lib/os-release
 
 [Action]
-Description = Aplicando los temas Liquid Glass de AnuraOS v2...
+Description = Ajustando el tema de arranque de AnuraOS...
 When = PostTransaction
 Exec = /usr/lib/anura-glass/ajustes

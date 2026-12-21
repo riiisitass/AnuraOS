@@ -1,0 +1,26 @@
+# Mantenedor: AnuraOS
+# SOLO para ISOs de prueba (build.sh --test): nunca entra en [anura] ni en la ISO de release.
+pkgname=anura-testkit
+pkgver=2026.12.03
+pkgrel=4
+pkgdesc='AnuraOS: acceso SSH por llave para las pruebas en VM (no instalar en equipos reales)'
+arch=('any')
+url='https://anuraos.ranitaxos.workers.dev'
+license=('GPL-3.0-or-later')
+provides=('ranitax-testkit')
+conflicts=('ranitax-testkit')
+replaces=('ranitax-testkit')
+# anura-settings: así se instala después y su ufw-defaults no queda por encima de la regla de SSH.
+depends=('openssh' 'ufw' 'anura-settings')
+install=anura-testkit.install
+
+package() {
+  cd "$startdir/root"
+  local f
+  while IFS= read -r -d '' f; do
+    install -Dm644 "$f" "$pkgdir/${f#./}"
+  done < <(find . -type f -print0)
+  # sshd arranca solo (enlace de systemctl enable).
+  install -d "$pkgdir/etc/systemd/system/multi-user.target.wants"
+  ln -s /usr/lib/systemd/system/sshd.service "$pkgdir/etc/systemd/system/multi-user.target.wants/sshd.service"
+}

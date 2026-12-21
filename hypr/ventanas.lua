@@ -1,7 +1,7 @@
 -- AnuraOS v2 · Ventanas: botones, flotantes y minimizar
 -- Antes las ventanas (kitty, Thunar…) no tenían cerrar, minimizar ni maximizar y se abrían en
 -- mosaico ocupando la pantalla. Ahora:
---  · barra con los tres botones de colores (plugin hyprbars, paquete ranitax-hyprbars). Solo se carga
+--  · barra con los tres botones de colores (plugin hyprbars, paquete anura-hyprbars). Solo se carga
 --    si se compiló para este Hyprland; si no, las ventanas siguen funcionando sin barra.
 --  · las ventanas se abren flotantes y centradas, con su tamaño (como en Windows o macOS);
 --    Super+T las vuelve mosaico.
@@ -39,7 +39,7 @@ hl.config({ misc = { focus_on_activate = true } })
 -- En la primera pasada hl.plugin.hyprbars aún no existe: Hyprland lo carga y recarga sola.
 do
     local so = "/usr/lib/hyprland-plugins/hyprbars.so"
-    local f = io.open("/usr/share/ranitax/hyprbars-hyprland")
+    local f = io.open("/usr/share/anura/hyprbars-hyprland")
     local v = f and f:read("l")
     if f then f:close() end
     if v and v == hl.version() then pcall(hl.plugin.load, so) end

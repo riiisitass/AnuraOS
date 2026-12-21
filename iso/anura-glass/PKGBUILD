@@ -1,7 +1,6 @@
 # Maintainer: Anura <anura@anuraos.invalid>
-# Escritorio Liquid Glass de AnuraOS v2: shell en Quickshell, Hyprland, temas de SDDM, Plymouth,
-# GRUB y Calamares. Reemplaza al escritorio de la v1 (ranitax-desktop, ranitax-interfaz,
-# ranitax-sddm-theme). scripts/build-iso.sh arma root/ desde el repo antes de makepkg.
+# Escritorio de AnuraOS: shell en Quickshell, Hyprland, identidad del sistema (os-release) y temas de SDDM,
+# Plymouth, GRUB y Calamares. Reemplaza a los paquetes de la v1. scripts/build-iso.sh arma root/ antes de makepkg.
 pkgname=anura-glass
 pkgver=2.0
 pkgrel=12
@@ -9,12 +8,12 @@ pkgdesc="Escritorio Tonal Translúcido de AnuraOS v2 (Quickshell + Hyprland)"
 arch=('any')
 url="https://anuraos.ranitaxos.workers.dev"
 license=('GPL-3.0-or-later')
-provides=('ranitax-desktop' 'ranitax-glass')
-conflicts=('ranitax-glass' 'ranitax-desktop' 'ranitax-interfaz' 'ranitax-sddm-theme')
-replaces=('ranitax-glass' 'ranitax-desktop' 'ranitax-interfaz' 'ranitax-sddm-theme')
+provides=('ranitax-glass' 'ranitax-desktop' 'ranitax-branding')
+conflicts=('ranitax-glass' 'ranitax-desktop' 'ranitax-interfaz' 'ranitax-sddm-theme' 'ranitax-branding')
+replaces=('ranitax-glass' 'ranitax-desktop' 'ranitax-interfaz' 'ranitax-sddm-theme' 'ranitax-branding')
 depends=(
   # Escritorio y shell
-  'hyprland' 'ranitax-hyprbars' 'hypridle' 'hyprlock' 'hyprsunset' 'hyprpicker'
+  'hyprland' 'anura-hyprbars' 'hypridle' 'hyprlock' 'hyprsunset' 'hyprpicker'
   'xdg-desktop-portal-hyprland' 'xdg-desktop-portal-gtk' 'xdg-utils'
   'quickshell' 'qt6-declarative' 'qt6-svg' 'qt6-multimedia' 'qt6-multimedia-ffmpeg'
   'networkmanager' 'bluez' 'upower' 'power-profiles-daemon' 'pipewire' 'wireplumber' 'playerctl'
@@ -31,7 +30,7 @@ depends=(
   # Audio Bluetooth en LDAC y aptX (sin caer a SBC); control térmico en Intel
   'libldac' 'libfreeaptx' 'thermald'
   # AnuraOS
-  'ranitax-branding' 'ribbit'
+  'ribbit'
 )
 optdepends=('tesseract: leer texto de una captura (OCR)'
             'zbar: leer códigos QR de una captura'

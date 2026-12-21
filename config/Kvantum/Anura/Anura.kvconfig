@@ -1,0 +1,27 @@
+# AnuraOS: tema Kvantum. Solo colores: las formas (SVG) son las del tema por defecto de Kvantum.
+[%General]
+author=AnuraOS
+comment=Tema rana de AnuraOS
+translucent_windows=false
+composite=true
+
+[GeneralColors]
+window.color=#1a1b26
+base.color=#24283b
+alt.base.color=#2f344d
+button.color=#24283b
+light.color=#2f344d
+mid.light.color=#2f344d
+dark.color=#1a1b26
+mid.color=#24283b
+highlight.color=#84b98e
+inactive.highlight.color=#3f6a4b
+text.color=#c0caf5
+window.text.color=#c0caf5
+button.text.color=#c0caf5
+disabled.text.color=#565f89
+tooltip.text.color=#c0caf5
+highlight.text.color=#1a1b26
+link.color=#7aa2f7
+link.visited.color=#a9b1d6
+progress.indicator.text.color=#1a1b26

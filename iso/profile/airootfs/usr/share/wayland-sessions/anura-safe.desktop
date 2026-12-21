@@ -1,6 +1,6 @@
 [Desktop Entry]
 Name=AnuraOS (modo seguro)
 Comment=Solo el instalador, con renderizado por software (si el escritorio no arranca)
-Exec=env WLR_RENDERER=pixman cage -- ranitax-install
+Exec=env WLR_RENDERER=pixman cage -- anura-install
 Type=Application
 DesktopNames=cage

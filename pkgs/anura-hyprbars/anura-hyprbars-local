@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# AnuraOS: recompila hyprbars para el Hyprland instalado cuando el del paquete quedó desfasado (Arch actualizó
+# hyprland o sus bibliotecas antes que anura-hyprbars). Lo lanza anura-tema en segundo plano al aplicar el tema;
+# deja el plugin en ~/.local/share/anura/hyprbars/<huella>/hyprbars.so y vuelve a aplicar el tema para cargarlo.
+# Uso: anura-hyprbars-local <huella>
+# Si falla deja <huella>.fallo (anura-tema no reintenta en 6 h) y las ventanas siguen sin barra, como antes.
+set -uo pipefail
+
+huella=${1:?Uso: anura-hyprbars-local <huella>}
+[[ $huella =~ ^[0-9a-f]{8,64}$ ]] || { echo "Huella no válida: $huella" >&2; exit 2; }
+base=${XDG_DATA_HOME:-$HOME/.local/share}/anura/hyprbars
+dest=$base/$huella
+pins_url=${ANURA_HYPRBARS_PINS:-https://raw.githubusercontent.com/hyprwm/hyprland-plugins/main/hyprpm.toml}
+src_url=${ANURA_HYPRBARS_SRC:-https://github.com/hyprwm/hyprland-plugins/archive}
+commit_file=${ANURA_HYPRBARS_COMMIT:-/usr/share/anura/hyprbars-commit}
+parche=${ANURA_HYPRBARS_PATCH:-/usr/share/anura/hyprbars-minimizar.patch}
+
+[[ -f $dest/hyprbars.so ]] && exit 0
+mkdir -p "$base"
+exec 9>"$base/.lock"
+flock -n 9 || exit 0                # ya hay una compilación en marcha
+
+tmp=$(mktemp -d)
+falla() {
+    echo "anura-hyprbars-local: $*" >&2
+    touch "$base/$huella.fallo"
+    rm -rf "$tmp" "$dest.tmp"
+    exit 1
+}
+rm -f "$base/$huella.fallo"
+
+# Commit de hyprland-plugins para este Hyprland (tabla oficial de hyprpm). Con el mismo Hyprland recompilado por
+# Arch (sin cambio de versión) vale el del paquete.
+commit=$(hyprctl version -j 2>/dev/null | python3 -c 'import json, sys; print(json.load(sys.stdin).get("commit", ""))' 2>/dev/null)
+pin=""
+if [[ $commit =~ ^[0-9a-f]{40}$ ]]; then
+    pin=$(curl -fsSL --max-time 30 "$pins_url" 2>/dev/null | grep -F "\"$commit\"" | grep -oE '"[0-9a-f]{40}"' | tail -1 | tr -d '"')
+fi
+[[ -n $pin ]] || pin=$(cat "$commit_file" 2>/dev/null)
+[[ $pin =~ ^[0-9a-f]{40}$ ]] || falla "no se sabe qué versión de hyprland-plugins compilar"
+
+curl -fsSL --max-time 300 "$src_url/$pin.tar.gz" | tar -xz -C "$tmp" --strip-components=1 ||
+    falla "no se pudo descargar hyprland-plugins $pin"
+# minimizar desde el botón propio de la app: si el parche ya no aplica en otra versión, se compila sin él
+if [[ -f $parche ]] && ! patch -d "$tmp" -Np1 --forward -s -i "$parche" >/dev/null; then
+    echo "anura-hyprbars-local: el parche de minimizar no aplica en $pin; se compila sin él" >&2
+    rm -rf "$tmp" && tmp=$(mktemp -d)
+    curl -fsSL --max-time 300 "$src_url/$pin.tar.gz" | tar -xz -C "$tmp" --strip-components=1 ||
+        falla "no se pudo descargar hyprland-plugins $pin"
+fi
+nice -n 19 make -C "$tmp/hyprbars" all >/dev/null || falla "no compiló hyprbars"
+[[ -f $tmp/hyprbars/hyprbars.so ]] || falla "make no dejó hyprbars.so"
+
+rm -rf "$dest.tmp"
+mkdir -p "$dest.tmp" && install -m644 "$tmp/hyprbars/hyprbars.so" "$dest.tmp/hyprbars.so" && mv "$dest.tmp" "$dest" ||
+    falla "no se pudo guardar el plugin"
+rm -rf "$tmp"
+# Las compilaciones para otros Hyprland ya no sirven.
+find "$base" -mindepth 1 -maxdepth 1 ! -name "$huella" ! -name .lock ! -name '*.log' -exec rm -rf {} +
+
+anura-tema apply >/dev/null 2>&1 || true
+echo "hyprbars compilado para este Hyprland: $dest/hyprbars.so"

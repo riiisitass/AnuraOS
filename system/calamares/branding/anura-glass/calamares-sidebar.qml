@@ -27,7 +27,7 @@ Rectangle {
         Rectangle {
             width: 40; height: 40; radius: 11
             gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: "#6366F1" } GradientStop { position: 1; color: "#A855F7" } }
-            Image { anchors.centerIn: parent; width: 26; height: 26; source: "rana.png"; fillMode: Image.PreserveAspectFit; smooth: true }
+            Image { anchors.centerIn: parent; width: 26; height: 26; source: "logo-blanco.png"; fillMode: Image.PreserveAspectFit; smooth: true }
         }
         Column {
             anchors.verticalCenter: parent.verticalCenter; spacing: 4

@@ -18,12 +18,12 @@ _update_check_nvidia() {
     done < <(pacman "${PACCONF[@]}" -Qu 2>/dev/null)
 }
 
-# pacman.conf temporal con solo [options] del sistema y [ranitax] apuntando a la carpeta del USB.
+# pacman.conf temporal con solo [options] del sistema y [anura] apuntando a la carpeta del USB.
 _update_from_conf() {
     local dir=$1 conf
     conf=$(mktemp --suffix=.conf /tmp/ribbit-pacman.XXXXXX) || return 1
     awk '/^\[options\]/{o=1} /^\[/ && !/^\[options\]/{o=0} o' "$RIBBIT_ROOT/etc/pacman.conf" > "$conf"
-    printf '\n[ranitax]\nSigLevel = Required\nServer = file://%s\n' "$dir" >> "$conf"
+    printf '\n[anura]\nSigLevel = Required\nServer = file://%s\n' "$dir" >> "$conf"
     echo "$conf"
 }
 
@@ -73,8 +73,8 @@ cmd_update() {
 
     PACCONF=()
     if [[ -n $from ]]; then
-        [[ -f $from/ranitax.db ]] || ribbit_paso_die "En $from no hay un repositorio [ranitax] (falta ranitax.db)."
-        [[ -f $from/ranitax.db.sig ]] || ribbit_paso_die "El repositorio de $from no está firmado: no se usa."
+        [[ -f $from/anura.db ]] || ribbit_paso_die "En $from no hay un repositorio [anura] (falta anura.db)."
+        [[ -f $from/anura.db.sig ]] || ribbit_paso_die "El repositorio de $from no está firmado: no se usa."
         # pacman.conf temporal que vive toda la actualización; se borra pase lo que pase
         # (éxito, error con ribbit_paso_die, o cancelación con SIGTERM). Global a propósito:
         # el trap EXIT corre fuera del ámbito de la función.

@@ -102,7 +102,7 @@ Item {
                         wrapMode: Text.WordWrap
                         textFormat: Text.RichText
                         text: "El instalador <b>nunca</b> redimensiona ni borra particiones de Windows: " +
-                              "la EFI se comparte (solo se añade <tt>EFI/RanitaxOS</tt>) y Windows, Recuperación " +
+                              "la EFI se comparte (solo se añade <tt>EFI/AnuraOS</tt>) y Windows, Recuperación " +
                               "y particiones de fábrica no se tocan."
                     }
                 }

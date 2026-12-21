@@ -1,0 +1,6 @@
+# AnuraOS: instala las apps elegidas en «Tus apps» (o las deja para el primer inicio)
+---
+type:       "job"
+name:       "anuraapps"
+interface:  "python"
+script:     "main.py"

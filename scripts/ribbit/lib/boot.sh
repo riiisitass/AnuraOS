@@ -12,7 +12,7 @@ cmd_boot_repair() {
     if [[ -z $num ]]; then
         ribbit_die "No hay ninguna entrada «AnuraOS» en el firmware. Para arrancar AnuraOS igualmente:
    pulsa F8 al encender el portátil (menú de arranque de ASUS) y elige el disco con AnuraOS.
-   Ya dentro, reinstala GRUB: sudo ranitax-grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=AnuraOS"
+   Ya dentro, reinstala GRUB: sudo anura-grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=AnuraOS"
     fi
     orden=$(awk '/^BootOrder:/{print $2; exit}' <<<"$salida")
     if [[ ${orden%%,*} == "$num" ]]; then

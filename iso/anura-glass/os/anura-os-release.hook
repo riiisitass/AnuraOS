@@ -1,0 +1,13 @@
+# filesystem es dueño de /usr/lib/os-release y lo reescribe al actualizarse: tras instalar o actualizar
+# filesystem o anura-glass se vuelve a poner la identidad de AnuraOS.
+[Trigger]
+Type = Package
+Operation = Install
+Operation = Upgrade
+Target = filesystem
+Target = anura-glass
+
+[Action]
+Description = Aplicando la identidad de AnuraOS (os-release)...
+When = PostTransaction
+Exec = /usr/share/libalpm/scripts/anura-os-release

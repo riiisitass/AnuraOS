@@ -1,0 +1,30 @@
+# Mantenedor: AnuraOS
+# scripts/build-iso.sh copia aquí también scripts/gpu/anura-dgpu-run y scripts/gpu/ribbit-steam-dgpu.py.
+pkgname=ribbit
+pkgver=0.3.0
+pkgrel=100
+pkgdesc='Mantenimiento de AnuraOS: actualizar, limpiar y volver atrás'
+arch=('any')
+url='https://anuraos.ranitaxos.workers.dev'
+license=('GPL-3.0-or-later')
+depends=('bash' 'pacman-contrib' 'snapper' 'curl' 'grub' 'util-linux' 'sudo' 'procps-ng'
+         'mesa-utils' 'python' 'python-vdf' 'efibootmgr' 'sbctl' 'e2fsprogs' 'fakeroot')
+optdepends=(
+  'nvidia-prime: ejecutar juegos en la NVIDIA (anura-dgpu-run, ribbit doctor)'
+  'asusctl: ribbit fan y ribbit battery en portátiles ASUS'
+  'supergfxctl: ribbit gpu'
+  'ufw: ribbit firewall'
+  'paru: actualizar paquetes de AUR'
+  'flatpak: actualizar aplicaciones Flatpak'
+  'fwupd: buscar actualizaciones de firmware'
+  'hyprland: revisar la configuración tras actualizar'
+)
+
+package() {
+  cd "$startdir"
+  install -Dm755 ribbit "$pkgdir/usr/bin/ribbit"
+  install -Dm755 anura-dgpu-run "$pkgdir/usr/bin/anura-dgpu-run"
+  install -Dm755 anura-grub-install "$pkgdir/usr/bin/anura-grub-install"
+  install -Dm644 -t "$pkgdir/usr/lib/ribbit/" lib/*.sh ribbit-steam-dgpu.py lib/ribbit-tienda.py lib/tienda-curada.tsv
+  install -Dm644 org.anura.ribbit.policy "$pkgdir/usr/share/polkit-1/actions/org.anura.ribbit.policy"
+}

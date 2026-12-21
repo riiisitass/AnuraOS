@@ -3,8 +3,8 @@
 # Uso (dentro de WSL, como builder):  [FAST=1] bash scripts/build-iso.sh
 #
 # 1. Arma el paquete anura-glass (iso/anura-glass) con el shell, Hyprland, configs y temas de este repo.
-# 2. Crea [ranitax] para la v2 en /srv/anura-repo: copia del [ranitax] de la v1 (drivers, ajustes,
-#    instalador, ribbit…) sin el escritorio viejo, más anura-glass, firmado con la misma llave.
+# 2. Crea [anura] en /srv/anura-repo: los paquetes de pkgs/ (scripts/build-repo.sh los deja en /srv/anura-pkgs:
+#    ajustes, instalador, llavero, hyprbars y los de AUR) más anura-glass y ribbit, firmado con la misma llave.
 # 3. mkarchiso sobre una copia del perfil; la ISO queda en out/ (reemplaza a la anterior), con .sha256 y .sig.
 set -euo pipefail
 
@@ -16,15 +16,15 @@ die() { printf '\e[1;31mError:\e[0m %s\n' "$*" >&2; exit 1; }
 TEST=${TEST:-0}
 KIND="release"; ((TEST)) && KIND="test"
 WORK=${ANURA_WORK:-/srv/anura-iso/$KIND}
-V1REPO=/srv/ranitax-repo
+PKGREPO=/srv/anura-pkgs
 REPO=/srv/anura-repo
-TREPO=/srv/ranitax-testing-repo
+TREPO=/srv/anura-testing-repo
 RDIR="$HOME/.anura"
 
 [[ $WORK == /* && $WORK != / ]] || die "ANURA_WORK debe ser una ruta absoluta: $WORK"
-[[ -f $V1REPO/ranitax.db.tar.gz ]] || die "Falta el [ranitax] de la v1 en $V1REPO (scripts/build-repo.sh del repo AnuraOS)"
+[[ -f $PKGREPO/anura.db.tar.gz ]] || die "Faltan los paquetes de pkgs/ en $PKGREPO: ejecuta antes scripts/build-repo.sh"
 if ((TEST)); then
-    [[ -f $TREPO/ranitax-testing.db.tar.gz ]] || die "Falta [ranitax-testing]: ejecuta antes scripts/build-repo.sh --testing"
+    [[ -f $TREPO/anura-testing.db.tar.gz ]] || die "Falta [anura-testing]: ejecuta antes scripts/build-repo.sh --testing"
 fi
 
 # Borra una carpeta de trabajo de mkarchiso sin cruzar nunca a otro sistema de archivos. Un build interrumpido
@@ -69,19 +69,21 @@ install -Dm644 config/kitty/kitty.conf "$R/etc/skel/.config/kitty/kitty.conf"
 # clic derecho de Archivos: terminal aquí, fondo de pantalla, comprimir, extraer y SHA-256
 install -Dm644 config/thunar/uca.xml "$R/etc/skel/.config/Thunar/uca.xml"
 install -d "$R/etc/skel/.config/fastfetch"; cp config/fastfetch/* "$R/etc/skel/.config/fastfetch/"
-# configs de apps de la v1 que no son de la interfaz
-V1SKEL=${RANITAX_V1:-../RanitaxOS}/pkgs/ranitax-desktop/root/etc/skel/.config
-for c in Kvantum MangoHud heroic lutris mimeapps.list; do [[ -e $V1SKEL/$c ]] && cp -r "$V1SKEL/$c" "$R/etc/skel/.config/"; done
-V1ROOT=${RANITAX_V1:-../RanitaxOS}/pkgs/ranitax-desktop/root
-for f in usr/lib/librewolf/defaults/pref/ranitax.js etc/xdg/autostart/ranitax-steam-dgpu.desktop; do
-    [[ -f $V1ROOT/$f ]] && install -Dm644 "$V1ROOT/$f" "$R/$f"
-done
-cp scripts/anura-anr scripts/ranitax-hypr-launch scripts/desktop/* "$R/usr/bin/"
-install -Dm644 /dev/stdin "$R/usr/share/wayland-sessions/ranitax.desktop" <<'DESK'
+# configs de apps (tema Kvantum, MangoHud, Heroic, Lutris y apps por defecto)
+for c in Kvantum MangoHud heroic lutris mimeapps.list; do cp -r "config/$c" "$R/etc/skel/.config/"; done
+install -Dm644 config/librewolf/anura.js "$R/usr/lib/librewolf/defaults/pref/anura.js"
+install -Dm644 config/autostart/anura-steam-dgpu.desktop "$R/etc/xdg/autostart/anura-steam-dgpu.desktop"
+# identidad del sistema (os-release) y logo
+install -Dm644 iso/anura-glass/os/os-release "$R/usr/share/anura-glass/os-release"
+install -Dm644 iso/anura-glass/os/anura-os-release.hook "$R/usr/share/libalpm/hooks/anura-os-release.hook"
+install -Dm755 iso/anura-glass/os/anura-os-release "$R/usr/share/libalpm/scripts/anura-os-release"
+install -Dm644 assets/branding/anura-logo-display.svg "$R/usr/share/pixmaps/anura-logo.svg"
+cp scripts/anura-anr scripts/anura-hypr-launch scripts/desktop/* "$R/usr/bin/"
+install -Dm644 /dev/stdin "$R/usr/share/wayland-sessions/anura.desktop" <<'DESK'
 [Desktop Entry]
 Name=AnuraOS
 Comment=Escritorio Liquid Glass de AnuraOS v2 (Hyprland)
-Exec=/usr/bin/ranitax-hypr-launch
+Exec=/usr/bin/anura-hypr-launch
 Type=Application
 DesktopNames=Hyprland
 DESK
@@ -139,22 +141,19 @@ find "$R" -type f \( -name '*.qml' -o -name '*.lua' -o -name '*.conf' -o -path '
 (cd "$PKGD" && PACKAGER="Anura <anura@anuraos.invalid>" makepkg -fd --nocheck >/dev/null)
 PKG=$(ls "$PKGD"/anura-glass-*.pkg.tar.zst)
 
-# ribbit con el código de la v2 encima del paquete de la v1 (que trae ranitax-dgpu-run y el ayudante de Steam).
-# pkgrel alto para que gane al de /srv/ranitax-repo.
+# ribbit (scripts/ribbit) con anura-dgpu-run y el ayudante de Steam de scripts/gpu.
 msg "Armando ribbit"
 RBD=$WORK/ribbit
-rm -rf -- "$RBD"; cp -r "${RANITAX_V1:-../RanitaxOS}/pkgs/ribbit" "$RBD"
-cp -r scripts/ribbit/. "$RBD/"
+rm -rf -- "$RBD"; cp -r scripts/ribbit "$RBD"
+cp scripts/gpu/anura-dgpu-run scripts/gpu/ribbit-steam-dgpu.py "$RBD/"
 find "$RBD" -type f -exec sed -i 's/\r$//' {} +
-sed -i 's/^pkgrel=.*/pkgrel=100/' "$RBD/PKGBUILD"
 (cd "$RBD" && PACKAGER="Anura <anura@anuraos.invalid>" makepkg -fd --nocheck >/dev/null)
 RPKG=$(ls "$RBD"/ribbit-*.pkg.tar.zst)
 
-# ── 2. Repositorio [ranitax] de la v2 ──
+# ── 2. Repositorio [anura] de la v2 ──
 msg "Repositorio de la v2 en $REPO"
 sudo rm -rf -- "$REPO"; sudo install -d -o "$USER" -g "$USER" "$REPO"
-for f in "$V1REPO"/*.pkg.tar.zst; do
-    case $(basename "$f") in ranitax-desktop-*|ranitax-interfaz-*|ranitax-sddm-theme-*|ribbit-[0-9]*) continue ;; esac
+for f in "$PKGREPO"/*.pkg.tar.zst; do
     cp "$f" "$f.sig" "$REPO/"
 done
 cp "$PKG" "$RPKG" "$REPO/"
@@ -164,7 +163,7 @@ done
 KEYGRIP=$(gpg --batch --with-colons --with-keygrip --list-secret-keys "$FPR" | awk -F: '/^grp:/{print $10; exit}')
 gpg-connect-agent /bye >/dev/null
 /usr/lib/gnupg/gpg-preset-passphrase --preset "$KEYGRIP" < "$RDIR/passphrase"
-repo-add --sign --key "$FPR" "$REPO/ranitax.db.tar.gz" "$REPO"/*.pkg.tar.zst >/dev/null
+repo-add --sign --key "$FPR" "$REPO/anura.db.tar.gz" "$REPO"/*.pkg.tar.zst >/dev/null
 
 msg "Preparando el perfil ($KIND) en $WORK"
 if [[ $WORK == /srv/* ]]; then sudo install -d -o "$USER" -g "$USER" "$(dirname "$WORK")"; fi
@@ -186,14 +185,14 @@ while read -r path arrow dest; do
     ln -sfn "$dest" "$P/airootfs/$path"
 done < iso/profile/symlinks.txt
 
-mkdir -p "$P/airootfs/opt/ranitax"
-cp -rL "$REPO" "$P/airootfs/opt/ranitax/repo"
+mkdir -p "$P/airootfs/opt/anura"
+cp -rL "$REPO" "$P/airootfs/opt/anura/repo"
 
 if ((TEST)); then
-    echo ranitax-testkit >> "$P/packages.x86_64"
-    add_repo "$P/pacman.conf" ranitax-testing "file://$TREPO"
-    add_repo "$P/airootfs/etc/pacman.conf" ranitax-testing "file:///opt/ranitax/repo-testing"
-    cp -rL "$TREPO" "$P/airootfs/opt/ranitax/repo-testing"
+    echo anura-testkit >> "$P/packages.x86_64"
+    add_repo "$P/pacman.conf" anura-testing "file://$TREPO"
+    add_repo "$P/airootfs/etc/pacman.conf" anura-testing "file:///opt/anura/repo-testing"
+    cp -rL "$TREPO" "$P/airootfs/opt/anura/repo-testing"
     sed -i 's/^iso_version="\(.*\)"$/iso_version="\1-test"/' "$P/profiledef.sh"
 fi
 if [[ ${FAST:-0} == 1 ]]; then
@@ -209,11 +208,11 @@ clean_dir "$dbtmp"
 ((${#live[@]} > 100)) || die "pacman no resolvió la lista de paquetes del live"
 declare -A en_live=()
 for n in "${live[@]}"; do en_live[$n]=1; done
-for f in "$P"/airootfs/opt/ranitax/repo*/*.pkg.tar.zst; do
+for f in "$P"/airootfs/opt/anura/repo*/*.pkg.tar.zst; do
     n=$(basename "$f"); n=${n%-*-*-*.pkg.tar.zst}
     if [[ -n ${en_live[$n]:-} ]]; then rm -f -- "$f" "$f.sig"; fi
 done
-msg "Repositorio del live: $(find "$P/airootfs/opt/ranitax" -name '*.pkg.tar.zst' | wc -l) paquetes no instalados (de $(find "$REPO" -name '*.pkg.tar.zst' | wc -l))"
+msg "Repositorio del live: $(find "$P/airootfs/opt/anura" -name '*.pkg.tar.zst' | wc -l) paquetes no instalados (de $(find "$REPO" -name '*.pkg.tar.zst' | wc -l))"
 
 if [[ ${ANURA_PREPARE_ONLY:-0} == 1 ]]; then
     msg "Perfil preparado: $P"
@@ -236,7 +235,7 @@ mkdir -p "$ISO_OUT"
 if ((TEST)); then
     rm -f "$ISO_OUT"/anuraos-*-test-x86_64.iso*
 else
-    find "$ISO_OUT" -maxdepth 1 -name 'anuraos-*-x86_64.iso*' ! -name '*-test-*' -delete
+    find "$ISO_OUT" -maxdepth 1 \( -name 'anuraos-*-x86_64.iso*' -o -name 'ranitaxos-*-x86_64.iso*' \) ! -name '*-test-*' -delete
 fi
 name=$(basename "$iso")
 sudo mv "$iso" "$ISO_OUT/$name"

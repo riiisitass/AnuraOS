@@ -1,0 +1,16 @@
+#!/bin/sh
+# AnuraOS: activa es_CL.UTF-8 y en_US.UTF-8 en /etc/locale.gen (sin tocar las demás) y ejecuta locale-gen.
+# ANURA_ROOT solo lo usan los tests.
+f=${ANURA_ROOT:-}/etc/locale.gen
+[ -f "$f" ] || exit 0
+cambio=0
+for l in es_CL.UTF-8 en_US.UTF-8; do
+    if ! grep -q "^$l UTF-8" "$f"; then
+        if grep -q "^#$l UTF-8" "$f"; then sed -i "s/^#$l UTF-8/$l UTF-8/" "$f"; else echo "$l UTF-8" >> "$f"; fi
+        cambio=1
+    fi
+done
+if [ "$cambio" = 1 ] || ! locale -a 2>/dev/null | grep -qi '^es_CL\.utf8$'; then
+    [ -n "${ANURA_ROOT:-}" ] || locale-gen
+fi
+exit 0

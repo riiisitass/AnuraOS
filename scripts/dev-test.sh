@@ -8,7 +8,7 @@
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
-VM_KEY=${VM_KEY:-$repo/../RanitaxOS/vm/ranitax-test}
+VM_KEY=${VM_KEY:-$repo/vm/anura-test}
 VM_PORT=${VM_PORT:-2222}
 VM_USER=${VM_USER:-liveuser}
 SHOT=${SHOT:-$repo/.dev-test.png}

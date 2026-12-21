@@ -42,7 +42,7 @@ fi
 base=(grub-install --disable-shim-lock --modules="${mods_ok[*]}")
 
 # Respaldo en la ruta removible (EFI/BOOT/BOOTX64.EFI), nunca encima de uno ajeno (el de Windows). La marca
-# ranitax-respaldo dice que es nuestro: se actualiza al reinstalar y post-install y ribbit secureboot lo firman.
+# anura-respaldo dice que es nuestro: se actualiza al reinstalar y post-install y ribbit secureboot lo firman.
 respaldo() {  # siempre|si-es-nuestro
     local modo=$1 hits=() ours=0
     shift
@@ -52,12 +52,12 @@ respaldo() {  # siempre|si-es-nuestro
         shopt -u nullglob
     fi
     if ((${#hits[@]})); then
-        [[ -f ${hits[0]%/*}/ranitax-respaldo ]] || return 0
+        [[ -f ${hits[0]%/*}/anura-respaldo ]] || return 0
         ours=1
     fi
     [[ $modo == siempre ]] || ((ours)) || return 0
     if "${base[@]}" --no-nvram --removable "$@"; then
-        mkdir -p "$efi_dir/EFI/BOOT" && touch "$efi_dir/EFI/BOOT/ranitax-respaldo" || true
+        mkdir -p "$efi_dir/EFI/BOOT" && touch "$efi_dir/EFI/BOOT/anura-respaldo" || true
     fi
 }
 
@@ -72,6 +72,6 @@ if ((has_no_nvram)); then
     exit "$rc"
 fi
 
-echo "ranitax-grub-install: fallo al escribir en NVRAM UEFI; reintentando con --no-nvram." >&2
+echo "anura-grub-install: fallo al escribir en NVRAM UEFI; reintentando con --no-nvram." >&2
 "${base[@]}" --no-nvram "$@" || exit $?
 respaldo siempre "$@"

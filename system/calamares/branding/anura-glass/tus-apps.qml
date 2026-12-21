@@ -1,7 +1,7 @@
 // AnuraOS v2 (Liquid Glass): paso «Tus apps» del instalador. Tarjetas para elegir navegador, oficina, juegos, chat, creación y
 // emuladores (todo de Flathub) y si se instalan durante la instalación o al primer inicio.
-// Lo elegido va a Global Storage: ranitaxApps (ids separados por espacio), ranitaxAppNames (nombres separados
-// por «;») y ranitaxAppsWhen (now | later | none). Lo lee el job ranitaxapps (/usr/lib/calamares/modules/ranitaxapps).
+// Lo elegido va a Global Storage: anuraApps (ids separados por espacio), anuraAppNames (nombres separados
+// por «;») y anuraAppsWhen (now | later | none). Lo lee el job anuraapps (/usr/lib/calamares/modules/anuraapps).
 // Colores: paleta oficial de AnuraOS.
 import io.calamares.core 1.0
 
@@ -102,9 +102,9 @@ Rectangle {
     }
 
     function save() {
-        Global.insert("ranitaxApps", picked.map(a => a.id).join(" "));
-        Global.insert("ranitaxAppNames", picked.map(a => a.n).join(";"));
-        Global.insert("ranitaxAppsWhen", picked.length ? when : "none");
+        Global.insert("anuraApps", picked.map(a => a.id).join(" "));
+        Global.insert("anuraAppNames", picked.map(a => a.n).join(";"));
+        Global.insert("anuraAppsWhen", picked.length ? when : "none");
     }
     onPickedChanged: save()
     onWhenChanged: save()

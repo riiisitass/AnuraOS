@@ -9,6 +9,9 @@ Before=archlinux-keyring-wkd-sync.service
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=/usr/bin/pacman-key --init
+# El reloj puede retroceder durante el arranque (el de Windows guarda la hora local y la red la corrige): la llave
+# local quedaría «creada en el futuro» y --populate no podría firmar las de confianza. Que gpg lo tome como aviso.
+ExecStart=/bin/sh -c 'grep -qx ignore-time-conflict /etc/pacman.d/gnupg/gpg.conf || echo ignore-time-conflict >> /etc/pacman.d/gnupg/gpg.conf'
 ExecStart=/usr/bin/pacman-key --populate
 
 [Install]

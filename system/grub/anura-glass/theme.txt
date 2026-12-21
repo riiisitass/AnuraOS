@@ -1,7 +1,7 @@
 # AnuraOS v2 · menú de arranque (Figma Frame 33)
 # Fondo oscuro con brillo morado, ícono de la rana, «AnuraOS», subtítulo,
 # panel de vidrio con las entradas (la elegida con borde morado), cuenta
-# regresiva y atajos abajo. Fuentes: ranitax-grub-install genera los .pf2 de Inter.
+# regresiva y atajos abajo. Fuentes: anura-grub-install genera los .pf2 de Inter.
 
 title-text: ""
 desktop-image: "fondo.png"

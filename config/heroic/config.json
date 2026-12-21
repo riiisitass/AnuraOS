@@ -1,0 +1,14 @@
+{
+    "defaultSettings": {
+        "nvidiaPrime": false,
+        "wrapperOptions": [
+            { "exe": "anura-dgpu-run", "args": "" }
+        ],
+        "winePrefix": "~/Games/Heroic/Prefixes/shared",
+        "wineVersion": {
+            "bin": "/usr/share/steam/compatibilitytools.d/proton-cachyos-slr/proton",
+            "name": "Proton - proton-cachyos-slr",
+            "type": "proton"
+        }
+    }
+}
