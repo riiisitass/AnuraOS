@@ -1,7 +1,7 @@
 # Mantenedor: AnuraOS
 pkgname=anura-installer
 pkgver=2026.12.03
-pkgrel=18
+pkgrel=19
 pkgdesc='Instalador de AnuraOS: configuración de Calamares, identidad y post-install'
 arch=('any')
 url='https://anuraos.ranitaxos.workers.dev'

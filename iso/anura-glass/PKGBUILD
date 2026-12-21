@@ -3,7 +3,7 @@
 # Plymouth, GRUB y Calamares. Reemplaza a los paquetes de la v1. scripts/build-iso.sh arma root/ antes de makepkg.
 pkgname=anura-glass
 pkgver=2.0
-pkgrel=12
+pkgrel=13
 pkgdesc="Escritorio Tonal Translúcido de AnuraOS v2 (Quickshell + Hyprland)"
 arch=('any')
 url="https://anuraos.ranitaxos.workers.dev"
@@ -31,6 +31,7 @@ depends=(
   'libldac' 'libfreeaptx' 'thermald'
   # AnuraOS
   'ribbit'
+  'cage'  # SDDM en Wayland: el greeter corre dentro de cage
 )
 optdepends=('tesseract: leer texto de una captura (OCR)'
             'zbar: leer códigos QR de una captura'
