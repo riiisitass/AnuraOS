@@ -111,6 +111,11 @@ OverlayWindow {
             onCountChanged: Qt.callLater(positionViewAtEnd)
             // la respuesta en vivo crece: se sigue el final mientras escribe
             onContentHeightChanged: if (Ribbit.streaming) Qt.callLater(positionViewAtEnd)
+            // cada mensaje nuevo entra suave (solo opacidad y escala: baratas en llvmpipe)
+            add: Transition {
+                NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Motion.ambient; easing.type: Motion.ambientEasing }
+                NumberAnimation { property: "scale"; from: 0.97; to: 1; duration: Motion.ambient; easing.type: Motion.ambientEasing }
+            }
 
             delegate: ChatBubble {
                 required property var model

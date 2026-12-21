@@ -18,8 +18,18 @@ PanelWindow {
     implicitWidth: 360
     implicitHeight: 132
 
+    // entra como los popovers: opacidad rápida + escala con resorte (fuera del MultiEffect)
+    onVisibleChanged: card.s = visible ? 1 : 0.94
+    Component.onCompleted: card.s = visible ? 1 : 0.94
+
     GlassPanel {
+        id: card
         anchors.fill: parent
+        property real s: 0.94
+        scale: s
+        opacity: s > 0.94 ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+        Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: Motion.qtEpsilon } }
         tint: Theme.menuSmoke
         borderColor: Theme.menuBorder
         radius: Theme.radiusLg
