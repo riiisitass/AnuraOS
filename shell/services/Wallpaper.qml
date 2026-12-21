@@ -6,7 +6,7 @@ import "../theme"
 
 // Fondo de pantalla: lista de imágenes (assets del shell + ~/Imágenes/Fondos),
 // el elegido, y el acento (fijo o tomado del fondo). Se guarda en
-// ~/.local/state/ranitax-v2/wallpaper.json.
+// ~/.local/state/anura/wallpaper.json.
 Singleton {
     id: root
 
@@ -17,7 +17,7 @@ Singleton {
 
     readonly property string assetsDir: Quickshell.shellDir + "/../assets/wallpapers"
     readonly property string fallback: assetsDir + "/" + (Theme.isDark ? "ondas-noche.jpg" : "ondas-dia.jpg")
-    readonly property string source: Quickshell.env("RANITAX_WALLPAPER") || current || fallback
+    readonly property string source: Quickshell.env("ANURA_WALLPAPER") || current || fallback
 
     // acento sugerido por fondo (por nombre); el resto usa el morado
     readonly property var tones: ({ "ondas-noche": "#8B5CF6", "ondas-dia": "#3B82F6", "horizonte-noche": "#3B82F6", "horizonte-dia": "#9CA3AF" })
@@ -27,13 +27,13 @@ Singleton {
 
     // hyprlock lee este enlace como fondo (hypr/hyprlock.conf)
     function link() {
-        Quickshell.execDetached(["sh", "-c", 'mkdir -p ~/.local/state/ranitax-v2 && ln -sf "$1" ~/.local/state/ranitax-v2/fondo', "sh", source])
+        Quickshell.execDetached(["sh", "-c", 'mkdir -p ~/.local/state/anura && ln -sf "$1" ~/.local/state/anura/fondo', "sh", source])
     }
     onSourceChanged: { link(); if (_loaded) measureTint() }
     // logo del bloqueo para hyprlock (no sabe del tema): de noche con sombra suave, de día sin halo
     function linkLockLogo() {
         const f = Qt.resolvedUrl("../assets/anura-bloqueo-" + (Theme.isDark ? "noche" : "dia") + ".png").toString().replace(/^file:\/\//, "")
-        Quickshell.execDetached(["sh", "-c", 'mkdir -p ~/.local/state/ranitax-v2 && ln -sf "$1" ~/.local/state/ranitax-v2/logo-bloqueo.png', "sh", f])
+        Quickshell.execDetached(["sh", "-c", 'mkdir -p ~/.local/state/anura && ln -sf "$1" ~/.local/state/anura/logo-bloqueo.png', "sh", f])
     }
     Connections { target: Theme; function onIsDarkChanged() { root.linkLockLogo() } }
     // fondos en pareja día/noche: al cambiar entre modo claro y oscuro, el fondo pasa a su pareja
@@ -169,7 +169,7 @@ Singleton {
         }
     }
 
-    readonly property string path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/ranitax-v2/wallpaper.json"
+    readonly property string path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/anura/wallpaper.json"
     property bool _loaded: false
     function save() {
         if (!_loaded) return

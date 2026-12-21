@@ -9,7 +9,7 @@ import "../../services"
 // Dock flotante de AnuraOS: píldora tonal translúcida centrada abajo.
 // Íconos con elevación elástica al pasar el mouse, pulsación, tooltip de vidrio
 // y punto de «app abierta» (ToplevelManager de Quickshell, protocolo wlr-foreign-toplevel).
-// Solo la píldora y el tooltip reciben clics (mask). Blur: namespace "ranitax-dock".
+// Solo la píldora y el tooltip reciben clics (mask). Blur: namespace "anura-dock".
 PanelWindow {
     id: dock
 
@@ -21,15 +21,15 @@ PanelWindow {
         { id: "start",    label: "Inicio",        theme: "",                          cmd: [],                match: "" },
         { id: "ribbit",   label: "Ribbit AI",     theme: "",                          cmd: [],                match: "" },
         { id: "browser",  label: "Navegador",     theme: "librewolf",                 cmd: ["librewolf"],     match: "librewolf|firefox|chromium|brave" },
-        { id: "files",    label: "Archivos",      theme: "ranitax-archivos",             cmd: ["thunar"],        match: "thunar|nautilus|dolphin" },
-        { id: "terminal", label: "Terminal",      theme: "ranitax-terminal",          cmd: ["kitty"],         match: "kitty" },
+        { id: "files",    label: "Archivos",      theme: "anura-archivos",             cmd: ["thunar"],        match: "thunar|nautilus|dolphin" },
+        { id: "terminal", label: "Terminal",      theme: "anura-terminal",          cmd: ["kitty"],         match: "kitty" },
         { id: "games",    label: "Juegos",        theme: "steam",                     cmd: ["steam"],         match: "steam" },
-        { id: "store",    label: "Anura Store", theme: "ranitax-tienda",            cmd: ["ranitax-store"], match: "ranitax-store|ranitax.store" }
+        { id: "store",    label: "Anura Store", theme: "anura-tienda",            cmd: [],              match: "anura-store" }
     ]
 
     // En la sesión live (Figma Frame 18) el dock suma «Instalar AnuraOS»
-    readonly property bool live: Quickshell.env("USER") === "liveuser" || Quickshell.env("RANITAX_LIVE") === "1"
-    readonly property var liveApps: live ? [{ id: "installer", label: "Instalar AnuraOS", theme: "ranitax-instalar", cmd: ["sh", "-c", "pkexec calamares || sudo -E calamares"], match: "calamares" }] : []
+    readonly property bool live: Quickshell.env("USER") === "liveuser" || Quickshell.env("ANURA_LIVE") === "1"
+    readonly property var liveApps: live ? [{ id: "installer", label: "Instalar AnuraOS", theme: "anura-instalar", cmd: ["sh", "-c", "pkexec calamares || sudo -E calamares"], match: "calamares" }] : []
 
     function entryApp(e, id) {
         return { id: id, label: e.name, theme: e.icon || "application-x-executable", entry: e,
@@ -46,7 +46,7 @@ PanelWindow {
         for (const t of ToplevelManager.toplevels.values) {
             const id = (t.appId || "")
             const low = id.toLowerCase()
-            if (!id || seen[low] || low === "org.quickshell" || low.startsWith("ranitax-")) continue
+            if (!id || seen[low] || low === "org.quickshell" || low.startsWith("anura-")) continue
             if (pinnedApps.some(a => a.match && new RegExp(a.match).test(low))) continue
             seen[low] = true
             const e = DesktopEntries.heuristicLookup(id)
@@ -127,7 +127,7 @@ PanelWindow {
     }
 
     // ── Capa ────────────────────────────────────────────────
-    WlrLayershell.namespace: "ranitax-dock"
+    WlrLayershell.namespace: "anura-dock"
     // con el lanzador abierto el dock sube a la capa de los overlays y queda sobre su velo
     // desenfocado (nítido y a mano); el resto del tiempo va en la capa normal
     WlrLayershell.layer: Overlays.active === "launcher" ? WlrLayer.Overlay : WlrLayer.Top
@@ -409,7 +409,7 @@ PanelWindow {
                             readonly property int n: {
                                 const a = slot.modelData, lab = (a.label || "").toLowerCase(), id = (a.id || "").toLowerCase().replace(/\.desktop$/, "")
                                 if (!lab || a.id === "ribbit" || a.id === "start") return 0
-                                return Notifs.list.filter(x => { const k = (x.appName || "").toLowerCase(); return k && k !== "ranitaxos" && k !== "anuraos" && (k === lab || k === id || id.endsWith("." + k)) }).length
+                                return Notifs.list.filter(x => { const k = (x.appName || "").toLowerCase(); return k && k !== "anuraos" && k !== "anuraos" && (k === lab || k === id || id.endsWith("." + k)) }).length
                             }
                             visible: n > 0
                             z: 3

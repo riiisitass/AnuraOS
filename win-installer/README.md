@@ -26,5 +26,5 @@ Genera `out\Instalar-AnuraOS.exe` y `out\Instalar-AnuraOS.exe.sha256`.
 
 ```powershell
 .\out\Instalar-AnuraOS.exe --diag out\win-installer\diag.txt
-.\out\Instalar-AnuraOS.exe --check-iso out\ranitaxos-v2-2026.12.20-x86_64.iso out\win-installer\iso-check.txt
+.\out\Instalar-AnuraOS.exe --check-iso out\anuraos-2026.12.20-x86_64.iso out\win-installer\iso-check.txt
 ```

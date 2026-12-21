@@ -7,7 +7,7 @@ import "../../services"
 
 // Asistente del primer inicio (Figma Frames 1–5): Bienvenida, Apariencia y
 // perfil, Colores y fondo, Material y Sonidos. Lo elegido queda en
-// ~/.local/state/ranitax-v2/setup.json; el color, el fondo y el modo se
+// ~/.local/state/anura/setup.json; el color, el fondo y el modo se
 // aplican al momento con Wallpaper/Theme. Para repetirlo: ipc call setup open
 //
 // Rendimiento (llvmpipe): las únicas animaciones continuas (anillos de la portada y reposo del logo)
@@ -25,13 +25,13 @@ OverlayWindow {
         stepDir = step >= _prevStep ? 1 : -1; _prevStep = step
         if (step === 0) win.playIntro()
     }
-    property string layout: "ranitax"
+    property string layout: "anura"
     property string profile: "trabajo"
     property string material: "glass"
     property string sound: "original"
     property bool leaving: false               // salida suave hacia el escritorio
 
-    readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/ranitax-v2"
+    readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/anura"
 
     FileView {
         id: saved
@@ -326,7 +326,7 @@ OverlayWindow {
                     AnuraLogo { anchors.centerIn: parent; size: Math.max(8, Math.round(13 * md.u)); onAccent: true }
                 }
                 Repeater {
-                    model: ["ranitax-archivos", "ranitax-terminal", "ranitax-tienda", "ranitax-instalar"]
+                    model: ["anura-archivos", "anura-terminal", "anura-tienda", "anura-instalar"]
                     Icon { required property string modelData; themeName: modelData; size: Math.round(21 * md.u) }
                 }
             }
@@ -435,21 +435,21 @@ OverlayWindow {
                     spacing: Theme.space6
                     readonly property real cw: (parent.width - spacing * 3) / 4
                     Repeater {
-                        model: [["ranitax", "AnuraOS", "Barra, isla y dock flotantes."], ["clasico", "Clásico", "Una barra inferior con inicio."],
+                        model: [["anura", "AnuraOS", "Barra, isla y dock flotantes."], ["clasico", "Clásico", "Una barra inferior con inicio."],
                                 ["lateral", "Lateral", "Barra vertical con apps y estado."], ["minimal", "Minimal", "Escritorio limpio, interfaz oculta."]]
                         Choice {
                             required property var modelData
                             width: parent.cw; height: 280
-                            on: win.layout === modelData[0]; title: modelData[1]; desc: modelData[2]; recommended: modelData[0] === "ranitax"
+                            on: win.layout === modelData[0]; title: modelData[1]; desc: modelData[2]; recommended: modelData[0] === "anura"
                             onPicked: win.layout = modelData[0]
                             Rectangle {
                                 anchors.fill: parent; radius: Theme.radiusMd; clip: true; color: "transparent"
                                 Image { anchors.fill: parent; source: "file://" + Wallpaper.source; sourceSize.width: 480; fillMode: Image.PreserveAspectCrop; asynchronous: true }
                                 readonly property color g: Theme.glassSmoke
-                                Rectangle { visible: modelData[0] === "ranitax"; x: 8; y: 8; width: 54; height: 12; radius: 6; color: parent.g; border.width: 1; border.color: Theme.glassOuterBorder }
-                                Rectangle { visible: modelData[0] === "ranitax"; anchors.horizontalCenter: parent.horizontalCenter; y: 8; width: 44; height: 12; radius: 6; color: parent.g; border.width: 1; border.color: Theme.glassOuterBorder }
-                                Rectangle { visible: modelData[0] === "ranitax"; anchors.right: parent.right; anchors.rightMargin: 8; y: 8; width: 40; height: 12; radius: 6; color: parent.g; border.width: 1; border.color: Theme.glassOuterBorder }
-                                Rectangle { visible: modelData[0] === "ranitax" || modelData[0] === "minimal"; anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 8; width: modelData[0] === "minimal" ? 30 : parent.width * 0.4; height: modelData[0] === "minimal" ? 4 : 14; radius: 7; color: parent.g; border.width: 1; border.color: Theme.glassOuterBorder }
+                                Rectangle { visible: modelData[0] === "anura"; x: 8; y: 8; width: 54; height: 12; radius: 6; color: parent.g; border.width: 1; border.color: Theme.glassOuterBorder }
+                                Rectangle { visible: modelData[0] === "anura"; anchors.horizontalCenter: parent.horizontalCenter; y: 8; width: 44; height: 12; radius: 6; color: parent.g; border.width: 1; border.color: Theme.glassOuterBorder }
+                                Rectangle { visible: modelData[0] === "anura"; anchors.right: parent.right; anchors.rightMargin: 8; y: 8; width: 40; height: 12; radius: 6; color: parent.g; border.width: 1; border.color: Theme.glassOuterBorder }
+                                Rectangle { visible: modelData[0] === "anura" || modelData[0] === "minimal"; anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 8; width: modelData[0] === "minimal" ? 30 : parent.width * 0.4; height: modelData[0] === "minimal" ? 4 : 14; radius: 7; color: parent.g; border.width: 1; border.color: Theme.glassOuterBorder }
                                 Rectangle { visible: modelData[0] === "clasico"; anchors.bottom: parent.bottom; width: parent.width; height: 14; color: parent.g; border.width: 1; border.color: Theme.glassOuterBorder }
                                 Rectangle { visible: modelData[0] === "lateral"; x: 8; y: 8; width: 16; height: parent.height - 16; radius: 8; color: parent.g; border.width: 1; border.color: Theme.glassOuterBorder }
                             }

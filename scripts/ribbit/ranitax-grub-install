@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# grub-install para RanitaxOS. En UEFI mete en grubx64.efi todos los módulos que usa el arranque: con
+# grub-install para AnuraOS. En UEFI mete en grubx64.efi todos los módulos que usa el arranque: con
 # Secure Boot activo, GRUB entra en lockdown y no carga módulos del disco. Sin shim (llaves propias de sbctl),
 # --disable-shim-lock. Si el firmware bloquea o llena la NVRAM, reintenta con --no-nvram (y --removable solo si no
 # existe un BOOTX64.EFI previo de Windows). En BIOS es un grub-install normal.

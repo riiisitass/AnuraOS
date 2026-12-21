@@ -13,7 +13,7 @@ PanelWindow {
     screen: screenRef
 
     // capa desenfocada por Hyprland (vidrio real) y bajo los widgets, sobre el fondo
-    WlrLayershell.namespace: "ranitax-desktop"
+    WlrLayershell.namespace: "anura-desktop"
     WlrLayershell.layer: WlrLayer.Background
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore

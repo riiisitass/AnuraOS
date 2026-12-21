@@ -1,4 +1,4 @@
-# RanitaxOS: enlaces simbólicos del airootfs. Git en Windows no guarda enlaces; build-iso.sh los crea.
+# AnuraOS: enlaces simbólicos del airootfs. Git en Windows no guarda enlaces; build-iso.sh los crea.
 # <ruta en airootfs> -> <destino>
 etc/localtime -> /usr/share/zoneinfo/America/Santiago
 etc/resolv.conf -> /run/systemd/resolve/stub-resolv.conf

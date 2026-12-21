@@ -35,7 +35,7 @@ OverlayWindow {
         id: menu
         elevated: true
         blockInput: true
-        // corre en ranitax-overlay, con blur real de Hyprland: vidrio translúcido, no una caja opaca
+        // corre en anura-overlay, con blur real de Hyprland: vidrio translúcido, no una caja opaca
         tint: Theme.menuGlass
         borderColor: Theme.menuBorder
         radius: Theme.radiusLg

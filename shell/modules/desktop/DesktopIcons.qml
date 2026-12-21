@@ -17,7 +17,7 @@ PanelWindow {
     required property var screenRef
     screen: screenRef
 
-    WlrLayershell.namespace: "ranitax-desktop"
+    WlrLayershell.namespace: "anura-desktop"
     WlrLayershell.layer: WlrLayer.Bottom
     // al renombrar, teclado exclusivo: así se puede escribir aunque se haya llegado desde el menú
     WlrLayershell.keyboardFocus: renaming !== "" ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
@@ -326,7 +326,7 @@ done`, "deshacer"].concat(lastTrashed))
     PanelWindow {
         id: glassLayer
         screen: win.screenRef
-        WlrLayershell.namespace: "ranitax-desktop"
+        WlrLayershell.namespace: "anura-desktop"
         WlrLayershell.layer: WlrLayer.Background
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
         exclusionMode: ExclusionMode.Ignore

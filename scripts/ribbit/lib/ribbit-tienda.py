@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Catálogo de Ranitax Store para ribbit tienda (sin red: AppStream local de Flathub y lista curada).
+"""Catálogo de Anura Store para ribbit tienda (sin red: AppStream local de Flathub y lista curada).
 
 ribbit-tienda.py catalogo --root R --curada F --cache C --appstream A --flatpaks F --paquetes F --propietarios F
 ribbit-tienda.py detalle  --cache C --appstream A --curada F --id ID
@@ -181,7 +181,7 @@ def desktop_instaladas(root, propietarios, ocultos):
     apps = {}
     for ruta in sorted(dueno, key=preferencia):
         paquete = dueno[ruta]
-        if paquete in apps or paquete in ocultos or paquete.startswith(("ranitax-", "lib")):
+        if paquete in apps or paquete in ocultos or paquete.startswith(("anura-", "lib")):
             continue
         cp = configparser.ConfigParser(interpolation=None, strict=False)
         try:

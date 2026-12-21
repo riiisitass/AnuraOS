@@ -6,7 +6,7 @@ import "../../components"
 import "../../services"
 
 // «La aplicación no responde» (Figma Frame 27): tarjeta abajo a la derecha
-// con Esperar y Forzar cierre. scripts/ranitax-anr la abre cuando una ventana
+// con Esperar y Forzar cierre. scripts/anura-anr la abre cuando una ventana
 // deja de responder a Hyprland; a mano: qs … ipc call anr warn "Nombre" pid
 PanelWindow {
     id: win
@@ -18,7 +18,7 @@ PanelWindow {
     // cuánto lleva sin responder, para decidir con datos
     Timer { running: win.shown; interval: 1000; repeat: true; onTriggered: win.secs++ }
 
-    WlrLayershell.namespace: "ranitax-overlay"
+    WlrLayershell.namespace: "anura-overlay"
     WlrLayershell.layer: WlrLayer.Overlay
     exclusionMode: ExclusionMode.Ignore
     anchors { right: true; bottom: true }

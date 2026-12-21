@@ -1,8 +1,0 @@
-[Plymouth Theme]
-Name=AnuraOS Liquid Glass
-Description=Arranque de AnuraOS v2 (Figma Frame 31)
-ModuleName=script
-
-[script]
-ImageDir=/usr/share/plymouth/themes/ranitax-glass
-ScriptFile=/usr/share/plymouth/themes/ranitax-glass/ranitax-glass.script

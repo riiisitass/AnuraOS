@@ -33,7 +33,7 @@ PanelWindow {
     readonly property string ff: Desk.fontFamily(fontKey)
     readonly property bool noBg: Desk.bgOf(wid) === "ninguno"
 
-    WlrLayershell.namespace: "ranitax-widgets"
+    WlrLayershell.namespace: "anura-widgets"
     WlrLayershell.layer: WlrLayer.Bottom
     WlrLayershell.keyboardFocus: wid === "tasks" || wid === "notes" ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# RanitaxOS v2: construye la ISO con mkarchiso a partir de iso/profile.
+# AnuraOS v2: construye la ISO con mkarchiso a partir de iso/profile.
 # Uso (dentro de WSL, como builder):  [FAST=1] bash scripts/build-iso.sh
 #
-# 1. Arma el paquete ranitax-glass (iso/ranitax-glass) con el shell, Hyprland, configs y temas de este repo.
-# 2. Crea [ranitax] para la v2 en /srv/ranitax-v2-repo: copia del [ranitax] de la v1 (drivers, ajustes,
-#    instalador, ribbit…) sin el escritorio viejo, más ranitax-glass, firmado con la misma llave.
+# 1. Arma el paquete anura-glass (iso/anura-glass) con el shell, Hyprland, configs y temas de este repo.
+# 2. Crea [ranitax] para la v2 en /srv/anura-repo: copia del [ranitax] de la v1 (drivers, ajustes,
+#    instalador, ribbit…) sin el escritorio viejo, más anura-glass, firmado con la misma llave.
 # 3. mkarchiso sobre una copia del perfil; la ISO queda en out/ (reemplaza a la anterior), con .sha256 y .sig.
 set -euo pipefail
 
@@ -15,14 +15,14 @@ die() { printf '\e[1;31mError:\e[0m %s\n' "$*" >&2; exit 1; }
 
 TEST=${TEST:-0}
 KIND="release"; ((TEST)) && KIND="test"
-WORK=${RANITAX_WORK:-/srv/ranitax-v2-iso/$KIND}
+WORK=${ANURA_WORK:-/srv/anura-iso/$KIND}
 V1REPO=/srv/ranitax-repo
-REPO=/srv/ranitax-v2-repo
+REPO=/srv/anura-repo
 TREPO=/srv/ranitax-testing-repo
-RDIR="$HOME/.ranitax"
+RDIR="$HOME/.anura"
 
-[[ $WORK == /* && $WORK != / ]] || die "RANITAX_WORK debe ser una ruta absoluta: $WORK"
-[[ -f $V1REPO/ranitax.db.tar.gz ]] || die "Falta el [ranitax] de la v1 en $V1REPO (scripts/build-repo.sh del repo RanitaxOS)"
+[[ $WORK == /* && $WORK != / ]] || die "ANURA_WORK debe ser una ruta absoluta: $WORK"
+[[ -f $V1REPO/ranitax.db.tar.gz ]] || die "Falta el [ranitax] de la v1 en $V1REPO (scripts/build-repo.sh del repo AnuraOS)"
 if ((TEST)); then
     [[ -f $TREPO/ranitax-testing.db.tar.gz ]] || die "Falta [ranitax-testing]: ejecuta antes scripts/build-repo.sh --testing"
 fi
@@ -50,20 +50,20 @@ add_repo() {  # <pacman.conf> <nombre> <servidor>
 }
 
 
-# ── 1. Paquete ranitax-glass ──
+# ── 1. Paquete anura-glass ──
 FPR=$(<keys/FINGERPRINT)
 export GNUPGHOME="$RDIR/gnupg"
 sudo install -d -o "$USER" -g "$USER" "$WORK"
 PKGD=$WORK/pkg
 rm -rf -- "$PKGD"; mkdir -p "$PKGD"
-cp iso/ranitax-glass/PKGBUILD "$PKGD/"
+cp iso/anura-glass/PKGBUILD "$PKGD/"
 R=$PKGD/root
-msg "Armando ranitax-glass"
-install -d "$R/usr/share/ranitax-glass" "$R/usr/bin" "$R/etc/skel/.config"
-cp -r shell assets "$R/usr/share/ranitax-glass/"
-git describe --always --dirty > "$R/usr/share/ranitax-glass/version"
-install -d "$R/usr/share/ranitax-glass/bash"
-cp config/bash/* "$R/usr/share/ranitax-glass/bash/"
+msg "Armando anura-glass"
+install -d "$R/usr/share/anura-glass" "$R/usr/bin" "$R/etc/skel/.config"
+cp -r shell assets "$R/usr/share/anura-glass/"
+git describe --always --dirty > "$R/usr/share/anura-glass/version"
+install -d "$R/usr/share/anura-glass/bash"
+cp config/bash/* "$R/usr/share/anura-glass/bash/"
 cp -r hypr "$R/etc/skel/.config/hypr"
 install -Dm644 config/kitty/kitty.conf "$R/etc/skel/.config/kitty/kitty.conf"
 # clic derecho de Archivos: terminal aquí, fondo de pantalla, comprimir, extraer y SHA-256
@@ -76,8 +76,8 @@ V1ROOT=${RANITAX_V1:-../RanitaxOS}/pkgs/ranitax-desktop/root
 for f in usr/lib/librewolf/defaults/pref/ranitax.js etc/xdg/autostart/ranitax-steam-dgpu.desktop; do
     [[ -f $V1ROOT/$f ]] && install -Dm644 "$V1ROOT/$f" "$R/$f"
 done
-cp scripts/ranitax-anr scripts/ranitax-hypr-launch scripts/desktop/* "$R/usr/bin/"
-install -Dm644 /dev/stdin "$R/usr/share/wayland-sessions/ranitax.desktop" <<'DESK'
+cp scripts/anura-anr scripts/ranitax-hypr-launch scripts/desktop/* "$R/usr/bin/"
+install -Dm644 /dev/stdin "$R/usr/share/wayland-sessions/anura.desktop" <<'DESK'
 [Desktop Entry]
 Name=AnuraOS
 Comment=Escritorio Liquid Glass de AnuraOS v2 (Hyprland)
@@ -86,16 +86,16 @@ Type=Application
 DesktopNames=Hyprland
 DESK
 install -d "$R/usr/share/sddm/themes" "$R/usr/share/plymouth/themes" "$R/usr/share/grub/themes" "$R/usr/share/calamares/branding"
-cp -r system/sddm/ranitax-glass "$R/usr/share/sddm/themes/"
-rm -f "$R/usr/share/sddm/themes/ranitax-glass/fondo.jpg"
-cp -r system/plymouth/ranitax-glass "$R/usr/share/plymouth/themes/"
-install -d "$R/usr/share/grub/themes/ranitax-glass"
-cp -r system/grub/ranitax-glass/{fondo.png,logo.png,icons,theme.txt} system/grub/ranitax-glass/*_*.png "$R/usr/share/grub/themes/ranitax-glass/"
-cp -r system/calamares/branding/ranitax-glass "$R/usr/share/calamares/branding/"
+cp -r system/sddm/anura-glass "$R/usr/share/sddm/themes/"
+rm -f "$R/usr/share/sddm/themes/anura-glass/fondo.jpg"
+cp -r system/plymouth/anura-glass "$R/usr/share/plymouth/themes/"
+install -d "$R/usr/share/grub/themes/anura-glass"
+cp -r system/grub/anura-glass/{fondo.png,logo.png,icons,theme.txt} system/grub/anura-glass/*_*.png "$R/usr/share/grub/themes/anura-glass/"
+cp -r system/calamares/branding/anura-glass "$R/usr/share/calamares/branding/"
 # cursor por defecto del usuario (el del sistema es de default-cursors y apunta a Adwaita):
 # las apps XWayland y las que no leen XCURSOR_THEME también usan Bibata
-# íconos propios (Archivos, Ranitax Store, Instalar RanitaxOS) y Thunar con el de Archivos
-install -Dm644 -t "$R/usr/share/icons/hicolor/scalable/apps" iso/ranitax-glass/icons/*.svg
+# íconos propios (Archivos, Anura Store, Instalar AnuraOS) y Thunar con el de Archivos
+install -Dm644 -t "$R/usr/share/icons/hicolor/scalable/apps" iso/anura-glass/icons/*.svg
 install -Dm644 /dev/stdin "$R/etc/skel/.local/share/applications/thunar.desktop" <<'THU'
 [Desktop Entry]
 Type=Application
@@ -103,7 +103,7 @@ Name=Archivos
 GenericName=Administrador de archivos
 Comment=Explora tus carpetas y archivos
 Exec=thunar %U
-Icon=ranitax-archivos
+Icon=anura-archivos
 Terminal=false
 StartupNotify=true
 Categories=System;Utility;Core;GTK;FileTools;FileManager;
@@ -114,30 +114,30 @@ install -Dm644 /dev/stdin "$R/etc/skel/.icons/default/index.theme" <<'CUR'
 [Icon Theme]
 Inherits=Bibata-Modern-Classic
 CUR
-install -Dm644 system/etc/sddm.conf.d/ranitax-sddm.conf "$R/etc/sddm.conf.d/10-ranitax-glass.conf"
-for f in sysctl.d/90-ranitax-rendimiento.conf modules-load.d/ranitax-bbr.conf tmpfiles.d/ranitax-memoria.conf systemd/journald.conf.d/20-ranitax-tamano.conf \
-         modprobe.d/ranitax-sin-pitido.conf systemd/coredump.conf.d/20-ranitax.conf udisks2/mount_options.conf pipewire/pipewire.conf.d/20-ranitax-frecuencias.conf; do
+install -Dm644 system/etc/sddm.conf.d/anura-sddm.conf "$R/etc/sddm.conf.d/10-anura-glass.conf"
+for f in sysctl.d/90-anura-rendimiento.conf modules-load.d/anura-bbr.conf tmpfiles.d/anura-memoria.conf systemd/journald.conf.d/20-anura-tamano.conf \
+         modprobe.d/anura-sin-pitido.conf systemd/coredump.conf.d/20-anura.conf udisks2/mount_options.conf pipewire/pipewire.conf.d/20-anura-frecuencias.conf; do
     install -Dm644 "system/etc/$f" "$R/etc/$f"
 done
-install -Dm644 system/etc/wireplumber/wireplumber.conf.d/51-ranitax-sin-suspender.conf "$R/etc/wireplumber/wireplumber.conf.d/51-ranitax-sin-suspender.conf"
-install -Dm644 system/usr/share/user-tmpfiles.d/ranitax-cache.conf "$R/usr/share/user-tmpfiles.d/ranitax-cache.conf"
+install -Dm644 system/etc/wireplumber/wireplumber.conf.d/51-anura-sin-suspender.conf "$R/etc/wireplumber/wireplumber.conf.d/51-anura-sin-suspender.conf"
+install -Dm644 system/usr/share/user-tmpfiles.d/anura-cache.conf "$R/usr/share/user-tmpfiles.d/anura-cache.conf"
 # tamaños de fábrica de apps GTK (el hook de glib2 recompila los esquemas al instalar el paquete)
 install -Dm644 system/usr/share/glib-2.0/schemas/zz_anuraos.gschema.override "$R/usr/share/glib-2.0/schemas/zz_anuraos.gschema.override"
-install -Dm644 system/etc/pipewire/pipewire-pulse.conf.d/30-ranitax-remuestreo.conf "$R/etc/pipewire/pipewire-pulse.conf.d/30-ranitax-remuestreo.conf"
+install -Dm644 system/etc/pipewire/pipewire-pulse.conf.d/30-anura-remuestreo.conf "$R/etc/pipewire/pipewire-pulse.conf.d/30-anura-remuestreo.conf"
 # lectura anticipada por tipo de disco, límite de carga de la batería, thermald solo en Intel,
 # descargas de actualizaciones en segundo plano y video por hardware en LibreWolf y apps Electron
 (cd system && find usr/lib/udev usr/lib/systemd usr/lib/librewolf -type f) | while read -r f; do install -Dm644 "system/$f" "$R/$f"; done
-install -Dm755 iso/ranitax-glass/descargas "$R/usr/lib/ranitax-glass/descargas"
-install -d "$R/etc/systemd/system/timers.target.wants" && ln -sf /usr/lib/systemd/system/ranitax-descargas.timer "$R/etc/systemd/system/timers.target.wants/ranitax-descargas.timer"
+install -Dm755 iso/anura-glass/descargas "$R/usr/lib/anura-glass/descargas"
+install -d "$R/etc/systemd/system/timers.target.wants" && ln -sf /usr/lib/systemd/system/anura-descargas.timer "$R/etc/systemd/system/timers.target.wants/anura-descargas.timer"
 install -Dm644 config/electron/electron-flags.conf "$R/etc/skel/.config/electron-flags.conf"
 install -d "$R/etc/systemd/user/timers.target.wants" && ln -sf /usr/lib/systemd/user/systemd-tmpfiles-clean.timer "$R/etc/systemd/user/timers.target.wants/systemd-tmpfiles-clean.timer"
-install -Dm644 iso/ranitax-glass/ranitax-glass.hook "$R/usr/share/libalpm/hooks/ranitax-glass.hook"
-install -Dm755 iso/ranitax-glass/ajustes "$R/usr/lib/ranitax-glass/ajustes"
+install -Dm644 iso/anura-glass/anura-glass.hook "$R/usr/share/libalpm/hooks/anura-glass.hook"
+install -Dm755 iso/anura-glass/ajustes "$R/usr/lib/anura-glass/ajustes"
 find "$R" -name '*.sh' -path '*/grub/*' -delete
 # en Windows git deja CRLF en algunos archivos de texto: fuera
 find "$R" -type f \( -name '*.qml' -o -name '*.lua' -o -name '*.conf' -o -path '*/usr/bin/*' -o -name '*.desktop' \) -exec sed -i 's/\r$//' {} +
-(cd "$PKGD" && PACKAGER="Ranitax <ranitax@ranitaxos.invalid>" makepkg -fd --nocheck >/dev/null)
-PKG=$(ls "$PKGD"/ranitax-glass-*.pkg.tar.zst)
+(cd "$PKGD" && PACKAGER="Anura <anura@anuraos.invalid>" makepkg -fd --nocheck >/dev/null)
+PKG=$(ls "$PKGD"/anura-glass-*.pkg.tar.zst)
 
 # ribbit con el código de la v2 encima del paquete de la v1 (que trae ranitax-dgpu-run y el ayudante de Steam).
 # pkgrel alto para que gane al de /srv/ranitax-repo.
@@ -147,7 +147,7 @@ rm -rf -- "$RBD"; cp -r "${RANITAX_V1:-../RanitaxOS}/pkgs/ribbit" "$RBD"
 cp -r scripts/ribbit/. "$RBD/"
 find "$RBD" -type f -exec sed -i 's/\r$//' {} +
 sed -i 's/^pkgrel=.*/pkgrel=100/' "$RBD/PKGBUILD"
-(cd "$RBD" && PACKAGER="Ranitax <ranitax@ranitaxos.invalid>" makepkg -fd --nocheck >/dev/null)
+(cd "$RBD" && PACKAGER="Anura <anura@anuraos.invalid>" makepkg -fd --nocheck >/dev/null)
 RPKG=$(ls "$RBD"/ribbit-*.pkg.tar.zst)
 
 # ── 2. Repositorio [ranitax] de la v2 ──
@@ -170,7 +170,7 @@ msg "Preparando el perfil ($KIND) en $WORK"
 if [[ $WORK == /srv/* ]]; then sudo install -d -o "$USER" -g "$USER" "$(dirname "$WORK")"; fi
 clean_dir "$WORK/work"
 clean_dir "$WORK/iso"
-if [[ ${RANITAX_CLEAN_ONLY:-0} == 1 ]]; then
+if [[ ${ANURA_CLEAN_ONLY:-0} == 1 ]]; then
     msg "Carpeta de trabajo limpia: $WORK"
     exit 0
 fi
@@ -215,28 +215,28 @@ for f in "$P"/airootfs/opt/ranitax/repo*/*.pkg.tar.zst; do
 done
 msg "Repositorio del live: $(find "$P/airootfs/opt/ranitax" -name '*.pkg.tar.zst' | wc -l) paquetes no instalados (de $(find "$REPO" -name '*.pkg.tar.zst' | wc -l))"
 
-if [[ ${RANITAX_PREPARE_ONLY:-0} == 1 ]]; then
+if [[ ${ANURA_PREPARE_ONLY:-0} == 1 ]]; then
     msg "Perfil preparado: $P"
     exit 0
 fi
 
 # Los paquetes propios se recompilan con la misma versión al cambiar su carpeta: una copia vieja en la caché de
 # pacman del anfitrión tiene otra suma y pacstrap la da por corrupta. Se borran para que bajen del repositorio.
-sudo find /var/cache/pacman/pkg -maxdepth 1 -type f \( -name 'ranitax-*' -o -name 'ribbit-*' \) -delete
+sudo find /var/cache/pacman/pkg -maxdepth 1 -type f \( -name 'anura-*' -o -name 'ribbit-*' \) -delete
 msg "Construyendo la ISO con mkarchiso (tarda)"
 sudo mkarchiso -v -r -w "$WORK/work" -o "$WORK/iso" "$P"
-iso=$(find "$WORK/iso" -maxdepth 1 -name "ranitaxos-v2-*-x86_64.iso" | sort | tail -1)
+iso=$(find "$WORK/iso" -maxdepth 1 -name "anuraos-*-x86_64.iso" | sort | tail -1)
 [[ -f $iso ]] || die "mkarchiso no dejó ninguna ISO en $WORK/iso"
 
 msg "Suma sha256 y firma"
 # siempre en out/ del repo, sin copias en otra parte: la nueva reemplaza a la anterior del mismo tipo
 # (ISO, .sha256 y .sig); las -test solo reemplazan a las -test
-ISO_OUT=${RANITAX_ISO_OUT:-$PWD/out}
+ISO_OUT=${ANURA_ISO_OUT:-$PWD/out}
 mkdir -p "$ISO_OUT"
 if ((TEST)); then
-    rm -f "$ISO_OUT"/ranitaxos-v2-*-test-x86_64.iso*
+    rm -f "$ISO_OUT"/anuraos-*-test-x86_64.iso*
 else
-    find "$ISO_OUT" -maxdepth 1 -name 'ranitaxos-v2-*-x86_64.iso*' ! -name '*-test-*' -delete
+    find "$ISO_OUT" -maxdepth 1 -name 'anuraos-*-x86_64.iso*' ! -name '*-test-*' -delete
 fi
 name=$(basename "$iso")
 sudo mv "$iso" "$ISO_OUT/$name"

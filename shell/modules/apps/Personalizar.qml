@@ -718,7 +718,7 @@ AppWindow {
                         GlassButton { required property var modelData; text: modelData[1]; accent: Prefs.suspendMinutes === modelData[0]; onClicked: Prefs.set("suspendMinutes", modelData[0]) }
                     }
                 }
-                GlassButton { themeIcon: "system-lock-screen-symbolic"; text: "Bloquear ahora"; onClicked: Quickshell.execDetached(["sh", "-c", "pidof hyprlock || qs -p ~/.config/ranitax/shell/shell.qml ipc call lock now || hyprlock"]) }
+                GlassButton { themeIcon: "system-lock-screen-symbolic"; text: "Bloquear ahora"; onClicked: Quickshell.execDetached(["sh", "-c", "pidof hyprlock || qs -p ~/.config/anura/shell/shell.qml ipc call lock now || hyprlock"]) }
             }
 
             // ════ Barra de tareas ════
@@ -1168,7 +1168,7 @@ AppWindow {
                     checked: Prefs.mangohud
                     onToggled: on => {
                         Prefs.set("mangohud", on)
-                        Quickshell.execDetached(["sh", "-c", 'd="${XDG_CONFIG_HOME:-$HOME/.config}/environment.d"; mkdir -p "$d"; if [ "$1" = 1 ]; then printf "MANGOHUD=1\\n" > "$d/90-ranitax-mangohud.conf"; else rm -f "$d/90-ranitax-mangohud.conf"; fi', "mangohud", on ? "1" : "0"])
+                        Quickshell.execDetached(["sh", "-c", 'd="${XDG_CONFIG_HOME:-$HOME/.config}/environment.d"; mkdir -p "$d"; if [ "$1" = 1 ]; then printf "MANGOHUD=1\\n" > "$d/90-anura-mangohud.conf"; else rm -f "$d/90-anura-mangohud.conf"; fi', "mangohud", on ? "1" : "0"])
                         Notifs.toast("FPS en los juegos", on ? "Se verán al volver a entrar a la sesión" : "Desactivado al volver a entrar a la sesión", "input-gaming-symbolic")
                     }
                 }
@@ -1183,13 +1183,13 @@ AppWindow {
                     icon: "zoom-in-symbolic"
                     title: "Escalado FSR"; sub: "Juegos a pantalla completa en menor resolución se ven más nítidos · al volver a entrar"
                     checked: Prefs.gameFsr
-                    onToggled: on => { Prefs.set("gameFsr", on); win.gameEnv("90-ranitax-fsr.conf", on ? "WINE_FULLSCREEN_FSR=1" : "") }
+                    onToggled: on => { Prefs.set("gameFsr", on); win.gameEnv("90-anura-fsr.conf", on ? "WINE_FULLSCREEN_FSR=1" : "") }
                 }
                 ToggleRow {
                     icon: "video-display-symbolic"
                     title: "Proton en Wayland (experimental)"; sub: "Menos retraso y HDR en juegos compatibles; algunos no abren · al volver a entrar"
                     checked: Prefs.protonWayland
-                    onToggled: on => { Prefs.set("protonWayland", on); win.gameEnv("90-ranitax-proton-wayland.conf", on ? "PROTON_ENABLE_WAYLAND=1" : "") }
+                    onToggled: on => { Prefs.set("protonWayland", on); win.gameEnv("90-anura-proton-wayland.conf", on ? "PROTON_ENABLE_WAYLAND=1" : "") }
                 }
                 // perfil sin mitigaciones del procesador: más FPS en CPU antiguas a cambio de seguridad (pide reiniciar)
                 ToggleRow {
@@ -1563,7 +1563,7 @@ AppWindow {
                             id: info
                             y: Theme.space2; x: Theme.space4; width: parent.width - Theme.space4 * 2
                             Repeater {
-                                model: [["Shell", "AnuraOS Shell 2.0 (Wayland)"], ["Kernel", sysinfo.kernel], ["Compositor", sysinfo.hypr], ["Sitio web", "ranitaxos.workers.dev"]]
+                                model: [["Shell", "AnuraOS Shell 2.0 (Wayland)"], ["Kernel", sysinfo.kernel], ["Compositor", sysinfo.hypr], ["Sitio web", "anuraos.anuraos.workers.dev"]]
                                 Item {
                                     required property var modelData
                                     required property int index
@@ -1574,7 +1574,7 @@ AppWindow {
                                         width: Math.min(implicitWidth, parent.width / 2); horizontalAlignment: Text.AlignRight
                                         text: modelData[1]; font.weight: Font.DemiBold; elide: Text.ElideRight
                                         color: index === 3 ? Qt.lighter(Theme.accentPurple, 1.3) : Theme.textPrimary
-                                        MouseArea { enabled: index === 3; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Qt.openUrlExternally("https://ranitaxos.workers.dev") }
+                                        MouseArea { enabled: index === 3; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Qt.openUrlExternally("https://anuraos.anuraos.workers.dev") }
                                     }
                                     Rectangle { visible: index < 3; anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.dividerColor }
                                 }

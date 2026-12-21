@@ -12,7 +12,7 @@ import "../../services"
 // tamaño por el socket (sin procesos nuevos) y la etiqueta se muestra al cambiar.
 PanelWindow {
     id: win
-    WlrLayershell.namespace: "ranitax-overlay"
+    WlrLayershell.namespace: "anura-overlay"
     WlrLayershell.layer: WlrLayer.Overlay
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; bottom: true; left: true; right: true }

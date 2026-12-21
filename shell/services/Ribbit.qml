@@ -163,7 +163,7 @@ Singleton {
         if (/modo (claro|dia)/.test(q)) { Theme.isDark = false; return "Listo, pasé al modo claro." }
         // «captura en 10 segundos»
         if ((m = q.match(/(?:captura|pantallazo|screenshot)\D*?(\d{1,2})\s*(?:s\b|seg)/))) {
-            Quickshell.execDetached(["ranitax-screenshot", "espera", String(Math.min(60, Math.max(1, +m[1])))])
+            Quickshell.execDetached(["anura-screenshot", "espera", String(Math.min(60, Math.max(1, +m[1])))])
             return "Hago la captura en " + m[1] + " segundos. Se guarda en Imágenes › Capturas."
         }
         if (/(captura|pantallazo|screenshot)/.test(q)) { captureLater.restart(); return "Abro la captura: elige la región y pulsa Copiar o Guardar." }
@@ -188,7 +188,7 @@ Singleton {
         if (/^(suspende|suspender)/.test(q)) { Quickshell.execDetached(["systemctl", "suspend"]); return "Suspendiendo el equipo." }
         if (/^(cierra|cerrar) (esta |la )?ventana/.test(q)) { Hyprland.dispatch("hl.dsp.window.close()"); return "Cerré la ventana." }
         if (/^(minimiza|minimizar)( la| esta)? ventana/.test(q)) { Hyprland.dispatch("hl.dsp.window.move({ workspace = 'special:minimizadas', follow = false })"); return "Minimicé la ventana." }
-        if (/(muestra|mostrar|ver) (el )?escritorio/.test(q)) { Quickshell.execDetached(["ranitax-ventana", "escritorio"]); return "Listo, te muestro el escritorio." }
+        if (/(muestra|mostrar|ver) (el )?escritorio/.test(q)) { Quickshell.execDetached(["anura-ventana", "escritorio"]); return "Listo, te muestro el escritorio." }
         if (/(portapapeles|lo que copie)/.test(q)) { Overlays.open("clipboard"); return "Te abro el portapapeles." }
         if (/atajos/.test(q)) { Overlays.open("keys"); return "Te muestro los atajos de teclado." }
         if (/(graba|grabar) (la )?pantalla/.test(q)) { SystemStatus.toggleRecord(); return "Empecé a grabar la pantalla. Dime «detén la grabación» o usa el centro de control." }
@@ -361,7 +361,7 @@ Singleton {
         Notifs.toast("Copiado al portapapeles", text.split("\n")[0], "edit-copy-symbolic")
     }
     function runInKitty(code) {
-        Quickshell.execDetached(["kitty", "--class", "ranitax-tarea", "--title", "Ribbit", "--hold", "sh", "-c", code])
+        Quickshell.execDetached(["kitty", "--class", "anura-tarea", "--title", "Ribbit", "--hold", "sh", "-c", code])
     }
 
     Timer { id: errorReset; interval: 2400; onTriggered: root.error = false }

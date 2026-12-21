@@ -1,0 +1,4 @@
+# AnuraOS v2 · lectura anticipada según el tipo de disco: NVMe responde al instante y le basta con 128 KB;
+# los SSD SATA y los discos duros rinden más leyendo 256 KB por adelantado (juegos y bibliotecas grandes)
+ACTION=="add|change", KERNEL=="nvme[0-9]*n[0-9]*", ENV{DEVTYPE}=="disk", ATTR{queue/read_ahead_kb}="128"
+ACTION=="add|change", KERNEL=="sd[a-z]*", ENV{DEVTYPE}=="disk", ATTR{queue/read_ahead_kb}="256"

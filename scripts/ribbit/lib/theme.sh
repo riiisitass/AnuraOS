@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# ribbit theme reset: devuelve el tema de RanitaxOS a las carpetas que pone ranitax-desktop en /etc/skel.
+# ribbit theme reset: devuelve el tema de AnuraOS a las carpetas que pone ranitax-desktop en /etc/skel.
 
 RIBBIT_THEME_ITEMS=(hypr waybar rofi swaync kitty fastfetch gtk-3.0 gtk-4.0 qt6ct Kvantum MangoHud starship.toml)
 

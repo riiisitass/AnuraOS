@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# ribbit tienda: datos y acciones de Ranitax Store (TSV para la interfaz).
+# ribbit tienda: datos y acciones de Anura Store (TSV para la interfaz).
 #   catalogo --tsv                              «app<TAB>origen<TAB>id<TAB>nombre<TAB>resumen<TAB>categoria<TAB>instalada<TAB>destacada<TAB>icono»
 #   colecciones --tsv                           «coleccion<TAB>clave<TAB>título<TAB>id,id,…» (portada: destacados + colecciones curadas)
 #   detalle <origen> <id> --tsv                 «campo<TAB>clave<TAB>valor»
@@ -9,11 +9,11 @@
 
 _TIENDA_APPSTREAM=var/lib/flatpak/appstream/flathub/x86_64/active/appstream.xml
 # Paquetes que la tienda nunca desinstala.
-_TIENDA_PROTEGIDOS='^(base|base-devel|linux-firmware|linux-cachyos.*|ribbit|ranitax-.*|pacman|systemd|grub|sbctl|hyprland|quickshell|calamares|sddm)$'
+_TIENDA_PROTEGIDOS='^(base|base-devel|linux-firmware|linux-cachyos.*|ribbit|anura-.*|pacman|systemd|grub|sbctl|hyprland|quickshell|calamares|sddm)$'
 
 _tienda_uso() { ribbit_say err "Uso: ribbit tienda catalogo --tsv | colecciones --tsv | detalle <origen> <id> --tsv | instalar|desinstalar <origen> <id> [--progreso] | actualizar"; exit 2; }
 
-_tienda_cache() { echo "${XDG_CACHE_HOME:-$HOME/.cache}/ranitax/tienda.tsv"; }
+_tienda_cache() { echo "${XDG_CACHE_HOME:-$HOME/.cache}/anura/tienda.tsv"; }
 
 _tienda_appstream() {
     local a=$RIBBIT_ROOT/$_TIENDA_APPSTREAM
@@ -59,7 +59,7 @@ _tienda_colecciones() {
 # el detalle, no hace falta ser root. Se guardan en la caché y se vuelven a leer si tienen más de una hora.
 _tienda_listas_usuario() {
     command -v fakeroot >/dev/null || return 1
-    local db=${XDG_CACHE_HOME:-$HOME/.cache}/ranitax/pacman-db
+    local db=${XDG_CACHE_HOME:-$HOME/.cache}/anura/pacman-db
     mkdir -p "$db" || return 1
     ln -sfn "$RIBBIT_ROOT/var/lib/pacman/local" "$db/local"
     if [[ -z $(find "$db/sync" -maxdepth 1 -name '*.db' -mmin -60 2>/dev/null) ]]; then

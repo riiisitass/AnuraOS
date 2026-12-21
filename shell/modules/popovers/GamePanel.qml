@@ -17,7 +17,7 @@ PopoverCard {
     centered: true
 
     // ── límite de FPS: MangoHud relee su archivo al cambiarlo, así vale sin reiniciar el juego ──
-    // Solo se toca un MangoHud.conf de RanitaxOS (primera línea «# RanitaxOS…», como el que trae el sistema) o
+    // Solo se toca un MangoHud.conf de AnuraOS (primera línea «# AnuraOS…», como el que trae el sistema) o
     // ninguno; en ese archivo se cambia solo la línea fps_limit. El MangoHud.conf propio del usuario no se toca.
     readonly property string mhConf: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/MangoHud/MangoHud.conf"
     property int fpsLimit: 0          // 0 = sin límite
@@ -28,7 +28,7 @@ PopoverCard {
         printErrors: false
         onLoaded: {
             const t = text()
-            pop.userConf = t.trim() !== "" && t.indexOf("# RanitaxOS") !== 0 && t.indexOf("# AnuraOS") !== 0
+            pop.userConf = t.trim() !== "" && t.indexOf("# AnuraOS") !== 0 && t.indexOf("# AnuraOS") !== 0
             const m = t.match(/^fps_limit=(\d+)/m)
             pop.fpsLimit = m ? parseInt(m[1]) : 0
         }
@@ -53,7 +53,7 @@ PopoverCard {
         model: [
             { t: "Modo Juego", s: "Sin efectos ni avisos, mouse 1:1 y Ribbit fuera de la memoria", on: () => SystemStatus.gameMode, set: v => SystemStatus.setGameMode(v) },
             { t: "FPS en pantalla", s: "MangoHud · vale para los juegos que abras después de volver a entrar", on: () => Prefs.mangohud,
-              set: v => { Prefs.set("mangohud", v); Quickshell.execDetached(["sh", "-c", 'd="${XDG_CONFIG_HOME:-$HOME/.config}/environment.d"; mkdir -p "$d"; if [ "$1" = 1 ]; then printf "MANGOHUD=1\\n" > "$d/90-ranitax-mangohud.conf"; else rm -f "$d/90-ranitax-mangohud.conf"; fi', "mangohud", v ? "1" : "0"]) } }
+              set: v => { Prefs.set("mangohud", v); Quickshell.execDetached(["sh", "-c", 'd="${XDG_CONFIG_HOME:-$HOME/.config}/environment.d"; mkdir -p "$d"; if [ "$1" = 1 ]; then printf "MANGOHUD=1\\n" > "$d/90-anura-mangohud.conf"; else rm -f "$d/90-anura-mangohud.conf"; fi', "mangohud", v ? "1" : "0"]) } }
         ]
         Rectangle {
             required property var modelData
@@ -116,6 +116,6 @@ PopoverCard {
         danger: true
         themeIcon: "process-stop-symbolic"
         text: "Cerrar el juego del frente (Ctrl+Alt+Retroceso)"
-        onClicked: { Overlays.close(); Quickshell.execDetached(["ranitax-matar-juego"]) }
+        onClicked: { Overlays.close(); Quickshell.execDetached(["anura-matar-juego"]) }
     }
 }

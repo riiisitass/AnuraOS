@@ -92,7 +92,7 @@ OverlayWindow {
         { name: "Atajos de teclado", where: "Hoja de atajos", icon: "input-keyboard-symbolic", k: "atajos teclado shortcuts", run: () => Overlays.open("keys") },
         { name: "Portapapeles", where: "Portapapeles", icon: "edit-paste-symbolic", k: "portapapeles copiado clipboard", run: () => Overlays.open("clipboard") },
         { name: "Captura de pantalla", where: "Captura", icon: "camera-photo-symbolic", k: "captura pantallazo screenshot", run: () => Overlays.capture() },
-        { name: "Captura en 5 segundos", icon: "camera-photo-symbolic", k: "captura pantallazo temporizador espera retraso", run: () => Quickshell.execDetached(["ranitax-screenshot", "espera", "5"]) },
+        { name: "Captura en 5 segundos", icon: "camera-photo-symbolic", k: "captura pantallazo temporizador espera retraso", run: () => Quickshell.execDetached(["anura-screenshot", "espera", "5"]) },
         { name: "Grabar pantalla", where: "Captura", icon: "media-record-symbolic", k: "grabar video pantalla record", run: () => SystemStatus.toggleRecord() },
         { name: Theme.isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro", icon: Theme.isDark ? "weather-clear-symbolic" : "weather-clear-night-symbolic", k: "modo claro oscuro tema apariencia dark light", run: () => Theme.isDark = !Theme.isDark },
         { name: "No molestar por 1 hora", icon: "notifications-disabled-symbolic", k: "no molestar hora silencio", run: () => Notifs.dndFor(60) },
@@ -280,7 +280,7 @@ OverlayWindow {
     function uninstall(e) {
         if (!e) return
         Overlays.close()
-        Quickshell.execDetached(["kitty", "--class", "ranitax-tarea", "--title", "Desinstalar " + e.name, "sh", "-c", `
+        Quickshell.execDetached(["kitty", "--class", "anura-tarea", "--title", "Desinstalar " + e.name, "sh", "-c", `
 id="$1"; f=""
 for d in "$HOME/.local/share/applications" "$HOME/.local/share/flatpak/exports/share/applications" /var/lib/flatpak/exports/share/applications /usr/share/applications; do
     [ -f "$d/$id.desktop" ] && { f="$d/$id.desktop"; break; }

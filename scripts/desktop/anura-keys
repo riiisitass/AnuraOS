@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# AnuraOS: guía rápida de atajos de teclado (Super+F1).
+rofi -dmenu -i -p "Atajos" -no-custom -theme-str 'window { width: 640px; }' >/dev/null <<'LISTA' || true
+Super                     Aplicaciones
+Super + Enter             Terminal
+Super + E                 Archivos
+Super + B                 Navegador
+Super + A / Super + N     Centro de control y notificaciones
+Super + Shift + A         Asistente con IA local (si lo activaste)
+Super + I / Super + P     Personalizar (estilos, colores, barra, ventanas)
+Super + C                 Panel de widgets
+Super + Z                 Diseños de ventanas
+Super + G                 Modo juego (sin efectos)
+Super + V                 Historial del portapapeles
+Terminal: Ctrl+Shift+V    Pegar (también clic derecho; seleccionar ya copia)
+Super + .                 Emojis
+Super + L                 Bloquear pantalla
+Super + X / Ctrl+Alt+Supr Apagar, reiniciar, suspender…
+Ctrl + Shift + Esc        Monitor del sistema
+Super + Q                 Cerrar ventana
+Super + F                 Pantalla completa
+Super + T                 Ventana flotante / en mosaico
+Super + arrastrar (clic)  Mover la ventana (clic derecho: cambiar tamaño)
+Super + flechas           Moverse entre ventanas
+Super + 1…5               Ir al escritorio 1…5
+Super + Shift + 1…5       Mover la ventana al escritorio 1…5
+Alt + Tab                 Cambiar de ventana
+Super + W                 Cambiar el fondo
+Impr Pant                 Captura de una zona (copiada)
+Shift + Impr Pant         Captura de pantalla completa (guardada)
+Super + Shift + S         Captura para editar y anotar
+3 dedos (touchpad)        Cambiar de escritorio
+Fn + F5 (ASUS)            Perfil de ventilador
+LISTA

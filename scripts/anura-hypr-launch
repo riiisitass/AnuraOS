@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# AnuraOS: arranca Hyprland con la Radeon como GPU principal.
+# AQ_DRM_DEVICES lista primero la integrada (enlaces de 70-ranitax-gpu.rules, ranitax-settings): el escritorio se dibuja en
+# la Radeon y la NVIDIA queda libre para PRIME y RTD3. Si no hay ningún enlace (VM, otro equipo), Hyprland elige solo.
+r=${ANURA_ROOT:-}
+r=${r%/}
+devs=()
+for n in ranitax-igpu ranitax-dgpu; do
+    [[ -e $r/dev/dri/$n ]] && devs+=("/dev/dri/$n")
+done
+if ((${#devs[@]})); then
+    AQ_DRM_DEVICES=$(IFS=:; echo "${devs[*]}")
+    export AQ_DRM_DEVICES
+fi
+# VirtualBox: su 3D (VMSVGA) sirve para Hyprland, pero las apps OpenGL (kitty, Steam…) chocan con el driver del
+# anfitrión: error de protocolo en wl_surface.attach o la VM entera se cae. Se pide GL por software solo para las
+# apps (hyprland.lua lo aplica a lo que lanza); exportar LIBGL_ALWAYS_SOFTWARE aquí afectaría también a Hyprland.
+# Además su EDID falso hace que la escala automática elija 2 (todo enorme): hyprland.lua usa escala 1 en VirtualBox.
+if [[ $(systemd-detect-virt 2>/dev/null) == oracle ]]; then
+    export ANURA_APPS_GL_SOFTWARE=1
+    export ANURA_VIRTUALBOX=1
+fi
+# Apps de Flatpak en el lanzador y el dock: sus .desktop viven en las carpetas exports (de sistema y de usuario).
+# SDDM no siempre carga /etc/profile.d/flatpak.sh; sin esto lo recién instalado en Anura Store no aparecía.
+case ":${XDG_DATA_DIRS:-}:" in
+    *flatpak/exports/share*) ;;
+    *) XDG_DATA_DIRS="${XDG_DATA_HOME:-$HOME/.local/share}/flatpak/exports/share:/var/lib/flatpak/exports/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+       export XDG_DATA_DIRS ;;
+esac
+export ELECTRON_OZONE_PLATFORM_HINT="${ELECTRON_OZONE_PLATFORM_HINT:-auto}"
+# start-hyprland (Hyprland >= 0.53) vigila a Hyprland y es el lanzador recomendado.
+if command -v start-hyprland >/dev/null; then
+    exec start-hyprland "$@"
+fi
+exec Hyprland "$@"

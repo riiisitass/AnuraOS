@@ -29,11 +29,11 @@ Leyenda:
 - [ ] 106. Desactivar los C-states profundos solo en Modo Juego. **[HW]** → **pendiente (HW)**
 - [ ] 107. Afinidad automática del juego al CCD con 3D V-Cache (Ryzen X3D). **[HW]** → **pendiente (HW)**
 - [x] 108. Presión del sistema (PSI) de CPU, RAM y disco en el panel de Rendimiento. **[VM]** → **aplicada**: tres indicadores de PSI en el panel de Rendimiento
-- [x] 109. `kernel.sched_autogroup_enabled = 0` con `scx_lavd`. **[VM]** → **aplicada**: en `90-ranitax-rendimiento.conf`
+- [x] 109. `kernel.sched_autogroup_enabled = 0` con `scx_lavd`. **[VM]** → **aplicada**: en `90-anura-rendimiento.conf`
 
 ### Memoria y almacenamiento
 - [ ] 112. Subvolúmenes Btrfs `@cache` y `@steam` con `nodatacow` opcional. **[GRANDE]** → **pendiente**: va en el instalador de v1 (Calamares)
-- [x] 114. `read_ahead_kb` por tipo de disco (NVMe 128 KB, SATA 256 KB). **[VM]** → **aplicada**: regla udev `60-ranitax-lectura.rules`
+- [x] 114. `read_ahead_kb` por tipo de disco (NVMe 128 KB, SATA 256 KB). **[VM]** → **aplicada**: regla udev `60-anura-lectura.rules`
 - [-] 116. Precargar las bibliotecas de Qt6 y Hyprland al iniciar. **[VM]** → **descartada**: con zram y la caché de páginas apenas cambia, y gasta RAM
 - [ ] 117. Opción f2fs en Calamares para SSD sin snapshots. **[GRANDE]** → **pendiente**: va en el instalador de v1 (Calamares)
 - [-] 120. Compactar la memoria en reposo antes de abrir un juego pesado. **[VM]** → **descartada**: necesita root y el kernel ya compacta solo (proactive compaction)
@@ -95,8 +95,8 @@ Leyenda:
 ### Arranque, servicios y mantenimiento
 - [x] 181. systemd-boot, o GRUB con 2 s de espera si no hay arranque dual. **[VM]** → **aplicada**: GRUB con 2 s si no hay otro sistema
 - [x] 182. initramfs mínimo (hostonly) después de instalar. **[VM]** → **ya existía**: mkinitcpio con `autodetect`
-- [-] 183. Quickshell como servicio `systemd --user`. **[GRANDE]** → **descartada**: `ranitax-shell` ya lo reinicia si se cae
-- [x] 185. Descargar las actualizaciones en segundo plano (necesita root). **[VM]** → **aplicada**: `ranitax-descargas.timer`: solo enchufado y sin red medida
+- [-] 183. Quickshell como servicio `systemd --user`. **[GRANDE]** → **descartada**: `anura-shell` ya lo reinicia si se cae
+- [x] 185. Descargar las actualizaciones en segundo plano (necesita root). **[VM]** → **aplicada**: `anura-descargas.timer`: solo enchufado y sin red medida
 - [x] 187. Flatpak más rápido (deltas y caché limpia). **[VM]** → **aplicada**: `ribbit clean` quita los runtimes de Flatpak sin uso
 
 ### Diagnóstico
@@ -172,7 +172,7 @@ Leyenda:
 - [ ] B91. Paso de Plymouth a SDDM y al escritorio sin parpadeos negros. **[GRANDE]** → **pendiente (HW)**
 - [-] B92. Efecto de profundidad en el bloqueo (reloj detrás de la duna). **[GRANDE]** → **descartada**: necesita arte nuevo
 - [-] B95. Cursor propio nítido a cualquier escala. **[GRANDE]** → **descartada**: necesita arte nuevo
-- [x] B99. Calamares con Liquid Glass v2. **[GRANDE]** → **ya existía**: tema ranitax-glass de Calamares
+- [x] B99. Calamares con Liquid Glass v2. **[GRANDE]** → **ya existía**: tema anura-glass de Calamares
 
 ---
 
@@ -185,7 +185,7 @@ Leyenda:
 
 ## Probado en la VM (identidad AnuraOS)
 - Modo avión: el botón cambia y ejecuta `rfkill block all`; la VM no tiene radios, así que el apagado real queda para hardware.
-- «Micrófono sin ruido»: crea `ranitax-mic-limpio`, lo deja como micrófono por defecto y al apagarlo vuelve el micrófono real.
+- «Micrófono sin ruido»: crea `anura-mic-limpio`, lo deja como micrófono por defecto y al apagarlo vuelve el micrófono real.
 - DNS: Cloudflare deja `1.1.1.1` y `1.0.0.1` con DNS sobre TLS; Automático borra la configuración. Necesita el `ribbit` de este repo (el de la ISO del 16/12 no tiene `dns`).
 - Límite de carga: en un equipo sin `charge_control_end_threshold` ahora avisa y el botón vuelve al valor anterior (antes `asusctl` respondía «ok» y quedaba marcado sin aplicarse).
 - Lanzador: «Abrir con FPS (MangoHud)» arranca el juego con `MANGOHUD=1`. El menú del clic derecho dejaba pasar el clic al ícono de debajo (abría otra app): corregido. gamescope necesita Vulkan y la VM no tiene aceleración 3D, así que queda para hardware.

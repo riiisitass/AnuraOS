@@ -73,14 +73,14 @@ suelto() {
 }
 
 echo "» Baldosas"
-render system/plymouth/ranitax-glass/logo.png 272 "$(tile 272 152 38 brillo)"
-render system/grub/ranitax-glass/logo.png 148 "$(tile 148 132 32 sombra)"
-render system/calamares/branding/ranitax-glass/logo.png 256 "$(tile 256 256 58 nada)"
+render system/plymouth/anura-glass/logo.png 272 "$(tile 272 152 38 brillo)"
+render system/grub/anura-glass/logo.png 148 "$(tile 148 132 32 sombra)"
+render system/calamares/branding/anura-glass/logo.png 256 "$(tile 256 256 58 nada)"
 
 echo "» Símbolo suelto"
-render system/sddm/ranitax-glass/rana.png 128 "$(suelto 128 120 display 0)"
-render system/calamares/branding/ranitax-glass/rana.png 128 "$(suelto 128 120 display 0)"
-render system/grub/ranitax-glass/icons/ranitax.png 24 "$(suelto 24 24 sm 0)"
+render system/sddm/anura-glass/rana.png 128 "$(suelto 128 120 display 0)"
+render system/calamares/branding/anura-glass/rana.png 128 "$(suelto 128 120 display 0)"
+render system/grub/anura-glass/icons/anura.png 24 "$(suelto 24 24 sm 0)"
 # bloqueo (hyprlock y la cortina del shell): de noche con sombra suave, de día sin halo
 render shell/assets/anura-bloqueo-noche.png 128 "$(suelto 128 96 display 1)"
 render shell/assets/anura-bloqueo-dia.png 128 "$(suelto 128 96 display 0 '#11151E')"
@@ -97,8 +97,8 @@ for pz in ola-sup ola-inf gota; do
 done
 # Plymouth: la baldosa sin símbolo y cada pieza en blanco, en el mismo lienzo de 272 px que logo.png,
 # para que el script las anime y terminen exactamente donde está el símbolo de la baldosa
-render system/plymouth/ranitax-glass/logo-base.png 272 "$(tile 272 152 38 brillo vacia)"
+render system/plymouth/anura-glass/logo-base.png 272 "$(tile 272 152 38 brillo vacia)"
 for pz in ola-sup ola-inf gota; do
     l=$(( 152 * 64 / 100 )); k=$(awk "BEGIN{print $l/64}"); x=$(( (272 - l) / 2 ))
-    render "system/plymouth/ranitax-glass/logo-$pz.png" 272 "<g transform=\"translate($x $x) scale($k)\">$(part "$pz" '#FFFFFF')</g>"
+    render "system/plymouth/anura-glass/logo-$pz.png" 272 "<g transform=\"translate($x $x) scale($k)\">$(part "$pz" '#FFFFFF')</g>"
 done

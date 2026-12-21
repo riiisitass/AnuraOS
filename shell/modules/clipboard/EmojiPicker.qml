@@ -21,7 +21,7 @@ PopoverCard {
     property int tab: 0                 // 0 = recientes, 1.. = grupos
     property string query: ""
     property var recent: []
-    readonly property string recentPath: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/ranitax-v2/emoji-recientes.json"
+    readonly property string recentPath: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/anura/emoji-recientes.json"
 
     function norm(s) { return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase() }
     readonly property var shown: {

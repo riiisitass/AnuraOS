@@ -16,7 +16,7 @@ PanelWindow {
 
     readonly property bool full: Desk.trashFull
 
-    WlrLayershell.namespace: "ranitax-desktop"
+    WlrLayershell.namespace: "anura-desktop"
     WlrLayershell.layer: WlrLayer.Bottom
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore

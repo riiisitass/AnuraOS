@@ -1,4 +1,4 @@
-// RanitaxOS (live): liveuser no necesita contraseña. Solo en el live; el instalador lo borra.
+// AnuraOS (live): liveuser no necesita contraseña. Solo en el live; el instalador lo borra.
 polkit.addRule(function (action, subject) {
     if (subject.user == "liveuser") {
         return polkit.Result.YES;

@@ -1,4 +1,4 @@
--- RanitaxOS v2 · Hyprland base (Hyprland >= 0.55 se configura solo en Lua; hyprland.conf ya no se acepta)
+-- AnuraOS v2 · Hyprland base (Hyprland >= 0.55 se configura solo en Lua; hyprland.conf ya no se acepta)
 -- Comprobar:  Hyprland --verify-config --config ~/.config/hypr/hyprland.lua
 -- Referencia de la API: /usr/share/hypr/stubs/hl.meta.lua
 
@@ -6,7 +6,7 @@ local dir = (os.getenv("XDG_CONFIG_HOME") or (os.getenv("HOME") .. "/.config")) 
 local function load(name) dofile(dir .. name) end
 
 -- Paleta Tonal Translúcido (shell/theme/Theme.qml)
-RANITAX = {
+ANURA = {
     purple = "rgb(8b5cf6)",
     cyan   = "rgb(38bdf8)",
     border = "rgba(ffffff24)", -- borderSpecular oscuro (0.14)
@@ -23,11 +23,11 @@ hl.on("hyprland.start", function()
     -- redimensionar salían del tema por defecto, más chicas y de otro estilo
     hl.exec_cmd("hyprctl setcursor Bibata-Modern-Classic 24")
     hl.exec_cmd("hypridle")
-    -- el shell se vuelve a abrir solo si se cae (scripts/desktop/ranitax-shell)
-    hl.exec_cmd("ranitax-shell")
+    -- el shell se vuelve a abrir solo si se cae (scripts/desktop/anura-shell)
+    hl.exec_cmd("anura-shell")
     hl.exec_cmd("wl-paste --type text --watch cliphist store")
-    hl.exec_cmd("ranitax-anr")
-    hl.exec_cmd("ranitax-ventana vigilar")
+    hl.exec_cmd("anura-anr")
+    hl.exec_cmd("anura-ventana vigilar")
     hl.exec_cmd("wl-paste --type image --watch cliphist store")
 end)
 
@@ -51,7 +51,7 @@ hl.env("QT_QPA_PLATFORM", "wayland;xcb")
 hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
 hl.env("MOZ_ENABLE_WAYLAND", "1")
 hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
-if os.getenv("RANITAX_APPS_GL_SOFTWARE") == "1" then hl.env("LIBGL_ALWAYS_SOFTWARE", "1") end
+if os.getenv("ANURA_APPS_GL_SOFTWARE") == "1" then hl.env("LIBGL_ALWAYS_SOFTWARE", "1") end
 
 hl.config({
     input = {
@@ -68,7 +68,7 @@ hl.config({
         border_size = 0,
         col = {
             active_border = "rgba(ffffff38)",
-            inactive_border = RANITAX.border,
+            inactive_border = ANURA.border,
         },
         layout = "dwindle",
         -- agrandar desde el borde: zona de agarre más ancha que el borde de 1 px y
@@ -84,7 +84,7 @@ hl.config({
         inactive_opacity = 1.0,
         dim_inactive = true,
         dim_strength = 0.08,
-        shadow = { enabled = true, range = 30, render_power = 3, offset = "0 10", color = RANITAX.shadow },
+        shadow = { enabled = true, range = 30, render_power = 3, offset = "0 10", color = ANURA.shadow },
     },
     dwindle = { preserve_split = true },
     -- juego a pantalla completa: la imagen va directo al monitor sin pasar por el compositor (menos latencia)
@@ -112,8 +112,8 @@ hl.config({
 -- Ventanas del shell (Personalizar, Anura Store): flotantes, centradas, tamaño del diseño
 hl.window_rule({ name = "instalador", match = { class = "^(calamares|io.calamares.calamares)$" }, float = true, center = true, size = "1360 820" })
 -- terminales de tareas (instalar, quitar, actualizar): flotantes, centradas y delante de la Tienda
-hl.window_rule({ name = "tareas", match = { class = "^(ranitax-tarea)$" }, float = true, center = true, size = "980 600" })
-hl.window_rule({ name = "ventanas-ranitax", match = { class = "^(org.quickshell)$", title = "^(Personalizar|Anura Store)$" }, float = true, center = true })
+hl.window_rule({ name = "tareas", match = { class = "^(anura-tarea)$" }, float = true, center = true, size = "980 600" })
+hl.window_rule({ name = "ventanas-anura", match = { class = "^(org.quickshell)$", title = "^(Personalizar|Anura Store)$" }, float = true, center = true })
 
 load("animations.lua")
 load("ventanas.lua")

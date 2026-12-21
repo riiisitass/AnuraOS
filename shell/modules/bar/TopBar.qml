@@ -12,7 +12,7 @@ import "../../services"
 //   Derecha:   estado del sistema (red, Bluetooth, volumen, batería, avisos, apagado)
 //
 // La ventana es transparente y solo las islas reciben clics (mask). El blur lo
-// pone Hyprland por el namespace "ranitax-bar" (hypr/glass.lua).
+// pone Hyprland por el namespace "anura-bar" (hypr/glass.lua).
 PanelWindow {
     id: bar
 
@@ -24,7 +24,7 @@ PanelWindow {
     signal popoverRequested(string name)   // "network" | "bluetooth" | "audio" | "battery" | "notifications" | "power" | "calendar"
 
     // ── Capa ────────────────────────────────────────────────
-    WlrLayershell.namespace: "ranitax-bar"
+    WlrLayershell.namespace: "anura-bar"
     WlrLayershell.layer: WlrLayer.Top
     anchors { top: true; left: true; right: true }
     color: "transparent"
@@ -95,7 +95,7 @@ PanelWindow {
                 ?? DesktopEntries.heuristicLookup((active.appId || "").split(".").pop())
         }
         // ventanas del propio shell (Personalizar, Tienda…): su título, no «Quickshell»
-        readonly property string activeName: !active ? "" : (active.appId === "org.quickshell" || active.appId.startsWith("ranitax-") ? (active.title || "AnuraOS") : (activeEntry?.name ?? (active.title || active.appId || "")))   // sin lanzador: el título, nunca el ID crudo
+        readonly property string activeName: !active ? "" : (active.appId === "org.quickshell" || active.appId.startsWith("anura-") ? (active.title || "AnuraOS") : (activeEntry?.name ?? (active.title || active.appId || "")))   // sin lanzador: el título, nunca el ID crudo
 
         IslandButton {
             id: brand
@@ -202,13 +202,13 @@ PanelWindow {
                         model: [
                             { t: "Minimizar", i: "window-minimize-symbolic", a: () => appMenu.run("hl.dsp.window.move({ workspace = 'special:minimizadas', follow = false })") },
                             { t: "Maximizar o restaurar", i: "window-maximize-symbolic", a: () => appMenu.run("hl.dsp.window.fullscreen({ mode = 'maximized' })") },
-                            { t: "A la izquierda", i: "go-previous-symbolic", a: () => { appMenu.visible = false; Quickshell.execDetached(["ranitax-ventana", "izquierda"]) } },
-                            { t: "A la derecha", i: "go-next-symbolic", a: () => { appMenu.visible = false; Quickshell.execDetached(["ranitax-ventana", "derecha"]) } },
-                            { t: "Centrar", i: "zoom-fit-best-symbolic", a: () => { appMenu.visible = false; Quickshell.execDetached(["ranitax-ventana", "centrar"]) } },
+                            { t: "A la izquierda", i: "go-previous-symbolic", a: () => { appMenu.visible = false; Quickshell.execDetached(["anura-ventana", "izquierda"]) } },
+                            { t: "A la derecha", i: "go-next-symbolic", a: () => { appMenu.visible = false; Quickshell.execDetached(["anura-ventana", "derecha"]) } },
+                            { t: "Centrar", i: "zoom-fit-best-symbolic", a: () => { appMenu.visible = false; Quickshell.execDetached(["anura-ventana", "centrar"]) } },
                             { t: "Siempre visible", i: "view-pin-symbolic", a: () => appMenu.run("hl.dsp.window.pin()") },
                             { t: "Nueva ventana", i: "window-new-symbolic", a: () => { appMenu.visible = false; const e = leftIsland.activeEntry; if (e) e.execute() } },
                             { t: "Al siguiente escritorio", i: "go-next-symbolic", a: () => appMenu.run("hl.dsp.window.move({ workspace = 'r+1' })") },
-                            { t: "Captura de la ventana", i: "camera-photo-symbolic", a: () => { appMenu.visible = false; Quickshell.execDetached(["sh", "-c", "sleep 0.3; exec ranitax-screenshot ventana"]) } },
+                            { t: "Captura de la ventana", i: "camera-photo-symbolic", a: () => { appMenu.visible = false; Quickshell.execDetached(["sh", "-c", "sleep 0.3; exec anura-screenshot ventana"]) } },
                             { t: "Cerrar", i: "window-close-symbolic", a: () => appMenu.run("hl.dsp.window.close()") },
                             // cierra la app entera (todas sus ventanas y lo que deja en segundo plano), no solo esta ventana
                             { t: "Salir de la app", i: "application-exit-symbolic", a: () => { appMenu.visible = false; Quickshell.execDetached(["sh", "-c", `
