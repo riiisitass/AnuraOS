@@ -4,7 +4,7 @@
 _pkgname="calamares"
 pkgname="$_pkgname"
 pkgver=3.4.2
-pkgrel=2.9  # AnuraOS: dependencias, parche de particiones y español completo (ver VENDORED.md); 2.8: recompilado contra kpmcore 26.12; 2.9: avisos con AnuraOS
+pkgrel=2.10  # AnuraOS: dependencias, parche de particiones y español completo (ver VENDORED.md); 2.8: recompilado contra kpmcore 26.12; 2.9: avisos con AnuraOS; 2.10: nombres de kpmcore 26.12
 pkgdesc="Distribution-independent installer framework"
 url="https://codeberg.org/Calamares/calamares"
 license=("GPL-3.0-or-later")
@@ -33,13 +33,18 @@ _pkgext="tar.gz"
 source=("$_pkgname-$pkgver.$_pkgext"::"$url/releases/download/v$pkgver/$_pkgname-$pkgver.$_pkgext"
         # AnuraOS (§3.9): nunca redimensionar, sin "Borrar disco" ni reemplazar particiones si hay Windows;
         # elige solo el espacio libre, explica en dos pasos cómo avanzar y «Atrás» no se cierra con varias ESP.
-        'anura-particiones.patch')
+        'anura-particiones.patch'
+        # De upstream (d6d0b2b y 201bcb8): kpmcore 26.12 cambió nameForType a nombres para mostrar
+        # («Btrfs»); sin esto Calamares descarta btrfs, usa ext4 y los módulos que comparan con «btrfs» fallan.
+        'kpmcore-26.12.patch')
 sha256sums=('733bbbb00dc9f84874bd5c22960952f317ea2537565431179fa2152b2fbfdccc'
-            '71d23660ac383f977031f216ff9197b540cf430ae0d4a0e762e5dc4732c340bc')
+            '0060c34463f6cb727b2290bdc1816db38646fee5b8a998c947e814b2611ea88a'
+            '164af75bda744780b616f01f5c5ed57335bd4a330ad97bb0763c73f4d83618f6')
 
 prepare() {
   cd "$srcdir/$_pkgname-$pkgver"
   patch -Np1 -i "$srcdir/anura-particiones.patch"
+  patch -Np1 -i "$srcdir/kpmcore-26.12.patch"
   # es_MX está traducido a medias y no recurre a es: se usa la traducción completa de es.
   sed -i 's|<translation>minombredeusuario</translation>|<translation>nombre de usuario</translation>|' lang/calamares_es.ts
   sed -i 's|<translation>%Regresar</translation>|<translation>\&amp;Regresar</translation>|' lang/calamares_es.ts
@@ -99,7 +104,8 @@ build() {
   )
 
   cmake "${_cmake_options[@]}"
-  cmake --build build
+  # AnuraOS: 6 a la vez; con todos los núcleos y LTO, WSL (7 GB) se queda sin memoria
+  cmake --build build --parallel 6
 }
 
 package() {
