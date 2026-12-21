@@ -159,13 +159,13 @@ Rectangle {
                         width: (col.width - 12) / 2; height: 80; radius: 16
                         color: on ? "#33333F" : "#24242F"
                         border.width: on ? 2 : 1
-                        border.color: on ? "#8B5CF6" : "#33333F"
+                        border.color: on ? "#3B82F6" : "#33333F"
                         opacity: ok ? 1 : 0.45
                         Rectangle {
                             x: 16; anchors.verticalCenter: parent.verticalCenter
                             width: 24; height: 24; radius: 12
-                            color: "transparent"; border.width: 2; border.color: wc.on ? "#8B5CF6" : "#6B6B78"
-                            Rectangle { anchors.centerIn: parent; width: 12; height: 12; radius: 6; color: "#8B5CF6"; visible: wc.on }
+                            color: "transparent"; border.width: 2; border.color: wc.on ? "#3B82F6" : "#6B6B78"
+                            Rectangle { anchors.centerIn: parent; width: 12; height: 12; radius: 6; color: "#3B82F6"; visible: wc.on }
                         }
                         Column {
                             x: 52; anchors.verticalCenter: parent.verticalCenter
@@ -199,7 +199,7 @@ Rectangle {
                                 visible: sec.modelData.single
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: oneT.implicitWidth + 16; height: 20; radius: 10; color: "#33333F"
-                                Text { id: oneT; anchors.centerIn: parent; text: "elige una"; color: "#C4B5FD"; font.pixelSize: 11; font.bold: true; verticalAlignment: Text.AlignVCenter }
+                                Text { id: oneT; anchors.centerIn: parent; text: "elige una"; color: "#93C5FD"; font.pixelSize: 11; font.bold: true; verticalAlignment: Text.AlignVCenter }
                             }
                         }
                         Text { width: col.width; text: sec.modelData.h; color: "#A0A0AB"; font.pixelSize: 12; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
@@ -218,13 +218,13 @@ Rectangle {
                                 height: 72; radius: 16
                                 color: on ? "#33333F" : cArea.containsMouse ? "#33333F" : "#24242F"
                                 border.width: on ? 2 : 1
-                                border.color: on ? (modelData.fixed ? "#6B6B78" : "#8B5CF6") : "#33333F"
+                                border.color: on ? (modelData.fixed ? "#6B6B78" : "#3B82F6") : "#33333F"
                                 // inicial de la app (sin íconos de terceros dentro del instalador)
                                 Rectangle {
                                     x: 12; anchors.verticalCenter: parent.verticalCenter
                                     width: 44; height: 44; radius: 12
-                                    color: card.on && !card.modelData.fixed ? "#4C3A80" : "#1C1C26"
-                                    Text { anchors.centerIn: parent; text: card.modelData.n.charAt(0); color: "#C4B5FD"; font.pixelSize: 20; font.bold: true; verticalAlignment: Text.AlignVCenter }
+                                    color: card.on && !card.modelData.fixed ? "#1E3256" : "#1C1C26"
+                                    Text { anchors.centerIn: parent; text: card.modelData.n.charAt(0); color: "#93C5FD"; font.pixelSize: 20; font.bold: true; verticalAlignment: Text.AlignVCenter }
                                 }
                                 Column {
                                     x: 68; anchors.verticalCenter: parent.verticalCenter
@@ -238,7 +238,7 @@ Rectangle {
                                     anchors.right: parent.right; anchors.rightMargin: 12
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: 22; height: 22; radius: 11
-                                    color: card.on ? (card.modelData.fixed ? "#6B6B78" : "#8B5CF6") : "transparent"
+                                    color: card.on ? (card.modelData.fixed ? "#6B6B78" : "#3B82F6") : "transparent"
                                     border.width: card.on ? 0 : 2; border.color: "#6B6B78"
                                     Rectangle { anchors.centerIn: parent; visible: card.on; width: 8; height: 8; radius: 4; color: "#1C1C26" }
                                 }
@@ -269,7 +269,7 @@ Rectangle {
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 36; height: 36; radius: 18
-                color: "#8B5CF6"
+                color: "#3B82F6"
                 Text { anchors.centerIn: parent; text: page.picked.length; color: "#1C1C26"; font.pixelSize: 15; font.bold: true; verticalAlignment: Text.AlignVCenter }
             }
             Text {

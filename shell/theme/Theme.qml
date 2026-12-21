@@ -11,17 +11,17 @@ QtObject {
     // ── Acentos ─────────────────────────────────────────────
     // Acento principal: morado por defecto; el selector de fondos puede cambiarlo
     // por otro de la paleta aprobada (accents) o por el del fondo actual.
-    readonly property var accents: ["#8B5CF6", "#3B82F6", "#22D3EE", "#4ADE80", "#FB923C", "#9CA3AF"]
-    property color accentPurple: "#8B5CF6"
-    readonly property color accentCyan:   "#38BDF8"
+    readonly property var accents: ["#3B82F6", "#06B6D4", "#10B981", "#F59E0B", "#EF4444", "#94A3B8"]
+    property color accentPurple: "#3B82F6"
+    readonly property color accentCyan:   "#60A5FA"
 
     // ── Superficies «Tonal Translúcido» ─────────────────────
     // Escalones tonales semitransparentes afuera (con el blur real de Hyprland detrás) y planos
     // tonales limpios adentro. Sin bordes de 1 px internos, sin biseles ni filos de luz.
     // color medio del fondo de pantalla (lo calcula Wallpaper): el vidrio toma un 6 % de él y deja de
     // verse gris sobre fondos cálidos o fríos
-    property color wallTint: isDark ? "#0D0F1C" : "#F5F7FC"
-    readonly property real wallMix: 0.06
+    property color wallTint: isDark ? "#0F131B" : "#DCE9F8"
+    readonly property real wallMix: 0.10
     function _tint(r, g, b, a) {
         return Qt.rgba(r * (1 - wallMix) + wallTint.r * wallMix, g * (1 - wallMix) + wallTint.g * wallMix, b * (1 - wallMix) + wallTint.b * wallMix, a)
     }
@@ -57,30 +57,30 @@ QtObject {
 
     // Escalón 1 · islas de la barra, dock y lateral de las ventanas del shell
     readonly property color surfaceLowest: isDark
-        ? _tint(17/255, 19/255, 24/255, _cap(0.70 + smokeBoost + glassOpacity))
-        : _tint(234/255, 239/255, 247/255, _cap(0.78 + glassOpacity))
+        ? _tint(15/255, 19/255, 27/255, _cap(0.68 + smokeBoost + glassOpacity))
+        : _tint(234/255, 242/255, 252/255, _cap(0.72 + glassOpacity))
     // Escalón 2 · centro de control, menús, lanzador, popovers, widgets, OSD
     readonly property color surfaceBase: isDark
-        ? _tint(27/255, 30/255, 38/255, _cap(0.78 + glassOpacity))
-        : _tint(252/255, 253/255, 1, _cap(0.80 + glassOpacity))
+        ? _tint(23/255, 28/255, 38/255, _cap(0.76 + glassOpacity))
+        : _tint(244/255, 249/255, 255/255, _cap(0.76 + glassOpacity))
     // área de trabajo de Personalizar y Anura Store: algo más densa que el lateral, para leer cómodo
     readonly property color windowContent: isDark
-        ? _tint(24/255, 27/255, 35/255, _cap(0.90 + glassOpacity * 0.5))
-        : Qt.rgba(1, 1, 1, _cap(0.92 + glassOpacity * 0.5))
-    // planos interiores: tarjetas, mosaicos apagados, pistas, botones secundarios y − □ ×
-    readonly property color surfaceHigh: isDark ? Qt.rgba(1, 1, 1, 0.08) : inkA(0.055)
+        ? _tint(19/255, 24/255, 34/255, _cap(0.88 + glassOpacity * 0.5))
+        : _tint(244/255, 248/255, 254/255, _cap(0.86 + glassOpacity * 0.5))
+    // planos interiores: tarjetas más claras en modo claro para dar volumen sobre el vidrio translúcido
+    readonly property color surfaceHigh: isDark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.72)
     // hover suave sobre filas, botones y tarjetas
-    readonly property color surfaceHighest: isDark ? Qt.rgba(1, 1, 1, 0.14) : inkA(0.095)
+    readonly property color surfaceHighest: isDark ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.88)
     // PopupWindow sin blur del compositor (menú del dock, de la papelera, de la barra)
-    readonly property color menuSmoke: isDark ? Qt.rgba(27/255, 30/255, 38/255, 0.94) : Qt.rgba(252/255, 253/255, 1, 0.95)
+    readonly property color menuSmoke: isDark ? Qt.rgba(23/255, 28/255, 38/255, 0.94) : Qt.rgba(244/255, 248/255, 254/255, 0.94)
 
     // ── Contenedores activos pastel-tonales (siguen al acento elegido) ──
-    readonly property color tonalContainer: isDark ? _mix("#252A35", accentPurple, 0.28) : _mix("#FFFFFF", accentPurple, 0.18)
-    readonly property color tonalContainerHover: isDark ? _mix("#252A35", accentPurple, 0.36) : _mix("#FFFFFF", accentPurple, 0.26)
+    readonly property color tonalContainer: isDark ? _mix("#1E2636", accentPurple, 0.30) : _mix("#FFFFFF", accentPurple, 0.18)
+    readonly property color tonalContainerHover: isDark ? _mix("#1E2636", accentPurple, 0.40) : _mix("#FFFFFF", accentPurple, 0.26)
     // (no se llama «onTonalContainer»: junto a la propiedad tonalContainer, QML lo leía vacío y pintaba negro)
-    readonly property color inkOnTonal: isDark ? "#E5EAFF" : _mix("#11151E", accentPurple, 0.22)
-    // acento plano para los pocos llamados a la acción (Siguiente, Instalar): sin degradado neón
-    readonly property color accentSolid: accentPurple
+    readonly property color inkOnTonal: isDark ? "#E6F0FF" : _mix("#0F172A", accentPurple, 0.22)
+    // acento plano para los pocos llamados a la acción (Siguiente, Instalar): cobalto con alto contraste en claro
+    readonly property color accentSolid: isDark ? accentPurple : Qt.darker(accentPurple, 1.18)
 
     // ── Bordes ──
     // ninguno adentro; afuera, solo de día un halo casi imperceptible para que un panel blanco no se

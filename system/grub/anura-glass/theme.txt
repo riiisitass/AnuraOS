@@ -62,7 +62,7 @@ terminal-box: "menu_*.png"
     align = "center"
     text = "Iniciando en %d s…"
     font = "Inter Regular 14"
-    color = "#A78BFA"
+    color = "#60A5FA"
 }
 
 + label {

@@ -173,13 +173,13 @@ namespace AnuraInstaller
             catch { }
             try
             {
-                int captionColor = 0x00181311; // COLORREF BGR for #111318
+                int captionColor = 0x001B130F; // COLORREF BGR for #0F131B
                 DwmSetWindowAttribute(hwnd, DWMWA_CAPTION_COLOR, ref captionColor, sizeof(int));
             }
             catch { }
             try
             {
-                int borderColor = 0x00261E1B; // COLORREF BGR for #1B1E26
+                int borderColor = 0x00261C17; // COLORREF BGR for #171C26
                 DwmSetWindowAttribute(hwnd, DWMWA_BORDER_COLOR, ref borderColor, sizeof(int));
             }
             catch { }

@@ -3,7 +3,7 @@
 # Plymouth, GRUB y Calamares. Reemplaza a los paquetes de la v1. scripts/build-iso.sh arma root/ antes de makepkg.
 pkgname=anura-glass
 pkgver=2.0
-pkgrel=14
+pkgrel=15
 pkgdesc="Escritorio Tonal Translúcido de AnuraOS v2 (Quickshell + Hyprland)"
 arch=('any')
 url="https://anuraos.ranitaxos.workers.dev"
@@ -51,5 +51,5 @@ package() {
   ln -s /usr/share/anura-glass/assets "$pkgdir/etc/skel/.config/anura/assets"
   # reutilizar el fondo noche de AnuraOS sin duplicar archivo en SDDM
   install -d "$pkgdir/usr/share/sddm/themes/anura-glass"
-  ln -sf /usr/share/anura-glass/assets/wallpapers/ondas-noche.jpg "$pkgdir/usr/share/sddm/themes/anura-glass/fondo.jpg"
+  ln -sf /usr/share/anura-glass/assets/wallpapers/lago-noche.jpg "$pkgdir/usr/share/sddm/themes/anura-glass/fondo.jpg"
 }
