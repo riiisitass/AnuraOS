@@ -5,56 +5,57 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';">
   <meta name="referrer" content="no-referrer">
-  <meta name="theme-color" content="#111318">
-  <meta name="description" content="AnuraOS 2: un escritorio completo en español sobre Arch Linux y CachyOS. Juegos de Steam listos, tienda sin duplicados, copias Btrfs automáticas y tus archivos de Windows en un clic.">
-  <meta property="og:title" content="AnuraOS 2: cambia a Linux sin empezar de cero">
-  <meta property="og:description" content="Un escritorio completo en español sobre Arch Linux y CachyOS, listo para jugar desde el primer arranque.">
-  <meta property="og:image" content="assets/capturas/escritorio-oscuro.webp">
+  <meta name="theme-color" content="#0a0b10">
+  <meta name="description" content="AnuraOS es un sistema completo para tu PC, en español: rápido, bonito y listo para jugar desde el primer arranque. Gratis, sin anuncios y sin telemetría.">
+  <meta property="og:title" content="AnuraOS: deja Windows, quédate con todo lo demás">
+  <meta property="og:description" content="Un sistema completo para tu PC, en español, listo para jugar desde el primer arranque.">
+  <meta property="og:image" content="assets/og.jpg">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
-  <title>AnuraOS 2: cambia a Linux sin empezar de cero</title>
+  <title>AnuraOS</title>
   <link rel="icon" type="image/svg+xml" href="assets/anura-logo.svg">
-  <link rel="preload" href="assets/fuentes/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fuentes/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="estilos.css?v=6">
+  <link rel="stylesheet" href="estilos.css?v=7">
 </head>
 <body>
   <!-- Íconos Lucide (ISC) -->
   <svg class="sprite" aria-hidden="true" focusable="false">
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
-    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
     <symbol id="i-gamepad" viewBox="0 0 24 24"><path d="M6 11h4"/><path d="M8 9v4"/><path d="M15 12h.01"/><path d="M18 10h.01"/><path d="M17.32 5H6.68a4 4 0 0 0-3.98 3.59C2.6 9.42 2 14.46 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.41-1.41A2 2 0 0 1 9.83 16h4.34a2 2 0 0 1 1.41.59L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.55-.6-6.58-.69-7.26A4 4 0 0 0 17.32 5z"/></symbol>
     <symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></symbol>
     <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
-    <symbol id="i-bot" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></symbol>
     <symbol id="i-cpu" viewBox="0 0 24 24"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></symbol>
     <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="m2 2 20 20"/></symbol>
-    <symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></symbol>
     <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
     <symbol id="i-expand" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></symbol>
-    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></symbol>
-    <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 3l14 9-14 9z"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
     <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
     <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
     <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
-    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
-    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.4 18.4a9 9 0 0 0 0-12.7"/></symbol>
     <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+    <symbol id="i-grip" viewBox="0 0 24 24"><path d="m9 18-6-6 6-6"/><path d="m15 6 6 6-6 6"/></symbol>
+    <symbol id="i-discord" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M20.32 4.37a19.8 19.8 0 0 0-4.89-1.52.07.07 0 0 0-.08.04c-.21.38-.44.86-.6 1.25a18.27 18.27 0 0 0-5.5 0 12.6 12.6 0 0 0-.61-1.25.08.08 0 0 0-.08-.04 19.7 19.7 0 0 0-4.89 1.52.07.07 0 0 0-.03.03C.53 9.05-.32 13.58.1 18.06a.08.08 0 0 0 .03.06 19.9 19.9 0 0 0 6 3.03.08.08 0 0 0 .08-.03c.46-.63.87-1.3 1.23-2a.08.08 0 0 0-.04-.1 13.1 13.1 0 0 1-1.87-.9.08.08 0 0 1 0-.12l.37-.3a.07.07 0 0 1 .08 0c3.93 1.8 8.18 1.8 12.06 0a.07.07 0 0 1 .08 0l.37.3a.08.08 0 0 1 0 .12 12.3 12.3 0 0 1-1.87.9.08.08 0 0 0-.04.1c.36.7.77 1.37 1.22 2a.08.08 0 0 0 .09.03 19.8 19.8 0 0 0 6-3.03.08.08 0 0 0 .03-.05c.5-5.18-.84-9.68-3.55-13.66a.06.06 0 0 0-.03-.03zM8.02 15.33c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.96-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.96 2.42-2.16 2.42zm7.97 0c-1.18 0-2.15-1.08-2.15-2.42 0-1.33.95-2.42 2.15-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.95 2.42-2.16 2.42z"/></symbol>
+  <symbol id="i-github" viewBox="0 0 24 24"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></symbol>
   </svg>
 
   <a class="skip-link" href="#contenido">Saltar al contenido</a>
 
-  <header class="nav">
-    <div class="wrap nav__bar">
+  <header class="nav" id="nav">
+    <div class="nav__bar">
       <a class="brand" href="#contenido" aria-label="AnuraOS, inicio">
-        <img src="assets/anura-logo-blanco.svg" alt="" width="26" height="26">
+        <img src="assets/anura-logo-blanco.svg" alt="" width="24" height="24">
         <span>AnuraOS</span>
       </a>
       <nav id="nav-links" class="nav__links" aria-label="Navegación principal">
         <a href="#escritorio">Escritorio</a>
-        <a href="#funciones">Funciones</a>
+        <a href="#tienda">Tienda</a>
+        <a href="#juegos">Juegos</a>
         <a href="#instalar">Instalar</a>
         <a href="#preguntas">Preguntas</a>
       </nav>
@@ -66,170 +67,210 @@
   </header>
 
   <main id="contenido">
-    <!-- Hero -->
-    <section class="hero">
-      <div class="hero__wash" aria-hidden="true">
-        <img src="assets/ondas-noche.webp" alt="" width="1600" height="900" decoding="async">
-      </div>
-      <div class="wrap hero__grid">
-        <div class="hero__title">
-          <p class="hero__version">AnuraOS 2, versión 2026.12.20</p>
-          <h1>Cambia a Linux sin empezar de cero.</h1>
-        </div>
-        <div class="hero__copy">
-          <p class="hero__lead">
-            AnuraOS es un escritorio completo en español sobre Arch Linux y CachyOS.
-            Tus juegos de Steam funcionan desde el primer arranque, las apps se instalan desde una sola tienda y tus archivos de Windows se vienen contigo en un clic.
-          </p>
-          <div class="hero__actions">
-            <a class="btn" href="#descarga">
-              <svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>
-              Descargar AnuraOS
-            </a>
-            <a class="btn btn--quiet" href="https://discord.gg/wpPdqCw9ew" target="_blank" rel="noopener noreferrer">
-              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" stroke="none" d="M20.32 4.37a19.8 19.8 0 0 0-4.89-1.52.07.07 0 0 0-.08.04c-.21.38-.44.86-.6 1.25a18.27 18.27 0 0 0-5.5 0 12.6 12.6 0 0 0-.61-1.25.08.08 0 0 0-.08-.04 19.7 19.7 0 0 0-4.89 1.52.07.07 0 0 0-.03.03C.53 9.05-.32 13.58.1 18.06a.08.08 0 0 0 .03.06 19.9 19.9 0 0 0 6 3.03.08.08 0 0 0 .08-.03c.46-.63.87-1.3 1.23-2a.08.08 0 0 0-.04-.1 13.1 13.1 0 0 1-1.87-.9.08.08 0 0 1 0-.12l.37-.3a.07.07 0 0 1 .08 0c3.93 1.8 8.18 1.8 12.06 0a.07.07 0 0 1 .08 0l.37.3a.08.08 0 0 1 0 .12 12.3 12.3 0 0 1-1.87.9.08.08 0 0 0-.04.1c.36.7.77 1.37 1.22 2a.08.08 0 0 0 .09.03 19.8 19.8 0 0 0 6-3.03.08.08 0 0 0 .03-.05c.5-5.18-.84-9.68-3.55-13.66a.06.06 0 0 0-.03-.03zM8.02 15.33c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.96-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.96 2.42-2.16 2.42zm7.97 0c-1.18 0-2.15-1.08-2.15-2.42 0-1.33.95-2.42 2.15-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.95 2.42-2.16 2.42z"/></svg>
-              Unirse al Discord
-            </a>
-          </div>
-          <p class="hero__fine">Gratis, de código abierto y sin telemetría.</p>
-        </div>
-
+    <!-- Portada -->
+    <section class="hero" aria-labelledby="hero-h">
+      <div class="hero__bg" aria-hidden="true">
+        <img src="assets/fondo-ondas.webp" srcset="assets/fondo-ondas-1200.webp 1200w, assets/fondo-ondas.webp 2400w" sizes="100vw" alt="" width="2400" height="1350" decoding="async">
+        <span class="hero__aura hero__aura--a"></span>
+        <span class="hero__aura hero__aura--b"></span>
       </div>
 
-      <!-- Escritorio -->
-      <div class="wrap showcase" id="escritorio">
-        <div class="island" id="island" data-state="clock" aria-hidden="true">
-          <div class="island__pane" data-pane="clock"><strong id="island-time">00:20</strong><span id="island-date">dom 20</span></div>
-          <div class="island__pane" data-pane="music">
-            <span class="island__cover"><svg class="ico" aria-hidden="true"><use href="#i-music"/></svg></span>
-            <span class="island__text"><strong>Tu música</strong><span>sigue sonando arriba</span></span>
-            <span class="island__eq"><i></i><i></i><i></i><i></i></span>
-          </div>
-          <div class="island__pane" data-pane="ribbit">
-            <svg class="ico" aria-hidden="true"><use href="#i-bot"/></svg>
-            <strong>Ribbit está pensando</strong>
-            <span class="island__dots"><i></i><i></i><i></i></span>
-          </div>
-          <div class="island__pane" data-pane="volume">
-            <svg class="ico" aria-hidden="true"><use href="#i-volume"/></svg>
-            <span class="island__level"><i></i></span>
-            <strong>60 %</strong>
-          </div>
+      <div class="hero__copy">
+        <img class="hero__logo load" src="assets/anura-logo-blanco.svg" alt="" width="56" height="56">
+        <h1 id="hero-h" class="hero__title">
+          <span class="line load">Deja Windows.</span>
+          <span class="line load">Quédate con todo lo demás.</span>
+        </h1>
+        <p class="hero__lead load">
+          AnuraOS es un sistema completo para tu PC, en español: rápido, bonito y listo para jugar desde el primer arranque.
+          Gratis, sin anuncios y sin telemetría.
+        </p>
+        <div class="hero__actions load">
+          <a class="btn btn--glow" href="#descarga">
+            <svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>
+            Descargar AnuraOS
+          </a>
+          <a class="btn btn--glass" href="#escritorio">Ver el escritorio</a>
         </div>
-        <div class="showcase__stage" id="sim-stage">
-          <img class="shot is-shown" data-layer="0" src="assets/capturas/escritorio-oscuro.webp" srcset="assets/capturas/escritorio-oscuro-800.webp 800w, assets/capturas/escritorio-oscuro.webp 1600w" sizes="(max-width: 840px) 100vw, 1180px" alt="Escritorio de AnuraOS 2 en modo oscuro con el menú del clic derecho" width="1600" height="900" fetchpriority="high" decoding="async">
-          <img class="shot" data-layer="1" data-srcset="assets/capturas/escritorio-claro-800.webp 800w, assets/capturas/escritorio-claro.webp 1600w" sizes="(max-width: 840px) 100vw, 1180px" alt="Escritorio de AnuraOS 2 en modo claro" width="1600" height="900" decoding="async">
-          <img class="shot" data-layer="2" data-srcset="assets/capturas/lanzador-oscuro-800.webp 800w, assets/capturas/lanzador-oscuro.webp 1600w" sizes="(max-width: 840px) 100vw, 1180px" alt="Lanzador de aplicaciones de AnuraOS 2" width="1600" height="900" decoding="async">
-          <img class="shot" data-layer="5" data-srcset="assets/capturas/tienda-oscuro-800.webp 800w, assets/capturas/tienda-oscuro.webp 1600w" sizes="(max-width: 840px) 100vw, 1180px" alt="Anura Store con apps nativas y Flatpak" width="1600" height="900" decoding="async">
-          <img class="shot" data-layer="6" data-srcset="assets/capturas/control-oscuro-800.webp 800w, assets/capturas/control-oscuro.webp 1600w" sizes="(max-width: 840px) 100vw, 1180px" alt="Centro de control de AnuraOS 2" width="1600" height="900" decoding="async">
-          <img class="shot" data-layer="7" data-srcset="assets/capturas/bienvenida-claro-800.webp 800w, assets/capturas/bienvenida-claro.webp 1600w" sizes="(max-width: 840px) 100vw, 1180px" alt="Pantalla de bienvenida de AnuraOS 2" width="1600" height="900" decoding="async">
+        <p class="hero__fine load">Sobre Arch Linux y CachyOS. <a class="link" href="https://github.com/riiisitass/AnuraOS" target="_blank" rel="noopener noreferrer">Código abierto en GitHub</a></p>
+      </div>
+
+      <div class="hero__stage" id="hero-stage">
+        <div class="device" id="hero-device">
+          <button type="button" class="device__screen" data-lb="0" aria-label="Ampliar el escritorio de AnuraOS">
+            <img src="assets/capturas/escritorio-1920.webp"
+                 srcset="assets/capturas/escritorio-960.webp 960w, assets/capturas/escritorio-1920.webp 1920w, assets/capturas/escritorio-3840.webp 3840w"
+                 sizes="(max-width: 1280px) 94vw, 1200px"
+                 alt="Escritorio de AnuraOS en modo oscuro, con la barra superior y el dock"
+                 width="3840" height="2160" fetchpriority="high" decoding="async">
+          </button>
+          <span class="device__glare" aria-hidden="true"></span>
         </div>
-        <div class="showcase__bar">
-          <div class="tabs" role="toolbar" aria-label="Capturas del escritorio">
-            <button type="button" class="tab is-active" aria-pressed="true" data-scene="0" data-auto data-cap="Modo oscuro: barra en tres islas, menú del clic derecho y dock con tus apps.">Oscuro</button>
-            <button type="button" class="tab" aria-pressed="false" data-scene="1" data-cap="Modo claro: el escritorio mide el fondo y ajusta el contraste de textos e íconos.">Claro</button>
-            <button type="button" class="tab" aria-pressed="false" data-scene="2" data-auto data-cap="Lanzador: escribe lo que buscas y abre apps o ajustes sin recorrer menús.">Lanzador</button>
-            <button type="button" class="tab" aria-pressed="false" data-scene="5" data-auto data-cap="Anura Store: detecta lo instalado y te deja elegir entre versión nativa o Flatpak.">Tienda</button>
-            <button type="button" class="tab" aria-pressed="false" data-scene="6" data-auto data-cap="Centro de control: Wi-Fi, sonido, brillo y Modo Juego a un clic.">Control</button>
-            <button type="button" class="tab" aria-pressed="false" data-scene="7" data-cap="Bienvenida: eliges apariencia, colores y perfil de uso en cuatro pasos.">Bienvenida</button>
-          </div>
-          <div class="showcase__tools">
-            <button type="button" class="icon-btn" data-sim-pausa aria-pressed="false" aria-label="Pausar el cambio de capturas">
-              <svg class="ico" aria-hidden="true"><use href="#i-pause"/></svg>
-            </button>
-            <button type="button" class="icon-btn" id="sim-zoom" aria-label="Ampliar la captura actual">
-              <svg class="ico" aria-hidden="true"><use href="#i-expand"/></svg>
-            </button>
-          </div>
-        </div>
-        <p class="showcase__cap" id="sim-cap" aria-live="polite">Modo oscuro: barra en tres islas, menú del clic derecho y dock con tus apps.</p>
+        <span class="hero__floor" aria-hidden="true"></span>
       </div>
     </section>
 
-    <!-- Funciones -->
-    <section class="section" id="funciones" aria-labelledby="funciones-h">
+    <!-- Recorrido -->
+    <section class="tour" id="escritorio" aria-labelledby="tour-h">
       <div class="wrap">
-        <h2 id="funciones-h" class="section__title">Lo que cambia cuando te pasas.</h2>
+        <header class="head rise">
+          <h2 id="tour-h">Todo a mano.<br>Nada escondido.</h2>
+          <p>Un escritorio pensado para que nunca tengas que buscar nada. Lo que necesitas está a una tecla o a un clic.</p>
+        </header>
 
-        <article class="feature feature--wide">
-          <button type="button" class="frame frame--crop" data-lb-open="5" aria-label="Ampliar captura de Anura Store">
-            <img src="assets/capturas/tienda-detalle.webp" alt="Fichas de Anura Store con las etiquetas Nativa, Flatpak e Instalada" width="1104" height="490" loading="lazy" decoding="async">
-          </button>
-          <div class="feature__text">
-            <h3>Una sola tienda, sin duplicados</h3>
-            <p>Anura Store reúne paquetes nativos y Flatpak en la misma ficha. Sabe qué tienes instalado y te deja elegir cómo instalar cada app, así nunca terminas con dos copias del mismo programa.</p>
+        <div class="tour__grid">
+          <ol class="tour__steps">
+            <li class="tour__step is-active" data-step="0">
+              <span class="tour__key">Super</span>
+              <h3>Lanzador</h3>
+              <p>Pulsa Super y escribe. Abre apps y ajustes o haz un cálculo sin recorrer menús. Las apps se ordenan solas en Juegos, Internet y Sistema.</p>
+              <img class="tour__mobile" src="assets/capturas/lanzador-960.webp" srcset="assets/capturas/lanzador-960.webp 960w, assets/capturas/lanzador-1920.webp 1920w" sizes="94vw" alt="Lanzador de aplicaciones de AnuraOS" width="1920" height="1080" loading="lazy" decoding="async">
+            </li>
+            <li class="tour__step" data-step="1">
+              <span class="tour__key">Barra superior</span>
+              <h3>Centro de control</h3>
+              <p>Wi-Fi, Bluetooth, volumen, luz nocturna y Modo Juego a un clic, junto con lo que está sonando y las notificaciones del día.</p>
+              <img class="tour__mobile" src="assets/capturas/control-960.webp" srcset="assets/capturas/control-960.webp 960w, assets/capturas/control-1920.webp 1920w" sizes="94vw" alt="Centro de control de AnuraOS" width="1920" height="1080" loading="lazy" decoding="async">
+            </li>
+            <li class="tour__step" data-step="2">
+              <span class="tour__key">Al centro</span>
+              <h3>Panel de inicio</h3>
+              <p>Te saluda con el clima, tu música y accesos rápidos para capturar o grabar la pantalla, abrir la terminal o activar el modo Enfoque.</p>
+              <img class="tour__mobile" src="assets/capturas/dashboard-960.webp" srcset="assets/capturas/dashboard-960.webp 960w, assets/capturas/dashboard-1920.webp 1920w" sizes="94vw" alt="Panel de inicio de AnuraOS con clima y accesos rápidos" width="1920" height="1080" loading="lazy" decoding="async">
+            </li>
+            <li class="tour__step" data-step="3">
+              <span class="tour__key">Super + A</span>
+              <h3>Ribbit AI</h3>
+              <p>Un asistente que funciona dentro de tu equipo, sin mandar tus datos a la nube. Cambia ajustes, resume lo que ves y ejecuta comandos por ti.</p>
+              <img class="tour__mobile" src="assets/capturas/ribbit-960.webp" srcset="assets/capturas/ribbit-960.webp 960w, assets/capturas/ribbit-1920.webp 1920w" sizes="94vw" alt="Bienvenida de Ribbit AI, el asistente local de AnuraOS" width="1920" height="1080" loading="lazy" decoding="async">
+            </li>
+            <li class="tour__step" data-step="4">
+              <span class="tour__key">Primer arranque</span>
+              <h3>Bienvenida</h3>
+              <p>La primera vez te acompaña para elegir apariencia, colores y perfil de uso. En un par de minutos el escritorio queda a tu gusto.</p>
+              <img class="tour__mobile" src="assets/capturas/bienvenida-960.webp" srcset="assets/capturas/bienvenida-960.webp 960w, assets/capturas/bienvenida-1920.webp 1920w" sizes="94vw" alt="Pantalla de bienvenida de AnuraOS" width="1920" height="1080" loading="lazy" decoding="async">
+            </li>
+          </ol>
+
+          <div class="tour__sticky" aria-hidden="true">
+            <div class="tour__frame">
+              <img class="tour__shot is-shown" data-shot="0" data-src="lanzador" alt="" width="3840" height="2160" decoding="async">
+              <img class="tour__shot" data-shot="1" data-src="control" alt="" width="3840" height="2160" decoding="async">
+              <img class="tour__shot" data-shot="2" data-src="dashboard" alt="" width="3840" height="2160" decoding="async">
+              <img class="tour__shot" data-shot="3" data-src="ribbit" alt="" width="3840" height="2160" decoding="async">
+              <img class="tour__shot" data-shot="4" data-src="bienvenida" alt="" width="3840" height="2160" decoding="async">
+            </div>
+            <div class="tour__progress"><span id="tour-bar"></span></div>
           </div>
-        </article>
-
-        <div class="feature-pair">
-          <article class="feature">
-            <button type="button" class="frame frame--crop" data-lb-open="6" aria-label="Ampliar captura del Centro de control">
-              <img src="assets/capturas/control-detalle.webp" alt="Centro de control con los botones Modo oscuro, Modo Juego y el volumen" width="376" height="466" loading="lazy" decoding="async">
-            </button>
-            <h3>Modo Juego a un clic</h3>
-            <p>Desde el Centro de control pausas los efectos del escritorio y liberas memoria para jugar. Steam, Proton y Vulkan vienen instalados.</p>
-          </article>
-          <article class="feature feature--offset">
-            <button type="button" class="frame frame--crop" data-lb-open="3" aria-label="Ampliar captura de Personalizar">
-              <img src="assets/capturas/estilos-detalle.webp" alt="Personalizar, Estilos y Cristal: perfiles Sutil, Equilibrado y Sólido y desenfoque por superficie" width="578" height="528" loading="lazy" decoding="async">
-            </button>
-            <h3>El cristal, a tu medida</h3>
-            <p>Ajusta transparencia, desenfoque y densidad, cambia entre modo claro y oscuro, o apaga los efectos si prefieres un escritorio sólido.</p>
-          </article>
         </div>
+      </div>
+    </section>
 
-        <div class="base">
-          <h3 class="base__title">Y por debajo</h3>
-          <dl class="base__list">
-            <div>
-              <dt><svg class="ico" aria-hidden="true"><use href="#i-cpu"/></svg>Arch Linux con CachyOS</dt>
-              <dd>Kernel optimizado y actualizaciones firmadas con GPG.</dd>
-            </div>
-            <div>
-              <dt><svg class="ico" aria-hidden="true"><use href="#i-history"/></svg>Copias antes de actualizar</dt>
-              <dd>Una instantánea Btrfs automática que restauras en dos clics si algo falla.</dd>
-            </div>
-            <div>
-              <dt><svg class="ico" aria-hidden="true"><use href="#i-bot"/></svg>Ribbit AI en tu equipo</dt>
-              <dd>Un asistente local que libera la memoria cuando lo cierras.</dd>
-            </div>
-            <div>
-              <dt><svg class="ico" aria-hidden="true"><use href="#i-gamepad"/></svg>Gráfica híbrida resuelta</dt>
-              <dd>El escritorio usa la integrada y tus juegos, la dedicada.</dd>
-            </div>
-            <div>
-              <dt><svg class="ico" aria-hidden="true"><use href="#i-printer"/></svg>Impresoras que aparecen solas</dt>
-              <dd>CUPS, Gutenprint y AirPrint detectan las impresoras de tu red.</dd>
-            </div>
-            <div>
-              <dt><svg class="ico" aria-hidden="true"><use href="#i-eye-off"/></svg>Cero telemetría</dt>
-              <dd>Nada de lo que haces sale de tu equipo.</dd>
-            </div>
-          </dl>
+    <!-- Claro y oscuro -->
+    <section class="modes" aria-labelledby="modes-h">
+      <div class="wrap">
+        <header class="head head--center rise">
+          <h2 id="modes-h">De día o de noche.</h2>
+          <p>El modo claro mide tu fondo de pantalla y ajusta el contraste de textos e íconos. Arrastra para comparar.</p>
+        </header>
+        <div class="compare rise" id="compare">
+          <img class="compare__img" src="assets/capturas/escritorio-claro-1920.webp" srcset="assets/capturas/escritorio-claro-960.webp 960w, assets/capturas/escritorio-claro-1920.webp 1920w, assets/capturas/escritorio-claro-3840.webp 3840w" sizes="(max-width: 1280px) 94vw, 1200px" alt="Escritorio de AnuraOS en modo claro" width="3840" height="2160" loading="lazy" decoding="async">
+          <div class="compare__top">
+            <img class="compare__img" src="assets/capturas/lanzador-1920.webp" srcset="assets/capturas/lanzador-960.webp 960w, assets/capturas/lanzador-1920.webp 1920w, assets/capturas/lanzador-3840.webp 3840w" sizes="(max-width: 1280px) 94vw, 1200px" alt="Escritorio de AnuraOS en modo oscuro con el lanzador abierto" width="3840" height="2160" loading="lazy" decoding="async">
+          </div>
+          <span class="compare__tag compare__tag--l"><svg class="ico" aria-hidden="true"><use href="#i-moon"/></svg>Oscuro</span>
+          <span class="compare__tag compare__tag--r"><svg class="ico" aria-hidden="true"><use href="#i-sun"/></svg>Claro</span>
+          <span class="compare__handle" aria-hidden="true"><span><svg class="ico"><use href="#i-grip"/></svg></span></span>
+          <input class="compare__range" id="compare-range" type="range" min="0" max="100" value="50" aria-label="Comparar modo oscuro y modo claro">
+        </div>
+      </div>
+    </section>
+
+    <!-- Tienda -->
+    <section class="store" id="tienda" aria-labelledby="store-h">
+      <div class="wrap">
+        <div class="store__head">
+          <header class="head rise">
+            <h2 id="store-h">Todas tus apps.<br>Una sola tienda.</h2>
+            <p>Anura Store junta los paquetes nativos y Flatpak en la misma ficha, sabe qué tienes instalado y te deja elegir cómo instalar cada app. Nunca terminas con dos copias del mismo programa.</p>
+          </header>
+          <p class="counter rise" aria-label="20 303 aplicaciones en el catálogo"><strong id="app-count" data-to="20303">20&nbsp;303</strong><span>aplicaciones en el catálogo</span></p>
+        </div>
+        <ul class="apps rise" aria-label="Algunas apps de la tienda">
+          <li>Steam</li><li>Discord</li><li>Spotify</li><li>OBS Studio</li><li>VS Code</li><li>LibreOffice</li><li>GIMP</li><li>Heroic</li><li>Lutris</li><li>Bottles</li>
+        </ul>
+        <button type="button" class="shot-frame rise" data-lb="1" aria-label="Ampliar Anura Store">
+          <img src="assets/capturas/tienda-1920.webp" srcset="assets/capturas/tienda-960.webp 960w, assets/capturas/tienda-1920.webp 1920w, assets/capturas/tienda-3840.webp 3840w" sizes="(max-width: 1280px) 94vw, 1200px" alt="Anura Store con apps destacadas y populares" width="3840" height="2160" loading="lazy" decoding="async">
+        </button>
+      </div>
+    </section>
+
+    <!-- Personalizar -->
+    <section class="custom" aria-labelledby="custom-h">
+      <div class="wrap custom__grid">
+        <header class="head rise">
+          <h2 id="custom-h">Hazlo tuyo de verdad.</h2>
+          <p>Elige cuánto cristal quieres, Sutil, Equilibrado o Sólido, y ajusta el desenfoque de ventanas, islas y dock por separado. También cambias fondos, colores, sonidos y dónde van tus widgets.</p>
+          <div class="seg" role="group" aria-label="Ver Personalizar en">
+            <button type="button" class="seg__btn is-active" aria-pressed="true" data-custom="personalizar"><svg class="ico" aria-hidden="true"><use href="#i-moon"/></svg>Oscuro</button>
+            <button type="button" class="seg__btn" aria-pressed="false" data-custom="personalizar-claro"><svg class="ico" aria-hidden="true"><use href="#i-sun"/></svg>Claro</button>
+          </div>
+        </header>
+        <button type="button" class="shot-frame shot-frame--bleed rise" id="custom-frame" data-lb="2" aria-label="Ampliar Personalizar">
+          <img id="custom-img" src="assets/capturas/personalizar-1920.webp" srcset="assets/capturas/personalizar-960.webp 960w, assets/capturas/personalizar-1920.webp 1920w, assets/capturas/personalizar-3840.webp 3840w" sizes="(max-width: 960px) 94vw, 760px" alt="Personalizar, en Estilos y Cristal, con los perfiles de cristal y el desenfoque por superficie" width="3840" height="2160" loading="lazy" decoding="async">
+        </button>
+      </div>
+    </section>
+
+    <!-- Juegos y sistema -->
+    <section class="pillars" id="juegos" aria-labelledby="pillars-h">
+      <div class="wrap">
+        <header class="head head--center rise">
+          <h2 id="pillars-h">Listo para jugar.<br>Hecho para durar.</h2>
+        </header>
+        <div class="pillars__grid">
+          <div class="pillar rise">
+            <h3>Para jugar</h3>
+            <ul class="facts">
+              <li><svg class="ico" aria-hidden="true"><use href="#i-gamepad"/></svg><div><strong>Steam, Proton y Vulkan ya instalados</strong><span>Tu biblioteca funciona desde el primer arranque.</span></div></li>
+              <li><svg class="ico" aria-hidden="true"><use href="#i-layers"/></svg><div><strong>Heroic y Lutris</strong><span>Epic Games, GOG y Battle.net en el mismo equipo.</span></div></li>
+              <li><svg class="ico" aria-hidden="true"><use href="#i-zap"/></svg><div><strong>Modo Juego a un clic</strong><span>Pausa los efectos del escritorio y libera memoria.</span></div></li>
+              <li><svg class="ico" aria-hidden="true"><use href="#i-cpu"/></svg><div><strong>Gráfica híbrida resuelta</strong><span>El escritorio usa la integrada y tus juegos, la dedicada.</span></div></li>
+            </ul>
+          </div>
+          <div class="pillar rise">
+            <h3>Para durar</h3>
+            <ul class="facts">
+              <li><svg class="ico" aria-hidden="true"><use href="#i-history"/></svg><div><strong>Una copia antes de cada actualización</strong><span>Si algo falla, vuelves atrás en dos clics.</span></div></li>
+              <li><svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg><div><strong>Arch Linux con kernel CachyOS</strong><span>Rápido y con actualizaciones firmadas con GPG.</span></div></li>
+              <li><svg class="ico" aria-hidden="true"><use href="#i-printer"/></svg><div><strong>Impresoras que aparecen solas</strong><span>Las de tu red se detectan sin instalar nada.</span></div></li>
+              <li><svg class="ico" aria-hidden="true"><use href="#i-eye-off"/></svg><div><strong>Cero telemetría</strong><span>Nada de lo que haces sale de tu equipo.</span></div></li>
+            </ul>
+          </div>
         </div>
       </div>
     </section>
 
     <!-- Instalar -->
-    <section class="section section--tint" id="instalar" aria-labelledby="instalar-h">
+    <section class="install" id="instalar" aria-labelledby="instalar-h">
       <div class="wrap">
-        <div class="install__head">
-          <h2 id="instalar-h" class="section__title">Pásate desde Windows en tres pasos.</h2>
-          <p class="section__lead">El asistente para Windows 10 y 11 prepara el arranque de AnuraOS sin pendrive, o graba tu USB en un clic. No necesitas saber nada de Linux.</p>
-        </div>
+        <header class="head rise">
+          <h2 id="instalar-h">Pásate en tres pasos.</h2>
+          <p>El asistente para Windows 10 y 11 prepara el arranque sin pendrive, o graba tu USB en un clic. No necesitas saber nada de Linux.</p>
+        </header>
 
         <ol class="steps">
-          <li>
+          <li class="rise">
             <span class="steps__n" aria-hidden="true">1</span>
             <h3>Descarga el asistente y la imagen</h3>
             <p>Obtén <code>Instalar-AnuraOS.exe</code> y la ISO oficial en la sección de descarga.</p>
           </li>
-          <li>
+          <li class="rise">
             <span class="steps__n" aria-hidden="true">2</span>
             <h3>Prepara el arranque</h3>
             <p>Elige el arranque temporal sin USB, o selecciona tu pendrive y el asistente lo graba.</p>
           </li>
-          <li>
+          <li class="rise">
             <span class="steps__n" aria-hidden="true">3</span>
             <h3>Instala y trae tus cosas</h3>
             <p>El instalador te guía en español. Al terminar, Personalizar, en Desde Windows, copia tus carpetas y los favoritos del navegador.</p>
@@ -237,7 +278,7 @@
         </ol>
 
         <div class="install__exe">
-          <a id="exe-btn" class="btn btn--quiet is-disabled" href="#descarga" aria-disabled="true">
+          <a id="exe-btn" class="btn btn--glass is-disabled" href="#descarga" aria-disabled="true">
             <svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>
             <span>Asistente para Windows: en preparación</span>
           </a>
@@ -278,15 +319,16 @@
     </section>
 
     <!-- Descarga -->
-    <section class="section" id="descarga" aria-labelledby="descarga-h">
+    <section class="dl" id="descarga" aria-labelledby="descarga-h">
+      <div class="dl__bg" aria-hidden="true"></div>
       <div class="wrap">
-        <div class="download" id="download-box" data-iso-url="" data-iso-sha="" data-exe-url="" data-exe-sha="">
+        <div class="download rise" id="download-box" data-iso-url="" data-iso-sha="" data-exe-url="" data-exe-sha="">
           <div class="download__main">
-            <img class="download__logo" src="assets/anura-logo-blanco.svg" alt="" width="48" height="48">
-            <h2 id="descarga-h">Descarga AnuraOS 2</h2>
+            <img class="download__logo" src="assets/anura-logo-blanco.svg" alt="" width="52" height="52">
+            <h2 id="descarga-h">Descarga AnuraOS</h2>
             <p class="download__spec">Versión 2026.12.20 para PC de 64 bits, 3,7 GiB</p>
-            <p class="status" id="download-status-wrap"><span class="status__dot" aria-hidden="true"></span><span id="download-status">La imagen nueva se está preparando. Te avisamos en Discord en cuanto se publique.</span></p>
-            <a id="download-btn" class="btn" href="https://discord.gg/wpPdqCw9ew" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Avísame cuando esté lista</a>
+            <p class="status"><span class="status__dot" aria-hidden="true"></span><span id="download-status">La imagen nueva se está preparando. Te avisamos en Discord en cuanto se publique.</span></p>
+            <a id="download-btn" class="btn btn--glow" href="https://discord.gg/wpPdqCw9ew" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Avísame cuando esté lista</a>
             <p class="download__links" id="iso-links" hidden>
               <a class="link" id="iso-sha-link" href="#descarga">Archivo .sha256</a>
               <a class="link" id="iso-sig-link" href="#descarga">Firma GPG (.sig)</a>
@@ -326,9 +368,12 @@
     </section>
 
     <!-- Preguntas -->
-    <section class="section section--tint" id="preguntas" aria-labelledby="preguntas-h">
-      <div class="wrap faq">
-        <h2 id="preguntas-h" class="section__title">Preguntas frecuentes</h2>
+    <section class="faq" id="preguntas" aria-labelledby="preguntas-h">
+      <div class="wrap faq__grid">
+        <header class="head rise">
+          <h2 id="preguntas-h">Preguntas frecuentes</h2>
+          <p>¿Te queda otra duda? Pregunta en el <a class="link" href="https://discord.gg/wpPdqCw9ew" target="_blank" rel="noopener noreferrer">Discord de AnuraOS</a> o revisa el <a class="link" href="https://github.com/riiisitass/AnuraOS" target="_blank" rel="noopener noreferrer">código en GitHub</a>.</p>
+        </header>
         <div class="faq__list">
           <details class="disclosure">
             <summary><span>¿Necesito un pendrive para instalar AnuraOS?</span><svg class="ico" aria-hidden="true"><use href="#i-down"/></svg></summary>
@@ -359,7 +404,7 @@
             <div class="tech">
               <ul>
                 <li><strong>Base:</strong> Arch Linux x86_64 con kernel y repositorios de CachyOS.</li>
-                <li><strong>Escritorio:</strong> Hyprland 0.57 y Quickshell (Qt 6 / QML), en modo claro y oscuro.</li>
+                <li><strong>Escritorio:</strong> Hyprland y Quickshell (Qt 6 / QML), en modo claro y oscuro.</li>
                 <li><strong>Sistema:</strong> Btrfs con Snapper y <code>grub-btrfs</code>, <code>zram</code> y Secure Boot con <code>sbctl</code>.</li>
                 <li><strong>Juegos y periféricos:</strong> Vulkan 32/64, Proton-CachyOS, <code>ntsync</code>, <code>gamescope</code>, <code>mangohud</code>, CUPS con Avahi y AirPrint.</li>
               </ul>
@@ -388,7 +433,8 @@
         <a href="#escritorio">Escritorio</a>
         <a href="#instalar">Instalar</a>
         <a href="#descarga">Descargar</a>
-        <a href="https://discord.gg/wpPdqCw9ew" target="_blank" rel="noopener noreferrer">Discord</a>
+        <a href="https://github.com/riiisitass/AnuraOS" target="_blank" rel="noopener noreferrer"><svg class="ico" aria-hidden="true"><use href="#i-github"/></svg>GitHub</a>
+        <a href="https://discord.gg/wpPdqCw9ew" target="_blank" rel="noopener noreferrer"><svg class="ico" aria-hidden="true"><use href="#i-discord"/></svg>Discord</a>
       </nav>
     </div>
   </footer>
@@ -397,12 +443,12 @@
     <button class="lightbox__btn lightbox__close" type="button" aria-label="Cerrar"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
     <button class="lightbox__btn lightbox__prev" type="button" aria-label="Captura anterior"><svg class="ico" aria-hidden="true"><use href="#i-left"/></svg></button>
     <figure class="lightbox__fig">
-      <img id="lb-img" src="assets/capturas/escritorio-oscuro.webp" alt="" width="1600" height="900">
+      <img id="lb-img" alt="" width="3840" height="2160">
       <figcaption><span id="lb-cap"></span><span id="lb-count" class="lightbox__count"></span></figcaption>
     </figure>
     <button class="lightbox__btn lightbox__next" type="button" aria-label="Captura siguiente"><svg class="ico" aria-hidden="true"><use href="#i-right"/></svg></button>
   </div>
 
-  <script src="app.js?v=4" defer></script>
+  <script src="app.js?v=5" defer></script>
 </body>
 </html>
