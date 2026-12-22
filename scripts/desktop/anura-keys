@@ -29,6 +29,7 @@ Super + flechas           Moverse entre ventanas
 Super + 1…5               Ir al escritorio 1…5
 Super + Shift + 1…5       Mover la ventana al escritorio 1…5
 Alt + Tab                 Cambiar de ventana
+Super + Tab               Ver todas las ventanas del escritorio
 Super + W                 Cambiar el fondo
 Impr Pant                 Captura de una zona (copiada)
 Shift + Impr Pant         Captura de pantalla completa (guardada)

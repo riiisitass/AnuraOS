@@ -96,7 +96,7 @@ hl.bind(mod .. " + period", overlay("emoji"))                    -- panel de emo
 -- más atajos de todos los días
 hl.bind(mod .. " + N", overlay("control"))                       -- notificaciones y ajustes rápidos
 hl.bind(mod .. " + B", hl.dsp.exec_cmd("xdg-open https://duckduckgo.com"))   -- navegador
-hl.bind(mod .. " + Tab", hl.dsp.exec_cmd(qs .. "switcher next"))
+hl.bind(mod .. " + Tab", overlay("overview"))                    -- vista de todas las ventanas
 hl.bind(mod .. " + equal", hl.dsp.exec_cmd("anura-lupa mas"))   -- lupa
 hl.bind(mod .. " + plus", hl.dsp.exec_cmd("anura-lupa mas"))
 hl.bind(mod .. " + minus", hl.dsp.exec_cmd("anura-lupa menos"))

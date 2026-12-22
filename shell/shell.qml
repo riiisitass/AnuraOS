@@ -173,6 +173,7 @@ ShellRoot {
         }
     }
     LazyOverlay { name: "keys"; KeysSheet {} }
+    LazyOverlay { name: "overview"; Overview {} }     // Super + Tab: todas las ventanas del escritorio
     LazyLoader {
         id: switcherL
         onActiveChanged: if (!active) Qt.callLater(gc)
