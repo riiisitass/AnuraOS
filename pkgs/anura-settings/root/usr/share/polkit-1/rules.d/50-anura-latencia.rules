@@ -1,0 +1,10 @@
+// AnuraOS: el Modo Juego del escritorio arranca y detiene anura-latencia.service sin pedir contraseña,
+// solo desde la sesión activa y local, y solo ese servicio con start o stop.
+polkit.addRule(function (action, subject) {
+    if (action.id == "org.freedesktop.systemd1.manage-units" &&
+        action.lookup("unit") == "anura-latencia.service" &&
+        (action.lookup("verb") == "start" || action.lookup("verb") == "stop") &&
+        subject.active && subject.local) {
+        return polkit.Result.YES;
+    }
+});
