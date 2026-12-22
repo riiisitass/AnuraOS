@@ -66,7 +66,8 @@ Rectangle {
     // sin nada sonando: en vez de controles apagados, un acceso a la carpeta de música
     GlassButton {
         visible: !Media.active
-        anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+        // mismo margen que la carátula a la izquierda (16 px)
+        anchors { right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
         height: 36
         text: "Mi música"
         // un clic cada 2 s: los clics seguidos ya no abren una ventana de Archivos por clic
@@ -76,7 +77,9 @@ Rectangle {
     Row {
         id: controls
         visible: Media.active
-        anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+        // los botones tienen 36 px de área y el ícono 16: se descuenta el aire interno para que el último
+        // ícono quede a 16 px del borde, como la carátula
+        anchors { right: parent.right; rightMargin: Math.max(0, Theme.space4 - (Theme.hitSize - 16) / 2); verticalCenter: parent.verticalCenter }
         IslandButton { onClicked: Media.previous(); Icon { themeName: "media-skip-backward-symbolic"; size: 16 } }
         IslandButton { onClicked: Media.toggle(); Icon { themeName: Media.playing ? "media-playback-pause-symbolic" : "media-playback-start-symbolic"; size: 18 } }
         IslandButton { onClicked: Media.next(); Icon { themeName: "media-skip-forward-symbolic"; size: 16 } }
