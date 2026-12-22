@@ -188,13 +188,46 @@ Singleton {
         path: root.path
         printErrors: false
         onLoaded: {
-            try { const o = JSON.parse(text()); root.keys.forEach(k => { if (o[k] !== undefined) root[k] = o[k] }) } catch (e) {}
+            let o = {}
+            try { o = JSON.parse(text()); root.keys.forEach(k => { if (o[k] !== undefined) root[k] = o[k] }) } catch (e) {}
+            if (o.lightMode === undefined) ramProbe.running = true
             root._loaded = true
             root.apply()
             Shortcuts.load(root.keyOverrides, root.customKeys)
         }
         // sin preferencias guardadas (sesión en vivo, primer arranque) también se aplican las de fábrica:
         // si no, un Modo Juego interrumpido dejaba el desenfoque y las sombras apagados
-        onLoadFailed: { root._loaded = true; root.apply() }
+        onLoadFailed: { root._loaded = true; root.apply(); ramProbe.running = true }
+    }
+    // Primer arranque en un equipo con 4 GB de RAM o menos: Modo Ligero de entrada (sin desenfoque ni
+    // sombras), con un aviso para quitarlo. Solo mira la RAM: el desenfoque se mantiene en máquinas
+    // virtuales y sin GPU. Una vez guardado lightMode (sí o no) no se vuelve a decidir.
+    Process {
+        id: ramProbe
+        command: ["awk", "/^MemTotal:/ { print $2 }", "/proc/meminfo"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const kb = parseInt(text) || 0
+                if (kb <= 0) return
+                const poca = kb <= 4.3 * 1024 * 1024
+                root.set("lightMode", poca)
+                if (poca) root._lightGb = Math.round(kb / 1048576)
+            }
+        }
+    }
+    // el aviso espera a que se cierre la bienvenida del primer arranque (la tapa entera): mientras
+    // espera se mira cada 3 s si ya existe setup.json, y se deja de mirar al mostrarlo
+    property int _lightGb: 0
+    Timer { id: lightWait; interval: 3000; repeat: true; running: root._lightGb > 0; triggeredOnStart: true
+            onTriggered: if (!setupDone.running) setupDone.running = true }
+    Process {
+        id: setupDone
+        command: ["sh", "-c", 'test -f "${XDG_STATE_HOME:-$HOME/.local/state}/anura/setup.json"']
+        onExited: code => {
+            if (code !== 0 || root._lightGb <= 0) return
+            Notifs.toast("Modo Ligero activado", "Este equipo tiene " + root._lightGb + " GB de RAM: sin desenfoque ni sombras va más fluido",
+                         "power-profile-power-saver-symbolic", { actions: [{ t: "Desactivar", a: () => root.set("lightMode", false) }] })
+            root._lightGb = 0
+        }
     }
 }
