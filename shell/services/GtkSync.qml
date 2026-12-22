@@ -25,17 +25,21 @@ if command -v gsettings >/dev/null; then
     # botones a la izquierda, como la barra de las demás ventanas (antes ":" los dejaba sin cerrar)
     gsettings set org.gnome.desktop.wm.preferences button-layout "$lay"
 fi
+# GTK 3: sin «prefer-dark» (lo lee solo al abrir la app y, con el tema claro, carga su variante oscura:
+# una app abierta no volvía al claro); el nombre del tema ya dice el modo y GTK lo sigue en vivo
 for v in 3.0 4.0; do
     d="\${XDG_CONFIG_HOME:-$HOME/.config}/gtk-$v"; mkdir -p "$d"
-    printf '[Settings]\\ngtk-theme-name=%s\\ngtk-icon-theme-name=%s\\ngtk-font-name=Inter 10\\ngtk-cursor-theme-name=Bibata-Modern-Classic\\ngtk-cursor-theme-size=24\\ngtk-application-prefer-dark-theme=%s\\ngtk-decoration-layout=%s\\n' "$gtk" "$ico" "$dark" "$lay" > "$d/settings.ini"
+    pd=$dark; [ "$v" = 3.0 ] && pd=0
+    printf '[Settings]\\ngtk-theme-name=%s\\ngtk-icon-theme-name=%s\\ngtk-font-name=Inter 10\\ngtk-cursor-theme-name=Bibata-Modern-Classic\\ngtk-cursor-theme-size=24\\ngtk-application-prefer-dark-theme=%s\\ngtk-decoration-layout=%s\\n' "$gtk" "$ico" "$pd" "$lay" > "$d/settings.ini"
 done
-# cristal ahumado en las apps GTK 3 (Thunar…): fondo translúcido para que se vea el blur de Hyprland
-if [ "$dark" = 1 ]; then bg='rgba(26,28,36,0.82)'; side='rgba(255,255,255,0.035)'; else bg='rgba(246,247,250,0.86)'; side='rgba(0,0,0,0.035)'; fi
-cat > "\${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/gtk.css" <<FIN
-/* AnuraOS: cristal ahumado (lo escribe el shell al cambiar de modo) */
-window.background { background-color: $bg; }
+# cristal ahumado en las apps GTK 3 (Thunar…): fondo translúcido para que se vea el blur de Hyprland.
+# Con los colores del tema (adw-gtk3) y no fijos: GTK lee este archivo una sola vez, al abrir la app, y al
+# cambiar de modo con la app abierta un color fijo dejaba el fondo del modo anterior (texto ilegible).
+cat > "\${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/gtk.css" <<'FIN'
+/* AnuraOS: cristal ahumado; sigue el modo claro u oscuro del tema sin reabrir la app */
+window.background { background-color: alpha(@window_bg_color, 0.84); }
 .view, iconview, treeview.view, scrolledwindow, viewport, notebook > stack, statusbar, .thunar .standard-view { background-color: transparent; }
-.sidebar, placessidebar list, placessidebar { background-color: $side; }
+.sidebar, placessidebar list, placessidebar { background-color: alpha(@window_fg_color, 0.035); }
 FIN
 # apps Qt: estilo Fusion con la paleta Zafiro y el acento (qt6ct, paleta propia). Kvantum sin formas
 # propias pintaba las ventanas en gris y no respetaba los colores; Fusion usa cada color tal cual.
