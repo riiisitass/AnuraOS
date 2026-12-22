@@ -134,6 +134,7 @@ wf-recorder
 gpu-screen-recorder
 qrencode
 poppler
+gocryptfs
 python-pillow
 # Impresoras: CUPS con controladores comunes, detección en la red y ventana de ajustes
 cups

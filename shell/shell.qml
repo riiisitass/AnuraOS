@@ -176,6 +176,7 @@ ShellRoot {
     LazyOverlay { name: "overview"; Overview {} }
     LazyOverlay { name: "quicklook"; QuickLook { path: Overlays.lookPath } }
     property string sharePath: ""
+    LazyOverlay { name: "boveda"; VaultPopover {} }                               // carpeta cifrada con contraseña
     LazyOverlay { name: "share"; SharePopover { path: shellRoot.sharePath } }   // un archivo al celular por QR     // Super + Tab: todas las ventanas del escritorio
     LazyLoader {
         id: switcherL
@@ -417,6 +418,12 @@ ShellRoot {
     }
     IpcHandler {
         // compartir un archivo por QR en la red local (clic derecho en Archivos, aviso de captura)
+        target: "boveda"
+        function open(): void { Overlays.open("boveda") }
+        // la cierra sin preguntar (al bloquear o cerrar sesión)
+        function lock(): void { Quickshell.execDetached(["sh", "-c", 'mountpoint -q "$HOME/Bóveda" && fusermount3 -u "$HOME/Bóveda"']) }
+    }
+    IpcHandler {
         target: "share"
         function file(path: string): void { Overlays.close(); shellRoot.sharePath = path; Overlays.open("share") }
     }
