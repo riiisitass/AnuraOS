@@ -14,8 +14,13 @@ enable nvidia-powerd.service
 # Bluetooth activo: la interfaz lee el adaptador por D-Bus y sin bluetoothd muestra "no hay adaptador".
 # El adaptador se enciende y apaga desde el centro de control.
 enable bluetooth.service
+# Impresoras y equipos de la red por activación de socket: CUPS y Avahi no arrancan con el sistema
+# (el escritorio llega antes), sino la primera vez que algo los usa (imprimir, buscar impresoras)
 disable cups.service
+enable cups.socket
+enable cups.path
 disable avahi-daemon.service
+enable avahi-daemon.socket
 # La red la lleva NetworkManager (con systemd-resolved): sin esto el preset de systemd activaría también
 # systemd-networkd y su wait-online. systemd-homed no se usa (cuentas clásicas de /etc/passwd).
 enable systemd-resolved.service
