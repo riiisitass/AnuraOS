@@ -68,7 +68,9 @@ Singleton {
     property bool clock12h: false             // 3:05 p. m. en vez de 15:05
     property bool batteryPercent: true        // porcentaje junto al ícono de batería
     property bool barPerf: true               // aros de CPU y temperatura en la isla derecha
-    property bool autoGameMode: true          // Modo Juego solo al jugar en pantalla completa
+    property bool autoGameMode: true          // Modo Juego solo al abrir un juego
+    property bool gameFreeze: true            // Modo Juego: congela las apps de fondo que no suenan ni trabajan
+    property bool gameFocus: true             // Modo Juego: lo de fondo a los núcleos que el juego no prefiere
     property bool doNotDisturb: false
     property bool mangohud: false             // FPS y rendimiento sobre los juegos (MangoHud)
     property bool replay: false               // repetición instantánea: los últimos 30 s, Alt+F10 los guarda
@@ -85,7 +87,7 @@ Singleton {
     property bool askWithQuestion: true       // «?» en el lanzador pregunta a Ribbit
 
     readonly property string path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/anura/prefs.json"
-    readonly property var keys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "autoHideWidgets", "widgetLayout", "sound", "displayName", "rounding", "gaps", "profile", "dimInactive", "lockMinutes", "lockClock", "unlockAnim", "lockWater", "systemSounds", "showActiveApp", "showTrash", "dockTrash", "snapGrid", "showDesktopFiles", "clockSeconds", "clock12h", "batteryPercent", "barPerf", "autoGameMode", "mangohud", "replay", "gameFsr", "protonWayland", "chargeLimit", "doNotDisturb", "launches", "hiddenApps", "iconOrder", "iconPos", "superLauncher", "askWithQuestion", "windowButtons", "tiling", "mutedApps", "quietNights", "phone", "autoDark", "autoNightLight", "wallRotate", "kbLayout", "mouseSpeed", "naturalScroll", "tapClick", "repeatRate", "repeatDelay", "scale", "hotCorner", "dockAutoHide", "dockSize", "trashAutoClean", "screenOffMinutes", "suspendMinutes", "keyOverrides", "customKeys"]
+    readonly property var keys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "autoHideWidgets", "widgetLayout", "sound", "displayName", "rounding", "gaps", "profile", "dimInactive", "gameFreeze", "gameFocus", "lockMinutes", "lockClock", "unlockAnim", "lockWater", "systemSounds", "showActiveApp", "showTrash", "dockTrash", "snapGrid", "showDesktopFiles", "clockSeconds", "clock12h", "batteryPercent", "barPerf", "autoGameMode", "mangohud", "replay", "gameFsr", "protonWayland", "chargeLimit", "doNotDisturb", "launches", "hiddenApps", "iconOrder", "iconPos", "superLauncher", "askWithQuestion", "windowButtons", "tiling", "mutedApps", "quietNights", "phone", "autoDark", "autoNightLight", "wallRotate", "kbLayout", "mouseSpeed", "naturalScroll", "tapClick", "repeatRate", "repeatDelay", "scale", "hotCorner", "dockAutoHide", "dockSize", "trashAutoClean", "screenOffMinutes", "suspendMinutes", "keyOverrides", "customKeys"]
     // solo estas cambian Hyprland: las demás no mandan un hyprctl cada vez
     readonly property var visualKeys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "rounding", "gaps", "dimInactive", "windowButtons", "tiling", "kbLayout", "mouseSpeed", "naturalScroll", "tapClick", "repeatRate", "repeatDelay", "scale"]
     property bool _loaded: false

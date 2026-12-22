@@ -1,0 +1,295 @@
+#!/usr/bin/env python3
+# anura-fondo: qué hacer con lo que no es el juego mientras dura el Modo Juego. Lo llama el shell
+# (services/GameWatch.qml) solo cuando se abre, se cierra o se enfoca una ventana: no queda corriendo.
+#   juegos                         direcciones de las ventanas que son juegos, una por línea
+#   aplicar [congelar] [nucleos]   congela las apps de fondo y las manda a otros núcleos
+#   pausa                          descongela todo por un momento (hay un panel del shell abierto)
+#   soltar                         todo vuelve a como estaba
+#   nucleos                        núcleos para lo de fondo (vacío: este procesador no lo necesita)
+# Nunca congela: el juego, su lanzador, la ventana activa, lo que suena, usa el micrófono o graba,
+# lo que está descargando un archivo, ni las apps de SIEMPRE.
+import fcntl, glob, json, os, re, signal, subprocess, sys
+
+RT = os.environ.get("XDG_RUNTIME_DIR") or "/tmp"
+ESTADO = os.path.join(RT, "anura-fondo.json")
+MARCA = os.path.join(RT, "anura-congelada.")       # anura-anr no avisa «no responde» por estas
+
+# juegos seguros, también en ventana
+JUEGO = re.compile(r"^steam_app_|^gamescope|^lutris-game|^heroic-game|^minecraft|^retroarch|(^|\.)(rpcs3|dolphin-emu|pcsx2|ppsspp|duckstation|ryujinx|cemu|xemu|melonds|azahar|citra|shadps4|flycast|mgba)", re.I)
+# programas de Windows: solo cuentan a pantalla completa (en ventana puede ser cualquier programa)
+WINDOWS = re.compile(r"\.exe$|^wine|^proton|^steam_proton", re.I)
+VARIABLES = ("SteamAppId", "SteamGameId", "LUTRIS_GAME_UUID", "HEROIC_APP_NAME")
+
+SIEMPRE = re.compile(
+    r"steam|lutris|heroic|bottles|gamescope|wine|\.exe\b|mangohud|goverlay"            # lanzadores
+    r"|discord|vesktop|webcord|telegram|signal|whatsapp|teamspeak|mumble|element|slack|zoom|teams"  # llamadas
+    r"|\bobs\b|obsproject|recorder|kooha|spotify|music|rhythmbox|strawberry|elisa|vlc|mpv|celluloid"               # música y grabación
+    r"|kitty|terminal|konsole|alacritty|foot|wezterm|ghostty|anura-tarea|quickshell"                # tareas en marcha
+    r"|thunar|nautilus|dolphin$|calamares|torrent|transmission|fragments|jdownloader"               # copias y descargas
+    r"|virtualbox|virt-manager|qemu|kdeconnect|polkit|pinentry|keepass|bitwarden", re.I)
+DESCARGA = (".part", ".crdownload", ".download", ".opdownload")
+
+
+def orden(*a):
+    return subprocess.run(a, capture_output=True, text=True, timeout=5).stdout
+
+
+def hypr(que):
+    try:
+        return json.loads(orden("hyprctl", "-j", que))
+    except (ValueError, OSError, subprocess.TimeoutExpired):
+        return [] if que == "clients" else {}
+
+
+def procesos():
+    """pid → (padre, hora de inicio), solo los del usuario."""
+    r, yo = {}, os.getuid()
+    for d in os.listdir("/proc"):
+        if not d.isdigit():
+            continue
+        try:
+            if os.stat("/proc/" + d).st_uid != yo:
+                continue
+            s = open("/proc/%s/stat" % d).read()
+            c = s[s.rindex(")") + 2:].split()
+            r[int(d)] = (int(c[1]), c[19])
+        except (OSError, ValueError, IndexError):
+            pass
+    return r
+
+
+def arbol(pid, procs):
+    hijos = {}
+    for p, (padre, _) in procs.items():
+        hijos.setdefault(padre, []).append(p)
+    r, cola = set(), [pid]
+    while cola:
+        p = cola.pop()
+        if p in procs and p not in r:
+            r.add(p)
+            cola += hijos.get(p, [])
+    return r
+
+
+def de_lanzador(pid):
+    """El juego lo abrió Steam, Lutris o Heroic (también los nativos, que no se reconocen por la clase)."""
+    try:
+        if re.match(r"steam|lutris|heroic", open("/proc/%d/comm" % pid).read(), re.I):
+            return False
+        env = open("/proc/%d/environ" % pid, "rb").read().decode(errors="replace").split("\0")
+    except OSError:
+        return False
+    v = dict(e.split("=", 1) for e in env if "=" in e)
+    return any(v.get(k, "0") not in ("", "0") for k in VARIABLES)
+
+
+def es_juego(c):
+    clase = c.get("class") or c.get("initialClass") or ""
+    if JUEGO.search(clase):
+        return True
+    if WINDOWS.search(clase) and c.get("fullscreen"):
+        return True
+    return clase != "" and not SIEMPRE.search(clase) and de_lanzador(c.get("pid", 0))
+
+
+def con_sonido():
+    """(pids, nombres) de lo que suena, escucha o graba ahora mismo. None si no se pudo saber."""
+    try:
+        nodos = json.loads(orden("pw-dump"))
+    except (ValueError, OSError, subprocess.TimeoutExpired):
+        return None
+    pids, nombres = set(), set()
+    for n in nodos:
+        i = n.get("info") or {}
+        p = i.get("props") or {}
+        if not str(p.get("media.class", "")).startswith("Stream/") or i.get("state") != "running":
+            continue
+        try:
+            pids.add(int(p.get("application.process.id")))
+        except (TypeError, ValueError):
+            pass
+        for k in ("application.process.binary", "application.name"):    # en Flatpak el pid es el de dentro de la caja
+            if len(str(p.get(k, ""))) > 2:
+                nombres.add(str(p[k]).lower())
+    return pids, nombres
+
+
+def descargando(pids):
+    for p in pids:
+        try:
+            for f in os.listdir("/proc/%d/fd" % p):
+                if os.readlink("/proc/%d/fd/%s" % (p, f)).endswith(DESCARGA):
+                    return True
+        except OSError:
+            pass
+    return False
+
+
+def lista(txt):
+    r = set()
+    for t in txt.strip().split(","):
+        if t:
+            a, _, b = t.partition("-")
+            r |= set(range(int(a), int(b or a) + 1))
+    return r
+
+
+def leer(f):
+    try:
+        return open(f).read().strip()
+    except OSError:
+        return ""
+
+
+def nucleos_fondo():
+    """Núcleos para lo que no es el juego: los eficientes (Intel híbrido) o el otro bloque (Ryzen de dos)."""
+    if os.environ.get("ANURA_NUCLEOS_FONDO"):
+        return lista(os.environ["ANURA_NUCLEOS_FONDO"])
+    e = lista(leer("/sys/devices/cpu_atom/cpus"))
+    if leer("/sys/devices/cpu_core/cpus"):
+        return e if len(e) >= 4 else set()
+    if "AuthenticAMD" not in leer("/proc/cpuinfo")[:400]:
+        return set()
+    bloques = {}
+    for c in glob.glob("/sys/devices/system/cpu/cpu[0-9]*/cache/index3"):
+        mb = int((leer(c + "/size") or "0K").rstrip("KM") or 0)
+        cpus = leer(c + "/shared_cpu_list")
+        d = c.rsplit("/cache", 1)[0]
+        rango = int(leer(d + "/cpufreq/amd_pstate_prefcore_ranking") or leer(d + "/cpufreq/cpuinfo_max_freq") or 0)
+        bloques[cpus] = max(bloques.get(cpus, (0, 0)), (mb, rango))
+    if len(bloques) != 2:
+        return set()
+    # el juego se queda con el de más caché 3D o, a igual caché, con el más rápido
+    otro = lista(min(bloques, key=lambda k: bloques[k]))
+    return otro if len(otro) >= 4 else set()
+
+
+def senal(pid, s):
+    try:
+        os.kill(pid, s)
+        return True
+    except OSError:
+        return False
+
+
+def fijar(pid, cpus):
+    try:
+        for t in os.listdir("/proc/%d/task" % pid):
+            os.sched_setaffinity(int(t), cpus)
+    except (OSError, ValueError):
+        pass
+
+
+class Estado:
+    def __enter__(self):
+        self.f = open(ESTADO, "a+")
+        fcntl.flock(self.f, fcntl.LOCK_EX)       # los eventos llegan seguidos: de a uno
+        self.f.seek(0)
+        try:
+            self.d = json.load(self.f)
+        except ValueError:
+            self.d = {}
+        self.d.setdefault("congelados", {})      # pid → hora de inicio
+        self.d.setdefault("nucleos", {})         # pid → [hora de inicio, núcleos que tenía]
+        return self
+
+    def __exit__(self, *_):
+        self.f.seek(0)
+        self.f.truncate()
+        json.dump(self.d, self.f)
+        self.f.close()
+
+    def descongelar(self, procs, salvo=()):
+        for p, inicio in list(self.d["congelados"].items()):
+            if int(p) in salvo:
+                continue
+            if procs.get(int(p), (0, ""))[1] == inicio:      # mismo proceso, no otro que reusó el número
+                senal(int(p), signal.SIGCONT)
+            del self.d["congelados"][p]
+            if os.path.exists(MARCA + p):
+                os.unlink(MARCA + p)
+
+    def congelar(self, pids, ventana, procs):
+        open(MARCA + str(ventana), "w").close()
+        for p in pids:
+            if str(p) not in self.d["congelados"] and senal(p, signal.SIGSTOP):
+                self.d["congelados"][str(p)] = procs[p][1]
+
+    def devolver_nucleos(self, procs, salvo=()):
+        for p, (inicio, cpus) in list(self.d["nucleos"].items()):
+            if int(p) in salvo:
+                continue
+            if procs.get(int(p), (0, ""))[1] == inicio:
+                fijar(int(p), set(cpus))
+            del self.d["nucleos"][p]
+
+
+def aplicar(congelar, nucleos):
+    with Estado() as e:
+        procs = procesos()
+        activa = hypr("activewindow").get("pid", 0)
+        # la ventana a la que se acaba de pasar despierta primero, antes de mirar nada más
+        propia = arbol(activa, procs)
+        e.descongelar(procs, salvo={int(p) for p in e.d["congelados"]} - propia)
+        ventanas = hypr("clients")
+        juegos = {c["pid"] for c in ventanas if es_juego(c)} or ({activa} if activa else set())
+        apps = {}
+        for c in ventanas:
+            pid = c.get("pid", 0)
+            if pid <= 1 or pid not in procs or pid in juegos:
+                continue
+            a = arbol(pid, procs)
+            if a & juegos or os.getppid() in a:
+                continue                          # lanzó el juego, o es el propio shell
+            apps[pid] = (a, " ".join((c.get("class") or "", c.get("initialClass") or "", leer("/proc/%d/comm" % pid))))
+
+        quietas = {}
+        sonido = con_sonido() if congelar and juegos else None
+        if sonido is not None:                    # sin saber qué suena, no se congela nada
+            for pid, (a, nombre) in apps.items():
+                n = nombre.lower()
+                if pid == activa or SIEMPRE.search(nombre) or a & sonido[0] or descargando(a) or any(s in n for s in sonido[1]):
+                    continue
+                quietas[pid] = a
+        todas = set().union(*quietas.values()) if quietas else set()
+        e.descongelar(procs, salvo=todas)
+        for pid, a in quietas.items():
+            e.congelar(a, pid, procs)
+
+        cpus = nucleos_fondo() if nucleos and juegos else set()
+        fondo = {p for pid, (a, n) in apps.items() if pid != activa and not re.search(r"steam|lutris|heroic|gamescope|wine", n, re.I) for p in a} if cpus else set()
+        e.devolver_nucleos(procs, salvo=fondo)
+        for p in fondo:
+            if str(p) not in e.d["nucleos"]:
+                try:
+                    antes = sorted(os.sched_getaffinity(p))
+                except OSError:
+                    continue
+                e.d["nucleos"][str(p)] = [procs[p][1], antes]
+                fijar(p, cpus)
+
+
+def main():
+    que = sys.argv[1] if len(sys.argv) > 1 else ""
+    if que == "juegos":
+        for c in hypr("clients"):
+            if es_juego(c):
+                print(c.get("address", ""))
+    elif que == "aplicar":
+        aplicar("congelar" in sys.argv[2:], "nucleos" in sys.argv[2:])
+    elif que == "pausa":
+        with Estado() as e:
+            e.descongelar(procesos())
+    elif que == "soltar":
+        with Estado() as e:
+            procs = procesos()
+            e.descongelar(procs)
+            e.devolver_nucleos(procs)
+    elif que == "nucleos":
+        print(",".join(map(str, sorted(nucleos_fondo()))))
+    else:
+        print("uso: anura-fondo juegos | aplicar [congelar] [nucleos] | pausa | soltar | nucleos", file=sys.stderr)
+        sys.exit(2)
+
+
+main()

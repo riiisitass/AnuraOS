@@ -1334,7 +1334,20 @@ AppWindow {
                 spacing: Theme.space3
                 SectionTitle { title: "Modos"; sub: "Cambia el comportamiento del sistema con un toque." }
                 ToggleRow { icon: "input-gaming-symbolic"; title: "Modo Juego"; sub: "Sin animaciones ni desenfoque mientras juegas"; checked: SystemStatus.gameMode; onToggled: on => SystemStatus.setGameMode(on) }
-                ToggleRow { icon: "media-playlist-shuffle-symbolic"; title: "Modo Juego automático"; sub: "Se activa solo cuando un juego pasa a pantalla completa"; checked: Prefs.autoGameMode; onToggled: on => Prefs.set("autoGameMode", on) }
+                ToggleRow { icon: "media-playlist-shuffle-symbolic"; title: "Modo Juego automático"; sub: "Se activa solo al abrir un juego y se apaga al cerrarlo"; checked: Prefs.autoGameMode; onToggled: on => Prefs.set("autoGameMode", on) }
+                ToggleRow {
+                    icon: "media-playback-pause-symbolic"
+                    title: "Congelar lo de fondo"; sub: "En Modo Juego, las apps que no usas quedan en pausa. Siguen las llamadas, la música y las descargas"
+                    checked: Prefs.gameFreeze
+                    onToggled: on => Prefs.set("gameFreeze", on)
+                }
+                ToggleRow {
+                    visible: GameWatch.coresUseful
+                    icon: "utilities-system-monitor-symbolic"
+                    title: "Mejores núcleos para el juego"; sub: "En Modo Juego, las demás apps pasan a los núcleos más lentos"
+                    checked: Prefs.gameFocus
+                    onToggled: on => Prefs.set("gameFocus", on)
+                }
                 ToggleRow {
                     icon: "utilities-system-monitor-symbolic"
                     title: "FPS en los juegos"; sub: "MangoHud sobre juegos Vulkan y OpenGL · se aplica al volver a entrar a la sesión"
