@@ -950,6 +950,90 @@ AppWindow {
                 ToggleRow { title: "Papelera en el dock"; sub: "Al final del dock, como en macOS; un clic la abre"; checked: Prefs.dockTrash; onToggled: on => Prefs.set("dockTrash", on) }
                 ToggleRow { title: "Archivos en el escritorio"; sub: "Muestra lo que hay en tu carpeta Escritorio"; checked: Prefs.showDesktopFiles; onToggled: on => Prefs.set("showDesktopFiles", on) }
                 ToggleRow { title: "Acomodar widgets a la grilla"; sub: "Al soltar un widget se pega a la celda más cercana"; checked: Prefs.snapGrid; onToggled: on => Prefs.set("snapGrid", on) }
+
+                // Actividades: un conjunto de apps que se abren juntas en un escritorio libre (anura-actividad)
+                Item { width: 1; height: Theme.space2 }
+                Label { text: "Actividades" }
+                Txt { width: parent.width; wrapMode: Text.Wrap; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1
+                      text: "Abre de una vez las apps de lo que vas a hacer, en un escritorio vacío. Abre las apps en un escritorio y guárdalas con un nombre." }
+                Column {
+                    id: acts
+                    width: parent.width; spacing: Theme.space2
+                    property var list: []
+                    property string confirmDel: ""
+                    function reload() { actList.running = true }
+                    Component.onCompleted: reload()
+                    Connections { target: win; function onPageChanged() { if (win.page === "escritorio") acts.reload() } }
+                    Process {
+                        id: actList
+                        command: ["anura-actividad", "lista"]
+                        stdout: StdioCollector { onStreamFinished: { try { acts.list = JSON.parse(text) } catch (e) { acts.list = [] } } }
+                    }
+                    Process {
+                        id: actRun
+                        stderr: StdioCollector { onStreamFinished: if (text.trim()) Notifs.toast("Actividades", text.trim(), "dialog-warning-symbolic") }
+                        onExited: code => { if (code === 0) acts.reload() }
+                    }
+                    Repeater {
+                        model: acts.list
+                        Rectangle {
+                            id: actRow
+                            required property var modelData
+                            width: acts.width; height: 56; radius: Theme.radiusMd
+                            color: actH.hovered ? Theme.hoverTint : Theme.cardFill
+                            Behavior on color { ColorAnimation { duration: Motion.fast } }
+                            HoverHandler { id: actH }
+                            Txt { x: Theme.space4; anchors.verticalCenter: parent.verticalCenter; width: 120; text: actRow.modelData.nombre; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                            Row {
+                                x: 140; anchors.verticalCenter: parent.verticalCenter; spacing: -6
+                                Repeater {
+                                    model: actRow.modelData.apps.slice(0, 6)
+                                    Rectangle {
+                                        required property var modelData
+                                        width: 30; height: 30; radius: 15; color: Theme.surfaceHighest
+                                        border.width: 2; border.color: Theme.windowContent
+                                        Icon { anchors.centerIn: parent; themeName: modelData.icono; size: 20 }
+                                    }
+                                }
+                                Txt { visible: actRow.modelData.apps.length === 0; anchors.verticalCenter: parent.verticalCenter; leftPadding: 6
+                                      width: implicitWidth; text: "Sin apps instaladas"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+                            }
+                            Row {
+                                anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                                spacing: Theme.space2
+                                GlassButton { text: acts.confirmDel === actRow.modelData.nombre ? "¿Borrar?" : "Borrar"; danger: acts.confirmDel === actRow.modelData.nombre
+                                    onClicked: { if (acts.confirmDel !== actRow.modelData.nombre) { acts.confirmDel = actRow.modelData.nombre; return }
+                                                 acts.confirmDel = ""; actRun.command = ["anura-actividad", "borrar", actRow.modelData.nombre]; actRun.running = true } }
+                                GlassButton { text: "Abrir"; primary: true; enabled: actRow.modelData.apps.length > 0
+                                    onClicked: { Quickshell.execDetached(["anura-actividad", "abrir", actRow.modelData.nombre]); Overlays.close() } }
+                            }
+                        }
+                    }
+                    Row {
+                        width: parent.width; spacing: Theme.space2
+                        Rectangle {
+                            width: parent.width - saveAct.width - Theme.space2; height: 40; radius: Theme.radiusMd; color: Theme.surfaceHigh
+                            border.width: 1; border.color: actName.activeFocus ? Theme.accentPurple : Theme.innerBorder
+                            TextInput {
+                                id: actName
+                                anchors.fill: parent; anchors.leftMargin: Theme.space3; anchors.rightMargin: Theme.space3
+                                verticalAlignment: TextInput.AlignVCenter; clip: true; maximumLength: 30
+                                color: Theme.textPrimary; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize
+                                onAccepted: saveAct.clicked()
+                                Txt { anchors.fill: parent; verticalAlignment: Text.AlignVCenter; visible: actName.text === "" && !actName.activeFocus
+                                      text: "Nombre (por ejemplo: Diseño)"; color: Theme.textSecondary; opacity: 0.7 }
+                            }
+                        }
+                        GlassButton {
+                            id: saveAct
+                            text: "Guardar las apps abiertas"
+                            themeIcon: "document-save-symbolic"
+                            enabled: actName.text.trim() !== ""
+                            // las apps abiertas en este escritorio (Personalizar no cuenta: no es una app con .desktop)
+                            onClicked: { actRun.command = ["anura-actividad", "guardar", actName.text.trim()]; actRun.running = true; actName.text = "" }
+                        }
+                    }
+                }
             }
 
             // ════ Widgets ════
