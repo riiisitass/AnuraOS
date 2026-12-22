@@ -1,0 +1,13 @@
+[Unit]
+Description=Carpetas de juegos sin copia en escritura (btrfs)
+
+[Path]
+# en cuanto Steam, Heroic o Lutris crean su carpeta de juegos (PathChanged y no PathExists:
+# con PathExists la unidad se volvía a lanzar sin parar mientras la carpeta existiera)
+PathChanged=%h/.local/share/Steam/steamapps
+PathChanged=%h/Games
+PathChanged=%h/Juegos
+Unit=anura-juegos-nocow.service
+
+[Install]
+WantedBy=default.target

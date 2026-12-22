@@ -1,7 +1,7 @@
 # Mantenedor: AnuraOS
 pkgname=anura-settings
 pkgver=2026.12.03
-pkgrel=16
+pkgrel=17
 pkgdesc='Configuración base de AnuraOS: zram, scx, ntsync, ufw, snapper, GPU y región'
 arch=('any')
 url='https://anuraos.ranitaxos.workers.dev'
@@ -44,5 +44,6 @@ package() {
   chmod 0755 "$pkgdir/usr/lib/anura/ufw-compartir"
   chmod 0755 "$pkgdir/usr/lib/anura/reiniciar-en-windows"
   chmod 0755 "$pkgdir/usr/lib/anura/espejos"
+  chmod 0755 "$pkgdir/usr/lib/anura/juegos-nocow"
   chmod 0755 "$pkgdir/usr/share/libalpm/scripts/anura-locale"
 }

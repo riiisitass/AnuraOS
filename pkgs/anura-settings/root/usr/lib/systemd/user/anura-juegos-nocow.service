@@ -1,0 +1,6 @@
+[Unit]
+Description=Carpetas de juegos sin copia en escritura (btrfs)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/anura/juegos-nocow
