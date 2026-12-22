@@ -6,6 +6,7 @@ import Quickshell.Bluetooth
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import Quickshell.Io
+import Quickshell.Hyprland
 
 // Estado del sistema para la barra: red, Bluetooth, volumen y batería.
 // Todo sale de los servicios nativos de Quickshell (NetworkManager, BlueZ,
@@ -148,9 +149,39 @@ Singleton {
     property real _brightAC: -1
     property real _brightBat: -1
     onOnBatteryChanged: {
+        _applyHz()
         if (!hasBacklight || !hasBattery) return
         if (onBattery) { _brightAC = brightness; _fadeBrightness(_brightBat >= 0 ? _brightBat : Math.min(brightness, Math.max(0.3, brightness * 0.7))) }
         else { _brightBat = brightness; if (_brightAC >= 0) _fadeBrightness(_brightAC) }
+    }
+    // Pantalla interna de alta frecuencia (portátiles de 120/144/165 Hz): 60 Hz con batería y la más
+    // alta con cargador, siempre en la resolución nativa. Con 60 Hz de fábrica no se toca nada.
+    // Una regla propia de la pantalla interna manda sobre la general de Prefs.apply().
+    function _applyHz() { if (hasBattery) { Hyprland.refreshMonitors(); hzLater.restart() } }
+    function hzMode(modes, battery) {
+        const ms = (modes || []).map(s => String(s).match(/^(\d+x\d+)@([\d.]+)Hz$/)).filter(x => x)
+        if (!ms.length) return ""
+        const res = ms[0][1]                                        // el primero es el nativo (EDID)
+        const rates = ms.filter(x => x[1] === res).map(x => parseFloat(x[2]))
+        const max = Math.max(...rates)
+        if (max < 75) return ""
+        const r = battery ? rates.reduce((a, b) => Math.abs(b - 60) < Math.abs(a - 60) ? b : a) : max
+        return res + "@" + r.toFixed(2)
+    }
+    Timer {
+        id: hzLater; interval: 400
+        onTriggered: {
+            if (!root.hasBattery) return
+            for (const m of Hyprland.monitors.values) {
+                const o = m.lastIpcObject
+                if (!o || !/^eDP/.test(o.name || "")) continue
+                const mode = root.hzMode(o.availableModes, root.onBattery)
+                if (mode === "" || (Math.abs(parseFloat(mode.split("@")[1]) - (o.refreshRate || 0)) < 0.5
+                                    && Math.abs((o.scale || 1) - Prefs.validScale(Prefs.scale)) < 0.01)) continue
+                Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.monitor({ output = '" + o.name + "', mode = '" + mode
+                    + "', position = 'auto', scale = " + Prefs.validScale(Prefs.scale) + " }) end"])
+            }
+        }
     }
     function _fadeBrightness(to) {
         to = Math.max(0.05, Math.min(1, to))
@@ -207,6 +238,7 @@ Singleton {
     // si el shell se reinició con Modo Juego puesto, Hyprland quedaba sin animaciones, con el mouse
     // sin aceleración y PipeWire en baja latencia: se devuelve todo (desenfoque y sombras, en Prefs.apply)
     Component.onCompleted: {
+        hzLater.restart()   // arrancar con batería también baja a 60 Hz
         Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.config({ animations = { enabled = true }, input = { accel_profile = 'adaptive' } }) end"])
         Quickshell.execDetached(["pw-metadata", "-n", "settings", "0", "clock.force-quantum", "0"])
     }
