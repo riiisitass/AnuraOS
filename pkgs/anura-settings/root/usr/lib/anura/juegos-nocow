@@ -1,0 +1,11 @@
+#!/bin/sh
+# Carpetas de juegos sin copia en escritura (chattr +C) en btrfs: los juegos reescriben a menudo
+# archivos grandes, y con copia en escritura se fragmentan y cargan más lento. Solo afecta a lo
+# que se cree desde ahora en esas carpetas (lo que ya está sigue igual). No hace nada fuera de btrfs.
+for d in "$HOME/.local/share/Steam/steamapps" "$HOME/Games" "$HOME/Juegos"; do
+    [ -d "$d" ] || continue
+    [ "$(stat -f -c %T "$d" 2>/dev/null)" = btrfs ] || continue
+    lsattr -d "$d" 2>/dev/null | cut -d' ' -f1 | grep -q C && continue
+    chattr +C "$d" 2>/dev/null && echo "sin copia en escritura: $d"
+done
+exit 0

@@ -141,6 +141,8 @@ install -Dm755 iso/anura-glass/descargas "$R/usr/lib/anura-glass/descargas"
 install -d "$R/etc/systemd/system/timers.target.wants" && ln -sf /usr/lib/systemd/system/anura-descargas.timer "$R/etc/systemd/system/timers.target.wants/anura-descargas.timer"
 install -Dm644 config/electron/electron-flags.conf "$R/etc/skel/.config/electron-flags.conf"
 install -d "$R/etc/systemd/user/timers.target.wants" && ln -sf /usr/lib/systemd/user/systemd-tmpfiles-clean.timer "$R/etc/systemd/user/timers.target.wants/systemd-tmpfiles-clean.timer"
+# carpetas de juegos sin copia en escritura en btrfs (anura-settings)
+install -d "$R/etc/systemd/user/default.target.wants" && ln -sf /usr/lib/systemd/user/anura-juegos-nocow.path "$R/etc/systemd/user/default.target.wants/anura-juegos-nocow.path"
 install -Dm644 iso/anura-glass/anura-glass.hook "$R/usr/share/libalpm/hooks/anura-glass.hook"
 install -Dm755 iso/anura-glass/ajustes "$R/usr/lib/anura-glass/ajustes"
 find "$R" -name '*.sh' -path '*/grub/*' -delete

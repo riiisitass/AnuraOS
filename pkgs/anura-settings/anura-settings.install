@@ -2,6 +2,8 @@
 # systemd-tmpfiles del usuario, que viene desactivado.
 _limpieza() {
     systemctl --global enable systemd-tmpfiles-clean.timer >/dev/null 2>&1 || true
+    # carpetas de juegos sin copia en escritura en btrfs (en cuanto aparecen)
+    systemctl --global enable anura-juegos-nocow.path >/dev/null 2>&1 || true
 }
 
 post_install() {
