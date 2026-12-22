@@ -468,23 +468,30 @@ Singleton {
     }
     Process {
         id: heat
-        command: ["sh", "-c", "t=0; for z in /sys/class/hwmon/hwmon*; do case $(cat $z/name 2>/dev/null) in coretemp|k10temp|zenpower|cpu_thermal|amdgpu|nouveau) v=$(cat $z/temp1_input 2>/dev/null || echo 0); [ \"$v\" -gt \"$t\" ] && t=$v;; esac; done; echo $((t / 1000))"]
+        command: ["sh", "-c", "t=0; for z in /sys/class/hwmon/hwmon*; do read -r n 2>/dev/null < $z/name || continue; case $n in coretemp|k10temp|zenpower|cpu_thermal|amdgpu|nouveau) v=0; read -r v 2>/dev/null < $z/temp1_input; [ \"$v\" -gt \"$t\" ] && t=$v;; esac; done; echo $((t / 1000))"]
         stdout: StdioCollector {
             onStreamFinished: root.checkHot(parseInt(text) || 0)
         }
     }
     Timer { interval: 15000; repeat: true; running: !root.sampling; onTriggered: heat.running = true }
+    // Cada 2 s mientras haya algo que lo muestre: solo lecturas con «read» (sin procesos), el perfil por D-Bus
+    // (powerprofilesctl arranca Python: 180 ms cada vez) y nvidia-smi solo si la NVIDIA ya está despierta
+    // (preguntarle la despierta y anula el ahorro RTD3 del portátil).
     Process {
         id: extra
         command: ["sh", "-c", `
-t=0; for z in /sys/class/hwmon/hwmon*; do n=$(cat $z/name 2>/dev/null); case $n in coretemp|k10temp|zenpower|cpu_thermal) t=$(cat $z/temp1_input 2>/dev/null); break;; esac; done
-[ "$t" = 0 ] && t=$(cat /sys/class/thermal/thermal_zone0/temp 2>/dev/null || echo 0)
+t=0; for z in /sys/class/hwmon/hwmon*; do read -r n 2>/dev/null < $z/name || continue; case $n in coretemp|k10temp|zenpower|cpu_thermal) read -r t 2>/dev/null < $z/temp1_input; break;; esac; done
+[ "$t" = 0 ] && { read -r t 2>/dev/null < /sys/class/thermal/thermal_zone0/temp || t=0; }
 g=""; gt=0
-for c in /sys/class/drm/card*/device; do [ -r $c/gpu_busy_percent ] && { g=$(cat $c/gpu_busy_percent); gt=$(cat $c/hwmon/hwmon*/temp1_input 2>/dev/null | head -1); break; }; done
-[ -z "$g" ] && command -v nvidia-smi >/dev/null && { set -- $(nvidia-smi --query-gpu=utilization.gpu,temperature.gpu --format=csv,noheader,nounits | tr -d ,); g=$1; gt=$(( $2 * 1000 )); }
+for c in /sys/class/drm/card*/device; do [ -r $c/gpu_busy_percent ] || continue; read -r g < $c/gpu_busy_percent; for h in $c/hwmon/hwmon*/temp1_input; do read -r gt 2>/dev/null < $h; break; done; break; done
+if [ -z "$g" ] && [ -d /proc/driver/nvidia ]; then
+  nv=""; for v in /sys/bus/pci/devices/*; do read -r x 2>/dev/null < $v/vendor; [ "$x" = 0x10de ] || continue; read -r x < $v/class; case $x in 0x03*) read -r nv 2>/dev/null < $v/power/runtime_status || nv=active; break;; esac; done
+  if [ "$nv" = suspended ]; then g=0
+  elif [ -n "$nv" ]; then set -- $(nvidia-smi --query-gpu=utilization.gpu,temperature.gpu --format=csv,noheader,nounits 2>/dev/null | tr -d ,); g=$1; gt=$(( \${2:-0} * 1000 )); fi
+fi
 d=$(df -B1 --output=used,size / | tail -1)
-p=$(powerprofilesctl get 2>/dev/null)
-ps=$(for r in cpu memory io; do sed -n '1s/.*avg10=\\([0-9.]*\\).*/\\1/p' /proc/pressure/$r 2>/dev/null || echo 0; done | paste -sd' ')
+p=$(busctl --system get-property org.freedesktop.UPower.PowerProfiles /org/freedesktop/UPower/PowerProfiles org.freedesktop.UPower.PowerProfiles ActiveProfile 2>/dev/null)
+ps=""; for r in cpu memory io; do v=0; read -r l 2>/dev/null < /proc/pressure/$r && { v=\${l#*avg10=}; v=\${v%% *}; }; ps="$ps $v"; done
 echo "$t|$g|$gt|$d|$p|$ps"`]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -496,7 +503,7 @@ echo "$t|$g|$gt|$d|$p|$ps"`]
                 root.gpuHistory = root.gpuHistory.concat([root.gpu]).slice(-40)
                 const d = (f[3] || "").trim().split(/\s+/).map(Number)
                 root.diskUsedGb = (d[0] || 0) / 1e9; root.diskTotalGb = (d[1] || 0) / 1e9
-                root.powerProfile = (f[4] || "").trim()
+                root.powerProfile = (f[4] || "").replace(/^s |"/g, "").trim()   // busctl: «s "balanced"»
                 const ps = (f[5] || "").trim().split(" ").map(Number)
                 root.psiCpu = ps[0] || 0; root.psiMem = ps[1] || 0; root.psiIo = ps[2] || 0
                 root.checkHot(Math.max(root.cpuTemp, root.gpuTemp))
