@@ -177,6 +177,7 @@ ShellRoot {
     LazyOverlay { name: "quicklook"; QuickLook { path: Overlays.lookPath } }
     property string sharePath: ""
     LazyOverlay { name: "boveda"; VaultPopover {} }                               // carpeta cifrada con contraseña
+    LazyOverlay { name: "acople"; SnapPicker {} }                                 // zonas de acople (Super+Z)
     LazyOverlay { name: "share"; SharePopover { path: shellRoot.sharePath } }   // un archivo al celular por QR     // Super + Tab: todas las ventanas del escritorio
     LazyLoader {
         id: switcherL
