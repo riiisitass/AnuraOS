@@ -1,0 +1,45 @@
+#!/bin/sh
+# AnuraOS · ahorro de energía de PCIe y SATA en portátiles, solo con batería.
+#   ahorro-pcie bateria   los dispositivos PCI inactivos se suspenden solos (runtime PM) y los discos SATA
+#                         pasan a med_power_with_dipm
+#   ahorro-pcie corriente se deja todo como estaba (SATA a max_performance, como cachyos-settings)
+# Lo lanzan las reglas de udev al enchufar o desenchufar el cargador (71-anura-ahorro.rules).
+# No se tocan: las gráficas (su driver maneja su energía), los controladores USB (con mouse, teclado o
+# receptor 2.4 GHz conectados el puerto se cortaba un instante: micro-cortes del mouse) ni el chip mei.
+set -u
+LISTA=/run/anura-ahorro-pcie
+# el audio lo maneja cachyos-settings (audio-pm-ctl); la integración de VirtualBox (vboxguest) necesita su dispositivo despierto
+NO_DRIVERS=" amdgpu i915 xe nouveau nvidia radeon xhci_hcd ehci-pci ohci-pci uhci_hcd ehci_pci ohci_pci mei_me snd_hda_intel vboxguest "
+
+case "${1:-}" in
+bateria)
+    : > "$LISTA"
+    for d in /sys/bus/pci/devices/*; do
+        [ -w "$d/power/control" ] || continue
+        clase=$(cat "$d/class" 2>/dev/null)
+        case "$clase" in 0x03*) continue ;; esac                    # gráficas
+        drv=$(basename "$(readlink "$d/driver" 2>/dev/null)" 2>/dev/null)
+        case "$NO_DRIVERS" in *" $drv "*) continue ;; esac
+        if [ "$(cat "$d/power/control")" = "on" ]; then
+            echo auto > "$d/power/control" 2>/dev/null && echo "$d" >> "$LISTA"
+        fi
+    done
+    for h in /sys/class/scsi_host/host*; do
+        [ "$(cat "$h/link_power_management_supported" 2>/dev/null)" = "1" ] || [ ! -e "$h/link_power_management_supported" ] || continue
+        [ -w "$h/link_power_management_policy" ] && echo med_power_with_dipm > "$h/link_power_management_policy" 2>/dev/null
+    done
+    ;;
+corriente)
+    # solo los que cambió el ahorro: lo que el driver dejó en «auto» por su cuenta sigue así
+    if [ -f "$LISTA" ]; then
+        while read -r d; do echo on > "$d/power/control" 2>/dev/null; done < "$LISTA"
+        rm -f "$LISTA"
+    fi
+    for h in /sys/class/scsi_host/host*; do
+        [ "$(cat "$h/link_power_management_supported" 2>/dev/null)" = "1" ] || [ ! -e "$h/link_power_management_supported" ] || continue
+        [ -w "$h/link_power_management_policy" ] && echo max_performance > "$h/link_power_management_policy" 2>/dev/null
+    done
+    ;;
+*) echo "Uso: ahorro-pcie bateria|corriente" >&2; exit 1 ;;
+esac
+exit 0

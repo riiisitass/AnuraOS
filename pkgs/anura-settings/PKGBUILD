@@ -45,6 +45,7 @@ package() {
   chmod 0755 "$pkgdir/usr/lib/anura/reiniciar-en-windows"
   chmod 0755 "$pkgdir/usr/lib/anura/apps-de-windows"
   chmod 0755 "$pkgdir/usr/lib/anura/ufw-celular"
+  chmod 0755 "$pkgdir/usr/lib/anura/ahorro-pcie"
   chmod 0755 "$pkgdir/usr/lib/anura/espejos"
   chmod 0755 "$pkgdir/usr/lib/anura/juegos-nocow"
   chmod 0755 "$pkgdir/usr/share/libalpm/scripts/anura-locale"

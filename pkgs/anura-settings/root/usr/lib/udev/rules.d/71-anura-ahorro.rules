@@ -1,0 +1,4 @@
+# AnuraOS · ahorro de PCIe y SATA solo con batería (/usr/lib/anura/ahorro-pcie). Va después de las
+# reglas de cachyos-settings (50-sata.rules pone SATA a max_performance), que sigue valiendo con corriente.
+ACTION=="add|change", SUBSYSTEM=="power_supply", ENV{POWER_SUPPLY_TYPE}=="Mains", ENV{POWER_SUPPLY_ONLINE}=="0", RUN+="/usr/lib/anura/ahorro-pcie bateria"
+ACTION=="add|change", SUBSYSTEM=="power_supply", ENV{POWER_SUPPLY_TYPE}=="Mains", ENV{POWER_SUPPLY_ONLINE}=="1", RUN+="/usr/lib/anura/ahorro-pcie corriente"
