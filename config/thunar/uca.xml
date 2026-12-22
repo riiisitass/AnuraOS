@@ -96,4 +96,15 @@
 	<text-files/>
 	<video-files/>
 </action>
+<action>
+	<icon>document-revert</icon>
+	<name>Restaurar este respaldo de AnuraOS</name>
+	<submenu></submenu>
+	<unique-id>anura-respaldo-restaurar</unique-id>
+	<command>kitty --title Ribbit sh -c 'ribbit respaldo restaurar "$1"; echo; printf "Pulsa Enter para cerrar. "; read _' restaurar %f</command>
+	<description>Pone tus ajustes, dock, fondo y apps como en el equipo donde lo exportaste</description>
+	<range>1-1</range>
+	<patterns>anura-respaldo-*.tar.gz</patterns>
+	<other-files/>
+</action>
 </actions>
