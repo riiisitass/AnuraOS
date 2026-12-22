@@ -12,6 +12,8 @@ Text {
     maximumLineCount: 1
     lineHeight: 1.0
     renderType: Text.NativeRendering
+    // cifras de ancho fijo en todo el shell: relojes, porcentajes y velocidades no «bailan» al cambiar
+    font.features: { "tnum": 1 }
     // títulos grandes con letras un poco más juntas (−2 %), como en el diseño; el texto chico queda igual.
     // Se aplica al cambiar el tamaño (no como enlace: letterSpacing es parte de «font» y daba un bucle)
     property int _trackedPx: -1
