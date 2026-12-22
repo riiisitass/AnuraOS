@@ -1,0 +1,36 @@
+#!/bin/sh
+# AnuraOS · qué apps hay instaladas en la partición de Windows (para ofrecer sus equivalentes en la Tienda).
+# Lo lanza anura-windows con pkexec (polkit: org.anuraos.apps-de-windows). Monta la partición de Windows
+# en SOLO LECTURA en una carpeta temporal, escribe los nombres de las carpetas de programas (uno por línea)
+# y la desmonta. No lee archivos ni toca nada: solo nombres de carpetas.
+set -u
+PATH=/usr/bin:/usr/sbin
+listar() {
+    r=$1
+    for d in "Program Files" "Program Files (x86)" "ProgramData/Microsoft/Windows/Start Menu/Programs"; do
+        [ -d "$r/$d" ] && ls -1 "$r/$d" 2>/dev/null
+    done
+    # apps que se instalan por usuario (Discord, Spotify, VS Code…): solo los nombres de carpeta
+    for u in "$r"/Users/*; do
+        [ -d "$u" ] || continue
+        for d in AppData/Local AppData/Local/Programs AppData/Roaming; do
+            [ -d "$u/$d" ] && ls -1 "$u/$d" 2>/dev/null
+        done
+    done
+}
+for dev in $(lsblk -rnpo PATH,FSTYPE | awk '$2 == "ntfs" { print $1 }'); do
+    mp=$(findmnt -rnfo TARGET -S "$dev" 2>/dev/null | head -n1)
+    tmp=""
+    if [ -z "$mp" ]; then
+        tmp=$(mktemp -d /run/anura-windows.XXXXXX) || continue
+        if ! mount -t ntfs3 -o ro,nosuid,nodev,noexec "$dev" "$tmp" 2>/dev/null \
+           && ! mount -t ntfs-3g -o ro,nosuid,nodev,noexec "$dev" "$tmp" 2>/dev/null; then
+            rmdir "$tmp"; continue
+        fi
+        mp=$tmp
+    fi
+    # solo la partición de Windows (las de datos no tienen Windows/System32)
+    [ -d "$mp/Windows/System32" ] && listar "$mp"
+    if [ -n "$tmp" ]; then umount "$tmp" 2>/dev/null; rmdir "$tmp" 2>/dev/null; fi
+done | sort -u
+exit 0
