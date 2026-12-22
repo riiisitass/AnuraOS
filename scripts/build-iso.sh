@@ -110,6 +110,8 @@ cp -r system/plymouth/anura-glass "$R/usr/share/plymouth/themes/"
 install -d "$R/usr/share/grub/themes/anura-glass"
 cp -r system/grub/anura-glass/{fondo.png,logo.png,icons,theme.txt} system/grub/anura-glass/*_*.png "$R/usr/share/grub/themes/anura-glass/"
 install -Dm755 system/grub/01_anura-silencio "$R/etc/grub.d/01_anura-silencio"
+install -Dm644 system/grub/anura-grub-silencio.hook "$R/usr/share/libalpm/hooks/anura-grub-silencio.hook"
+install -Dm755 system/grub/anura-grub-silencio "$R/usr/share/libalpm/scripts/anura-grub-silencio"
 cp -r system/calamares/branding/anura-glass "$R/usr/share/calamares/branding/"
 # cursor por defecto del usuario (el del sistema es de default-cursors y apunta a Adwaita):
 # las apps XWayland y las que no leen XCURSOR_THEME también usan Bibata

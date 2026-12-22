@@ -1,9 +1,11 @@
 #!/bin/sh
 # AnuraOS · arranque sin texto entre el menú y Plymouth. Al arrancar una entrada, GRUB escribe
-# «Loading Linux…» y «Loading initial ramdisk…» en una caja negra de su terminal (unos segundos).
+# «Arrancando «AnuraOS Linux»» (y 10_linux sus «Loading Linux…») en una caja negra de su terminal.
 # Cada entrada llama primero a load_video (de 00_header): esta versión, igual a la de 00_header en EFI,
-# además pinta la terminal con el fondo del tema y el texto en ese mismo tono. Solo afecta a la entrada
-# que arranca (corre en su propio contexto): el editor («E») y la consola de GRUB siguen legibles.
+# además le pone a la terminal el fondo del tema (el negro pasa a ser transparente sobre la imagen)
+# y la limpia: queda el mismo fondo del menú hasta que entra Plymouth. Los «Loading…» de 10_linux los
+# quita anura-grub-silencio (gancho de pacman). Solo afecta a la entrada que arranca: el editor («E»)
+# y la consola de GRUB siguen legibles.
 cat <<'FIN'
 function load_video {
   if [ x$grub_platform = xefi ]; then
@@ -18,7 +20,12 @@ function load_video {
     insmod video_bochs
     insmod video_cirrus
   fi
+  insmod png
+  insmod regexp
+  if regexp --set=1:anura_tema '^(.*)/theme\.txt$' "$theme"; then
+    background_image "$anura_tema/fondo.png"
+  fi
   set color_normal=black/black
-  background_color "#0B0B10"
+  clear
 }
 FIN
