@@ -55,8 +55,19 @@ Singleton {
         return m < 1 ? "ahora" : m < 60 ? "hace " + m + " min" : "hace " + Math.floor(m / 60) + " h"
     }
     function buttons(n) {
-        return (n.actions || []).filter(a => a.identifier !== "default" && a.text).slice(0, 3)
+        const own = (n.actions || []).filter(a => a.identifier !== "default" && a.text).slice(0, 3)
             .map(a => ({ t: a.text, a: () => a.invoke() }))
+        const c = code(n.summary + " " + n.body)
+        // «Copiar código» primero: se copia y el aviso se va (ya cumplió)
+        return c ? [{ t: "Copiar " + c, a: () => { Quickshell.execDetached(["wl-copy", "--", c]); n.dismiss() } }].concat(own.slice(0, 2)) : own
+    }
+    // Código de verificación (2FA, OTP, PIN) de 4 a 8 cifras, si el texto habla de uno.
+    // «123 456» y «123-456» se copian juntos.
+    function code(text) {
+        const t = (text || "").replace(/<[^>]*>/g, " ")
+        if (!/(c[oó]digo|code|verificaci|verify|otp|2fa|\bpin\b|token|clave|contrase)/i.test(t)) return ""
+        const m = t.match(/(?:^|[^\d])(\d{3}[ -]\d{3}|\d{4,8})(?![\d])/)
+        return m ? m[1].replace(/[ -]/g, "") : ""
     }
     function defaultAction(n) {
         const d = (n.actions || []).find(a => a.identifier === "default")
