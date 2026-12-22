@@ -46,9 +46,9 @@ OverlayWindow {
 
             RibbitOrb { id: orb; size: Theme.orbPanel; state: Ribbit.orbState }
             Column {
-                anchors { left: orb.right; leftMargin: Theme.space3; right: closeBtn.left; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
+                anchors { left: orb.right; leftMargin: Theme.space3; right: parent.right; verticalCenter: parent.verticalCenter }
                 spacing: Theme.space1
-                Txt { width: parent.width; text: "Ribbit AI"; font.pixelSize: Theme.titleSize - 4; font.weight: Font.DemiBold }
+                Txt { id: title; width: parent.width - closeBtn.width; text: "Ribbit AI"; font.pixelSize: Theme.titleSize - 4; font.weight: Font.DemiBold }
                 Row {
                     spacing: Theme.space1 + 2
                     Repeater {
@@ -70,7 +70,8 @@ OverlayWindow {
             }
             Row {
                 id: closeBtn
-                anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                // a la altura del título: las etiquetas de abajo ocupan todo el ancho
+                anchors { right: parent.right; verticalCenter: parent.verticalCenter; verticalCenterOffset: -12 }
                 // volver a preguntar lo último
                 IslandButton {
                     visible: Ribbit.sent.length > 0 && !Ribbit.busy
