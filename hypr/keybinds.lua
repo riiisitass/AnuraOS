@@ -116,6 +116,25 @@ hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl set 5%- && " .. 
 for _, k in ipairs({ "Caps_Lock", "CAPS + Caps_Lock" }) do
     hl.bind(k, hl.dsp.exec_cmd("sleep 0.15; " .. qs .. "osd caps"), { non_consuming = true })
 end
+-- Dos toques de Ctrl (en menos de 0,4 s): un anillo se cierra sobre el puntero para encontrarlo.
+-- Son atajos «al soltar»: Hyprland no los dispara si entre medio se pulsó otra tecla (Ctrl + C no cuenta).
+-- Todo pasa dentro de Hyprland; solo el segundo toque lanza el aviso al shell.
+do
+    local armado = false
+    local function ctrl()
+        if armado then
+            armado = false
+            local p = hl.get_cursor_pos()
+            if p then hl.exec_cmd(qs .. "osd locate " .. math.floor(p.x) .. " " .. math.floor(p.y)) end
+            return
+        end
+        armado = true
+        hl.timer(function() armado = false end, { timeout = 400, type = "oneshot" })
+    end
+    for _, k in ipairs({ "Control_L", "CTRL + Control_L", "Control_R", "CTRL + Control_R" }) do
+        hl.bind(k, ctrl, { release = true, non_consuming = true })
+    end
+end
 hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
 hl.bind("XF86AudioNext",  hl.dsp.exec_cmd("playerctl next"),       { locked = true })
 hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"),   { locked = true })

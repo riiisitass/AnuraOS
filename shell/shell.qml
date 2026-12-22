@@ -195,6 +195,7 @@ ShellRoot {
     Toast {}
     ResizeChip {}
     StatusChip { id: statusChip }
+    CursorLocator { id: cursorLocator }
 
     // qs -p ~/AnuraOS/shell/shell.qml ipc call overlay toggle launcher
     IpcHandler {
@@ -356,6 +357,7 @@ ShellRoot {
         function brightness(): void { osd.showBrightness() }
         function volume(): void { osd.show("volume", SystemStatus.volume, SystemStatus.muted) }
         function caps(): void { statusChip.check() }
+        function locate(x: int, y: int): void { cursorLocator.locate(x, y) }
     }
     IpcHandler {
         target: "toast"
