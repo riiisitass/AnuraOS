@@ -58,7 +58,7 @@ PanelWindow {
     color: "transparent"
     implicitWidth: cw
     implicitHeight: ch
-    mask: Region { item: Desk.clean ? null : card }
+    mask: Region { item: Desk.clean || Desk.zen ? null : card }
 
     GlassPanel {
         id: card
@@ -80,10 +80,10 @@ PanelWindow {
         borderColor: cardHover.hovered || win.dragging ? Qt.rgba(1, 1, 1, Theme.isDark ? 0.42 : 0.85) : win.noBg ? "transparent" : Theme.smokeBorder
         HoverHandler { id: cardHover }
         // se levanta un poco al arrastrar
-        scale: Desk.clean ? 0.96 : win.dragging ? 1.03 : 1
+        scale: Desk.clean || Desk.zen ? 0.96 : win.dragging ? 1.03 : 1
         // Auto-ocultar: se desvanecen mientras el escritorio actual tiene ventanas
         readonly property bool hiddenByWindows: Prefs.autoHideWidgets && !win.dragging && (Hyprland.focusedWorkspace?.toplevels?.values?.length ?? 0) > 0
-        opacity: hiddenByWindows || Desk.clean ? 0 : win.dragging ? 0.92 : 1
+        opacity: hiddenByWindows || Desk.clean || Desk.zen ? 0 : win.dragging ? 0.92 : 1
         visible: opacity > 0
         Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }

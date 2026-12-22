@@ -42,6 +42,7 @@ hl.bind(mod .. " + F", hl.dsp.window.fullscreen())
 hl.bind(mod .. " + T", hl.dsp.window.float({ action = "toggle" }))
 -- Siempre encima (video, calculadora, chat): la deja flotante y la fija sobre las demás y en
 -- todos los escritorios; otra vez la suelta. Un aviso breve dice en qué quedó.
+hl.bind(mod .. " + SHIFT + Z", hl.dsp.exec_cmd(qs .. "desk zen"))   -- Modo Zen
 hl.bind(mod .. " + P", function()
     local w = hl.get_active_window()
     if not w then return end
