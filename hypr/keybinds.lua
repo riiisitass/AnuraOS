@@ -97,6 +97,8 @@ hl.bind(mod .. " + period", overlay("emoji"))                    -- panel de emo
 hl.bind(mod .. " + N", overlay("control"))                       -- notificaciones y ajustes rápidos
 hl.bind(mod .. " + B", hl.dsp.exec_cmd("xdg-open https://duckduckgo.com"))   -- navegador
 hl.bind(mod .. " + Tab", overlay("overview"))                    -- vista de todas las ventanas
+-- como en Windows: zonas de acople. La ventana se anota antes: con el selector abierto ya no es la activa
+hl.bind(mod .. " + Z", hl.dsp.exec_cmd("anura-ventana area > \"$XDG_RUNTIME_DIR/anura-acople.json\"; " .. qs .. "overlay toggle acople"))
 hl.bind(mod .. " + equal", hl.dsp.exec_cmd("anura-lupa mas"))   -- lupa
 hl.bind(mod .. " + plus", hl.dsp.exec_cmd("anura-lupa mas"))
 hl.bind(mod .. " + minus", hl.dsp.exec_cmd("anura-lupa menos"))

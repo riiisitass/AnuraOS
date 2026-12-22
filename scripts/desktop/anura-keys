@@ -25,7 +25,9 @@ Super + Q                 Cerrar ventana
 Super + F                 Pantalla completa
 Super + T                 Ventana flotante / en mosaico
 Super + arrastrar (clic)  Mover la ventana (clic derecho: cambiar tamaño)
-Super + flechas           Moverse entre ventanas
+Super + ← / →             Acoplar a media pantalla
+Super + Z                 Zonas de acople (mitades, tercios, cuartos)
+Super + Alt + flechas     Moverse entre ventanas
 Super + 1…5               Ir al escritorio 1…5
 Super + Shift + 1…5       Mover la ventana al escritorio 1…5
 Alt + Tab                 Cambiar de ventana

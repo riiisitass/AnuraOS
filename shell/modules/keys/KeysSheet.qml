@@ -36,6 +36,7 @@ OverlayWindow {
             { k: ["Super", "D"], t: "Mostrar el escritorio" },
             { k: ["Super", "H"], t: "Ver las minimizadas" },
             { k: ["Super", "C"], t: "Centrar ventana" },
+            { k: ["Super", "Z"], t: "Zonas de acople" },
             { k: ["Super", "Q"], t: "Cerrar ventana" },
             { k: ["Super", "F"], t: "Pantalla completa" }
         ] },

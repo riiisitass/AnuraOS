@@ -3,6 +3,9 @@
 #   izquierda | derecha   mitad de la pantalla (Super+← / Super+→); otra vez la devuelve a su tamaño
 #   arriba | abajo        mitad de arriba o de abajo; si estaba a un lado, esa esquina (Super+Mayús+↑/↓)
 #   centrar               tamaño cómodo y centrada (Super+C)
+#   zona fx fy fw fh [0xdir]  zona del selector de acople (Super+Z): fracciones del área libre,
+#                         con el mismo hueco entre ventanas que el mosaico; sin dirección, la activa
+#   area                  JSON con la ventana activa y el área libre de su monitor (para el selector)
 #   escritorio            esconde todas las ventanas del escritorio actual y las vuelve a mostrar (Super+D)
 #   restaurar-todas       trae de vuelta todas las minimizadas
 #   vigilar               (al iniciar sesión) mete en pantalla las ventanas flotantes que abren
@@ -98,6 +101,34 @@ def mitad(lado):
         e[clave]["lado"] = lado
         colocar(clave, x if lado == "izquierda" else x + half + HUECO, y, half, alto, alto_barra(w))
     guardar(e)
+
+
+def zona(fx, fy, fw, fh, addr=""):
+    w = next((c for c in j("clients") if c.get("address") == addr), None) if addr else j("activewindow")
+    if not w or not w.get("address"):
+        return
+    if w.get("fullscreen"):
+        dispatch(f"hl.dsp.window.fullscreen({{ mode = 'maximized', window = 'address:{w['address']}' }})")
+    e = leer()
+    e.pop(w["address"], None)          # Super+←/→ vuelven a empezar desde esta posición
+    guardar(e)
+    x, y, ancho, alto = area(w)
+    # cada fracción se mide sobre el área más un hueco, y se le quita el hueco: zonas vecinas
+    # quedan separadas exactamente por HUECO y las de los bordes llegan justo al margen
+    gx, gy = ancho + HUECO, alto + HUECO
+    colocar(w["address"], x + fx * gx, y + fy * gy, fw * gx - HUECO, fh * gy - HUECO, alto_barra(w))
+
+
+def area_json():
+    w = j("activewindow")
+    if not w or not w.get("address"):
+        print("{}")
+        return
+    mon = next((m for m in j("monitors") if m["id"] == w.get("monitor")), None) or j("monitors")[0]
+    x, y, ancho, alto = area(w)
+    print(json.dumps({"addr": w["address"], "clase": w.get("class", ""), "titulo": w.get("title", ""),
+                      "x": x - mon["x"], "y": y - mon["y"], "w": ancho, "h": alto, "hueco": HUECO,
+                      "monitor": mon.get("name", "")}))
 
 
 def centrar():
@@ -231,4 +262,5 @@ def vigilar():
 orden = sys.argv[1] if len(sys.argv) > 1 else ""
 {"izquierda": lambda: mitad("izquierda"), "derecha": lambda: mitad("derecha"),
  "arriba": lambda: mitad("arriba"), "abajo": lambda: mitad("abajo"), "centrar": centrar,
- "escritorio": escritorio, "restaurar-todas": restaurar_todas, "vigilar": vigilar}.get(orden, lambda: print(__doc__ or "uso: anura-ventana izquierda|derecha|centrar|escritorio|restaurar-todas"))()
+ "escritorio": escritorio, "restaurar-todas": restaurar_todas, "vigilar": vigilar, "area": area_json,
+ "zona": lambda: zona(*[float(v) for v in sys.argv[2:6]], *(sys.argv[6:7]))}.get(orden, lambda: print(__doc__ or "uso: anura-ventana izquierda|derecha|centrar|escritorio|restaurar-todas"))()
