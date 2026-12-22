@@ -1,3 +1,5 @@
 .dev-test.png
 out/
 vm/anura-test
+# shaders compilados (los genera build-iso.sh con qsb)
+*.qsb

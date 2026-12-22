@@ -33,6 +33,7 @@ depends=(
   'ribbit'
   'cage'  # SDDM en Wayland: el greeter corre dentro de cage
 )
+makedepends=('qt6-shadertools')  # qsb: build-iso.sh compila shell/shaders/*.frag
 optdepends=('tesseract: leer texto de una captura (OCR)'
             'zbar: leer códigos QR de una captura'
             'ollama: Ribbit AI local')
