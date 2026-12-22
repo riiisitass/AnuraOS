@@ -1,0 +1,23 @@
+#!/bin/sh
+# Modo Consola: Steam en Big Picture dentro de gamescope, para jugar con mando en la TV o el monitor.
+# Se elige en la pantalla de inicio de sesión («Modo Consola»). Al salir de Steam
+# («Cambiar a escritorio» o «Salir») termina la sesión y vuelve a la pantalla de inicio.
+
+# la NVIDIA del portátil con PRIME, igual que el Steam del escritorio
+if [ -e /proc/driver/nvidia/version ] && command -v prime-run >/dev/null; then
+    set -- prime-run
+fi
+
+# resolución y Hz de la pantalla que gamescope elija; HDR y VRR si la pantalla los tiene
+export STEAM_GAMESCOPE_HDR_SUPPORTED=1 STEAM_GAMESCOPE_VRR_SUPPORTED=1
+export STEAM_MULTIPLE_XWAYLANDS=1 STEAM_ENABLE_VOLUME_HANDLER=1
+export SRT_URLOPEN_PREFER_STEAM=1 QT_QPA_PLATFORMTHEME=
+
+inicio=$(date +%s)
+gamescope -e -f --adaptive-sync --hdr-enabled --xwayland-count 2 \
+    -- "$@" steam -gamepadui -steamos3 -steampal -steamdeck
+# gamescope necesita Vulkan; si no arrancó (gráfica sin controlador, máquina virtual),
+# Big Picture se abre igual a pantalla completa en cage, sin HDR ni límite de FPS
+if [ $(($(date +%s) - inicio)) -lt 10 ] && command -v cage >/dev/null; then
+    WLR_RENDERER=pixman exec cage -s -- "$@" steam -gamepadui
+fi

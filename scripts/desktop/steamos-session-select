@@ -1,0 +1,5 @@
+#!/bin/sh
+# Steam en Modo Consola llama a esto con «Cambiar a escritorio»: se cierra Steam
+# y la sesión vuelve a la pantalla de inicio, donde se elige AnuraOS.
+steam -shutdown >/dev/null 2>&1 &
+exit 0
