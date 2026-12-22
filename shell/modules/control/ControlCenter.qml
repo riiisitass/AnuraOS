@@ -1,5 +1,8 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
+import Quickshell.Bluetooth
+import Quickshell.Services.Pipewire
 import "../../theme"
 import "../../components"
 import "../../services"
@@ -17,7 +20,33 @@ OverlayWindow {
     // refresca «hace N min» mientras el panel está abierto
     QtObject { id: clock; property bool tick: false }
     Timer { interval: 30000; repeat: true; running: win.open; onTriggered: { clock.tick = !clock.tick; SystemStatus.refreshPhones() } }
-    onOpenChanged: if (open) SystemStatus.refreshPhones()
+    onOpenChanged: if (open) SystemStatus.refreshPhones(); else expanded = ""
+    // subpanel desplegado bajo la fila de conectividad: "" | "wifi" | "bt" | "mic"
+    property string expanded: ""
+    function toggleExpand(k) { expanded = expanded === k ? "" : k; if (expanded === "wifi") wifiList.running = true }
+    property var wifiNets: []
+    Process {
+        id: wifiList
+        command: ["nmcli", "-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "dev", "wifi", "list"]
+        stdout: StdioCollector { onStreamFinished: {
+            const seen = {}, l = []
+            for (const line of text.split("\n")) {
+                const f = line.split(/(?<!\\):/).map(x => x.replace(/\\:/g, ":"))
+                if (f.length < 4 || !f[1] || seen[f[1]]) continue
+                seen[f[1]] = true
+                l.push({ inUse: f[0] === "*", ssid: f[1], signal: parseInt(f[2]) || 0, secure: f[3] !== "" && f[3] !== "--" })
+            }
+            win.wifiNets = l.sort((a, b) => (b.inUse - a.inUse) || (b.signal - a.signal)).slice(0, 8)
+        } }
+    }
+    // conectar desde la lista: las guardadas y las abiertas al instante; si pide contraseña, el panel de Red
+    Process {
+        id: wifiConn
+        property string ssid: ""
+        property bool secure: false
+        command: ["nmcli", "-w", "15", "dev", "wifi", "connect", ssid]
+        onExited: code => { if (code !== 0 && secure) { Quickshell.execDetached(["nmcli", "connection", "delete", "id", ssid]); Overlays.open("network") } else wifiList.running = true }
+    }
 
     component SliderRow: Row {
         id: sr
@@ -129,12 +158,12 @@ OverlayWindow {
                     Repeater {
                         model: [
                             { t: SystemStatus.wifi ? SystemStatus.wifi.name : "Wi-Fi", i: "network-wireless-symbolic", av: () => SystemStatus.hasWifi && !SystemStatus.airplane,
-                              on: () => SystemStatus.hasWifi && SystemStatus.wifiEnabled && !SystemStatus.airplane, a: () => SystemStatus.setWifi(!SystemStatus.wifiEnabled), more: "network" },
+                              on: () => SystemStatus.hasWifi && SystemStatus.wifiEnabled && !SystemStatus.airplane, a: () => SystemStatus.setWifi(!SystemStatus.wifiEnabled), more: "network", x: "wifi" },
                             { t: SystemStatus.btConnected > 0 ? SystemStatus.btConnected + " conect." : "Bluetooth", i: "bluetooth-active-symbolic",
-                              av: () => SystemStatus.btAvailable && !SystemStatus.airplane, on: () => SystemStatus.btEnabled && !SystemStatus.airplane, a: () => SystemStatus.setBluetooth(!SystemStatus.btEnabled) },
+                              av: () => SystemStatus.btAvailable && !SystemStatus.airplane, on: () => SystemStatus.btEnabled && !SystemStatus.airplane, a: () => SystemStatus.setBluetooth(!SystemStatus.btEnabled), x: "bt" },
                             { t: "Modo avión", i: "airplane-mode-symbolic", av: () => true, on: () => SystemStatus.airplane, a: () => SystemStatus.setAirplane(!SystemStatus.airplane) },
                             { t: SystemStatus.micMuted ? "Mic off" : "Micrófono", i: SystemStatus.micMuted ? "microphone-disabled-symbolic" : "audio-input-microphone-symbolic",
-                              av: () => SystemStatus.hasMic, on: () => SystemStatus.hasMic && !SystemStatus.micMuted, a: () => SystemStatus.toggleMic(), more: "volume" }
+                              av: () => SystemStatus.hasMic, on: () => SystemStatus.hasMic && !SystemStatus.micMuted, a: () => SystemStatus.toggleMic(), more: "volume", x: "mic" }
                         ]
                         Column {
                             id: cb
@@ -158,13 +187,110 @@ OverlayWindow {
                                 // clic derecho: el panel completo (redes Wi-Fi o micrófonos)
                                 TapHandler { acceptedButtons: Qt.RightButton; enabled: !!cb.modelData.more; onTapped: Overlays.open(cb.modelData.more) }
                             }
-                            Txt {
-                                width: parent.width; horizontalAlignment: Text.AlignHCenter
-                                text: cb.modelData.t
-                                font.pixelSize: Theme.labelSize; font.weight: Font.Medium
-                                color: cb.on ? Theme.textPrimary : Theme.textSecondary
-                                elide: Text.ElideRight
+                            // el nombre despliega su lista debajo (redes, dispositivos o micrófonos), con una flecha que gira
+                            Item {
+                                width: parent.width; height: cbLabel.implicitHeight
+                                readonly property bool canExpand: !!cb.modelData.x && cb.av
+                                readonly property bool isOpen: win.expanded === cb.modelData.x && !!cb.modelData.x
+                                Row {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    width: Math.min(parent.width, cbLabel.implicitWidth + (parent.canExpand ? 12 : 0))
+                                    spacing: 2
+                                    Txt {
+                                        id: cbLabel
+                                        width: parent.width - (parent.parent.canExpand ? 12 : 0)
+                                        horizontalAlignment: Text.AlignHCenter
+                                        text: cb.modelData.t
+                                        font.pixelSize: Theme.labelSize; font.weight: Font.Medium
+                                        color: cb.on || parent.parent.isOpen ? Theme.textPrimary : Theme.textSecondary
+                                        elide: Text.ElideRight
+                                    }
+                                    Icon {
+                                        visible: parent.parent.canExpand
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        themeName: "pan-down-symbolic"; size: 10; color: Theme.textSecondary
+                                        rotation: parent.parent.isOpen ? 180 : 0
+                                        Behavior on rotation { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+                                    }
+                                }
+                                HoverHandler { enabled: parent.canExpand; cursorShape: Qt.PointingHandCursor }
+                                TapHandler { enabled: parent.canExpand; onTapped: win.toggleExpand(cb.modelData.x) }
                             }
+                        }
+                    }
+                }
+
+                // ── Subpanel desplegable: redes Wi-Fi, Bluetooth o micrófonos, dentro de la misma tarjeta ──
+                Item {
+                    id: sub
+                    width: parent.width
+                    height: win.expanded !== "" ? subCol.implicitHeight : 0
+                    visible: height > 0.5
+                    clip: true
+                    Behavior on height { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
+                    // el contenido se queda mientras se cierra, para que se pliegue con él
+                    property string kind: ""
+                    Connections { target: win; function onExpandedChanged() { if (win.expanded !== "") sub.kind = win.expanded } }
+                    Column {
+                        id: subCol
+                        width: parent.width
+                        spacing: 2
+                        opacity: win.expanded !== "" ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+
+                        // Wi-Fi
+                        Repeater {
+                            model: sub.kind === "wifi" ? win.wifiNets : []
+                            SubRow {
+                                required property var modelData
+                                icon: modelData.signal > 66 ? "network-wireless-signal-excellent-symbolic" : modelData.signal > 40 ? "network-wireless-signal-good-symbolic" : "network-wireless-signal-weak-symbolic"
+                                label: modelData.ssid
+                                detail: modelData.inUse ? "Conectado" : wifiConn.running && wifiConn.ssid === modelData.ssid ? "Conectando…" : modelData.secure ? "Protegida" : "Abierta"
+                                active: modelData.inUse
+                                onClicked: if (!modelData.inUse && !wifiConn.running) { wifiConn.ssid = modelData.ssid; wifiConn.secure = modelData.secure; wifiConn.running = true }
+                            }
+                        }
+                        Txt { visible: sub.kind === "wifi" && win.wifiNets.length === 0; width: parent.width; topPadding: Theme.space2; bottomPadding: Theme.space2
+                              horizontalAlignment: Text.AlignHCenter; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
+                              text: wifiList.running ? "Buscando redes…" : "No hay redes a la vista" }
+
+                        // Bluetooth: emparejados (clic conecta o desconecta)
+                        Repeater {
+                            model: sub.kind === "bt" ? Bluetooth.devices.values.filter(d => d.paired || d.connected) : []
+                            SubRow {
+                                required property var modelData
+                                icon: (modelData.icon || "") !== "" ? modelData.icon + "-symbolic" : "bluetooth-active-symbolic"
+                                label: modelData.name || modelData.address
+                                detail: modelData.connected ? (modelData.batteryAvailable ? "Conectado · " + Math.round(modelData.battery * 100) + " %" : "Conectado") : "Desconectado"
+                                active: modelData.connected
+                                onClicked: modelData.connected = !modelData.connected
+                            }
+                        }
+                        Txt { visible: sub.kind === "bt" && !Bluetooth.devices.values.some(d => d.paired || d.connected); width: parent.width; topPadding: Theme.space2; bottomPadding: Theme.space2
+                              horizontalAlignment: Text.AlignHCenter; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
+                              text: "No hay dispositivos emparejados" }
+
+                        // Micrófonos: cuál usar
+                        Repeater {
+                            model: sub.kind === "mic" ? Pipewire.nodes.values.filter(n => !n.isSink && !n.isStream && n.audio) : []
+                            SubRow {
+                                required property var modelData
+                                icon: "audio-input-microphone-symbolic"
+                                label: modelData.description || modelData.nickname || modelData.name
+                                detail: Pipewire.defaultAudioSource === modelData ? "En uso" : ""
+                                active: Pipewire.defaultAudioSource === modelData
+                                onClicked: Pipewire.preferredDefaultAudioSource = modelData
+                            }
+                        }
+
+                        // el panel completo, por si hace falta más (contraseña, buscar dispositivos, volumen por app)
+                        Txt {
+                            width: parent.width; topPadding: Theme.space1; bottomPadding: Theme.space2
+                            horizontalAlignment: Text.AlignRight
+                            text: sub.kind === "wifi" ? "Ajustes de red" : sub.kind === "bt" ? "Ajustes de Bluetooth" : "Ajustes de sonido"
+                            color: moreH.hovered ? Theme.accentPurple : Theme.textSecondary; font.pixelSize: Theme.labelSize; font.weight: Font.Medium
+                            HoverHandler { id: moreH; cursorShape: Qt.PointingHandCursor }
+                            TapHandler { onTapped: Overlays.open(sub.kind === "mic" ? "volume" : "network") }
                         }
                     }
                 }
