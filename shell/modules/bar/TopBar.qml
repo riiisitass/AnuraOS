@@ -540,6 +540,50 @@ kill -TERM "$p"; for i in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$p" 2>/dev/null || e
             anchors.verticalCenter: parent.verticalCenter
             spacing: 0
 
+            // Privacidad: un punto por lo que se está usando (micrófono naranja, cámara verde,
+            // pantalla compartida azul); al pasar el puntero se despliega quién lo usa
+            Rectangle {
+                id: privPill
+                readonly property bool on: Privacy.any
+                readonly property bool expanded: on && privHover.hovered
+                visible: width > 0.5
+                anchors.verticalCenter: parent.verticalCenter
+                height: 30; radius: 15
+                width: on ? (expanded ? privTxt.implicitWidth + privDots.width + Theme.space3 * 3 : privDots.width + Theme.space3 * 2) : 0
+                Behavior on width { SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: Motion.qtEpsilon } }
+                color: Qt.alpha(Privacy.mic ? "#F59E0B" : Privacy.camera ? Theme.success : Theme.accentPurple, expanded ? 0.22 : 0.14)
+                Behavior on color { ColorAnimation { duration: Motion.fast } }
+                clip: true
+                Row {
+                    id: privDots
+                    x: Theme.space3; anchors.verticalCenter: parent.verticalCenter
+                    spacing: 5
+                    Repeater {
+                        model: [{ on: Privacy.mic, c: "#F59E0B" }, { on: Privacy.camera, c: Theme.success }, { on: Privacy.screen, c: "#3B82F6" }]
+                        Rectangle {
+                            required property var modelData
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: modelData.on
+                            width: 8; height: 8; radius: 4; color: modelData.c
+                            // entra creciendo desde el centro
+                            scale: modelData.on ? 1 : 0
+                            Behavior on scale { SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: Motion.qtEpsilon } }
+                        }
+                    }
+                }
+                Txt {
+                    id: privTxt
+                    anchors { left: privDots.right; leftMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                    width: implicitWidth
+                    opacity: privPill.expanded ? 1 : 0
+                    Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+                    text: Privacy.summary
+                    font.pixelSize: Theme.labelSize; font.weight: Font.Medium
+                }
+                HoverHandler { id: privHover }
+            }
+            Item { visible: privPill.visible; width: Theme.space1; height: 1 }
+
             // Grabando: píldora roja con el tiempo; clic la detiene
             Rectangle {
                 id: recPill
