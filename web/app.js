@@ -127,46 +127,137 @@
     }
   }
 
-  // ---------- Ribbit acompaña la visita ----------
+  // ---------- Ribbit acompaña la visita (tips periódicos + easter egg enojado) ----------
+  const buddy = $("#buddy");
   const orb = $("#buddy-orb");
   const say = $("#buddy-say");
   const face = $("#buddy-img");
-  if (orb && say) {
-    const LINES = {
-      top: ["feliz", "¡Hola! Soy Ribbit. Vivo dentro de AnuraOS y te ayudo con lo que necesites."],
-      escritorio: ["escuchando", "Pulsa Super + A en AnuraOS y pregúntame lo que quieras."],
-      tienda: ["pensando", "¿Buscas una app? Escríbela en la tienda y te muestro la mejor versión."],
-      juegos: ["feliz", "Steam ya viene instalado. Solo inicia sesión y a jugar."],
-      instalar: ["escuchando", "No necesitas pendrive: el asistente de Windows prepara todo."],
-      descarga: ["feliz", "¡Te espero del otro lado!"]
+  if (buddy && orb && say && face) {
+    const moodSrc = (s) => "assets/ribbit-" + s + ".webp" + (s === "enojado" ? "?v=2" : "");
+    ["quieto", "feliz", "escuchando", "pensando", "enojado"].forEach((s) => {
+      const p = new Image();
+      p.src = moodSrc(s);
+    });
+
+    const TIPS = [
+      ["feliz", "Pulsa Super + A en AnuraOS para abrirme y preguntarme lo que necesites."],
+      ["pensando", "En Personalizar › Juegos puedes revisar ProtonDB, limpiar shaders y respaldar tus partidas."],
+      ["escuchando", "Anura Store junta paquetes nativos y Flatpak en una sola ficha, sin duplicados."],
+      ["feliz", "Arrastra el comparador de arriba para ver el modo oscuro y claro sobre el mismo escritorio."],
+      ["pensando", "Si alguna actualización falla, vuelves atrás desde una copia Btrfs al encender el PC."],
+      ["escuchando", "No necesitas pendrive: el asistente de Windows prepara un arranque temporal seguro."],
+      ["feliz", "Activa el DNS con filtro de anuncios en un clic desde Personalizar o con ribbit dns."],
+      ["pensando", "Cuando me cierras en el escritorio, libero la memoria RAM al instante."],
+    ];
+    const ANGRY_LINES = ["Ya basta!!", "Ya basta!!", "¡Oye, que me mareo!", "¡En serio, ya basta!!"];
+
+    let tipIdx = 0;
+    let tipTimer = 0;
+    let hideTimer = 0;
+    let calmTimer = 0;
+    let smileTimer = 0;
+    let angry = false;
+    let angryHits = 0;
+    let clickTimes = [];
+
+    const clearAllTimers = () => {
+      window.clearTimeout(tipTimer);
+      window.clearTimeout(hideTimer);
+      window.clearTimeout(calmTimer);
+      window.clearTimeout(smileTimer);
     };
-    const said = new Set();
-    const roomy = window.matchMedia("(min-width: 700px)");
-    let hideT = 0;
-    const speak = (key, force) => {
-      const line = LINES[key];
-      if (!line || (said.has(key) && !force)) return;
-      if (!force && !roomy.matches) return;
-      said.add(key);
-      face.src = "assets/ribbit-" + line[0] + ".webp";
-      say.textContent = line[1];
+
+    const setBubble = (mood, text) => {
+      face.src = moodSrc(mood);
+      say.textContent = text;
       say.hidden = false;
       orb.setAttribute("aria-expanded", "true");
-      window.clearTimeout(hideT);
-      hideT = window.setTimeout(() => { say.hidden = true; orb.setAttribute("aria-expanded", "false"); face.src = "assets/ribbit-quieto.webp"; }, 5200);
     };
-    let last = "top";
+
+    const hideBubble = () => {
+      say.hidden = true;
+      orb.setAttribute("aria-expanded", "false");
+      if (!angry) face.src = moodSrc("quieto");
+    };
+
+    const scheduleNextTip = (delay) => {
+      window.clearTimeout(tipTimer);
+      if (angry || document.hidden || document.body.classList.contains("lb-open")) return;
+      tipTimer = window.setTimeout(showNextTip, delay);
+    };
+
+    const showNextTip = () => {
+      if (angry || document.hidden || document.body.classList.contains("lb-open")) {
+        scheduleNextTip(4500);
+        return;
+      }
+      const tip = TIPS[tipIdx % TIPS.length];
+      tipIdx += 1;
+      buddy.classList.remove("is-angry", "is-calming");
+      setBubble(tip[0], tip[1]);
+      window.clearTimeout(hideTimer);
+      hideTimer = window.setTimeout(() => {
+        hideBubble();
+        scheduleNextTip(4500);
+      }, 6500);
+    };
+
+    const startCalmDown = () => {
+      window.clearTimeout(calmTimer);
+      window.clearTimeout(smileTimer);
+      window.clearTimeout(hideTimer);
+      calmTimer = window.setTimeout(() => {
+        buddy.classList.remove("is-angry");
+        buddy.classList.add("is-calming");
+        setBubble("pensando", "Uff… está bien, ya pasó.");
+        smileTimer = window.setTimeout(() => {
+          angry = false;
+          angryHits = 0;
+          buddy.classList.remove("is-calming");
+          setBubble("feliz", "Ahora sí. Seguimos viendo AnuraOS.");
+          hideTimer = window.setTimeout(() => {
+            hideBubble();
+            scheduleNextTip(4500);
+          }, 3600);
+        }, 2200);
+      }, 2600);
+    };
+
+    const triggerAngry = () => {
+      clearAllTimers();
+      angry = true;
+      const line = ANGRY_LINES[angryHits % ANGRY_LINES.length];
+      angryHits += 1;
+      buddy.classList.remove("is-calming", "is-angry");
+      void orb.offsetWidth;
+      buddy.classList.add("is-angry");
+      setBubble("enojado", line);
+      startCalmDown();
+    };
+
     orb.addEventListener("click", () => {
-      if (!say.hidden) { say.hidden = true; orb.setAttribute("aria-expanded", "false"); return; }
-      speak(last, true);
+      const now = Date.now();
+      clickTimes = clickTimes.filter((t) => now - t < 2200);
+      clickTimes.push(now);
+
+      if (angry || clickTimes.length >= 5) {
+        triggerAngry();
+        return;
+      }
+
+      clearAllTimers();
+      showNextTip();
     });
-    window.setTimeout(() => speak("top"), reduced ? 0 : 2400);
-    if ("IntersectionObserver" in window) {
-      const sectionWatch = new IntersectionObserver((entries) => {
-        entries.forEach((e) => { if (e.isIntersecting) { last = e.target.id; speak(e.target.id); } });
-      }, { rootMargin: "-45% 0px -45% 0px" });
-      ["escritorio", "tienda", "juegos", "instalar", "descarga"].forEach((id) => { const el = document.getElementById(id); if (el) sectionWatch.observe(el); });
-    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        window.clearTimeout(tipTimer);
+      } else if (!angry && say.hidden) {
+        scheduleNextTip(2500);
+      }
+    });
+
+    scheduleNextTip(reduced ? 400 : 1800);
   }
 
   // ---------- comparador claro / oscuro ----------
