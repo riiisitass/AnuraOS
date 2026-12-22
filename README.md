@@ -50,3 +50,14 @@ Siguen llamando a la interfaz vieja (rofi, waybar o swaync):
 `ribbit-steam-dgpu.py` se movió a `scripts/gpu/`: `lib/steam.sh` y `lib/doctor.sh` lo buscan en `$RIBBIT_LIB`.
 
 El branding del instalador está en `system/calamares/branding/anura-glass`; la ISO arma el resto.
+
+## Licencia
+
+El código propio de AnuraOS se publica bajo la GNU General Public License, versión 3 o posterior
+(`GPL-3.0-or-later`). El texto completo está en [LICENSE](LICENSE).
+
+Excepciones:
+
+- `pkgs/anura-hyprbars` deriva de los plugins oficiales de Hyprland y conserva su licencia BSD de 3 cláusulas.
+- Los programas de terceros, incluidos los que se empaquetan en `pkgs/aur/`, conservan la suya: la indica
+  el campo `license` de cada `PKGBUILD`.
