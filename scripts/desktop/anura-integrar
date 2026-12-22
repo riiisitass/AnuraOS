@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# AnuraOS: integra archivos sueltos con un clic desde Archivos (clic derecho):
+#   anura-integrar fuente  <.ttf|.otf…>   copia las fuentes a ~/.local/share/fonts y refresca la caché
+#   anura-integrar appimage <.AppImage>   la mueve a ~/Aplicaciones, la marca ejecutable y la suma al menú
+#   anura-integrar flatpak <.flatpakref>  instala la app de Flathub en tu cuenta (sin contraseña)
+set -u
+avisar() { notify-send -a AnuraOS -i "$1" "$2" "${3:-}"; }
+
+case ${1:-} in
+fuente)
+    shift
+    d="${XDG_DATA_HOME:-$HOME/.local/share}/fonts"
+    mkdir -p "$d"
+    n=0
+    for f; do cp -f -- "$f" "$d/" && n=$((n + 1)); done
+    fc-cache -f "$d" >/dev/null 2>&1
+    if [ "$n" = 1 ]; then avisar preferences-desktop-font "Fuente instalada" "${1##*/} · ya puedes usarla en tus apps"
+    else avisar preferences-desktop-font "$n fuentes instaladas" "Ya puedes usarlas en tus apps"; fi ;;
+appimage)
+    f=$2
+    d="$HOME/Aplicaciones"
+    mkdir -p "$d"
+    destino="$d/${f##*/}"
+    [ "$f" -ef "$destino" ] || mv -f -- "$f" "$destino" || { avisar dialog-error "No se pudo mover la AppImage" "${f##*/}"; exit 1; }
+    chmod +x "$destino"
+    # nombre legible: «Krita-5.2.6-x86_64.AppImage» → «Krita»
+    base=${destino##*/}; base=${base%.[Aa]pp[Ii]mage}
+    nombre=$(printf '%s' "$base" | sed -E 's/[-_ ]v?[0-9].*$//; s/[-_]x86_64$//; s/[-_]/ /g')
+    [ -n "$nombre" ] || nombre=$base
+    id=$(printf '%s' "$base" | tr -c 'A-Za-z0-9' '-' | tr 'A-Z' 'a-z')
+    # el ícono viene dentro: el propio runtime de la AppImage extrae solo .DirIcon (no abre la app)
+    ico="${XDG_DATA_HOME:-$HOME/.local/share}/icons/appimage-$id.png"
+    mkdir -p "${ico%/*}"
+    tmp=$(mktemp -d)
+    if (cd "$tmp" && timeout 20 "$destino" --appimage-extract .DirIcon >/dev/null 2>&1) && [ -e "$tmp/squashfs-root/.DirIcon" ]; then
+        cp -L "$tmp/squashfs-root/.DirIcon" "$ico" 2>/dev/null || ico=application-x-executable
+    else
+        ico=application-x-executable
+    fi
+    rm -rf -- "$tmp"
+    apps="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+    mkdir -p "$apps"
+    {
+        printf '[Desktop Entry]\nType=Application\nName=%s\n' "$nombre"
+        printf 'Exec="%s" %%U\nIcon=%s\nCategories=Utility;\n' "$destino" "$ico"
+        printf 'Comment=AppImage en ~/Aplicaciones\nX-AppImage-Integrada=true\n'
+    } > "$apps/appimage-$id.desktop"
+    update-desktop-database "$apps" >/dev/null 2>&1
+    avisar application-x-executable "$nombre está en el menú" "Guardada en Aplicaciones; para quitarla, borra el archivo" ;;
+flatpak)
+    f=$2
+    nombre=$(sed -n 's/^Title=//p; s/^Name=//p' "$f" | head -1)
+    exec kitty --title "Instalar ${nombre:-Flatpak}" sh -c '
+        flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo 2>/dev/null
+        if flatpak install --user -y --from "$1"; then
+            notify-send -a AnuraOS -i system-software-install "${2:-La app} quedó instalada" "Búscala en el menú de apps"
+        else
+            echo; printf "No se pudo instalar. Pulsa Enter para cerrar. "; read _
+        fi' instalar "$f" "$nombre" ;;
+*)
+    echo "Uso: anura-integrar fuente|appimage|flatpak <archivo>" >&2; exit 2 ;;
+esac
