@@ -163,6 +163,7 @@ Singleton {
             + "hl.window_rule({ name = 'flotantes-x11', match = { class = '.*', xwayland = true, title = '.+' }, float = " + (tiling ? "false" : "true") + ", center = " + (tiling ? "false" : "true") + " })"
             + " end"
         Quickshell.execDetached(["hyprctl", "dispatch", lua])
+        SystemStatus._applyHz()   // la pantalla interna tiene regla propia (Hz según cargador): toma la escala nueva
     }
 
     // barra de las ventanas (hyprbars) y sombra al tono del modo: de día un plano niebla con tinta
