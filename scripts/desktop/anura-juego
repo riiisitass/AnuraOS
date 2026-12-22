@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+# AnuraOS · ajustes por juego. En Steam: Propiedades › Opciones de lanzamiento:  anura-juego %command%
+# Lee los ajustes del juego (Personalizar › Juegos, ~/.local/state/anura/games.json, por SteamAppId) y
+# arranca el juego con ellos:
+#   gpu       gráfica dedicada (prime-run con NVIDIA, DRI_PRIME=1 con AMD)
+#   mangohud  FPS y temperaturas en pantalla
+#   wayland   Proton sobre Wayland (sin XWayland: menos latencia, HDR)
+#   fsr       FSR 1 de Proton en pantalla completa (más FPS a menor resolución)
+#   gamescope ""  ·  "fsr" (dibuja a 1080p y escala a la pantalla con FSR)  ·  "hdr"  ·  "60" / "120" / "144" (tope de FPS)
+# Sin ajustes (o fuera de Steam) arranca el juego tal cual.
+import json, os, shutil, subprocess, sys
+
+cmd = sys.argv[1:]
+if not cmd:
+    print("uso: anura-juego %command%   (en las opciones de lanzamiento de Steam)", file=sys.stderr)
+    sys.exit(2)
+appid = os.environ.get("SteamAppId") or os.environ.get("SteamGameId") or ""
+ruta = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "anura", "games.json")
+try:
+    a = json.load(open(ruta, encoding="utf-8")).get(appid, {}) if appid else {}
+except (OSError, ValueError):
+    a = {}
+
+env = dict(os.environ)
+pre = []
+if a.get("wayland"):
+    env["PROTON_ENABLE_WAYLAND"] = "1"
+if a.get("fsr"):
+    env["WINE_FULLSCREEN_FSR"] = "1"
+gs = str(a.get("gamescope") or "")
+if a.get("gpu"):
+    if shutil.which("prime-run") and os.path.exists("/proc/driver/nvidia"):
+        pre.append("prime-run")
+    else:
+        env["DRI_PRIME"] = "1"
+if a.get("mangohud") and not gs and shutil.which("mangohud"):
+    pre.append("mangohud")
+
+
+def pantalla():
+    """Resolución y Hz del monitor activo (para que gamescope llene la pantalla)."""
+    try:
+        m = next(m for m in json.loads(subprocess.run(["hyprctl", "-j", "monitors"], capture_output=True, text=True).stdout) if m.get("focused"))
+        return int(m["width"]), int(m["height"]), int(round(m.get("refreshRate", 60)))
+    except Exception:
+        return 1920, 1080, 60
+
+
+if gs and shutil.which("gamescope"):
+    W, H, hz = pantalla()
+    g = ["gamescope", "-f", "-W", str(W), "-H", str(H), "-r", str(hz)]
+    if gs == "fsr":
+        g += ["-w", str(min(1920, W)), "-h", str(min(1080, H)), "-F", "fsr"]
+    elif gs == "hdr":
+        g += ["--hdr-enabled"]
+        env["DXVK_HDR"] = "1"
+    elif gs.isdigit():
+        g[g.index("-r") + 1] = gs
+    if a.get("mangohud"):
+        g.append("--mangoapp")
+    pre = g + ["--"] + pre
+
+os.execvpe((pre + cmd)[0], pre + cmd, env)
