@@ -138,7 +138,7 @@ PanelWindow {
     implicitHeight: Theme.barMargin + Theme.dockHeight + 64
     // con una ventana maximizada el dock se esconde y la ventana llega hasta abajo;
     // vuelve al llevar el puntero al borde inferior
-    readonly property bool maxed: Hyprland.focusedWorkspace?.hasFullscreen ?? false
+    readonly property bool maxed: (Hyprland.focusedWorkspace?.hasFullscreen ?? false) || Desk.zen
     property bool peek: false
     // «Ocultar el dock siempre» (Personalizar › Barra de tareas): también sin ventana maximizada
     readonly property bool tucked: (maxed || Prefs.dockAutoHide) && !peek && !menu.visible

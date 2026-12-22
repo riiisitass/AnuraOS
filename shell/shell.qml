@@ -210,6 +210,10 @@ ShellRoot {
     IpcHandler {
         target: "desk"
         function clean(): void { Desk.clean = !Desk.clean }
+        function zen(): void {
+            Desk.zen = !Desk.zen
+            Notifs.toast(Desk.zen ? "Modo Zen" : "Modo Zen desactivado", Desk.zen ? "Super + Mayús + Z para volver" : "", "")
+        }
     }
     IpcHandler {
         target: "wallpaper"

@@ -50,6 +50,14 @@ Singleton {
     property string notes: ""
     property bool hideIslandClock: false
     property bool clean: false          // «Escritorio limpio» (Super + Mayús + D): widgets ocultos un rato
+    // Modo Zen (Super + Mayús + Z): sin barra, dock, íconos ni widgets; la barra y el dock
+    // vuelven al llevar el puntero al borde, como con una ventana a pantalla completa
+    property bool zen: false
+    property real zenFade: 1            // opacidad de íconos del escritorio (1 → 0 al entrar)
+    onZenChanged: { zenAnim.to = zen ? 0 : 1; zenAnim.restart() }
+    property NumberAnimation _zenAnim: NumberAnimation {
+        id: zenAnim; target: root; property: "zenFade"; duration: Motion.ambient; easing.type: Motion.ambientEasing
+    }
     // opciones de cada widget: { clock: { size: "normal", seconds: true, … }, … }
     property var opts: ({})
     function opt(id, k, def) { const o = opts[id]; return o && o[k] !== undefined ? o[k] : def }

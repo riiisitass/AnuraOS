@@ -32,7 +32,7 @@ PanelWindow {
     implicitHeight: Theme.barMargin + Theme.barHeight + Theme.space6
     // con una ventana maximizada la barra se esconde arriba (la ventana usa toda la pantalla);
     // vuelve al llevar el puntero al borde superior
-    readonly property bool maxed: Hyprland.focusedWorkspace?.hasFullscreen ?? false
+    readonly property bool maxed: (Hyprland.focusedWorkspace?.hasFullscreen ?? false) || Desk.zen
     property bool peek: false
     readonly property bool tucked: maxed && !peek && !appMenu.visible
     property real barY: tucked ? -(Theme.barHeight + Theme.space4) : Theme.barMargin
