@@ -7,7 +7,14 @@ title-text: ""
 desktop-image: "fondo.png"
 desktop-color: "#0B0B10"
 terminal-font: "Inter Regular 16"
-terminal-box: "menu_*.png"
+# caja de la terminal sin marco (term_*.png transparentes): al arrancar una entrada, GRUB escribe
+# «Loading Linux…» ahí; 01_anura-silencio la pinta del tono del fondo con el texto oculto
+terminal-box: "term_*.png"
+# abajo del logo: con la terminal en su lugar por defecto, al arrancar tapaba el logo y su brillo
+terminal-left: "10%"
+terminal-top: "56%"
+terminal-width: "80%"
+terminal-height: "36%"
 
 + image {
     left = 50%-74

@@ -1,0 +1,24 @@
+#!/bin/sh
+# AnuraOS · arranque sin texto entre el menú y Plymouth. Al arrancar una entrada, GRUB escribe
+# «Loading Linux…» y «Loading initial ramdisk…» en una caja negra de su terminal (unos segundos).
+# Cada entrada llama primero a load_video (de 00_header): esta versión, igual a la de 00_header en EFI,
+# además pinta la terminal con el fondo del tema y el texto en ese mismo tono. Solo afecta a la entrada
+# que arranca (corre en su propio contexto): el editor («E») y la consola de GRUB siguen legibles.
+cat <<'FIN'
+function load_video {
+  if [ x$grub_platform = xefi ]; then
+    insmod efi_gop
+  elif [ x$feature_all_video_module = xy ]; then
+    insmod all_video
+  else
+    insmod efi_gop
+    insmod ieee1275_fb
+    insmod vbe
+    insmod vga
+    insmod video_bochs
+    insmod video_cirrus
+  fi
+  set color_normal=black/black
+  background_color "#0B0B10"
+}
+FIN
