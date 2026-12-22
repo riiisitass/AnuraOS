@@ -87,7 +87,9 @@ Exec=/usr/bin/anura-hypr-launch
 Type=Application
 DesktopNames=Hyprland
 DESK
-install -Dm644 /dev/stdin "$R/usr/share/wayland-sessions/anura-consola.desktop" <<'DESK'
+# «consola-anura» y no «anura-consola»: SDDM ordena las sesiones por archivo y en el primer arranque
+# elige la primera; con «anura-consola» (el «-» va antes que el «.») entraba al Modo Consola
+install -Dm644 /dev/stdin "$R/usr/share/wayland-sessions/consola-anura.desktop" <<'DESK'
 [Desktop Entry]
 Name=Modo Consola (Steam)
 Comment=Steam en pantalla grande dentro de gamescope, para jugar con mando
@@ -101,6 +103,7 @@ rm -f "$R/usr/share/sddm/themes/anura-glass/fondo.jpg"
 cp -r system/plymouth/anura-glass "$R/usr/share/plymouth/themes/"
 install -d "$R/usr/share/grub/themes/anura-glass"
 cp -r system/grub/anura-glass/{fondo.png,logo.png,icons,theme.txt} system/grub/anura-glass/*_*.png "$R/usr/share/grub/themes/anura-glass/"
+install -Dm755 system/grub/01_anura-silencio "$R/etc/grub.d/01_anura-silencio"
 cp -r system/calamares/branding/anura-glass "$R/usr/share/calamares/branding/"
 # cursor por defecto del usuario (el del sistema es de default-cursors y apunta a Adwaita):
 # las apps XWayland y las que no leen XCURSOR_THEME también usan Bibata
