@@ -141,8 +141,9 @@ hl.config({
 -- solo la ventana principal: con la clase sola, el diálogo «¿Instalar ahora?» también se agrandaba a 1360×820
 -- y su contenido quedaba en la esquina de una ventana vacía
 hl.window_rule({ name = "instalador", match = { class = "^(calamares|io.calamares.calamares)$", title = "^(Instalador de AnuraOS)$" }, float = true, center = true, size = "1360 820" })
--- sus diálogos («¿Continuar con la instalación?», errores): Hyprland los dejaba pegados a la esquina de la ventana
-hl.window_rule({ name = "instalador-dialogos", match = { class = "^(calamares|io.calamares.calamares)$" }, float = true, move = "(monitor_w*0.5)-(window_w*0.5) (monitor_h*0.5)-(window_h*0.5)" })
+-- sus diálogos («¿Instalar ahora?», errores): Hyprland los dejaba pegados a la esquina de la ventana.
+-- La regla con `move` y expresiones no los movía (seguían en la esquina en la ISO del 22-12): centrado simple.
+hl.window_rule({ name = "instalador-dialogos", match = { class = "^(calamares|io.calamares.calamares)$" }, float = true, center = true })
 -- terminales de tareas (instalar, quitar, actualizar): flotantes, centradas y delante de la Tienda
 hl.window_rule({ name = "tareas", match = { class = "^(anura-tarea)$" }, float = true, center = true, size = "980 600" })
 hl.window_rule({ name = "ventanas-anura", match = { class = "^(org.quickshell)$", title = "^(Personalizar|Anura Store)$" }, float = true, center = true })

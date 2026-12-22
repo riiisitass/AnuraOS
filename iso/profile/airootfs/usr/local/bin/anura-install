@@ -1,3 +1,6 @@
 #!/bin/sh
 # AnuraOS (live): abre el instalador (Calamares) como root en la sesión gráfica actual.
-exec sudo --preserve-env=WAYLAND_DISPLAY,XDG_RUNTIME_DIR,XDG_SESSION_TYPE,QT_QPA_PLATFORM,DISPLAY,LANG,LIBGL_ALWAYS_SOFTWARE calamares "$@"
+# Mientras instala, la pantalla no se bloquea ni se apaga: hypridle respeta el inhibidor «idle»
+# de systemd (Calamares no lo pide solo, y la sesión en vivo se bloqueaba a los 5 minutos).
+exec systemd-inhibit --what=idle:sleep --who=AnuraOS --why="Instalando AnuraOS" \
+    sudo --preserve-env=WAYLAND_DISPLAY,XDG_RUNTIME_DIR,XDG_SESSION_TYPE,QT_QPA_PLATFORM,DISPLAY,LANG,LIBGL_ALWAYS_SOFTWARE calamares "$@"
