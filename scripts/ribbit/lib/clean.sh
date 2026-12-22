@@ -28,7 +28,12 @@ cmd_clean() {
     fi
 
     ribbit_say info "Borrando instantáneas antiguas (se guardan las últimas 10)…"
-    snapper -c root cleanup number || ribbit_say warn "snapper cleanup falló."
+    # sin configuración «root» (sesión en vivo, o instalado sin btrfs) no hay instantáneas que borrar
+    if [[ -e /etc/snapper/configs/root ]]; then
+        snapper -c root cleanup number || ribbit_say warn "snapper cleanup falló."
+    else
+        ribbit_say info "No hay instantáneas configuradas: nada que borrar."
+    fi
 
     # cachés de shaders de Steam de juegos que ya no están instalados
     local home steam lib id d libs=() quedan=() libre=0 kb
