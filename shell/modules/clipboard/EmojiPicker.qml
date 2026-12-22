@@ -59,6 +59,8 @@ PopoverCard {
 
     onOpenChanged: if (open) { query = ""; search.text = ""; grid.currentIndex = 0; search.forceActiveFocus() }
 
+    ClipTabs { current: "emoji" }
+
     // buscador
     Rectangle {
         width: parent.width; height: 40; radius: Theme.radiusMd
@@ -75,7 +77,7 @@ PopoverCard {
             Keys.onLeftPressed: grid.moveCurrentIndexLeft()
             Keys.onDownPressed: grid.moveCurrentIndexDown()
             Keys.onUpPressed: grid.moveCurrentIndexUp()
-            Keys.onTabPressed: { pop.tab = (pop.tab + 1) % (pop.groups.length + 1); grid.currentIndex = 0 }
+            Keys.onTabPressed: event => { if (event.modifiers & Qt.ControlModifier) { Overlays.open("clipboard"); return } pop.tab = (pop.tab + 1) % (pop.groups.length + 1); grid.currentIndex = 0 }
             Keys.onReturnPressed: event => { if (pop.shown.length) { pop.onlyCopy = !!(event.modifiers & Qt.ShiftModifier); pop.pick(pop.shown[grid.currentIndex][0]) } }
             Txt { anchors.fill: parent; verticalAlignment: Text.AlignVCenter; visible: search.text === ""; text: "Buscar: corazón, risa, gato, fiesta…"; color: Theme.textSecondary; elide: Text.ElideRight }
         }

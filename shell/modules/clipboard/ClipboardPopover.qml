@@ -16,7 +16,8 @@ PopoverCard {
     actionText: entries.length > 0 ? "Limpiar" : ""
     onAction: clearAll()
     title: entries.length > 0 ? "Portapapeles · " + entries.length : "Portapapeles"
-    cardWidth: 380
+    cardWidth: 420
+    centered: true            // mismo lugar y ancho que los emojis: las pestañas cambian entre los dos
     keyboard: true
 
     property var entries: []          // [{ id, text }]
@@ -97,6 +98,8 @@ PopoverCard {
         onSaveFailed: Quickshell.execDetached(["mkdir", "-p", pop.pinsPath.replace(/\/[^\/]*$/, "")])
     }
 
+    ClipTabs { current: "clipboard" }
+
     // Buscador
     Rectangle {
         width: parent.width
@@ -114,6 +117,7 @@ PopoverCard {
             font.pixelSize: Theme.bodySize
             clip: true
             onTextChanged: { pop.query = text; list.currentIndex = 0 }
+            Keys.onTabPressed: event => { if (event.modifiers & Qt.ControlModifier) Overlays.open("emoji"); else event.accepted = false }
             Keys.onDownPressed: list.incrementCurrentIndex()
             Keys.onUpPressed: list.decrementCurrentIndex()
             Keys.onReturnPressed: event => { if (pop.visibleEntries.length) { pop.onlyCopy = !!(event.modifiers & Qt.ShiftModifier); pop.copy(pop.visibleEntries[list.currentIndex]) } }
