@@ -1,0 +1,13 @@
+#!/bin/bash
+# AnuraOS: en la primera conexión ordena los espejos de Arch y CachyOS por velocidad desde donde
+# está el equipo (cachyos-rate-mirrors). Lo lanza anura-espejos.service una sola vez: espera la red
+# hasta 5 minutos sin frenar el arranque, y si no hay red lo intenta en el próximo arranque.
+set -u
+listo=/var/lib/anura/espejos-listos
+[[ -e $listo ]] && exit 0
+for _ in $(seq 60); do nm-online -q -t 5 && break; done
+nm-online -q -t 1 || exit 0
+if timeout 300 cachyos-rate-mirrors >/dev/null 2>&1; then
+    mkdir -p /var/lib/anura && touch "$listo"
+fi
+exit 0

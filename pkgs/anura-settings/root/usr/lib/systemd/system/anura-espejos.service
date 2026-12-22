@@ -1,0 +1,15 @@
+[Unit]
+Description=AnuraOS: ordenar los espejos por velocidad (primera conexión)
+ConditionPathExists=!/var/lib/anura/espejos-listos
+Wants=NetworkManager.service
+After=NetworkManager.service
+
+[Service]
+# simple, no oneshot: no frena el arranque mientras espera la red
+Type=simple
+ExecStart=/usr/lib/anura/espejos
+Nice=10
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=multi-user.target

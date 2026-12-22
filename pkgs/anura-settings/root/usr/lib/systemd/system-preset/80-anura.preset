@@ -7,6 +7,8 @@ enable grub-btrfsd.service
 enable ufw.service
 enable systemd-timesyncd.service
 enable fstrim.timer
+# espejos más rápidos según el país, una vez, en la primera conexión
+enable anura-espejos.service
 # Dynamic Boost de NVIDIA; sin NVIDIA no hace nada.
 enable nvidia-powerd.service
 # Bluetooth activo: la interfaz lee el adaptador por D-Bus y sin bluetoothd muestra "no hay adaptador".

@@ -1,7 +1,7 @@
 # Mantenedor: AnuraOS
 pkgname=anura-settings
 pkgver=2026.12.03
-pkgrel=13
+pkgrel=14
 pkgdesc='Configuración base de AnuraOS: zram, scx, ntsync, ufw, snapper, GPU y región'
 arch=('any')
 url='https://anuraos.ranitaxos.workers.dev'
@@ -14,7 +14,7 @@ depends=(
   snapper snap-pac grub-btrfs inotify-tools ufw sudo plymouth
   networkmanager pipewire wireplumber pipewire-pulse
   gnome-keyring libsecret xdg-user-dirs flatpak
-  linux-firmware amd-ucode sof-firmware fwupd efibootmgr polkit
+  linux-firmware amd-ucode sof-firmware fwupd efibootmgr polkit cachyos-rate-mirrors
 )
 backup=(
   etc/locale.conf
@@ -42,5 +42,6 @@ package() {
   chmod 0440 "$pkgdir/etc/sudoers.d/10-anura-pwfeedback"
   chmod 0755 "$pkgdir/usr/lib/anura/ufw-defaults"
   chmod 0755 "$pkgdir/usr/lib/anura/reiniciar-en-windows"
+  chmod 0755 "$pkgdir/usr/lib/anura/espejos"
   chmod 0755 "$pkgdir/usr/share/libalpm/scripts/anura-locale"
 }
