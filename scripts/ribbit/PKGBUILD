@@ -5,7 +5,7 @@ pkgver=0.3.0
 pkgrel=105
 pkgdesc='Mantenimiento de AnuraOS: actualizar, limpiar y volver atrás'
 arch=('any')
-url='https://web.ranitaxos.workers.dev'
+url='https://web.anuraos.workers.dev'
 license=('GPL-3.0-or-later')
 depends=('bash' 'pacman-contrib' 'snapper' 'curl' 'grub' 'util-linux' 'sudo' 'procps-ng'
          'mesa-utils' 'python' 'python-vdf' 'efibootmgr' 'sbctl' 'e2fsprogs' 'fakeroot')

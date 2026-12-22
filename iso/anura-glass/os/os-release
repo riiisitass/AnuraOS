@@ -4,6 +4,6 @@ ID=anuraos
 ID_LIKE=arch
 BUILD_ID=rolling
 ANSI_COLOR="38;2;139;92;246"
-HOME_URL="https://web.ranitaxos.workers.dev"
+HOME_URL="https://web.anuraos.workers.dev"
 SUPPORT_URL="https://github.com/riiisitass/AnuraOS"
 LOGO=anura-logo

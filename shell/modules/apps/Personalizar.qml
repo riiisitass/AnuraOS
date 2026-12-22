@@ -1787,7 +1787,7 @@ AppWindow {
                             y: Theme.space2; x: Theme.space4; width: parent.width - Theme.space4 * 2
                             Repeater {
                                 model: [["Procesador", sysinfo.cpu], ["Gráfica", sysinfo.gpu], ["Memoria", sysinfo.ram], ["Disco", sysinfo.disk],
-                                        ["Kernel", sysinfo.kernel], ["Compositor", sysinfo.hypr], ["Sitio web", "web.ranitaxos.workers.dev"]]
+                                        ["Kernel", sysinfo.kernel], ["Compositor", sysinfo.hypr], ["Sitio web", "web.anuraos.workers.dev"]]
                                 Item {
                                     required property var modelData
                                     required property int index
@@ -1798,7 +1798,7 @@ AppWindow {
                                         width: Math.min(implicitWidth, parent.width / 2); horizontalAlignment: Text.AlignRight
                                         text: modelData[1]; font.weight: Font.DemiBold; elide: Text.ElideRight
                                         color: index === 6 ? Qt.lighter(Theme.accentPurple, 1.3) : Theme.textPrimary
-                                        MouseArea { enabled: index === 6; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Qt.openUrlExternally("https://web.ranitaxos.workers.dev") }
+                                        MouseArea { enabled: index === 6; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Qt.openUrlExternally("https://web.anuraos.workers.dev") }
                                     }
                                     Rectangle { visible: index < 6; anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.dividerColor }
                                 }
