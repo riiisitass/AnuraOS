@@ -399,6 +399,12 @@ ShellRoot {
         }
     }
     IpcHandler {
+        // Pomodoro (el mismo del widget y de la isla): empezar o pausar, y volver a empezar la sesión
+        target: "pomodoro"
+        function toggle(): void { Focus.toggle() }
+        function reset(): void { Focus.reset() }
+    }
+    IpcHandler {
         target: "dnd"
         function toggle(): void { Notifs.doNotDisturb = !Notifs.doNotDisturb }
     }
