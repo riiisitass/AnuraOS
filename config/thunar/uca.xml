@@ -107,4 +107,37 @@
 	<patterns>anura-respaldo-*.tar.gz</patterns>
 	<other-files/>
 </action>
+<action>
+	<icon>preferences-desktop-font</icon>
+	<name>Instalar fuente</name>
+	<submenu></submenu>
+	<unique-id>anura-instalar-fuente</unique-id>
+	<command>anura-integrar fuente %F</command>
+	<description>La copia a tus fuentes para usarla en todas las apps</description>
+	<range>*</range>
+	<patterns>*.ttf;*.otf;*.TTF;*.OTF;*.ttc;*.woff2</patterns>
+	<other-files/>
+</action>
+<action>
+	<icon>application-x-executable</icon>
+	<name>Agregar al menú de apps</name>
+	<submenu></submenu>
+	<unique-id>anura-integrar-appimage</unique-id>
+	<command>anura-integrar appimage %f</command>
+	<description>La guarda en Aplicaciones con su ícono y la suma al menú</description>
+	<range>1-1</range>
+	<patterns>*.AppImage;*.appimage</patterns>
+	<other-files/>
+</action>
+<action>
+	<icon>system-software-install</icon>
+	<name>Instalar esta app</name>
+	<submenu></submenu>
+	<unique-id>anura-instalar-flatpakref</unique-id>
+	<command>anura-integrar flatpak %f</command>
+	<description>Instala la app de Flathub en tu cuenta</description>
+	<range>1-1</range>
+	<patterns>*.flatpakref</patterns>
+	<other-files/>
+</action>
 </actions>
