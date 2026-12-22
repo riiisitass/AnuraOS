@@ -44,6 +44,8 @@ Uso: ribbit <subcomando> [opciones]
   mitigaciones [on|off]       Muestra o cambia las protecciones del procesador (off: más rendimiento, menos seguridad).
   respaldo [exportar [<archivo>] | restaurar <archivo>]
                               Lleva tu AnuraOS a otro equipo: ajustes, dock, fondo y lista de apps.
+  caja [ubuntu|fedora|debian] [-- <orden>] | lista | borrar <nombre>
+                              Otro Linux dentro de AnuraOS (Distrobox) para .deb o herramientas de Ubuntu/Fedora.
   help                        Muestra esta ayuda.
 AYUDA
 }
@@ -52,7 +54,7 @@ cmd=${1:-help}
 (($#)) && shift
 case $cmd in
     help | -h | --help) ribbit_help ;;
-    update | clean | rollback | snapshots | doctor | bench | gpu | fan | battery | steam | boot-repair | secureboot | tienda | firewall | anticheat | theme | ia | dns | mitigaciones | respaldo)
+    update | clean | rollback | snapshots | doctor | bench | gpu | fan | battery | steam | boot-repair | secureboot | tienda | firewall | anticheat | theme | ia | dns | mitigaciones | respaldo | caja)
         export RIBBIT_CMD=$cmd  # lo usa ribbit_need_root para volver a ejecutarse con sudo
         case $cmd in
             gpu | fan | battery) archivo=hw ;;
