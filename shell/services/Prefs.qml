@@ -134,7 +134,7 @@ Singleton {
            + "    on-timeout = grep -qs 0 /sys/class/power_supply/A*/online && brightnessctl -sd '*::kbd_backlight' set 0 >/dev/null && touch \"$XDG_RUNTIME_DIR/anura-kbd\"\n"
            + "    on-resume = [ -f \"$XDG_RUNTIME_DIR/anura-kbd\" ] && rm -f \"$XDG_RUNTIME_DIR/anura-kbd\" && brightnessctl -rd '*::kbd_backlight' >/dev/null\n}\n"
         idleFile.setText(c)
-        // se reinicia para leerlo (si Cafeína lo tenía en pausa, sigue en pausa)
+        // se reinicia para leerlo (si «Mantener activo» lo tenía en pausa, sigue en pausa)
         Quickshell.execDetached(["sh", "-c", 'sleep 0.3; st=$(ps -o stat= -C hypridle | head -1); pkill -CONT -x hypridle; pkill -x hypridle; sleep 0.5; pkill -KILL -x hypridle; setsid hypridle >/dev/null 2>&1 & sleep 0.5; case "$st" in T*) pkill -STOP -x hypridle;; esac'])
     }
     FileView { id: idleFile; path: Quickshell.env("HOME") + "/.config/hypr/hypridle.conf"; blockLoading: false; printErrors: false }

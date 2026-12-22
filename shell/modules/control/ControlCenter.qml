@@ -338,7 +338,7 @@ OverlayWindow {
                         onClicked: SystemStatus.setPowerProfile(SystemStatus.powerProfile === "power-saver" ? "balanced" : "power-saver")
                     }
                     QuickTile {
-                        width: parent.half; text: "Cafeína"
+                        width: parent.half; text: "Mantener activo"
                         themeIcon: "preferences-desktop-screensaver-symbolic"
                         checked: SystemStatus.caffeine
                         onClicked: SystemStatus.setCaffeine(!SystemStatus.caffeine)

@@ -76,12 +76,12 @@ Singleton {
     PwObjectTracker { objects: [Pipewire.defaultAudioSource] }
     function toggleMic() { if (_source?.audio) _source.audio.muted = !_source.audio.muted }
 
-    // ── Cafeína: la pantalla no se apaga ni se bloquea sola (hypridle en pausa) ──
+    // ── Mantener activo: la pantalla no se apaga ni se bloquea sola (hypridle en pausa) ──
     property bool caffeine: false
     function setCaffeine(on) {
         caffeine = on
         Quickshell.execDetached(["sh", "-c", on ? "pkill -STOP -x hypridle" : "pkill -CONT -x hypridle"])
-        Notifs.toast(on ? "Cafeína activada" : "Cafeína desactivada",
+        Notifs.toast(on ? "Mantener activo: encendido" : "Mantener activo: apagado",
                      on ? "La pantalla no se apagará ni se bloqueará sola" : "La pantalla vuelve a apagarse sola", "")
     }
 
