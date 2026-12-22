@@ -24,7 +24,7 @@ PopoverCard {
     property string ping: "—"
     Process {
         id: pinger
-        command: ["sh", "-c", "LC_ALL=C ping -c 3 -i 0.3 -W 2 -q 1.1.1.1 2>/dev/null | awk -F'[ /]' '/packet loss/{for(i=1;i<=NF;i++) if($i ~ /%$/) l=$i} /^rtt/{a=$8} END{print (a==\"\" ? \"sin respuesta\" : int(a+0.5) \" ms\" (l == \"0%\" ? \"\" : \" · \" l \" perdido\"))}'"]
+        command: ["sh", "-c", "LC_ALL=C ping -c 3 -i 0.3 -W 2 -q 1.1.1.1 2>/dev/null | awk -F'[ /]' '/packet loss/{for(i=1;i<=NF;i++) if($i ~ /%$/) l=$i} /^rtt/{a=$8} END{sub(/%/,\"\",l); print (a==\"\" ? \"sin respuesta\" : int(a+0.5) \" ms\" (l+0 == 0 ? \"\" : \" · \" int(l+0.5) \" %\"))}'"]
         stdout: StdioCollector { onStreamFinished: pop.ping = text.trim() || "sin respuesta" }
     }
     function refresh() { infoProc.running = true; listProc.running = true }
@@ -116,17 +116,23 @@ PopoverCard {
                 from: 52; to: 160; duration: 2200; loops: Animation.Infinite; easing.type: Easing.OutCubic
             }
         }
+        // fichas en las cuatro esquinas, del mismo ancho y pegadas a los bordes: simétricas y sin salirse
+        readonly property real chipW: Math.min(124, (width - Theme.space2) / 2 - 48)
+        readonly property real chipDx: c.x - chipW / 2
+        readonly property real chipDy: 46
         // radios hacia las fichas
         Repeater {
-            model: [ { x: -112, y: -50 }, { x: 112, y: -18 }, { x: 0, y: 70 } ]
+            model: [ { x: -1, y: -1 }, { x: 1, y: -1 }, { x: -1, y: 1 }, { x: 1, y: 1 } ]
             Rectangle {
                 required property var modelData
-                readonly property real len: Math.sqrt(modelData.x * modelData.x + modelData.y * modelData.y)
+                readonly property real tx: modelData.x * (diagram.chipDx - diagram.chipW / 2)
+                readonly property real ty: modelData.y * diagram.chipDy
+                readonly property real len: Math.sqrt(tx * tx + ty * ty)
                 x: diagram.c.x; y: diagram.c.y
                 width: len; height: 1
                 color: Qt.alpha(Theme.accentPurple, 0.55)
                 transformOrigin: Item.Left
-                rotation: Math.atan2(modelData.y, modelData.x) * 180 / Math.PI
+                rotation: Math.atan2(ty, tx) * 180 / Math.PI
             }
         }
         Rectangle {
@@ -140,25 +146,26 @@ PopoverCard {
         }
         Repeater {
             model: [
-                { t: "IP local",  v: () => pop.info.ip,     x: -112, y: -50 },
-                { t: "Velocidad", v: () => pop.info.speed,  x: 112,  y: -18 },
-                { t: "Señal",     v: () => pop.info.signal, x: 0,    y: 70 },
-                { t: "Latencia",  v: () => pop.ping,        x: -104, y: 46 }
+                { t: () => "IP local",  v: () => pop.info.ip,     x: -1, y: -1 },
+                { t: () => "Velocidad", v: () => pop.info.speed,  x: 1,  y: -1 },
+                { t: () => pop.ping.indexOf("·") >= 0 ? "Latencia · pérdida" : "Latencia", v: () => pop.ping, x: -1, y: 1 },
+                { t: () => "Señal",     v: () => pop.info.signal, x: 1,  y: 1 }
             ]
             Rectangle {
                 required property var modelData
-                width: Math.max(72, chipCol.implicitWidth + Theme.space3 * 2)
+                width: diagram.chipW
                 height: 44
-                x: diagram.c.x + modelData.x - width / 2
-                y: diagram.c.y + modelData.y - height / 2
+                x: diagram.c.x + modelData.x * diagram.chipDx - width / 2
+                y: diagram.c.y + modelData.y * diagram.chipDy - height / 2
                 radius: Theme.radiusXs + 2
                 color: Theme.glassElevated
                 border.width: 1; border.color: Theme.borderSpecular
                 Column {
                     id: chipCol
                     anchors.centerIn: parent
-                    Txt { width: implicitWidth; text: modelData.t; color: Theme.textSecondary; font.pixelSize: Theme.labelSize - 1 }
-                    Txt { width: implicitWidth; text: modelData.v(); font.pixelSize: Theme.labelSize + 1; font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
+                    width: parent.width - Theme.space3 * 2
+                    Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: modelData.t(); color: Theme.textSecondary; font.pixelSize: Theme.labelSize - 1 }
+                    Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: modelData.v(); font.pixelSize: Theme.labelSize + 1; font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
                 }
             }
         }
