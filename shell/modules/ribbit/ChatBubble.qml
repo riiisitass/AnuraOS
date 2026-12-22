@@ -5,7 +5,7 @@ import "../../services"
 
 // Burbuja del chat de Ribbit. Usuario: morado translúcido a la derecha.
 // Ribbit: vidrio oscuro a la izquierda; los bloques ```código``` salen en una
-// tarjeta oscura en mono con «Copiar» y «Ejecutar en Kitty».
+// tarjeta oscura en mono con «Copiar» y «Ejecutar en Terminal».
 Item {
     id: root
 
@@ -105,7 +105,7 @@ Item {
                                 anchors { right: parent.right; rightMargin: Theme.space2; bottom: parent.bottom; bottomMargin: Theme.space2 }
                                 spacing: Theme.space1
                                 GlassButton { height: 28; horizontalPadding: Theme.space2; text: "Copiar"; icon: "copy"; onClicked: Ribbit.copy(part.modelData.text) }
-                                GlassButton { height: 28; horizontalPadding: Theme.space2; text: "Ejecutar en Kitty"; icon: "terminal"; onClicked: Ribbit.runInKitty(part.modelData.text) }
+                                GlassButton { height: 28; horizontalPadding: Theme.space2; text: "Ejecutar en Terminal"; icon: "terminal"; onClicked: Ribbit.runInKitty(part.modelData.text) }
                             }
                         }
                     }
