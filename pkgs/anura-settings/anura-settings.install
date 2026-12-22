@@ -1,4 +1,11 @@
+# Limpieza de cachés de cada usuario (miniaturas, carátulas): la hace el temporizador de
+# systemd-tmpfiles del usuario, que viene desactivado.
+_limpieza() {
+    systemctl --global enable systemd-tmpfiles-clean.timer >/dev/null 2>&1 || true
+}
+
 post_install() {
+    _limpieza
     # Solo en la primera instalación: en las actualizaciones no se pisan los cambios del usuario en ufw.
     if [ -x usr/bin/ufw ]; then
         usr/lib/anura/ufw-defaults || echo "anura-settings: no se pudo configurar ufw; ejecuta /usr/lib/anura/ufw-defaults"
@@ -6,5 +13,5 @@ post_install() {
 }
 
 post_upgrade() {
-    :
+    _limpieza
 }
