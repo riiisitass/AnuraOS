@@ -7,6 +7,8 @@ listo=/var/lib/anura/espejos-listos
 [[ -e $listo ]] && exit 0
 for _ in $(seq 60); do nm-online -q -t 5 && break; done
 nm-online -q -t 1 || exit 0
+# datos móviles (red medida): se deja para una conexión normal, en otro arranque
+[[ $(busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager org.freedesktop.NetworkManager Metered 2>/dev/null) =~ ^u\ [13]$ ]] && exit 0
 if timeout 300 cachyos-rate-mirrors >/dev/null 2>&1; then
     mkdir -p /var/lib/anura && touch "$listo"
 fi
