@@ -1,0 +1,14 @@
+[Unit]
+Description=AnuraOS: juegos en el CCD con 3D V-Cache (Ryzen X3D de dos CCD, Modo Juego)
+Documentation=https://docs.kernel.org/admin-guide/pm/amd-x3d-vcache.html
+# solo existe en los Ryzen X3D con dos CCD (7900X3D, 7950X3D, 9900X3D, 9950X3D...), kernel 6.13 o más nuevo
+ConditionPathExistsGlob=/sys/bus/platform/drivers/amd_x3d_vcache/*/amd_x3d_mode
+
+[Service]
+# «cache» hace que el planificador prefiera los núcleos del CCD con la caché 3D, donde los juegos
+# rinden más; «frequency» (al salir) vuelve a preferir el CCD de mayor frecuencia, mejor para lo demás.
+# Lo arranca y detiene el shell con el Modo Juego.
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'for f in /sys/bus/platform/drivers/amd_x3d_vcache/*/amd_x3d_mode; do echo cache > "$f"; done'
+ExecStop=/bin/sh -c 'for f in /sys/bus/platform/drivers/amd_x3d_vcache/*/amd_x3d_mode; do echo frequency > "$f"; done'

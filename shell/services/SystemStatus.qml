@@ -316,6 +316,7 @@ Singleton {
         Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.config({ animations = { enabled = true }, input = { accel_profile = 'adaptive' } }) end"])
         Quickshell.execDetached(["pw-metadata", "-n", "settings", "0", "clock.force-quantum", "0"])
         _latency(false)
+        Quickshell.execDetached(["systemctl", "--no-ask-password", "stop", "anura-x3d.service"])
     }
     // Modo Juego con cargador (o equipo de escritorio): el procesador no baja a reposo profundo
     // (anura-latencia.service mantiene /dev/cpu_dma_latency en 0; polkit deja arrancarlo sin contraseña)
@@ -340,6 +341,8 @@ Singleton {
             // audio de baja latencia: PipeWire trabaja en bloques de 128 muestras (≈2,7 ms a 48 kHz)
             Quickshell.execDetached(["pw-metadata", "-n", "settings", "0", "clock.force-quantum", "128"])
             if (!onBattery) _latency(true)
+            // Ryzen X3D de dos CCD: los juegos van al CCD con la caché 3D (el servicio no hace nada en otros)
+            Quickshell.execDetached(["systemctl", "--no-ask-password", "start", "anura-x3d.service"])
             // los avisos emergentes callan mientras dure (Notifs mira gameMode; los urgentes sí pasan)
         } else {
             Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.config({ animations = { enabled = true }, input = { accel_profile = 'adaptive' } }) end"])
@@ -347,6 +350,7 @@ Singleton {
             Quickshell.execDetached(["pw-metadata", "-n", "settings", "0", "clock.force-quantum", "0"])   // PipeWire decide otra vez
             if (_beforeGame) { setPowerProfile(_beforeGame); _beforeGame = "" }
             _latency(false)
+            Quickshell.execDetached(["systemctl", "--no-ask-password", "stop", "anura-x3d.service"])
             Quickshell.execDetached(["sh", "-c", 'f="$XDG_RUNTIME_DIR/anura-sync-pausadas"; [ -f "$f" ] || exit 0; while read -r u; do case "$u" in proc:*) pkill -CONT -x "${u#proc:}";; *) systemctl --user start "$u";; esac; done < "$f"; rm -f "$f"'])
         }
     }
