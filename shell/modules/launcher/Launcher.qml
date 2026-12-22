@@ -139,7 +139,7 @@ OverlayWindow {
         { name: "Micrófono sin ruido", where: "Mezclador de audio › Entradas", icon: "audio-input-microphone-symbolic", k: "ruido microfono filtro eco llamadas discord noise", run: () => SystemStatus.setNoiseSuppress(!SystemStatus.noiseSuppress) },
         { name: "Escalado FSR y Proton en Wayland", where: "Personalizar › Modos", icon: "preferences-system-symbolic", k: "fsr escalado proton wine wayland juegos windows", run: () => Overlays.app("personalizar", "modos") },
         { name: "Rendimiento extremo", where: "Personalizar › Modos", icon: "preferences-system-symbolic", k: "mitigaciones spectre meltdown rendimiento extremo cpu", run: () => Overlays.app("personalizar", "modos") },
-        { name: "DNS", where: "Personalizar › Modos", icon: "preferences-system-symbolic", k: "dns cloudflare google quad9 internet lento", run: () => Overlays.app("personalizar", "modos") },
+        { name: "DNS", where: "Personalizar › Modos", icon: "preferences-system-symbolic", k: "dns cloudflare google quad9 adguard anuncios bloquear internet lento", run: () => Overlays.app("personalizar", "modos") },
         { name: "Límite de carga de la batería", where: "Personalizar › Modos", icon: "preferences-system-symbolic", k: "bateria carga limite 80 cuidar", run: () => Overlays.app("personalizar", "modos") },
         { name: "Sonidos del sistema", where: "Personalizar › Sonidos", icon: "preferences-system-symbolic", k: "sonidos efectos silencio", run: () => Overlays.app("personalizar", "sonidos") },
         { name: "Velocidad del puntero", where: "Personalizar › Mouse y teclado", icon: "preferences-system-symbolic", k: "puntero mouse velocidad sensibilidad", run: () => Overlays.app("personalizar", "raton") },
