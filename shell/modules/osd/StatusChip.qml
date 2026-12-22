@@ -8,7 +8,7 @@ import "../../components"
 import "../../services"
 
 // Cápsula breve bajo la isla central para cambios de estado que no tienen otro aviso:
-// Bloq Mayús, micrófono silenciado y distribución del teclado. Nada corre mientras no
+// Bloq Mayús, micrófono silenciado, distribución del teclado y cargador (Avisos). Nada corre mientras no
 // cambia algo: Bloq Mayús llega por IPC (atajo de Hyprland sin consumir la tecla), el
 // micrófono por PipeWire y la distribución por el evento «activelayout» de Hyprland.
 PanelWindow {
@@ -19,7 +19,8 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true }
     margins.top: Theme.barMargin + Theme.barHeight + Theme.space3
-    implicitWidth: chip.width + Theme.space6
+    // ancho final (no el animado de la cápsula): si no, la ventana recorta el contenido mientras crece
+    implicitWidth: row.implicitWidth + Theme.space4 * 2 + Theme.space6
     implicitHeight: chip.height + Theme.space4
     color: "transparent"
     mask: Region {}
@@ -61,6 +62,10 @@ PanelWindow {
                          !SystemStatus.micMuted)
         }
     }
+    Connections {
+        target: Avisos
+        function onChip(label, icon, on) { if (win._ready) win.show(label, "", icon, on) }
+    }
     property string _layout: ""
     Connections {
         target: Hyprland
@@ -101,7 +106,7 @@ PanelWindow {
                       font.pixelSize: Theme.labelSize; font.weight: Font.Bold
                       color: win.on ? Theme.accentPurple : Theme.textSecondary }
                 Icon { visible: win.icon !== ""; anchors.centerIn: parent; themeName: win.icon; size: 14
-                       color: win.on ? Theme.accentPurple : Theme.textSecondary; tinted: true }
+                       color: win.on ? Qt.lighter(Theme.accentPurple, 1.45) : Theme.textSecondary; tinted: true }
             }
             Txt {
                 anchors.verticalCenter: parent.verticalCenter; width: implicitWidth

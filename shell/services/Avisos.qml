@@ -20,11 +20,13 @@ Singleton {
     readonly property bool charging: !UPower.onBattery
     property int warned: 100             // último umbral avisado (se reinicia al cargar)
     onPctChanged: check()
+    // cargador: cápsula breve bajo la isla (StatusChip), no una notificación que queda en la lista
+    signal chip(string label, string icon, bool on)
     onChargingChanged: {
         if (!hasBat) return
         if (charging) warned = 100
-        Notifs.toast(charging ? "Cargador conectado" : "Usando la batería",
-                     charging ? "Cargando · " + pct + " %" : pct + " % restante", charging ? "battery-good-charging-symbolic" : "battery-good-symbolic")
+        chip(charging ? "Cargando · " + pct + " %" : "Con batería · " + pct + " %",
+             charging ? "battery-good-charging-symbolic" : "battery-good-symbolic", charging)
     }
     function check() {
         if (!hasBat || charging) return
