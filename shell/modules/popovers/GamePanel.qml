@@ -44,8 +44,9 @@ PopoverCard {
     onOpenChanged: if (open) mh.reload()
 
     // ── apps que suenan ──
-    readonly property var apps: Pipewire.nodes.values.filter(n => n.audio && n.isStream && !n.isSink && (n.properties["media.class"] || "") === "Stream/Output/Audio")
-    PwObjectTracker { objects: pop.open ? pop.apps : [] }
+    readonly property var apps: Pipewire.nodes.values.filter(n => n.audio && n.isStream && (n.properties["media.class"] || "") === "Stream/Output/Audio")
+    // se siguen todos los nodos: las propiedades de uno sin enlazar no se conocen todavía
+    PwObjectTracker { objects: pop.open ? Pipewire.nodes.values : [] }
     function label(n) { const p = n.properties || {}; return p["application.name"] || n.description || n.name }
 
     // interruptores
