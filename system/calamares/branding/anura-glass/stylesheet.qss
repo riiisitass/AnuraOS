@@ -1,6 +1,6 @@
 /* AnuraOS · instalador Tonal Translúcido (Figma Frame 18)
    Fondo #1C1C26, tarjetas en vidrio, botones en píldora; el principal con el
-   gradiente morado. Botones de 44px de alto y textos con aire vertical. */
+   gradiente azul Zafiro. Botones de 44px de alto y textos con aire vertical. */
 
 #mainApp, QWidget#mainApp, QStackedWidget, QDialog {
     background-color: #1C1C26;
@@ -63,7 +63,7 @@ QPushButton:default, QPushButton[default="true"], #view-button-next {
     background-color: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #2563EB, stop:1 #38BDF8);
 }
 QPushButton:default:hover, #view-button-next:hover {
-    background-color: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #7C7FF5, stop:1 #B774F8);
+    background-color: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #3B82F6, stop:1 #7DD3FC);
 }
 
 QComboBox, QLineEdit, QSpinBox, QPlainTextEdit, QTextEdit {
@@ -91,7 +91,7 @@ QListView, QTreeView, QTableView {
     color: #F2F2F5;
     border: 1px solid rgba(255, 255, 255, 0.10);
     border-radius: 12px;
-    selection-background-color: rgba(139, 92, 246, 0.45);
+    selection-background-color: rgba(59, 130, 246, 0.45);
     padding: 4px;
 }
 QHeaderView::section { background-color: transparent; color: #8E8E99; border: none; padding: 8px; }
