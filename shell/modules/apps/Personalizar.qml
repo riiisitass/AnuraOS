@@ -55,7 +55,7 @@ AppWindow {
         fondo: "preferences-desktop-wallpaper-symbolic", ventanas: "focus-windows-symbolic", bloqueo: "system-lock-screen-symbolic",
         barra: "panel-top-symbolic", inicio: "view-app-grid-symbolic", escritorio: "user-desktop-symbolic", widgets: "view-grid-symbolic",
         notificaciones: "preferences-system-notifications-symbolic", modos: "weather-clear-night-symbolic", sonidos: "audio-volume-high-symbolic",
-        raton: "input-mouse-symbolic", atajos: "input-keyboard-symbolic", pantalla: "video-display-symbolic", salud: "security-high-symbolic", acerca: "help-about-symbolic", presets: "emblem-favorite-symbolic"
+        raton: "input-mouse-symbolic", atajos: "input-keyboard-symbolic", pantalla: "video-display-symbolic", juegos: "applications-games-symbolic", salud: "security-high-symbolic", acerca: "help-about-symbolic", presets: "emblem-favorite-symbolic"
     })
     readonly property var sections: [
         { id: "resumen", t: "Resumen" },
@@ -66,7 +66,7 @@ AppWindow {
         { id: "barra", t: "Barra de tareas" }, { id: "inicio", t: "Menú Inicio" }, { id: "escritorio", t: "Escritorio" },
         { id: "widgets", t: "Widgets" }, { id: "notificaciones", t: "Notificaciones" }, { id: "modos", t: "Modos" }, { id: "sonidos", t: "Sonidos" }, { id: "raton", t: "Mouse y teclado" }, { id: "atajos", t: "Atajos" }, { id: "pantalla", t: "Pantalla" },
         { h: "SISTEMA" },
-        { id: "salud", t: "Salud" },
+        { id: "juegos", t: "Juegos" }, { id: "salud", t: "Salud" },
         { id: "acerca", t: "Acerca de" },
         { h: "COMUNIDAD" },
         { id: "presets", t: "Presets" }
@@ -1504,6 +1504,185 @@ AppWindow {
                     }
                 }
                 ToggleRow { title: "Sin sonidos"; sub: "Silencia los sonidos del escritorio"; checked: Prefs.sound === "ninguno"; onToggled: on => Prefs.set("sound", on ? "ninguno" : "original") }
+            }
+
+            // ════ Juegos: ajustes por juego (anura-juego) y «¿El juego no abre?» ════
+            Column {
+                id: juegos
+                visible: win.page === "juegos"
+                width: parent.width * 0.7; height: visible ? implicitHeight : 0
+                spacing: Theme.space3
+                property var games: []           // [{ id, nombre, tamano }]
+                property bool loaded: false
+                property string open: ""         // appid desplegado
+                property var cfg: ({})           // ajustes del juego desplegado
+                property var diag: null          // diagnóstico del juego desplegado
+                property bool prefixArmed: false
+                Timer { id: prefixDisarm; interval: 6000; onTriggered: juegos.prefixArmed = false }
+                function size(b) { return b >= 1e9 ? (b / 1e9).toFixed(1).replace(".", ",") + " GB" : Math.max(1, Math.round(b / 1e6)) + " MB" }
+                function toggle(id) {
+                    prefixArmed = false
+                    if (open === id) { open = ""; return }
+                    open = id; cfg = ({}); diag = null
+                    cfgProc.command = ["anura-juegos", "ajustes", id]; cfgProc.running = true
+                    diagProc.command = ["anura-juegos", "diagnostico", id]; diagProc.running = true
+                }
+                function set(k, v) {
+                    const c = Object.assign({}, cfg); c[k] = v; cfg = c
+                    Quickshell.execDetached(["anura-juegos", "ajustes", open, JSON.stringify(c)])
+                }
+                Connections {
+                    target: win
+                    function onPageChanged() { if (win.page === "juegos" && !juegos.loaded) listProc.running = true }
+                }
+                Process {
+                    id: listProc
+                    command: ["anura-juegos", "lista"]
+                    stdout: StdioCollector { onStreamFinished: { try { juegos.games = JSON.parse(text) } catch (e) { juegos.games = [] } juegos.loaded = true } }
+                }
+                Process { id: cfgProc; stdout: StdioCollector { onStreamFinished: { try { juegos.cfg = JSON.parse(text) } catch (e) {} } } }
+                Process { id: diagProc; stdout: StdioCollector { onStreamFinished: { try { juegos.diag = JSON.parse(text) } catch (e) { juegos.diag = ({}) } } } }
+                Process {
+                    id: fixProc
+                    property string what: ""
+                    stdout: StdioCollector {
+                        onStreamFinished: {
+                            if (fixProc.what === "shaders") Notifs.toast("Shaders borrados", "Steam los vuelve a preparar la próxima vez que abras el juego", "edit-clear-all-symbolic")
+                            else Notifs.toast("Prefijo de Proton apartado", "Steam crea uno nuevo al abrir el juego. El anterior quedó como respaldo junto a él.", "edit-undo-symbolic")
+                            diagProc.running = true
+                        }
+                    }
+                }
+
+                SectionTitle { title: "Juegos"; sub: "Ajustes para cada juego de Steam y ayuda cuando uno no abre." }
+                Item { width: 1; height: Theme.space2 }
+
+                // cómo se activan: una línea en las opciones de lanzamiento de cada juego
+                Rectangle {
+                    width: parent.width; height: howCol.implicitHeight + Theme.space4 * 2; radius: Theme.radiusMd
+                    color: Theme.tonalContainer
+                    Column {
+                        id: howCol
+                        x: Theme.space4; y: Theme.space4; width: parent.width - Theme.space4 * 3 - copyBtn.width
+                        spacing: 4
+                        Txt { width: parent.width; font.weight: Font.DemiBold; text: "Para que un juego use sus ajustes" }
+                        Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap
+                              text: "En Steam: clic derecho en el juego › Propiedades › Opciones de lanzamiento, y pega  anura-juego %command%" }
+                    }
+                    GlassButton {
+                        id: copyBtn
+                        anchors { right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
+                        themeIcon: "edit-copy-symbolic"; text: "Copiar"; accent: true
+                        onClicked: { Quickshell.execDetached(["wl-copy", "anura-juego %command%"]); Notifs.toast("Copiado", "Pégalo en las opciones de lanzamiento del juego", "edit-copy-symbolic") }
+                    }
+                }
+
+                // sin juegos
+                Column {
+                    visible: juegos.loaded && juegos.games.length === 0
+                    width: parent.width; spacing: Theme.space2; topPadding: Theme.space6
+                    Icon { anchors.horizontalCenter: parent.horizontalCenter; themeName: "applications-games-symbolic"; size: 40; color: Theme.textSecondary }
+                    Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; font.weight: Font.DemiBold; text: "No hay juegos de Steam instalados" }
+                    Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; color: Theme.textSecondary; text: "Cuando instales uno, aparece aquí con sus ajustes." }
+                    GlassButton { anchors.horizontalCenter: parent.horizontalCenter; themeIcon: "steam"; text: "Abrir Steam"; onClicked: Quickshell.execDetached(["steam"]) }
+                }
+                Txt { visible: !juegos.loaded; width: parent.width; color: Theme.textSecondary; text: "Buscando juegos…" }
+
+                Repeater {
+                    model: juegos.games
+                    Rectangle {
+                        id: gRow
+                        required property var modelData
+                        readonly property bool isOpen: juegos.open === modelData.id
+                        width: juegos.width; radius: Theme.radiusMd
+                        height: 56 + (isOpen ? det.implicitHeight + Theme.space4 : 0)
+                        Behavior on height { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+                        clip: true
+                        color: Theme.cardFill
+                        border.width: 1; border.color: isOpen ? Qt.alpha(Theme.accentPurple, 0.45) : Theme.innerBorder
+                        Behavior on border.color { ColorAnimation { duration: Motion.fast } }
+                        // cabecera: nombre, tamaño y si tiene ajustes propios
+                        Item {
+                            width: parent.width; height: 56
+                            Icon { id: gIc; x: Theme.space4; anchors.verticalCenter: parent.verticalCenter; size: 28; themeName: Quickshell.iconPath("steam_icon_" + gRow.modelData.id, true) ? "steam_icon_" + gRow.modelData.id : "applications-games-symbolic" }
+                            Column {
+                                anchors { left: gIc.right; leftMargin: Theme.space3; right: gArrow.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                                Txt { width: parent.width; text: gRow.modelData.nombre; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                                Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; text: juegos.size(gRow.modelData.tamano) }
+                            }
+                            Icon { id: gArrow; anchors { right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
+                                   themeName: "go-down-symbolic"; size: 14; rotation: gRow.isOpen ? 180 : 0
+                                   Behavior on rotation { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } } }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: juegos.toggle(gRow.modelData.id) }
+                        }
+                        Column {
+                            id: det
+                            visible: gRow.isOpen
+                            x: Theme.space4; y: 56; width: parent.width - Theme.space4 * 2
+                            spacing: Theme.space2
+                            ToggleRow { icon: "video-display-symbolic"; title: "Gráfica dedicada"; sub: "En portátiles con dos gráficas: el juego usa la potente"; checked: !!juegos.cfg.gpu; onToggled: on => juegos.set("gpu", on) }
+                            ToggleRow { icon: "utilities-system-monitor-symbolic"; title: "FPS en pantalla"; sub: "MangoHud: FPS, temperaturas y uso de la gráfica"; checked: !!juegos.cfg.mangohud; onToggled: on => juegos.set("mangohud", on) }
+                            ToggleRow { icon: "preferences-desktop-display-symbolic"; title: "Proton con Wayland"; sub: "Menos latencia; si el juego falla, apágalo"; checked: !!juegos.cfg.wayland; onToggled: on => juegos.set("wayland", on) }
+                            ToggleRow { icon: "zoom-in-symbolic"; title: "FSR de Proton"; sub: "Juega a menor resolución en pantalla completa y escala con FSR"; checked: !!juegos.cfg.fsr; onToggled: on => juegos.set("fsr", on) }
+                            Txt { width: parent.width; font.weight: Font.DemiBold; topPadding: Theme.space2; text: "Gamescope" }
+                            Flow {
+                                width: parent.width; spacing: Theme.space2
+                                Repeater {
+                                    model: [["", "No usar"], ["fsr", "Más FPS (1080p + FSR)"], ["hdr", "HDR"], ["60", "Tope 60"], ["120", "Tope 120"], ["144", "Tope 144"]]
+                                    GlassButton {
+                                        required property var modelData
+                                        text: modelData[1]; accent: (juegos.cfg.gamescope || "") === modelData[0]
+                                        onClicked: juegos.set("gamescope", modelData[0])
+                                    }
+                                }
+                            }
+                            // ¿El juego no abre?
+                            Txt { width: parent.width; font.weight: Font.DemiBold; topPadding: Theme.space3; text: "¿El juego no abre?" }
+                            Txt { visible: !juegos.diag; width: parent.width; color: Theme.textSecondary; text: "Consultando ProtonDB y la lista de antitrampas…" }
+                            Repeater {
+                                model: !juegos.diag ? [] : [
+                                    { i: "starred-symbolic",
+                                      c: ({ platinum: "#9CD6FF", gold: "#F5C14B", silver: "#C9CED6", bronze: "#D08B5B", borked: Theme.error })[juegos.diag.protondb] ?? Theme.textSecondary,
+                                      t: juegos.diag.protondb ? "ProtonDB: " + ({ platinum: "Platino · funciona perfecto", gold: "Oro · funciona con ajustes menores", silver: "Plata · funciona con fallas", bronze: "Bronce · arranca pero con problemas", borked: "No funciona" })[juegos.diag.protondb] + " (" + juegos.diag.protondb_total + " reportes)"
+                                         : juegos.diag.sin_red ? "ProtonDB: sin conexión" : "ProtonDB: sin reportes todavía" },
+                                    { i: "security-high-symbolic",
+                                      c: ({ Supported: Theme.success, Running: Theme.success, Planned: Theme.warning, Broken: Theme.error, Denied: Theme.error })[juegos.diag.antitrampas] ?? Theme.textSecondary,
+                                      t: juegos.diag.antitrampas ? "Antitrampas (" + juegos.diag.antitrampas_nombres.join(", ") + "): " + ({ Supported: "funciona en Linux", Running: "funciona, sin soporte oficial", Planned: "soporte planeado", Broken: "roto en Linux", Denied: "bloqueado por el desarrollador: no va a funcionar" })[juegos.diag.antitrampas]
+                                         : "Sin antitrampas conocido" },
+                                    { i: "drive-harddisk-symbolic", c: Theme.textSecondary,
+                                      t: juegos.diag.shaders ? "Caché de shaders: " + juegos.size(juegos.diag.shaders) : "Sin caché de shaders" }
+                                ]
+                                Row {
+                                    required property var modelData
+                                    spacing: Theme.space2
+                                    Icon { anchors.verticalCenter: parent.verticalCenter; themeName: modelData.i; size: 14; color: modelData.c; tinted: true }
+                                    Txt { anchors.verticalCenter: parent.verticalCenter; width: det.width - 24; text: modelData.t; wrapMode: Text.WordWrap; font.pixelSize: Theme.labelSize + 1 }
+                                }
+                            }
+                            Row {
+                                spacing: Theme.space2; topPadding: Theme.space1
+                                GlassButton {
+                                    themeIcon: "edit-clear-all-symbolic"; text: "Borrar shaders"
+                                    visible: !!juegos.diag && juegos.diag.shaders > 0
+                                    onClicked: { fixProc.what = "shaders"; fixProc.command = ["anura-juegos", "limpiar-shaders", juegos.open]; fixProc.running = true }
+                                }
+                                // el prefijo guarda configuraciones y a veces partidas: no se borra, se aparta como respaldo
+                                GlassButton {
+                                    themeIcon: "edit-undo-symbolic"; danger: juegos.prefixArmed
+                                    text: juegos.prefixArmed ? "Toca otra vez para apartarlo" : "Empezar de cero con Proton"
+                                    visible: !!juegos.diag && juegos.diag.prefijo
+                                    onClicked: {
+                                        if (!juegos.prefixArmed) { juegos.prefixArmed = true; prefixDisarm.restart(); return }
+                                        juegos.prefixArmed = false
+                                        fixProc.what = "prefijo"; fixProc.command = ["anura-juegos", "reiniciar-prefijo", juegos.open]; fixProc.running = true
+                                    }
+                                }
+                            }
+                            Txt { visible: !!juegos.diag && juegos.diag.prefijo; width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; wrapMode: Text.WordWrap
+                                  text: "Empezar de cero aparta la carpeta de Proton del juego (no la borra): Steam crea una nueva al abrirlo. Las partidas en la nube vuelven solas." }
+                        }
+                    }
+                }
             }
 
             // ════ Salud del sistema: «ribbit doctor» a la vista y las reparaciones de siempre ════
