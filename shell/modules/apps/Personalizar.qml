@@ -281,7 +281,7 @@ AppWindow {
                     spacing: Theme.space3
                     SectionTitle { title: "Estilos y Cristal"; sub: "Ajusta el material, el desenfoque y la distribución de tu escritorio." }
                     Item { width: 1; height: Theme.space4 }
-                    Label { text: "Perfil de cristal" }
+                    Label { id: perfilLbl; text: "Perfil de cristal" }
                     Row {
                         spacing: Theme.space3
                         readonly property real cw: (estL.width - spacing * 2) / 3
@@ -339,7 +339,8 @@ AppWindow {
                     }
                 }
                 Column {
-                    x: parent.width * 0.52 + Theme.space6; y: 92
+                    // a la altura de «Perfil de cristal»: títulos y primera fila de tarjetas alineados
+                    x: parent.width * 0.52 + Theme.space6; y: perfilLbl.y
                     width: parent.width * 0.48 - Theme.space6
                     spacing: Theme.space3
                     Label { text: "Distribución de widgets" }
@@ -351,7 +352,7 @@ AppWindow {
                             Option {
                                 id: lo
                                 required property var modelData
-                                width: parent.cw; height: 170
+                                width: parent.cw; height: 150     // como las de «Perfil de cristal»
                                 on: Prefs.widgetLayout === modelData[0]; title: modelData[1]; sub: modelData[2]
                                 onPicked: { Prefs.set("widgetLayout", modelData[0]); Desk.arrange(modelData[0]) }
                                 // miniatura del escritorio: el fondo real con los widgets como vidrio
