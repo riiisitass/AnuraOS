@@ -329,16 +329,14 @@ PanelWindow {
                     width: Theme.dockTile + (sepAfter ? Theme.space4 + 2 : 0)
                     height: Theme.dockTile
 
+                    // mini píldora vertical, centrada en el hueco: marca el grupo sin pesar como un ícono
                     Rectangle {
                         visible: slot.sepAfter
-                        x: Theme.dockTile + Theme.space2
+                        width: 4; height: Math.round(Theme.dockTile * 0.42); radius: 2
+                        x: Theme.dockTile + Math.round((Theme.space4 + 2 - width) / 2)
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 2; height: Theme.dockTile * 0.8; radius: 1
-                        gradient: Gradient {     // se desvanece en las puntas, sin corte seco
-                            GradientStop { position: 0; color: "transparent" }
-                            GradientStop { position: 0.5; color: Theme.borderSpecular }
-                            GradientStop { position: 1; color: "transparent" }
-                        }
+                        color: Theme.textSecondary
+                        opacity: Theme.isDark ? 0.38 : 0.30
                     }
 
                     // Ícono animado: se eleva y crece con resorte
