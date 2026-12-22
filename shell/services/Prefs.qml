@@ -41,6 +41,16 @@ Singleton {
     property bool hotCorner: false                // esquina superior izquierda abre el lanzador
     property real scale: 1                        // tamaño de todo en pantalla (1, 1.25, 1.5, 2)                    // minutos entre fondos automáticos (0 = no cambia)           // luz nocturna de 20:00 a 7:00
     property int lockMinutes: 10
+    // reloj de la pantalla de bloqueo (cortina del shell y hyprlock): tipografía y peso
+    property string lockClock: "inter"
+    readonly property var lockClocks: ({
+        inter:      { n: "Clásico",    f: "Inter",      w: Font.Bold,      hl: "Inter Bold",        s: 160, hs: 120 },
+        fina:       { n: "Fino",       f: "Inter",      w: Font.Light,     hl: "Inter Light",       s: 172, hs: 128 },
+        serif:      { n: "Editorial",  f: "Noto Serif", w: Font.Medium,    hl: "Noto Serif Medium", s: 150, hs: 112 },
+        redonda:    { n: "Redondo",    f: "Nunito",     w: Font.ExtraBold, hl: "Nunito ExtraBold",  s: 160, hs: 120 },
+        geometrica: { n: "Geométrico", f: "Comfortaa",  w: Font.Bold,      hl: "Comfortaa Bold",    s: 140, hs: 104 }
+    })
+    readonly property var lockClockStyle: lockClocks[lockClock] ?? lockClocks.inter
     property int screenOffMinutes: 11             // 0 = nunca
     property int suspendMinutes: 30               // 0 = nunca
     property bool showActiveApp: true
@@ -69,7 +79,7 @@ Singleton {
     property bool askWithQuestion: true       // «?» en el lanzador pregunta a Ribbit
 
     readonly property string path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/anura/prefs.json"
-    readonly property var keys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "autoHideWidgets", "widgetLayout", "sound", "displayName", "rounding", "gaps", "profile", "dimInactive", "lockMinutes", "showActiveApp", "showTrash", "dockTrash", "snapGrid", "showDesktopFiles", "clockSeconds", "clock12h", "batteryPercent", "barPerf", "autoGameMode", "mangohud", "replay", "gameFsr", "protonWayland", "chargeLimit", "doNotDisturb", "launches", "hiddenApps", "iconOrder", "iconPos", "superLauncher", "askWithQuestion", "windowButtons", "tiling", "mutedApps", "quietNights", "autoDark", "autoNightLight", "wallRotate", "kbLayout", "mouseSpeed", "naturalScroll", "tapClick", "repeatRate", "repeatDelay", "scale", "hotCorner", "dockAutoHide", "dockSize", "trashAutoClean", "screenOffMinutes", "suspendMinutes", "keyOverrides", "customKeys"]
+    readonly property var keys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "autoHideWidgets", "widgetLayout", "sound", "displayName", "rounding", "gaps", "profile", "dimInactive", "lockMinutes", "lockClock", "showActiveApp", "showTrash", "dockTrash", "snapGrid", "showDesktopFiles", "clockSeconds", "clock12h", "batteryPercent", "barPerf", "autoGameMode", "mangohud", "replay", "gameFsr", "protonWayland", "chargeLimit", "doNotDisturb", "launches", "hiddenApps", "iconOrder", "iconPos", "superLauncher", "askWithQuestion", "windowButtons", "tiling", "mutedApps", "quietNights", "autoDark", "autoNightLight", "wallRotate", "kbLayout", "mouseSpeed", "naturalScroll", "tapClick", "repeatRate", "repeatDelay", "scale", "hotCorner", "dockAutoHide", "dockSize", "trashAutoClean", "screenOffMinutes", "suspendMinutes", "keyOverrides", "customKeys"]
     // solo estas cambian Hyprland: las demás no mandan un hyprctl cada vez
     readonly property var visualKeys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "rounding", "gaps", "dimInactive", "windowButtons", "tiling", "kbLayout", "mouseSpeed", "naturalScroll", "tapClick", "repeatRate", "repeatDelay", "scale"]
     property bool _loaded: false
@@ -93,7 +103,13 @@ Singleton {
         interval: 1000; repeat: true; running: root.scaleSecs > 0
         onTriggered: { if (root.scaleSecs === 1) root.undoScale(); else root.scaleSecs-- }
     }
-    function set(k, v) { root[k] = v; if (visualKeys.includes(k)) apply(); if (/Minutes$/.test(k)) writeIdle(); save() }
+    function set(k, v) { root[k] = v; if (visualKeys.includes(k)) apply(); if (/Minutes$/.test(k)) writeIdle(); if (k === "lockClock") writeLockClock(); save() }
+    // hyprlock lee la tipografía del reloj de este archivo (variables que usa hypr/hyprlock.conf)
+    function writeLockClock() {
+        const st = lockClockStyle
+        clockFile.setText("# Lo escribe AnuraOS (Personalizar › Bloqueo)\n$relojFuente = " + st.hl + "\n$relojTamano = " + st.hs + "\n")
+    }
+    FileView { id: clockFile; path: Quickshell.env("HOME") + "/.config/hypr/hyprlock-reloj.conf"; blockLoading: false; printErrors: false }
     // hypridle: bloqueo, pantalla apagada y suspensión según Personalizar › Bloqueo
     function writeIdle() {
         const L = (t, on, res) => "listener {\n    timeout = " + t * 60 + "\n    on-timeout = " + on + (res ? "\n    on-resume = " + res : "") + "\n}\n"
@@ -194,6 +210,7 @@ Singleton {
             if (o.lightMode === undefined) ramProbe.running = true
             root._loaded = true
             root.apply()
+            root.writeLockClock()     // también en equipos que se actualizaron sin el archivo
             Shortcuts.load(root.keyOverrides, root.customKeys)
         }
         // sin preferencias guardadas (sesión en vivo, primer arranque) también se aplican las de fábrica:
