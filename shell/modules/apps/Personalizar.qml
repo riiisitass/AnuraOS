@@ -1218,7 +1218,7 @@ AppWindow {
                 Row {
                     spacing: Theme.space2
                     Repeater {
-                        model: [["auto", "Automático"], ["cloudflare", "Cloudflare"], ["google", "Google"], ["quad9", "Quad9"]]
+                        model: [["auto", "Automático"], ["cloudflare", "Cloudflare"], ["google", "Google"], ["quad9", "Quad9"], ["adguard", "Sin anuncios"]]
                         GlassButton {
                             required property var modelData
                             text: modelData[1]; accent: win.dns === modelData[0]
@@ -1226,7 +1226,7 @@ AppWindow {
                         }
                     }
                 }
-                Txt { width: parent.width; text: "Automático usa los de tu router. Cloudflare y Quad9 suelen responder más rápido y ocultan las consultas a tu proveedor."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
+                Txt { width: parent.width; text: "Automático usa los de tu router. Cloudflare y Quad9 suelen responder más rápido y ocultan las consultas a tu proveedor. Sin anuncios (AdGuard) además bloquea anuncios y rastreadores en todas las apps."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight }
 
                 // ── Batería: límite de carga (alarga su vida si el portátil pasa enchufado) ──
                 Label { visible: SystemStatus.hasBattery; text: "Batería" }

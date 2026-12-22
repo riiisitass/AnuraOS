@@ -10,6 +10,8 @@ _dns_servidores() {  # <nombre> → servidores con su nombre TLS (DNS sobre TLS 
         cloudflare) echo '1.1.1.1#cloudflare-dns.com 1.0.0.1#cloudflare-dns.com 2606:4700:4700::1111#cloudflare-dns.com 2606:4700:4700::1001#cloudflare-dns.com' ;;
         google) echo '8.8.8.8#dns.google 8.8.4.4#dns.google 2001:4860:4860::8888#dns.google 2001:4860:4860::8844#dns.google' ;;
         quad9) echo '9.9.9.9#dns.quad9.net 149.112.112.112#dns.quad9.net 2620:fe::fe#dns.quad9.net 2620:fe::9#dns.quad9.net' ;;
+        # AdGuard: además bloquea anuncios y rastreadores en todo el sistema (apps y juegos incluidos)
+        adguard) echo '94.140.14.14#dns.adguard-dns.com 94.140.15.15#dns.adguard-dns.com 2a10:50c0::ad1:ff#dns.adguard-dns.com 2a10:50c0::ad2:ff#dns.adguard-dns.com' ;;
         *) return 1 ;;
     esac
 }
@@ -21,7 +23,7 @@ cmd_dns() {
         return
     fi
     if [[ $modo != auto ]] && ! _dns_servidores "$modo" >/dev/null; then
-        ribbit_say err "Uso: ribbit dns [auto|cloudflare|google|quad9]"
+        ribbit_say err "Uso: ribbit dns [auto|cloudflare|google|quad9|adguard]"
         exit 2
     fi
     ribbit_need_root "$modo"
