@@ -34,7 +34,7 @@ Rectangle {
             Text { text: "AnuraOS"; color: root.text1; font.pixelSize: 16; font.weight: Font.Bold; font.family: "Inter" }
             Rectangle {
                 width: vt.implicitWidth + 18; height: 22; radius: 11
-                color: "#1E3256"; border.width: 1; border.color: "#4D3B82F6"
+                color: "#1E3256"
                 Text { id: vt; anchors.centerIn: parent; text: "Versión 2.0"; color: "#93C5FD"; font.pixelSize: 11; font.weight: Font.DemiBold; font.family: "Inter" }
             }
         }

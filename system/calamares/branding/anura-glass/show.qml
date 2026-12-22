@@ -1,4 +1,4 @@
-// AnuraOS v2 · presentación mientras se instala: tarjetas Liquid Glass
+// AnuraOS v2 · presentación mientras se instala: tarjetas Tonal Translúcido (planos tonales, sin bordes)
 // que rotan cada 7 s con lo que trae el sistema.
 import QtQuick
 import calamares.slideshow 1.0
@@ -14,7 +14,7 @@ Presentation {
         Rectangle {
             anchors.centerIn: parent
             width: Math.min(parent.width - 80, 720); height: 300; radius: 24
-            color: "#14FFFFFF"; border.width: 1; border.color: "#24FFFFFF"
+            color: "#1AFFFFFF"
             Column {
                 anchors.centerIn: parent; width: parent.width - 96; spacing: 14
                 Rectangle {
@@ -30,7 +30,7 @@ Presentation {
         }
     }
 
-    Card { title: "Liquid Glass"; body: "Islas flotantes, dock y paneles de vidrio que se adaptan a tu fondo y a tu color favorito."; glyph: "" }
+    Card { title: "Tonal Translúcido"; body: "Islas, dock y paneles en planos de color sobre cristal real, que toman el tono de tu fondo y de tu acento."; glyph: "" }
     Card { title: "Ribbit AI, en tu equipo"; body: "Pregúntale lo que necesites con Super + A. Corre en local con Ollama: tus datos no salen de tu PC."; glyph: "✦" }
     Card { title: "Listo para jugar"; body: "Steam, Heroic, Lutris y el Modo Juego a un toque desde el Centro de Control."; glyph: "▶" }
     Card { title: "Anura Store"; body: "Instala apps de los repositorios y de Flathub desde un solo lugar."; glyph: "⬇" }

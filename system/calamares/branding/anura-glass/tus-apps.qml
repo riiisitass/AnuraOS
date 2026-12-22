@@ -1,4 +1,4 @@
-// AnuraOS v2 (Liquid Glass): paso «Tus apps» del instalador. Tarjetas para elegir navegador, oficina, juegos, chat, creación y
+// AnuraOS v2 (Tonal Translúcido): paso «Tus apps» del instalador. Tarjetas para elegir navegador, oficina, juegos, chat, creación y
 // emuladores (todo de Flathub) y si se instalan durante la instalación o al primer inicio.
 // Lo elegido va a Global Storage: anuraApps (ids separados por espacio), anuraAppNames (nombres separados
 // por «;») y anuraAppsWhen (now | later | none). Lo lee el job anuraapps (/usr/lib/calamares/modules/anuraapps).
@@ -158,7 +158,7 @@ Rectangle {
                         readonly property bool ok: modelData.v !== "now" || page.online
                         width: (col.width - 12) / 2; height: 80; radius: 16
                         color: on ? "#33333F" : "#24242F"
-                        border.width: on ? 2 : 1
+                        border.width: on ? 2 : 0
                         border.color: on ? "#3B82F6" : "#33333F"
                         opacity: ok ? 1 : 0.45
                         Rectangle {
@@ -217,7 +217,7 @@ Rectangle {
                                 width: (col.width - 12 * (grid.columns - 1)) / grid.columns
                                 height: 72; radius: 16
                                 color: on ? "#33333F" : cArea.containsMouse ? "#33333F" : "#24242F"
-                                border.width: on ? 2 : 1
+                                border.width: on ? 2 : 0
                                 border.color: on ? (modelData.fixed ? "#6B6B78" : "#3B82F6") : "#33333F"
                                 // inicial de la app (sin íconos de terceros dentro del instalador)
                                 Rectangle {

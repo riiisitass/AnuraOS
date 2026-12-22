@@ -1,4 +1,4 @@
-// AnuraOS v2 (Liquid Glass): pantalla "Antes de empezar" (alineada con show.qml y stylesheet.qss).
+// AnuraOS v2 (Tonal Translúcido): pantalla "Antes de empezar" (alineada con show.qml y stylesheet.qss).
 import io.calamares.ui 1.0
 import QtQuick 2.7
 import QtQuick.Controls 2.2
@@ -14,8 +14,6 @@ Item {
         anchors.margins: 18
         radius: 16
         color: "#24242F"
-        border.width: 1
-        border.color: "#33333F"
 
         Flickable {
             id: flick
@@ -89,9 +87,7 @@ Item {
                     width: parent.width
                     implicitHeight: aviso.implicitHeight + 28
                     radius: 10
-                    color: "#1C1C26"
-                    border.width: 1
-                    border.color: "#F59E0B"
+                    color: "#2E2615"     // plano ámbar tenue: aviso sin borde
                     Text {
                         id: aviso
                         anchors.fill: parent
