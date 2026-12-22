@@ -420,6 +420,7 @@
       code.textContent = value;
       dd.appendChild(code);
     };
+    const sidecar = (url, ext) => (url.endsWith("/download") ? url.slice(0, -9) + ext + "/download" : url + ext);
     if (isoUrl) {
       const btn = $("#download-btn");
       btn.href = isoUrl;
@@ -427,8 +428,8 @@
       btn.textContent = "Descargar la ISO";
       $("#download-status").textContent = "Imagen oficial lista. Comprueba el SHA-256 y la firma antes de instalar.";
       $(".status", box).classList.add("is-ready");
-      $("#iso-sha-link").href = isoUrl + ".sha256";
-      $("#iso-sig-link").href = isoUrl + ".sig";
+      $("#iso-sha-link").href = sidecar(isoUrl, ".sha256");
+      $("#iso-sig-link").href = sidecar(isoUrl, ".sig");
       $("#iso-links").hidden = false;
       setHash("iso", box.getAttribute("data-iso-sha"));
     }
@@ -440,7 +441,7 @@
       exeBtn.removeAttribute("aria-disabled");
       $("span", exeBtn).textContent = "Descargar el asistente para Windows";
       const sha = $("#exe-sha");
-      sha.href = exeUrl + ".sha256";
+      sha.href = sidecar(exeUrl, ".sha256");
       sha.hidden = false;
       setHash("exe", box.getAttribute("data-exe-sha"));
     } else if (exeBtn) {
