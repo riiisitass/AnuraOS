@@ -105,7 +105,7 @@ _resp_restaurar() {
         mapfile -t flats < <(comm -23 "$tmp/apps-flatpak.txt" <(flatpak list --app --columns=application 2>/dev/null | sort -u))
         if ((${#flats[@]})); then
             ribbit_say info "Instalando ${#flats[@]} apps de Flathub…"
-            flatpak install -y --noninteractive flathub "${flats[@]}" || ribbit_say warn "Algunas apps de Flathub no se instalaron."
+            flatpak install --system -y --noninteractive flathub "${flats[@]}" || ribbit_say warn "Algunas apps de Flathub no se instalaron."
         fi
     fi
 

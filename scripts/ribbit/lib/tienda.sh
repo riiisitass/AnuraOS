@@ -158,7 +158,10 @@ _tienda_accion() {  # instalar|desinstalar <origen> <id> [--progreso]
             _tienda_post_install_flatpak "$id"
         else
             ribbit_paso instalar "Desinstalando $id"
-            ribbit_run flatpak uninstall -y --noninteractive "$id" || ribbit_paso_die "No se pudo desinstalar $id."
+            # la instalación donde está (sistema o tu cuenta): con Flathub en las dos, sin elegir flatpak se niega
+            local inst=--system
+            flatpak info --user "$id" >/dev/null 2>&1 && ! flatpak info --system "$id" >/dev/null 2>&1 && inst=--user
+            ribbit_run flatpak uninstall "$inst" -y --noninteractive "$id" || ribbit_paso_die "No se pudo desinstalar $id."
         fi
     elif [[ $accion == instalar ]]; then
         # el live no trae listas de paquetes (archiso las borra al armar la ISO): se leen antes. No se actualiza

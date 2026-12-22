@@ -304,7 +304,7 @@ for d in "$HOME/.local/share/applications" "$HOME/.local/share/flatpak/exports/s
 done
 case "$f" in
     "") echo "No encontré el archivo de la app $id." ;;
-    *flatpak*) echo "Se desinstalará $2 (Flatpak: $id)."; flatpak uninstall "$id" ;;
+    *flatpak*) echo "Se desinstalará $2 (Flatpak: $id)."; case "$f" in "$HOME"*) flatpak uninstall --user "$id" ;; *) flatpak uninstall --system "$id" ;; esac ;;
     *) p=$(pacman -Qqo "$f" 2>/dev/null)
        if [ -z "$p" ]; then echo "$2 no viene de un paquete; se borra su acceso."; rm -i "$f"
        else echo "Se desinstalará $2 (paquete $p) y lo que ya no use."; sudo pacman -Rns "$p"; fi ;;
