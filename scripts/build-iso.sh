@@ -121,6 +121,21 @@ Categories=System;Utility;Core;GTK;FileTools;FileManager;
 MimeType=inode/directory;
 Keywords=carpetas;archivos;explorador;thunar;
 THU
+# Kitty como «Terminal» con el ícono propio (el del dock), no «kitty» con el gato
+install -Dm644 /dev/stdin "$R/etc/skel/.local/share/applications/kitty.desktop" <<'KIT'
+[Desktop Entry]
+Type=Application
+Name=Terminal
+GenericName=Terminal
+Comment=Escribe órdenes en la consola
+TryExec=kitty
+Exec=kitty
+Icon=anura-terminal
+Terminal=false
+StartupWMClass=kitty
+Categories=System;TerminalEmulator;
+Keywords=terminal;consola;kitty;shell;comandos;
+KIT
 install -Dm644 /dev/stdin "$R/etc/skel/.icons/default/index.theme" <<'CUR'
 [Icon Theme]
 Inherits=Bibata-Modern-Classic
