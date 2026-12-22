@@ -1,0 +1,12 @@
+#!/bin/bash
+# AnuraOS: arranca Windows una sola vez (BootNext del firmware) y reinicia.
+# El encendido siguiente vuelve al orden normal, con AnuraOS primero.
+# Lo lanza el menú de sesión con pkexec (polkit: org.anuraos.reiniciar-windows).
+set -euo pipefail
+id=$(efibootmgr | sed -nE 's/^Boot([0-9A-Fa-f]{4})\*?[[:space:]]+Windows Boot Manager.*/\1/p' | head -n1)
+if [[ -z $id ]]; then
+    echo "No hay Windows en el menú de arranque del firmware." >&2
+    exit 1
+fi
+efibootmgr -q -n "$id"
+exec systemctl reboot
