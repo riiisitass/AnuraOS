@@ -133,7 +133,9 @@ OverlayWindow {
                     Txt {
                         anchors.fill: parent
                         visible: pass.text === ""
-                        text: (win.flow?.inputPrompt || "Contraseña").replace(/:\s*$/, "")
+                        // PAM pide «Password:» si la sesión no tiene locale en español (p. ej. el shell
+                        // relanzado sin LANG): se muestra siempre en español
+                        text: (win.flow?.inputPrompt || "Contraseña").replace(/:\s*$/, "").replace(/^password$/i, "Contraseña")
                         color: Theme.textSecondary
                     }
                 }
