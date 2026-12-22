@@ -24,6 +24,10 @@ Singleton {
         grab.running = true
     }
     function toggle() { set(!Theme.isDark) }
+    function cleanup() {
+        Quickshell.execDetached(["sh", "-c", 'rm -f -- "$1"/anura-tema-*.png', "limpiar", root.dir])
+        gc()
+    }
 
     Process {
         id: grab
@@ -31,7 +35,7 @@ Singleton {
         command: ["sh", "-c", 'd=$1; shift; for o in "$@"; do grim -l 0 -o "$o" "$d/anura-tema-$o.png" || exit 1; done', "sh", root.dir]
             .concat(Quickshell.screens.map(s => s.name))
         onExited: code => {
-            if (code !== 0) { Theme.isDark = root._target; return }
+            if (code !== 0) { Theme.isDark = root._target; root.cleanup(); return }
             root.stamp++
             root.fade = 1
             root.showing = true
@@ -44,6 +48,8 @@ Singleton {
         id: out
         PauseAnimation { duration: 40 }
         NumberAnimation { target: root; property: "fade"; to: 0; duration: 420; easing.type: Easing.InOutQuad }
-        ScriptAction { script: root.showing = false }
+        // la imagen se suelta (source "" y sin caché, en shell.qml) y las fotos se borran: viven en
+        // XDG_RUNTIME_DIR, que es RAM (~8 MB por monitor 1080p en PNG sin comprimir)
+        ScriptAction { script: { root.showing = false; Qt.callLater(root.cleanup) } }
     }
 }

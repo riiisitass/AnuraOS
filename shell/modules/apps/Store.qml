@@ -85,8 +85,8 @@ AppWindow {
         if (busyId !== "") { Notifs.toast("Anura Store", "Espera a que termine " + busyVerb.toLowerCase() + " en curso", "dialog-information-symbolic"); return }
         const f = a.src === "flatpak"
         const cmd = verb === "Quitar"
-            ? (f ? 'flatpak uninstall -y "$1"' : 'sudo pacman -Rns "$1"')
-            : (f ? 'flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo 2>/dev/null; flatpak install -y flathub "$1"'
+            ? (f ? 'i=--system; flatpak info --system "$1" >/dev/null 2>&1 || i=--user; flatpak uninstall "$i" -y "$1"' : 'sudo pacman -Rns "$1"')
+            : (f ? 'flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo 2>/dev/null; flatpak install --system -y flathub "$1"'
                  : '[ -s /var/lib/pacman/sync/extra.db ] && pacman -Si "$1" >/dev/null 2>&1 || { echo "Actualizando la lista de paquetes…"; sudo pacman -Sy; }; sudo pacman -S --needed "$1"')
         busyId = a.id; busyVerb = verb === "Quitar" ? "La desinstalación" : "La instalación"
         runner.command = ["kitty", "--class", "anura-tarea", "--title", "Anura Store · " + a.n, "sh", "-c",
@@ -118,7 +118,7 @@ AppWindow {
 
     Process {
         id: inst
-        command: ["sh", "-c", "pacman -Qq 2>/dev/null | sed 's/^/R /'; flatpak list --app --columns=application 2>/dev/null | sed 's/^/F /'"]
+        command: ["sh", "-c", "pacman -Qq 2>/dev/null | sed 's/^/R /'; flatpak list --app --columns=application 2>/dev/null | sort -u | sed 's/^/F /'"]
         stdout: StdioCollector { onStreamFinished: {
             const o = {}, n = {}
             text.split("\n").forEach(l => {
@@ -132,7 +132,7 @@ AppWindow {
     }
     Process {
         id: count
-        command: ["sh", "-c", win.dbSh + "a=$(pacman --dbpath \"$db\" -Slq 2>/dev/null | wc -l); b=$(flatpak remote-ls --app flathub 2>/dev/null | wc -l); echo $((a+b))"]
+        command: ["sh", "-c", win.dbSh + "a=$(pacman --dbpath \"$db\" -Slq 2>/dev/null | wc -l); b=$(flatpak remote-ls --system --app flathub 2>/dev/null | wc -l); echo $((a+b))"]
         stdout: StdioCollector { onStreamFinished: { win.total = parseInt(text.trim()) || 0; if (win.query.trim().length > 1) debounce.restart() } }  // con la lista ya bajada, repetir la búsqueda
     }
     Process {
