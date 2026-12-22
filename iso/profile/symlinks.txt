@@ -11,6 +11,8 @@ etc/systemd/system/dbus-org.freedesktop.nm-dispatcher.service -> /usr/lib/system
 etc/systemd/system/NetworkManager-wait-online.service -> /dev/null
 # limpieza semanal de paquetes viejos en la caché de pacman (deja las 3 últimas versiones)
 etc/systemd/system/timers.target.wants/paccache.timer -> /usr/lib/systemd/system/paccache.timer
+# limpieza diaria de cachés del usuario (user-tmpfiles.d/anura-cache.conf): sin esto nunca corre
+etc/systemd/user/timers.target.wants/systemd-tmpfiles-clean.timer -> /usr/lib/systemd/user/systemd-tmpfiles-clean.timer
 etc/systemd/system/multi-user.target.wants/scx_loader.service -> /usr/lib/systemd/system/scx_loader.service
 etc/systemd/system/multi-user.target.wants/ananicy-cpp.service -> /usr/lib/systemd/system/ananicy-cpp.service
 etc/systemd/system/multi-user.target.wants/nvidia-powerd.service -> /usr/lib/systemd/system/nvidia-powerd.service
