@@ -12,7 +12,36 @@ Rectangle {
 
     implicitHeight: artSize + Theme.space4 * 2
     radius: Theme.radiusLg
+    // un toque (12 %) del color de la carátula en el fondo, como en Apple Music: el texto mantiene su
+    // contraste porque el tinte es leve. Sin carátula, el fondo de siempre.
     color: Theme.surfaceHigh
+    // el fondo es translúcido: el tinte va en su propia capa, debajo del contenido
+    Rectangle {
+        anchors.fill: parent
+        radius: root.radius
+        color: root.tint
+        Behavior on color { ColorAnimation { duration: Motion.ambient } }
+        opacity: cover.status === Image.Ready && quant.colors.length ? 0.12 : 0
+        Behavior on opacity { NumberAnimation { duration: Motion.ambient } }
+    }
+    // color con más carácter de la carátula: el más saturado entre los que no son casi negros ni casi blancos
+    readonly property color tint: {
+        const cs = quant.colors
+        let best = Theme.accentPurple, score = -1
+        for (let i = 0; i < cs.length; i++) {
+            const c = cs[i], v = Math.max(c.r, c.g, c.b), sat = v > 0 ? (v - Math.min(c.r, c.g, c.b)) / v : 0
+            if (v < 0.18 || (sat < 0.12 && v > 0.9)) continue
+            if (sat * v > score) { score = sat * v; best = c }
+        }
+        return best
+    }
+    ColorQuantizer {
+        id: quant
+        // solo con la tarjeta a la vista y una carátula local (la cuantización se hace una vez por carátula)
+        source: root.visible && cover.status === Image.Ready && /^(file:|\/)/.test(String(Media.art)) ? Media.art : ""
+        depth: 3
+        rescaleSize: 32
+    }
 
     Rectangle {
         id: art
