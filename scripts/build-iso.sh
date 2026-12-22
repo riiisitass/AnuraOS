@@ -104,8 +104,9 @@ cp -r system/grub/anura-glass/{fondo.png,logo.png,icons,theme.txt} system/grub/a
 cp -r system/calamares/branding/anura-glass "$R/usr/share/calamares/branding/"
 # cursor por defecto del usuario (el del sistema es de default-cursors y apunta a Adwaita):
 # las apps XWayland y las que no leen XCURSOR_THEME también usan Bibata
-# íconos propios (Archivos, Anura Store, Instalar AnuraOS) y Thunar con el de Archivos
-install -Dm644 -t "$R/usr/share/icons/hicolor/scalable/apps" iso/anura-glass/icons/*.svg
+# íconos propios (Archivos, Anura Store, Terminal, Instalar AnuraOS) y Thunar con el de Archivos.
+# PNG de 256 px y no SVG con la imagen adentro: Qt achica la imagen de un SVG sin suavizar (bordes dentados)
+install -Dm644 -t "$R/usr/share/icons/hicolor/256x256/apps" iso/anura-glass/icons/*.png
 install -Dm644 /dev/stdin "$R/etc/skel/.local/share/applications/thunar.desktop" <<'THU'
 [Desktop Entry]
 Type=Application
