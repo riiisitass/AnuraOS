@@ -91,6 +91,19 @@ OverlayWindow {
         Quickshell.execDetached(["sh", "-c", "sleep " + sec + "; exec anura-screenshot completa"])
     }
     // cuentagotas: copia el color de un punto (hyprpicker)
+    function colorFormats(hex) {
+        const n = parseInt(hex.slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255
+        const R = r / 255, G = g / 255, B = b / 255, mx = Math.max(R, G, B), mn = Math.min(R, G, B), l = (mx + mn) / 2
+        let h = 0, s = 0
+        if (mx !== mn) {
+            const d = mx - mn
+            s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn)
+            h = mx === R ? (G - B) / d + (G < B ? 6 : 0) : mx === G ? (B - R) / d + 2 : (R - G) / d + 4
+            h *= 60
+        }
+        return { rgb: "rgb(" + r + ", " + g + ", " + b + ")",
+                 hsl: "hsl(" + Math.round(h) + ", " + Math.round(s * 100) + "%, " + Math.round(l * 100) + "%)" }
+    }
     function pickColor() {
         Overlays.close()
         picker.running = true
@@ -102,7 +115,13 @@ OverlayWindow {
             onStreamFinished: {
                 const c = text.trim()
                 if (c === "falta") Notifs.toast("Falta hyprpicker", "Instálalo para elegir colores", "dialog-warning-symbolic")
-                else if (c) Notifs.toast("Color copiado", c.toUpperCase(), "color-select-symbolic")
+                else if (/^#[0-9a-fA-F]{6}$/.test(c)) {
+                    // el HEX ya quedó en el portapapeles (y en su historial); RGB y HSL a un clic
+                    const f = win.colorFormats(c)
+                    const copy = t => () => Quickshell.execDetached(["wl-copy", "--", t])
+                    Notifs.toast("Color copiado", c.toUpperCase(), "color-select-symbolic",
+                                 { actions: [{ t: f.rgb, a: copy(f.rgb) }, { t: f.hsl, a: copy(f.hsl) }] })
+                }
             }
         }
     }
