@@ -16,6 +16,9 @@ Singleton {
 
     function open(name) { active = name }
     function close() { active = "" }
+    // vista rápida: el archivo que se muestra (Espacio en el escritorio, «Vista rápida» en Archivos)
+    property string lookPath: ""
+    function quickLook(path) { close(); lookPath = path; open("quicklook") }
     property int dashTab: 0     // pestaña con la que se abre el panel (los aros de la barra abren Rendimiento)
     function toggle(name) { active = (active === name ? "" : name) }
     function isOpen(name) { return active === name }

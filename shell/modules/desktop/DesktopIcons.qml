@@ -300,6 +300,8 @@ done`, "deshacer"].concat(lastTrashed))
         if (key === Qt.Key_F5) { refresh.restart(); return true }
         if (key === Qt.Key_F2 && sel.length === 1) { renaming = sel[0]; return true }
         if ((key === Qt.Key_Return || key === Qt.Key_Enter) && sel.length) { sel.forEach(open); return true }
+        // Espacio: vista rápida del elegido (otra vez Espacio la cierra)
+        if (key === Qt.Key_Space && sel.length === 1) { Overlays.quickLook(dir + "/" + sel[0]); return true }
         if (key === Qt.Key_Escape && sel.length) { sel = []; return true }
         if (key === Qt.Key_A && (mods & Qt.ControlModifier)) { sel = files.map(f => f.name); return true }
         // flechas: mover la selección por la grilla
