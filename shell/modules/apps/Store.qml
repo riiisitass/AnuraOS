@@ -21,11 +21,25 @@ AppWindow {
     property int total: 0
     property var results: []                 // búsqueda real
     property var updates: []
+    // «Desde Windows»: las apps que tenías en Windows (anura-windows lee la partición en solo lectura)
+    property var fromWindows: []
+    property bool _winScanned: false
 
     // cada vez que se abre: búsqueda limpia y foco en el buscador
     function show() { query = ""; if (q) q.text = ""; open(); refresh(); focusLater.restart() }
     Timer { id: focusLater; interval: 120; onTriggered: q.forceActiveFocus() }
-    function refresh() { inst.running = true; count.running = true; upd.running = true; SystemStatus.checkMetered() }
+    function refresh() { inst.running = true; count.running = true; upd.running = true; SystemStatus.checkMetered()
+                         if (!_winScanned) { _winScanned = true; winScan.running = true } }
+    Process {
+        id: winScan
+        command: ["anura-windows"]
+        // si la app ya está en el catálogo, se usa esa ficha (ícono, otra fuente, paquetes alternativos)
+        stdout: StdioCollector { onStreamFinished: {
+            let l = []
+            try { l = JSON.parse(text) } catch (e) {}
+            win.fromWindows = l.map(a => { const c = win.catalog.find(x => x.id === a.id); return c ? Object.assign({}, c, { d: a.d, from: a.from, featured: false }) : a })
+        } }
+    }
 
     readonly property var catalog: [
         { n: "Discord", d: "Chat de voz y texto", src: "flatpak", id: "com.discordapp.Discord", alt: ["discord"], c: "internet", icon: "discord", featured: true, other: { src: "repo", id: "discord" } },
@@ -50,6 +64,7 @@ AppWindow {
 
     readonly property var shown: {
         if (cat === "actualizaciones") return updates
+        if (cat === "windows" && query.trim().length <= 1) return source === "todos" ? fromWindows : fromWindows.filter(a => a.src === source)
         let l = query.trim().length > 1 ? results : catalog.filter(a => !a.featured || cat !== "inicio")
         if (cat === "instaladas") l = catalog.filter(a => isInstalled(a))
         else if (cat !== "inicio" && query.trim().length <= 1) l = l.filter(a => a.c === cat)
@@ -180,11 +195,14 @@ AppWindow {
             Repeater {
                 model: [["inicio", "Inicio", "go-home-symbolic"], ["juegos", "Juegos", "input-gaming-symbolic"], ["internet", "Internet", "web-browser-symbolic"],
                         ["multimedia", "Multimedia", "applications-multimedia-symbolic"], ["trabajo", "Trabajo", "x-office-document-symbolic"],
-                        ["sistema", "Sistema", "preferences-system-symbolic"], ["instaladas", "Instaladas", "emblem-ok-symbolic"], ["actualizaciones", "Actualizaciones", "software-update-available-symbolic"]]
+                        ["sistema", "Sistema", "preferences-system-symbolic"], ["windows", "Desde Windows", "computer-symbolic"],
+                        ["instaladas", "Instaladas", "emblem-ok-symbolic"], ["actualizaciones", "Actualizaciones", "software-update-available-symbolic"]]
                 Rectangle {
                     required property var modelData
                     readonly property bool on: win.cat === modelData[0]
-                    width: parent.width; height: 40; radius: Theme.radiusXs + 2
+                    // «Desde Windows» solo aparece si hay una partición de Windows con apps que tengan equivalente
+                    visible: modelData[0] !== "windows" || win.fromWindows.length > 0
+                    width: parent.width; height: visible ? 40 : 0; radius: Theme.radiusXs + 2
                     color: on ? "transparent" : sm.containsMouse ? Theme.hoverTint : "transparent"
                     gradient: on ? sg : null
                     Gradient { id: sg; orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.tonalContainer } GradientStop { position: 1; color: Theme.tonalContainer } }
@@ -367,7 +385,7 @@ AppWindow {
             y: hero.y + hero.height + Theme.space6
             width: parent.width
             text: win.query.trim().length > 1 ? "Resultados" : ({ inicio: "Populares", juegos: "Juegos", internet: "Internet", multimedia: "Multimedia", trabajo: "Trabajo",
-                    sistema: "Sistema", instaladas: "Instaladas", actualizaciones: "Actualizaciones" })[win.cat] || ""
+                    sistema: "Sistema", windows: "Lo que usabas en Windows", instaladas: "Instaladas", actualizaciones: "Actualizaciones" })[win.cat] || ""
             // cuántas hay en la sección, en gris junto al título
             Txt {
                 x: parent.contentWidth + Theme.space2

@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+# AnuraOS · «Desde Windows»: mira qué programas tenías en Windows (partición en el mismo disco, leída en
+# solo lectura por /usr/lib/anura/apps-de-windows) y propone su app para AnuraOS: la misma si existe para
+# Linux (Discord, Spotify, Steam…) o la alternativa más cercana (Photoshop → GIMP, Office → LibreOffice).
+#   anura-windows        JSON para la Tienda: [{n, d, src, id, icon, c, from}]
+# Sin partición de Windows, o si no se puede leer, devuelve [].
+import json, re, subprocess, sys
+
+# (patrón sobre el nombre de la carpeta, nombre en Windows, app)
+F = "flatpak"
+MAPA = [
+    (r"^discord$", "Discord", ("Discord", "Chat de voz y texto", F, "com.discordapp.Discord", "internet")),
+    (r"^spotify$", "Spotify", ("Spotify", "Música en streaming", F, "com.spotify.Client", "multimedia")),
+    (r"^steam$", "Steam", ("Steam", "Plataforma de juegos", "repo", "steam", "juegos")),
+    (r"^epic games$", "Epic Games", ("Heroic", "Tus juegos de Epic y GOG", F, "com.heroicgameslauncher.hgl", "juegos")),
+    (r"^gog galaxy$", "GOG Galaxy", ("Heroic", "Tus juegos de Epic y GOG", F, "com.heroicgameslauncher.hgl", "juegos")),
+    (r"^(battle\.net|ubisoft( game launcher)?|ea( desktop| app)?|origin|rockstar games)$", "{}", ("Lutris", "Battle.net, Ubisoft, EA y más", "repo", "lutris", "juegos")),
+    (r"^(minecraft launcher|\.minecraft)$", "Minecraft", ("Prism Launcher", "Minecraft Java con mods", F, "org.prismlauncher.PrismLauncher", "juegos")),
+    (r"^google$|^chrome$", "Google Chrome", ("Google Chrome", "Navegador de Google", F, "com.google.Chrome", "internet")),
+    (r"^mozilla firefox$", "Firefox", ("Firefox", "Navegador web", "repo", "firefox", "internet")),
+    (r"^bravesoftware$", "Brave", ("Brave", "Navegador con bloqueo de anuncios", F, "com.brave.Browser", "internet")),
+    (r"^mozilla thunderbird$", "Thunderbird", ("Thunderbird", "Correo electrónico", "repo", "thunderbird", "internet")),
+    (r"^telegram desktop$", "Telegram", ("Telegram", "Mensajería", F, "org.telegram.desktop", "internet")),
+    (r"^(zoom|zoomus)$", "Zoom", ("Zoom", "Videollamadas", F, "us.zoom.Zoom", "internet")),
+    (r"^slack$", "Slack", ("Slack", "Chat de equipo", F, "com.slack.Slack", "trabajo")),
+    (r"^(microsoft teams|teams)$", "Teams", ("Teams for Linux", "Microsoft Teams en Linux", F, "com.github.IsmaelMartinez.teams_for_linux", "trabajo")),
+    (r"^qbittorrent$", "qBittorrent", ("qBittorrent", "Descargas torrent", F, "org.qbittorrent.qBittorrent", "internet")),
+    (r"^(microsoft office|office\d*)$", "Microsoft Office", ("LibreOffice", "Documentos, hojas y presentaciones", "repo", "libreoffice-fresh", "trabajo")),
+    (r"^microsoft vs code$|^vscode$", "VS Code", ("VS Code", "Editor de código", "repo", "code", "trabajo")),
+    (r"^notepad\+\+$", "Notepad++", ("Kate", "Editor de texto avanzado", F, "org.kde.kate", "trabajo")),
+    (r"^obsidian$", "Obsidian", ("Obsidian", "Notas en Markdown", F, "md.obsidian.Obsidian", "trabajo")),
+    (r"^postman$", "Postman", ("Postman", "Pruebas de APIs", F, "com.getpostman.Postman", "trabajo")),
+    (r"^obs-studio$|^obs studio$", "OBS Studio", ("OBS Studio", "Grabación y streaming", F, "com.obsproject.Studio", "multimedia")),
+    (r"^videolan$|^vlc$", "VLC", ("VLC", "Reproductor de video", "repo", "vlc", "multimedia")),
+    (r"^audacity$", "Audacity", ("Audacity", "Editor de audio", F, "org.audacityteam.Audacity", "multimedia")),
+    (r"^handbrake$", "HandBrake", ("HandBrake", "Convertir videos", F, "fr.handbrake.ghb", "multimedia")),
+    (r"^blender foundation$|^blender$", "Blender", ("Blender", "3D, animación y video", F, "org.blender.Blender", "multimedia")),
+    (r"^gimp( \d.*)?$", "GIMP", ("GIMP", "Editor de imágenes", F, "org.gimp.GIMP", "multimedia")),
+    (r"^krita$", "Krita", ("Krita", "Pintura digital", F, "org.kde.krita", "multimedia")),
+    (r"^adobe photoshop.*$", "Photoshop", ("GIMP", "Editor de imágenes", F, "org.gimp.GIMP", "multimedia")),
+    (r"^adobe illustrator.*$", "Illustrator", ("Inkscape", "Dibujo vectorial", F, "org.inkscape.Inkscape", "multimedia")),
+    (r"^adobe premiere.*$", "Premiere", ("Kdenlive", "Editor de video", F, "org.kde.kdenlive", "multimedia")),
+    (r"^adobe lightroom.*$", "Lightroom", ("Darktable", "Revelado de fotos", F, "org.darktable.Darktable", "multimedia")),
+    (r"^capcut$", "CapCut", ("Kdenlive", "Editor de video", F, "org.kde.kdenlive", "multimedia")),
+]
+
+
+def main():
+    r = subprocess.run(["pkexec", "/usr/lib/anura/apps-de-windows"], capture_output=True, text=True)
+    carpetas = [l.strip() for l in r.stdout.splitlines() if l.strip()] if r.returncode == 0 else []
+    out, vistos = [], set()
+    for c in carpetas:
+        for pat, desde, (n, d, src, i, cat) in MAPA:
+            if re.match(pat, c, re.I):
+                if i in vistos:
+                    break
+                vistos.add(i)
+                desde = c if desde == "{}" else desde
+                out.append({"n": n, "d": "La misma que usabas en Windows" if n == desde else f"En vez de {desde}",
+                            "src": src, "id": i, "icon": i, "c": cat, "from": desde})
+                break
+    json.dump(out, sys.stdout, ensure_ascii=False)
+
+
+main()
