@@ -16,7 +16,8 @@ OverlayWindow {
     readonly property bool recording: SystemStatus.recording
     // refresca «hace N min» mientras el panel está abierto
     QtObject { id: clock; property bool tick: false }
-    Timer { interval: 30000; repeat: true; running: win.open; onTriggered: clock.tick = !clock.tick }
+    Timer { interval: 30000; repeat: true; running: win.open; onTriggered: { clock.tick = !clock.tick; SystemStatus.refreshPhones() } }
+    onOpenChanged: if (open) SystemStatus.refreshPhones()
 
     component SliderRow: Row {
         id: sr
@@ -237,6 +238,44 @@ OverlayWindow {
                 }
 
                 MediaCard { width: parent.width }
+
+                // Tu celular (KDE Connect): batería de cada teléfono emparejado y al alcance; clic abre KDE Connect
+                Repeater {
+                    model: Prefs.phone ? SystemStatus.phones : []
+                    Rectangle {
+                        id: phoneRow
+                        required property var modelData
+                        width: parent.width; height: 52; radius: Theme.radiusMd
+                        color: phMa.containsMouse ? Theme.hoverTint : Theme.cardFill
+                        Behavior on color { ColorAnimation { duration: Motion.fast } }
+                        Icon { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; themeName: "phone-symbolic"; size: 20; color: Theme.textPrimary }
+                        Column {
+                            x: Theme.space3 + 20 + Theme.space3; anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width - x - batt.width - Theme.space3 * 2
+                            Txt { width: parent.width; text: phoneRow.modelData.nombre; font.weight: Font.DemiBold }
+                            Txt { width: parent.width; text: phoneRow.modelData.cargando ? "Cargando" : "Conectado"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+                        }
+                        Row {
+                            id: batt
+                            visible: phoneRow.modelData.bateria >= 0
+                            anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                            spacing: Theme.space2
+                            // barra de batería: se pone ámbar bajo 20 %
+                            Rectangle {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 28; height: 12; radius: 4; color: "transparent"; border.width: 1; border.color: Theme.textSecondary
+                                Rectangle {
+                                    x: 2; y: 2; height: parent.height - 4; radius: 2
+                                    width: (parent.width - 4) * Math.max(0, Math.min(100, phoneRow.modelData.bateria)) / 100
+                                    color: phoneRow.modelData.cargando ? Theme.success : phoneRow.modelData.bateria < 20 ? Theme.warning : Theme.textPrimary
+                                }
+                            }
+                            Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: phoneRow.modelData.bateria + " %"; font.features: { "tnum": 1 } }
+                        }
+                        MouseArea { id: phMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                    onClicked: { Quickshell.execDetached(["kdeconnect-app"]); Overlays.close() } }
+                    }
+                }
 
                 Row {
                     width: parent.width

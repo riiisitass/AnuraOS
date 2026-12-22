@@ -1,0 +1,8 @@
+#!/bin/sh
+# AnuraOS: KDE Connect («Tu celular») usa los puertos 1714-1764 tcp/udp. Se abren solo para redes
+# locales (no desde internet), y solo cuando activas «Tu celular» en Personalizar. Seguro de repetir.
+# El perfil «KDEConnect» de ufw lo trae el propio paquete kdeconnect.
+command -v ufw >/dev/null || exit 0
+for red in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16; do
+    ufw allow from "$red" to any app KDEConnect >/dev/null
+done
