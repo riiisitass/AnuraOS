@@ -175,13 +175,16 @@ OverlayWindow {
                             Rectangle {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 width: 44; height: 44; radius: 22
-                                // apagado: plano tonal; encendido: pastilla pastel del acento (sin borde ni degradado)
-                                color: cb.on ? (cbHover.hovered ? Theme.tonalContainerHover : Theme.tonalContainer) : cbHover.hovered ? Theme.surfaceHighest : Theme.surfaceHigh
+                                // apagado: plano tonal. Encendido: en oscuro, pastilla del acento; en claro, el acento
+                                // relleno (el tonal pastel quedaba más pálido que los apagados sobre el vidrio claro)
+                                color: cb.on ? (Theme.isDark ? (cbHover.hovered ? Theme.tonalContainerHover : Theme.tonalContainer)
+                                                             : (cbHover.hovered ? Qt.darker(Theme.accentPurple, 1.12) : Theme.accentPurple))
+                                             : cbHover.hovered ? Theme.surfaceHighest : Theme.surfaceHigh
                                 Behavior on color { ColorAnimation { duration: Motion.fast } }
                                 property real s: cbTap.pressed ? 0.92 : 1
                                 scale: s
                                 Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: Motion.qtEpsilon } }
-                                Icon { anchors.centerIn: parent; themeName: cb.modelData.i; size: 18; color: cb.on ? Theme.inkOnTonal : Theme.textPrimary }
+                                Icon { anchors.centerIn: parent; themeName: cb.modelData.i; size: 18; tinted: cb.on && !Theme.isDark; color: cb.on ? (Theme.isDark ? Theme.inkOnTonal : "#FFFFFF") : Theme.textPrimary }
                                 HoverHandler { id: cbHover; cursorShape: cb.av ? Qt.PointingHandCursor : Qt.ArrowCursor }
                                 TapHandler { id: cbTap; enabled: cb.av; onTapped: cb.modelData.a() }
                                 // clic derecho: el panel completo (redes Wi-Fi o micrófonos)
