@@ -182,7 +182,9 @@ cmd_doctor() {
         *) _doc ok "Suspensión" "$ms" ;;
     esac
 
-    _doc_activo grub-btrfsd.service "grub-btrfsd"
+    # en la sesión en vivo no hay instantánea que listar ni disco propio: esos dos no aplican
+    if ribbit_is_live; then _doc warn "grub-btrfsd" "no aplica (sesión en vivo)"
+    else _doc_activo grub-btrfsd.service "grub-btrfsd"; fi
 
     local yo
     yo=$(id -un)
@@ -194,7 +196,8 @@ cmd_doctor() {
 
     local libre
     libre=$(df -B1 --output=avail "$RIBBIT_ROOT/" 2>/dev/null | tail -1 | tr -d ' ')
-    if [[ $libre =~ ^[0-9]+$ ]] && ((libre >= 10 * 1024 ** 3)); then _doc ok "Espacio libre" "$((libre / 1024 ** 3)) GB en /"
+    if ribbit_is_live; then _doc warn "Espacio libre" "no aplica (sesión en vivo: / vive en la RAM)"
+    elif [[ $libre =~ ^[0-9]+$ ]] && ((libre >= 10 * 1024 ** 3)); then _doc ok "Espacio libre" "$((libre / 1024 ** 3)) GB en /"
     else _doc err "Espacio libre" "menos de 10 GB en / (prueba ribbit clean)"; fi
 
     if [[ ! -d $RIBBIT_ROOT/sys/firmware/efi ]]; then
