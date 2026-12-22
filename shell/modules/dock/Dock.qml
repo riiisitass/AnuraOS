@@ -298,6 +298,26 @@ PanelWindow {
                     readonly property bool open: wins > 0
                     readonly property bool focused: dock.windowsOf(modelData).some(t => t.activated)
                     onOpenChanged: if (open && dock.launching === modelData.id) dock.launching = ""
+                    // Papelera: soltar archivos (de Archivos o del escritorio) los manda a la papelera;
+                    // mientras se arrastra encima, el ícono crece y al soltar «traga» con un rebote
+                    property bool dropHover: false
+                    DropArea {
+                        anchors.fill: parent
+                        enabled: slot.modelData.id === "trash"
+                        keys: ["text/uri-list"]
+                        onEntered: d => { slot.dropHover = d.hasUrls; d.accept(Qt.MoveAction) }
+                        onExited: slot.dropHover = false
+                        onDropped: d => {
+                            slot.dropHover = false
+                            const u = (d.urls || []).map(x => String(x)).filter(x => x.startsWith("file://"))
+                            if (!u.length) return
+                            d.accept(Qt.MoveAction)
+                            Quickshell.execDetached(["gio", "trash", "--"].concat(u))
+                            gulp.restart()
+                            Notifs.toast(u.length === 1 ? "Movido a la papelera" : u.length + " elementos movidos a la papelera",
+                                         "Se puede recuperar desde la Papelera", "user-trash-full-symbolic")
+                        }
+                    }
                     // Frame 6: separador entre Inicio/Ribbit y las apps, y antes de las abiertas sin fijar
                     readonly property bool sepAfter: (index === 1 && dock.apps.length > 2)
                         || (index === dock.pinnedApps.length - 1 && dock.runningApps.length > 0)
@@ -327,7 +347,7 @@ PanelWindow {
 
                         property real lift: slot.hovered ? -Theme.dockHoverLift : slot.neighbor ? -Theme.dockHoverLift / 2 : 0
                         // lupa continua con resorte; al clic se comprime (0.88) y suelta con rebote elástico
-                        property real grow: tap.pressed ? 0.88 : slot.hovered ? Theme.dockHoverScale : slot.neighbor ? 1 + (Theme.dockHoverScale - 1) * 0.4 : 1.0
+                        property real grow: tap.pressed || gulp.running ? 0.88 : slot.dropHover ? 1.28 : slot.hovered ? Theme.dockHoverScale : slot.neighbor ? 1 + (Theme.dockHoverScale - 1) * 0.4 : 1.0
                         y: lift + bounce
                         scale: grow
                         // rebote mientras la app abre
@@ -340,6 +360,8 @@ PanelWindow {
                             NumberAnimation { to: 0; duration: 320; easing.type: Easing.OutBounce }
                             PauseAnimation { duration: 120 }
                         }
+                        // al soltar: se comprime un instante y vuelve con el resorte de grow
+                        Timer { id: gulp; interval: 140 }
                         Behavior on lift { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: 0.1 } }
                         Behavior on grow { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: tap.pressed ? Motion.snappyDamping : 0.42; epsilon: Motion.qtEpsilon } }
 
