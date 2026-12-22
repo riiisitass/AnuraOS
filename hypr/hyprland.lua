@@ -142,8 +142,11 @@ hl.config({
 -- y su contenido quedaba en la esquina de una ventana vacía
 hl.window_rule({ name = "instalador", match = { class = "^(calamares|io.calamares.calamares)$", title = "^(Instalador de AnuraOS)$" }, float = true, center = true, size = "1360 820" })
 -- sus diálogos («¿Instalar ahora?», errores): Hyprland los dejaba pegados a la esquina de la ventana.
--- La regla con `move` y expresiones no los movía (seguían en la esquina en la ISO del 22-12): centrado simple.
-hl.window_rule({ name = "instalador-dialogos", match = { class = "^(calamares|io.calamares.calamares)$" }, float = true, center = true })
+-- Ninguna regla (`move` ni `center`) sirve: Qt los recoloca justo después de abrirse. Se centran un instante más tarde.
+pcall(hl.on, "window.open", function(w)
+    if not w or not w.class:match("calamares") or w.title == "Instalador de AnuraOS" then return end
+    hl.timer(function() hl.dispatch(hl.dsp.window.center({ window = w })) end, { timeout = 80, type = "oneshot" })
+end)
 -- terminales de tareas (instalar, quitar, actualizar): flotantes, centradas y delante de la Tienda
 hl.window_rule({ name = "tareas", match = { class = "^(anura-tarea)$" }, float = true, center = true, size = "980 600" })
 hl.window_rule({ name = "ventanas-anura", match = { class = "^(org.quickshell)$", title = "^(Personalizar|Anura Store)$" }, float = true, center = true })
