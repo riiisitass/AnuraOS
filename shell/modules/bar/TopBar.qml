@@ -79,7 +79,11 @@ PanelWindow {
         x: Theme.barMargin
         y: bar.barY
         height: Theme.barHeight
-        width: brand.implicitWidth + Theme.space1 * 2 + (wsRow.visible ? wsRow.implicitWidth + Theme.space2 : 0) + (appRow.visible ? appRow.implicitWidth + Theme.space2 : 0)
+        // simétrica: 12 px de vidrio antes del logo y después del último elemento (texto o puntos)
+        width: brand.x + brand.implicitWidth
+            + (wsRow.visible ? Theme.space2 + wsRow.implicitWidth : 0)
+            + (appRow.visible ? (wsRow.visible ? Theme.space2 : 0) + appRow.implicitWidth
+                              : (wsRow.visible ? Theme.space3 : Theme.space1))
         // transición elástica del ancho (se pasa apenas y se acomoda)
         Behavior on width { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: 0.45; epsilon: 0.5 } }
         clip: true
@@ -99,7 +103,7 @@ PanelWindow {
 
         IslandButton {
             id: brand
-            x: Theme.space1
+            x: Theme.space2
             anchors.verticalCenter: parent.verticalCenter
             padding: Theme.space1
             onClicked: bar.launcherRequested()
@@ -107,7 +111,7 @@ PanelWindow {
             Row {
                 spacing: Theme.space2
                 leftPadding: 0
-                rightPadding: Theme.space2
+                rightPadding: Theme.space1     // 4 + 4 del botón: 8 hasta el separador, igual que después
 
                 // símbolo de AnuraOS a 16 px, con la tinta del tema y sin sombra (el vidrio da el contraste)
                 AnuraLogo {
@@ -240,7 +244,7 @@ kill -TERM "$p"; for i in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$p" 2>/dev/null || e
             anchors.leftMargin: wsRow.visible ? Theme.space2 : 0
             anchors.verticalCenter: parent.verticalCenter
             spacing: Theme.space2
-            rightPadding: Theme.space4
+            rightPadding: Theme.space3
             Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 20; color: Theme.borderSpecular }
             Icon {
                 anchors.verticalCenter: parent.verticalCenter
