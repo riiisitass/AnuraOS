@@ -29,6 +29,7 @@ OverlayWindow {
         ] },
         { title: "VENTANAS", items: [
             { k: ["Alt", "Tab"], t: "Cambiar de ventana" },
+            { k: ["Super", "Tab"], t: "Ver todas las ventanas" },
             { k: ["Super", "←  →"], t: "Acoplar a media pantalla" },
             { k: ["Super", "↑"], t: "Maximizar o restaurar" },
             { k: ["Super", "↓"], t: "Minimizar" },
@@ -43,6 +44,7 @@ OverlayWindow {
             { k: ["Impr Pant"], t: "Captura inteligente" },
             { k: ["Super", "Mayús", "S"], t: "Recortar la pantalla" },
             { k: ["Alt", "Impr Pant"], t: "Capturar la ventana" },
+            { k: ["Alt", "F10"], t: "Guardar los últimos 30 s" },
             { k: ["Super", "W"], t: "Cambiar fondo de pantalla" },
             { k: ["Super", "M"], t: "Música y widgets" },
             { k: ["Super", "/"], t: "Esta hoja de atajos" }
