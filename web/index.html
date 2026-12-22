@@ -15,7 +15,7 @@
   <title>AnuraOS</title>
   <link rel="icon" type="image/svg+xml" href="assets/anura-logo.svg">
   <link rel="preload" href="assets/fuentes/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="estilos.css?v=15">
+  <link rel="stylesheet" href="estilos.css?v=17">
 </head>
 <body>
   <!-- Íconos Lucide (ISC) -->
@@ -69,7 +69,13 @@
         <a href="#instalar">Instalar</a>
         <a href="#preguntas">Preguntas</a>
       </nav>
-      <a class="btn btn--small" href="#descarga">Descargar</a>
+      <div class="nav__actions">
+        <a class="btn btn--small btn--discord nav__discord" href="https://discord.gg/wpPdqCw9ew" target="_blank" rel="noopener noreferrer" aria-label="Unirse al Discord de AnuraOS">
+          <svg class="ico" aria-hidden="true"><use href="#i-discord"/></svg>
+          <span>Discord</span>
+        </a>
+        <a class="btn btn--small" href="#descarga">Descargar</a>
+      </div>
       <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Abrir menú">
         <svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg>
       </button>
@@ -96,6 +102,10 @@
             <a class="btn btn--glow" href="#descarga">
               <svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>
               Descargar AnuraOS
+            </a>
+            <a class="btn btn--discord" href="https://discord.gg/wpPdqCw9ew" target="_blank" rel="noopener noreferrer">
+              <svg class="ico" aria-hidden="true"><use href="#i-discord"/></svg>
+              Unirse al Discord
             </a>
             <a class="btn btn--glass" href="#escritorio">Ver el escritorio</a>
           </div>
@@ -307,12 +317,19 @@
           </li>
         </ol>
 
-        <div class="install__exe">
-          <a id="exe-btn" class="btn btn--glass is-disabled" href="#descarga" aria-disabled="true">
-            <svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>
-            <span>Asistente para Windows: en preparación</span>
-          </a>
-          <a class="link" id="exe-sha" href="#descarga" hidden>Archivo SHA-256 del asistente</a>
+        <div class="install__exe rise">
+          <span class="install__badge">Recomendado en Windows 10 y 11</span>
+          <div class="install__exe-head">
+            <h3>Instala sin pendrive con Instalar-AnuraOS.exe</h3>
+            <p>Prepara el arranque temporal reversible o graba tu USB en un clic, con verificación automática de la ISO.</p>
+          </div>
+          <div class="install__exe-actions">
+            <a id="exe-btn" class="btn btn--glow is-disabled" href="#descarga" aria-disabled="true">
+              <svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>
+              <span>Asistente para Windows: en preparación</span>
+            </a>
+            <a class="link" id="exe-sha" href="#descarga" hidden>Archivo SHA-256 del asistente</a>
+          </div>
           <p class="install__note">
             El asistente es de código abierto y no tiene firma comercial, así que Windows SmartScreen lo advierte.
             Comprueba su SHA-256 y elige <em>Más información</em> y luego <em>Ejecutar de todas formas</em>.
@@ -358,10 +375,17 @@
             <h2 id="descarga-h">Descarga AnuraOS</h2>
             <p class="download__spec">Versión 2026.12.22 para PC de 64 bits, 3,6 GiB</p>
             <p class="status"><span class="status__dot" aria-hidden="true"></span><span id="download-status">La imagen nueva se está preparando. Te avisamos en Discord en cuanto se publique.</span></p>
-            <a id="download-btn" class="btn btn--glow" href="https://discord.gg/wpPdqCw9ew" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Avísame cuando esté lista</a>
+            <div class="download__actions">
+              <a id="download-btn" class="btn btn--glow" href="https://discord.gg/wpPdqCw9ew" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Avísame cuando esté lista</a>
+              <a id="download-exe-btn" class="btn btn--outline-blue" href="#instalar" hidden>
+                <svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>
+                <span>Asistente Windows (.exe)</span>
+              </a>
+            </div>
             <p class="download__links" id="iso-links" hidden>
               <a class="link" id="iso-sha-link" href="#descarga">Archivo .sha256</a>
               <a class="link" id="iso-sig-link" href="#descarga">Firma GPG (.sig)</a>
+              <a class="link" id="download-exe-sha" href="#descarga" hidden>SHA-256 asistente</a>
             </p>
             <dl class="reqs">
               <div><dt>Procesador</dt><dd>64 bits</dd></div>
@@ -488,6 +512,6 @@
     <button class="lightbox__btn lightbox__next" type="button" aria-label="Captura siguiente"><svg class="ico" aria-hidden="true"><use href="#i-right"/></svg></button>
   </div>
 
-  <script src="app.js?v=10" defer></script>
+  <script src="app.js?v=11" defer></script>
 </body>
 </html>

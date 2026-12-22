@@ -434,6 +434,8 @@
       setHash("iso", box.getAttribute("data-iso-sha"));
     }
     const exeBtn = $("#exe-btn");
+    const dlExeBtn = $("#download-exe-btn");
+    const dlExeSha = $("#download-exe-sha");
     if (exeUrl && exeBtn) {
       exeBtn.href = exeUrl;
       exeBtn.setAttribute("download", "");
@@ -443,6 +445,15 @@
       const sha = $("#exe-sha");
       sha.href = sidecar(exeUrl, ".sha256");
       sha.hidden = false;
+      if (dlExeBtn) {
+        dlExeBtn.href = exeUrl;
+        dlExeBtn.setAttribute("download", "");
+        dlExeBtn.hidden = false;
+      }
+      if (dlExeSha) {
+        dlExeSha.href = sidecar(exeUrl, ".sha256");
+        dlExeSha.hidden = false;
+      }
       setHash("exe", box.getAttribute("data-exe-sha"));
     } else if (exeBtn) {
       exeBtn.addEventListener("click", (ev) => ev.preventDefault());
