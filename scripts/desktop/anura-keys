@@ -13,6 +13,7 @@ Super + P                 Siempre encima (la ventana flota sobre las demás)
 Super + C                 Panel de widgets
 Super + Z                 Diseños de ventanas
 Super + G                 Modo juego (sin efectos)
+Alt + F10                 Guardar los últimos 30 s (repetición instantánea)
 Super + V                 Historial del portapapeles
 Terminal: Ctrl+Shift+V    Pegar (también clic derecho; seleccionar ya copia)
 Super + .                 Emojis

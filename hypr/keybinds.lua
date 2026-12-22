@@ -90,6 +90,7 @@ hl.bind("Print", hl.dsp.exec_cmd(qs .. "capture start"))
 hl.bind("SHIFT + Print", hl.dsp.exec_cmd("anura-screenshot completa"))
 hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd(qs .. "capture start"))       -- como en Windows: recorte
 hl.bind("ALT + Print", hl.dsp.exec_cmd("anura-screenshot ventana"))
+hl.bind("ALT + F10", hl.dsp.exec_cmd(qs .. "replay save"))      -- repetición instantánea: los últimos 30 s
 hl.bind(mod .. " + V", overlay("clipboard"))
 hl.bind(mod .. " + period", overlay("emoji"))                    -- panel de emojis
 -- más atajos de todos los días

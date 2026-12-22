@@ -1173,6 +1173,12 @@ AppWindow {
                         Notifs.toast("FPS en los juegos", on ? "Se verán al volver a entrar a la sesión" : "Desactivado al volver a entrar a la sesión", "input-gaming-symbolic")
                     }
                 }
+                ToggleRow {
+                    icon: "media-record-symbolic"
+                    title: "Repetición instantánea"; sub: "Graba en segundo plano los últimos 30 s · Alt+F10 los guarda en Vídeos › Clips"
+                    checked: Prefs.replay
+                    onToggled: on => Prefs.set("replay", on)
+                }
                 ToggleRow { icon: "night-light-symbolic"; title: "Luz nocturna"; sub: "Tonos cálidos para la noche"; checked: SystemStatus.nightLight; onToggled: on => SystemStatus.setNightLight(on) }
                 ToggleRow { icon: "alarm-symbolic"; title: "Luz nocturna automática"; sub: "Se enciende a las 20:00 y se apaga a las 7:00"; checked: Prefs.autoNightLight; onToggled: on => Prefs.set("autoNightLight", on) }
                 ToggleRow { icon: "weather-clear-night-symbolic"; title: "Modo oscuro automático"; sub: "Oscuro desde las 19:00, claro desde las 7:00"; checked: Prefs.autoDark; onToggled: on => Prefs.set("autoDark", on) }

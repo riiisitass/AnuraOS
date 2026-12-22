@@ -248,12 +248,71 @@ Singleton {
         }
     }
 
+    // ── Repetición instantánea: gpu-screen-recorder guarda en la RAM los últimos 30 s de pantalla y
+    // sonido (codifica la gráfica, casi sin costo) y Alt+F10 los escribe en Vídeos › Clips ──
+    property bool replayActive: replay.running
+    property double _replayStart: 0
+    property string _replayErr: ""
+    readonly property string _clipsDir: 'd=$(xdg-user-dir VIDEOS 2>/dev/null); [ -d "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Vídeos"; d="$d/Clips"; mkdir -p "$d"'
+    function _replaySync() {
+        if (Prefs.replay && !replay.running) { _replayErr = ""; _replayStart = Date.now(); replay.running = true }
+        else if (!Prefs.replay && replay.running) replay.signal(2)    // SIGINT: se detiene sin guardar
+    }
+    Connections { target: Prefs; function onReplayChanged() { root._replaySync() } }
+    Timer { id: replayRetry; interval: 5000; onTriggered: root._replaySync() }
+    Process {
+        id: replay
+        command: ["sh", "-c", root._clipsDir + '; command -v gpu-screen-recorder >/dev/null || { echo "falta gpu-screen-recorder" >&2; exit 9; }; '
+            + 'exec gpu-screen-recorder -w screen -f 60 -a default_output -c mp4 -k auto -q very_high -r 30 -replay-storage ram -fallback-cpu-encoding yes -cursor yes -o "$d"']
+        stderr: SplitParser { onRead: l => { if (/error|falta/i.test(l)) root._replayErr = l.replace(/^gsr error:\s*/, "") } }
+        onExited: code => {
+            if (!Prefs.replay) return
+            // se cayó enseguida: la gráfica o el sistema no lo permiten; se apaga y se dice por qué
+            if (Date.now() - root._replayStart < 8000) {
+                Prefs.set("replay", false)
+                const why = code === 9 ? "Falta gpu-screen-recorder: instálalo desde la Tienda"
+                          : /llvmpipe|opengl/i.test(root._replayErr) ? "Necesita una gráfica con controlador (no funciona en máquinas virtuales)"
+                          : (root._replayErr || "La gráfica no permite grabar en segundo plano")
+                Notifs.toast("Repetición no disponible", why, "dialog-warning-symbolic")
+            } else replayRetry.restart()    // se cayó después de un rato: se vuelve a encender
+        }
+    }
+    function saveReplay() {
+        if (!replay.running) {
+            Notifs.toast("Repetición apagada", "Actívala para guardar los últimos 30 s con Alt+F10", "media-record-symbolic",
+                { actions: [{ t: "Activar", a: () => Prefs.set("replay", true) }] })
+            return
+        }
+        if (replaySave.running) return
+        replaySave.command = ["sh", "-c", root._clipsDir + '; m=$(mktemp); kill -USR1 "$1" || exit 1; '
+            // espera el archivo nuevo y a que deje de crecer
+            + 'for i in $(seq 40); do sleep 0.25; f=$(find "$d" -maxdepth 1 -name "*.mp4" -newer "$m" | head -1); '
+            + '[ -n "$f" ] && { a=-1; while b=$(stat -c %s "$f"); [ "$a" != "$b" ]; do a=$b; sleep 0.3; done; rm -f "$m"; echo "$f"; exit 0; }; done; rm -f "$m"; exit 1',
+            "clip", String(replay.processId)]
+        replaySave.running = true
+    }
+    Process {
+        id: replaySave
+        property string file: ""
+        stdout: SplitParser { onRead: l => replaySave.file = l }
+        onExited: code => {
+            const f = replaySave.file
+            replaySave.file = ""
+            if (code !== 0 || !f) { Notifs.toast("No se pudo guardar el clip", "Vuelve a intentarlo en unos segundos", "dialog-warning-symbolic"); return }
+            Notifs.toast("Clip guardado", "Vídeos › Clips · últimos 30 s", "media-record-symbolic",
+                { tap: () => Quickshell.execDetached(["xdg-open", f]),
+                  actions: [{ t: "Ver", a: () => Quickshell.execDetached(["xdg-open", f]) },
+                            { t: "Mostrar en la carpeta", a: () => Quickshell.execDetached(["thunar", f.replace(/\/[^\/]*$/, "")]) }] })
+        }
+    }
+
     property bool gameMode: false
     property string _beforeGame: ""
     // si el shell se reinició con Modo Juego puesto, Hyprland quedaba sin animaciones, con el mouse
     // sin aceleración y PipeWire en baja latencia: se devuelve todo (desenfoque y sombras, en Prefs.apply)
     Component.onCompleted: {
         hzLater.restart()   // arrancar con batería también baja a 60 Hz
+        _replaySync()
         Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.config({ animations = { enabled = true }, input = { accel_profile = 'adaptive' } }) end"])
         Quickshell.execDetached(["pw-metadata", "-n", "settings", "0", "clock.force-quantum", "0"])
         _latency(false)

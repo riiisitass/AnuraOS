@@ -407,6 +407,12 @@ ShellRoot {
         function reset(): void { Focus.reset() }
     }
     IpcHandler {
+        // repetición instantánea: Alt+F10 guarda los últimos 30 s
+        target: "replay"
+        function save(): void { SystemStatus.saveReplay() }
+        function toggle(): void { Prefs.set("replay", !Prefs.replay) }
+    }
+    IpcHandler {
         target: "dnd"
         function toggle(): void { Notifs.doNotDisturb = !Notifs.doNotDisturb }
     }
