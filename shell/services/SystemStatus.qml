@@ -172,6 +172,18 @@ Singleton {
     // Pantalla interna de alta frecuencia (portátiles de 120/144/165 Hz): 60 Hz con batería y la más
     // alta con cargador, siempre en la resolución nativa. Con 60 Hz de fábrica no se toca nada.
     // Una regla propia de la pantalla interna manda sobre la general de Prefs.apply().
+    // Perfiles de monitores (anura-monitores): al conectar o desconectar una pantalla se aplica la
+    // disposición guardada para esa combinación; al recargar Hyprland (nwg-displays lo hace al guardar)
+    // se recuerda la disposición que quedó. Se espera un poco: los eventos llegan en ráfaga.
+    Connections {
+        target: Hyprland
+        function onRawEvent(ev) {
+            if (ev.name === "monitoraddedv2" || ev.name === "monitorremoved") { monSave.stop(); monApply.restart() }
+            else if (ev.name === "configreloaded") monSave.restart()
+        }
+    }
+    Timer { id: monApply; interval: 1500; onTriggered: Quickshell.execDetached(["anura-monitores", "aplicar"]) }
+    Timer { id: monSave; interval: 1500; onTriggered: Quickshell.execDetached(["anura-monitores", "guardar"]) }
     function _applyHz() { if (hasBattery) { Hyprland.refreshMonitors(); hzLater.restart() } }
     function hzMode(modes, battery) {
         const ms = (modes || []).map(s => String(s).match(/^(\d+x\d+)@([\d.]+)Hz$/)).filter(x => x)

@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+# AnuraOS · perfiles de monitores: recuerda la disposición (resolución, Hz, posición, escala y giro)
+# para cada combinación de pantallas conectadas: el portátil solo, el escritorio con monitor externo,
+# la TV por HDMI… Se guardan en ~/.config/anura/monitores/ y se aplican solos al conectar o desconectar.
+#   guardar   guarda la disposición actual para la combinación conectada (y la escribe en monitors.conf)
+#   aplicar   si hay un perfil para lo conectado, lo aplica (sin recargar Hyprland)
+#   lista     JSON: [{clave, monitores, actual}]
+#   borrar <clave>
+#   escala <x>  «Tamaño de todo» de Personalizar: la misma escala en todos los monitores del perfil
+# monitors.conf es el formato de nwg-displays («Ordenar monitores»); hyprland.lua lo lee al iniciar.
+import hashlib, json, os, subprocess, sys
+
+HOME = os.path.expanduser("~")
+CFG = os.environ.get("XDG_CONFIG_HOME", f"{HOME}/.config")
+DIR = os.path.join(CFG, "anura", "monitores")
+MONCONF = os.path.join(CFG, "hypr", "monitors.conf")
+
+
+def monitores():
+    r = subprocess.run(["hyprctl", "-j", "monitors", "all"], capture_output=True, text=True)
+    try:
+        return json.loads(r.stdout or "[]")
+    except json.JSONDecodeError:
+        return []
+
+
+def ident(m):
+    """cómo se nombra un monitor en el perfil: por su descripción (marca, modelo, serie), que no cambia
+    si se enchufa en otro puerto; si no tiene, por el puerto."""
+    d = (m.get("description") or "").strip()
+    return f"desc:{d}" if d else m["name"]
+
+
+def clave(ms):
+    ids = sorted(ident(m) for m in ms)
+    return hashlib.sha1("|".join(ids).encode()).hexdigest()[:12], ids
+
+
+def lineas(ms):
+    out = []
+    for m in ms:
+        if m.get("disabled"):
+            out.append(f"monitor={ident(m)},disable")
+            continue
+        modo = f"{m['width']}x{m['height']}@{m['refreshRate']:.2f}"
+        l = f"monitor={ident(m)},{modo},{m['x']}x{m['y']},{m['scale']:g}"
+        if m.get("transform"):
+            l += f",transform,{m['transform']}"
+        out.append(l)
+    return out
+
+
+def leer_lineas(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return [l.strip() for l in f if l.strip().startswith("monitor")]
+    except OSError:
+        return []
+
+
+def aplicar_linea(l):
+    v = l.split("=", 1)[1].split(",")
+    v = [x.strip().replace("\\", "").replace("'", "\\'") for x in v]   # cadenas de Lua seguras
+    if len(v) >= 2 and v[1] == "disable":
+        lua = f"hl.monitor({{ output = '{v[0]}', disabled = true }})"
+    elif len(v) >= 4:
+        extra = ""
+        if "transform" in v[4:]:
+            extra = f", transform = {v[v.index('transform') + 1]}"
+        lua = f"hl.monitor({{ output = '{v[0]}', mode = '{v[1]}', position = '{v[2]}', scale = {v[3]}{extra} }})"
+    else:
+        return
+    subprocess.run(["hyprctl", "dispatch", f"function() {lua} end"], capture_output=True)
+
+
+def escribir(path, ls, ids):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("# Lo escribe AnuraOS (perfiles de monitores) o nwg-displays\n")
+        f.write("# Monitores: " + " + ".join(ids) + "\n")
+        f.write("\n".join(ls) + "\n")
+
+
+def main():
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "lista"
+    ms = monitores()
+    if not ms:
+        sys.exit(0)
+    k, ids = clave(ms)
+    perfil = os.path.join(DIR, k + ".conf")
+    if cmd == "guardar":
+        # lo que hay en pantalla ahora (incluye lo que acaba de aplicar nwg-displays)
+        ls = lineas(ms)
+        escribir(perfil, ls, ids)
+        if leer_lineas(MONCONF) != ls:
+            escribir(MONCONF, ls, ids)
+        print(k)
+    elif cmd == "aplicar":
+        ls = leer_lineas(perfil)
+        if not ls:
+            return
+        if leer_lineas(MONCONF) != ls:
+            escribir(MONCONF, ls, ids)
+        actual = lineas(ms)
+        for l in ls:
+            if l not in actual:
+                aplicar_linea(l)
+    elif cmd == "lista":
+        out = []
+        for f in sorted(os.listdir(DIR)) if os.path.isdir(DIR) else []:
+            if not f.endswith(".conf"):
+                continue
+            nombres = []
+            with open(os.path.join(DIR, f), encoding="utf-8") as fh:
+                for l in fh:
+                    if l.startswith("# Monitores: "):
+                        nombres = [n.replace("desc:", "") for n in l[13:].strip().split(" + ")]
+            out.append({"clave": f[:-5], "monitores": nombres, "actual": f[:-5] == k})
+        print(json.dumps(out, ensure_ascii=False))
+    elif cmd == "escala" and len(sys.argv) > 2:
+        # sin perfil no hay nada que hacer: la regla general de Hyprland ya lleva la escala
+        if not leer_lineas(perfil) and not leer_lineas(MONCONF):
+            return
+        x = float(sys.argv[2])
+        for m in ms:
+            m["scale"] = x
+        ls = lineas(ms)
+        escribir(perfil, ls, ids)
+        escribir(MONCONF, ls, ids)
+        for l in ls:
+            aplicar_linea(l)
+    elif cmd == "borrar" and len(sys.argv) > 2:
+        try:
+            os.remove(os.path.join(DIR, os.path.basename(sys.argv[2]) + ".conf"))
+        except OSError:
+            pass
+    else:
+        sys.exit("Uso: anura-monitores guardar|aplicar|lista|borrar <clave>")
+
+
+main()
