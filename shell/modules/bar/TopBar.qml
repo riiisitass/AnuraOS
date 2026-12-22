@@ -103,6 +103,11 @@ PanelWindow {
         // ventanas del propio shell (Personalizar, Tienda…): su título, no «Quickshell»
         readonly property string activeName: !active ? "" : (active.appId === "org.quickshell" || active.appId.startsWith("anura-") ? (active.title || "AnuraOS") : (activeEntry?.name ?? (active.title || active.appId || "")))   // sin lanzador: el título, nunca el ID crudo
 
+        // su ícono propio: sin esto salía el genérico verde de Quickshell
+        readonly property string activeIcon: active?.appId === "org.quickshell"
+            ? (active.title === "Anura Store" ? "anura-tienda" : "preferences-system-symbolic")
+            : (activeEntry?.icon ?? "application-x-executable")
+
         IslandButton {
             id: brand
             x: Theme.space2
@@ -250,7 +255,7 @@ kill -TERM "$p"; for i in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$p" 2>/dev/null || e
             Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 20; color: Theme.borderSpecular }
             Icon {
                 anchors.verticalCenter: parent.verticalCenter
-                themeName: leftIsland.activeEntry?.icon ?? "application-x-executable"
+                themeName: leftIsland.activeIcon
                 size: 18
             }
             Txt {
