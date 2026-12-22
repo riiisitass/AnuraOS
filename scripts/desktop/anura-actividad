@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+# AnuraOS · actividades: un conjunto de apps que se abren juntas en un escritorio libre
+# («Trabajo», «Juegos», «Estudio»…). Se guardan en ~/.config/anura/actividades.json.
+#   lista                    JSON: [{nombre, apps: [{id, nombre, icono}]}]
+#   guardar <nombre>         guarda las apps abiertas en el escritorio actual como esa actividad
+#   abrir <nombre>           pasa a un escritorio vacío y abre sus apps ahí
+#   borrar <nombre>
+import configparser, glob, json, os, subprocess, sys
+
+HOME = os.path.expanduser("~")
+CONF = os.path.join(os.environ.get("XDG_CONFIG_HOME", f"{HOME}/.config"), "anura", "actividades.json")
+DATA = [os.environ.get("XDG_DATA_HOME", f"{HOME}/.local/share")] + \
+       os.environ.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(":") + \
+       [f"{HOME}/.local/share/flatpak/exports/share", "/var/lib/flatpak/exports/share"]
+# de fábrica, para que haya algo que probar; se reemplazan al guardar una con el mismo nombre
+FABRICA = [
+    {"nombre": "Trabajo", "apps": ["librewolf", "thunar", "kitty"]},
+    {"nombre": "Juegos", "apps": ["steam", "com.heroicgameslauncher.hgl"]},
+    {"nombre": "Estudio", "apps": ["librewolf", "org.gnome.TextEditor"]},
+]
+
+
+def hypr(*args):
+    return json.loads(subprocess.run(["hyprctl", "-j", *args], capture_output=True, text=True).stdout or "null")
+
+
+def desktops():
+    """id del .desktop → (nombre, icono, StartupWMClass) de las apps visibles."""
+    out = {}
+    for base in DATA:
+        for f in glob.glob(os.path.join(base, "applications", "*.desktop")):
+            i = os.path.basename(f)[:-8]
+            if i in out:
+                continue
+            c = configparser.ConfigParser(interpolation=None, strict=False)
+            try:
+                c.read(f, encoding="utf-8")
+                e = c["Desktop Entry"]
+            except Exception:
+                continue
+            if e.get("NoDisplay", "false").lower() == "true" or e.get("Type") != "Application":
+                continue
+            out[i] = (e.get("Name[es]") or e.get("Name", i), e.get("Icon", "application-x-executable"), e.get("StartupWMClass", ""))
+    return out
+
+
+def para_clase(clase, ds):
+    """la app (.desktop) de una ventana, por su clase."""
+    cl = clase.lower()
+    for i, (_, _, wm) in ds.items():
+        if wm and wm.lower() == cl:
+            return i
+    for i in ds:
+        if i.lower() == cl or i.lower().split(".")[-1] == cl:
+            return i
+    return None
+
+
+def leer():
+    try:
+        with open(CONF, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return FABRICA
+
+
+def escribir(acts):
+    os.makedirs(os.path.dirname(CONF), exist_ok=True)
+    with open(CONF, "w", encoding="utf-8") as f:
+        json.dump(acts, f, ensure_ascii=False, indent=1)
+
+
+def main():
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "lista"
+    acts = leer()
+    if cmd == "lista":
+        ds = desktops()
+        print(json.dumps([{"nombre": a["nombre"],
+                           "apps": [{"id": i, "nombre": ds[i][0], "icono": ds[i][1]} for i in a["apps"] if i in ds]}
+                          for a in acts], ensure_ascii=False))
+    elif cmd == "guardar":
+        nombre = " ".join(sys.argv[2:]).strip()
+        if not nombre:
+            sys.exit("Falta el nombre")
+        ds = desktops()
+        ws = (hypr("activeworkspace") or {}).get("id")
+        apps = []
+        for c in hypr("clients") or []:
+            if c.get("workspace", {}).get("id") != ws:
+                continue
+            i = para_clase(c.get("class", ""), ds)
+            if i and i not in apps:
+                apps.append(i)
+        if not apps:
+            sys.exit("No hay apps abiertas en este escritorio")
+        acts = [a for a in acts if a["nombre"].lower() != nombre.lower()] + [{"nombre": nombre, "apps": apps}]
+        escribir(acts)
+        print(json.dumps({"nombre": nombre, "apps": apps}, ensure_ascii=False))
+    elif cmd == "abrir":
+        nombre = " ".join(sys.argv[2:]).strip().lower()
+        a = next((a for a in acts if a["nombre"].lower() == nombre), None)
+        if not a:
+            sys.exit("No existe esa actividad")
+        ds = desktops()
+        # un escritorio vacío: el primero sin ventanas
+        usados = {w["id"] for w in hypr("workspaces") or [] if w.get("windows", 0) > 0}
+        libre = next(n for n in range(1, 100) if n not in usados)
+        subprocess.run(["hyprctl", "dispatch", f"hl.dsp.focus({{ workspace = {libre} }})"], capture_output=True)
+        # se abren aunque ya estén en otro escritorio: las de una sola ventana (Steam…) solo pasan al frente
+        for i in a["apps"]:
+            if i in ds:
+                subprocess.Popen(["gtk-launch", i], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    elif cmd == "borrar":
+        nombre = " ".join(sys.argv[2:]).strip().lower()
+        escribir([a for a in acts if a["nombre"].lower() != nombre])
+    else:
+        sys.exit("Uso: anura-actividad lista|guardar|abrir|borrar [nombre]")
+
+
+main()
