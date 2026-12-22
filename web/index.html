@@ -15,7 +15,7 @@
   <title>AnuraOS</title>
   <link rel="icon" type="image/svg+xml" href="assets/anura-logo.svg">
   <link rel="preload" href="assets/fuentes/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="estilos.css?v=11">
+  <link rel="stylesheet" href="estilos.css?v=13">
 </head>
 <body>
   <!-- Íconos Lucide (ISC) -->
@@ -116,25 +116,6 @@
                    alt="Escritorio de AnuraOS en modo oscuro, con la barra superior y el dock"
                    width="3840" height="2160" fetchpriority="high" decoding="async">
             </button>
-            <div class="live" aria-hidden="true">
-              <div class="isle" id="isle" data-state="clock">
-                <div class="isle__pane" data-pane="clock"><strong id="isle-time">21:14</strong><i>·</i><span id="isle-date">dom 20</span></div>
-                <div class="isle__pane" data-pane="music">
-                  <span class="isle__cover"><svg class="ico"><use href="#i-music"/></svg></span>
-                  <span class="isle__txt"><strong>Lo-fi para jugar</strong><span>Tu música</span></span>
-                  <span class="isle__eq"><i></i><i></i><i></i><i></i></span>
-                </div>
-                <div class="isle__pane" data-pane="ribbit">
-                  <img src="assets/ribbit-pensando.webp" alt="" width="128" height="128">
-                  <strong>Ribbit está pensando</strong>
-                  <span class="isle__dots"><i></i><i></i><i></i></span>
-                </div>
-                <div class="isle__pane" data-pane="game">
-                  <span class="isle__cover isle__cover--ok"><svg class="ico"><use href="#i-gamepad"/></svg></span>
-                  <span class="isle__txt"><strong>Modo Juego activado</strong><span>Efectos en pausa, memoria libre</span></span>
-                </div>
-              </div>
-            </div>
           </div>
         </div>
       </div>
@@ -145,15 +126,15 @@
       <div class="wrap">
         <header class="news__head rise">
           <h2 id="news-h">Lo nuevo en AnuraOS</h2>
-          <p>Versión 2026.12.20. Si ya lo tienes, llega sola con la próxima actualización.</p>
+          <p>Versión 2026.12.22. Si ya lo tienes, llega sola con la próxima actualización.</p>
         </header>
         <ul class="news__list">
-          <li class="rise"><svg class="ico" aria-hidden="true"><use href="#i-folder"/></svg><div><h3>Trae tus cosas desde Windows</h3><p>Copia tus carpetas y los favoritos del navegador sin sobrescribir nada.</p></div></li>
-          <li class="rise"><svg class="ico" aria-hidden="true"><use href="#i-keyboard"/></svg><div><h3>Atajos a tu medida</h3><p>Cambia cualquier atajo de teclado o crea los tuyos en Personalizar.</p></div></li>
-          <li class="rise"><svg class="ico" aria-hidden="true"><use href="#i-video"/></svg><div><h3>Captura y graba la pantalla</h3><p>Desde el panel de inicio, con un clic y sin instalar nada.</p></div></li>
-          <li class="rise"><svg class="ico" aria-hidden="true"><use href="#i-focus"/></svg><div><h3>Modo Enfoque</h3><p>Silencia las notificaciones mientras trabajas o estudias.</p></div></li>
-          <li class="rise"><svg class="ico" aria-hidden="true"><use href="#i-heart"/></svg><div><h3>Salud del sistema</h3><p>Revisa tu PC y vuelve a una copia anterior sin abrir la terminal.</p></div></li>
-          <li class="rise"><svg class="ico" aria-hidden="true"><use href="#i-key"/></svg><div><h3>Arranque seguro con tus llaves</h3><p>Vuelve a activar Secure Boot después de instalar, en dos clics.</p></div></li>
+          <li class="rise"><svg class="ico" aria-hidden="true"><use href="#i-folder"/></svg><div><h3>Desde Windows (apps y archivos)</h3><p>Detecta tus programas sin tocar el disco y trae carpetas y favoritos sin sobrescribir nada.</p></div></li>
+          <li class="rise"><svg class="ico" aria-hidden="true"><use href="#i-gamepad"/></svg><div><h3>Juegos y respaldo de partidas</h3><p>Diagnóstico «¿No abre?» (ProtonDB, antitrampas y shaders), ajustes por juego y respaldo con Ludusavi.</p></div></li>
+          <li class="rise"><svg class="ico" aria-hidden="true"><use href="#i-layers"/></svg><div><h3>Tonal Translúcido en Azul Zafiro</h3><p>Vidrio esmerilado real en modo oscuro y claro sobre fondos alpinos, con transición suave entre temas.</p></div></li>
+          <li class="rise"><svg class="ico" aria-hidden="true"><use href="#i-focus"/></svg><div><h3>Actividades y perfiles de monitores</h3><p>Abre grupos de apps por escritorio y recuerda la disposición exacta de cada pantalla.</p></div></li>
+          <li class="rise"><svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg><div><h3>DNS con filtro de anuncios</h3><p>DNS sobre TLS (AdGuard, Cloudflare o Quad9) en un clic, copias Btrfs previas y cero telemetría.</p></div></li>
+          <li class="rise"><svg class="ico" aria-hidden="true"><use href="#i-printer"/></svg><div><h3>Impresoras y celular bajo demanda</h3><p>CUPS y Avahi por socket (0 MB en reposo) e integración opcional con tu celular desde Personalizar.</p></div></li>
         </ul>
       </div>
     </section>
@@ -225,7 +206,7 @@
         <div class="compare rise" id="compare">
           <img class="compare__img" src="assets/capturas/escritorio-claro-1920.webp" srcset="assets/capturas/escritorio-claro-960.webp 960w, assets/capturas/escritorio-claro-1920.webp 1920w, assets/capturas/escritorio-claro-3840.webp 3840w" sizes="(max-width: 1280px) 94vw, 1200px" alt="Escritorio de AnuraOS en modo claro" width="3840" height="2160" loading="lazy" decoding="async">
           <div class="compare__top">
-            <img class="compare__img" src="assets/capturas/lanzador-1920.webp" srcset="assets/capturas/lanzador-960.webp 960w, assets/capturas/lanzador-1920.webp 1920w, assets/capturas/lanzador-3840.webp 3840w" sizes="(max-width: 1280px) 94vw, 1200px" alt="Escritorio de AnuraOS en modo oscuro con el lanzador abierto" width="3840" height="2160" loading="lazy" decoding="async">
+            <img class="compare__img" src="assets/capturas/escritorio-1920.webp" srcset="assets/capturas/escritorio-960.webp 960w, assets/capturas/escritorio-1920.webp 1920w, assets/capturas/escritorio-3840.webp 3840w" sizes="(max-width: 1280px) 94vw, 1200px" alt="Escritorio de AnuraOS en modo oscuro" width="3840" height="2160" loading="lazy" decoding="async">
           </div>
           <span class="compare__tag compare__tag--l"><svg class="ico" aria-hidden="true"><use href="#i-moon"/></svg>Oscuro</span>
           <span class="compare__tag compare__tag--r"><svg class="ico" aria-hidden="true"><use href="#i-sun"/></svg>Claro</span>
@@ -375,7 +356,7 @@
           <div class="download__main">
             <img class="download__logo" src="assets/anura-logo-blanco.svg" alt="" width="52" height="52">
             <h2 id="descarga-h">Descarga AnuraOS</h2>
-            <p class="download__spec">Versión 2026.12.20 para PC de 64 bits, 3,7 GiB</p>
+            <p class="download__spec">Versión 2026.12.22 para PC de 64 bits, 3,7 GiB</p>
             <p class="status"><span class="status__dot" aria-hidden="true"></span><span id="download-status">La imagen nueva se está preparando. Te avisamos en Discord en cuanto se publique.</span></p>
             <a id="download-btn" class="btn btn--glow" href="https://discord.gg/wpPdqCw9ew" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Avísame cuando esté lista</a>
             <p class="download__links" id="iso-links" hidden>
@@ -399,12 +380,12 @@
               </div>
             </div>
             <div class="verify__pane" role="tabpanel" id="pane-win" aria-labelledby="tab-win" data-os-pane="win">
-              <div class="cmd"><code>certutil -hashfile anuraos-2026.12.20-x86_64.iso SHA256</code><button class="copy" type="button" data-copy="certutil -hashfile anuraos-2026.12.20-x86_64.iso SHA256" aria-label="Copiar comando"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
+              <div class="cmd"><code>certutil -hashfile anuraos-2026.12.22-x86_64.iso SHA256</code><button class="copy" type="button" data-copy="certutil -hashfile anuraos-2026.12.22-x86_64.iso SHA256" aria-label="Copiar comando"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
               <div class="cmd"><code>certutil -hashfile Instalar-AnuraOS.exe SHA256</code><button class="copy" type="button" data-copy="certutil -hashfile Instalar-AnuraOS.exe SHA256" aria-label="Copiar comando"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
             </div>
             <div class="verify__pane" role="tabpanel" id="pane-linux" aria-labelledby="tab-linux" data-os-pane="linux" hidden>
-              <div class="cmd"><code>sha256sum -c anuraos-2026.12.20-x86_64.iso.sha256</code><button class="copy" type="button" data-copy="sha256sum -c anuraos-2026.12.20-x86_64.iso.sha256" aria-label="Copiar comando"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
-              <div class="cmd"><code>gpg --verify anuraos-2026.12.20-x86_64.iso.sig anuraos-2026.12.20-x86_64.iso</code><button class="copy" type="button" data-copy="gpg --verify anuraos-2026.12.20-x86_64.iso.sig anuraos-2026.12.20-x86_64.iso" aria-label="Copiar comando"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
+              <div class="cmd"><code>sha256sum -c anuraos-2026.12.22-x86_64.iso.sha256</code><button class="copy" type="button" data-copy="sha256sum -c anuraos-2026.12.22-x86_64.iso.sha256" aria-label="Copiar comando"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
+              <div class="cmd"><code>gpg --verify anuraos-2026.12.22-x86_64.iso.sig anuraos-2026.12.22-x86_64.iso</code><button class="copy" type="button" data-copy="gpg --verify anuraos-2026.12.22-x86_64.iso.sig anuraos-2026.12.22-x86_64.iso" aria-label="Copiar comando"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
             </div>
             <dl class="hashes">
               <div><dt>SHA-256 de la ISO</dt><dd data-hash="iso">Se publica junto con la descarga</dd></div>
@@ -421,7 +402,7 @@
       <div class="wrap faq__grid">
         <header class="head rise">
           <h2 id="preguntas-h">Preguntas frecuentes</h2>
-          <p>¿Te queda otra duda? Pregunta en el <a class="link" href="https://discord.gg/wpPdqCw9ew" target="_blank" rel="noopener noreferrer">Discord de AnuraOS</a> o revisa el <a class="link" href="https://github.com/riiisitass/AnuraOS" target="_blank" rel="noopener noreferrer">código en GitHub</a>.</p>
+          <p>¿Te queda otra duda? Pregunta en el <a class="link" href="https://discord.gg/wpPdqCw9ew" target="_blank" rel="noopener noreferrer">Discord de AnuraOS</a> (el bot <strong>Ribbit</strong> responde con <code>/descargar</code>, <code>/instalar</code>, <code>/ask</code> y <code>/bug report</code>) o revisa el <a class="link" href="https://github.com/riiisitass/AnuraOS" target="_blank" rel="noopener noreferrer">código en GitHub</a>.</p>
         </header>
         <div class="faq__list">
           <details class="disclosure">
@@ -455,11 +436,13 @@
                 <li><strong>Base:</strong> Arch Linux x86_64 con kernel y repositorios de CachyOS.</li>
                 <li><strong>Escritorio:</strong> Hyprland y Quickshell (Qt 6 / QML), en modo claro y oscuro.</li>
                 <li><strong>Sistema:</strong> Btrfs con Snapper y <code>grub-btrfs</code>, <code>zram</code> y Secure Boot con <code>sbctl</code>.</li>
-                <li><strong>Juegos y periféricos:</strong> Vulkan 32/64, Proton-CachyOS, <code>ntsync</code>, <code>gamescope</code>, <code>mangohud</code>, CUPS con Avahi y AirPrint.</li>
+                <li><strong>Juegos y periféricos:</strong> Vulkan 32/64, Proton-CachyOS, <code>scx_lavd</code>, <code>ntsync</code>, <code>gamescope</code>, <code>mangohud</code>, CUPS con Avahi y AirPrint por socket.</li>
               </ul>
               <dl class="cli">
                 <div><dt><code>ribbit update</code></dt><dd>Actualiza con una instantánea Btrfs previa.</dd></div>
-                <div><dt><code>ribbit doctor</code></dt><dd>Revisa GPU, <code>ntsync</code>, <code>zram</code> y EFI.</dd></div>
+                <div><dt><code>ribbit doctor</code></dt><dd>Revisa GPU, <code>ntsync</code>, <code>zram</code>, IPv6 y EFI.</dd></div>
+                <div><dt><code>ribbit dns</code></dt><dd>Activa DNS sobre TLS (AdGuard, Cloudflare o Quad9).</dd></div>
+                <div><dt><code>ribbit partidas</code></dt><dd>Respalda y restaura partidas de juegos con Ludusavi.</dd></div>
                 <div><dt><code>ribbit rollback</code></dt><dd>Restaura una instantánea anterior.</dd></div>
                 <div><dt><code>ribbit secureboot</code></dt><dd>Activa Secure Boot propio para el arranque dual.</dd></div>
                 <div><dt><code>ribbit steam dgpu</code></dt><dd>Fuerza la gráfica dedicada en Steam.</dd></div>
@@ -505,6 +488,6 @@
     <button class="lightbox__btn lightbox__next" type="button" aria-label="Captura siguiente"><svg class="ico" aria-hidden="true"><use href="#i-right"/></svg></button>
   </div>
 
-  <script src="app.js?v=7" defer></script>
+  <script src="app.js?v=9" defer></script>
 </body>
 </html>
