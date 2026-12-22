@@ -125,7 +125,7 @@ OverlayWindow {
         id: nx
         property string label: "Siguiente"
         signal clicked()
-        width: nl.implicitWidth + Theme.space6 * 2; height: 46; radius: 23
+        width: Math.max(156, nl.implicitWidth + Theme.space6 * 2 + 16); height: 48; radius: 24
         // llamado a la acción: acento plano, sin degradado ni borde
         color: nma.containsMouse ? Qt.lighter(Theme.accentSolid, 1.08) : Theme.accentSolid
         Behavior on color { ColorAnimation { duration: Motion.fast } }
@@ -191,7 +191,7 @@ OverlayWindow {
         }
         Txt {
             anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth
-            text: "Un sistema rápido, personalizable y hecho a tu medida"; color: Theme.textSecondary; font.pixelSize: Theme.bodySize + 4
+            text: "Un sistema rápido, personalizable y hecho a tu medida"; color: Qt.alpha(Theme.textPrimary, 0.82); font.pixelSize: Theme.bodySize + 4
             opacity: win.stagger(400); transform: Translate { y: 14 * (1 - win.stagger(400)) }
         }
         Item { width: 1; height: Theme.space1 }
@@ -200,15 +200,14 @@ OverlayWindow {
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: Theme.space3
             Repeater {
-                model: [["Tonal Translúcido", "applications-graphics-symbolic"], ["Listo para jugar", "input-gaming-symbolic"], ["Ribbit AI en tu equipo", "user-available-symbolic"]]
+                model: [["Ligero y fluido", "applications-graphics-symbolic"], ["Listo para jugar", "input-gaming-symbolic"], ["Ribbit AI en tu equipo", "user-available-symbolic"]]
                 Rectangle {
                     required property var modelData
                     required property int index
                     width: pr.implicitWidth + Theme.space4 * 2; height: 36; radius: 18
-                    color: Theme.menuGlass; border.width: 1; border.color: Theme.glassOuterBorder
+                    color: Theme.surfaceLowest
                     opacity: win.stagger(540 + index * 70)
                     transform: Translate { y: 12 * (1 - win.stagger(540 + index * 70)) }
-                    Rectangle { anchors.fill: parent; anchors.margins: 1; radius: 17; color: "transparent"; border.width: 1; border.color: Theme.glassBevel }
                     Row {
                         id: pr
                         anchors.centerIn: parent; spacing: Theme.space2
@@ -225,7 +224,7 @@ OverlayWindow {
         }
         Txt {
             anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth
-            text: "Saltar configuración"; color: Theme.textSecondary
+            text: "Saltar configuración"; color: skipMa.containsMouse ? Theme.textPrimary : Qt.alpha(Theme.textPrimary, 0.74)
             opacity: win.stagger(900)
             font.underline: skipMa.containsMouse
             MouseArea { id: skipMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.finish() }
