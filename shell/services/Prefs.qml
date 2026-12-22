@@ -104,7 +104,10 @@ Singleton {
         interval: 1000; repeat: true; running: root.scaleSecs > 0
         onTriggered: { if (root.scaleSecs === 1) root.undoScale(); else root.scaleSecs-- }
     }
-    function set(k, v) { root[k] = v; if (visualKeys.includes(k)) apply(); if (/Minutes$/.test(k)) writeIdle(); if (k === "lockClock") writeLockClock(); save() }
+    function set(k, v) { root[k] = v; if (visualKeys.includes(k)) apply(); if (/Minutes$/.test(k)) writeIdle(); if (k === "lockClock") writeLockClock()
+        // con un perfil de monitores, la escala de cada monitor manda sobre la general: se cambia también ahí
+        if (k === "scale") Quickshell.execDetached(["anura-monitores", "escala", String(validScale(v))])
+        save() }
     // hyprlock lee la tipografía del reloj de este archivo (variables que usa hypr/hyprlock.conf)
     function writeLockClock() {
         const st = lockClockStyle

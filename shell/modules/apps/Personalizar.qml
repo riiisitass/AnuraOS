@@ -1404,6 +1404,59 @@ AppWindow {
                 SliderRow { visible: SystemStatus.hasBacklight; title: "Brillo"; value: SystemStatus.brightness * 100; from: 5; to: 100; suffix: " %"; onMoved: v => SystemStatus.setBrightness(v / 100) }
                 ToggleRow { title: "Luz nocturna"; sub: "Tonos cálidos que cansan menos la vista de noche"; checked: SystemStatus.nightLight; onToggled: on => SystemStatus.setNightLight(on) }
                 ToggleRow { title: "Luz nocturna automática"; sub: "Se enciende a las 20:00 y se apaga a las 7:00"; checked: Prefs.autoNightLight; onToggled: on => Prefs.set("autoNightLight", on) }
+
+                // varios monitores: nwg-displays para ordenarlos; AnuraOS recuerda la disposición de cada combinación
+                Item { width: 1; height: Theme.space2 }
+                Label { text: "Monitores" }
+                Rectangle {
+                    id: monCard
+                    width: parent.width; height: monCol.implicitHeight + Theme.space4 * 2; radius: Theme.radiusMd; color: Theme.cardFill
+                    property var profiles: []
+                    function reload() { monList.running = true }
+                    Component.onCompleted: reload()
+                    Connections { target: win; function onPageChanged() { if (win.page === "pantalla") monCard.reload() } }
+                    Process {
+                        id: monList
+                        command: ["anura-monitores", "lista"]
+                        stdout: StdioCollector { onStreamFinished: { try { monCard.profiles = JSON.parse(text) } catch (e) { console.warn("monitores:", text); monCard.profiles = [] } } }
+                    }
+                    Column {
+                        id: monCol
+                        x: Theme.space4; y: Theme.space4; width: parent.width - Theme.space4 * 2; spacing: Theme.space3
+                        Item {
+                            width: parent.width; height: Math.max(40, monTxt.implicitHeight)
+                            Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "video-display-symbolic"; size: 20 }
+                            Column {
+                                id: monTxt
+                                x: 32; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 32 - ordenar.width - Theme.space3
+                                Txt { width: parent.width; text: "Ordenar monitores"; font.weight: Font.DemiBold }
+                                Txt { width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 3; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
+                                      text: "Resolución, Hz, posición y escala de cada pantalla. AnuraOS recuerda cómo los dejas para cada combinación y la vuelve a poner al conectarla." }
+                            }
+                            GlassButton { id: ordenar; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: "Ordenar"; themeIcon: "preferences-desktop-display-symbolic"
+                                onClicked: { Quickshell.execDetached(["nwg-displays"]); Overlays.close() } }
+                        }
+                        Repeater {
+                            model: monCard.profiles
+                            Rectangle {
+                                id: monRow
+                                required property var modelData
+                                width: monCol.width; height: 40; radius: Theme.radiusSm; color: Theme.surfaceHigh
+                                Txt { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 130
+                                      text: monRow.modelData.monitores.join(" + ") || "Monitor"; elide: Text.ElideRight; font.pixelSize: Theme.labelSize + 1 }
+                                Txt { visible: monRow.modelData.actual; anchors.right: delMon.left; anchors.rightMargin: Theme.space3; anchors.verticalCenter: parent.verticalCenter
+                                      width: implicitWidth; text: "En uso"; color: Theme.accentPurple; font.pixelSize: Theme.labelSize; font.weight: Font.DemiBold }
+                                Txt {
+                                    id: delMon
+                                    anchors.right: parent.right; anchors.rightMargin: Theme.space3; anchors.verticalCenter: parent.verticalCenter
+                                    width: implicitWidth; text: "Olvidar"; color: dmH.hovered ? Theme.error : Theme.textSecondary; font.pixelSize: Theme.labelSize
+                                    HoverHandler { id: dmH; cursorShape: Qt.PointingHandCursor }
+                                    TapHandler { onTapped: { Quickshell.execDetached(["anura-monitores", "borrar", monRow.modelData.clave]); monCard.profiles = monCard.profiles.filter(p => p.clave !== monRow.modelData.clave) } }
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
             // ════ Mouse y teclado ════

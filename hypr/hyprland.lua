@@ -16,6 +16,32 @@ ANURA = {
 
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })
 
+-- Disposición de los monitores (nwg-displays o los perfiles de AnuraOS, scripts/desktop/anura-monitores):
+-- monitors.conf usa el formato clásico «monitor=SALIDA,MODO,POSICIÓN,ESCALA[,transform,N]», que la
+-- configuración en Lua ya no lee sola. Los que no aparecen siguen con la regla de arriba.
+do
+    local f = io.open(dir .. "monitors.conf")
+    if f then
+        for line in f:lines() do
+            local v = line:match("^%s*monitor%s*=%s*(.+)$")
+            if v then
+                local p = {}
+                for x in (v .. ","):gmatch("([^,]*),") do p[#p + 1] = x:match("^%s*(.-)%s*$") end
+                if p[2] == "disable" then
+                    pcall(hl.monitor, { output = p[1], disabled = true })
+                elseif p[2] and p[3] then
+                    local spec = { output = p[1], mode = p[2], position = p[3], scale = tonumber(p[4]) or 1 }
+                    for i = 5, #p - 1 do
+                        if p[i] == "transform" then spec.transform = tonumber(p[i + 1]) end
+                    end
+                    pcall(hl.monitor, spec)
+                end
+            end
+        end
+        f:close()
+    end
+end
+
 hl.on("hyprland.start", function()
     hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE XDG_DATA_DIRS")
     -- Polkit: el agente es el shell (modules/polkit), no hace falta hyprpolkitagent
