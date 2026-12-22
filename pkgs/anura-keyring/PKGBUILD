@@ -1,7 +1,7 @@
 # Mantenedor: AnuraOS
 pkgname=anura-keyring
 pkgver=2026.12.02
-pkgrel=2
+pkgrel=3
 pkgdesc='Llave GPG del repositorio [anura] de AnuraOS'
 arch=('any')
 url='https://web.anuraos.workers.dev'
@@ -11,7 +11,7 @@ conflicts=('ranitax-keyring')
 replaces=('ranitax-keyring')
 install=anura-keyring.install
 source=('anura.gpg' 'anura-trusted' 'anura-revoked')
-sha256sums=('7f4f2ef396bc1ee971c0e2bfddb9964bdf960ea51a57159ba16ef61988470737'
+sha256sums=('e70f70d207090932b6bab48e38144792754cd666347770eed4fb38915b16fbe4'
             'a1895ee0762a4c4beff6c15570f2af7d922f1398c8ba26eed07045971a55806f'
             'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855')
 
