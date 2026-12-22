@@ -106,6 +106,8 @@ OverlayWindow {
         { name: Theme.isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro", icon: Theme.isDark ? "weather-clear-symbolic" : "weather-clear-night-symbolic", k: "modo claro oscuro tema apariencia dark light", run: () => ThemeFade.toggle() },
         { name: "No molestar por 1 hora", icon: "notifications-disabled-symbolic", k: "no molestar hora silencio", run: () => Notifs.dndFor(60) },
         { name: "No molestar", where: "Centro de control", icon: "notifications-disabled-symbolic", k: "no molestar notificaciones silencio", run: () => Notifs.doNotDisturb = !Notifs.doNotDisturb },
+        { name: "Traducir lo copiado", where: "Ribbit", icon: "preferences-desktop-locale-symbolic", k: "traducir traduccion traductor idioma ingles espanol translate",
+          run: () => Quickshell.execDetached(["sh", "-c", 't=$(wl-paste -n -t text 2>/dev/null || wl-paste -n 2>/dev/null); qs -p "$1" ipc call ribbit translate "$t"', "tr", Quickshell.shellDir + "/shell.qml"]) },
         { name: "Vaciar papelera", where: "Papelera", icon: "user-trash-full-symbolic", k: "vaciar papelera basura trash", run: () => { Notifs.emptyTrash(); Notifs.toast("Papelera vacía", "", "user-trash-symbolic") } },
         { name: "Mouse y teclado", where: "Personalizar › Mouse y teclado", icon: "input-mouse-symbolic", k: "mouse raton puntero touchpad teclado velocidad repeticion distribucion", run: () => Overlays.app("personalizar", "raton") },
         { name: "Pantalla y escala", where: "Personalizar › Pantalla", icon: "video-display-symbolic", k: "pantalla escala tamano monitor brillo resolucion", run: () => Overlays.app("personalizar", "pantalla") },
