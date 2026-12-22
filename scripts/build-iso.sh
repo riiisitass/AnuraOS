@@ -87,6 +87,14 @@ Exec=/usr/bin/anura-hypr-launch
 Type=Application
 DesktopNames=Hyprland
 DESK
+install -Dm644 /dev/stdin "$R/usr/share/wayland-sessions/anura-consola.desktop" <<'DESK'
+[Desktop Entry]
+Name=Modo Consola (Steam)
+Comment=Steam en pantalla grande dentro de gamescope, para jugar con mando
+Exec=/usr/bin/anura-consola
+Type=Application
+DesktopNames=gamescope
+DESK
 install -d "$R/usr/share/sddm/themes" "$R/usr/share/plymouth/themes" "$R/usr/share/grub/themes" "$R/usr/share/calamares/branding"
 cp -r system/sddm/anura-glass "$R/usr/share/sddm/themes/"
 rm -f "$R/usr/share/sddm/themes/anura-glass/fondo.jpg"
