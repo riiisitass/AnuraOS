@@ -7,7 +7,8 @@ Super + E                 Archivos
 Super + B                 Navegador
 Super + A / Super + N     Centro de control y notificaciones
 Super + Shift + A         Asistente con IA local (si lo activaste)
-Super + I / Super + P     Personalizar (estilos, colores, barra, ventanas)
+Super + I                 Personalizar (estilos, colores, barra, ventanas)
+Super + P                 Siempre encima (la ventana flota sobre las demás)
 Super + C                 Panel de widgets
 Super + Z                 Diseños de ventanas
 Super + G                 Modo juego (sin efectos)

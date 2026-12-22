@@ -40,6 +40,17 @@ hl.bind(mod .. " + Q", hl.dsp.window.close())
 hl.bind("ALT + F4", hl.dsp.window.close())
 hl.bind(mod .. " + F", hl.dsp.window.fullscreen())
 hl.bind(mod .. " + T", hl.dsp.window.float({ action = "toggle" }))
+-- Siempre encima (video, calculadora, chat): la deja flotante y la fija sobre las demás y en
+-- todos los escritorios; otra vez la suelta. Un aviso breve dice en qué quedó.
+hl.bind(mod .. " + P", function()
+    local w = hl.get_active_window()
+    if not w then return end
+    local was = w.pinned          -- se lee antes: el objeto se actualiza al fijarla
+    if not w.floating then hl.dispatch(hl.dsp.window.float({ action = "enable" })) end
+    hl.dispatch(hl.dsp.window.pin())
+    local msg = was and "'Ya no está siempre encima' ''" or "'Siempre encima' 'Super + P otra vez para soltarla'"
+    hl.dispatch(hl.dsp.exec_cmd(qs .. "toast send " .. msg))
+end)
 hl.bind("ALT + Tab", hl.dsp.exec_cmd(qs .. "switcher next"))
 hl.bind("ALT + SHIFT + Tab", hl.dsp.exec_cmd(qs .. "switcher prev"))
 -- como en Windows: Super+← / Super+→ acoplan la ventana a media pantalla (otra vez: vuelve a su tamaño)
