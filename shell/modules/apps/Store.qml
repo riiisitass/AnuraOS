@@ -25,7 +25,7 @@ AppWindow {
     // cada vez que se abre: búsqueda limpia y foco en el buscador
     function show() { query = ""; if (q) q.text = ""; open(); refresh(); focusLater.restart() }
     Timer { id: focusLater; interval: 120; onTriggered: q.forceActiveFocus() }
-    function refresh() { inst.running = true; count.running = true; upd.running = true }
+    function refresh() { inst.running = true; count.running = true; upd.running = true; SystemStatus.checkMetered() }
 
     readonly property var catalog: [
         { n: "Discord", d: "Chat de voz y texto", src: "flatpak", id: "com.discordapp.Discord", alt: ["discord"], c: "internet", icon: "discord", featured: true, other: { src: "repo", id: "discord" } },
@@ -94,7 +94,14 @@ AppWindow {
             "tienda", a.id, a.n]
         runner.running = true
     }
-    function install(a) { run(a, "Instalar") }
+    function install(a, anyway) {
+        if (SystemStatus.metered && !anyway) {
+            Notifs.toast("Estás usando datos móviles", "Instalar " + a.n + " puede gastar bastantes datos", "network-cellular-symbolic",
+                         { actions: [{ t: "Descargar igual", a: () => win.install(a, true) }] })
+            return
+        }
+        run(a, "Instalar")
+    }
     function uninstall(a) { run(a, "Quitar") }
     Process {
         id: runner

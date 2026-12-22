@@ -30,6 +30,20 @@ Singleton {
     readonly property bool hasWifi: _wifiDev !== null
     function setWifi(on) { Networking.wifiEnabled = on }
     readonly property string netLabel: wired ? "Cable" : wifi ? wifi.name : wifiEnabled ? "Sin conexión" : "Wi-Fi apagado"
+    // red medida: datos móviles o el celular compartiendo internet (NetworkManager lo marca solo con los
+    // teléfonos Android y iPhone, o a mano en la conexión). La Tienda pregunta antes de descargar.
+    property bool metered: false
+    onNetLabelChanged: meteredLater.restart()
+    function checkMetered() { meteredProc.running = true }   // también al abrir la Tienda (el ajuste cambia sin reconectar)
+    Timer { id: meteredLater; interval: 1500; onTriggered: meteredProc.running = true }
+    Process {
+        id: meteredProc
+        running: true
+        command: ["busctl", "get-property", "org.freedesktop.NetworkManager", "/org/freedesktop/NetworkManager",
+                  "org.freedesktop.NetworkManager", "Metered"]
+        // u 1 = sí, u 3 = probablemente sí (0 desconocido, 2 no, 4 probablemente no)
+        stdout: StdioCollector { onStreamFinished: root.metered = /^u [13]\b/.test(text.trim()) }
+    }
 
     // ── Bluetooth ───────────────────────────────────────────
     readonly property var _adapter: Bluetooth.defaultAdapter
