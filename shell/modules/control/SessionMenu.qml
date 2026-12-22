@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import "../../theme"
 import "../../components"
 import "../../services"
@@ -22,6 +23,13 @@ OverlayWindow {
     readonly property real ring: 300
     // acción bajo el puntero: el centro explica qué va a pasar
     property string hint: ""
+    // ¿hay un Windows en el menú del firmware? (equipos con arranque dual)
+    property bool hasWindows: false
+    Process {
+        running: true
+        command: ["sh", "-c", "efibootmgr 2>/dev/null | grep -q 'Windows Boot Manager'"]
+        onExited: code => win.hasWindows = code === 0
+    }
     readonly property point c: Qt.point(width / 2, height / 2 - 40)
 
     function run(a) {
@@ -31,14 +39,17 @@ OverlayWindow {
             logout:   'exec loginctl terminate-session "$XDG_SESSION_ID"',
             reboot:   "exec systemctl reboot",
             poweroff: "exec systemctl poweroff",
-            suspend:  "exec systemctl suspend"
+            suspend:  "exec systemctl suspend",
+            // BootNext: Windows arranca una sola vez y el siguiente encendido vuelve a AnuraOS
+            // sin exec: pkexec se niega a correr si su padre ya murió, y execDetached lo deja huérfano
+            windows:  "pkexec /usr/lib/anura/reiniciar-en-windows"
         }[a]
         Quickshell.execDetached(["sh", "-c", "sleep 0.2; " + cmd])
     }
 
     onKeyPressed: event => {
-        const k = { [Qt.Key_L]: "lock", [Qt.Key_C]: "logout", [Qt.Key_R]: "reboot", [Qt.Key_A]: "poweroff", [Qt.Key_S]: "suspend" }[event.key]
-        if (k) { win.run(k); event.accepted = true }
+        const k = { [Qt.Key_L]: "lock", [Qt.Key_C]: "logout", [Qt.Key_R]: "reboot", [Qt.Key_A]: "poweroff", [Qt.Key_S]: "suspend", [Qt.Key_W]: "windows" }[event.key]
+        if (k && (k !== "windows" || win.hasWindows)) { win.run(k); event.accepted = true }
     }
 
     // Velo: penumbra de noche, niebla clara de día (nunca gris sucio); entra con el menú
@@ -158,50 +169,45 @@ OverlayWindow {
             }
         }
 
-        // Suspender (tecla S): al lado de Cancelar, menos visible que las cuatro principales
-        Rectangle {
-            x: win.c.x - (cRow.implicitWidth + sRow.implicitWidth + Theme.space4 * 4 + Theme.space2) / 2 + cRow.implicitWidth + Theme.space4 * 2 + Theme.space2; y: win.c.y + win.ring + 52
-            width: sRow.implicitWidth + Theme.space4 * 2
-            height: 38; radius: 19
-            color: sh.hovered ? Theme.pressTint : Theme.glassElevated
-            border.width: 1; border.color: Theme.borderSpecular
-            Row {
-                id: sRow
-                anchors.centerIn: parent
-                spacing: Theme.space2
-                Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "weather-clear-night-symbolic"; size: 14 }
-                Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "Suspender"; font.weight: Font.Medium }
+        // Fila inferior: Cancelar, Suspender y, con arranque dual, Reiniciar en Windows.
+        // Menos visibles que las cuatro acciones del anillo.
+        Row {
+            x: win.c.x - width / 2; y: win.c.y + win.ring + 52
+            spacing: Theme.space2
+            Repeater {
+                model: [
+                    { a: "cancel",  t: "Cancelar",            k: "Esc", i: "" },
+                    { a: "suspend", t: "Suspender",           k: "S",   i: "weather-clear-night-symbolic" },
+                    { a: "windows", t: "Reiniciar en Windows", k: "W",  i: "system-reboot-symbolic" }
+                ].filter(b => b.a !== "windows" || win.hasWindows)
                 Rectangle {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 22; height: 22; radius: 6
-                    color: Theme.pressTint
-                    Txt { anchors.centerIn: parent; width: implicitWidth; text: "S"; font.pixelSize: Theme.labelSize - 1; font.weight: Font.DemiBold }
+                    id: pill
+                    required property var modelData
+                    width: pRow.implicitWidth + Theme.space4 * 2
+                    height: 38; radius: 19
+                    color: ph.hovered ? Theme.pressTint : Theme.glassElevated
+                    border.width: 1; border.color: Theme.borderSpecular
+                    property real p: pt.pressed ? 0.95 : 1
+                    scale: p
+                    Behavior on p { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: Motion.qtEpsilon } }
+                    Row {
+                        id: pRow
+                        anchors.centerIn: parent
+                        spacing: Theme.space2
+                        Icon { visible: pill.modelData.i !== ""; anchors.verticalCenter: parent.verticalCenter; themeName: pill.modelData.i; size: 14 }
+                        Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: pill.modelData.t; font.weight: Font.Medium }
+                        Rectangle {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.max(22, kt.implicitWidth + 10); height: 22; radius: 6
+                            color: Theme.pressTint
+                            Txt { id: kt; anchors.centerIn: parent; width: implicitWidth; text: pill.modelData.k; font.pixelSize: Theme.labelSize - 1; font.weight: Font.DemiBold }
+                        }
+                    }
+                    HoverHandler { id: ph; cursorShape: Qt.PointingHandCursor
+                        onHoveredChanged: if (pill.modelData.a === "windows") win.hint = hovered ? "Windows arranca una vez; el próximo encendido vuelve a AnuraOS" : "" }
+                    TapHandler { id: pt; onTapped: pill.modelData.a === "cancel" ? Overlays.close() : win.run(pill.modelData.a) }
                 }
             }
-            HoverHandler { id: sh; cursorShape: Qt.PointingHandCursor }
-            TapHandler { onTapped: win.run("suspend") }
-        }
-        // Cancelar
-        Rectangle {
-            x: win.c.x - (cRow.implicitWidth + sRow.implicitWidth + Theme.space4 * 4 + Theme.space2) / 2; y: win.c.y + win.ring + 52
-            width: cRow.implicitWidth + Theme.space4 * 2
-            height: 38; radius: 19
-            color: ch.hovered ? Theme.pressTint : Theme.glassElevated
-            border.width: 1; border.color: Theme.borderSpecular
-            Row {
-                id: cRow
-                anchors.centerIn: parent
-                spacing: Theme.space2
-                Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "Cancelar"; font.weight: Font.Medium }
-                Rectangle {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 30; height: 22; radius: 6
-                    color: Theme.pressTint
-                    Txt { anchors.centerIn: parent; width: implicitWidth; text: "Esc"; font.pixelSize: Theme.labelSize - 1; font.weight: Font.DemiBold }
-                }
-            }
-            HoverHandler { id: ch; cursorShape: Qt.PointingHandCursor }
-            TapHandler { onTapped: Overlays.close() }
         }
     }
 }
