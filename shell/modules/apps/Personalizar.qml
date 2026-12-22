@@ -55,7 +55,7 @@ AppWindow {
         fondo: "preferences-desktop-wallpaper-symbolic", ventanas: "focus-windows-symbolic", bloqueo: "system-lock-screen-symbolic",
         barra: "panel-top-symbolic", inicio: "view-app-grid-symbolic", escritorio: "user-desktop-symbolic", widgets: "view-grid-symbolic",
         notificaciones: "preferences-system-notifications-symbolic", modos: "weather-clear-night-symbolic", sonidos: "audio-volume-high-symbolic",
-        raton: "input-mouse-symbolic", atajos: "input-keyboard-symbolic", pantalla: "video-display-symbolic", acerca: "help-about-symbolic", presets: "emblem-favorite-symbolic"
+        raton: "input-mouse-symbolic", atajos: "input-keyboard-symbolic", pantalla: "video-display-symbolic", salud: "security-high-symbolic", acerca: "help-about-symbolic", presets: "emblem-favorite-symbolic"
     })
     readonly property var sections: [
         { id: "resumen", t: "Resumen" },
@@ -66,6 +66,7 @@ AppWindow {
         { id: "barra", t: "Barra de tareas" }, { id: "inicio", t: "Menú Inicio" }, { id: "escritorio", t: "Escritorio" },
         { id: "widgets", t: "Widgets" }, { id: "notificaciones", t: "Notificaciones" }, { id: "modos", t: "Modos" }, { id: "sonidos", t: "Sonidos" }, { id: "raton", t: "Mouse y teclado" }, { id: "atajos", t: "Atajos" }, { id: "pantalla", t: "Pantalla" },
         { h: "SISTEMA" },
+        { id: "salud", t: "Salud" },
         { id: "acerca", t: "Acerca de" },
         { h: "COMUNIDAD" },
         { id: "presets", t: "Presets" }
@@ -1503,6 +1504,184 @@ AppWindow {
                     }
                 }
                 ToggleRow { title: "Sin sonidos"; sub: "Silencia los sonidos del escritorio"; checked: Prefs.sound === "ninguno"; onToggled: on => Prefs.set("sound", on ? "ninguno" : "original") }
+            }
+
+            // ════ Salud del sistema: «ribbit doctor» a la vista y las reparaciones de siempre ════
+            Column {
+                id: salud
+                visible: win.page === "salud"
+                width: parent.width * 0.7; height: visible ? implicitHeight : 0
+                spacing: Theme.space3
+                property var checks: []          // [{ s: ok|warn|err, n: nombre, d: detalle }]
+                property string when: ""
+                readonly property int nWarn: checks.filter(c => c.s === "warn").length
+                readonly property int nErr: checks.filter(c => c.s === "err").length
+                // primero lo que hay que arreglar, después los avisos, al final lo que está bien
+                readonly property var sorted: checks.slice().sort((a, b) => ({ err: 0, warn: 1, ok: 2, na: 3 })[a.s] - ({ err: 0, warn: 1, ok: 2, na: 3 })[b.s])
+                property bool showOk: false
+                readonly property int nFine: checks.filter(c => c.s === "ok" || c.s === "na").length
+                function check() { if (!docProc.running) docProc.running = true }
+                Connections {
+                    target: win
+                    function onPageChanged() { if (win.page === "salud" && salud.checks.length === 0) salud.check() }
+                }
+                Process {
+                    id: docProc
+                    command: ["ribbit", "doctor", "--tsv"]
+                    stdout: StdioCollector {
+                        onStreamFinished: {
+                            salud.checks = text.split("\n").filter(l => l.indexOf("\t") > 0).map(l => {
+                                const f = l.split("\t"), d = f[2] || ""
+                                // «no aplica» no es un aviso: el equipo no tiene esa pieza (NVIDIA, ASUS…)
+                                return { s: f[0] === "warn" && /^no aplica/i.test(d) ? "na" : f[0], n: f[1], d: d }
+                            })
+                            salud.when = new Date().toLocaleTimeString(Qt.locale("es_ES"), "HH:mm")
+                        }
+                    }
+                }
+                // diagnóstico para pedir ayuda: sin tu usuario, el nombre del equipo, direcciones IP ni MAC
+                Process {
+                    id: diagCopy
+                    command: ["sh", "-c", '{ grep -m1 PRETTY_NAME /etc/os-release | cut -d= -f2 | tr -d \'"\'; echo "Kernel $(uname -r)"; echo; '
+                        + 'ribbit doctor --tsv 2>/dev/null | awk -F"\\t" \'{ e = $1 == "ok" ? "[ok]  " : $1 == "warn" && $3 ~ /^no aplica/ ? "[n/a] " : $1 == "warn" ? "[aviso]" : "[error]"; print e " " $2 ": " $3 }\'; } '
+                        + '| sed -E -e "s/$(id -un)/usuario/g" -e "s/$(cat /etc/hostname 2>/dev/null || echo zzzz)/equipo/g" '
+                        + '-e "s/([0-9]{1,3}\\.){3}[0-9]{1,3}/x.x.x.x/g" -e "s/([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}/xx:xx:xx:xx:xx:xx/g" | wl-copy']
+                    onExited: Notifs.toast("Diagnóstico copiado", "Sin tu usuario, nombre de equipo ni direcciones · pégalo al pedir ayuda", "edit-copy-symbolic")
+                }
+                function inTerminal(cmd) {
+                    Quickshell.execDetached(["kitty", "--title", "Ribbit", "sh", "-c", cmd + '; echo; printf "Listo. Pulsa Enter para cerrar. "; read _'])
+                }
+
+                SectionTitle { title: "Salud del sistema"; sub: "Revisa el equipo y repara lo más común sin escribir comandos." }
+                Item { width: 1; height: Theme.space2 }
+
+                // resumen: un círculo con el estado y la cuenta de avisos
+                Rectangle {
+                    width: parent.width; height: 96; radius: Theme.radiusMd
+                    color: Theme.glassElevated; border.width: 1; border.color: Theme.innerBorder
+                    readonly property color tone: salud.nErr ? Theme.error : salud.nWarn ? Theme.warning : Theme.success
+                    Rectangle {
+                        id: badge
+                        x: Theme.space4 + 4; anchors.verticalCenter: parent.verticalCenter
+                        width: 56; height: 56; radius: 28
+                        color: Qt.alpha(parent.tone, 0.18)
+                        Behavior on color { ColorAnimation { duration: Motion.ambient } }
+                        Icon {
+                            anchors.centerIn: parent; size: 26; color: parent.parent.tone
+                            themeName: docProc.running ? "view-refresh-symbolic" : salud.nErr || salud.nWarn ? "dialog-warning-symbolic" : "object-select-symbolic"
+                            // girando solo mientras revisa
+                            RotationAnimation on rotation { running: docProc.running && win.visible; from: 0; to: 360; duration: 1100; loops: Animation.Infinite }
+                            Binding on rotation { when: !docProc.running; value: 0 }
+                        }
+                    }
+                    Column {
+                        anchors { left: badge.right; leftMargin: Theme.space4; right: hBtns.left; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
+                        spacing: 2
+                        Txt {
+                            width: parent.width; font.pixelSize: Theme.bodySize + 4; font.weight: Font.DemiBold
+                            text: docProc.running && !salud.checks.length ? "Revisando el equipo…"
+                                : salud.nErr ? (salud.nErr === 1 ? "Hay 1 cosa por arreglar" : "Hay " + salud.nErr + " cosas por arreglar")
+                                : salud.nWarn ? (salud.nWarn === 1 ? "Todo funciona · 1 aviso" : "Todo funciona · " + salud.nWarn + " avisos")
+                                : "Todo en orden"
+                        }
+                        Txt {
+                            width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1
+                            text: docProc.running ? "Comprobando gráfica, servicios, disco, red y arranque" : salud.checks.length + " comprobaciones · revisado a las " + salud.when
+                        }
+                    }
+                    Row {
+                        id: hBtns
+                        anchors { right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
+                        spacing: Theme.space2
+                        GlassButton { themeIcon: "edit-copy-symbolic"; text: "Copiar diagnóstico"; onClicked: diagCopy.running = true }
+                        GlassButton { primary: true; themeIcon: "view-refresh-symbolic"; text: docProc.running ? "Revisando…" : "Volver a revisar"; onClicked: salud.check() }
+                    }
+                }
+
+                // cada comprobación: punto de color, nombre y detalle
+                Column {
+                    width: parent.width
+                    spacing: 6
+                    opacity: docProc.running ? 0.55 : 1
+                    Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+                    Repeater {
+                        // lo que está bien queda plegado: así «Reparar» se ve sin bajar
+                        model: salud.showOk ? salud.sorted : salud.sorted.filter(c => c.s === "err" || c.s === "warn")
+                        Rectangle {
+                            id: chk
+                            required property var modelData
+                            required property int index
+                            readonly property color tone: modelData.s === "err" ? Theme.error : modelData.s === "warn" ? Theme.warning
+                                                        : modelData.s === "na" ? Qt.alpha(Theme.textSecondary, 0.5) : Theme.success
+                            width: parent.width; height: 52; radius: Theme.radiusXs + 4
+                            color: modelData.s === "ok" || modelData.s === "na" ? Theme.cardFill : Qt.alpha(tone, 0.10)
+                            // entrada en cascada al llegar los resultados
+                            opacity: 0
+                            Component.onCompleted: appear.start()
+                            NumberAnimation on opacity { id: appear; running: false; to: 1; duration: Motion.fast + Math.min(chk.index, 12) * 25; easing.type: Motion.fastEasing }
+                            Rectangle { x: Theme.space4; anchors.verticalCenter: parent.verticalCenter; width: 10; height: 10; radius: 5; color: chk.tone }
+                            Column {
+                                x: Theme.space4 + 10 + Theme.space3
+                                width: parent.width - x - Theme.space4
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 1
+                                Txt { width: parent.width; text: chk.modelData.n; font.weight: Font.Medium }
+                                Txt { width: parent.width; text: chk.modelData.d; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+                            }
+                        }
+                    }
+                }
+
+                // desplegar / plegar lo que está bien
+                Rectangle {
+                    visible: salud.nFine > 0
+                    width: parent.width; height: 40; radius: Theme.radiusXs + 4
+                    color: okArea.containsMouse ? Theme.hoverTint : "transparent"
+                    Row {
+                        anchors.centerIn: parent
+                        spacing: Theme.space2
+                        Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: 4; color: Theme.success }
+                        Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; color: Theme.textSecondary
+                              text: salud.showOk ? "Ocultar lo que está bien" : (salud.nFine === 1 ? "Ver 1 comprobación que está bien" : "Ver las " + salud.nFine + " comprobaciones que están bien") }
+                        Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "pan-down-symbolic"; size: 14
+                               rotation: salud.showOk ? 180 : 0; Behavior on rotation { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } } }
+                    }
+                    MouseArea { id: okArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: salud.showOk = !salud.showOk }
+                }
+
+                Label { text: "Reparar" }
+                Repeater {
+                    model: [
+                        { i: "user-trash-full-symbolic", t: "Liberar espacio", d: "Paquetes viejos, huérfanos, registros e instantáneas antiguas", b: "Limpiar", c: "ribbit clean" },
+                        { i: "document-revert-symbolic", t: "Volver a un punto anterior", d: "Si una actualización rompió algo: el sistema vuelve a una instantánea; tus archivos no se tocan", b: "Elegir punto", c: "ribbit rollback" },
+                        { i: "system-reboot-symbolic", t: "Reparar el arranque", d: "Si Windows se puso primero y AnuraOS ya no arranca solo", b: "Reparar", c: "ribbit boot-repair" }
+                    ]
+                    Rectangle {
+                        required property var modelData
+                        width: parent.width; height: 64; radius: Theme.radiusXs + 4
+                        color: Theme.cardFill
+                        Rectangle {
+                            id: rIc
+                            x: Theme.space4; anchors.verticalCenter: parent.verticalCenter
+                            width: 36; height: 36; radius: 10; color: Theme.hoverTint
+                            Icon { anchors.centerIn: parent; themeName: modelData.i; size: 18 }
+                        }
+                        Column {
+                            anchors { left: rIc.right; leftMargin: Theme.space3; right: rBtn.left; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
+                            spacing: 1
+                            Txt { width: parent.width; text: modelData.t; font.weight: Font.Medium }
+                            Txt { width: parent.width; text: modelData.d; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+                        }
+                        GlassButton {
+                            id: rBtn
+                            anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                            text: modelData.b
+                            onClicked: salud.inTerminal(modelData.c)
+                        }
+                    }
+                }
+                Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 2
+                      text: "Las reparaciones se abren en una terminal y piden tu contraseña: ahí ves cada paso y puedes cancelar." }
             }
 
             // ════ Acerca de (Frame 12) ════
