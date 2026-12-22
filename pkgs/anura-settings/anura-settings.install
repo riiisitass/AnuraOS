@@ -14,4 +14,9 @@ post_install() {
 
 post_upgrade() {
     _limpieza
+    # Compartir por QR (2026-12): el puerto se abre una vez para las redes locales, también en
+    # sistemas ya instalados. Si el usuario lo quita después, la marca evita volver a abrirlo.
+    if [ -x usr/bin/ufw ] && [ ! -e var/lib/anura/ufw-compartir ]; then
+        usr/lib/anura/ufw-compartir 2>/dev/null && mkdir -p var/lib/anura && touch var/lib/anura/ufw-compartir
+    fi
 }

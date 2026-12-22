@@ -1,0 +1,6 @@
+#!/bin/sh
+# AnuraOS: «Compartir por QR» escucha en 53319/tcp solo mientras se comparte un archivo.
+# Se abre únicamente para redes locales (no desde internet). Seguro de repetir.
+for red in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16; do
+    ufw allow from "$red" to any app AnuraCompartir >/dev/null
+done

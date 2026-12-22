@@ -65,4 +65,19 @@
 	<text-files/>
 	<video-files/>
 </action>
+<action>
+	<icon>phone</icon>
+	<name>Enviar al celular (QR)</name>
+	<submenu></submenu>
+	<unique-id>anura-compartir-qr</unique-id>
+	<command>sh -c 'qs -p "$HOME/.config/anura/shell/shell.qml" ipc call share file "$1"' compartir %f</command>
+	<description>Lo deja 5 minutos en la red local: el celular lo baja con la cámara</description>
+	<range>1-1</range>
+	<patterns>*</patterns>
+	<audio-files/>
+	<image-files/>
+	<other-files/>
+	<text-files/>
+	<video-files/>
+</action>
 </actions>

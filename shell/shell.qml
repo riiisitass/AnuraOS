@@ -173,7 +173,9 @@ ShellRoot {
         }
     }
     LazyOverlay { name: "keys"; KeysSheet {} }
-    LazyOverlay { name: "overview"; Overview {} }     // Super + Tab: todas las ventanas del escritorio
+    LazyOverlay { name: "overview"; Overview {} }
+    property string sharePath: ""
+    LazyOverlay { name: "share"; SharePopover { path: shellRoot.sharePath } }   // un archivo al celular por QR     // Super + Tab: todas las ventanas del escritorio
     LazyLoader {
         id: switcherL
         onActiveChanged: if (!active) Qt.callLater(gc)
@@ -406,6 +408,11 @@ ShellRoot {
         target: "pomodoro"
         function toggle(): void { Focus.toggle() }
         function reset(): void { Focus.reset() }
+    }
+    IpcHandler {
+        // compartir un archivo por QR en la red local (clic derecho en Archivos, aviso de captura)
+        target: "share"
+        function file(path: string): void { Overlays.close(); shellRoot.sharePath = path; Overlays.open("share") }
     }
     IpcHandler {
         // repetición instantánea: Alt+F10 guarda los últimos 30 s
