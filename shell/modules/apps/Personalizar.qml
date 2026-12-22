@@ -1786,7 +1786,8 @@ AppWindow {
                             id: info
                             y: Theme.space2; x: Theme.space4; width: parent.width - Theme.space4 * 2
                             Repeater {
-                                model: [["Shell", "AnuraOS Shell 2.0 (Wayland)"], ["Kernel", sysinfo.kernel], ["Compositor", sysinfo.hypr], ["Sitio web", "anuraos.ranitaxos.workers.dev"]]
+                                model: [["Procesador", sysinfo.cpu], ["Gráfica", sysinfo.gpu], ["Memoria", sysinfo.ram], ["Disco", sysinfo.disk],
+                                        ["Kernel", sysinfo.kernel], ["Compositor", sysinfo.hypr], ["Sitio web", "web.ranitaxos.workers.dev"]]
                                 Item {
                                     required property var modelData
                                     required property int index
@@ -1796,10 +1797,10 @@ AppWindow {
                                         anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                                         width: Math.min(implicitWidth, parent.width / 2); horizontalAlignment: Text.AlignRight
                                         text: modelData[1]; font.weight: Font.DemiBold; elide: Text.ElideRight
-                                        color: index === 3 ? Qt.lighter(Theme.accentPurple, 1.3) : Theme.textPrimary
-                                        MouseArea { enabled: index === 3; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Qt.openUrlExternally("https://anuraos.ranitaxos.workers.dev") }
+                                        color: index === 6 ? Qt.lighter(Theme.accentPurple, 1.3) : Theme.textPrimary
+                                        MouseArea { enabled: index === 6; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Qt.openUrlExternally("https://web.ranitaxos.workers.dev") }
                                     }
-                                    Rectangle { visible: index < 3; anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.dividerColor }
+                                    Rectangle { visible: index < 6; anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.dividerColor }
                                 }
                             }
                         }
@@ -1817,21 +1818,46 @@ AppWindow {
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: if (!upd.running) upd.running = true }
                     }
                     Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: sysinfo.updates; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+                    // la ficha del equipo en texto, para pedir ayuda o comparar
+                    GlassButton {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        themeIcon: "edit-copy-symbolic"; text: "Copiar ficha del equipo"
+                        onClicked: {
+                            Quickshell.execDetached(["wl-copy", ["AnuraOS v2.0", "Procesador: " + sysinfo.cpu, "Gráfica: " + sysinfo.gpu, "Memoria: " + sysinfo.ram,
+                                "Disco: " + sysinfo.disk, "Kernel: " + sysinfo.kernel, "Compositor: " + sysinfo.hypr].join("\n")])
+                            Notifs.toast("Ficha copiada", "Procesador, gráfica, memoria, disco y versiones", "edit-copy-symbolic")
+                        }
+                    }
                 }
                 QtObject {
                     id: sysinfo
                     property string kernel: "Linux"
                     property string hypr: "Hyprland · Tonal Translúcido"
+                    property string cpu: "…"
+                    property string gpu: "…"
+                    property string ram: "…"
+                    property string disk: "…"
                     property string updates: "Toca para buscar actualizaciones."
                 }
                 Process {
                     running: win.visible && win.page === "acerca"
-                    command: ["sh", "-c", "uname -r; hyprctl version -j 2>/dev/null | sed -n 's/.*\"tag\": *\"v\\{0,1\\}\\([^\"]*\\)\".*/\\1/p' | head -1"]
+                    command: ["sh", "-c", "uname -r; hyprctl version -j 2>/dev/null | sed -n 's/.*\"tag\": *\"v\\{0,1\\}\\([^\"]*\\)\".*/\\1/p' | head -1; "
+                        + "echo; sed -n 's/^model name[^:]*: *//p' /proc/cpuinfo | head -1; nproc; "
+                        + "lspci 2>/dev/null | sed -n 's/.*\\(VGA\\|3D\\|Display\\)[^:]*: *//p' | sed 's/ (rev .*//; s/Corporation //; s/Advanced Micro Devices, Inc. \\[AMD\\/ATI\\]/AMD/' | paste -sd'|'; "
+                        + "awk '/MemTotal/{print $2}' /proc/meminfo; df -B1 --output=size,avail / | tail -1"]
                     stdout: StdioCollector {
                         onStreamFinished: {
-                            const l = text.trim().split("\n")
+                            const l = text.split("\n")
                             sysinfo.kernel = "Linux " + (l[0] || "").replace(/-/, " · ")
                             sysinfo.hypr = "Hyprland " + (l[1] ? l[1] + " " : "") + "· Tonal Translúcido"
+                            const cpu = (l[3] || "").replace(/\((R|TM)\)/g, "").replace(/ CPU| Processor|\s+\d+-Core| with Radeon.*| w\/ Radeon.*/g, "").replace(/\s+/g, " ").trim()
+                            sysinfo.cpu = cpu ? cpu + " · " + (l[4] || "?") + " hilos" : "Desconocido"
+                            // con dos gráficas (portátil híbrido) se muestran las dos
+                            sysinfo.gpu = (l[5] || "").split("|").map(g => g.replace(/\s*\[(.*)\]\s*/, " $1 ").replace(/\s+/g, " ").trim()).filter(g => g).join(" + ") || "Desconocida"
+                            const kb = parseInt(l[6]) || 0
+                            sysinfo.ram = kb ? Math.round(kb / 1048576) + " GB" : "?"
+                            const d = (l[7] || "").trim().split(/\s+/).map(Number)
+                            sysinfo.disk = d.length === 2 && d[0] ? Math.round(d[1] / 1e9) + " GB libres de " + Math.round(d[0] / 1e9) + " GB" : "?"
                         }
                     }
                 }
