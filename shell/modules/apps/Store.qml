@@ -485,16 +485,28 @@ AppWindow {
                     }
                     // quitar una app instalada desde la tienda
                     // «Quitar» discreto: solo texto, rojo al pasar el puntero
+                    // dos pasos, como vaciar la papelera: el primer clic pide «¿Quitar?» (rojo) y el segundo quita;
+                    // si no se confirma en 4 s, vuelve a «Quitar»
                     Txt {
+                        id: quitBtn
+                        property bool confirm: false
                         visible: parent.parent.isIn && !parent.parent.busy
                         anchors { right: mainBtn.left; rightMargin: Theme.space4; verticalCenter: mainBtn.verticalCenter }
                         width: implicitWidth
-                        text: "Quitar"
-                        color: qh.hovered ? Theme.error : Theme.textSecondary
-                        font.pixelSize: Theme.labelSize + 1; font.weight: Font.Medium
+                        text: confirm ? "¿Quitar?" : "Quitar"
+                        color: confirm || qh.hovered ? Theme.error : Theme.textSecondary
+                        font.pixelSize: Theme.labelSize + 1; font.weight: confirm ? Font.DemiBold : Font.Medium
+                        scale: confirm ? 1.06 : 1
+                        Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutBack } }
+                        Behavior on color { ColorAnimation { duration: Motion.fast } }
+                        onVisibleChanged: if (!visible) confirm = false
+                        Timer { running: quitBtn.confirm; interval: 4000; onTriggered: quitBtn.confirm = false }
                         HoverHandler { id: qh; cursorShape: Qt.PointingHandCursor }
                         // quita la versión que está instalada (la nativa o la de Flathub)
-                        TapHandler { onTapped: { const d = parent.parent.parent.modelData; const f = win.installedFrom(d)
+                        TapHandler { onTapped: {
+                            if (!quitBtn.confirm) { quitBtn.confirm = true; return }
+                            quitBtn.confirm = false
+                            const d = parent.parent.parent.modelData; const f = win.installedFrom(d)
                             win.uninstall(d.other && (f === "Flatpak") !== (d.src === "flatpak") ? Object.assign({}, d, { src: d.other.src, id: d.other.id }) : d) } }
                     }
                 }
