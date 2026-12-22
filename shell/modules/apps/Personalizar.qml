@@ -414,7 +414,7 @@ AppWindow {
                     }
                 }
                 ToggleRow { title: "Colores del fondo"; sub: "El acento sigue al fondo de pantalla"; checked: Wallpaper.accentFromWallpaper; onToggled: on => Wallpaper.setAccentFromWallpaper(on) }
-                ToggleRow { title: "Modo oscuro"; sub: "Tonal Translúcido oscuro o claro"; checked: Theme.isDark; onToggled: on => Theme.isDark = on }
+                ToggleRow { title: "Modo oscuro"; sub: "Tonal Translúcido oscuro o claro"; checked: Theme.isDark; onToggled: on => ThemeFade.set(on) }
                 Label { text: "Fondo de pantalla" }
                 Row {
                     spacing: Theme.space2
@@ -534,7 +534,7 @@ AppWindow {
                 Flow {
                     width: parent.width; spacing: Theme.space3
                     GlassButton { height: 40; themeIcon: "preferences-desktop-wallpaper-symbolic"; text: "Cambiar fondo"; onClicked: { win.visible = false; Overlays.open("wallpapers") } }
-                    GlassButton { height: 40; themeIcon: Theme.isDark ? "weather-clear-symbolic" : "weather-clear-night-symbolic"; text: Theme.isDark ? "Pasar a modo claro" : "Pasar a modo oscuro"; onClicked: Theme.isDark = !Theme.isDark }
+                    GlassButton { height: 40; themeIcon: Theme.isDark ? "weather-clear-symbolic" : "weather-clear-night-symbolic"; text: Theme.isDark ? "Pasar a modo claro" : "Pasar a modo oscuro"; onClicked: ThemeFade.toggle() }
                     GlassButton { height: 40; themeIcon: "view-app-grid-symbolic"; text: "Agregar widgets"; onClicked: { win.visible = false; Overlays.open("widgets") } }
                     GlassButton { height: 40; themeIcon: "input-keyboard-symbolic"; text: "Atajos de teclado"; onClicked: { win.visible = false; Overlays.open("keys") } }
                 }
@@ -1574,6 +1574,31 @@ AppWindow {
                         anchors { right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
                         themeIcon: "edit-copy-symbolic"; text: "Copiar"; accent: true
                         onClicked: { Quickshell.execDetached(["wl-copy", "anura-juego %command%"]); Notifs.toast("Copiado", "Pégalo en las opciones de lanzamiento del juego", "edit-copy-symbolic") }
+                    }
+                }
+
+                // partidas guardadas: Ludusavi sabe dónde guarda cada juego (también los que no tienen nube)
+                Rectangle {
+                    width: parent.width; height: 64; radius: Theme.radiusMd
+                    color: Theme.cardFill; border.width: 1; border.color: Theme.innerBorder
+                    Rectangle {
+                        id: pgIc
+                        x: Theme.space3; anchors.verticalCenter: parent.verticalCenter
+                        width: 32; height: 32; radius: 10; color: Theme.hoverTint
+                        Icon { anchors.centerIn: parent; themeName: "document-save-symbolic"; size: 16 }
+                    }
+                    Column {
+                        anchors { left: pgIc.right; leftMargin: Theme.space3; right: pgBtns.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                        Txt { width: parent.width; font.weight: Font.DemiBold; text: "Partidas guardadas" }
+                        Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight
+                              text: "Respalda las de todos tus juegos en Respaldos › Partidas, también las que no van a la nube" }
+                    }
+                    Row {
+                        id: pgBtns
+                        anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                        spacing: Theme.space2
+                        GlassButton { text: "Restaurar"; onClicked: salud.inTerminal("ribbit partidas restaurar") }
+                        GlassButton { text: "Respaldar"; accent: true; onClicked: salud.inTerminal("ribbit partidas respaldar && xdg-open \"$HOME/Respaldos/Partidas\"") }
                     }
                 }
 

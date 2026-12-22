@@ -32,6 +32,7 @@ end
 
 -- Los overlays, la papelera, los íconos y los widgets animan su entrada en QML (resorte + opacidad):
 -- sin la animación de capa de Hyprland encima, que la duplicaba y la hacía ver a tirones.
-for _, ns in ipairs({ "anura-overlay", "anura-desktop", "anura-widgets" }) do
+-- anura-tema: la foto del fundido de modo oscuro ↔ claro tiene que aparecer de golpe, justo encima
+for _, ns in ipairs({ "anura-overlay", "anura-desktop", "anura-widgets", "anura-tema" }) do
     hl.layer_rule({ name = "sin-anim-" .. ns, match = { namespace = "^" .. ns .. "$" }, no_anim = true })
 end

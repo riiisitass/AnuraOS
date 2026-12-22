@@ -3,6 +3,7 @@ singleton Clock 1.0 Clock.qml
 singleton SystemStatus 1.0 SystemStatus.qml
 singleton Overlays 1.0 Overlays.qml
 singleton Ribbit 1.0 Ribbit.qml
+singleton ThemeFade 1.0 ThemeFade.qml
 singleton Notifs 1.0 Notifs.qml
 singleton Pins 1.0 Pins.qml
 singleton Media 1.0 Media.qml

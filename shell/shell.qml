@@ -44,9 +44,9 @@ ShellRoot {
     // qs -p ~/AnuraOS/shell/shell.qml ipc call theme toggle | dark | light
     IpcHandler {
         target: "theme"
-        function toggle(): void { Theme.isDark = !Theme.isDark }
-        function dark(): void { Theme.isDark = true }
-        function light(): void { Theme.isDark = false }
+        function toggle(): void { ThemeFade.toggle() }
+        function dark(): void { ThemeFade.set(true) }
+        function light(): void { ThemeFade.set(false) }
     }
 
     // Fondo de pantalla en cada monitor (capa Background)
@@ -55,6 +55,32 @@ ShellRoot {
         Background {
             required property var modelData
             screen: modelData
+        }
+    }
+
+    // Fundido del cambio de modo oscuro ↔ claro (ThemeFade): la foto de cada monitor, encima de todo,
+    // sin recibir clics; solo existe durante el medio segundo del fundido
+    Variants {
+        model: Quickshell.screens
+        PanelWindow {
+            id: fadeWin
+            required property var modelData
+            screen: modelData
+            visible: ThemeFade.showing
+            WlrLayershell.namespace: "anura-tema"
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+            exclusionMode: ExclusionMode.Ignore
+            anchors { top: true; bottom: true; left: true; right: true }
+            color: "transparent"
+            mask: Region {}
+            Image {
+                anchors.fill: parent
+                source: ThemeFade.showing ? ThemeFade.shotOf(fadeWin.modelData.name) : ""
+                cache: false
+                smooth: false
+                opacity: ThemeFade.fade
+            }
         }
     }
 
@@ -287,7 +313,7 @@ ShellRoot {
                                 font { family: Theme.fontUi; pixelSize: Theme.bodySize; weight: Font.Medium }
                                 color: Theme.textPrimary
                             }
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Theme.isDark = !Theme.isDark }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ThemeFade.toggle() }
                         }
                     }
 

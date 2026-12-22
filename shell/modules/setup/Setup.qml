@@ -528,7 +528,7 @@ OverlayWindow {
                                     width: 98; height: 40
                                     Txt { anchors.centerIn: parent; width: implicitWidth; text: modelData[0]; font.weight: Font.Medium
                                           color: Theme.isDark === modelData[1] ? "white" : Theme.textPrimary }
-                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Theme.isDark = modelData[1] }
+                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ThemeFade.set(modelData[1]) }
                                 }
                             }
                         }

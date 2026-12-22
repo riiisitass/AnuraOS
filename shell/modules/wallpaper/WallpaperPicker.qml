@@ -253,7 +253,7 @@ OverlayWindow {
                                 width: ml.implicitWidth + Theme.space4 * 2; height: 28; radius: Theme.radiusXs
                                 color: on ? Theme.tonalContainer : "transparent"
                                 Txt { id: ml; anchors.centerIn: parent; width: implicitWidth; text: modelData; font.pixelSize: Theme.labelSize + 1; font.weight: Font.Medium; color: parent.on ? Theme.inkOnTonal : Theme.textSecondary }
-                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Theme.isDark = index === 0 }
+                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ThemeFade.set(index === 0) }
                             }
                         }
                     }
