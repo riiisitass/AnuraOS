@@ -124,6 +124,8 @@ hl.config({
     misc = {
         disable_hyprland_logo = true,
         disable_splash_rendering = true,
+        -- mismo tono que GRUB, Plymouth y el inicio de sesión mientras el escritorio dibuja el fondo
+        background_color = "rgb(0b0b10)",
         force_default_wallpaper = 0,
         -- ventanas que no se ven (otro escritorio, minimizadas) se dibujan a 15 fps: menos CPU
         render_unfocused_fps = 15,

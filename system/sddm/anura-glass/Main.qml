@@ -30,6 +30,13 @@ Rectangle {
 
     Image { anchors.fill: parent; source: config.background; fillMode: Image.PreserveAspectCrop; smooth: true }
     Rectangle { anchors.fill: parent; color: Qt.rgba(0, 0, 0, 0.12) }
+    // sale del mismo tono que el fondo de GRUB y Plymouth (#0B0B10) con un fundido: sin salto de color
+    Rectangle {
+        id: arranque
+        anchors.fill: parent; z: 100; color: "#0B0B10"
+        NumberAnimation on opacity { from: 1; to: 0; duration: 600; easing.type: Easing.OutCubic }
+        visible: opacity > 0
+    }
 
     component Glass: Rectangle {
         color: root.glass; border.width: border.color.a > 0 ? 1 : 0; border.color: root.border; radius: height / 2

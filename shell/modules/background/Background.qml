@@ -23,7 +23,8 @@ PanelWindow {
     Timer { interval: 2000; running: true; onTriggered: bg.keysReady = true }
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; bottom: true; left: true; right: true }
-    color: "black"
+    // el mismo tono que GRUB, Plymouth y el inicio de sesión: al entrar, el fondo aparece con fundido sobre él
+    color: "#0B0B10"
 
     // Doble Image: al cambiar de fondo, el nuevo entra con fundido (Motion.ambient × 2)
     property bool _a: true
@@ -37,7 +38,7 @@ PanelWindow {
         sourceSize: Qt.size(bg.width, bg.height)
         asynchronous: true
         cache: false
-        opacity: bg._a ? 1 : 0
+        opacity: bg._a && status === Image.Ready ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Motion.ambient * 2; easing.type: Motion.ambientEasing } }
     }
     Image {
