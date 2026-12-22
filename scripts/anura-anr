@@ -9,6 +9,8 @@ while sleep 3; do
     while IFS="$(printf '\t')" read -r pid clase; do
         [ -r "/proc/$pid/stat" ] || continue
         estado=$(awk '{print $3}' "/proc/$pid/stat")
+        # congelada a propósito por el Modo Juego (anura-fondo)
+        [ -e "${XDG_RUNTIME_DIR:-/tmp}/anura-congelada.$pid" ] && continue
         f="${XDG_RUNTIME_DIR:-/tmp}/anura-anr.$pid"
         case "$estado" in
             T|D)
