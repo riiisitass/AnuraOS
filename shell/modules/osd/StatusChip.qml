@@ -3,12 +3,14 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Wayland
+import Quickshell.Bluetooth
 import "../../theme"
 import "../../components"
 import "../../services"
 
 // Cápsula breve bajo la isla central para cambios de estado que no tienen otro aviso:
-// Bloq Mayús, micrófono silenciado, distribución del teclado y cargador (Avisos). Nada corre mientras no
+// Bloq Mayús, micrófono silenciado, distribución del teclado, cargador (Avisos) y dispositivos
+// Bluetooth al conectarse, con su batería. Nada corre mientras no
 // cambia algo: Bloq Mayús llega por IPC (atajo de Hyprland sin consumir la tecla), el
 // micrófono por PipeWire y la distribución por el evento «activelayout» de Hyprland.
 PanelWindow {
@@ -65,6 +67,33 @@ PanelWindow {
     Connections {
         target: Avisos
         function onChip(label, icon, on) { if (win._ready) win.show(label, "", icon, on) }
+    }
+    // un dispositivo Bluetooth se conecta o desconecta: su nombre y, si la informa, su batería
+    // (audífonos, mandos). La batería puede llegar un instante después de conectar: se espera un poco.
+    Instantiator {
+        model: Bluetooth.devices
+        delegate: Connections {
+            required property var modelData
+            target: modelData
+            function onConnectedChanged() {
+                if (!win._ready) return
+                if (!modelData.connected) { win.show(modelData.name + " desconectado", "", "bluetooth-disabled-symbolic", false); return }
+                btLater.dev = modelData
+                btLater.restart()
+            }
+        }
+    }
+    Timer {
+        id: btLater
+        property var dev: null
+        interval: 1500
+        onTriggered: {
+            if (!dev || !dev.connected) return
+            const pct = dev.batteryAvailable ? " · " + Math.round(dev.battery * 100) + " %" : ""
+            const ic = /audio|head|ear|speaker/i.test(dev.icon || "") ? "audio-headphones-symbolic"
+                     : /input-gaming|joystick/i.test(dev.icon || "") ? "input-gaming-symbolic" : "bluetooth-active-symbolic"
+            win.show(dev.name + pct, "", ic, true)
+        }
     }
     property string _layout: ""
     Connections {
