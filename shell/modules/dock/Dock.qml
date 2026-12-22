@@ -306,6 +306,25 @@ PanelWindow {
                     // Papelera: soltar archivos (de Archivos o del escritorio) los manda a la papelera;
                     // mientras se arrastra encima, el ícono crece y al soltar «traga» con un rebote
                     property bool dropHover: false
+                    readonly property bool isTrash: slot.modelData.id === "trash"
+                    // Los íconos del escritorio se arrastran dentro de su propia capa (no son un
+                    // arrastre de Wayland): el dock publica dónde está su Papelera para que el
+                    // escritorio la reconozca como destino, y recibe el aviso al soltar
+                    Binding {
+                        target: Desk; property: "dockTrash"
+                        when: slot.isTrash && dock.screen === Quickshell.screens[0] && !dock.tucked
+                        restoreMode: Binding.RestoreValue
+                        // la píldora va centrada abajo de la pantalla (a barMargin del borde) y la fila
+                        // centrada en ella: se calcula de ese diseño (mapear por la capa no da el alto real)
+                        value: {
+                            const _ = [slot.x, row.x, pill.width]
+                            const x = slot.mapToItem(pill, 0, 0).x
+                            return Qt.rect(Math.round((dock.screen.width - pill.width) / 2 + x),
+                                           dock.screen.height - Theme.barMargin - Math.round((pill.height + Theme.dockTile) / 2),
+                                           Theme.dockTile, Theme.dockTile)
+                        }
+                    }
+                    Connections { target: Desk; enabled: slot.isTrash; function onDockTrashDropped() { gulp.restart() } }
                     DropArea {
                         anchors.fill: parent
                         enabled: slot.modelData.id === "trash"
@@ -350,7 +369,7 @@ PanelWindow {
 
                         property real lift: slot.hovered ? -Theme.dockHoverLift : slot.neighbor ? -Theme.dockHoverLift / 2 : 0
                         // lupa continua con resorte; al clic se comprime (0.88) y suelta con rebote elástico
-                        property real grow: tap.pressed || gulp.running ? 0.88 : slot.dropHover ? 1.28 : slot.hovered ? Theme.dockHoverScale : slot.neighbor ? 1 + (Theme.dockHoverScale - 1) * 0.4 : 1.0
+                        property real grow: tap.pressed || gulp.running ? 0.88 : slot.dropHover || (slot.isTrash && Desk.dockTrashHot) ? 1.28 : slot.hovered ? Theme.dockHoverScale : slot.neighbor ? 1 + (Theme.dockHoverScale - 1) * 0.4 : 1.0
                         y: lift + bounce
                         scale: grow
                         // rebote mientras la app abre
