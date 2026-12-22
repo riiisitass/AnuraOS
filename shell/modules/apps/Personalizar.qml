@@ -942,7 +942,7 @@ AppWindow {
                         spacing: Theme.space2
                         GlassButton { themeIcon: "folder-open-symbolic"; text: "Abrir"; onClicked: Quickshell.execDetached(["xdg-open", "trash:///"]) }
                         GlassButton { visible: trashCard.items > 0; themeIcon: "edit-clear-all-symbolic"; text: "Vaciar"
-                            onClicked: { Quickshell.execDetached(["sh", "-c", "gio trash --empty"]); trashCard.items = 0; trashCard.size = "" } }
+                            onClicked: { Notifs.emptyTrash(); trashCard.items = 0; trashCard.size = "" } }
                     }
                 }
                 ToggleRow { title: "Vaciar la papelera sola"; sub: "Borra lo que lleva más de 30 días en la papelera"; checked: Prefs.trashAutoClean; onToggled: on => { Prefs.set("trashAutoClean", on); if (on) Avisos.cleanTrash() } }
@@ -1528,6 +1528,9 @@ AppWindow {
                         }
                     }
                 }
+                ToggleRow { title: "Sonidos del sistema"; sub: "Un toque breve al capturar la pantalla, conectar un USB, vaciar la papelera o entrar al Modo Juego"
+                            enabled: Prefs.sound !== "ninguno"; opacity: enabled ? 1 : 0.45
+                            checked: Prefs.systemSounds; onToggled: on => { Prefs.set("systemSounds", on); if (on) Notifs.cue("complete") } }
                 ToggleRow { title: "Sin sonidos"; sub: "Silencia los sonidos del escritorio"; checked: Prefs.sound === "ninguno"; onToggled: on => Prefs.set("sound", on ? "ninguno" : "original") }
             }
 

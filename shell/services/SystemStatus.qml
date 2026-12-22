@@ -326,6 +326,7 @@ Singleton {
     // Modo Juego: todo lo que se pueda soltar mientras se juega, y de vuelta como estaba al salir
     function setGameMode(on) {
         if (on === gameMode) return
+        if (on) Notifs.cue("complete")     // antes de entrar: en Modo Juego no suena nada del sistema
         gameMode = on
         if (on) {
             // sin animaciones, desenfoque ni sombras; mouse 1:1 (sin aceleración) para apuntar en shooters

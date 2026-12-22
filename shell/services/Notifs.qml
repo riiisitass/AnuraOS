@@ -43,6 +43,16 @@ Singleton {
         Quickshell.execDetached(["sh", "-c", 'f="$1/$2/aviso.wav"; [ -f "$f" ] || f=/usr/share/sounds/freedesktop/stereo/message.oga; timeout 5 pw-play "$f" >/dev/null 2>&1 || timeout 5 paplay "$f"',
                                  "aviso", Quickshell.shellDir + "/../assets/sonidos", t])
     }
+    // toque breve de un evento del sistema (sonidos freedesktop, bajos): captura, USB, papelera, Modo Juego.
+    // Callan con «Sin sonidos», con el interruptor de Personalizar › Sonidos y en Modo Juego
+    function cue(name) {
+        if (!Prefs.systemSounds || Prefs.sound === "ninguno" || SystemStatus.gameMode) return
+        Quickshell.execDetached(["sh", "-c", 'f=/usr/share/sounds/freedesktop/stereo/$1.oga; [ -f "$f" ] || exit 0; timeout 4 pw-play --volume 0.55 "$f" >/dev/null 2>&1 || timeout 4 paplay "$f"', "cue", name])
+    }
+    function emptyTrash() {
+        Quickshell.execDetached(["gio", "trash", "--empty"])
+        cue("trash-empty")
+    }
     property var seenApps: []                // apps que mandaron algo en esta sesión (para silenciarlas)
     // en silencio: de noche (si está activado) o mientras corre un enfoque del Pomodoro. Solo calla los
     // avisos de las apps (quedan en el centro de control); los del sistema y del propio Pomodoro sí salen

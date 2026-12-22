@@ -134,6 +134,7 @@ PanelWindow {
                                 else {
                                     tmenu.visible = false
                                     Quickshell.execDetached(["sh", "-c", 't="${XDG_DATA_HOME:-$HOME/.local/share}/Trash"; rm -rf -- "$t"/files/* "$t"/files/.[!.]* "$t"/info/*.trashinfo 2>/dev/null; true'])
+                                    Notifs.cue("trash-empty")
                                     Notifs.toast("Papelera vacía", "Se borró todo de forma definitiva", "user-trash-symbolic")
                                 }
                             }

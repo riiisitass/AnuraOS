@@ -94,6 +94,7 @@ print(n)`]
                 const fs = v("FSTYPE"), label = v("LABEL"), size = v("SIZE")
                 if (!fs || fs === "swap" || fs.endsWith("_member")) return
                 const dev = info.dev
+                Notifs.cue("device-added")
                 Notifs.toast("Dispositivo conectado", (label || dev.replace("/dev/", "")) + " · " + size, "drive-removable-media-symbolic", {
                     actions: [
                         { t: "Abrir", a: () => Quickshell.execDetached(["sh", "-c", 'p=$(lsblk -no MOUNTPOINT "$1" | head -1); [ -n "$p" ] || p=$(udisksctl mount -b "$1" | sed -n "s/.* at \\(.*\\)$/\\1/p"); [ -n "$p" ] && exec thunar "$p"', "abrir", dev]) },
@@ -138,7 +139,7 @@ print(n)`]
                     root.diskWarned = true
                     Notifs.toast("Queda poco espacio", "Solo " + freeGb.toFixed(1) + " GB libres en tu carpeta personal", "drive-harddisk-symbolic", {
                         actions: [{ t: "Ver qué ocupa", a: () => Quickshell.execDetached(["baobab"]) },
-                                  { t: "Vaciar papelera", a: () => Quickshell.execDetached(["gio", "trash", "--empty"]) }]
+                                  { t: "Vaciar papelera", a: () => Notifs.emptyTrash() }]
                     })
                 } else if (freeGb > 8) root.diskWarned = false
             }

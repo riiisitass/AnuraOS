@@ -64,6 +64,7 @@ OverlayWindow {
         const ok = cropper.grabToImage(r => {
             Overlays.close()
             if (!r.saveToFile(win.cutPath)) { Notifs.toast("No se pudo guardar la captura", "", "dialog-warning-symbolic"); return }
+            Notifs.cue("camera-shutter")
             const out = win.cutPath
             const cmds = {
                 copy: 'wl-copy < ' + out + ' && echo ok',

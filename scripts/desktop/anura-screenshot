@@ -15,8 +15,13 @@ archivo="$dir/Captura $(date +%Y-%m-%d) a las $(date +%H.%M.%S).png"
 # varias en el mismo segundo (Impr Pant seguido): «… (2).png», «… (3).png»; antes se pisaban
 n=2; base="${archivo%.png}"
 while [ -e "$archivo" ]; do archivo="$base ($n).png"; n=$((n + 1)); done
-# aviso con botones: Abrir, Editar (Satty) y Mostrar en la carpeta; espera la respuesta en segundo plano
+# aviso con botones: Abrir, Editar (Satty) y Mostrar en la carpeta; espera la respuesta en segundo plano.
+# Antes, el obturador (Personalizar › Sonidos › Sonidos del sistema; calla con «Sin sonidos»)
 avisar() {
+    p="${XDG_STATE_HOME:-$HOME/.local/state}/anura/prefs.json"
+    if ! grep -qsE '"systemSounds": *false|"sound": *"ninguno"' "$p"; then
+        (timeout 4 pw-play --volume 0.55 /usr/share/sounds/freedesktop/stereo/camera-shutter.oga 9>&- >/dev/null 2>&1 &)
+    fi
     (r=$(notify-send -a AnuraOS -i "$archivo" -A abrir=Abrir -A editar=Editar -A carpeta="Mostrar en carpeta" "$1" "$2")
      case $r in
         abrir) xdg-open "$archivo" ;;
