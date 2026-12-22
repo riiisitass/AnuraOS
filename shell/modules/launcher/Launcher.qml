@@ -66,8 +66,16 @@ OverlayWindow {
         const pretty = { c: "°C", celsius: "°C", "°c": "°C", f: "°F", fahrenheit: "°F", "°f": "°F", k: "K", kelvin: "K", kmh: "km/h" }
         return fmt(v) + " " + (pretty[m[3]] || m[3])
     }
+    // porcentajes: «15% de 89900», «20 % of 50»
+    readonly property string percent: {
+        const m = norm(query).match(/^(-?[\d.,]+)\s*%\s*(?:de|of|del)\s*(-?[\d.,]+)$/)
+        if (!m) return ""
+        const p = parseFloat(m[1].replace(",", ".")), n = parseFloat(m[2].replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", "."))
+        return isNaN(p) || isNaN(n) ? "" : fmt(p * n / 100)
+    }
     readonly property string calc: {
         if (conversion) return conversion
+        if (percent) return percent
         let t = query.replace(/^=\s*/, "").replace(/,/g, ".").replace(/x/gi, "*").replace(/\^/g, "**")
         if (!t || !/^[\d\s.+\-*/%()]+$/.test(t) || !/\d/.test(t) || (!query.startsWith("=") && !/[+\-*/%^]/.test(t.slice(1)))) return ""
         try {
@@ -142,6 +150,12 @@ OverlayWindow {
         { name: "Cambiar atajos de teclado", where: "Personalizar › Atajos", icon: "preferences-system-symbolic", k: "atajos cambiar crear nuevo teclado shortcut", run: () => Overlays.app("personalizar", "atajos") },
         { name: "Nombre y perfil", where: "Personalizar › Perfil", icon: "preferences-system-symbolic", k: "nombre perfil usuario saludo", run: () => Overlays.app("personalizar", "perfil") },
         { name: "Información del sistema", where: "Personalizar › Acerca de", icon: "preferences-system-symbolic", k: "version sistema hardware acerca", run: () => Overlays.app("personalizar", "acerca") },
+        { name: "Reiniciar el audio", where: "PipeWire", icon: "audio-volume-high-symbolic", k: "reiniciar audio sonido pipewire no suena arreglar", run: sh('systemctl --user restart pipewire pipewire-pulse wireplumber && notify-send -a AnuraOS "Audio reiniciado"') },
+        { name: "Reiniciar el Wi-Fi", where: "NetworkManager", icon: "network-wireless-symbolic", k: "reiniciar wifi red internet arreglar conexion", run: sh('nmcli radio wifi off; sleep 1; nmcli radio wifi on && notify-send -a AnuraOS "Wi-Fi reiniciado"') },
+        { name: "Cerrar la ventana que no responde", where: "Ctrl + Alt + Retroceso", icon: "window-close-symbolic", k: "matar cerrar ventana congelada colgada no responde forzar kill", run: sh("anura-matar-juego") },
+        { name: "Apagar en 30 minutos", icon: "system-shutdown-symbolic", k: "apagar programar temporizador 30 minutos dormir pelicula", run: sh('shutdown -h +30 && notify-send -a AnuraOS "El equipo se apaga en 30 minutos" "Para cancelarlo: «Cancelar el apagado» en el lanzador"') },
+        { name: "Apagar en 1 hora", icon: "system-shutdown-symbolic", k: "apagar programar temporizador hora 60 dormir pelicula", run: sh('shutdown -h +60 && notify-send -a AnuraOS "El equipo se apaga en 1 hora" "Para cancelarlo: «Cancelar el apagado» en el lanzador"') },
+        { name: "Cancelar el apagado", icon: "system-shutdown-symbolic", k: "cancelar apagado programado temporizador", run: sh('shutdown -c && notify-send -a AnuraOS "Apagado cancelado"') },
         { name: "Impresoras", where: "Ajustes de impresión", icon: "printer-symbolic", k: "impresora imprimir escaner cups printer", run: sh("system-config-printer") },
         { name: "Administrador de tareas", where: "Mission Center", icon: "utilities-system-monitor-symbolic", k: "tareas procesos memoria cpu monitor", run: sh("missioncenter") }
     ].map(a => Object.assign(a, { action: true, id: "accion:" + a.name }))
