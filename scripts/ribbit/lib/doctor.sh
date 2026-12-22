@@ -156,6 +156,22 @@ cmd_doctor() {
         done
     fi
 
+    # Mouse con sondeo de 4000-8000 Hz: cada movimiento despierta al compositor miles de veces por
+    # segundo y sube la CPU (en un portátil, también el consumo). Se lee el intervalo del endpoint USB
+    # de las interfaces HID de mouse (clase 03, protocolo 02): 125 us = 8000 Hz, 250 us = 4000 Hz.
+    local itf ep us hz nom
+    for itf in "$RIBBIT_ROOT"/sys/bus/usb/devices/*:*; do
+        [[ $(cat "$itf/bInterfaceClass" 2>/dev/null) == 03 && $(cat "$itf/bInterfaceProtocol" 2>/dev/null) == 02 ]] || continue
+        for ep in "$itf"/ep_8*; do
+            us=$(sed -nE 's/^([0-9]+)us$/\1/p; s/^([0-9]+)ms$/\1000/p' "$ep/interval" 2>/dev/null)
+            [[ -n $us ]] && ((us > 0 && us < 500)) || continue
+            hz=$((1000000 / us))
+            nom=$(cat "${itf%:*}/product" 2>/dev/null)
+            _doc warn "Mouse a $hz Hz" "${nom:+$nom: }sube la CPU del escritorio; en su programa o botón, 1000-2000 Hz alcanza"
+            break
+        done
+    done
+
     # Suspensión: con s2idle algunos portátiles se calientan en la mochila
     local ms
     ms=$(grep -oE '\[[a-z0-9]+\]' "$RIBBIT_ROOT/sys/power/mem_sleep" 2>/dev/null | tr -d '[]')
@@ -226,15 +242,18 @@ cmd_doctor() {
         _doc ok "Ajustes de interfaz" "settings.json válido"
     fi
 
-    if ! command -v anura-tema >/dev/null; then
-        _doc warn "Tema de interfaz" "falta anura-tema (paquete anura-interfaz)"
-    else
-        local tema_err
-        if tema_err=$(ANURA_DEV=1 anura-tema check 2>&1); then
-            _doc ok "Tema de interfaz" "anura-tema aplica los ajustes actuales sin errores"
-        else
-            _doc err "Tema de interfaz" "${tema_err:-anura-tema check falló}"
-        fi
+    # Botones de ventana (− □ ×): el plugin hyprbars solo carga en el Hyprland con el que se compiló.
+    # Si Arch subió Hyprland antes que anura-hyprbars, ventanas.lua pide compilarlo en el equipo.
+    local hv pv hx hb
+    hv=$(hyprctl version -j 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin).get("version",""))' 2>/dev/null)
+    pv=$(cat "$RIBBIT_ROOT/usr/share/anura/hyprbars-hyprland" 2>/dev/null)
+    if [[ -n $hv && -n $pv ]]; then
+        hx=$(printf %s "$hv" | od -An -tx1 | tr -d ' \n')
+        hb=${XDG_DATA_HOME:-$HOME/.local/share}/anura/hyprbars/$hx
+        if [[ $hv == "$pv" ]]; then _doc ok "Botones de ventana" "hyprbars del paquete, para Hyprland $hv"
+        elif [[ -f $hb/hyprbars.so ]]; then _doc ok "Botones de ventana" "hyprbars compilado en este equipo para Hyprland $hv"
+        elif [[ -e $hb.fallo ]]; then _doc err "Botones de ventana" "no se pudo compilar hyprbars para Hyprland $hv: prueba «anura-hyprbars-local $hx» o actualiza el sistema"
+        else _doc warn "Botones de ventana" "compilando hyprbars para Hyprland $hv (el paquete es para $pv)"; fi
     fi
 
     local steam=${RIBBIT_STEAM:-$HOME/.local/share/Steam}

@@ -38,11 +38,24 @@ hl.config({ misc = { focus_on_activate = true } })
 -- Se pide en CADA recarga: hl.plugin.load es declarativo (Hyprland descarga el plugin que no se pidió).
 -- En la primera pasada hl.plugin.hyprbars aún no existe: Hyprland lo carga y recarga sola.
 do
-    local so = "/usr/lib/hyprland-plugins/hyprbars.so"
+    local hv = hl.version() or ""
     local f = io.open("/usr/share/anura/hyprbars-hyprland")
     local v = f and f:read("l")
     if f then f:close() end
-    if v and v == hl.version() then pcall(hl.plugin.load, so) end
+    local so
+    if v and v == hv then
+        so = "/usr/lib/hyprland-plugins/hyprbars.so"
+    elseif hv ~= "" then
+        -- Arch subió Hyprland antes que anura-hyprbars: el plugin del paquete no carga en esta versión.
+        -- Se usa el que anura-hyprbars-local compiló en el equipo para esta versión; si no hay, se pide
+        -- (en segundo plano; al terminar recarga Hyprland y entra por aquí con el plugin ya listo).
+        local huella = hv:gsub(".", function(c) return string.format("%02x", c:byte()) end)
+        local base = (os.getenv("XDG_DATA_HOME") or ((os.getenv("HOME") or "") .. "/.local/share")) .. "/anura/hyprbars/"
+        local g = io.open(base .. huella .. "/hyprbars.so")
+        if g then g:close(); so = base .. huella .. "/hyprbars.so"
+        else pcall(hl.exec_cmd, "anura-hyprbars-local " .. huella) end
+    end
+    if so then pcall(hl.plugin.load, so) end
     if hl.plugin.hyprbars then
         hl.config({ plugin = { hyprbars = {
             enabled = true, bar_height = 38,
