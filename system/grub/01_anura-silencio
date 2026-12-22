@@ -2,10 +2,14 @@
 # AnuraOS · arranque sin texto entre el menú y Plymouth. Al arrancar una entrada, GRUB escribe
 # «Arrancando «AnuraOS Linux»» (y 10_linux sus «Loading Linux…») en una caja negra de su terminal.
 # Cada entrada llama primero a load_video (de 00_header): esta versión, igual a la de 00_header en EFI,
-# además le pone a la terminal el fondo del tema (el negro pasa a ser transparente sobre la imagen)
-# y la limpia: queda el mismo fondo del menú hasta que entra Plymouth. Los «Loading…» de 10_linux los
-# quita anura-grub-silencio (gancho de pacman). Solo afecta a la entrada que arranca: el editor («E»)
-# y la consola de GRUB siguen legibles.
+# además le pone a la terminal de fondo term_bg.png y la limpia: queda el fondo del menú hasta que
+# entra Plymouth. GRUB estira esa imagen a la caja de la terminal, que al arrancar ocupa x 357..1562,
+# y 273..806 en 1920×1080 (medido en la VM; no sigue terminal-top/left del tema): term_bg.png es ese
+# recorte de fondo.png (con la mitad de abajo del subtítulo, que cae dentro), así el resplandor y el
+# texto siguen sin corte. Con fondo.png entero GRUB lo encogía dentro de la caja (un rectángulo con
+# su propio resplandor) y con un color plano cortaba el brillo.
+# Los «Loading…» de 10_linux los quita anura-grub-silencio (gancho de pacman). Solo afecta a la
+# entrada que arranca: el editor («E») y la consola de GRUB siguen legibles.
 cat <<'FIN'
 function load_video {
   if [ x$grub_platform = xefi ]; then
@@ -23,7 +27,7 @@ function load_video {
   insmod png
   insmod regexp
   if regexp --set=1:anura_tema '^(.*)/theme\.txt$' "$theme"; then
-    background_image "$anura_tema/fondo.png"
+    background_image "$anura_tema/term_bg.png"
   fi
   set color_normal=black/black
   clear
