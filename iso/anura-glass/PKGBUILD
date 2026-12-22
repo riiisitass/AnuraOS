@@ -3,7 +3,7 @@
 # Plymouth, GRUB y Calamares. Reemplaza a los paquetes de la v1. scripts/build-iso.sh arma root/ antes de makepkg.
 pkgname=anura-glass
 pkgver=2.0
-pkgrel=15
+pkgrel=16
 pkgdesc="Escritorio Tonal Translúcido de AnuraOS v2 (Quickshell + Hyprland)"
 arch=('any')
 url="https://web.anuraos.workers.dev"
@@ -43,7 +43,8 @@ package() {
   local f mode
   while IFS= read -r -d '' f; do
     mode=644
-    case $f in ./usr/bin/*|./usr/lib/anura-glass/*|./usr/share/libalpm/scripts/*) mode=755 ;; esac
+    # /etc/grub.d: grub-mkconfig solo corre los ejecutables (01_anura-silencio quedaba en 644 y no se aplicaba)
+    case $f in ./usr/bin/*|./usr/lib/anura-glass/*|./usr/share/libalpm/scripts/*|./etc/grub.d/*) mode=755 ;; esac
     install -Dm$mode "$f" "$pkgdir/${f#./}"
   done < <(find . -type f -print0)
   # enlaces del usuario nuevo al shell y sus fondos (el shell busca ../assets junto a sí)
