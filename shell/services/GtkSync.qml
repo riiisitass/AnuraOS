@@ -4,7 +4,10 @@ import Quickshell
 import "../theme"
 
 // Apps GTK (Thunar, calculadora, editor…) con el mismo modo que el shell: tema adw-gtk3 claro u oscuro,
-// íconos WhiteSur, fuente Inter y cursor Bibata. Se aplica al arrancar y cada vez que cambia Theme.isDark.
+// íconos WhiteSur, fuente Inter y cursor Bibata. Las apps Qt igual: qt6ct con estilo Fusion y una paleta
+// propia (Zafiro clara u oscura y el acento elegido) que se escribe aquí.
+// Se aplica al arrancar y cada vez que cambian el modo, el acento o los botones de ventana; las apps Qt
+// ya abiertas toman los colores nuevos al volver a abrirse.
 Singleton {
     id: root
     function apply() {
@@ -34,10 +37,48 @@ window.background { background-color: $bg; }
 .view, iconview, treeview.view, scrolledwindow, viewport, notebook > stack, statusbar, .thunar .standard-view { background-color: transparent; }
 .sidebar, placessidebar list, placessidebar { background-color: $side; }
 FIN
-`, "gtk", dark ? "1" : "0", Prefs.windowButtons === "derecha" ? "appmenu:minimize,maximize,close" : "close,minimize,maximize:"])
+# apps Qt: estilo Fusion con la paleta Zafiro y el acento (qt6ct, paleta propia). Kvantum sin formas
+# propias pintaba las ventanas en gris y no respetaba los colores; Fusion usa cada color tal cual.
+acc="$3"
+if [ "$dark" = 1 ]; then
+    wt='#ffe6eaf2'; bt='#ff222938'; li='#ff2a3142'; ml='#ff1c2230'; dk='#ff0b0e14'; md='#ff222938'; tx='#ffe6eaf2'; br='#ffffffff'
+    btx='#ffe6eaf2'; bs='#ff0f131b'; wn='#ff171c26'; sh='#ff000000'; ab='#ff1c2230'; ttb='#ff222938'; ttt='#ffe6eaf2'; ph='#ff6b7385'; dis='#ff6b7385'
+else
+    wt='#ff11151e'; bt='#ffffffff'; li='#ffffffff'; ml='#ffeaf0f8'; dk='#ffc9d3e3'; md='#ffdfe6f0'; tx='#ff11151e'; br='#ffffffff'
+    btx='#ff11151e'; bs='#ffffffff'; wn='#fff3f6fb'; sh='#ff9aa6ba'; ab='#ffeaf0f8'; ttb='#ffffffff'; ttt='#ff11151e'; ph='#ff8a93a6'; dis='#ff8a93a6'
+fi
+a="#ff$acc"
+q="\${XDG_CONFIG_HOME:-$HOME/.config}/qt6ct"; mkdir -p "$q/colors"
+# orden de QPalette: WindowText Button Light Midlight Dark Mid Text BrightText ButtonText Base Window Shadow
+# Highlight HighlightedText Link LinkVisited AlternateBase NoRole ToolTipBase ToolTipText PlaceholderText Accent
+fila() { printf '%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, #ffffffff, %s, %s, %s, %s, %s, %s, %s, %s' "$1" "$bt" "$li" "$ml" "$dk" "$md" "$2" "$br" "$3" "$bs" "$wn" "$sh" "$4" "$a" "$a" "$ab" "$wn" "$ttb" "$ttt" "$ph" "$a"; }
+{
+    echo '[ColorScheme]'
+    echo "active_colors=$(fila "$wt" "$tx" "$btx" "$a")"
+    echo "inactive_colors=$(fila "$wt" "$tx" "$btx" "$a")"
+    echo "disabled_colors=$(fila "$dis" "$dis" "$dis" "$ml")"
+} > "$q/colors/Anura.conf"
+cat > "$q/qt6ct.conf" <<FIN
+[Appearance]
+color_scheme_path=$q/colors/Anura.conf
+custom_palette=true
+icon_theme=$ico
+standard_dialogs=default
+style=Fusion
+
+[Fonts]
+fixed="JetBrains Mono,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+general="Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+FIN
+`, "gtk", dark ? "1" : "0", Prefs.windowButtons === "derecha" ? "appmenu:minimize,maximize,close" : "close,minimize,maximize:",
+   Theme.accentPurple.toString().slice(1, 7)])   // sin «#»: la paleta Qt lo quiere en #AARRGGBB
     }
     property bool _dark: Theme.isDark
     on_DarkChanged: apply()
+    property color _acc: Theme.accentPurple
+    on_AccChanged: applyLater.restart()
+    // el acento cambia a la vez que el fondo o al arrastrar entre colores: se escribe una sola vez
+    Timer { id: applyLater; interval: 400; onTriggered: root.apply() }
     property string _lay: Prefs.windowButtons
     on_LayChanged: apply()
     Component.onCompleted: apply()

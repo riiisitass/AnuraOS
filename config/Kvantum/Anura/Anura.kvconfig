@@ -1,27 +1,28 @@
-# AnuraOS: tema Kvantum. Solo colores: las formas (SVG) son las del tema por defecto de Kvantum.
+# AnuraOS: tema Kvantum. Solo colores: las formas son las del tema por defecto de Kvantum.
+# Valores de fábrica (paleta Zafiro oscura); el shell lo reescribe al cambiar de modo o de acento.
 [%General]
 author=AnuraOS
-comment=Tema rana de AnuraOS
+comment=Tonal Translúcido · Zafiro
 translucent_windows=false
 composite=true
 
 [GeneralColors]
-window.color=#1a1b26
-base.color=#24283b
-alt.base.color=#2f344d
-button.color=#24283b
-light.color=#2f344d
-mid.light.color=#2f344d
-dark.color=#1a1b26
-mid.color=#24283b
-highlight.color=#84b98e
-inactive.highlight.color=#3f6a4b
-text.color=#c0caf5
-window.text.color=#c0caf5
-button.text.color=#c0caf5
-disabled.text.color=#565f89
-tooltip.text.color=#c0caf5
-highlight.text.color=#1a1b26
-link.color=#7aa2f7
-link.visited.color=#a9b1d6
-progress.indicator.text.color=#1a1b26
+window.color=#171C26
+base.color=#0F131B
+alt.base.color=#1C2230
+button.color=#222938
+light.color=#2A3142
+mid.light.color=#1C2230
+dark.color=#0B0E14
+mid.color=#222938
+highlight.color=#3B82F6
+inactive.highlight.color=#1C2230
+text.color=#E6EAF2
+window.text.color=#E6EAF2
+button.text.color=#E6EAF2
+disabled.text.color=#6B7385
+tooltip.text.color=#E6EAF2
+highlight.text.color=#FFFFFF
+link.color=#3B82F6
+link.visited.color=#3B82F6
+progress.indicator.text.color=#FFFFFF
