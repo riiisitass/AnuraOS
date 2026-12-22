@@ -1,0 +1,12 @@
+# AnuraOS: cada actualización de grub reescribe 10_linux con sus «Loading Linux…»; se vuelven a quitar.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Path
+Target = etc/grub.d/10_linux
+Target = etc/grub.d/01_anura-silencio
+
+[Action]
+Description = Arranque sin texto entre GRUB y Plymouth...
+When = PostTransaction
+Exec = /usr/share/libalpm/scripts/anura-grub-silencio

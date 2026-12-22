@@ -143,6 +143,8 @@ grep -q '^GRUB_CMDLINE_LINUX_DEFAULT=.*vt.global_cursor_default' "$T/etc/default
 } >> "$T/etc/default/grub"
 # sin otro sistema (Windows) en el disco, el menú espera 2 s en vez de 5
 os-prober 2>/dev/null | grep -q . || sed -i -E "s/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=2/" "$T/etc/default/grub"
+# sin «Loading Linux…» entre el menú y Plymouth (el gancho de pacman lo repite en cada actualización de grub)
+[[ -x $T/usr/share/libalpm/scripts/anura-grub-silencio ]] && ANURA_GRUB_SIN_REGENERAR=1 "$T/usr/share/libalpm/scripts/anura-grub-silencio" "$T"
 grub-mkconfig -o "$T/boot/grub/grub.cfg"
 
 msg "9. Firmando GRUB y los kernels con llaves propias (Secure Boot)"
