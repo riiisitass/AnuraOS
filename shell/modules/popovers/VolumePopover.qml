@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Pipewire
 import "../../theme"
 import "../../components"
@@ -18,12 +19,58 @@ PopoverCard {
     readonly property var nodes: Pipewire.nodes.values.filter(n => n.audio)
     readonly property var outputs: nodes.filter(n => n.isSink && !n.isStream)
     readonly property var inputs: nodes.filter(n => !n.isSink && !n.isStream && (n.properties["media.class"] || "").startsWith("Audio/Source"))
-    readonly property var apps: nodes.filter(n => n.isStream && !n.isSink && (n.properties["media.class"] || "") === "Stream/Output/Audio")
+    // una app que suena es un flujo «Stream/Output/Audio» (Quickshell lo marca isSink: no sirve para filtrar)
+    readonly property var apps: nodes.filter(n => n.isStream && (n.properties["media.class"] || "") === "Stream/Output/Audio")
     readonly property var rows: [outputs, inputs, apps][tab]
 
-    PwObjectTracker { objects: pop.open ? pop.nodes : [] }
+    // n.audio solo existe en nodos enlazados: se siguen todos mientras el panel está abierto
+    // (seguir solo los que ya tenían audio dejaba fuera a cada app nueva)
+    PwObjectTracker { objects: pop.open ? Pipewire.nodes.values : [] }
 
-    onOpenChanged: if (open) tab = apps.length ? 2 : 0
+    // empieza en «Apps» si algo suena; el panel se crea al abrirse y los flujos llegan un instante
+    // después, así que también cambia cuando aparecen (salvo que ya hayas elegido otra pestaña)
+    property bool picked: false
+    onOpenChanged: if (open) { picked = false; tab = apps.length ? 2 : 0; refreshRoutes() }
+
+    // ── Salida por app: por qué parlante o audífono suena cada una (pipewire-pulse) ──
+    // routes: id del nodo de PipeWire → { input: índice de pactl, sink: nombre de la salida }
+    property var routes: ({})
+    readonly property bool canRoute: outputs.length > 1
+    function refreshRoutes() { if (open && canRoute && !routeProc.running) routeProc.running = true }
+    onAppsChanged: { if (open && !picked && tab === 0 && apps.length) tab = 2; refreshRoutes() }
+    onTabChanged: refreshRoutes()
+    Process {
+        id: routeProc
+        command: ["sh", "-c", "pactl -f json list sink-inputs; echo; echo ---; pactl -f json list sinks"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const parts = text.split("\n---\n"), ins = JSON.parse(parts[0]), sinks = JSON.parse(parts[1])
+                    const byIdx = {}
+                    sinks.forEach(k => byIdx[k.index] = k.name)
+                    const r = {}
+                    ins.forEach(i => { const id = (i.properties || {})["object.id"]; if (id) r[id] = { input: i.index, sink: byIdx[i.sink] || "" } })
+                    pop.routes = r
+                } catch (e) { pop.routes = ({}) }
+            }
+        }
+    }
+    function routeOf(n) { return routes[String(n.id)] }
+    function outputName(sink) {
+        const o = outputs.find(x => x.name === sink)
+        return o ? label(o).replace(/^(Audio interno|Built-in Audio)\s*/i, "").replace(/\s+(Analog|Digital) Stereo.*$/i, "") || label(o) : "…"
+    }
+    // la app pasa a la salida siguiente
+    function cycleOutput(n) {
+        const r = routeOf(n)
+        if (!r || outputs.length < 2) return
+        const i = outputs.findIndex(x => x.name === r.sink), next = outputs[(i + 1) % outputs.length]
+        // execDetached: un Process reutilizado con otro comando a veces no volvía a arrancar
+        Quickshell.execDetached(["pactl", "move-sink-input", String(r.input), next.name])
+        // se ve al instante; no se vuelve a leer enseguida: pactl tarda en reflejar el cambio y
+        // una lectura temprana devolvía la salida anterior (el siguiente clic no hacía nada)
+        const nr = Object.assign({}, routes); nr[String(n.id)] = { input: r.input, sink: next.name }; routes = nr
+    }
 
     function label(n) {
         const p = n.properties || {}
@@ -125,7 +172,7 @@ PopoverCard {
                         font.pixelSize: Theme.labelSize + 1
                         color: pop.tab === seg.index ? Theme.inkOnTonal : Theme.textSecondary
                     }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pop.tab = seg.index }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { pop.picked = true; pop.tab = seg.index } }
                 }
             }
         }
@@ -162,7 +209,7 @@ PopoverCard {
             readonly property bool isDefault: pop.tab === 0 ? modelData === Pipewire.defaultAudioSink
                                               : pop.tab === 1 ? modelData === Pipewire.defaultAudioSource : false
             width: pop.cardWidth - Theme.space4 * 2
-            height: 60
+            height: pop.tab === 2 && pop.canRoute && pop.routeOf(modelData) ? 80 : 60
             radius: Theme.radiusMd
             color: row.isDefault ? Theme.tonalContainer : Theme.hoverTint
             border.width: 1
@@ -188,6 +235,26 @@ PopoverCard {
                         onClicked: pop.tab === 0 ? (Pipewire.preferredDefaultAudioSink = row.modelData)
                                                  : (Pipewire.preferredDefaultAudioSource = row.modelData)
                     }
+                }
+                // por dónde suena la app (con dos o más salidas): clic la pasa a la siguiente
+                Rectangle {
+                    readonly property var route: pop.tab === 2 && pop.canRoute ? pop.routeOf(row.modelData) : undefined
+                    visible: !!route
+                    width: Math.min(parent.width, outRow.implicitWidth + Theme.space2 * 2); height: visible ? 20 : 0
+                    radius: 10
+                    color: outArea.containsMouse ? Theme.tonalContainer : Qt.alpha(Theme.accentPurple, 0.12)
+                    Behavior on color { ColorAnimation { duration: Motion.fast } }
+                    Row {
+                        id: outRow
+                        anchors.centerIn: parent; spacing: 4
+                        Icon { anchors.verticalCenter: parent.verticalCenter; size: 11; color: Theme.textSecondary
+                               themeName: /head|auric/i.test(parent.parent.route ? pop.outputName(parent.parent.route.sink) : "") ? "audio-headphones-symbolic" : "audio-speakers-symbolic" }
+                        Txt { anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, 220)
+                              text: parent.parent.route ? pop.outputName(parent.parent.route.sink) : ""
+                              color: Theme.textSecondary; font.pixelSize: Theme.labelSize - 1 }
+                        Icon { anchors.verticalCenter: parent.verticalCenter; size: 10; color: Theme.textSecondary; themeName: "media-playlist-repeat-symbolic" }
+                    }
+                    MouseArea { id: outArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pop.cycleOutput(row.modelData) }
                 }
                 QSlider {
                     width: parent.width
