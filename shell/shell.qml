@@ -194,6 +194,7 @@ ShellRoot {
     Osd { id: osd }
     Toast {}
     ResizeChip {}
+    LockChip { id: lockChip }
 
     // qs -p ~/AnuraOS/shell/shell.qml ipc call overlay toggle launcher
     IpcHandler {
@@ -350,6 +351,7 @@ ShellRoot {
         target: "osd"
         function brightness(): void { osd.showBrightness() }
         function volume(): void { osd.show("volume", SystemStatus.volume, SystemStatus.muted) }
+        function caps(): void { lockChip.check() }
     }
     IpcHandler {
         target: "toast"

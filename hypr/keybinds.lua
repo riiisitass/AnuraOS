@@ -98,6 +98,12 @@ hl.bind("XF86AudioMute",         hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_
 hl.bind("XF86AudioMicMute",      hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),   { locked = true })
 hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("brightnessctl set 5%+ && " .. qs .. "osd brightness"), { locked = true, repeating = true })
 hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl set 5%- && " .. qs .. "osd brightness"), { locked = true, repeating = true })
+-- Bloq Mayús: aviso en pantalla; la tecla sigue funcionando (no se consume). Con Mayúsculas
+-- activas la tecla llega con el modificador CAPS, por eso hay dos atajos. La pausa deja que
+-- el teclado cambie de estado antes de leerlo.
+for _, k in ipairs({ "Caps_Lock", "CAPS + Caps_Lock" }) do
+    hl.bind(k, hl.dsp.exec_cmd("sleep 0.15; " .. qs .. "osd caps"), { non_consuming = true })
+end
 hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
 hl.bind("XF86AudioNext",  hl.dsp.exec_cmd("playerctl next"),       { locked = true })
 hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"),   { locked = true })
