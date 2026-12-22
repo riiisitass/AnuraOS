@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # AnuraOS: recompila hyprbars para el Hyprland instalado cuando el del paquete quedó desfasado (Arch actualizó
-# hyprland o sus bibliotecas antes que anura-hyprbars). Lo lanza anura-tema en segundo plano al aplicar el tema;
-# deja el plugin en ~/.local/share/anura/hyprbars/<huella>/hyprbars.so y vuelve a aplicar el tema para cargarlo.
+# hyprland antes que anura-hyprbars). Lo lanza hypr/ventanas.lua en segundo plano cuando la versión de Hyprland
+# no es la del paquete; deja el plugin en ~/.local/share/anura/hyprbars/<huella>/hyprbars.so y recarga Hyprland,
+# que entonces lo carga. La huella es la versión de Hyprland en hexadecimal.
 # Uso: anura-hyprbars-local <huella>
-# Si falla deja <huella>.fallo (anura-tema no reintenta en 6 h) y las ventanas siguen sin barra, como antes.
+# Si falla deja <huella>.fallo (no se reintenta en 6 h) y las ventanas siguen sin barra, como antes.
 set -uo pipefail
 
 huella=${1:?Uso: anura-hyprbars-local <huella>}
@@ -17,6 +18,8 @@ parche=${ANURA_HYPRBARS_PATCH:-/usr/share/anura/hyprbars-minimizar.patch}
 
 [[ -f $dest/hyprbars.so ]] && exit 0
 mkdir -p "$base"
+# falló hace menos de 6 h: no se reintenta en cada recarga de Hyprland
+[[ -n $(find "$base" -maxdepth 1 -name "$huella.fallo" -mmin -360 2>/dev/null) ]] && exit 0
 exec 9>"$base/.lock"
 flock -n 9 || exit 0                # ya hay una compilación en marcha
 
@@ -28,6 +31,8 @@ falla() {
     exit 1
 }
 rm -f "$base/$huella.fallo"
+# recién encendido puede no haber red todavía: hasta 2 minutos de espera
+for _ in $(seq 24); do curl -fsI --max-time 5 https://github.com >/dev/null 2>&1 && break; sleep 5; done
 
 # Commit de hyprland-plugins para este Hyprland (tabla oficial de hyprpm). Con el mismo Hyprland recompilado por
 # Arch (sin cambio de versión) vale el del paquete.
@@ -58,5 +63,5 @@ rm -rf "$tmp"
 # Las compilaciones para otros Hyprland ya no sirven.
 find "$base" -mindepth 1 -maxdepth 1 ! -name "$huella" ! -name .lock ! -name '*.log' -exec rm -rf {} +
 
-anura-tema apply >/dev/null 2>&1 || true
+hyprctl reload >/dev/null 2>&1 || true
 echo "hyprbars compilado para este Hyprland: $dest/hyprbars.so"
