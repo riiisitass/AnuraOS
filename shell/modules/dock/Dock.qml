@@ -135,7 +135,9 @@ PanelWindow {
     color: "transparent"
     // Ancho de la píldora + aire para el ícono escalado; alto + espacio para el tooltip
     implicitWidth: pill.width + Theme.space6 * 2
-    implicitHeight: Theme.barMargin + Theme.dockHeight + 64
+    // con la lista de ventanas sobre un ícono, la ventana crece de una vez hasta su alto final
+    // (no con la animación: cambiar el tamaño de la capa en cada cuadro es caro)
+    implicitHeight: Theme.barMargin + Theme.dockHeight + Math.max(64, tip.list ? tip.targetH + Theme.space3 + Theme.dockHoverLift + Theme.space2 : 0)
     // con una ventana maximizada el dock se esconde y la ventana llega hasta abajo;
     // vuelve al llevar el puntero al borde inferior
     readonly property bool maxed: (Hyprland.focusedWorkspace?.hasFullscreen ?? false) || Desk.zen
@@ -153,6 +155,7 @@ PanelWindow {
     mask: Region {
         Region { item: dock.tucked ? edge : pill }
         Region { item: tip.visible ? tip : null }
+        Region { item: tip.visible && tip.list ? tipBridge : null }
     }
 
     // ── Menú de una app (clic derecho) ──────────────────────
@@ -483,7 +486,7 @@ PanelWindow {
                         id: hh
                         cursorShape: Qt.PointingHandCursor
                         onHoveredChanged: if (hovered) tip.show(slot)
-                                          else if (tip.owner === slot) tip.owner = null
+                                          else if (tip.owner === slot) tip.leave()
                     }
                     TapHandler {
                         id: tap
@@ -521,13 +524,31 @@ PanelWindow {
         property string keys: ""
         // atajos reales de hypr/keybinds.lua para las apps fijas que tienen uno
         readonly property var shortcuts: ({ start: "Super+Espacio", ribbit: "Super+A", files: "Super+E", terminal: "Super+Enter" })
-        function show(s) { owner = s; text = s.modelData.label + (s.wins > 1 ? " · " + s.wins + " ventanas" : ""); keys = shortcuts[s.modelData.id] ?? "" }
+        // con ventanas abiertas el tooltip se vuelve una lista: ir directo a una o cerrarla
+        readonly property var wins: owner ? dock.windowsOf(owner.modelData) : []
+        readonly property bool list: wins.length > 0 && owner && owner.modelData.id !== "trash"
+        function show(s) { hideDelay.stop(); owner = s; text = s.modelData.label; keys = shortcuts[s.modelData.id] ?? "" }
+        // al salir del ícono hay un instante para llegar a la lista sin que se cierre
+        function leave() { hideDelay.restart() }
+        Timer { id: hideDelay; interval: 350; onTriggered: if (!tipHover.hovered) tip.owner = null }
+        HoverHandler { id: tipHover; onHoveredChanged: if (hovered) hideDelay.stop(); else tip.leave() }
+        // puente invisible entre el ícono y la lista: cruzar el hueco no la cierra
+        Item {
+            id: tipBridge
+            anchors { top: parent.bottom; horizontalCenter: parent.horizontalCenter }
+            width: 72; height: Theme.space3 + Theme.dockHoverLift + Theme.space2
+            HoverHandler { onHoveredChanged: if (hovered) hideDelay.stop(); else tip.leave() }
+        }
 
         elevated: true
-        shadow: false
-        radius: Theme.radiusFull
-        height: 28
-        width: tipRow.implicitWidth + Theme.space3 * 2
+        shadow: tip.list
+        tint: tip.list ? Theme.menuSmoke : Theme.glassElevated
+        radius: tip.list ? Theme.radiusLg : Theme.radiusFull
+        readonly property real targetH: tip.list ? tipList.implicitHeight + Theme.space2 * 2 : 28
+        height: targetH
+        width: tip.list ? Math.min(340, Math.max(240, tipRow.implicitWidth + Theme.space4 * 2)) : tipRow.implicitWidth + Theme.space3 * 2
+        Behavior on height { enabled: tip.opacity > 0; SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: Motion.qtEpsilon } }
+        Behavior on width { enabled: tip.opacity > 0; SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: Motion.qtEpsilon } }
         visible: opacity > 0
         opacity: owner ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
@@ -537,20 +558,79 @@ PanelWindow {
         y: pill.y - height - Theme.space3 - Theme.dockHoverLift
         Behavior on x { enabled: tip.opacity > 0; NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
 
-        Row {
-            id: tipRow
-            anchors.centerIn: parent
-            spacing: Theme.space2
-            Txt {
-                id: tipText
-                anchors.verticalCenter: parent.verticalCenter
-                text: tip.text
-                width: implicitWidth
-                font.pixelSize: Theme.labelSize + 1
-                font.weight: Font.Medium
+        Column {
+            id: tipList
+            x: tip.list ? Theme.space2 : 0
+            y: tip.list ? Theme.space2 : 0
+            width: tip.width - x * 2
+            spacing: 2
+            // cabecera (o el tooltip simple, sin ventanas)
+            Item {
+                width: parent.width; height: 28
+                Row {
+                    id: tipRow
+                    x: tip.list ? Theme.space2 : (parent.width - width) / 2
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: Theme.space2
+                    Txt {
+                        id: tipText
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: tip.text + (tip.list && tip.wins.length > 1 ? " · " + tip.wins.length + " ventanas" : "")
+                        width: implicitWidth
+                        font.pixelSize: Theme.labelSize + 1
+                        font.weight: tip.list ? Font.DemiBold : Font.Medium
+                    }
+                    Txt { visible: tip.keys !== ""; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth
+                          text: tip.keys; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+                }
             }
-            Txt { visible: tip.keys !== ""; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth
-                  text: tip.keys; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+            Repeater {
+                model: tip.list ? tip.wins : []
+                Rectangle {
+                    id: wrow
+                    required property var modelData
+                    required property int index
+                    width: tipList.width; height: 34; radius: Theme.radiusMd
+                    color: wh.hovered ? Theme.hoverTint : modelData.activated ? Qt.alpha(Theme.accentPurple, 0.14) : "transparent"
+                    Behavior on color { ColorAnimation { duration: Motion.fast } }
+                    // entra deslizándose un poco, en cascada
+                    opacity: 0
+                    property real dy: 6
+                    transform: Translate { y: wrow.dy }
+                    Component.onCompleted: rowIn.start()
+                    ParallelAnimation {
+                        id: rowIn
+                        NumberAnimation { target: wrow; property: "opacity"; to: 1; duration: Motion.fast + wrow.index * 30; easing.type: Motion.fastEasing }
+                        NumberAnimation { target: wrow; property: "dy"; to: 0; duration: Motion.fast + wrow.index * 30; easing.type: Motion.fastEasing }
+                    }
+                    Icon { id: wIc; x: Theme.space2; anchors.verticalCenter: parent.verticalCenter; size: 14
+                           themeName: dock.minimized(wrow.modelData) ? "window-minimize-symbolic" : wrow.modelData.activated ? "object-select-symbolic" : "window-symbolic"
+                           color: Theme.textSecondary }
+                    Txt {
+                        anchors { left: wIc.right; leftMargin: Theme.space2; right: wx.left; rightMargin: Theme.space1; verticalCenter: parent.verticalCenter }
+                        text: wrow.modelData.title || tip.text
+                        elide: Text.ElideRight
+                        font.pixelSize: Theme.labelSize + 1
+                        color: dock.minimized(wrow.modelData) ? Theme.textSecondary : Theme.textPrimary
+                    }
+                    HoverHandler { id: wh; cursorShape: Qt.PointingHandCursor }
+                    // primero la ventana y después se cierra la lista: al cerrarla esta fila deja de existir
+                    // y el resto del manejador ya no encuentra «dock»
+                    TapHandler { onTapped: { dock.focusWin(wrow.modelData); tip.owner = null } }
+                    // × para cerrar esa ventana (aparece al pasar por la fila)
+                    Rectangle {
+                        id: wx
+                        anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
+                        width: 26; height: 26; radius: 13
+                        opacity: wh.hovered ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+                        color: xh.hovered ? Qt.alpha(Theme.error, 0.85) : Theme.hoverTint
+                        Icon { anchors.centerIn: parent; themeName: "window-close-symbolic"; size: 12; color: xh.hovered ? "white" : Theme.textPrimary }
+                        HoverHandler { id: xh }
+                        TapHandler { onTapped: wrow.modelData.close() }
+                    }
+                }
+            }
         }
     }
 }
