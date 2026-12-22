@@ -156,7 +156,8 @@ OverlayWindow {
                                 { t: "Mostrar en la carpeta", a: () => Quickshell.execDetached(["thunar", t.replace(/\/[^\/]*$/, "")]) },
                                 { t: "Al celular", a: () => Quickshell.execDetached(["qs", "-p", Quickshell.shellDir + "/shell.qml", "ipc", "call", "share", "file", t]) }] })
                 else if (act.action === "qr") Notifs.toast(t.length > 3 ? "QR copiado" : "No se encontró un QR", t.slice(3), "edit-copy-symbolic")
-                else if (act.action === "ocr") Notifs.toast(t.length > 4 ? "Texto copiado" : "No se encontró texto", t.slice(4).split("\n")[0], "edit-copy-symbolic")
+                else if (act.action === "ocr") Notifs.toast(t.length > 4 ? "Texto copiado" : "No se encontró texto", t.slice(4).split("\n")[0], "edit-copy-symbolic",
+                    t.length > 4 ? { actions: [{ t: "Traducir", a: () => Ribbit.translate(t.slice(4)) }] } : undefined)
             }
         }
     }

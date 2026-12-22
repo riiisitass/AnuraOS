@@ -238,6 +238,14 @@ Singleton {
     Timer { id: captureLater; interval: 400; onTriggered: Overlays.capture() }
 
     // Respuesta en vivo: Ollama manda una línea JSON por trozo y la burbuja crece mientras llega.
+    // traducir con el modelo local (sin internet): al español, o al inglés si ya está en español.
+    // Abre la conversación para ver el resultado y poder copiarlo
+    function translate(text) {
+        text = (text || "").trim()
+        if (!text) { Notifs.toast("Nada que traducir", "Copia o selecciona un texto primero", "dialog-information-symbolic"); return }
+        Overlays.open("ribbit-panel")
+        send("Traduce este texto al español; si ya está en español, tradúcelo al inglés. Responde solo con la traducción, sin comentarios:\n\n" + text.slice(0, 4000))
+    }
     function send(text) {
         text = (text || "").trim()
         if (!text || busy) return
@@ -326,8 +334,8 @@ Singleton {
 
     function offlineReply(text) {
         return "No encuentro a Ollama en " + endpoint + ", así que por ahora respondo en modo local.\n\n" +
-               "Para encenderlo y descargar el modelo:\n" +
-               "```bash\nsudo systemctl enable --now ollama\nollama pull qwen2.5\n```\n" +
+               "Para instalarlo, encenderlo y descargar el modelo (unos 5 GB; con poca memoria, «qwen2.5:1.5b»):\n" +
+               "```bash\nsudo pacman -S --needed ollama\nsudo systemctl enable --now ollama\nollama pull qwen2.5\n```\n" +
                "Cuando esté listo, vuelve a preguntarme: «" + text + "»."
     }
 

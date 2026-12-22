@@ -256,6 +256,7 @@ ShellRoot {
         target: "ribbit"
         function ask(text: string): void { Ribbit.send(text); Overlays.open("ribbit-panel") }
         function welcome(): void { Overlays.open("ribbit-welcome") }
+        function translate(text: string): void { Ribbit.translate(text) }
     }
 
     // Panel de prueba de RibbitOrb y del cambio oscuro/claro
