@@ -271,6 +271,18 @@ Singleton {
         else if (!Prefs.replay && replay.running) replay.signal(2)    // SIGINT: se detiene sin guardar
     }
     Connections { target: Prefs; function onReplayChanged() { root._replaySync() } }
+
+    // ── Tu celular (KDE Connect) ── nada corre si no está activado; la batería se consulta solo al abrir
+    // el Centro de Control (refreshPhones), sin timers de fondo
+    property var phones: []                       // [{id, nombre, bateria, cargando}]
+    function _phoneSync() { Quickshell.execDetached(["anura-celular", Prefs.phone ? "encender" : "apagar"]); if (!Prefs.phone) phones = [] }
+    function refreshPhones() { if (Prefs.phone && !phoneProc.running) phoneProc.running = true }
+    Connections { target: Prefs; function onPhoneChanged() { root._phoneSync() } }
+    Process {
+        id: phoneProc
+        command: ["anura-celular", "estado"]
+        stdout: StdioCollector { onStreamFinished: { try { root.phones = JSON.parse(text) } catch (e) { root.phones = [] } } }
+    }
     Timer { id: replayRetry; interval: 5000; onTriggered: root._replaySync() }
     Process {
         id: replay
@@ -323,6 +335,7 @@ Singleton {
     // si el shell se reinició con Modo Juego puesto, Hyprland quedaba sin animaciones, con el mouse
     // sin aceleración y PipeWire en baja latencia: se devuelve todo (desenfoque y sombras, en Prefs.apply)
     Component.onCompleted: {
+        if (Prefs.phone) _phoneSync()
         hzLater.restart()   // arrancar con batería también baja a 60 Hz
         _replaySync()
         Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.config({ animations = { enabled = true }, input = { accel_profile = 'adaptive' } }) end"])

@@ -1263,6 +1263,43 @@ AppWindow {
                         text: Notifs.count > 0 ? "Borrar las " + Notifs.count + " notificaciones" : "No hay notificaciones guardadas"; onClicked: { Notifs.clearAll(); Notifs.toast("Notificaciones borradas", "El Centro de Control quedó vacío", "edit-clear-all-symbolic") } }
                     GlassButton { themeIcon: "preferences-system-notifications-symbolic"; text: "Probar un aviso"; onClicked: Notifs.toast("Así se ven los avisos", "Tonal Translúcido bajo la barra superior", "preferences-system-notifications-symbolic") }
                 }
+
+                // Tu celular: KDE Connect no viene en la ISO; se instala (unos 26 MB) y arranca solo si lo activas
+                Item { width: 1; height: Theme.space2 }
+                Label { text: "Tu celular" }
+                Item {
+                    id: phoneSet
+                    width: parent.width; height: phoneTog.height
+                    property bool installed: false
+                    property bool installing: false
+                    function check() { phoneCheck.running = true }
+                    Component.onCompleted: check()
+                    Process { id: phoneCheck; command: ["anura-celular", "instalado"]; onExited: code => { phoneSet.installed = code === 0; if (phoneSet.installed && phoneSet.installing) { phoneSet.installing = false; Prefs.set("phone", true) } } }
+                    // mientras se instala en la terminal, se mira cada 3 s si ya terminó (solo en ese momento)
+                    Timer { interval: 3000; repeat: true; running: phoneSet.installing && win.visible; onTriggered: phoneSet.check() }
+                    ToggleRow {
+                        id: phoneTog
+                        width: parent.width
+                        icon: "phone-symbolic"
+                        title: "Tu celular"
+                        sub: phoneSet.installing ? "Instalando KDE Connect en la terminal…"
+                           : Prefs.phone ? "Notificaciones y batería del teléfono, y enviarle archivos. En el celular instala KDE Connect y empareja"
+                           : phoneSet.installed ? "Apagado: no usa memoria ni red" : "Apagado. Al activarlo se instala KDE Connect (unos 26 MB)"
+                        checked: Prefs.phone
+                        onToggled: on => {
+                            if (!on) { Prefs.set("phone", false); return }
+                            if (phoneSet.installed) { Prefs.set("phone", true); return }
+                            phoneSet.installing = true
+                            Quickshell.execDetached(["kitty", "--title", "Tu celular", "sh", "-c",
+                                'sudo pacman -S --needed kdeconnect && sudo /usr/lib/anura/ufw-celular; echo; printf "Listo. Pulsa Enter para cerrar. "; read _'])
+                        }
+                    }
+                }
+                Row {
+                    visible: Prefs.phone && phoneSet.installed
+                    spacing: Theme.space2
+                    GlassButton { themeIcon: "phone-symbolic"; text: "Emparejar un celular"; onClicked: { Quickshell.execDetached(["kdeconnect-app"]); Overlays.close() } }
+                }
             }
 
             // ════ Modos ════
