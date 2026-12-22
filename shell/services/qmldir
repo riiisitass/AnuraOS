@@ -20,3 +20,5 @@ singleton OsdState 1.0 OsdState.qml
 singleton AppProc 1.0 AppProc.qml
 singleton Shortcuts 1.0 Shortcuts.qml
 singleton Privacy 1.0 Privacy.qml
+singleton Fusion 1.0 Fusion.qml
+singleton VideoWall 1.0 VideoWall.qml

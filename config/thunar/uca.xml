@@ -108,6 +108,17 @@
 	<other-files/>
 </action>
 <action>
+	<icon>preferences-desktop-wallpaper</icon>
+	<name>Usar como fondo animado</name>
+	<submenu></submenu>
+	<unique-id>anura-fondo-video</unique-id>
+	<command>sh -c 'qs -p "$HOME/.config/anura/shell/shell.qml" ipc call wallpaper video "$1"' fondo %f</command>
+	<description>El video queda de fondo de pantalla, sin sonido y en bucle; se pausa al jugar o con una ventana a pantalla completa</description>
+	<range>1-1</range>
+	<patterns>*.mp4;*.webm;*.mkv;*.MP4;*.WEBM;*.MKV</patterns>
+	<video-files/>
+</action>
+<action>
 	<icon>preferences-desktop-font</icon>
 	<name>Instalar fuente</name>
 	<submenu></submenu>

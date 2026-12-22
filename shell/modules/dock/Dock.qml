@@ -262,6 +262,8 @@ PanelWindow {
         // tamaño del dock: chico, normal o grande (crece desde abajo)
         scale: ({ chico: 0.85, grande: 1.15 })[Prefs.dockSize] ?? 1
         transformOrigin: Item.Bottom
+        // Fusión Anura: tras el bloqueo sube justo detrás de la onda
+        transform: Translate { y: (1 - Fusion.chrome) * (Theme.dockHeight + Theme.barMargin + Theme.space4) }
 
         // brillo en el canto superior del dock, justo sobre el ícono apuntado
         Rectangle {

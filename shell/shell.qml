@@ -86,6 +86,22 @@ ShellRoot {
 
     // Cortina de bloqueo (una sola, en el primer monitor)
     LockCurtain { screen: Quickshell.screens[0] }
+    // Fusión Anura al iniciar la sesión: una sola vez por sesión (si el shell se reinicia no se repite);
+    // en el primer inicio no, porque la bienvenida ya es la presentación y la taparía
+    LazyLoader {
+        id: intro
+        active: false
+        onActiveChanged: if (!active) Qt.callLater(gc)
+        FusionIntro { screen: Quickshell.screens[0]; onDone: { Fusion.introRunning = false; intro.active = false } }
+    }
+    Process {
+        running: true
+        command: ["sh", "-c", 'f="${XDG_RUNTIME_DIR:-/tmp}/anura-intro"; [ -e "$f" ] && exit 0; : > "$f"; echo si']
+        stdout: StdioCollector { onStreamFinished: {
+                if (this.text.trim() === "si" && Prefs.unlockAnim && !shellRoot.setupNeeded) { Fusion.introRunning = true; intro.active = true }
+                else Fusion.chrome = 1
+            } }
+    }
     LazyLoader {
         active: Prefs.scaleSecs > 0
         onActiveChanged: if (!active) Qt.callLater(gc)
@@ -251,6 +267,9 @@ ShellRoot {
     IpcHandler {
         target: "wallpaper"
         function set(path: string): void { Wallpaper.set(path) }
+        // fondo animado: ipc call wallpaper video <ruta> (Archivos › «Usar como fondo animado») / wallpaper image
+        function video(path: string): void { VideoWall.use(path) }
+        function image(): void { VideoWall.stop() }
     }
     IpcHandler {
         target: "ribbit"

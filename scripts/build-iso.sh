@@ -61,6 +61,12 @@ R=$PKGD/root
 msg "Armando anura-glass"
 install -d "$R/usr/share/anura-glass" "$R/usr/bin" "$R/etc/skel/.config"
 cp -r shell assets "$R/usr/share/anura-glass/"
+# shaders del shell (Fusión Anura): Qt 6 carga el .qsb compilado, no el GLSL (paquete qt6-shadertools)
+QSB=/usr/lib/qt6/bin/qsb
+[[ -x $QSB ]] || die "Falta qsb para compilar los shaders del shell: sudo pacman -S qt6-shadertools"
+for f in shell/shaders/*.frag; do
+    "$QSB" --qt6 -o "$R/usr/share/anura-glass/$f.qsb" "$f" || die "No compila el shader $f"
+done
 git describe --always --dirty > "$R/usr/share/anura-glass/version"
 install -d "$R/usr/share/anura-glass/bash"
 cp config/bash/* "$R/usr/share/anura-glass/bash/"

@@ -37,6 +37,8 @@ PanelWindow {
     readonly property bool tucked: maxed && !peek && !appMenu.visible
     property real barY: tucked ? -(Theme.barHeight + Theme.space4) : Theme.barMargin
     Behavior on barY { NumberAnimation { duration: Motion.ambient; easing.type: Motion.fastEasing } }
+    // Fusión Anura: tras el bloqueo las islas bajan justo detrás de la onda (sin Behavior: la sigue cuadro a cuadro)
+    readonly property real fusionOff: (1 - Fusion.chrome) * (Theme.barMargin + Theme.barHeight + Theme.space4)
     Timer { id: unpeek; interval: 700; onTriggered: bar.peek = false }
     HoverHandler { onHoveredChanged: if (hovered) unpeek.stop(); else { peekDelay.stop(); unpeek.restart() } }
     onMaxedChanged: if (!maxed) { peek = false; peekDelay.stop() }
@@ -77,7 +79,7 @@ PanelWindow {
         elevated: true
         radius: Theme.radiusFull
         x: Theme.barMargin
-        y: bar.barY
+        y: bar.barY - bar.fusionOff
         height: Theme.barHeight
         // simétrica: 12 px de vidrio antes del logo y después del último elemento (texto o puntos)
         width: brand.x + brand.implicitWidth
@@ -270,7 +272,7 @@ kill -TERM "$p"; for i in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$p" 2>/dev/null || e
         elevated: true
         radius: Theme.radiusFull
         anchors.horizontalCenter: parent.horizontalCenter
-        y: bar.barY
+        y: bar.barY - bar.fusionOff
         height: Theme.barHeight
 
         // Frame 19A: con música sonando la isla muestra carátula, título y ecualizador
@@ -530,7 +532,7 @@ kill -TERM "$p"; for i in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$p" 2>/dev/null || e
         radius: Theme.radiusFull
         anchors.right: parent.right
         anchors.rightMargin: Theme.barMargin
-        y: bar.barY
+        y: bar.barY - bar.fusionOff
         height: Theme.barHeight
         width: status.implicitWidth + Theme.space1 * 2
 

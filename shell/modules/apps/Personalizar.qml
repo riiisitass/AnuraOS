@@ -405,7 +405,7 @@ AppWindow {
                     Txt {
                         anchors.verticalCenter: parent.verticalCenter; width: 160; elide: Text.ElideRight
                         color: Theme.textSecondary
-                        readonly property var names: ["Morado", "Azul", "Cian", "Verde", "Naranja", "Gris"]
+                        readonly property var names: ["Azul zafiro", "Cian", "Verde", "Ámbar", "Rojo", "Gris"]   // en el orden de Theme.accents
                         text: {
                             if (Wallpaper.accentFromWallpaper) return "Tomado del fondo"
                             const i = Theme.accents.findIndex(c => Qt.colorEqual(c, Theme.accentPurple))
@@ -457,6 +457,31 @@ AppWindow {
                     }
                 }
                 GlassButton { themeIcon: "folder-pictures-symbolic"; text: "Abrir el selector en carrusel"; onClicked: { win.visible = false; Overlays.open("wallpapers") } }
+                // fondo animado (services/VideoWall.qml): se elige en Archivos con clic derecho en el video
+                Row {
+                    spacing: Theme.space2
+                    GlassButton {
+                        themeIcon: "video-x-generic-symbolic"; text: "Elegir video…"
+                        onClicked: Quickshell.execDetached(["sh", "-c", 'd=$(xdg-user-dir VIDEOS 2>/dev/null); [ -d "$d" ] || d=$HOME; thunar "$d"'])
+                    }
+                    GlassButton { visible: VideoWall.video !== ""; themeIcon: "edit-delete-symbolic"; text: "Quitar el video"; onClicked: VideoWall.stop() }
+                }
+                Txt {
+                    width: parent.width; wrapMode: Text.WordWrap; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
+                    text: VideoWall.status !== "" ? VideoWall.status
+                        : VideoWall.video !== "" ? "Fondo animado: " + VideoWall.video.replace(/^.*\//, "") + (VideoWall.shouldPause ? " · en pausa" : "")
+                        : "En Archivos, clic derecho en un video .mp4 o .webm › «Usar como fondo animado». Va sin sonido, en bucle, y se pausa al jugar o con una ventana a pantalla completa."
+                }
+                // Fusión Anura: la onda «Gota de Cristal» y el agua del bloqueo
+                Label { text: "Animación del fondo" }
+                ToggleRow { title: "Animación al desbloquear"; sub: "Una onda abre el escritorio al desbloquear y al iniciar la sesión"; checked: Prefs.unlockAnim; onToggled: on => Prefs.set("unlockAnim", on) }
+                ToggleRow {
+                    title: "Brisa en el agua en el bloqueo"
+                    sub: Fusion.lowPower ? "Sin aceleración gráfica no se anima (máquina virtual o sin controlador)"
+                       : Prefs.lockWater === "auto" ? "Automática en los fondos de lago" : "El agua se mueve con cualquier fondo"
+                    checked: Fusion.water
+                    onToggled: on => Prefs.set("lockWater", on ? (Fusion.lakeWallpaper ? "auto" : "si") : "no")
+                }
             }
 
             // ════ Resumen ════
