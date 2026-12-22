@@ -135,9 +135,13 @@ PanelWindow {
     // la carpeta que recibió archivos hace un pulso corto
     signal folderDropped(string name)
     Binding { target: Desk; property: "trashHot"; value: win.dragging && win.overTrash(win.dropPt.x, win.dropPt.y) }
+    // la Papelera del dock vive en la pantalla principal
+    readonly property bool onMain: win.screenRef === Quickshell.screens[0]
+    Binding { target: Desk; property: "dockTrashHot"; when: win.onMain; value: win.dragging && Desk.overDockTrash(win.dropPt.x, win.dropPt.y) }
     function drop(gx, gy) {
         const names = sel.indexOf(dragName) >= 0 ? sel : [dragName]
         if (overTrash(gx, gy)) { trash(names); Desk.trashDropped(); return }
+        if (onMain && Desk.overDockTrash(gx, gy)) { trash(names); Desk.dockTrashDropped(); return }
         const t = hitAt(gx, gy)
         const tf = files.find(f => f.name === t)
         if (tf && tf.dir && names.indexOf(t) < 0) {

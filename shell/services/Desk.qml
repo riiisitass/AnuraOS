@@ -79,6 +79,15 @@ Singleton {
     property bool trashHot: false
     // se soltó algo en la Papelera: pequeño pulso de confirmación
     signal trashDropped()
+    // Papelera del dock, en coordenadas de la pantalla principal (la publica el dock): el arrastre de
+    // íconos del escritorio también la toma como destino, igual que la Papelera del escritorio
+    property rect dockTrash: Qt.rect(0, 0, 0, 0)
+    property bool dockTrashHot: false
+    signal dockTrashDropped()
+    function overDockTrash(gx, gy) {
+        return dockTrash.width > 0 && gx >= dockTrash.x && gx <= dockTrash.x + dockTrash.width
+            && gy >= dockTrash.y && gy <= dockTrash.y + dockTrash.height
+    }
     // Pegar en el escritorio los archivos copiados (Thunar o Ctrl+C en el escritorio: text/uri-list)
     // pega en el escritorio los archivos copiados (Ctrl+C en Archivos); sin ninguno, lo avisa
     // en vez de no hacer nada
