@@ -21,4 +21,10 @@ post_upgrade() {
     if [ -x usr/bin/ufw ] && [ ! -e var/lib/anura/ufw-compartir ]; then
         usr/lib/anura/ufw-compartir 2>/dev/null && mkdir -p var/lib/anura && touch var/lib/anura/ufw-compartir
     fi
+    # Impresión (2026-12): los sistemas instalados antes quedaron sin cups.socket y no podían imprimir.
+    # Una vez: CUPS y Avahi pasan a activarse por socket.
+    if [ ! -e var/lib/anura/sockets-impresion ]; then
+        systemctl enable --now cups.socket cups.path avahi-daemon.socket >/dev/null 2>&1 || true
+        mkdir -p var/lib/anura && touch var/lib/anura/sockets-impresion
+    fi
 }
