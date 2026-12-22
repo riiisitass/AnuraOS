@@ -28,7 +28,8 @@ OverlayWindow {
     // el instalador repetido (queda «Instalar AnuraOS») y las que ocultó el usuario
     readonly property var clutter: ["lftp", "lstopo", "qv4l2", "qvidcap", "stoken-gui", "stoken-gui-small",
         "thunar-bulk-rename", "thunar-settings", "thunar-volman-settings", "xfce4-about", "qt6ct",
-        "kvantummanager", "calamares", "vim", "avahi-discover", "bssh", "bvnc", "electron", "cmake-gui"]
+        "kvantummanager", "calamares", "vim", "avahi-discover", "bssh", "bvnc", "electron", "cmake-gui",
+        "vkcube", "vkcubepp"]   // demos de prueba de vulkan-tools (la ISO trae vulkaninfo para diagnosticar)
     readonly property var allApps: DesktopEntries.applications.values
         .filter(e => !e.noDisplay && !clutter.includes(e.id) && !Prefs.hiddenApps.includes(e.id))
         .slice().sort((a, b) => a.name.localeCompare(b.name, "es"))
