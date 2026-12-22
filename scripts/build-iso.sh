@@ -202,6 +202,9 @@ KEYGRIP=$(gpg --batch --with-colons --with-keygrip --list-secret-keys "$FPR" | a
 gpg-connect-agent /bye >/dev/null
 /usr/lib/gnupg/gpg-preset-passphrase --preset "$KEYGRIP" < "$RDIR/passphrase"
 repo-add --sign --key "$FPR" "$REPO/anura.db.tar.gz" "$REPO"/*.pkg.tar.zst >/dev/null
+# out/repo = el [anura] completo (con anura-glass y ribbit), con archivos reales en vez de enlaces:
+# es lo que se sube a la release «repo» de GitHub. build-repo.sh deja ahí solo pkgs/ y quedaba desfasado.
+rm -rf out/repo && cp -rL "$REPO" out/repo
 
 msg "Preparando el perfil ($KIND) en $WORK"
 if [[ $WORK == /srv/* ]]; then sudo install -d -o "$USER" -g "$USER" "$(dirname "$WORK")"; fi

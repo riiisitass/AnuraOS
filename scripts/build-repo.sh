@@ -136,4 +136,4 @@ rm -rf out/repo && cp -rL "$REPO" out/repo
 if ((TESTING)); then
     rm -rf out/repo-testing && cp -rL "$TREPO" out/repo-testing
 fi
-msg "Repositorio listo: out/repo ($(find out/repo -name '*.pkg.tar.zst' | wc -l) paquetes)"
+msg "Repositorio listo: out/repo ($(find out/repo -name '*.pkg.tar.zst' | wc -l) paquetes; build-iso.sh le suma anura-glass y ribbit)"
