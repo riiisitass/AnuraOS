@@ -76,13 +76,31 @@ OverlayWindow {
         opacity: win.shown ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
 
-        Txt {
+        // sin ventanas: ícono en plano tonal, título y pista, como el resto de estados vacíos
+        Column {
             anchors.centerIn: parent
             visible: win.windows.length === 0
-            width: implicitWidth
-            text: "No hay ventanas abiertas"
-            font.pixelSize: Theme.titleSize
-            font.weight: Font.Medium
+            spacing: Theme.space2
+            Rectangle {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: 56; height: 56; radius: Theme.radiusMd
+                color: Theme.hoverTint
+                Icon { anchors.centerIn: parent; themeName: "window-new-symbolic"; size: 26; opacity: 0.7 }
+            }
+            Txt {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: implicitWidth
+                text: "No hay ventanas abiertas"
+                font.pixelSize: Theme.titleSize
+                font.weight: Font.Medium
+            }
+            Txt {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: implicitWidth
+                text: "Abre una app desde el dock o con Super"
+                color: Theme.textSecondary
+                font.pixelSize: Theme.labelSize + 1
+            }
         }
 
         Repeater {

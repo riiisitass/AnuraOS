@@ -300,14 +300,30 @@ PopoverCard {
         }
     }
 
-    // Dispositivos Bluetooth
-    Txt {
+    // Dispositivos Bluetooth (vacío: ícono, título y pista, como el resto de estados vacíos)
+    Column {
         width: parent.width
         visible: pop.tab === 1 && (!SystemStatus.btAvailable || btList.count === 0)
-        text: !SystemStatus.btAvailable ? "Este equipo no tiene Bluetooth"
-            : !SystemStatus.btEnabled ? "El Bluetooth está apagado" : "No hay dispositivos vinculados"
-        color: Theme.textSecondary
-        font.pixelSize: Theme.labelSize + 1
+        spacing: Theme.space1
+        topPadding: Theme.space3
+        bottomPadding: Theme.space3
+        Icon {
+            anchors.horizontalCenter: parent.horizontalCenter
+            themeName: SystemStatus.btEnabled ? "bluetooth-active-symbolic" : "bluetooth-disabled-symbolic"
+            size: 24; opacity: 0.55
+        }
+        Txt {
+            width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
+            font.weight: Font.Medium
+            text: !SystemStatus.btAvailable ? "Este equipo no tiene Bluetooth"
+                : !SystemStatus.btEnabled ? "El Bluetooth está apagado" : "No hay dispositivos vinculados"
+        }
+        Txt {
+            visible: SystemStatus.btAvailable
+            width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
+            color: Theme.textSecondary; font.pixelSize: Theme.labelSize
+            text: SystemStatus.btEnabled ? "Los dispositivos vinculados aparecerán aquí" : "Enciéndelo desde el Centro de control"
+        }
     }
     Repeater {
         id: btList
