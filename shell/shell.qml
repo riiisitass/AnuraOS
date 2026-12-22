@@ -174,6 +174,7 @@ ShellRoot {
     }
     LazyOverlay { name: "keys"; KeysSheet {} }
     LazyOverlay { name: "overview"; Overview {} }
+    LazyOverlay { name: "quicklook"; QuickLook { path: Overlays.lookPath } }
     property string sharePath: ""
     LazyOverlay { name: "share"; SharePopover { path: shellRoot.sharePath } }   // un archivo al celular por QR     // Super + Tab: todas las ventanas del escritorio
     LazyLoader {
@@ -408,6 +409,11 @@ ShellRoot {
         target: "pomodoro"
         function toggle(): void { Focus.toggle() }
         function reset(): void { Focus.reset() }
+    }
+    IpcHandler {
+        // vista rápida de un archivo
+        target: "quicklook"
+        function file(path: string): void { Overlays.quickLook(path) }
     }
     IpcHandler {
         // compartir un archivo por QR en la red local (clic derecho en Archivos, aviso de captura)

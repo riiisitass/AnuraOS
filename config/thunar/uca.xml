@@ -2,6 +2,22 @@
 <!-- AnuraOS v2 · acciones del clic derecho en Archivos (Thunar) -->
 <actions>
 <action>
+	<icon>document-preview</icon>
+	<name>Vista rápida</name>
+	<submenu></submenu>
+	<unique-id>anura-vista-rapida</unique-id>
+	<command>sh -c 'qs -p "$HOME/.config/anura/shell/shell.qml" ipc call quicklook file "$1"' vista %f</command>
+	<description>Ver la foto, el PDF, el texto, el audio o el video sin abrir una app</description>
+	<range>1-1</range>
+	<patterns>*</patterns>
+	<directories/>
+	<audio-files/>
+	<image-files/>
+	<other-files/>
+	<text-files/>
+	<video-files/>
+</action>
+<action>
 	<icon>utilities-terminal</icon>
 	<name>Abrir terminal aquí</name>
 	<submenu></submenu>
