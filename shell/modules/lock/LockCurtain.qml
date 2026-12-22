@@ -47,6 +47,7 @@ PanelWindow {
     function lock() {
         if (active || locker.running) return
         active = true
+        Quickshell.execDetached(["sh", "-c", 'mountpoint -q "$HOME/Bóveda" && fusermount3 -u "$HOME/Bóveda"'])
         curtain.y = -sh
         curtain.edge = 64
         down.start()
