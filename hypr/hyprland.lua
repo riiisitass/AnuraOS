@@ -141,11 +141,20 @@ hl.config({
 -- solo la ventana principal: con la clase sola, el diálogo «¿Instalar ahora?» también se agrandaba a 1360×820
 -- y su contenido quedaba en la esquina de una ventana vacía
 hl.window_rule({ name = "instalador", match = { class = "^(calamares|io.calamares.calamares)$", title = "^(Instalador de AnuraOS)$" }, float = true, center = true, size = "1360 820" })
--- sus diálogos («¿Instalar ahora?», errores): Hyprland los dejaba pegados a la esquina de la ventana.
--- Ninguna regla (`move` ni `center`) sirve: Qt los recoloca justo después de abrirse. Se centran un instante más tarde.
+-- sus diálogos («¿Instalar ahora?», errores) se abren centrados y hasta un segundo después saltan a la
+-- esquina de la ventana: ni las reglas ni centrarlos una vez sirven. Se vuelven a centrar si se mueven
+-- o cambian de tamaño durante los primeros 4 segundos.
 pcall(hl.on, "window.open", function(w)
     if not w or not w.class:match("calamares") or w.title == "Instalador de AnuraOS" then return end
-    hl.timer(function() hl.dispatch(hl.dsp.window.center({ window = w })) end, { timeout = 80, type = "oneshot" })
+    local antes, vueltas = "", 0
+    local function centrar()
+        vueltas = vueltas + 1
+        local ok, t = pcall(function() return w.at.x .. "," .. w.at.y .. "," .. w.size.x .. "," .. w.size.y end)
+        if not ok then return end       -- ya se cerró
+        if t ~= antes then antes = t; hl.dispatch(hl.dsp.window.center({ window = w })) end
+        if vueltas < 40 then hl.timer(centrar, { timeout = 100, type = "oneshot" }) end
+    end
+    hl.timer(centrar, { timeout = 80, type = "oneshot" })
 end)
 -- terminales de tareas (instalar, quitar, actualizar): flotantes, centradas y delante de la Tienda
 hl.window_rule({ name = "tareas", match = { class = "^(anura-tarea)$" }, float = true, center = true, size = "980 600" })
