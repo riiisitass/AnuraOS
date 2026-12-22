@@ -175,6 +175,12 @@ pacman-key --populate archlinux cachyos anura
 msg "11. Servicios por defecto"
 # SYSTEMD_OFFLINE: nunca hablar con el systemd del live que ejecuta Calamares.
 SYSTEMD_OFFLINE=1 systemctl preset-all
+# preset-all deja apagados los servicios de las máquinas virtuales: en VirtualBox o VMware el sistema
+# instalado quedaba sin portapapeles compartido, sin ajuste de pantalla y sin el servicio del anfitrión
+case $(systemd-detect-virt || true) in
+    oracle) SYSTEMD_OFFLINE=1 systemctl enable vboxservice.service || true ;;
+    vmware) SYSTEMD_OFFLINE=1 systemctl enable vmtoolsd.service || true ;;
+esac
 
 msg "12. Quitando las herramientas del live y de las máquinas virtuales que no se usan"
 virt=$(systemd-detect-virt || true)
