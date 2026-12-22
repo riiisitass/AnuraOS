@@ -6,6 +6,8 @@ import calamares.slideshow 1.0
 Presentation {
     id: presentation
     Timer { interval: 7000; running: presentation.activatedInCalamares; repeat: true; onTriggered: presentation.goToNextSlide() }
+    // fondo propio: sin él, el área de la presentación salía blanca y las tarjetas (claras) no se leían
+    Rectangle { anchors.fill: parent; z: -1; color: "#1C1C26" }
 
     component Card: Slide {
         property string title
