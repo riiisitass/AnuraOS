@@ -44,7 +44,10 @@ Singleton {
                                  "aviso", Quickshell.shellDir + "/../assets/sonidos", t])
     }
     property var seenApps: []                // apps que mandaron algo en esta sesión (para silenciarlas)
-    readonly property bool quietNow: Prefs.quietNights && (Clock.now.getHours() >= 22 || Clock.now.getHours() < 7)
+    // en silencio: de noche (si está activado) o mientras corre un enfoque del Pomodoro. Solo calla los
+    // avisos de las apps (quedan en el centro de control); los del sistema y del propio Pomodoro sí salen
+    readonly property bool quietNow: (Prefs.quietNights && (Clock.now.getHours() >= 22 || Clock.now.getHours() < 7))
+                                     || (Focus.running && !Focus.onBreak)
     function toggleMute(app) {
         Prefs.set("mutedApps", Prefs.mutedApps.indexOf(app) >= 0 ? Prefs.mutedApps.filter(a => a !== app) : Prefs.mutedApps.concat([app]))
     }
