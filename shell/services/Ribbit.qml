@@ -181,7 +181,7 @@ Singleton {
         if (/\bwi-?fi\b/.test(q) && /(activa|enciende|prende|desactiva|apaga|quita)/.test(q)) { SystemStatus.setWifi(!off); return off ? "Apagué el Wi-Fi." : "Encendí el Wi-Fi." }
         if (/bluetooth/.test(q) && /(activa|enciende|prende|desactiva|apaga|quita)/.test(q)) { SystemStatus.setBluetooth(!off); return off ? "Apagué el Bluetooth." : "Encendí el Bluetooth." }
         if (/modo juego/.test(q)) { SystemStatus.setGameMode(!off); return off ? "Desactivé el Modo Juego." : "Activé el Modo Juego: menos efectos y más rendimiento." }
-        if (/cafeina|(no|que no) se apague la pantalla/.test(q)) { SystemStatus.setCaffeine(!off); return off ? "Desactivé Cafeína." : "Activé Cafeína: la pantalla no se apagará sola." }
+        if (/cafeina|mant(en|ener|enga) (la pantalla |el (pc|equipo) )?(activ|encendid)|(no|que no) se apague la pantalla/.test(q)) { SystemStatus.setCaffeine(!off); return off ? "Apagué «Mantener activo»." : "Encendí «Mantener activo»: la pantalla no se apagará sola." }
         if ((m = q.match(/brillo (?:al |a |en )?(\d{1,3})/))) { SystemStatus.setBrightness(Math.min(100, +m[1]) / 100); return "Brillo al " + Math.min(100, +m[1]) + " %." }
         if (/vacia(r)? (la )?papelera/.test(q)) { Notifs.emptyTrash(); return "Vacié la papelera." }
         if (/^(apaga|apagar)( el| la)? (pc|equipo|computador|computadora|sistema)|^(reinicia|reiniciar)|^(cierra|cerrar) (la )?sesion/.test(q)) { Overlays.open("session"); return "Te abro el menú de sesión para que confirmes." }
