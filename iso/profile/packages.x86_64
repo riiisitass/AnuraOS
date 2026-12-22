@@ -132,6 +132,7 @@ tesseract-data-eng
 satty
 wf-recorder
 gpu-screen-recorder
+qrencode
 python-pillow
 # Impresoras: CUPS con controladores comunes, detección en la red y ventana de ajustes
 cups

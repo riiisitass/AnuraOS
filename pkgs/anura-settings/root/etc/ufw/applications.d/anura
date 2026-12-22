@@ -7,3 +7,8 @@ ports=27031:27036/udp|27036:27037/tcp
 title=LocalSend
 description=Compartir archivos en la red local con LocalSend
 ports=53317/tcp|53317/udp
+
+[AnuraCompartir]
+title=Compartir por QR
+description=Enviar un archivo al celular desde Archivos o una captura (solo mientras se comparte)
+ports=53319/tcp

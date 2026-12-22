@@ -6,4 +6,5 @@ ufw default deny incoming
 ufw default allow outgoing
 ufw allow Steam-RemotePlay
 ufw allow LocalSend
+/usr/lib/anura/ufw-compartir
 sed -i 's/^ENABLED=no$/ENABLED=yes/' /etc/ufw/ufw.conf
