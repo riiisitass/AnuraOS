@@ -150,6 +150,7 @@ Singleton {
     property real _brightBat: -1
     onOnBatteryChanged: {
         _applyHz()
+        if (gameMode) _latency(!onBattery)   // se desenchufa jugando: vuelve el reposo profundo
         if (!hasBacklight || !hasBattery) return
         if (onBattery) { _brightAC = brightness; _fadeBrightness(_brightBat >= 0 ? _brightBat : Math.min(brightness, Math.max(0.3, brightness * 0.7))) }
         else { _brightBat = brightness; if (_brightAC >= 0) _fadeBrightness(_brightAC) }
@@ -241,6 +242,12 @@ Singleton {
         hzLater.restart()   // arrancar con batería también baja a 60 Hz
         Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.config({ animations = { enabled = true }, input = { accel_profile = 'adaptive' } }) end"])
         Quickshell.execDetached(["pw-metadata", "-n", "settings", "0", "clock.force-quantum", "0"])
+        _latency(false)
+    }
+    // Modo Juego con cargador (o equipo de escritorio): el procesador no baja a reposo profundo
+    // (anura-latencia.service mantiene /dev/cpu_dma_latency en 0; polkit deja arrancarlo sin contraseña)
+    function _latency(on) {
+        Quickshell.execDetached(["systemctl", "--no-ask-password", on ? "start" : "stop", "anura-latencia.service"])
     }
     // Modo Juego: todo lo que se pueda soltar mientras se juega, y de vuelta como estaba al salir
     function setGameMode(on) {
@@ -259,12 +266,14 @@ Singleton {
             if (powerProfile && powerProfile !== "performance" && !onBattery) { _beforeGame = powerProfile; setPowerProfile("performance") }
             // audio de baja latencia: PipeWire trabaja en bloques de 128 muestras (≈2,7 ms a 48 kHz)
             Quickshell.execDetached(["pw-metadata", "-n", "settings", "0", "clock.force-quantum", "128"])
+            if (!onBattery) _latency(true)
             // los avisos emergentes callan mientras dure (Notifs mira gameMode; los urgentes sí pasan)
         } else {
             Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.config({ animations = { enabled = true }, input = { accel_profile = 'adaptive' } }) end"])
             Prefs.apply()        // desenfoque y sombras según las preferencias (Modo Ligero incluido)
             Quickshell.execDetached(["pw-metadata", "-n", "settings", "0", "clock.force-quantum", "0"])   // PipeWire decide otra vez
             if (_beforeGame) { setPowerProfile(_beforeGame); _beforeGame = "" }
+            _latency(false)
             Quickshell.execDetached(["sh", "-c", 'f="$XDG_RUNTIME_DIR/anura-sync-pausadas"; [ -f "$f" ] || exit 0; while read -r u; do case "$u" in proc:*) pkill -CONT -x "${u#proc:}";; *) systemctl --user start "$u";; esac; done < "$f"; rm -f "$f"'])
         }
     }

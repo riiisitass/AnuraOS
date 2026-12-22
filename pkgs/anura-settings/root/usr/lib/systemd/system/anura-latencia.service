@@ -1,0 +1,9 @@
+[Unit]
+Description=AnuraOS: procesador sin reposo profundo (Modo Juego con cargador)
+Documentation=https://docs.kernel.org/power/pm_qos_interface.html
+
+[Service]
+# Mientras /dev/cpu_dma_latency siga abierto con 0, ningún núcleo baja a los estados de reposo
+# profundos (C-states): cada cuadro empieza sin esperar a que el procesador despierte. Al detener el
+# servicio se cierra el archivo y el kernel vuelve a su manejo normal. Lo arranca y detiene el shell.
+ExecStart=/bin/bash -c 'exec 3>/dev/cpu_dma_latency && printf "\\0\\0\\0\\0" >&3 && exec sleep infinity'
