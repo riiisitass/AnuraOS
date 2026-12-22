@@ -112,7 +112,7 @@ print(n)`]
     function schedule() {
         const h = Clock.now.getHours()
         const dark = (h >= 19 || h < 7) ? 1 : 0, night = (h >= 20 || h < 7) ? 1 : 0
-        if (Prefs.autoDark && dark !== lastDark) Theme.isDark = dark === 1
+        if (Prefs.autoDark && dark !== lastDark) ThemeFade.set(dark === 1)
         if (Prefs.autoNightLight && night !== lastNight) SystemStatus.setNightLight(night === 1)
         lastDark = dark; lastNight = night
     }

@@ -103,7 +103,7 @@ OverlayWindow {
         { name: "Captura de pantalla", where: "Captura", icon: "camera-photo-symbolic", k: "captura pantallazo screenshot", run: () => Overlays.capture() },
         { name: "Captura en 5 segundos", icon: "camera-photo-symbolic", k: "captura pantallazo temporizador espera retraso", run: () => Quickshell.execDetached(["anura-screenshot", "espera", "5"]) },
         { name: "Grabar pantalla", where: "Captura", icon: "media-record-symbolic", k: "grabar video pantalla record", run: () => SystemStatus.toggleRecord() },
-        { name: Theme.isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro", icon: Theme.isDark ? "weather-clear-symbolic" : "weather-clear-night-symbolic", k: "modo claro oscuro tema apariencia dark light", run: () => Theme.isDark = !Theme.isDark },
+        { name: Theme.isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro", icon: Theme.isDark ? "weather-clear-symbolic" : "weather-clear-night-symbolic", k: "modo claro oscuro tema apariencia dark light", run: () => ThemeFade.toggle() },
         { name: "No molestar por 1 hora", icon: "notifications-disabled-symbolic", k: "no molestar hora silencio", run: () => Notifs.dndFor(60) },
         { name: "No molestar", where: "Centro de control", icon: "notifications-disabled-symbolic", k: "no molestar notificaciones silencio", run: () => Notifs.doNotDisturb = !Notifs.doNotDisturb },
         { name: "Vaciar papelera", where: "Papelera", icon: "user-trash-full-symbolic", k: "vaciar papelera basura trash", run: sh('gio trash --empty && notify-send -a AnuraOS "Papelera vacía"') },

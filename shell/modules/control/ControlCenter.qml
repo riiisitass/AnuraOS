@@ -180,7 +180,7 @@ OverlayWindow {
                         width: parent.half; text: "Modo oscuro"
                         themeIcon: Theme.isDark ? "weather-clear-night-symbolic" : "weather-clear-symbolic"
                         checked: Theme.isDark
-                        onClicked: Theme.isDark = !Theme.isDark
+                        onClicked: ThemeFade.toggle()
                     }
                     QuickTile {
                         width: parent.half; text: "No molestar"
