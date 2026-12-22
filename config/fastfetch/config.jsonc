@@ -1,7 +1,7 @@
 // AnuraOS v2 · fastfetch: el símbolo en morado y dos líneas.
 {
   "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
-  "logo": { "type": "file", "source": "~/.config/fastfetch/rana.txt", "color": { "1": "magenta" }, "padding": { "top": 0, "left": 2, "right": 4 } },
+  "logo": { "type": "file", "source": "~/.config/fastfetch/rana.txt", "color": { "1": "blue" }, "padding": { "top": 0, "left": 2, "right": 4 } },
   "display": { "separator": "", "color": { "keys": "white" } },
   "modules": [
     { "type": "custom", "format": "\u001b[97mAnuraOS" },

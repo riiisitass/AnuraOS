@@ -4,7 +4,7 @@
 #
 #   scripts/branding-logos.sh
 #
-# Baldosas con el degradado firma (#6366F1 → #A855F7) para el arranque, GRUB y Calamares;
+# Baldosas con el degradado firma (azul zafiro #3B82F6 → #1D4ED8) para el arranque, GRUB y Calamares;
 # símbolo suelto en blanco para los avatares de SDDM y Calamares, el ícono de GRUB y el bloqueo.
 set -euo pipefail
 
@@ -39,7 +39,7 @@ render() {
 }
 
 defs='<defs>
-  <linearGradient id="firma" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366F1"/><stop offset="1" stop-color="#A855F7"/></linearGradient>
+  <linearGradient id="firma" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3B82F6"/><stop offset="1" stop-color="#1D4ED8"/></linearGradient>
   <filter id="brillo" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="18"/></filter>
   <filter id="sombra" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"/></filter>
   <filter id="sombra-chica" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.6"/></filter>
@@ -55,7 +55,7 @@ tile() {
     local x=$(( (s - l) / 2 ))
     local fondo=""
     case $halo in
-        brillo) fondo="<rect x=\"$o\" y=\"$o\" width=\"$t\" height=\"$t\" rx=\"$r\" fill=\"#7C5CF5\" opacity=\"0.55\" filter=\"url(#brillo)\"/>" ;;
+        brillo) fondo="<rect x=\"$o\" y=\"$o\" width=\"$t\" height=\"$t\" rx=\"$r\" fill=\"#3B82F6\" opacity=\"0.55\" filter=\"url(#brillo)\"/>" ;;
         sombra) fondo="<rect x=\"$o\" y=\"$((o + 2))\" width=\"$t\" height=\"$t\" rx=\"$r\" fill=\"#000000\" opacity=\"0.35\" filter=\"url(#sombra)\"/>" ;;
     esac
     printf '%s%s<rect x="%s" y="%s" width="%s" height="%s" rx="%s" fill="url(#firma)"/><rect x="%s.5" y="%s.5" width="%s" height="%s" rx="%s" fill="none" stroke="#FFFFFF" stroke-opacity="0.22"/><g transform="translate(%s %s) scale(%s)">%s</g>' \
@@ -79,7 +79,6 @@ render system/calamares/branding/anura-glass/logo.png 256 "$(tile 256 256 58 nad
 
 echo "» Símbolo suelto"
 render system/sddm/anura-glass/rana.png 128 "$(suelto 128 120 display 0)"
-render system/calamares/branding/anura-glass/rana.png 128 "$(suelto 128 120 display 0)"
 render system/grub/anura-glass/icons/anura.png 24 "$(suelto 24 24 sm 0)"
 # bloqueo (hyprlock y la cortina del shell): de noche con sombra suave, de día sin halo
 render shell/assets/anura-bloqueo-noche.png 128 "$(suelto 128 96 display 1)"
