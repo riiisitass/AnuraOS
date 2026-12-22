@@ -1682,6 +1682,43 @@ AppWindow {
                 }
                 Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 2
                       text: "Las reparaciones se abren en una terminal y piden tu contraseña: ahí ves cada paso y puedes cancelar." }
+
+                // respaldo del entorno: ajustes, dock, fondo y lista de apps en un archivo
+                Process {
+                    id: respProc
+                    property string out: ""
+                    command: ["sh", "-c", 'f="$HOME/anura-respaldo-$(date +%F).tar.gz"; ribbit respaldo exportar "$f" >/dev/null 2>&1 && echo "$f"']
+                    stdout: StdioCollector { onStreamFinished: respProc.out = text.trim() }
+                    onExited: code => {
+                        if (code === 0 && respProc.out)
+                            Notifs.toast("Respaldo listo", respProc.out.split("/").pop() + " · en el otro equipo: ribbit respaldo restaurar", "document-save-symbolic",
+                                         { actions: [{ t: "Mostrar en la carpeta", a: () => Quickshell.execDetached(["xdg-open", Quickshell.env("HOME")]) }] })
+                        else Notifs.toast("No se pudo crear el respaldo", "Prueba en una terminal: ribbit respaldo exportar", "dialog-error-symbolic")
+                    }
+                }
+                Label { text: "Llevar tu AnuraOS a otro equipo" }
+                Rectangle {
+                    width: parent.width; height: 64; radius: Theme.radiusXs + 4
+                    color: Theme.cardFill
+                    Rectangle {
+                        id: bIc
+                        x: Theme.space4; anchors.verticalCenter: parent.verticalCenter
+                        width: 36; height: 36; radius: 10; color: Theme.hoverTint
+                        Icon { anchors.centerIn: parent; themeName: "document-save-symbolic"; size: 18 }
+                    }
+                    Column {
+                        anchors { left: bIc.right; leftMargin: Theme.space3; right: bBtn.left; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
+                        spacing: 1
+                        Txt { width: parent.width; text: "Exportar mi AnuraOS"; font.weight: Font.Medium }
+                        Txt { width: parent.width; text: "Ajustes, dock, fondo y lista de apps en un archivo; sin contraseñas ni documentos"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+                    }
+                    GlassButton {
+                        id: bBtn
+                        anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                        text: respProc.running ? "Exportando…" : "Exportar"
+                        onClicked: if (!respProc.running) respProc.running = true
+                    }
+                }
             }
 
             // ════ Acerca de (Frame 12) ════

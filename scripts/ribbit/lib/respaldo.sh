@@ -1,0 +1,121 @@
+# shellcheck shell=bash
+# ribbit respaldo [exportar [<archivo>] | restaurar <archivo>]
+# Lleva tu AnuraOS a otro equipo: preferencias de Personalizar, dock, escritorio, fondo propio,
+# portapapeles fijado, ajustes de Hyprland propios y la lista de apps (pacman y Flatpak).
+# No guarda contraseñas, claves, historial del portapapeles ni tus documentos.
+
+_resp_estado() { printf '%s/anura' "${XDG_STATE_HOME:-$HOME/.local/state}"; }
+
+cmd_respaldo() {
+    local accion=${1:-exportar}
+    (($#)) && shift
+    case $accion in
+        exportar) _resp_exportar "$@" ;;
+        restaurar) _resp_restaurar "$@" ;;
+        *) ribbit_say err "Uso: ribbit respaldo [exportar [<archivo>] | restaurar <archivo>]"; exit 2 ;;
+    esac
+}
+
+_resp_exportar() {
+    ((EUID == 0)) && ribbit_die "Ejecútalo como tu usuario, sin sudo: el respaldo es de tu sesión."
+    local destino=${1:-$HOME/anura-respaldo-$(date +%F).tar.gz} tmp estado f fondo
+    estado=$(_resp_estado)
+    tmp=$(mktemp -d)
+    trap "rm -rf '$tmp'" EXIT
+    mkdir -p "$tmp/estado" "$tmp/hypr" "$tmp/fondos"
+
+    ribbit_say info "Guardando preferencias, dock y escritorio…"
+    # solo los .json (sin historial del portapapeles); los enlaces fondo/logo los rehace el escritorio
+    for f in "$estado"/*.json; do
+        [[ -f $f && ! -L $f ]] || continue
+        [[ $(basename "$f") == clipboard-history.json ]] && continue
+        cp "$f" "$tmp/estado/"
+    done
+    printf '%s\n' "$HOME" > "$tmp/home"
+
+    # un fondo propio (no uno de los de AnuraOS) viaja dentro del respaldo
+    fondo=$(sed -n 's/.*"current" *: *"\([^"]*\)".*/\1/p' "$estado/wallpaper.json" 2>/dev/null)
+    if [[ -n $fondo && -f $fondo && $fondo != */assets/wallpapers/* ]]; then
+        cp "$fondo" "$tmp/fondos/" && ribbit_say info "Fondo propio: $(basename "$fondo")"
+    fi
+
+    for f in user.lua hypridle.conf; do
+        [[ -f $HOME/.config/hypr/$f ]] && cp "$HOME/.config/hypr/$f" "$tmp/hypr/"
+    done
+
+    ribbit_say info "Anotando tus apps…"
+    pacman -Qqe > "$tmp/apps-pacman.txt"
+    if command -v flatpak >/dev/null; then
+        flatpak list --app --columns=application 2>/dev/null | sort -u > "$tmp/apps-flatpak.txt"
+    fi
+
+    printf 'AnuraOS respaldo 1\n%s\n' "$(date -Iseconds)" > "$tmp/VERSION"
+    mkdir -p "$(dirname "$destino")"
+    tar -czf "$destino" -C "$tmp" . || ribbit_die "No se pudo escribir $destino."
+    ribbit_say ok "Respaldo listo: $destino ($(du -h "$destino" | cut -f1))"
+    ribbit_say info "En el otro equipo: ribbit respaldo restaurar $(basename "$destino")"
+}
+
+_resp_restaurar() {
+    ((EUID == 0)) && ribbit_die "Ejecútalo como tu usuario, sin sudo: pide la contraseña solo para instalar apps."
+    local archivo=${1:-} tmp estado viejo f faltan=() flats=() fondos
+    [[ -n $archivo ]] || ribbit_die "Uso: ribbit respaldo restaurar <archivo>"
+    [[ -f $archivo ]] || ribbit_die "No encuentro $archivo."
+    tmp=$(mktemp -d)
+    trap "rm -rf '$tmp'" EXIT
+    tar -xzf "$archivo" -C "$tmp" 2>/dev/null && grep -q '^AnuraOS respaldo' "$tmp/VERSION" 2>/dev/null \
+        || ribbit_die "$archivo no es un respaldo de AnuraOS."
+
+    estado=$(_resp_estado)
+    viejo=$(cat "$tmp/home" 2>/dev/null)
+    mkdir -p "$estado"
+
+    # el fondo propio va a Imágenes/Fondos y el respaldo apunta ahí
+    fondos="$(xdg-user-dir PICTURES 2>/dev/null || echo "$HOME/Imágenes")/Fondos"
+    for f in "$tmp"/fondos/*; do
+        [[ -f $f ]] || continue
+        mkdir -p "$fondos" && cp "$f" "$fondos/"
+        sed -i "s|\"current\" *: *\"[^\"]*\"|\"current\":\"$fondos/$(basename "$f")\"|" "$tmp/estado/wallpaper.json" 2>/dev/null
+    done
+
+    ribbit_say info "Restaurando preferencias, dock y escritorio…"
+    for f in "$tmp"/estado/*.json; do
+        [[ -f $f ]] || continue
+        # rutas del otro equipo (otro usuario) pasan a las de este
+        [[ -n $viejo && $viejo != "$HOME" ]] && sed -i "s|$viejo/|$HOME/|g" "$f"
+        cp "$f" "$estado/"
+    done
+    for f in "$tmp"/hypr/*; do
+        [[ -f $f ]] && cp "$f" "$HOME/.config/hypr/"
+    done
+
+    # apps de los repositorios que aún no están (las del AUR o de otros repos se avisan)
+    if [[ -s $tmp/apps-pacman.txt ]]; then
+        mapfile -t faltan < <(comm -23 <(sort -u "$tmp/apps-pacman.txt") <(pacman -Qq | sort -u) \
+            | comm -12 - <(pacman -Slq 2>/dev/null | sort -u))
+        local otras
+        otras=$(comm -23 <(sort -u "$tmp/apps-pacman.txt") <(pacman -Qq | sort -u) | comm -23 - <(pacman -Slq 2>/dev/null | sort -u) | tr '\n' ' ')
+        if ((${#faltan[@]})); then
+            ribbit_say info "Instalando ${#faltan[@]} apps de los repositorios…"
+            sudo pacman -S --needed --noconfirm "${faltan[@]}" || ribbit_say warn "Algunas apps no se instalaron."
+        fi
+        [[ -n $otras ]] && ribbit_say warn "No están en los repositorios (instálalas a mano): $otras"
+    fi
+    if [[ -s $tmp/apps-flatpak.txt ]] && command -v flatpak >/dev/null; then
+        mapfile -t flats < <(comm -23 "$tmp/apps-flatpak.txt" <(flatpak list --app --columns=application 2>/dev/null | sort -u))
+        if ((${#flats[@]})); then
+            ribbit_say info "Instalando ${#flats[@]} apps de Flathub…"
+            flatpak install -y --noninteractive flathub "${flats[@]}" || ribbit_say warn "Algunas apps de Flathub no se instalaron."
+        fi
+    fi
+
+    # el escritorio vuelve a leer todo: se cierra y se abre otra vez (anura-shell no repite un cierre pedido)
+    hyprctl reload >/dev/null 2>&1 || true
+    if pgrep -x qs >/dev/null && [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
+        pkill -x qs
+        sleep 1
+        hyprctl dispatch 'function() hl.dispatch(hl.dsp.exec_cmd("anura-shell")) end' >/dev/null 2>&1
+        ribbit_say info "El escritorio se reinició con tus ajustes."
+    fi
+    ribbit_say ok "Listo: tu AnuraOS quedó como en el otro equipo."
+}
