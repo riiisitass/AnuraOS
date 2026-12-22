@@ -94,7 +94,9 @@ PanelWindow {
                 x: 120; y: curtain.height / 2 - 200 - height / 2
                 width: implicitWidth
                 text: Qt.formatTime(Clock.now, "HH:mm")
-                font.pixelSize: 160; font.weight: Font.Bold
+                font.family: Prefs.lockClockStyle.f
+                font.pixelSize: Prefs.lockClockStyle.s; font.weight: Prefs.lockClockStyle.w
+                font.features: { "tnum": 1 }
                 color: Theme.isDark ? "white" : "#11151E"
             }
             Txt {

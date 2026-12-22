@@ -675,7 +675,8 @@ AppWindow {
                 Rectangle {
                     width: parent.width; height: width * 0.5; radius: Theme.radiusLg; clip: true; color: "transparent"
                     Image { anchors.fill: parent; source: "file://" + Wallpaper.source; sourceSize.width: 900; fillMode: Image.PreserveAspectCrop }
-                    Txt { id: lockClock; x: 24; y: parent.height * 0.25; width: implicitWidth; text: Clock.time; color: "white"; font.pixelSize: 56; font.weight: Font.Bold }
+                    Txt { id: lockClock; x: 24; y: parent.height * 0.25; width: implicitWidth; text: Clock.time; color: "white"
+                          font.family: Prefs.lockClockStyle.f; font.pixelSize: Math.round(Prefs.lockClockStyle.s * 0.35); font.weight: Prefs.lockClockStyle.w }
                     // la miniatura dice qué hay en cada tarjeta en vez de mostrar cajas vacías
                     Txt { x: 26; anchors.top: lockClock.bottom; width: implicitWidth; color: "white"; opacity: 0.85; font.pixelSize: 15
                           text: { const t = Clock.now.toLocaleDateString(Qt.locale("es_ES"), "dddd d 'de' MMMM"); return t.charAt(0).toUpperCase() + t.slice(1) } }
@@ -701,6 +702,30 @@ AppWindow {
                         width: 200; height: 26; radius: 13; color: Theme.menuSmoke; border.width: 1; border.color: Theme.innerBorder
                         Icon { x: 10; anchors.verticalCenter: parent.verticalCenter; themeName: "system-lock-screen-symbolic"; size: 12 }
                         Txt { x: 28; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 36; text: "Contraseña"; font.pixelSize: 11; color: Theme.textSecondary; elide: Text.ElideRight }
+                    }
+                }
+                // tipografía del reloj: cada opción se muestra escrita en su letra
+                Label { text: "Reloj" }
+                Row {
+                    spacing: Theme.space2
+                    Repeater {
+                        model: ["inter", "fina", "serif", "redonda", "geometrica"]
+                        Rectangle {
+                            id: ckTile
+                            required property string modelData
+                            readonly property var st: Prefs.lockClocks[modelData]
+                            readonly property bool on: Prefs.lockClock === modelData
+                            width: 104; height: 76; radius: Theme.radiusMd
+                            color: on ? Theme.tonalContainer : ckH.hovered ? Theme.hoverTint : Theme.cardFill
+                            border.width: on ? 2 : 1; border.color: on ? Theme.accentPurple : Theme.innerBorder
+                            Behavior on color { ColorAnimation { duration: Motion.fast } }
+                            Txt { anchors.horizontalCenter: parent.horizontalCenter; y: 8; width: implicitWidth; text: "09:41"
+                                  font.family: ckTile.st.f; font.weight: ckTile.st.w; font.pixelSize: 28 }
+                            Txt { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 8; width: implicitWidth
+                                  text: ckTile.st.n; color: ckTile.on ? Theme.textPrimary : Theme.textSecondary; font.pixelSize: Theme.labelSize }
+                            HoverHandler { id: ckH; cursorShape: Qt.PointingHandCursor }
+                            TapHandler { onTapped: Prefs.set("lockClock", ckTile.modelData) }
+                        }
                     }
                 }
                 SliderRow { title: "Bloquear tras inactividad"; value: Prefs.lockMinutes; from: 1; to: 60; suffix: " min"; onMoved: v => Prefs.set("lockMinutes", Math.round(v)) }
