@@ -185,6 +185,7 @@ PopoverCard {
             height: row.kind === "image" && thumb.status === Image.Ready ? 96 : Math.max(52, txt.implicitHeight + Theme.space3 * 2)
             radius: Theme.radiusMd
             color: list.currentIndex === index || hover.hovered ? Theme.tonalContainer : Theme.hoverTint
+            Behavior on color { ColorAnimation { duration: Motion.fast } }
             border.width: 1
             border.color: "transparent"
 

@@ -73,6 +73,7 @@ OverlayWindow {
                         radius: Theme.radiusSm
                         // hover en plano tonal, sin borde (como «Nueva carpeta» en la referencia)
                         color: ih.hovered ? Theme.surfaceHighest : "transparent"
+                        Behavior on color { ColorAnimation { duration: Motion.fast } }
                         Icon { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; themeName: it.modelData.i ?? ""; size: 16 }
                         Txt { x: 40; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 70; text: it.modelData.t ?? ""; font.weight: Font.Medium }
                         // atajo de teclado real de esa acción, a la derecha

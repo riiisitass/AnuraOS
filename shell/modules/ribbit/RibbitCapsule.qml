@@ -43,6 +43,7 @@ OverlayWindow {
             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.top; bottomMargin: Theme.space2 }
             width: rcRow.implicitWidth + 24; height: 30; radius: 15
             color: rcM.containsMouse ? Theme.pressTint : Theme.glassElevated
+            Behavior on color { ColorAnimation { duration: Motion.fast } }
             border.width: 1; border.color: "transparent"
             Row {
                 id: rcRow; anchors.centerIn: parent; spacing: Theme.space2

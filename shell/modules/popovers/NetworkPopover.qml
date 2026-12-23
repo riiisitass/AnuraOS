@@ -353,6 +353,7 @@ PopoverCard {
             clip: true
             radius: Theme.radiusXs + 2
             color: nh.hovered || asking ? Theme.hoverTint : "transparent"
+            Behavior on color { ColorAnimation { duration: Motion.fast } }
             Item {
                 width: parent.width; height: 38
                 Icon { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; size: 16
@@ -454,6 +455,7 @@ PopoverCard {
             height: 40
             radius: Theme.radiusXs + 2
             color: bt.modelData.connected ? Theme.tonalContainer : bh.hovered ? Theme.hoverTint : "transparent"
+            Behavior on color { ColorAnimation { duration: Motion.fast } }
             Icon { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; size: 16; themeName: bt.modelData.icon ? bt.modelData.icon + "-symbolic" : "bluetooth-active-symbolic"
                    tinted: bt.modelData.connected; color: bt.modelData.connected ? Theme.inkOnTonal : Theme.textPrimary }
             Txt { x: 40; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 40 - btAct.width - Theme.space3 * 2; elide: Text.ElideRight; text: bt.modelData.name || bt.modelData.address
@@ -493,6 +495,7 @@ PopoverCard {
             clip: true
             radius: Theme.radiusXs + 2
             color: nrh.hovered || mine ? Theme.hoverTint : "transparent"
+            Behavior on color { ColorAnimation { duration: Motion.fast } }
             HoverHandler { id: nrh; cursorShape: Qt.PointingHandCursor }
             Item {
                 width: parent.width; height: 40

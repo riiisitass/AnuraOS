@@ -235,7 +235,7 @@ PanelWindow {
                               text: menu.wins === 0 ? "Sin ventanas abiertas" : menu.wins === 1 ? "1 ventana abierta" : menu.wins + " ventanas abiertas" }
                     }
                 }
-                Rectangle { width: parent.width - Theme.space4; x: Theme.space2; height: 1; color: Theme.borderSpecular; opacity: 0.6 }
+                Rectangle { width: parent.width - Theme.space4; x: Theme.space2; height: 1; color: Theme.separator }
                 Item { width: 1; height: Theme.space1 }
                 Repeater {
                     model: menu.items
@@ -243,6 +243,7 @@ PanelWindow {
                         required property var modelData
                         width: mcol.width; height: 36; radius: Theme.radiusMd
                         color: mh.hovered ? Theme.hoverTint : "transparent"
+                        Behavior on color { ColorAnimation { duration: Motion.fast } }
                         Row {
                             x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; spacing: Theme.space3
                             Icon { anchors.verticalCenter: parent.verticalCenter; themeName: modelData.i; size: 16; color: modelData.danger ? Theme.error : Theme.textPrimary; tinted: !!modelData.danger }
@@ -666,6 +667,7 @@ PanelWindow {
                         opacity: wh.hovered ? 1 : 0
                         Behavior on opacity { NumberAnimation { duration: Motion.fast } }
                         color: xh.hovered ? Qt.alpha(Theme.error, 0.85) : Theme.hoverTint
+                        Behavior on color { ColorAnimation { duration: Motion.fast } }
                         Icon { anchors.centerIn: parent; themeName: "window-close-symbolic"; size: 12; color: xh.hovered ? "white" : Theme.textPrimary }
                         HoverHandler { id: xh }
                         TapHandler { onTapped: wrow.modelData.close() }

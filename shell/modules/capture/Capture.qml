@@ -428,16 +428,16 @@ OverlayWindow {
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { win.sel = Qt.rect(0, 0, 0, 0); win.mode = modelData[0] } }
                 }
             }
-            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 28; color: Theme.borderSpecular }
+            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 28; color: Theme.separator }
             // temporizador y cuentagotas
             GlassButton { anchors.verticalCenter: parent.verticalCenter; height: 36; radius: Theme.radiusXs + 2; themeIcon: "alarm-symbolic"; text: "3 s"; onClicked: win.delayed(3) }
             GlassButton { anchors.verticalCenter: parent.verticalCenter; height: 36; radius: Theme.radiusXs + 2; themeIcon: "color-select-symbolic"; text: "Color"; onClicked: win.pickColor() }
-            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 28; color: Theme.borderSpecular }
+            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 28; color: Theme.separator }
             GlassButton { anchors.verticalCenter: parent.verticalCenter; height: 36; radius: Theme.radiusXs + 2; themeIcon: "view-grid-symbolic"; text: "QR"; onClicked: win.run("qr") }
             GlassButton { anchors.verticalCenter: parent.verticalCenter; height: 36; radius: Theme.radiusXs + 2; themeIcon: "format-justify-left-symbolic"; text: "Texto"; onClicked: win.run("ocr") }
             GlassButton { anchors.verticalCenter: parent.verticalCenter; height: 36; radius: Theme.radiusXs + 2; themeIcon: "document-edit-symbolic"; text: "Editar"; onClicked: win.run("edit") }
             GlassButton { anchors.verticalCenter: parent.verticalCenter; height: 36; radius: Theme.radiusXs + 2; themeIcon: "view-pin-symbolic"; text: "Fijar"; onClicked: if (win.hasSel) win.pin() }
-            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 28; color: Theme.borderSpecular }
+            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 28; color: Theme.separator }
             GlassButton { anchors.verticalCenter: parent.verticalCenter; height: 36; radius: Theme.radiusXs + 2; accent: true; themeIcon: "edit-copy-symbolic"; text: "Copiar"; onClicked: win.run("copy") }
             GlassButton { anchors.verticalCenter: parent.verticalCenter; height: 36; radius: Theme.radiusXs + 2; themeIcon: "document-save-symbolic"; text: "Guardar"; onClicked: win.run("save") }
             IslandButton { anchors.verticalCenter: parent.verticalCenter; onClicked: Overlays.close(); Icon { name: "close"; size: 14 } }

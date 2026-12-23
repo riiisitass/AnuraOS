@@ -72,6 +72,7 @@ OverlayWindow {
             anchors.verticalCenter: parent.verticalCenter
             width: 32; height: 32; radius: 16
             color: icoMa.containsMouse ? Theme.pressTint : Theme.hoverTint
+            Behavior on color { ColorAnimation { duration: Motion.fast } }
             border.width: 1; border.color: Theme.innerBorder
             Icon { anchors.centerIn: parent; themeName: sr.themeIcon; size: 16; color: Theme.textPrimary }
             MouseArea { id: icoMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sr.iconClicked() }
@@ -155,6 +156,7 @@ OverlayWindow {
                         anchors { right: ccGear.left; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
                         width: win.editing ? edT.implicitWidth + 24 : 32; height: 32; radius: 16
                         color: win.editing ? Theme.accentSolid : edM.containsMouse ? Theme.pressTint : Theme.hoverTint
+                        Behavior on color { ColorAnimation { duration: Motion.fast } }
                         border.width: win.editing ? 0 : 1; border.color: Theme.innerBorder
                         Icon { visible: !win.editing; anchors.centerIn: parent; themeName: "document-edit-symbolic"; size: 15 }
                         Txt { id: edT; visible: win.editing; anchors.centerIn: parent; width: implicitWidth; text: "Listo"; color: "white"; font.weight: Font.DemiBold; font.pixelSize: Theme.labelSize + 1 }
@@ -166,6 +168,7 @@ OverlayWindow {
                         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                         width: 32; height: 32; radius: 16
                         color: gearM.containsMouse ? Theme.pressTint : Theme.hoverTint
+                        Behavior on color { ColorAnimation { duration: Motion.fast } }
                         border.width: 1; border.color: Theme.innerBorder
                         Icon { anchors.centerIn: parent; themeName: "preferences-system-symbolic"; size: 15 }
                         MouseArea { id: gearM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -186,7 +189,7 @@ OverlayWindow {
                             { t: SystemStatus.btConnected > 0 ? SystemStatus.btConnected + " conect." : "Bluetooth", i: "bluetooth-active-symbolic",
                               av: () => SystemStatus.btAvailable && !SystemStatus.airplane, on: () => SystemStatus.btEnabled && !SystemStatus.airplane, a: () => SystemStatus.setBluetooth(!SystemStatus.btEnabled), x: "bt" },
                             { t: "Modo avión", i: "airplane-mode-symbolic", av: () => true, on: () => SystemStatus.airplane, a: () => SystemStatus.setAirplane(!SystemStatus.airplane) },
-                            { t: SystemStatus.micMuted ? "Mic off" : "Micrófono", i: SystemStatus.micMuted ? "microphone-disabled-symbolic" : "audio-input-microphone-symbolic",
+                            { t: SystemStatus.micMuted ? "Silenciado" : "Micrófono", i: SystemStatus.micMuted ? "microphone-disabled-symbolic" : "audio-input-microphone-symbolic",
                               av: () => SystemStatus.hasMic, on: () => SystemStatus.hasMic && !SystemStatus.micMuted, a: () => SystemStatus.toggleMic(), more: "volume", x: "mic" }
                         ]
                         Column {
@@ -424,7 +427,7 @@ OverlayWindow {
                 width: notifTitle.implicitWidth + 24; height: 26
                 implicitWidth: 0; implicitHeight: 0
                 radius: 13
-                tint: Prefs.blurIslands ? Theme.glassSmoke : Theme.glassElevated
+                tint: Prefs.blurIslands && Theme.isDark ? Theme.glassSmoke : Theme.glassElevated
                 borderColor: Theme.smokeBorder
                 Txt {
                     id: notifTitle
@@ -440,13 +443,13 @@ OverlayWindow {
                 width: clearBtn.implicitWidth + 24; height: 26
                 implicitWidth: 0; implicitHeight: 0
                 radius: 13
-                tint: Prefs.blurIslands ? Theme.glassSmoke : Theme.glassElevated
+                tint: Prefs.blurIslands && Theme.isDark ? Theme.glassSmoke : Theme.glassElevated
                 borderColor: Theme.smokeBorder
                 Txt {
                     id: clearBtn
                     anchors.centerIn: parent
                     text: "Limpiar todo"
-                    color: Theme.accentPurple
+                    color: Theme.isDark ? Theme.accentCyan : Theme.accentSolid
                     font.weight: Font.Medium
                 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Notifs.clearAll() }
@@ -460,7 +463,7 @@ OverlayWindow {
             width: parent.width; height: 72
             implicitWidth: 0; implicitHeight: 0
             radius: Theme.radiusLg
-            tint: Prefs.blurIslands ? Theme.glassSmoke : Theme.glassElevated
+            tint: Prefs.blurIslands && Theme.isDark ? Theme.glassSmoke : Theme.glassElevated
             borderColor: Theme.smokeBorder
             veil: Prefs.blurIslands
             Row {

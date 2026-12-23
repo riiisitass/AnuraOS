@@ -95,6 +95,7 @@ PopoverCard {
                 required property int index
                 width: (pop.cardWidth - Theme.space4 * 2 - 2 * 9) / 10; height: 34; radius: Theme.radiusSm
                 color: pop.tab === index ? Theme.tonalContainer : th.hovered ? Theme.hoverTint : "transparent"
+                Behavior on color { ColorAnimation { duration: Motion.fast } }
                 Txt { visible: parent.index > 0; anchors.centerIn: parent; width: implicitWidth; text: parent.modelData[1]; font.family: "Noto Color Emoji"; font.pixelSize: 18; verticalAlignment: Text.AlignVCenter }
                 Icon { visible: parent.index === 0; anchors.centerIn: parent; themeName: "document-open-recent-symbolic"; size: 18 }
                 HoverHandler { id: th; cursorShape: Qt.PointingHandCursor }

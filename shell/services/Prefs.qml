@@ -19,6 +19,12 @@ Singleton {
     property string widgetLayout: "clean"     // clean | izquierda | derecha | dashboard
     property string sound: "original"
     property string displayName: ""
+    // el nombre que se muestra en todas partes: el de Personalizar › Perfil, o el usuario con mayúscula
+    readonly property string shownName: {
+        if (displayName) return displayName
+        const u = Quickshell.env("USER") || "liveuser"
+        return u.charAt(0).toUpperCase() + u.slice(1)
+    }
     property int rounding: 22
     property int gaps: 12
     property string profile: "trabajo"

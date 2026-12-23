@@ -14,12 +14,7 @@ OverlayWindow {
     name: "session"
     fullScreen: true
 
-    readonly property string userName: {
-        // el nombre elegido en Personalizar › Perfil, o el usuario con mayúscula
-        if (Prefs.displayName) return Prefs.displayName
-        const u = Quickshell.env("USER") || "liveuser"
-        return u.charAt(0).toUpperCase() + u.slice(1)
-    }
+    readonly property string userName: Prefs.shownName
     readonly property real ring: 300
     // acción bajo el puntero: el centro explica qué va a pasar
     property string hint: ""
@@ -206,6 +201,7 @@ OverlayWindow {
                     width: pRow.implicitWidth + Theme.space4 * 2
                     height: 38; radius: 19
                     color: Theme.isDark ? (ph.hovered ? Theme.pressTint : Theme.glassElevated) : Qt.rgba(1, 1, 1, ph.hovered ? 1 : 0.86)
+                    Behavior on color { ColorAnimation { duration: Motion.fast } }
                     border.width: 1; border.color: Theme.borderSpecular
                     property real p: pt.pressed ? 0.95 : 1
                     scale: p

@@ -64,6 +64,7 @@ OverlayWindow {
                     width: grid.cw; height: 132
                     radius: Theme.radiusMd
                     color: th.hovered ? Theme.pressTint : Theme.hoverTint
+                    Behavior on color { ColorAnimation { duration: Motion.fast } }
                     border.width: 1
                     border.color: on ? Qt.alpha(Theme.accentPurple, 0.7) : Theme.borderSpecular
 
