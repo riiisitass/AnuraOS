@@ -7,135 +7,907 @@
 <meta name="robots" content="noindex">
 <title>AnuraOS</title>
 <style>
-:root { --fondo:#0f131b; --fondo2:#16203a; --cristal:rgba(35,43,58,.72); --campo:rgba(255,255,255,.07); --borde:rgba(255,255,255,.08);
-        --texto:#f3f6fc; --suave:#a9b4c8; --azul:#2563eb; --tono:#1e3a78; --entono:#dbe7ff; --bien:#5bd6a0; --mal:#ff9a9a }
-@media (prefers-color-scheme: light) {
-  :root { --fondo:#e9f0fb; --fondo2:#cfe0f5; --cristal:rgba(255,255,255,.78); --campo:rgba(17,21,30,.05); --borde:rgba(17,21,30,.07);
-          --texto:#11151e; --suave:#4c586d; --azul:#2563eb; --tono:#d6e4ff; --entono:#12397f; --bien:#0b7a4b; --mal:#b3261e }
+:root {
+  --fondo: #0b0f19;
+  --fondo-luz: rgba(59, 130, 246, 0.24);
+  --fondo-luz-2: rgba(96, 165, 250, 0.10);
+  --cristal: rgba(21, 28, 42, 0.72);
+  --cristal-alta: rgba(255, 255, 255, 0.075);
+  --campo: rgba(255, 255, 255, 0.06);
+  --campo-fuerte: rgba(255, 255, 255, 0.13);
+  --borde: rgba(255, 255, 255, 0.10);
+  --sombra: 0 14px 36px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --texto: #f3f6fc;
+  --suave: #9ca9c0;
+  --azul: #3b82f6;
+  --azul-fuerte: #2563eb;
+  --azul-suave: rgba(59, 130, 246, 0.18);
+  --azul-brillo: rgba(59, 130, 246, 0.40);
+  --bien: #34d399;
+  --bien-fondo: rgba(16, 185, 129, 0.16);
+  --espera: #fbbf24;
+  --mal: #f87171;
+  --mal-fondo: rgba(239, 68, 68, 0.16);
 }
-* { box-sizing:border-box; margin:0 }
-html { min-height:100%; background:linear-gradient(170deg, var(--fondo2), var(--fondo) 60%) fixed var(--fondo) }
-body { font:16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--texto); max-width:480px; margin:0 auto; -webkit-tap-highlight-color:transparent;
-       padding:calc(20px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom)) }
-[hidden] { display:none !important }
-header { display:flex; align-items:center; gap:10px; margin:4px 4px 18px }
-h1 { font-size:20px; font-weight:650; flex:1 }
-#punto { font-size:13px; color:var(--suave) }
-section { background:var(--cristal); border-radius:26px; padding:18px; margin-bottom:14px }
-h2 { font-size:15px; font-weight:620; margin-bottom:12px }
-p { color:var(--suave) }
-button, .boton { font:inherit; font-weight:600; color:var(--texto); background:var(--campo); border:0; border-radius:999px; min-height:48px; padding:0 20px;
-  display:inline-flex; align-items:center; justify-content:center; gap:8px; cursor:pointer; transition:transform .15s, opacity .15s; touch-action:manipulation }
-button:active, .boton:active { transform:scale(.97) }
-button:disabled { opacity:.45 }
-button:focus-visible, textarea:focus-visible, input:focus-visible + .boton { outline:3px solid var(--azul); outline-offset:2px }
-.azul { background:var(--azul); color:#fff }
-.fila { display:flex; gap:10px }
-.fila > * { flex:1 }
-input[type=file] { position:absolute; width:1px; height:1px; opacity:0 }
-textarea { width:100%; min-height:84px; resize:vertical; font:inherit; color:inherit; background:var(--campo); border:0; border-radius:18px; padding:12px 14px; margin-bottom:10px }
-textarea::placeholder { color:var(--suave) }
-#espera { text-align:center; padding:34px 20px }
-#num { font-size:52px; font-weight:700; letter-spacing:.14em; margin:10px 0 12px .14em; font-variant-numeric:tabular-nums }
-#titulo { font-weight:640; overflow-wrap:anywhere }
-#controles { display:flex; justify-content:center; gap:14px; margin:14px 0 6px }
-#controles button { width:56px; height:56px; padding:0 }
-#controles .azul { width:68px; height:68px; margin-top:-6px }
-svg { width:24px; height:24px; fill:currentColor }
-#vol { display:flex; align-items:center; gap:12px; margin-top:10px }
-input[type=range] { flex:1; height:44px; accent-color:var(--azul) }
-#volt { width:3.2em; text-align:right; color:var(--suave); font-variant-numeric:tabular-nums }
-#lista { list-style:none; padding:0 }
-#lista li { padding:10px 2px 0; font-size:14px }
-#lista span { display:flex; justify-content:space-between; gap:12px }
-#lista b { font-weight:560; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
-#lista i { font-style:normal; color:var(--suave); flex:none }
-.bien { color:var(--bien) !important } .mal { color:var(--mal) !important }
-.barra { height:4px; border-radius:2px; background:var(--campo); margin-top:6px; overflow:hidden }
-.barra div { height:100%; width:0; background:var(--azul) }
-#aviso { min-height:1.45em; margin-top:8px; font-size:14px }
+@media (prefers-color-scheme: light) {
+  :root {
+    --fondo: #eaf1fc;
+    --fondo-luz: rgba(59, 130, 246, 0.20);
+    --fondo-luz-2: rgba(96, 165, 250, 0.16);
+    --cristal: rgba(255, 255, 255, 0.76);
+    --cristal-alta: rgba(17, 21, 30, 0.055);
+    --campo: rgba(17, 21, 30, 0.045);
+    --campo-fuerte: rgba(17, 21, 30, 0.11);
+    --borde: rgba(17, 21, 30, 0.08);
+    --sombra: 0 12px 30px rgba(30, 58, 138, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.82);
+    --texto: #11151e;
+    --suave: #516077;
+    --azul: #2563eb;
+    --azul-fuerte: #1d4ed8;
+    --azul-suave: rgba(37, 99, 235, 0.12);
+    --azul-brillo: rgba(37, 99, 235, 0.30);
+    --bien: #059669;
+    --bien-fondo: rgba(16, 185, 129, 0.14);
+    --espera: #d97706;
+    --mal: #dc2626;
+    --mal-fondo: rgba(239, 68, 68, 0.12);
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0 }
+html {
+  min-height: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  background:
+    radial-gradient(92% 48% at 50% -10%, var(--fondo-luz) 0%, transparent 65%),
+    radial-gradient(64% 38% at 92% 18%, var(--fondo-luz-2) 0%, transparent 70%),
+    var(--fondo);
+  background-attachment: fixed;
+}
+body {
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--texto);
+  width: 100%;
+  max-width: 460px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+  padding: calc(18px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom));
+}
+[hidden] { display: none !important }
+
+/* Cabecera */
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 2px 2px 18px;
+}
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+.brand-mark {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  background: var(--azul-suave);
+  border: 1px solid var(--borde);
+  color: var(--azul);
+}
+.brand-mark svg { width: 21px; height: 21px }
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+.brand-text h1 {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.brand-text small {
+  font-size: 12px;
+  color: var(--suave);
+  font-weight: 500;
+}
+.status-pill {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--cristal);
+  border: 1px solid var(--borde);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--suave);
+  white-space: nowrap;
+}
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--suave);
+  flex: none;
+}
+.status-pill[data-estado="si"] { color: var(--bien) }
+.status-pill[data-estado="si"] .status-dot {
+  background: var(--bien);
+  box-shadow: 0 0 0 0 var(--bien-fondo);
+  animation: pulso 2.2s ease-out infinite;
+}
+.status-pill[data-estado="espera"] { color: var(--espera) }
+.status-pill[data-estado="espera"] .status-dot { background: var(--espera) }
+.status-pill[data-estado="no"] { color: var(--mal) }
+.status-pill[data-estado="no"] .status-dot { background: var(--mal) }
+@keyframes pulso {
+  0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.45) }
+  70% { box-shadow: 0 0 0 7px rgba(52, 211, 153, 0) }
+  100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0) }
+}
+
+/* Tarjetas */
+section {
+  background: var(--cristal);
+  border: 1px solid var(--borde);
+  border-radius: 24px;
+  padding: 18px;
+  margin-bottom: 14px;
+  box-shadow: var(--sombra);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  min-width: 0;
+  max-width: 100%;
+}
+.sec-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  min-width: 0;
+}
+.sec-head svg {
+  width: 17px;
+  height: 17px;
+  color: var(--azul);
+  flex: none;
+}
+h2 {
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: 0.005em;
+  min-width: 0;
+}
+p { color: var(--suave) }
+
+/* Controles */
+button, .boton {
+  font: inherit;
+  font-weight: 600;
+  color: var(--texto);
+  background: var(--cristal-alta);
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  min-height: 46px;
+  padding: 0 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: transform .15s ease, opacity .15s ease, background-color .15s ease, box-shadow .15s ease;
+  touch-action: manipulation;
+  user-select: none;
+}
+button:active, .boton:active { transform: scale(.96) }
+button:disabled { opacity: .42; cursor: default; transform: none }
+button:focus-visible, textarea:focus-visible, input[type=range]:focus-visible, input[type=file]:focus-visible + .boton {
+  outline: 2px solid var(--azul);
+  outline-offset: 2px;
+}
+.azul {
+  background: linear-gradient(180deg, var(--azul), var(--azul-fuerte));
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  box-shadow: 0 6px 18px var(--azul-brillo);
+}
+.azul:disabled { box-shadow: none }
+
+/* Pantalla de espera / emparejamiento */
+#espera {
+  text-align: center;
+  padding: 36px 20px 32px;
+  margin-top: 8px;
+}
+.espera-logo {
+  width: 68px;
+  height: 68px;
+  margin: 0 auto 18px;
+  border-radius: 22px;
+  display: grid;
+  place-items: center;
+  background: var(--azul-suave);
+  border: 1px solid var(--borde);
+  color: var(--azul);
+  box-shadow: 0 0 0 10px rgba(59, 130, 246, 0.06);
+}
+.espera-logo svg { width: 38px; height: 38px }
+#etit {
+  font-size: 19px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+#num {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: 18px auto 18px;
+  font-variant-numeric: tabular-nums;
+}
+.digito {
+  width: 56px;
+  height: 68px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--texto);
+  background: var(--campo);
+  border: 1px solid var(--borde);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+#etxt {
+  font-size: 14px;
+  max-width: 300px;
+  margin: 0 auto;
+  line-height: 1.5;
+}
+#otra { margin-top: 22px; min-width: 170px }
+
+/* Tarjeta 1: Enviar archivos */
+.fila {
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+}
+.fila > * {
+  flex: 1 1 0;
+  min-width: 0;
+  display: block;
+}
+.tile {
+  width: 100%;
+  min-height: 82px;
+  padding: 14px 10px;
+  border-radius: 18px;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.2;
+}
+.tile svg { width: 24px; height: 24px; flex: none }
+input[type=file] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+#lista {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#lista:not(:empty) { margin-top: 14px }
+#lista li {
+  background: var(--campo);
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  padding: 10px 12px;
+  min-width: 0;
+  max-width: 100%;
+}
+.item-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.item-icon {
+  width: 18px;
+  height: 18px;
+  color: var(--suave);
+  flex: none;
+}
+#lista b {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 560;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#lista i {
+  flex: none;
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--suave);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--cristal-alta);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.bien { color: var(--bien) !important; background: var(--bien-fondo) !important }
+.mal { color: var(--mal) !important; background: var(--mal-fondo) !important }
+.barra {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--campo-fuerte);
+  margin-top: 8px;
+  overflow: hidden;
+}
+.barra div {
+  height: 100%;
+  width: 0;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--azul-fuerte), var(--azul));
+  transition: width .12s linear;
+}
+
+/* Tarjeta 2: Texto o enlace */
+textarea {
+  width: 100%;
+  min-height: 92px;
+  resize: none;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.45;
+  color: inherit;
+  background: var(--campo);
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  padding: 12px 14px;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+textarea:focus {
+  outline: none;
+  border-color: var(--azul);
+  box-shadow: 0 0 0 3px var(--azul-suave);
+}
+textarea::placeholder { color: var(--suave) }
+.text-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  min-width: 0;
+}
+#aviso {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  width: fit-content;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#aviso:empty { padding: 0 }
+#mandar {
+  flex: none;
+  min-height: 42px;
+  padding: 0 20px;
+  font-size: 14px;
+}
+#mandar svg { width: 16px; height: 16px }
+
+/* Tarjeta 3: Música y volumen */
+.track-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px;
+  border-radius: 18px;
+  background: var(--campo);
+  border: 1px solid var(--borde);
+}
+.art-badge {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: var(--azul-suave);
+  border: 1px solid var(--borde);
+  color: var(--azul);
+}
+.art-badge svg { width: 22px; height: 22px }
+.eq {
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 3px;
+  height: 18px;
+}
+.eq span {
+  width: 3px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--azul);
+  animation: eq 0.9s ease-in-out infinite;
+}
+.eq span:nth-child(2) { height: 14px; animation-delay: 0.2s }
+.eq span:nth-child(3) { height: 9px; animation-delay: 0.4s }
+@keyframes eq {
+  0%, 100% { height: 5px }
+  50% { height: 18px }
+}
+.art-badge.playing svg { display: none }
+.art-badge.playing .eq { display: flex }
+.track-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+#titulo {
+  font-size: 15px;
+  font-weight: 660;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#artista {
+  font-size: 13px;
+  color: var(--suave);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-top: 1px;
+}
+.play-state {
+  flex: none;
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--suave);
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--cristal-alta);
+  white-space: nowrap;
+}
+.play-state.on {
+  color: var(--azul);
+  background: var(--azul-suave);
+}
+
+#controles {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin: 18px 0 16px;
+}
+#controles button {
+  width: 50px;
+  height: 50px;
+  min-height: 50px;
+  padding: 0;
+}
+#controles .azul {
+  width: 64px;
+  height: 64px;
+  min-height: 64px;
+}
+#controles svg { width: 22px; height: 22px }
+#controles .azul svg { width: 26px; height: 26px }
+
+/* Volumen */
+#vol {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 10px 4px 4px;
+  border-radius: 999px;
+  background: var(--campo);
+  border: 1px solid var(--borde);
+  min-width: 0;
+}
+#muteBtn {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--suave);
+  flex: none;
+}
+#muteBtn svg { width: 19px; height: 19px }
+#muteBtn.muted { color: var(--mal) }
+input[type=range] {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 32px;
+  background: transparent;
+  cursor: pointer;
+  --p: 0%;
+}
+input[type=range]::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--azul) var(--p), var(--campo-fuerte) var(--p));
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--azul);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+}
+input[type=range]::-moz-range-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--campo-fuerte);
+}
+input[type=range]::-moz-range-progress {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--azul);
+}
+input[type=range]::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--azul);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+}
+#volt {
+  flex: none;
+  width: 3.1em;
+  text-align: right;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--suave);
+  font-variant-numeric: tabular-nums;
+}
+
+footer {
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--suave);
+  margin-top: 6px;
+  padding: 0 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-pill[data-estado="si"] .status-dot { animation: none }
+  .eq span { animation: none; height: 12px }
+  .eq span:nth-child(2) { height: 16px }
+  .eq span:nth-child(3) { height: 9px }
+  button, .boton, .barra div { transition: none }
+}
+@media (max-width: 350px) {
+  .digito { width: 48px; height: 60px; font-size: 28px }
+  #num { gap: 8px }
+  .tile { min-height: 76px; font-size: 13px }
+}
 </style>
 </head>
 <body>
-<header><h1>AnuraOS</h1><span id="punto" role="status">Conectando…</span></header>
+<header>
+  <div class="header-brand">
+    <div class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 64 64" fill="currentColor">
+        <g transform="translate(0.56 -0.23)">
+          <path d="M 7.0 35.6 C 6.2 19.2 17.2 7.2 32.6 7.4 C 35.4 7.4 37.8 8.0 39.6 9.2 C 32.6 11.2 27.2 16.0 23.0 23.6 C 19.0 30.8 14.0 34.8 7.0 35.6 Z"/>
+          <path d="M 54.0 34.6 C 52.2 48.4 39.6 57.4 25.0 55.8 C 19.6 55.2 15.2 52.6 12.2 49.0 C 21.6 49.6 30.4 46.0 36.8 39.8 C 41.6 35.2 47.2 33.4 54.0 34.6 Z"/>
+          <circle cx="50.4" cy="19.6" r="6.2"/>
+        </g>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <h1>AnuraOS</h1>
+      <small>Tu celular</small>
+    </div>
+  </div>
+  <div id="pill" class="status-pill" data-estado="espera">
+    <span class="status-dot" aria-hidden="true"></span>
+    <span id="punto" role="status">Conectando…</span>
+  </div>
+</header>
 
 <section id="espera">
+  <div class="espera-logo" aria-hidden="true">
+    <svg viewBox="0 0 64 64" fill="currentColor">
+      <g transform="translate(0.56 -0.23)">
+        <path d="M 7.0 35.6 C 6.2 19.2 17.2 7.2 32.6 7.4 C 35.4 7.4 37.8 8.0 39.6 9.2 C 32.6 11.2 27.2 16.0 23.0 23.6 C 19.0 30.8 14.0 34.8 7.0 35.6 Z"/>
+        <path d="M 54.0 34.6 C 52.2 48.4 39.6 57.4 25.0 55.8 C 19.6 55.2 15.2 52.6 12.2 49.0 C 21.6 49.6 30.4 46.0 36.8 39.8 C 41.6 35.2 47.2 33.4 54.0 34.6 Z"/>
+        <circle cx="50.4" cy="19.6" r="6.2"/>
+      </g>
+    </svg>
+  </div>
   <h2 id="etit">Acepta en tu equipo</h2>
-  <div id="num" aria-live="polite">····</div>
+  <div id="num" aria-live="polite" aria-label="Código de confirmación"></div>
   <p id="etxt">Comprueba que en la pantalla aparezca este mismo número y toca «Permitir».</p>
-  <button id="otra" class="azul" style="margin-top:18px" hidden>Volver a pedir</button>
+  <button id="otra" class="azul" hidden>Volver a pedir</button>
 </section>
 
 <main id="todo" hidden>
   <section>
-    <h2>Enviar al equipo</h2>
+    <div class="sec-head">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/>
+        <line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+      <h2>Enviar al equipo</h2>
+    </div>
     <div class="fila">
-      <label><input type="file" id="fotos" accept="image/*,video/*" multiple><span class="boton azul" style="width:100%">Fotos y videos</span></label>
-      <label><input type="file" id="archivos" multiple><span class="boton" style="width:100%">Archivos</span></label>
+      <label>
+        <input type="file" id="fotos" accept="image/*,video/*" multiple>
+        <span class="boton azul tile">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="3"/>
+            <circle cx="8.5" cy="8.5" r="1.5"/>
+            <path d="m21 15-5-5L5 21"/>
+          </svg>
+          <span>Fotos y videos</span>
+        </span>
+      </label>
+      <label>
+        <input type="file" id="archivos" multiple>
+        <span class="boton tile">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/>
+          </svg>
+          <span>Archivos</span>
+        </span>
+      </label>
     </div>
     <ul id="lista"></ul>
   </section>
+
   <section>
-    <h2>Enviar un texto o enlace</h2>
-    <textarea id="texto" maxlength="20000" placeholder="Escribe o pega aquí" aria-label="Texto para el equipo"></textarea>
-    <button id="mandar" class="azul" style="width:100%" disabled>Enviar</button>
-    <p id="aviso" role="status"></p>
-  </section>
-  <section>
-    <h2>Música y volumen</h2>
-    <div id="titulo"></div><p id="artista"></p>
-    <div id="controles">
-      <button data-o="prev" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="M6 5h2.4v14H6zM20 5.6v12.8c0 .8-.9 1.3-1.6.8L9.6 12.8a1 1 0 0 1 0-1.6l8.8-6.4c.7-.5 1.6 0 1.6.8z"/></svg></button>
-      <button data-o="toggle" class="azul" aria-label="Reproducir o pausar"><svg viewBox="0 0 24 24"><path id="icono" d=""/></svg></button>
-      <button data-o="next" aria-label="Siguiente"><svg viewBox="0 0 24 24"><path d="M15.6 5H18v14h-2.4zM4 5.6v12.8c0 .8.9 1.3 1.6.8l8.8-6.4a1 1 0 0 0 0-1.6L5.6 4.8C4.9 4.3 4 4.800 4 5.600z"/></svg></button>
+    <div class="sec-head">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+      </svg>
+      <h2>Texto o enlace</h2>
     </div>
-    <div id="vol"><input type="range" id="v" min="0" max="100" aria-label="Volumen"><span id="volt"></span></div>
+    <textarea id="texto" maxlength="20000" placeholder="Escribe o pega un texto o enlace…" aria-label="Texto para el equipo"></textarea>
+    <div class="text-actions">
+      <div id="aviso" role="status"></div>
+      <button id="mandar" class="azul" disabled>
+        <span>Enviar</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="22" y1="2" x2="11" y2="13"/>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+        </svg>
+      </button>
+    </div>
   </section>
-  <p style="text-align:center;font-size:13px">Lo que envías queda en Descargas › Del celular</p>
+
+  <section>
+    <div class="sec-head">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9 18V5l12-2v13"/>
+        <circle cx="6" cy="18" r="3"/>
+        <circle cx="18" cy="16" r="3"/>
+      </svg>
+      <h2>Música y volumen</h2>
+    </div>
+    <div class="track-row">
+      <div id="artBadge" class="art-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 18V5l12-2v13"/>
+          <circle cx="6" cy="18" r="3"/>
+          <circle cx="18" cy="16" r="3"/>
+        </svg>
+        <div class="eq"><span></span><span></span><span></span></div>
+      </div>
+      <div class="track-meta">
+        <div id="titulo">Nada sonando</div>
+        <div id="artista"></div>
+      </div>
+      <span id="playState" class="play-state" hidden></span>
+    </div>
+    <div id="controles">
+      <button data-o="prev" aria-label="Anterior">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2.4v14H6zM20 5.6v12.8c0 .8-.9 1.3-1.6.8L9.6 12.8a1 1 0 0 1 0-1.6l8.8-6.4c.7-.5 1.6 0 1.6.8z"/></svg>
+      </button>
+      <button data-o="toggle" class="azul" aria-label="Reproducir o pausar">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path id="icono" d="M7 4.8v14.4c0 .8.9 1.3 1.6.9l11.4-7.2a1 1 0 0 0 0-1.7L8.6 3.9C7.9 3.5 7 4 7 4.8z"/></svg>
+      </button>
+      <button data-o="next" aria-label="Siguiente">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.6 5H18v14h-2.4zM4 5.6v12.8c0 .8.9 1.3 1.6.8l8.8-6.4a1 1 0 0 0 0-1.6L5.6 4.8C4.9 4.3 4 4.8 4 5.6z"/></svg>
+      </button>
+    </div>
+    <div id="vol">
+      <button id="muteBtn" type="button" aria-label="Silenciar volumen">
+        <svg id="volIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+          <path id="volWave" d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/>
+        </svg>
+      </button>
+      <input type="range" id="v" min="0" max="100" value="0" aria-label="Volumen">
+      <span id="volt">0 %</span>
+    </div>
+  </section>
+  <footer>Lo que envías queda en Descargas › Del celular</footer>
 </main>
 
 <script>
 "use strict";
 const $ = id => document.getElementById(id), base = location.pathname;
-let token = "", activo = false, fallos = 0, tocando = 0, reloj = 0;
+const NS = "http://www.w3.org/2000/svg";
+let token = "", activo = false, fallos = 0, tocando = 0, reloj = 0, ultimoVol = 50;
 try { token = sessionStorage.getItem(base) || "" } catch (e) {}
-const PLAY = "M7 4.8v14.4c0 .8.9 1.300 1.600.9l11.400-7.200a1 1 0 0 0 0-1.700L8.600 3.900C7.900 3.500 7 4 7 4.800z", PAUSA = "M6.500 4.500h3.800v15H6.500zM13.700 4.500h3.800v15h-3.800z";
+
+const PLAY = "M7 4.8v14.4c0 .8.9 1.3 1.6.9l11.4-7.2a1 1 0 0 0 0-1.7L8.6 3.9C7.9 3.5 7 4 7 4.8z";
+const PAUSA = "M6.5 4.5h3.8v15H6.5zM13.7 4.5h3.8v15h-3.8z";
+const VOL_ALTO = "M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14";
+const VOL_BAJO = "M15.54 8.46a5 5 0 0 1 0 7.07";
+const VOL_MUDO = "M22 9l-6 6M16 9l6 6";
+
+function pintarVolumen(val) {
+  const n = Math.max(0, Math.min(100, Math.round(val)));
+  $("v").value = n;
+  $("v").style.setProperty("--p", n + "%");
+  $("volt").textContent = n + " %";
+  $("muteBtn").classList.toggle("muted", n === 0);
+  $("muteBtn").setAttribute("aria-label", n === 0 ? "Restaurar volumen" : "Silenciar volumen");
+  $("volWave").setAttribute("d", n === 0 ? VOL_MUDO : n < 50 ? VOL_BAJO : VOL_ALTO);
+}
+
+function pintarCodigo(num) {
+  const cont = $("num");
+  cont.textContent = "";
+  const txt = String(num || "").trim();
+  cont.hidden = !txt;
+  if (!txt) return;
+  for (const ch of txt) {
+    const span = document.createElement("span");
+    span.className = "digito";
+    span.textContent = ch;
+    cont.append(span);
+  }
+}
+
+function crearIconoArchivo() {
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "2");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("class", "item-icon");
+  svg.setAttribute("aria-hidden", "true");
+  const p = document.createElementNS(NS, "path");
+  p.setAttribute("d", "M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z");
+  const pl = document.createElementNS(NS, "polyline");
+  pl.setAttribute("points", "14 2 14 8 20 8");
+  svg.append(p, pl);
+  return svg;
+}
 
 async function pedir(que, cuerpo) {
-  const r = await fetch(base + que, { method: cuerpo === undefined ? "GET" : "POST", headers: { "X-Anura": token }, body: cuerpo, cache: "no-store" });
+  const r = await fetch(base + que, {
+    method: cuerpo === undefined ? "GET" : "POST",
+    headers: { "X-Anura": token },
+    body: cuerpo,
+    cache: "no-store"
+  });
   return { codigo: r.status, d: await r.json().catch(() => ({})) };
 }
-function cartel(tit, num, txt, boton) {
-  activo = false; $("todo").hidden = true; $("espera").hidden = false;
-  $("etit").textContent = tit; $("num").textContent = num; $("num").hidden = !num; $("etxt").textContent = txt; $("otra").hidden = !boton;
-  $("punto").textContent = num ? "Esperando" : "Desconectado";
+
+function setEstadoPill(estado, texto) {
+  $("pill").dataset.estado = estado;
+  $("punto").textContent = texto;
 }
+
+function cartel(tit, num, txt, boton) {
+  activo = false;
+  $("todo").hidden = true;
+  $("espera").hidden = false;
+  $("etit").textContent = tit;
+  pintarCodigo(num);
+  $("etxt").textContent = txt;
+  $("otra").hidden = !boton;
+  setEstadoPill(num ? "espera" : "no", num ? "Esperando" : "Desconectado");
+}
+
 async function hola() {
   $("otra").hidden = true;
   try {
     const r = await pedir("hola", "");
     if (r.codigo !== 200) return cartel("No se pudo conectar", "", r.d.error || "Vuelve a escanear el código.", true);
-    token = r.d.token; try { sessionStorage.setItem(base, token) } catch (e) {}
+    token = r.d.token;
+    try { sessionStorage.setItem(base, token) } catch (e) {}
     cartel("Acepta en tu equipo", r.d.num, "Comprueba que en la pantalla aparezca este mismo número y toca «Permitir».", false);
     mirar();
-  } catch (e) { cartel("Sin conexión", "", "Revisa que el celular esté en la misma red Wi-Fi y que la conexión siga abierta en el equipo.", true) }
+  } catch (e) {
+    cartel("Sin conexión", "", "Revisa que el celular esté en la misma red Wi-Fi y que la conexión siga abierta en el equipo.", true);
+  }
 }
+
 function pintar(d) {
-  if (!activo) { activo = true; $("espera").hidden = true; $("todo").hidden = false }
-  $("punto").textContent = "Conectado";
-  $("titulo").textContent = d.titulo || "Nada sonando"; $("artista").textContent = d.artista || "";
+  if (!activo) {
+    activo = true;
+    $("espera").hidden = true;
+    $("todo").hidden = false;
+  }
+  setEstadoPill("si", "Conectado");
+  $("titulo").textContent = d.titulo || "Nada sonando";
+  $("artista").textContent = d.artista || (d.hay ? "" : "Reproduce algo en tu equipo");
   $("icono").setAttribute("d", d.suena ? PAUSA : PLAY);
+  $("artBadge").classList.toggle("playing", !!d.suena);
+  const ps = $("playState");
+  if (d.hay) {
+    ps.hidden = false;
+    ps.textContent = d.suena ? "Sonando" : "En pausa";
+    ps.classList.toggle("on", !!d.suena);
+  } else {
+    ps.hidden = true;
+  }
   document.querySelectorAll("#controles button").forEach(b => b.disabled = !d.hay);
-  if (Date.now() - tocando > 1500 && typeof d.vol === "number") { $("v").value = Math.round(d.vol * 100); $("volt").textContent = $("v").value + " %" }
+  if (Date.now() - tocando > 1500 && typeof d.vol === "number") {
+    const n = Math.round(d.vol * 100);
+    if (n > 0) ultimoVol = n;
+    pintarVolumen(n);
+  }
 }
+
 async function mirar() {
   clearTimeout(reloj);
   if (document.hidden) return;
   try {
-    const r = await pedir("estado"); fallos = 0;
+    const r = await pedir("estado");
+    fallos = 0;
     if (r.d.estado === "si") pintar(r.d);
     else if (r.codigo === 403 || r.d.estado === "no") {
-      token = ""; try { sessionStorage.removeItem(base) } catch (e) {}
+      token = "";
+      try { sessionStorage.removeItem(base) } catch (e) {}
       return cartel("No se dio permiso", "", "Si fue sin querer, vuelve a pedirlo.", true);
     }
   } catch (e) {
@@ -143,49 +915,104 @@ async function mirar() {
   }
   reloj = setTimeout(mirar, activo ? 2000 : 1000);
 }
+
 document.addEventListener("visibilitychange", () => { if (!document.hidden && token) mirar() });
 $("otra").onclick = hola;
 
-const cola = []; let subiendo = false;
+const cola = [];
+let subiendo = false;
 function agregar(e) {
   for (const f of e.target.files) {
-    const li = document.createElement("li"), s = document.createElement("span"), b = document.createElement("b"), i = document.createElement("i"), c = document.createElement("div"), p = document.createElement("div");
-    b.textContent = f.name; i.textContent = "En espera"; c.className = "barra"; c.append(p); s.append(b, i); li.append(s, c); $("lista").prepend(li);
+    const li = document.createElement("li");
+    const s = document.createElement("div");
+    s.className = "item-top";
+    const ic = crearIconoArchivo();
+    const b = document.createElement("b");
+    b.textContent = f.name;
+    const i = document.createElement("i");
+    i.textContent = "En espera";
+    const c = document.createElement("div");
+    c.className = "barra";
+    const p = document.createElement("div");
+    c.append(p);
+    s.append(ic, b, i);
+    li.append(s, c);
+    $("lista").prepend(li);
     cola.push({ f, i, c, p });
   }
-  e.target.value = ""; subir();
+  e.target.value = "";
+  subir();
 }
 $("fotos").onchange = $("archivos").onchange = agregar;
+
 function subir() {
   if (subiendo || !cola.length) return;
   subiendo = true;
   const x = cola.shift(), r = new XMLHttpRequest();
-  const fin = (t, cl) => { x.i.textContent = t; x.i.className = cl; x.c.remove(); subiendo = false; subir() };
-  r.open("POST", base + "subir?n=" + encodeURIComponent(x.f.name)); r.setRequestHeader("X-Anura", token);
-  r.upload.onprogress = e => { if (e.lengthComputable) { const n = Math.floor(e.loaded * 100 / e.total); x.p.style.width = n + "%"; x.i.textContent = n + " %" } };
-  r.onload = () => { let m = "No se pudo"; try { m = JSON.parse(r.responseText).error || m } catch (e) {} r.status === 200 ? fin("Enviado", "bien") : fin(m, "mal") };
+  const fin = (t, cl) => {
+    x.i.textContent = t;
+    x.i.className = cl;
+    x.c.remove();
+    subiendo = false;
+    subir();
+  };
+  r.open("POST", base + "subir?n=" + encodeURIComponent(x.f.name));
+  r.setRequestHeader("X-Anura", token);
+  r.upload.onprogress = e => {
+    if (e.lengthComputable) {
+      const n = Math.floor(e.loaded * 100 / e.total);
+      x.p.style.width = n + "%";
+      x.i.textContent = n + " %";
+    }
+  };
+  r.onload = () => {
+    let m = "No se pudo";
+    try { m = JSON.parse(r.responseText).error || m } catch (e) {}
+    r.status === 200 ? fin("Enviado", "bien") : fin(m, "mal");
+  };
   r.onerror = r.onabort = () => fin("Se cortó", "mal");
   r.send(x.f);
 }
 window.addEventListener("beforeunload", e => { if (subiendo) e.preventDefault() });
 
 $("texto").oninput = () => { $("mandar").disabled = !$("texto").value.trim() };
+let avisoTimer = 0;
 $("mandar").onclick = async () => {
   $("mandar").disabled = true;
+  clearTimeout(avisoTimer);
   let bien = false;
   try { bien = (await pedir("texto", JSON.stringify({ t: $("texto").value }))).codigo === 200 } catch (e) {}
   if (bien) $("texto").value = "";
-  $("aviso").textContent = bien ? "Enviado" : "No se pudo enviar"; $("aviso").className = bien ? "bien" : "mal"; $("mandar").disabled = !$("texto").value.trim();
-  setTimeout(() => $("aviso").textContent = "", 3000);
+  $("aviso").textContent = bien ? "Enviado" : "No se pudo enviar";
+  $("aviso").className = bien ? "bien" : "mal";
+  $("mandar").disabled = !$("texto").value.trim();
+  avisoTimer = setTimeout(() => { $("aviso").textContent = ""; $("aviso").className = "" }, 3000);
 };
+
 const orden = o => pedir("orden", JSON.stringify(o)).catch(() => {});
-document.querySelectorAll("#controles button").forEach(b => b.onclick = async () => { await orden({ o: b.dataset.o }); setTimeout(mirar, 250) });
+document.querySelectorAll("#controles button").forEach(b => b.onclick = async () => {
+  await orden({ o: b.dataset.o });
+  setTimeout(mirar, 250);
+});
+
 let enviado = 0, ultimo = 0;
-$("v").oninput = () => {
-  tocando = Date.now(); $("volt").textContent = $("v").value + " %"; clearTimeout(ultimo);
-  const va = () => { enviado = Date.now(); orden({ o: "vol", v: $("v").value / 100 }) };
-  if (Date.now() - enviado > 120) va(); else ultimo = setTimeout(va, 120);
+function mandarVolumen(n) {
+  tocando = Date.now();
+  if (n > 0) ultimoVol = n;
+  pintarVolumen(n);
+  clearTimeout(ultimo);
+  const va = () => { enviado = Date.now(); orden({ o: "vol", v: n / 100 }) };
+  if (Date.now() - enviado > 120) va();
+  else ultimo = setTimeout(va, 120);
+}
+$("v").oninput = () => mandarVolumen(Number($("v").value));
+$("muteBtn").onclick = () => {
+  const actual = Number($("v").value);
+  mandarVolumen(actual > 0 ? 0 : (ultimoVol > 0 ? ultimoVol : 50));
 };
+
+pintarVolumen(0);
+pintarCodigo("····");
 token ? mirar() : hola();
 </script>
 </body>
