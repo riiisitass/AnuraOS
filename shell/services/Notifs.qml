@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Notifications
 import "."
 
@@ -49,9 +50,25 @@ Singleton {
         if (!Prefs.systemSounds || Prefs.sound === "ninguno" || SystemStatus.gameMode) return
         Quickshell.execDetached(["sh", "-c", 'f=/usr/share/sounds/freedesktop/stereo/$1.oga; [ -f "$f" ] || exit 0; timeout 4 pw-play --volume 0.55 "$f" >/dev/null 2>&1 || timeout 4 paplay "$f"', "cue", name])
     }
+    // hace algo y avisa según cómo terminó de verdad: ok y bad son [título, texto, ícono]; ok puede ser null
+    function run(cmd, ok, bad, done) { runner.createObject(root, { command: cmd, ok: ok, bad: bad, done: done || null }).running = true }
+    Component {
+        id: runner
+        Process {
+            property var ok: null
+            property var bad: null
+            property var done: null
+            onExited: code => {
+                const t = code === 0 ? ok : bad
+                if (t) root.toast(t[0], t[1] || "", t[2] || "dialog-warning-symbolic")
+                if (done) done(code === 0)
+                destroy()
+            }
+        }
+    }
     function emptyTrash() {
-        Quickshell.execDetached(["gio", "trash", "--empty"])
-        cue("trash-empty")
+        run(["anura-papelera", "vaciar"], ["Papelera vacía", "Se borró todo de forma definitiva", "user-trash-symbolic"],
+            ["No se pudo vaciar del todo", "Algunos archivos están en uso o no tienes permiso para borrarlos"], ok => { if (ok) cue("trash-empty") })
     }
     property var seenApps: []                // apps que mandaron algo en esta sesión (para silenciarlas)
     // en silencio: de noche (si está activado) o mientras corre un enfoque del Pomodoro. Solo calla los

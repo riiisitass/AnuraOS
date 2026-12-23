@@ -145,11 +145,11 @@ PanelWindow {
         const t = hitAt(gx, gy)
         const tf = files.find(f => f.name === t)
         if (tf && tf.dir && names.indexOf(t) < 0) {
-            Quickshell.execDetached(["sh", "-c", 'd="$1"; shift; mv -n -- "$@" "$d"/', "mover", path(t)].concat(names.map(path)))
+            Notifs.run(["sh", "-c", 'd="$1"; shift; r=0; for f; do [ -e "$d/${f##*/}" ] && r=1 || mv -n -- "$f" "$d"/ || r=1; done; exit $r', "mover", path(t)].concat(names.map(path)),
+                       ["Movido a " + t, names.length === 1 ? names[0] : names.length + " elementos", "folder-symbolic"],
+                       ["No todo se pudo mover a " + t, "Ya hay algo con ese nombre ahí, o falta espacio"], () => refresh.restart())
             win.folderDropped(t)
             files = files.filter(f => names.indexOf(f.name) < 0); sel = []
-            Notifs.toast("Movido a " + t, names.length === 1 ? names[0] : names.length + " elementos", "folder-symbolic")
-            refresh.restart()
             return
         }
         const cl = cellAt(gx, gy)
@@ -188,29 +188,27 @@ PanelWindow {
     function open(n) { Quickshell.execDetached(["sh", "-c", 'case "$1" in *.desktop) gio launch "$1" || xdg-open "$1";; *) xdg-open "$1";; esac', "abrir", path(n)]) }
     function zipSel() {
         const base = sel.length === 1 ? sel[0].replace(/\.[^.]*$/, "") || sel[0] : "Archivos"
-        Quickshell.execDetached(["sh", "-c", 'cd "$1" && shift && n="$1"; shift; z="$n.zip"; i=2; while [ -e "$z" ]; do z="$n $i.zip"; i=$((i+1)); done; bsdtar -a -cf "$z" -- "$@"', "zip", dir, base].concat(sel))
         Notifs.toast("Comprimiendo", base + ".zip en el escritorio", "package-x-generic-symbolic")
+        Notifs.run(["sh", "-c", 'cd "$1" && shift && n="$1"; shift; z="$n.zip"; i=2; while [ -e "$z" ]; do z="$n $i.zip"; i=$((i+1)); done; bsdtar -a -cf "$z" -- "$@" || { rm -f -- "$z"; exit 1; }', "zip", dir, base].concat(sel),
+                   null, ["No se pudo comprimir", "Revisa el espacio libre y los permisos de los archivos"])
     }
     function trash(names) {
         if (!names.length) return
-        Quickshell.execDetached(["gio", "trash", "--"].concat(names.map(path)))
+        const gone = names.map(path)
+        Notifs.run(["gio", "trash", "--"].concat(gone),
+                   ["Movido a la papelera", (names.length === 1 ? names[0] : names.length + " elementos") + " · Ctrl+Z para deshacer", "user-trash-symbolic"],
+                   ["No se pudo mover a la papelera", "Sigue en el escritorio: puede estar en uso o ser de otro usuario"],
+                   ok => { if (ok) lastTrashed = gone; refresh.restart() })
         files = files.filter(f => names.indexOf(f.name) < 0)
         sel = []
-        lastTrashed = names.map(path)
-        Notifs.toast("Movido a la papelera", (names.length === 1 ? names[0] : names.length + " elementos") + " · Ctrl+Z para deshacer", "user-trash-symbolic")
-        refresh.restart()
     }
     // Ctrl+Z: devuelve al escritorio lo último que se mandó a la papelera
     property var lastTrashed: []
     function undoTrash() {
         if (!lastTrashed.length) return
-        Quickshell.execDetached(["sh", "-c", `t="\${XDG_DATA_HOME:-$HOME/.local/share}/Trash"
-for p in "$@"; do
-  i=$(grep -lxF "Path=$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$p")" "$t"/info/*.trashinfo 2>/dev/null | tail -1)
-  [ -n "$i" ] || continue
-  b=$(basename "$i" .trashinfo); [ -e "$p" ] || mv -- "$t/files/$b" "$p" && rm -f -- "$i"
-done`, "deshacer"].concat(lastTrashed))
-        Notifs.toast("Restaurado", lastTrashed.length === 1 ? lastTrashed[0].split("/").pop() : lastTrashed.length + " elementos", "edit-undo-symbolic")
+        Notifs.run(["anura-papelera", "restaurar"].concat(lastTrashed),
+                   ["Restaurado", lastTrashed.length === 1 ? lastTrashed[0].split("/").pop() : lastTrashed.length + " elementos", "edit-undo-symbolic"],
+                   ["No se pudo restaurar todo", "Lo que falta puede seguir en la papelera"], () => refresh.restart())
         lastTrashed = []
         refresh.restart()
     }
@@ -254,7 +252,15 @@ done`, "deshacer"].concat(lastTrashed))
 
     // lista de ~/Escritorio al arrancar y cada vez que inotifywait avisa de un cambio
     // (si inotifywait no está, cada 10 s como respaldo)
-    Timer { id: refresh; interval: 250; onTriggered: { if (!lister.running) lister.running = true; trashCheck.running = true } }
+    Timer {
+        id: refresh; interval: 250
+        onTriggered: {
+            // a mitad de un arrastre o de un renombrado la lista no se toca: al recrear los íconos el arrastre quedaba
+            // trabado, con todo el escritorio atrapando clics, y se perdía lo escrito
+            if (lister.running || win.dragging || win.renaming !== "") { restart(); return }
+            lister.running = true; trashCheck.running = true
+        }
+    }
     Timer { interval: 10000; repeat: true; running: !watcher.running; triggeredOnStart: true; onTriggered: refresh.restart() }
     Process {
         id: watcher
@@ -531,6 +537,7 @@ done`, "deshacer"].concat(lastTrashed))
                     w.dragging = false; w.dragD = Qt.point(0, 0)
                     w.drop(at.x, at.y)
                 }
+                onCanceled: { win.dragging = false; win.dragD = Qt.point(0, 0) }
                 onClicked: m => {
                     if (m.button === Qt.RightButton) {
                         if (!it.on) win.select(it.modelData.name, false)
@@ -575,20 +582,21 @@ done`, "deshacer"].concat(lastTrashed))
                         const ext = one.includes(".") ? one.split(".").pop().toLowerCase() : ""
                         const extra = []
                         // según el tipo: imagen → fondo; comprimido → extraer
-                        if (["png", "jpg", "jpeg", "webp"].includes(ext))
+                        if (["png", "jpg", "jpeg", "jfif", "webp", "avif", "bmp"].includes(ext))
                             extra.push({ t: "Usar como fondo de pantalla", i: "preferences-desktop-wallpaper-symbolic", a: () => Wallpaper.pick(win.path(one)) })
                         if (["zip", "tar", "gz", "xz", "7z", "rar", "zst"].includes(ext) || one.endsWith(".tar.gz"))
                             extra.push({ t: "Extraer aquí", i: "package-x-generic-symbolic", a: () => Quickshell.execDetached(["sh", "-c", 'cd "$(dirname "$1")" && bsdtar -xf "$1" && notify-send -a AnuraOS "Extraído" "$(basename "$1")" || notify-send -a AnuraOS "No se pudo extraer" "$(basename "$1")"', "extraer", win.path(one)]) })
                         return [
                         { t: "Abrir", i: "document-open-symbolic", a: () => win.sel.forEach(win.open) },
                         ].concat(extra, [
-                        { t: "Duplicar", i: "edit-copy-symbolic", a: () => Quickshell.execDetached(["sh", "-c", 'for f; do b="${f%.*}"; e="${f##*.}"; [ "$b" = "$f" ] && n="$f (copia)" || n="$b (copia).$e"; cp -a -- "$f" "$n"; done', "duplicar"].concat(win.sel.map(win.path))) },
+                        { t: "Duplicar", i: "edit-copy-symbolic", a: () => Notifs.run(["sh", "-c", 'r=0; for f; do d=${f%/*}; n=${f##*/}; e=; [ -d "$f" ] || case "$n" in ?*.*) e=".${n##*.}"; n=${n%.*};; esac; t="$d/$n (copia)$e"; i=2; while [ -e "$t" ]; do t="$d/$n (copia $i)$e"; i=$((i+1)); done; cp -a -- "$f" "$t" || r=1; done; exit $r', "duplicar"].concat(win.sel.map(win.path)),
+                              null, ["No se pudo duplicar", "Revisa el espacio libre y los permisos"]) },
                         { t: "Renombrar", i: "document-edit-symbolic", a: () => { if (win.sel.length === 1) win.renaming = win.sel[0] } },
                         { t: "Mostrar en Archivos", i: "folder-open-symbolic", a: () => Quickshell.execDetached(["thunar", win.dir]) },
                         { t: "Copiar", i: "edit-copy-symbolic", a: () => win.copySel() },
                         { t: "Comprimir en .zip", i: "package-x-generic-symbolic", a: () => win.zipSel() },
                         { t: "Copiar ruta", i: "edit-copy-symbolic", a: () => Quickshell.execDetached(["sh", "-c", 'printf %s "$1" | wl-copy', "copiar", win.sel.map(win.path).join("\n")]) },
-                        { t: "Propiedades", i: "document-properties-symbolic", a: () => Quickshell.execDetached(["sh", "-c", 'dbus-send --session --print-reply --dest=org.xfce.FileManager /org/xfce/FileManager org.xfce.FileManager.DisplayFileProperties string:"file://$1" string:"" string:"" >/dev/null 2>&1 || thunar "$(dirname "$1")"', "prop", win.path(win.sel[0])]) },
+                        { t: "Propiedades", i: "document-properties-symbolic", a: () => Quickshell.execDetached(["sh", "-c", 'dbus-send --session --print-reply --dest=org.xfce.FileManager /org/xfce/FileManager org.xfce.FileManager.DisplayFileProperties string:"$2" string:"" string:"" >/dev/null 2>&1 || thunar "$(dirname "$1")"', "prop", win.path(win.sel[0]), Paths.url(win.path(win.sel[0]))]) },
                         { t: "Mover a la papelera", i: "user-trash-symbolic", a: () => win.trash(win.sel) }
                     ])
                     }

@@ -1126,8 +1126,14 @@ AppWindow {
                         anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                         spacing: Theme.space2
                         GlassButton { themeIcon: "folder-open-symbolic"; text: "Abrir"; onClicked: Quickshell.execDetached(["xdg-open", "trash:///"]) }
-                        GlassButton { visible: trashCard.items > 0; themeIcon: "edit-clear-all-symbolic"; text: "Vaciar"
-                            onClicked: { Notifs.emptyTrash(); trashCard.items = 0; trashCard.size = "" } }
+                        GlassButton {
+                            id: emptyBtn
+                            property bool sure: false          // borra de forma definitiva: pide un segundo clic
+                            visible: trashCard.items > 0; themeIcon: "edit-clear-all-symbolic"; text: sure ? "¿Seguro?" : "Vaciar"
+                            onClicked: if (!sure) { sure = true; unsure.restart() } else { sure = false; Notifs.emptyTrash(); trashLater.restart() }
+                            Timer { id: unsure; interval: 4000; onTriggered: emptyBtn.sure = false }
+                            Timer { id: trashLater; interval: 1500; onTriggered: trashCard.refresh() }
+                        }
                     }
                 }
                 ToggleRow { title: "Vaciar la papelera sola"; sub: "Borra lo que lleva más de 30 días en la papelera"; checked: Prefs.trashAutoClean; onToggled: on => { Prefs.set("trashAutoClean", on); if (on) Avisos.cleanTrash() } }

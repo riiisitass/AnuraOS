@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+# AnuraOS · papelera del escritorio y del dock. Sale con error si algo quedó sin hacer, para no avisar
+# «Restaurado» o «Papelera vacía» cuando no es cierto.
+#   restaurar            devuelve todo a su carpeta de origen
+#   restaurar <ruta>…    devuelve lo último que se borró de esas rutas (Ctrl+Z en el escritorio)
+#   vaciar               borra todo de forma definitiva
+# Si en el lugar de origen ya hay algo con ese nombre, vuelve como «nombre (restaurado)»: nunca pisa nada.
+import glob, os, shutil, subprocess, sys, urllib.parse
+
+T = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "Trash")
+
+
+def fichas():
+    out = []
+    for info in glob.glob(glob.escape(T) + "/info/*.trashinfo"):
+        try:
+            with open(info, encoding="utf-8", errors="surrogateescape") as f:
+                d = dict(l.rstrip("\n").split("=", 1) for l in f if "=" in l)
+        except OSError:
+            continue
+        archivo = os.path.join(T, "files", os.path.basename(info)[:-len(".trashinfo")])
+        if d.get("Path") and os.path.lexists(archivo):
+            out.append((d.get("DeletionDate", ""), urllib.parse.unquote(d["Path"]), archivo, info))
+    return sorted(out, reverse=True)          # lo más reciente primero
+
+
+def libre(p):
+    if not os.path.lexists(p):
+        return p
+    base, ext = (p, "") if os.path.isdir(p) else os.path.splitext(p)
+    n, i = f"{base} (restaurado){ext}", 2
+    while os.path.lexists(n):
+        n, i = f"{base} (restaurado {i}){ext}", i + 1
+    return n
+
+
+def restaurar(rutas):
+    todas, mal = fichas(), 0
+    if rutas:
+        elegidas = [next((x for x in todas if x[1] == r), None) for r in rutas]
+        mal = elegidas.count(None)
+        todas = [x for x in elegidas if x]
+    for _, destino, archivo, info in todas:
+        try:
+            os.makedirs(os.path.dirname(destino), exist_ok=True)
+            shutil.move(archivo, libre(destino))
+            os.remove(info)
+        except OSError as e:
+            print(e, file=sys.stderr)
+            mal += 1
+    return 1 if mal else 0
+
+
+def vaciar():
+    subprocess.run(["gio", "trash", "--empty"])       # también la de otros discos
+    return 1 if os.path.isdir(T + "/files") and os.listdir(T + "/files") else 0
+
+
+a = sys.argv[1:]
+if a[:1] == ["restaurar"]:
+    sys.exit(restaurar([os.path.abspath(r) for r in a[1:]]))
+if a == ["vaciar"]:
+    sys.exit(vaciar())
+sys.exit("Uso: anura-papelera restaurar [ruta…] | vaciar")
