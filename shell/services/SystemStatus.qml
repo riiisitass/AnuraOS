@@ -474,7 +474,7 @@ Singleton {
     Timer {
         interval: 2000; repeat: true; triggeredOnStart: true
         running: root.sampling
-        onTriggered: { statFile.reload(); memFile.reload(); if (!extra.running) extra.running = true }
+        onTriggered: { root._tick++; statFile.reload(); memFile.reload(); if (!extra.running) extra.running = true }
     }
     FileView {
         id: upFile; path: "/proc/uptime"
@@ -520,13 +520,13 @@ Singleton {
     property real diskUsedGb: 0
     property real diskTotalGb: 0
     property string powerProfile: ""          // power-saver | balanced | performance ("" sin powerprofilesctl)
-    // aviso de calor: si la CPU o la GPU pasan de 92 °C durante 30 s seguidos (mirado cada 10 s,
-    // aunque nadie muestre la temperatura); se repite como mucho cada 10 minutos
-    property int _hot: 0
+    // aviso de calor: si la CPU o la GPU pasan de 92 °C durante más de 30 s seguidos (aunque nadie muestre la temperatura); se repite como mucho cada 10 minutos
+    property double _hotSince: 0
     property double _hotWarned: 0
     function checkHot(t) {
-        root._hot = t >= 92 ? root._hot + 1 : 0
-        if (root._hot >= 3 && Date.now() - root._hotWarned > 600000) {
+        if (t < 92) { root._hotSince = 0; return }
+        if (!root._hotSince) root._hotSince = Date.now()
+        if (Date.now() - root._hotSince >= 40000 && Date.now() - root._hotWarned > 600000) {
             root._hotWarned = Date.now()
             Notifs.toast("El equipo está muy caliente", t + " °C hace más de 30 s. Revisa que las rejillas no estén tapadas o limpia el polvo", "temperature-symbolic")
         }
@@ -539,9 +539,11 @@ Singleton {
         }
     }
     Timer { interval: 15000; repeat: true; running: !root.sampling; onTriggered: heat.running = true }
-    // Cada 2 s mientras haya algo que lo muestre: solo lecturas con «read» (sin procesos), el perfil por D-Bus
-    // (powerprofilesctl arranca Python: 180 ms cada vez) y nvidia-smi solo si la NVIDIA ya está despierta
+    // Cada 2 s mientras haya algo que lo muestre: solo lecturas con «read» (sin procesos) y nvidia-smi solo si la NVIDIA ya está despierta
     // (preguntarle la despierta y anula el ahorro RTD3 del portátil).
+    // nvidia-smi cada 2 s solo con la gráfica a la vista o jugando; si no, cada 30 s: preguntarle seguido no la deja dormir
+    property int _tick: 0
+    readonly property bool _askGpu: Overlays.active === "dashboard" || Desk.has("perf") || gameMode || _tick % 15 === 0
     Process {
         id: extra
         command: ["sh", "-c", `
@@ -552,26 +554,42 @@ for c in /sys/class/drm/card*/device; do [ -r $c/gpu_busy_percent ] || continue;
 if [ -z "$g" ] && [ -d /proc/driver/nvidia ]; then
   nv=""; for v in /sys/bus/pci/devices/*; do read -r x 2>/dev/null < $v/vendor; [ "$x" = 0x10de ] || continue; read -r x < $v/class; case $x in 0x03*) read -r nv 2>/dev/null < $v/power/runtime_status || nv=active; break;; esac; done
   if [ "$nv" = suspended ]; then g=0
+  elif [ -n "$nv" ] && [ "$1" = 0 ]; then g=-
   elif [ -n "$nv" ]; then set -- $(nvidia-smi --query-gpu=utilization.gpu,temperature.gpu --format=csv,noheader,nounits 2>/dev/null | tr -d ,); g=$1; gt=$(( \${2:-0} * 1000 )); fi
 fi
-d=$(df -B1 --output=used,size / | tail -1)
-p=$(busctl --system get-property org.freedesktop.UPower.PowerProfiles /org/freedesktop/UPower/PowerProfiles org.freedesktop.UPower.PowerProfiles ActiveProfile 2>/dev/null)
 ps=""; for r in cpu memory io; do v=0; read -r l 2>/dev/null < /proc/pressure/$r && { v=\${l#*avg10=}; v=\${v%% *}; }; ps="$ps $v"; done
-echo "$t|$g|$gt|$d|$p|$ps"`]
+echo "$t|$g|$gt|$ps"`, "extra", root._askGpu ? "1" : "0"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const f = text.trim().split("|")
                 root.cpuTemp = Math.round((parseInt(f[0]) || 0) / 1000)
                 root.hasGpu = f[1] !== ""
-                root.gpu = (parseInt(f[1]) || 0) / 100
-                root.gpuTemp = Math.round((parseInt(f[2]) || 0) / 1000)
+                if (f[1] !== "-") {      // «-»: no se le preguntó a la NVIDIA, vale lo último
+                    root.gpu = (parseInt(f[1]) || 0) / 100
+                    root.gpuTemp = Math.round((parseInt(f[2]) || 0) / 1000)
+                }
                 root.gpuHistory = root.gpuHistory.concat([root.gpu]).slice(-40)
-                const d = (f[3] || "").trim().split(/\s+/).map(Number)
-                root.diskUsedGb = (d[0] || 0) / 1e9; root.diskTotalGb = (d[1] || 0) / 1e9
-                root.powerProfile = (f[4] || "").replace(/^s |"/g, "").trim()   // busctl: «s "balanced"»
-                const ps = (f[5] || "").trim().split(" ").map(Number)
+                const ps = (f[3] || "").trim().split(" ").map(Number)
                 root.psiCpu = ps[0] || 0; root.psiMem = ps[1] || 0; root.psiIo = ps[2] || 0
                 root.checkHot(Math.max(root.cpuTemp, root.gpuTemp))
+            }
+        }
+    }
+    // disco y perfil de energía cambian poco y necesitan lanzar programas: cada 30 s y al abrir un panel que los muestra
+    function readSlow() { if (!slow.running) slow.running = true }
+    Timer { interval: 30000; repeat: true; triggeredOnStart: true; running: root.sampling; onTriggered: root.readSlow() }
+    Connections {
+        target: Overlays
+        function onActiveChanged() { if (Overlays.active === "dashboard" || Overlays.active === "control") root.readSlow() }
+    }
+    Process {
+        id: slow
+        command: ["sh", "-c", 'df -B1 --output=used,size / | tail -1; busctl --system get-property org.freedesktop.UPower.PowerProfiles /org/freedesktop/UPower/PowerProfiles org.freedesktop.UPower.PowerProfiles ActiveProfile 2>/dev/null']
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const l = text.split("\n"), d = l[0].trim().split(/\s+/).map(Number)
+                root.diskUsedGb = (d[0] || 0) / 1e9; root.diskTotalGb = (d[1] || 0) / 1e9
+                root.powerProfile = (l[1] || "").replace(/^s |"/g, "").trim()   // busctl: «s "balanced"»
             }
         }
     }
