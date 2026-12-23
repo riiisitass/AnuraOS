@@ -13,7 +13,8 @@ NO_DRIVERS=" amdgpu i915 xe nouveau nvidia radeon xhci_hcd ehci-pci ohci-pci uhc
 
 case "${1:-}" in
 bateria)
-    : > "$LISTA"
+    # se agrega, no se vacía: el aviso del cargador puede llegar repetido y se perdía qué había que restaurar
+    : >> "$LISTA"
     for d in /sys/bus/pci/devices/*; do
         [ -w "$d/power/control" ] || continue
         clase=$(cat "$d/class" 2>/dev/null)
