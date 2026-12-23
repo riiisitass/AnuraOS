@@ -14,7 +14,9 @@ Item {
     signal covered()            // Hyprland ya bloqueó: lo que haya debajo no se ve
     signal opened()             // contraseña correcta y pantalla ya abierta
     signal unavailable()        // Hyprland no aceptó el bloqueo: que se encargue hyprlock
-    readonly property bool active: lock.locked
+    // se lleva aquí y no con un enlace a lock.locked: Quickshell no avisa bien el cambio al abrir, el enlace
+    // se quedaba en true y después del primer desbloqueo la pantalla ya no volvía a bloquearse
+    property bool active: false
     readonly property string flag: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/anura-bloqueado"
     property bool _micWas: false
 
@@ -27,10 +29,13 @@ Item {
         _micWas = SystemStatus.hasMic && !SystemStatus.micMuted
         if (_micWas) SystemStatus.toggleMic()
         gate.checkCaps()
+        active = true
         lock.locked = true
         confirm.restart()
     }
     function _done() {
+        active = false
+        confirm.stop()
         Quickshell.execDetached(["rm", "-f", flag])
         if (_micWas && SystemStatus.micMuted) SystemStatus.toggleMic()
         Quickshell.watchFiles = true
