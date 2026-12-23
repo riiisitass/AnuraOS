@@ -9,7 +9,6 @@ base
 bolt
 btrfs-progs
 cryptsetup
-dhcpcd
 diffutils
 dmidecode
 dnsmasq
@@ -26,7 +25,6 @@ iw
 kitty-terminfo
 less
 libfido2
-libusb-compat
 linux-firmware
 lvm2
 memtest86+
@@ -57,7 +55,6 @@ usb_modeswitch
 usbmuxd
 usbutils
 wireless-regdb
-wireless_tools
 wpa_supplicant
 xdg-utils
 xfsprogs
