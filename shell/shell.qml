@@ -144,6 +144,7 @@ ShellRoot {
     LazyOverlay { name: "wallpapers"; WallpaperPicker {} }
     // la captura se crea al pedirla (Impr Pant) y no al abrirse: primero congela la pantalla
     LazyOverlay { id: captureLoader; name: "capture"; Capture {} }
+    LazyLoader { active: Stickies.count > 0; PinLayer {} }      // recortes fijados: la capa existe solo si hay alguno
     Connections {
         target: Overlays
         function onCaptureRequested() { if (!captureLoader.active) captureLoader.keep = true }   // al crearse, arranca solo

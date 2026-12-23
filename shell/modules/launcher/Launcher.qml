@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import "../../theme"
 import "../../components"
 import "../../services"
@@ -8,7 +9,8 @@ import "../../services"
 // Menú Inicio / Lanzador (Figma Frame 8): buscador, píldoras de categoría,
 // grilla de 6 columnas con las apps reales y pie con usuario, Ajustes y Apagar.
 // Flechas mueven la selección, Enter abre, Tab cambia de categoría,
-// «? texto» + Enter pregunta a Ribbit AI, Esc cierra.
+// «? texto» + Enter pregunta a Ribbit AI, «timer 10m pasta» pone un temporizador, Esc cierra.
+// Las ventanas ya abiertas que coinciden salen primero: Enter va a ellas en vez de abrir otra.
 OverlayWindow {
     id: win
     name: "launcher"
@@ -159,6 +161,7 @@ OverlayWindow {
         { name: "Reiniciar el audio", where: "PipeWire", icon: "audio-volume-high-symbolic", k: "reiniciar audio sonido pipewire no suena arreglar", run: sh('systemctl --user restart pipewire pipewire-pulse wireplumber && notify-send -a AnuraOS "Audio reiniciado"') },
         { name: "Reiniciar el Wi-Fi", where: "NetworkManager", icon: "network-wireless-symbolic", k: "reiniciar wifi red internet arreglar conexion", run: sh('nmcli radio wifi off; sleep 1; nmcli radio wifi on && notify-send -a AnuraOS "Wi-Fi reiniciado"') },
         { name: "Cerrar la ventana que no responde", where: "Ctrl + Alt + Retroceso", icon: "window-close-symbolic", k: "matar cerrar ventana congelada colgada no responde forzar kill", run: sh("anura-matar-juego") },
+        { name: "Temporizador de 10 minutos", icon: "alarm-symbolic", k: "timer temporizador alarma cuenta regresiva cocina", run: () => Timers.add(600000, "") },
         { name: "Apagar en 30 minutos", icon: "system-shutdown-symbolic", k: "apagar programar temporizador 30 minutos dormir pelicula", run: sh('shutdown -h +30 && notify-send -a AnuraOS "El equipo se apaga en 30 minutos" "Para cancelarlo: «Cancelar el apagado» en el lanzador"') },
         { name: "Apagar en 1 hora", icon: "system-shutdown-symbolic", k: "apagar programar temporizador hora 60 dormir pelicula", run: sh('shutdown -h +60 && notify-send -a AnuraOS "El equipo se apaga en 1 hora" "Para cancelarlo: «Cancelar el apagado» en el lanzador"') },
         { name: "Cancelar el apagado", icon: "system-shutdown-symbolic", k: "cancelar apagado programado temporizador", run: sh('shutdown -c && notify-send -a AnuraOS "Apagado cancelado"') },
@@ -190,6 +193,38 @@ OverlayWindow {
         }
     }
 
+    // ── Ventanas abiertas ──
+    function goTo(h) {
+        const a = "address:0x" + h.address, ws = Hyprland.focusedWorkspace
+        if (ws && h.workspace && h.workspace.name.indexOf("special:minimizadas") === 0)
+            Hyprland.dispatch("hl.dsp.window.move({ workspace = '" + ws.id + "', follow = false, window = '" + a + "' })")
+        Hyprland.dispatch("hl.dsp.focus({ window = '" + a + "' })")
+    }
+    // { top, rest }: las terminales y Archivos van tras las apps si solo coincide el nombre de la app
+    // (al escribir «terminal» casi siempre se quiere una nueva)
+    function openWindows(q) {
+        const top = [], rest = []
+        if (q.length < 2) return { top: top, rest: rest }
+        for (const h of Hyprland.toplevels.values) {
+            if (!h.wayland || !h.workspace) continue
+            const id = h.wayland.appId || "", e = DesktopEntries.heuristicLookup(id)
+            const byTitle = norm(h.title).includes(q), byApp = norm(e ? e.name : id).includes(q)
+            if (!byTitle && !byApp) continue
+            const many = byApp && !!e && (e.categories || []).some(c => c === "TerminalEmulator" || c === "FileManager")
+            ;(many ? rest : top).push({ name: h.title || (e ? e.name : id), icon: e ? e.icon : "application-x-executable", action: true, id: "ventana:" + h.address,
+                where: h.workspace.name.indexOf("special:") === 0 ? "el dock, minimizada" : "Escritorio " + h.workspace.name + " · Ir a la ventana", run: () => win.goTo(h) })
+        }
+        return { top: top.slice(0, 4), rest: rest.slice(0, 4) }
+    }
+    // ── Temporizadores ── «timer 10m pasta», «15m horno»; «timer» solo muestra los que están en marcha
+    readonly property var timerHits: {
+        const t = Timers.parse(query), out = []
+        if (t) out.push({ name: "Temporizador de " + Timers.human(t.ms) + (t.label ? ": " + t.label : ""), icon: "alarm-symbolic", action: true, id: "timer",
+                          run: () => { Timers.add(t.ms, t.label); Notifs.toast("Temporizador en marcha", (t.label ? t.label + " · " : "") + Timers.human(t.ms) + ", a la vista en la isla", "alarm-symbolic") } })
+        if (/^(timer|temporizador)/.test(norm(query)))
+            for (const x of Timers.list) out.push({ name: "Cancelar " + (x.label || "el temporizador de " + Timers.human(x.total)), icon: "window-close-symbolic", action: true, id: "timer:" + x.id, run: () => Timers.cancel(x.id) })
+        return out
+    }
     readonly property var results: {
         if (askMode || calc) return []
         if (query) {
@@ -211,7 +246,8 @@ OverlayWindow {
             if (/^>\s*\S/.test(raw))
                 return [{ name: "Ejecutar en la terminal: " + raw.replace(/^>\s*/, ""), icon: "utilities-terminal-symbolic", action: true, id: "cmd",
                           run: () => Quickshell.execDetached(["anura-tarea", "--titulo", "Comando", "--comando", "--", "sh", "-c", raw.replace(/^>\s*/, "")]) }]
-            return direct.concat(apps, acts, fileHits, web)
+            const w = openWindows(q)
+            return timerHits.concat(direct, w.top, apps, w.rest, acts, fileHits, web)
         }
         return appResults
     }
