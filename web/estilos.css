@@ -178,7 +178,7 @@ p { margin: 0; text-wrap: pretty; }
   animation: device-in 1.3s .15s var(--ease) backwards;
 }
 @keyframes device-in { from { transform: rotateY(-22deg) translateX(80px); opacity: .01; } }
-.device__screen { display: block; width: 100%; padding: 0; border: 0; border-radius: 14px 0 0 14px; overflow: hidden; background: #000; cursor: zoom-in; }
+.device__screen { display: block; width: 100%; padding: 0; border: 0; border-radius: 14px 0 0 14px; overflow: hidden; background: #0e1526; cursor: zoom-in; }
 .device__screen img { width: 100%; }
 
 /* barra viva sobre la captura: se sienta justo encima de la isla real */
@@ -534,3 +534,12 @@ body.lb-open .buddy { display: none; }
 }
 
 .tour__head h2 { font-size: clamp(34px, 3.6vw, 52px); }
+
+
+/* ---------- celular: menos animación automática ---------- */
+@media (max-width: 700px) {
+  .hero__bg img { animation: none; }
+  .hero__aura--a, .hero__aura--b { animation: none; opacity: .5; }
+  .device { animation: none; }
+  .buddy__orb { animation: none; }
+}
