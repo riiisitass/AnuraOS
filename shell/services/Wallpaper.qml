@@ -48,6 +48,41 @@ Singleton {
             if (Theme.isDark !== isNight) root.set(root.current.replace(/[^/]*$/, mate + ".jpg"), true)
         }
     }
+    // Una foto elegida por el usuario (Archivos, «Elegir imagen…», escritorio). Las que Qt no puede mostrar tal cual
+    // (nombre con # ? %, foto girada por el celular, enorme, o de otro formato que el de su extensión) se guardan
+    // listas en ~/.local/share/anura/fondos; las demás se usan donde están. Si no se puede leer, se avisa.
+    readonly property string pickScript: "import sys,os,hashlib\n"
+        + "from PIL import Image,ImageOps\n"
+        + "Image.MAX_IMAGE_PIXELS=None\n"
+        + "p=os.path.abspath(sys.argv[1]); im=Image.open(p); w,h=im.size\n"
+        + "ok=im.format in ('JPEG','PNG','WEBP') and im.getexif().get(274,1)==1 and w*h<4e7 and not set('#?%')&set(p)\n"
+        + "if ok: im.load(); print(p); sys.exit()\n"
+        + "d=os.path.join(os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share'),'anura/fondos'); os.makedirs(d,exist_ok=True)\n"
+        + "o=os.path.join(d,hashlib.md5((p+str(os.path.getmtime(p))).encode()).hexdigest()[:12]+'.jpg')\n"
+        + "im=ImageOps.exif_transpose(im).convert('RGB'); im.thumbnail((5120,5120)); im.save(o,quality=93); print(o)\n"
+    function pick(p) { pickProc.running = false; pickProc.command = ["python3", "-c", pickScript, p]; pickProc.running = true }
+    Process {
+        id: pickProc
+        stdout: StdioCollector { id: pickOut }
+        onExited: code => {
+            const p = pickOut.text.trim()
+            if (code === 0 && p) { root.set(p); Notifs.toast("Fondo cambiado", root.baseName(pickProc.command[3]), "preferences-desktop-wallpaper-symbolic") }
+            else if (code > 0) Notifs.toast("No se pudo usar la foto", "El archivo está dañado o no es una foto compatible", "dialog-warning-symbolic")
+        }
+    }
+    // diálogo del sistema para elegir una foto o un video
+    function choose(video) {
+        if (chooser.running) return
+        chooser.video = !!video; chooser.running = true
+    }
+    Process {
+        id: chooser
+        property bool video: false
+        command: ["sh", "-c", 'd=$(xdg-user-dir "$1" 2>/dev/null); [ -d "$d" ] || d=$HOME; exec zenity --file-selection --title="$2" --filename="$d/" --file-filter="$3"', "elegir"]
+            .concat(video ? ["VIDEOS", "Elegir video", "Videos | *.mp4 *.webm *.mkv *.mov *.MP4 *.MOV"]
+                          : ["PICTURES", "Elegir imagen", "Imágenes | *.jpg *.jpeg *.png *.webp *.avif *.bmp *.jfif *.JPG *.JPEG *.PNG *.WEBP"])
+        stdout: StdioCollector { onStreamFinished: { const p = text.trim(); if (p) { if (chooser.video) VideoWall.use(p); else root.pick(p) } } }
+    }
     // keepMode: la presentación automática no toca el modo; elegir a mano un fondo «-dia» o «-noche» sí
     function set(p, keepMode) {
         // elegir una imagen deja el fondo animado (su cuadro fijo, VideoWall.poster, no cuenta)
