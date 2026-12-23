@@ -16,6 +16,7 @@ Item {
     property bool accent: false
     property bool primary: false
     property bool danger: false
+    property bool onCard: false       // sobre una tarjeta blanca: de día, tinta suave en vez de blanco sobre blanco
     property color iconTint: "transparent"   // color propio del ícono (p. ej. el punto rojo de grabar)
     property bool iconPulse: false           // el ícono late suave (grabando)
     property bool focused: false      // resaltado de teclado
@@ -33,6 +34,7 @@ Item {
              : root.accent ? (tap.pressed || hover.hovered ? Theme.tonalContainerHover : Theme.tonalContainer)
              : root.danger && hover.hovered ? Qt.alpha(Theme.error, 0.18)
              : tap.pressed ? Theme.pressTint
+             : root.onCard && !Theme.isDark ? Theme.inkA(hover.hovered ? 0.10 : 0.06)
              : hover.hovered ? Theme.surfaceHighest
              : Theme.surfaceHigh
         Behavior on color { ColorAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }

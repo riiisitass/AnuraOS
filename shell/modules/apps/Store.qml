@@ -243,6 +243,7 @@ AppWindow {
                     visible: modelData[0] !== "windows" || win.fromWindows.length > 0
                     width: parent.width; height: visible ? 40 : 0; radius: Theme.radiusXs + 2
                     color: on ? "transparent" : sm.containsMouse ? Theme.hoverTint : "transparent"
+                    Behavior on color { ColorAnimation { duration: Motion.fast } }
                     gradient: on ? sg : null
                     Gradient { id: sg; orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.tonalContainer } GradientStop { position: 1; color: Theme.tonalContainer } }
                     Icon { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; themeName: modelData[2]; size: 16; color: parent.on ? Theme.inkOnTonal : Theme.textSecondary }
@@ -273,10 +274,10 @@ AppWindow {
     component Chip: Rectangle {
         property string label
         property bool green
-        width: cl.implicitWidth + Theme.space4; height: 22; radius: 6
-        color: green ? Theme.success : Theme.hoverTint
+        width: cl.implicitWidth + Theme.space4; height: 22; radius: 11
+        color: green ? Qt.alpha(Theme.success, 0.18) : Theme.isDark ? Theme.hoverTint : Theme.inkA(0.06)
         border.width: green ? 0 : 1; border.color: Theme.innerBorder
-        Txt { id: cl; anchors.centerIn: parent; width: implicitWidth; text: parent.label; font.pixelSize: Theme.labelSize - 1; color: parent.green ? "white" : Theme.textPrimary }
+        Txt { id: cl; anchors.centerIn: parent; width: implicitWidth; text: parent.label; font.pixelSize: Theme.labelSize; font.weight: Font.Medium; color: !parent.green ? Theme.textPrimary : Theme.isDark ? Qt.lighter(Theme.success, 1.5) : Qt.darker(Theme.success, 2) }
     }
     component AppIcon: Rectangle {
         property var app
@@ -364,11 +365,11 @@ AppWindow {
             width: parent.width; height: visible ? 176 : 0
             radius: Theme.radiusLg
             clip: true
-            // azul pleno en los dos modos: el texto blanco se lee igual en claro y en oscuro
+            // de noche, el acento hundido en el cristal; de día, pleno. El texto blanco se lee en los dos
             gradient: Gradient {
                 orientation: Gradient.Horizontal
-                GradientStop { position: 0; color: Qt.darker(Theme.accentSolid, 1.55) }
-                GradientStop { position: 1; color: Theme.accentSolid }
+                GradientStop { position: 0; color: Theme.isDark ? Theme._mix("#141A26", Theme.accentPurple, 0.24) : Qt.darker(Theme.accentSolid, 1.55) }
+                GradientStop { position: 1; color: Theme.isDark ? Theme._mix("#141A26", Theme.accentPurple, 0.62) : Theme.accentSolid }
             }
             readonly property var featured: win.base.filter(a => a.featured).concat(win.base.filter(a => ["steam", "com.obsproject.Studio", "libreoffice-fresh"].indexOf(a.id) >= 0))
             property int idx: 0
@@ -461,7 +462,8 @@ AppWindow {
             id: grid
             transform: Translate { id: gridShift }
             y: secTitle.y + secTitle.height + Theme.space3
-            width: parent.width; height: parent.height - y
+            // cada celda trae su separación a la derecha: con ese margen de más, la última tarjeta termina donde el banner
+            width: parent.width + Theme.space6; height: parent.height - y
             cellWidth: width / 3; cellHeight: 152
             clip: true
             boundsBehavior: Flickable.StopAtBounds
@@ -516,7 +518,7 @@ AppWindow {
                     GlassButton {
                         id: mainBtn
                         anchors { right: parent.right; rightMargin: Theme.space4; bottom: parent.bottom; bottomMargin: Theme.space3 }
-                        width: 110; height: 36; radius: Theme.radiusXs + 2
+                        width: 110; height: 36; radius: Theme.radiusXs + 2; onCard: true
                         accent: !parent.parent.isIn && !parent.parent.busy
                         opacity: parent.parent.busy ? 0.6 : 1
                         text: parent.parent.busy ? (win.busyVerb === "La desinstalación" ? "Quitando…" : win.busyVerb === "La actualización" ? "Actualizando…" : "Instalando…") : modelData.update ? "Actualizar" : parent.parent.isIn ? "Abrir" : "Instalar"
