@@ -13,6 +13,8 @@ Singleton {
     id: root
     property bool _auto: false        // lo encendió este servicio
     property bool _seen: false        // ya se atendió el juego abierto: si el usuario apaga el modo, no se insiste
+    property double _since: 0         // cuándo empezó la partida y cómo se llama su ventana (resumen al cerrar)
+    property string _game: ""
     property bool coresUseful: false  // procesador híbrido o de dos bloques: vale la pena repartir núcleos
 
     Connections {
@@ -22,7 +24,7 @@ Singleton {
             // wineserver que quedó huérfano (si no, el juego a veces no vuelve a abrir)
             if (ev.name === "closewindow")
                 orphan.restart()
-            if (Prefs.autoGameMode && ["openwindow", "closewindow", "fullscreen"].includes(ev.name)) {
+            if ((Prefs.autoGameMode || Prefs.gameSummary) && ["openwindow", "closewindow", "fullscreen"].includes(ev.name)) {
                 // al cerrar se espera más: muchos juegos cierran su lanzador antes de abrir la ventana buena
                 look.interval = ev.name === "closewindow" ? 3000 : 600
                 look.restart()
@@ -42,6 +44,8 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 const playing = text.trim() !== ""
+                root._track(playing, text.trim().split("\n")[0])
+                if (!Prefs.autoGameMode) { root._seen = false; return }
                 if (!playing) {
                     root._seen = false
                     if (root._auto) { root._auto = false; SystemStatus.setGameMode(false) }
@@ -51,6 +55,60 @@ Singleton {
                     root._auto = true; SystemStatus.setGameMode(true)
                     Notifs.toast("Modo Juego", Prefs.gameFreeze ? "Efectos y apps de fondo en pausa mientras juegas" : "Animaciones y desenfoque en pausa mientras juegas", "input-gaming-symbolic")
                 }
+            }
+        }
+    }
+
+    // ── Resumen de partida ──
+    function _track(playing, address) {
+        if (playing) {
+            const w = Hyprland.toplevels.values.find(t => ("0x" + t.address).endsWith(address.replace(/^0x/, "")))
+            const n = (w?.title || w?.wayland?.appId || "").trim()
+            if (!_since) { _since = Date.now(); _game = n }
+            else if (n && !_game) _game = n
+            if (Prefs.gameSummary) Quickshell.execDetached(["anura-partida", "grabar"])
+            return
+        }
+        const from = _since
+        _since = 0
+        if (!from || !Prefs.gameSummary || Date.now() - from < 120000) return      // menos de 2 minutos no es una partida
+        summary.command = ["anura-partida", "resumen", String(Math.floor(from / 1000)), _game || "Tu juego"]
+        summary.running = true
+    }
+    function played(min) { return min < 60 ? min + " min" : Math.floor(min / 60) + " h" + (min % 60 ? " " + (min % 60) + " min" : "") }
+    function details(r) {
+        return [r.fps + " FPS" + (r.antes && Math.abs(r.fps - r.antes) >= 3 ? " (" + (r.fps > r.antes ? "+" : "−") + Math.abs(r.fps - r.antes) + " que la vez pasada)" : ""),
+                "en lo más pesado " + r.bajos,
+                r.tirones === 0 ? "sin tirones" : r.tirones === 1 ? "1 tirón" : r.tirones + " tirones",
+                r.gpu ? "gráfica hasta " + r.gpu + "°" : "", r.cpu ? "procesador hasta " + r.cpu + "°" : ""].filter(x => x).join(" · ")
+    }
+    signal summaryReady()
+    Process {
+        id: summary
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let r = null
+                try { r = JSON.parse(text) } catch (e) { return }
+                Notifs.toast(r.nombre + " · " + root.played(r.minutos),
+                             r.fps ? root.details(r) : "No hubo datos de FPS: este juego no deja medirlos o falta volver a entrar a la sesión", "input-gaming-symbolic",
+                             { tap: () => Overlays.app("personalizar", "juegos"), actions: r.fps ? [{ t: "Ver partidas", a: () => Overlays.app("personalizar", "juegos") }] : [] })
+                root.summaryReady()
+            }
+        }
+    }
+    // MangoHud se carga al entrar a la sesión (MANGOHUD=1); sus registros se prenden en su archivo de ajustes
+    function setSummary(on) {
+        Prefs.set("gameSummary", on)
+        measure.command = ["sh", "-c", 'd="${XDG_CONFIG_HOME:-$HOME/.config}/environment.d"; mkdir -p "$d"; if [ "$1" = si ]; then printf "MANGOHUD=1\n" > "$d/90-anura-resumen.conf"; else rm -f "$d/90-anura-resumen.conf"; fi; exec anura-partida medir "$1"', "medir", on ? "si" : "no"]
+        measure.running = true
+    }
+    Process {
+        id: measure
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const own = text.trim() === "propio"
+                if (own && Prefs.gameSummary) Notifs.toast("Resumen de partida", "Tienes tu propio MangoHud.conf: agrega ahí output_folder con la ruta completa de ~/.cache/anura/partidas, log_interval=0 y control=anura-mangohud-%p", "input-gaming-symbolic")
+                else Notifs.toast("Resumen de partida", Prefs.gameSummary ? (Quickshell.env("MANGOHUD") === "1" ? "Listo: se mide desde el próximo juego" : "Se mide desde que vuelvas a entrar a la sesión") : "Desactivado", "input-gaming-symbolic")
             }
         }
     }

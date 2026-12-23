@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+# AnuraOS · resumen de una partida: FPS, tirones y temperaturas que MangoHud fue anotando.
+# Lo llama el shell (services/GameWatch.qml) al abrir y al cerrar un juego; no queda nada corriendo.
+#   medir si|no                 prepara MangoHud para anotar cada cuadro (o lo deja como estaba)
+#   grabar                      les pide a los juegos abiertos que empiecen a anotar
+#   resumen <inicio> <nombre>   JSON de la partida que empezó en ese momento (segundos); guarda y borra el registro
+#   ultimas                     JSON con las últimas partidas
+import array, glob, json, os, re, socket, sys, time
+
+HOME = os.path.expanduser("~")
+CONF = os.path.join(os.environ.get("XDG_CONFIG_HOME") or f"{HOME}/.config", "MangoHud", "MangoHud.conf")
+REGISTROS = os.path.join(os.environ.get("XDG_CACHE_HOME") or f"{HOME}/.cache", "anura", "partidas")
+GUARDADAS = os.path.join(os.environ.get("XDG_STATE_HOME") or f"{HOME}/.local/state", "anura", "partidas.json")
+ENCHUFE = "anura-mangohud-"      # socket abstracto de cada juego: con el HUD oculto, MangoHud solo anota si se lo piden
+
+
+def medir(si):
+    """Solo cambia sus dos líneas, y solo en el MangoHud.conf de AnuraOS: el que escribió el usuario no se toca."""
+    try:
+        t = open(CONF, encoding="utf-8").read()
+    except OSError:
+        t = ""
+    if t.strip() and not t.startswith("# AnuraOS"):
+        print("propio")
+        return
+    t = re.sub(r"^(output_folder|control|log_interval)=.*\n?", "", t, flags=re.M)
+    if not t.strip():
+        t = "# AnuraOS: MangoHud\nno_display\n"
+    if si:
+        os.makedirs(REGISTROS, exist_ok=True)
+        t = t.rstrip("\n") + f"\noutput_folder={REGISTROS}\nlog_interval=0\ncontrol={ENCHUFE}%p\n"
+    os.makedirs(os.path.dirname(CONF), exist_ok=True)
+    with open(CONF + ".nuevo", "w", encoding="utf-8") as h:
+        h.write(t)
+    os.replace(CONF + ".nuevo", CONF)
+    print("ok")
+
+
+def grabar():
+    n = 0
+    for l in open("/proc/net/unix"):
+        c = l.split()
+        if len(c) < 8 or not c[7].startswith("@" + ENCHUFE) or c[3] != "00010000":       # solo los que escuchan
+            continue
+        try:
+            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+                s.settimeout(2)
+                s.connect("\0" + c[7][1:])
+                s.sendall(b":logging=1;")      # si ya estaba anotando no hace nada
+                s.recv(512)                    # saluda en el próximo cuadro: ya lo leyó
+                n += 1
+        except OSError:
+            pass          # se cerró justo ahora, o es otro proceso del juego que no dibuja
+    print(n)
+
+
+def leer(f):
+    """(tiempos de cuadro en ms, temperatura máx. de gráfica, de procesador) de un registro."""
+    ms, gpu, cpu, col = array.array("f"), 0.0, 0.0, None
+    with open(f, encoding="utf-8", errors="replace") as h:
+        for l in h:
+            c = l.rstrip("\n").split(",")
+            if col is None:
+                if c[0] == "fps" and "frametime" in c:
+                    col = [c.index(x) if x in c else -1 for x in ("frametime", "gpu_temp", "cpu_temp")]
+                continue
+            try:
+                v = float(c[col[0]])
+                if v > 0:
+                    ms.append(v)
+                if col[1] >= 0:
+                    gpu = max(gpu, float(c[col[1]]))
+                if col[2] >= 0:
+                    cpu = max(cpu, float(c[col[2]]))
+            except (ValueError, IndexError):
+                pass          # última línea a medias si el juego se cerró de golpe
+    return ms, gpu, cpu
+
+
+def cuentas(ms):
+    """FPS promedio, el 1 % más lento y tirones. Las pantallas de carga (más de 1 s sin cuadro) no cuentan."""
+    ms = array.array("f", (x for x in ms if x < 1000))
+    if len(ms) < 300:
+        return None
+    orden = sorted(ms)
+    peor = orden[-max(1, len(orden) // 100):]
+    tirones, ritmo, ultimo, reloj = 0, orden[len(orden) // 2], -1e9, 0.0
+    for x in ms:
+        reloj += x
+        # tirón: un cuadro que dura mucho más que los de alrededor y que se nota; uno cada medio segundo como mucho
+        if x > ritmo * 2.5 and x - ritmo > 12 and reloj - ultimo > 500:
+            tirones, ultimo = tirones + 1, reloj
+        ritmo += (min(x, ritmo * 2) - ritmo) * 0.05
+    return {"fps": round(1000 * len(ms) / sum(ms)), "bajos": round(1000 * len(peor) / sum(peor)), "tirones": tirones}
+
+
+def ultimas():
+    try:
+        d = json.load(open(GUARDADAS, encoding="utf-8"))
+        return [x for x in d if isinstance(x, dict) and x.get("nombre")] if isinstance(d, list) else []
+    except (OSError, ValueError):
+        return []
+
+
+def resumen(inicio, nombre):
+    r = {"nombre": nombre, "cuando": int(time.time()), "minutos": round((time.time() - inicio) / 60)}
+    # si hay varios registros (el lanzador también dibuja), el del juego es el que más cuadros tiene
+    mejor = None
+    for f in glob.glob(os.path.join(REGISTROS, "*.csv")):
+        try:
+            if f.endswith("_summary.csv") or os.path.getmtime(f) < inicio:
+                continue
+            d = leer(f)
+        except OSError:
+            continue
+        if not mejor or len(d[0]) > len(mejor[0]):
+            mejor = d
+    c = cuentas(mejor[0]) if mejor else None
+    if c:
+        r.update(c)
+        for k, v in (("gpu", mejor[1]), ("cpu", mejor[2])):
+            if 0 < v < 130:
+                r[k] = round(v)
+    antes = ultimas()
+    previa = next((x for x in antes if x["nombre"] == nombre and x.get("fps")), None)
+    if c:
+        os.makedirs(os.path.dirname(GUARDADAS), exist_ok=True)
+        with open(GUARDADAS + ".nuevo", "w", encoding="utf-8") as h:
+            json.dump([r] + antes[:39], h, ensure_ascii=False)
+        os.replace(GUARDADAS + ".nuevo", GUARDADAS)
+        if previa:
+            r["antes"] = previa["fps"]
+    # los registros pesan (una línea por cuadro): se borran los de esta partida y los que quedaron de otras
+    for f in glob.glob(os.path.join(REGISTROS, "*.csv")):
+        try:
+            os.unlink(f)
+        except OSError:
+            pass
+    print(json.dumps(r, ensure_ascii=False))
+
+
+a = sys.argv[1:]
+if len(a) == 2 and a[0] == "medir":
+    medir(a[1] == "si")
+elif a == ["grabar"]:
+    grabar()
+elif len(a) == 3 and a[0] == "resumen":
+    resumen(float(a[1]), a[2])
+elif a == ["ultimas"]:
+    print(json.dumps(ultimas()[:12], ensure_ascii=False))
+else:
+    print("uso: anura-partida medir si|no | grabar | resumen <inicio> <nombre> | ultimas", file=sys.stderr)
+    sys.exit(2)

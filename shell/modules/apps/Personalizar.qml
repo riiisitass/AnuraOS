@@ -2106,6 +2106,42 @@ AppWindow {
                     }
                 }
 
+                // ── Resumen de partida ──
+                ToggleRow {
+                    icon: "utilities-system-monitor-symbolic"
+                    title: "Resumen al cerrar un juego"; sub: "FPS, tirones y temperaturas de la partida. Los mide MangoHud, sin mostrarse"
+                    checked: Prefs.gameSummary
+                    onToggled: on => GameWatch.setSummary(on)
+                }
+                Rectangle {
+                    id: lastGames
+                    property var rows: []
+                    property bool all: false
+                    visible: rows.length > 0
+                    width: parent.width; height: lgCol.implicitHeight + Theme.space3 * 2
+                    radius: Theme.radiusMd; color: Theme.cardFill; border.width: 1; border.color: Theme.innerBorder
+                    Process { id: lgProc; running: win.visible; command: ["anura-partida", "ultimas"]
+                              stdout: StdioCollector { onStreamFinished: { try { lastGames.rows = JSON.parse(text) } catch (e) { lastGames.rows = [] } } } }
+                    Connections { target: GameWatch; function onSummaryReady() { lgProc.running = true } }
+                    Column {
+                        id: lgCol
+                        x: Theme.space4; y: Theme.space3; width: parent.width - Theme.space4 * 2; spacing: Theme.space2
+                        Txt { width: parent.width; font.weight: Font.DemiBold; text: "Últimas partidas" }
+                        Repeater {
+                            model: lastGames.all ? lastGames.rows : lastGames.rows.slice(0, 4)
+                            Item {
+                                required property var modelData
+                                width: lgCol.width; height: 38
+                                Txt { id: lgDate; anchors.right: parent.right; width: implicitWidth; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
+                                      text: new Date(modelData.cuando * 1000).toLocaleDateString(Qt.locale("es_ES"), "d MMM") + " · " + GameWatch.played(modelData.minutos) }
+                                Txt { width: parent.width - lgDate.width - Theme.space3; elide: Text.ElideRight; font.weight: Font.Medium; text: modelData.nombre }
+                                Txt { y: 20; width: parent.width; elide: Text.ElideRight; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; text: GameWatch.details(modelData) }
+                            }
+                        }
+                        GlassButton { visible: lastGames.rows.length > 4; text: lastGames.all ? "Ver menos" : "Ver todas"; onClicked: lastGames.all = !lastGames.all }
+                    }
+                }
+
                 // sin juegos
                 Column {
                     visible: juegos.loaded && juegos.games.length === 0
