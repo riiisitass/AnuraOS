@@ -4,7 +4,7 @@
 _pkgname="calamares"
 pkgname="$_pkgname"
 pkgver=3.4.2
-pkgrel=2.10  # AnuraOS: dependencias, parche de particiones y español completo (ver VENDORED.md); 2.8: recompilado contra kpmcore 26.12; 2.9: avisos con AnuraOS; 2.10: nombres de kpmcore 26.12
+pkgrel=2.11  # AnuraOS: dependencias, parche de particiones y español completo (ver VENDORED.md); 2.8: recompilado contra kpmcore 26.12; 2.9: avisos con AnuraOS; 2.10: nombres de kpmcore 26.12; 2.11: la partición rechazada no queda marcada y leyenda legible en oscuro
 pkgdesc="Distribution-independent installer framework"
 url="https://codeberg.org/Calamares/calamares"
 license=("GPL-3.0-or-later")
@@ -38,7 +38,7 @@ source=("$_pkgname-$pkgver.$_pkgext"::"$url/releases/download/v$pkgver/$_pkgname
         # («Btrfs»); sin esto Calamares descarta btrfs, usa ext4 y los módulos que comparan con «btrfs» fallan.
         'kpmcore-26.12.patch')
 sha256sums=('733bbbb00dc9f84874bd5c22960952f317ea2537565431179fa2152b2fbfdccc'
-            '0060c34463f6cb727b2290bdc1816db38646fee5b8a998c947e814b2611ea88a'
+            '304859629ea89391621887164f1f65049e36853b1fc1c49b9bf4f5feaa68da3f'
             '164af75bda744780b616f01f5c5ed57335bd4a330ad97bb0763c73f4d83618f6')
 
 prepare() {

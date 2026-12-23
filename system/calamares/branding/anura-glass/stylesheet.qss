@@ -16,9 +16,9 @@ QScrollArea, QScrollArea > QWidget#qt_scrollarea_viewport, QScrollArea > QWidget
     border: none;
 }
 QRadioButton, QCheckBox { color: #F2F2F5; spacing: 10px; }
-/* Calamares pinta en negro fijo los nombres de la leyenda de particiones: va en una ficha clara
+/* leyenda de particiones: nuestro parche usa la tinta de la paleta, así que va en oscuro como el resto
    (sin relleno: la leyenda mide su alto justo y con padding se cortaba la segunda línea) */
-PartitionLabelsView { background-color: #ECEEF4; border-radius: 10px; }
+PartitionLabelsView, PartitionBarsView { background-color: transparent; color: #F2F2F5; border: none; }
 /* EFI/GPT y el ícono de recarga: sin el parche blanco de la paleta */
 BootInfoWidget, DeviceInfoWidget, QToolButton { background: transparent; border: none; }
 BootInfoWidget QLabel, DeviceInfoWidget QLabel { background: transparent; }   /* el parche era la etiqueta */
@@ -65,6 +65,8 @@ QPushButton:default, QPushButton[default="true"], #view-button-next {
 QPushButton:default:hover, #view-button-next:hover {
     background-color: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #3B82F6, stop:1 #7DD3FC);
 }
+/* apagado de verdad: el id gana a QPushButton:disabled y «Siguiente» parecía activo sin nada elegido */
+#view-button-next:disabled, QPushButton:default:disabled { color: rgba(255, 255, 255, 0.35); background-color: rgba(255, 255, 255, 0.05); }
 
 QComboBox, QLineEdit, QSpinBox, QPlainTextEdit, QTextEdit {
     background-color: rgba(255, 255, 255, 0.05);
