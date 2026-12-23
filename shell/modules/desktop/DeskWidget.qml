@@ -11,6 +11,7 @@ import "../../services"
 // su posición en Desk. El contenido depende de `wid`.
 PanelWindow {
     id: win
+    QtObject { id: selfRef; readonly property var w: win }     // para pasar la ventana a los widgets en archivo propio
 
     required property string wid
     required property var screenRef
@@ -31,11 +32,15 @@ PanelWindow {
     // letra del widget (clic derecho › Letra): la del sistema, clásica con serifas o monoespaciada
     readonly property string fontKey: o("font", "sistema")
     readonly property string ff: Desk.fontFamily(fontKey)
+    // en una pila solo se ve uno; los demás esperan transparentes en el mismo lugar
+    readonly property bool onTop: Desk.onTop(wid)
+    readonly property var pile: Desk.mates(wid)
+    readonly property bool cardHovered: cardHover.hovered
     readonly property bool noBg: Desk.bgOf(wid) === "ninguno"
 
     WlrLayershell.namespace: "anura-widgets"
     WlrLayershell.layer: WlrLayer.Bottom
-    WlrLayershell.keyboardFocus: wid === "tasks" || wid === "notes" ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: wid === "tasks" || wid === "notes" || wid === "ribbit" ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
     // Mientras se arrastra, la capa del widget no se mueve ni cambia de tamaño (al agrandarla, el
     // compositor estiraba el último cuadro y la tarjeta se veía enorme y deforme). Lo que sigue al
@@ -96,7 +101,7 @@ PanelWindow {
     color: "transparent"
     implicitWidth: cw
     implicitHeight: ch
-    mask: Region { item: Desk.clean || Desk.zen ? null : card }
+    mask: Region { item: Desk.clean || Desk.zen || !win.onTop ? null : card }
 
     GlassPanel {
         id: card
@@ -113,17 +118,23 @@ PanelWindow {
         veil: Desk.bgOf(win.wid) === "vidrio" || Desk.bgOf(win.wid) === "color"
         // el canto de luz se enciende al pasar el puntero
         // sin fondo, el borde solo aparece al pasar el puntero o arrastrar, para saber qué se mueve
-        borderColor: cardHover.hovered || win.dragging ? Qt.rgba(1, 1, 1, Theme.isDark ? 0.42 : 0.85) : win.noBg ? "transparent" : Theme.smokeBorder
+        borderColor: Desk.stackHot === win.wid ? Theme.accentPurple : cardHover.hovered || win.dragging ? Qt.rgba(1, 1, 1, Theme.isDark ? 0.42 : 0.85) : win.noBg ? "transparent" : Theme.smokeBorder
         HoverHandler { id: cardHover }
-        scale: Desk.clean || Desk.zen ? 0.96 : 1
+        scale: Desk.clean || Desk.zen || !win.onTop ? 0.96 : 1
         // Auto-ocultar: se desvanecen mientras el escritorio actual tiene ventanas
         readonly property bool hiddenByWindows: Prefs.autoHideWidgets && !win.dragging && (Hyprland.focusedWorkspace?.toplevels?.values?.length ?? 0) > 0
-        opacity: hiddenByWindows || Desk.clean || Desk.zen || win.ghostOn ? 0 : 1
+        opacity: hiddenByWindows || !win.onTop || Desk.clean || Desk.zen || win.ghostOn ? 0 : 1
         // arrastrando sigue «visible» aunque transparente: si no, se perdería el puntero a mitad de camino
         visible: opacity > 0 || win.dragging
         Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
 
+        // los colores de la carátula, difusos, detrás de la música
+        ArtHalo {
+            anchors.fill: parent; radius: card.radius
+            on: (win.cover || win.lyricsView) && win.o("halo", true) && !win.noBg
+            opacity: win.cover ? 0.5 : 0.34
+        }
         // arrastre desde el fondo de la tarjeta (umbral de 6 px: un clic no lo mueve)
         MouseArea {
             anchors.fill: parent
@@ -141,9 +152,14 @@ PanelWindow {
                 if (!win.dragging) win.startDrag()
                 win.dx = p.x - start.x; win.dy = p.y - start.y
                 Desk.drag = { id: win.wid, x: win.px, y: win.py, w: card.width, h: card.height, ox: 0, oy: 0 }
+                Desk.stackHot = Desk.stackTarget(win.wid, win.px, win.py, card.width, card.height)
             }
             onReleased: {
-                if (win.dragging) {
+                if (win.dragging && Desk.stackHot !== "") {
+                    // soltado encima de otro: comparten el hueco
+                    Desk.join(win.wid, Desk.stackHot)
+                    dropHold.restart()
+                } else if (win.dragging) {
                     let p = Prefs.snapGrid ? Desk.snap(win.px, win.py) : Desk.alignTo(win.wid, win.px, win.py)
                     p = Desk.freeSpot(win.wid, p.x, p.y, card.width, card.height, win.sw, win.sh)
                     Desk.move(win.wid, p.x, p.y)
@@ -151,10 +167,34 @@ PanelWindow {
                 }
                 win.dx = 0; win.dy = 0
                 win.dragging = false
-                Desk.drag = null
+                Desk.drag = null; Desk.stackHot = ""
             }
-            onCanceled: { win.dx = 0; win.dy = 0; win.dragging = false; Desk.drag = null }
+            onCanceled: { Desk.stackHot = ""; win.dx = 0; win.dy = 0; win.dragging = false; Desk.drag = null }
             onClicked: m => { if (m.button === Qt.RightButton) { wmenu.at = Qt.point(m.x, m.y); wmenu.visible = true } }
+        }
+
+        // pila: la rueda pasa al siguiente, y los puntos del costado muestran cuál se ve
+        WheelHandler {
+            enabled: win.pile.length > 1
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            property double last: 0
+            onWheel: e => { if (Date.now() - last < 280 || e.angleDelta.y === 0) return; last = Date.now(); Desk.rotate(win.wid, e.angleDelta.y < 0 ? 1 : -1) }
+        }
+        Column {
+            visible: win.pile.length > 1
+            z: 2
+            anchors { right: parent.right; rightMargin: 7; verticalCenter: parent.verticalCenter }
+            spacing: 5
+            Repeater {
+                model: win.pile
+                Rectangle {
+                    required property string modelData
+                    width: 6; height: modelData === win.wid ? 14 : 6; radius: 3
+                    color: Theme.textPrimary; opacity: modelData === win.wid ? 0.95 : 0.4
+                    TapHandler { margin: 5; onTapped: Desk.showTop(parent.modelData) }
+                    HoverHandler { margin: 5; cursorShape: Qt.PointingHandCursor }
+                }
+            }
         }
 
         Loader {
@@ -169,7 +209,8 @@ PanelWindow {
             // se arma sin frenar el arranque del escritorio: cada widget aparece cuando está listo
             asynchronous: true
             sourceComponent: ({ clock: clockW, weather: weatherW, music: musicW, perf: perfW, calendar: calW,
-                                notes: notesW, pomodoro: pomoW, tasks: tasksW })[win.wid] ?? null
+                                notes: notesW, pomodoro: pomoW, tasks: tasksW,
+                                battery: batteryW, games: gamesW, photo: photoW, ribbit: ribbitW })[win.wid] ?? null
         }
     }
 
@@ -200,9 +241,27 @@ PanelWindow {
                     Txt { font.family: win.ff; width: implicitWidth; visible: win.o("feels", true) && Weather.feels !== ""; text: "Sensación " + Weather.feels + (Weather.sunrise ? " · sol " + Weather.sunrise + "–" + Weather.sunset : ""); color: Theme.textSecondary; font.pixelSize: Theme.labelSize; style: win.noBg ? Text.Raised : Text.Normal; styleColor: Qt.rgba(0, 0, 0, 0.45) }
                 }
             }
+            // próximas horas (opción del widget)
+            Row {
+                id: hoursRow
+                visible: win.o("hours", false)
+                anchors.bottom: parent.bottom
+                width: parent.width; height: visible ? 56 : 0
+                Repeater {
+                    model: hoursRow.visible ? Weather.hours : []
+                    Column {
+                        required property var modelData
+                        required property int index
+                        width: hoursRow.width / Math.max(1, Weather.hours.length); spacing: 3
+                        Txt { font.family: win.ff; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: modelData.t; color: index === 0 ? Theme.textPrimary : Theme.textSecondary; font.pixelSize: Theme.labelSize; font.weight: index === 0 ? Font.DemiBold : Font.Normal }
+                        Icon { anchors.horizontalCenter: parent.horizontalCenter; themeName: modelData.icon; size: 18; color: Weather.tintFor(modelData.icon); tinted: color !== Theme.textPrimary }
+                        Txt { font.family: win.ff; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: modelData.temp; font.pixelSize: Theme.labelSize; font.weight: Font.Medium }
+                    }
+                }
+            }
             // pronóstico de hoy, mañana y pasado (opción del widget)
             Row {
-                anchors.bottom: parent.bottom
+                anchors { bottom: parent.bottom; bottomMargin: hoursRow.visible ? hoursRow.height + 12 : 0 }
                 width: parent.width
                 visible: win.o("days", false) && Weather.days.length > 0
                 Repeater {
@@ -243,7 +302,7 @@ PanelWindow {
                 }
             }
             Column {
-                anchors.bottom: parent.bottom
+                anchors { bottom: parent.bottom; bottomMargin: hoursRow.visible ? hoursRow.height + 12 : 0 }
                 width: parent.width
                 visible: !(win.o("days", false) && Weather.days.length > 0)
                 Txt { font.family: win.ff; width: parent.width; text: Weather.desc || "Sin datos del clima"; font.weight: Font.Medium }
@@ -251,133 +310,13 @@ PanelWindow {
             }
         }
     }
-    // ── Música ──
-    Component {
-        id: musicW
-        Item {
-            MediaCard { visible: !win.cover && !win.lyricsView; anchors.centerIn: parent; width: parent.width + Theme.space6 * 2 - 2; artSize: 56; color: "transparent"; border.width: 0 }
-            // «Letras»: cabecera con carátula chica y, debajo, la letra que avanza con la canción
-            Item {
-                visible: win.lyricsView
-                width: parent.width; height: parent.height
-                // mientras está a la vista pide las letras (y la posición más seguido)
-                property bool counted: false
-                readonly property bool want: win.lyricsView
-                function sync() { if (want !== counted) { counted = want; Media.lyricsUsers += want ? 1 : -1 } }
-                onWantChanged: sync()
-                Component.onCompleted: sync()
-                Component.onDestruction: if (counted) Media.lyricsUsers--
-                Row {
-                    id: lyHead
-                    width: parent.width; spacing: Theme.space3
-                    RoundCover { width: 48; height: 48; radius: Theme.radiusSm; iconSize: 22 }
-                    Column {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width - 48 - 36 - Theme.space3 * 2
-                        Txt { font.family: win.ff; width: parent.width; text: Media.title; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                        Txt { font.family: win.ff; width: parent.width; text: Media.artist; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
-                    }
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 36; height: 36; radius: 18; color: Theme.textPrimary
-                        Icon { anchors.centerIn: parent; themeName: Media.playing ? "media-playback-pause-symbolic" : "media-playback-start-symbolic"; size: 16; color: Theme.glassBase }
-                        HoverHandler { cursorShape: Qt.PointingHandCursor }
-                        TapHandler { onTapped: Media.toggle() }
-                    }
-                }
-                Column {
-                    anchors { top: lyHead.bottom; topMargin: Theme.space4; left: parent.left; right: parent.right; bottom: lyBar.top; bottomMargin: Theme.space3 }
-                    spacing: Theme.space2
-                    readonly property bool synced: Media.lyrics.length > 0 && Media.lyrics[0].t >= 0
-                    // sin letra no se muestra nada: la tarjeta queda baja; sin sincronizar, las primeras líneas
-                    Repeater {
-                        model: Media.lyricsState === "ok" ? [0, 1] : []
-                        Txt {
-                            required property int modelData
-                            readonly property bool now: modelData === 0
-                            width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: now ? 2 : 1; elide: Text.ElideRight
-                            font.family: win.ff
-                            text: parent.synced ? (Media.lyricIndex < 0 && now ? "…" : Media.lyricAt(modelData)) : (Media.lyrics[modelData]?.s ?? "")
-                            font.pixelSize: now ? Theme.bodySize + 2 : Theme.bodySize
-                            font.weight: now ? Font.Bold : Font.Normal
-                            color: now ? Theme.textPrimary : Theme.textSecondary
-                            opacity: now ? 1 : 0.7
-                            Behavior on opacity { NumberAnimation { duration: Motion.fast } }
-                        }
-                    }
-                }
-                Rectangle {
-                    id: lyBar
-                    visible: Media.active
-                    anchors.bottom: parent.bottom
-                    width: parent.width; height: 3; radius: 1.5; color: Theme.surfaceHigh
-                    Rectangle { width: parent.width * Media.progress; height: parent.height; radius: 1.5; color: Theme.textPrimary }
-                }
-            }
-            // halo con los colores de la carátula detrás de la portada: la imagen a 6×6 px agrandada
-            // ya se ve difusa, sin efectos de GPU
-            Image {
-                visible: win.cover && !!Media.art
-                x: -Theme.space6; y: -Theme.space6
-                width: parent.width + Theme.space6 * 2; height: width
-                source: visible ? Media.art : ""
-                sourceSize: Qt.size(6, 6)
-                fillMode: Image.Stretch; smooth: true; asynchronous: true
-                opacity: 0.5
-            }
-            // «Portada»: la carátula ocupa casi toda la tarjeta, con título y controles abajo
-            Column {
-                visible: win.cover
-                width: parent.width; spacing: Theme.space2
-                RoundCover {
-                    width: parent.width; height: width; radius: Theme.radiusMd; iconSize: 72
-                    // barras que «bailan» mientras suena
-                    Row {
-                        visible: Media.playing
-                        anchors { right: parent.right; bottom: parent.bottom; margins: Theme.space3 }
-                        spacing: 3
-                        Repeater {
-                            model: 4
-                            Rectangle {
-                                required property int index
-                                anchors.bottom: parent.bottom
-                                width: 4; radius: 2; color: "white"
-                                height: 6
-                                SequentialAnimation on height {
-                                    running: Media.playing; loops: Animation.Infinite
-                                    NumberAnimation { to: 16 - index * 2; duration: 260 + index * 70; easing.type: Easing.InOutQuad }
-                                    NumberAnimation { to: 5; duration: 260 + index * 70; easing.type: Easing.InOutQuad }
-                                }
-                            }
-                        }
-                    }
-                }
-                Txt { font.family: win.ff; width: parent.width; text: Media.title; font.weight: Font.DemiBold; font.pixelSize: Theme.bodySize + 2; elide: Text.ElideRight }
-                Txt { font.family: win.ff; width: parent.width; text: Media.artist; color: Theme.textSecondary; elide: Text.ElideRight }
-                Rectangle {
-                    width: parent.width; height: 3; radius: 1.5; color: Theme.surfaceHigh
-                    Rectangle { width: parent.width * Media.progress; height: parent.height; radius: 1.5; color: Theme.textPrimary }
-                }
-                Row {
-                    anchors.horizontalCenter: parent.horizontalCenter; spacing: Theme.space6
-                    Repeater {
-                        model: [["media-skip-backward-symbolic", () => Media.previous()],
-                                [Media.playing ? "media-playback-pause-symbolic" : "media-playback-start-symbolic", () => Media.toggle()],
-                                ["media-skip-forward-symbolic", () => Media.next()]]
-                        Rectangle {
-                            required property var modelData
-                            required property int index
-                            width: 36; height: 36; radius: 18
-                            color: index === 1 ? Theme.textPrimary : mh.hovered ? Theme.hoverTint : "transparent"
-                            Icon { anchors.centerIn: parent; themeName: parent.modelData[0]; size: 18; color: parent.index === 1 ? Theme.glassBase : Theme.textPrimary }
-                            HoverHandler { id: mh; cursorShape: Qt.PointingHandCursor }
-                            TapHandler { onTapped: parent.modelData[1]() }
-                        }
-                    }
-                }
-            }
-        }
-    }
+    // ── Música ── (MusicWidget.qml)
+    Component { id: musicW; MusicWidget { win: selfRef.w } }
+    // ── Baterías, juegos, foto y Ribbit ──
+    Component { id: batteryW; BatteryWidget { win: selfRef.w } }
+    Component { id: gamesW; GamesWidget { win: selfRef.w } }
+    Component { id: photoW; PhotoWidget { win: selfRef.w } }
+    Component { id: ribbitW; RibbitWidget { win: selfRef.w } }
     // ── Rendimiento ──
     Component {
         id: perfW
@@ -534,7 +473,7 @@ PanelWindow {
             }
             TextEdit {
                 width: parent.width
-                height: 150
+                height: win.ch / win.sz - Theme.space6 * 2 - 28
                 text: Desk.notes
                 wrapMode: TextEdit.Wrap
                 color: Theme.textPrimary
@@ -784,10 +723,12 @@ PanelWindow {
         const per = {
             clock: [{ k: "h12", t: "Formato", c: [[false, "24 h"], [true, "12 h"]], d: Prefs.clock12h }, { k: "seconds", t: "Segundos", c: yn, d: false },
                     { k: "date", t: "Fecha", c: yn, d: true }, { k: "weather", t: "Clima", c: yn, d: !Desk.widgets.some(w => w.id === "weather") }],
-            weather: [{ k: "place", t: "Ciudad", c: yn, d: true }, { k: "range", t: "Máx. y mín.", c: yn, d: true }, { k: "days", t: "Próximos días", c: yn, d: false }, { k: "feels", t: "Sensación y sol", c: yn, d: true }],
+            weather: [{ k: "place", t: "Ciudad", c: yn, d: true }, { k: "range", t: "Máx. y mín.", c: yn, d: true }, { k: "days", t: "Próximos días", c: yn, d: false }, { k: "hours", t: "Por horas", c: yn, d: false }, { k: "feels", t: "Sensación y sol", c: yn, d: true }],
             perf: [{ k: "cpu", t: "CPU", c: yn, d: true }, { k: "ram", t: "RAM", c: yn, d: true }, { k: "gpu", t: "GPU", c: yn, d: false }, { k: "disco", t: "Disco", c: yn, d: true },
                    { k: "graficas", t: "Gráficas", c: yn, d: true }, { k: "temp", t: "Temperatura", c: yn, d: false }, { k: "uptime", t: "Encendido", c: yn, d: true }],
-            music: [{ k: "style", t: "Estilo", c: [["tarjeta", "Tarjeta"], ["portada", "Portada"], ["letras", "Letras"]], d: "letras" }],
+            music: [{ k: "style", t: "Estilo", c: [["tarjeta", "Tarjeta"], ["portada", "Portada"], ["letras", "Letras"]], d: "letras" }, { k: "halo", t: "Color del álbum", c: yn, d: true }],
+            photo: [{ k: "every", t: "Cambiar", c: [[1, "Cada hora"], [24, "Cada día"], [0, "Nunca"]], d: 1 }],
+            games: [{ k: "names", t: "Nombres", c: yn, d: true }],
             calendar: [{ k: "sunday", t: "Semana desde", c: [[false, "Lunes"], [true, "Domingo"]], d: false }],
             notes: [{ k: "color", t: "Color", c: [["amarillo", "Amarillo"], ["morado", "Zafiro"], ["cian", "Cian"]], d: "amarillo" },
                     { k: "big", t: "Letra", c: [[false, "Normal"], [true, "Grande"]], d: false }],
@@ -795,7 +736,9 @@ PanelWindow {
                        { k: "break", t: "Descanso", c: [[5, "5 min"], [10, "10 min"], [15, "15 min"]], d: 5, then: v => Focus.setDurations(win.o("focus", 25), v) }],
             tasks: [{ k: "hideDone", t: "Hechas", c: [[false, "Mostrar"], [true, "Ocultar"]], d: false }]
         }
-        return (per[wid] || []).concat([
+        const wide = [["normal", "Normal"], ["ancho", "Ancho"]], tall = wide.concat([["alto", "Alto"]])
+        const shape = ({ weather: wide, perf: wide, calendar: wide, battery: wide, ribbit: wide, notes: tall, tasks: tall, photo: tall })[wid]
+        return (per[wid] || []).concat(shape ? [{ k: "shape", t: "Forma", c: shape, d: "normal" }] : []).concat([
             { k: "size", t: "Tamaño", c: [["chico", "Chico"], ["normal", "Normal"], ["grande", "Grande"]], d: "normal" },
             { k: "bg", t: "Fondo", c: [["vidrio", "Vidrio"], ["color", "Color"], ["oscuro", "Oscuro"], ["sutil", "Sutil"], ["ninguno", "Ninguno"]], d: "vidrio" }])
     }
@@ -879,13 +822,36 @@ PanelWindow {
                                     border.width: on ? 0 : 1; border.color: Theme.innerBorder
                                     Txt { id: cl; anchors.centerIn: parent; width: implicitWidth; text: parent.modelData[1]; font.pixelSize: Theme.labelSize + 1; color: parent.on ? Theme.inkOnTonal : Theme.textPrimary }
                                     HoverHandler { id: ch; cursorShape: Qt.PointingHandCursor }
-                                    TapHandler { onTapped: { Desk.setOpt(win.wid, optRow.modelData.k, parent.modelData[0]); if (optRow.modelData.then) optRow.modelData.then(parent.modelData[0]) } }
+                                    TapHandler { onTapped: { if (optRow.modelData.k === "bg") Desk.setOpt(win.wid, "alpha", -1); Desk.setOpt(win.wid, optRow.modelData.k, parent.modelData[0]); if (optRow.modelData.then) optRow.modelData.then(parent.modelData[0]) } }
                                 }
                             }
                         }
                     }
                 }
+                // opacidad del vidrio, fina
+                Item {
+                    visible: !win.noBg && win.wid !== "photo"
+                    width: parent.width; height: 32
+                    Txt { width: 96; anchors.verticalCenter: parent.verticalCenter; text: "Opacidad"; color: Theme.textSecondary }
+                    QSlider {
+                        x: 100; width: parent.width - 100 - Theme.space2; anchors.verticalCenter: parent.verticalCenter
+                        value: win.o("alpha", card.tint.a)
+                        onMoved: v => Desk.setOpt(win.wid, "alpha", Math.round(v * 50) / 50)
+                    }
+                }
                 Rectangle { width: parent.width; height: 1; color: Theme.dividerColor }
+                Rectangle {
+                    visible: win.pile.length > 1
+                    width: parent.width; height: 36; radius: Theme.radiusMd
+                    color: lh.hovered ? Theme.hoverTint : "transparent"
+                    Row {
+                        x: Theme.space2; anchors.verticalCenter: parent.verticalCenter; spacing: Theme.space3
+                        Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "view-restore-symbolic"; size: 16 }
+                        Txt { anchors.verticalCenter: parent.verticalCenter; width: 240; text: "Sacar de la pila"; elide: Text.ElideRight }
+                    }
+                    HoverHandler { id: lh }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { wmenu.visible = false; Desk.leave(win.wid) } }
+                }
                 // estilo, letra y fondo con vista previa: en Personalizar › Widgets
                 Rectangle {
                     width: parent.width; height: 36; radius: Theme.radiusMd

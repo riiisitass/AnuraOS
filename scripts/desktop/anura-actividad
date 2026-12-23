@@ -5,6 +5,7 @@
 #   guardar <nombre>         guarda las apps abiertas en el escritorio actual como esa actividad
 #   abrir <nombre>           pasa a un escritorio vacío y abre sus apps ahí
 #   borrar <nombre>
+#   perfil <nombre> [perfil]  mesa de widgets que se pone al abrirla (sin perfil: ninguna)
 import configparser, glob, json, os, subprocess, sys
 
 HOME = os.path.expanduser("~")
@@ -75,7 +76,7 @@ def main():
     acts = leer()
     if cmd == "lista":
         ds = desktops()
-        print(json.dumps([{"nombre": a["nombre"],
+        print(json.dumps([{"nombre": a["nombre"], "perfil": a.get("perfil", ""),
                            "apps": [{"id": i, "nombre": ds[i][0], "icono": ds[i][1]} for i in a["apps"] if i in ds]}
                           for a in acts], ensure_ascii=False))
     elif cmd == "guardar":
@@ -93,7 +94,9 @@ def main():
                 apps.append(i)
         if not apps:
             sys.exit("No hay apps abiertas en este escritorio")
-        acts = [a for a in acts if a["nombre"].lower() != nombre.lower()] + [{"nombre": nombre, "apps": apps}]
+        viejo = next((a for a in acts if a["nombre"].lower() == nombre.lower()), {})
+        nueva = {"nombre": nombre, "apps": apps, "perfil": viejo.get("perfil", "")}
+        acts = [a for a in acts if a["nombre"].lower() != nombre.lower()] + [nueva]
         escribir(acts)
         print(json.dumps({"nombre": nombre, "apps": apps}, ensure_ascii=False))
     elif cmd == "abrir":
@@ -106,15 +109,22 @@ def main():
         usados = {w["id"] for w in hypr("workspaces") or [] if w.get("windows", 0) > 0}
         libre = next(n for n in range(1, 100) if n not in usados)
         subprocess.run(["hyprctl", "dispatch", f"hl.dsp.focus({{ workspace = {libre} }})"], capture_output=True)
+        if a.get("perfil"):
+            subprocess.run(["qs", "-p", f"{HOME}/.config/anura/shell/shell.qml", "ipc", "call", "desk", "profile", a["perfil"]], capture_output=True)
         # se abren aunque ya estén en otro escritorio: las de una sola ventana (Steam…) solo pasan al frente
         for i in a["apps"]:
             if i in ds:
                 subprocess.Popen(["gtk-launch", i], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    elif cmd == "perfil":
+        for a in acts:
+            if len(sys.argv) > 2 and a["nombre"].lower() == sys.argv[2].lower():
+                a["perfil"] = sys.argv[3] if len(sys.argv) > 3 else ""
+        escribir(acts)
     elif cmd == "borrar":
         nombre = " ".join(sys.argv[2:]).strip().lower()
         escribir([a for a in acts if a["nombre"].lower() != nombre])
     else:
-        sys.exit("Uso: anura-actividad lista|guardar|abrir|borrar [nombre]")
+        sys.exit("Uso: anura-actividad lista|guardar|abrir|borrar|perfil [nombre]")
 
 
 main()

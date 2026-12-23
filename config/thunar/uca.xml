@@ -29,6 +29,18 @@
 	<directories/>
 </action>
 <action>
+	<icon>image-x-generic</icon>
+	<name>Poner en el marco de foto</name>
+	<submenu></submenu>
+	<unique-id>anura-marco</unique-id>
+	<command>sh -c 'qs -p "$HOME/.config/anura/shell/shell.qml" ipc call desk photo "$1"' marco %f</command>
+	<description>Muestra esta foto, o las de esta carpeta, en el widget Foto del escritorio</description>
+	<range>1-1</range>
+	<patterns>*</patterns>
+	<directories/>
+	<image-files/>
+</action>
+<action>
 	<icon>preferences-desktop-wallpaper</icon>
 	<name>Usar como fondo de pantalla</name>
 	<submenu></submenu>

@@ -28,7 +28,7 @@ OverlayWindow {
         tint: Theme.menuGlass
         borderColor: Theme.menuBorder
         radius: Theme.radiusLg
-        width: 560
+        width: 700
         height: grid.y + grid.height + Theme.space6
         x: Math.min(Desk.menuAt.x + 300, win.width - width - Theme.barMargin)
         y: Math.max(win.topZone + Theme.space4, Math.min(Desk.menuAt.y, win.height - win.bottomZone - height - Theme.space4))
@@ -52,9 +52,9 @@ OverlayWindow {
         Grid {
             id: grid
             x: Theme.space6; y: 64
-            columns: 3
+            columns: 4
             spacing: Theme.space3
-            readonly property real cw: (card.width - Theme.space6 * 2 - spacing * 2) / 3
+            readonly property real cw: (card.width - Theme.space6 * 2 - spacing * 3) / 4
             Repeater {
                 model: Desk.catalog
                 Rectangle {
@@ -76,7 +76,9 @@ OverlayWindow {
                         Loader {
                             anchors.centerIn: parent
                             asynchronous: true
-                            sourceComponent: ({ clock: thClock, weather: thWeather, music: thMusic, perf: thPerf, calendar: thCal, notes: thNotes, pomodoro: thPomo, tasks: thTasks })[tile.modelData.id]
+                            sourceComponent: ({ clock: thClock, weather: thWeather, music: thMusic, perf: thPerf, calendar: thCal, notes: thNotes, pomodoro: thPomo, tasks: thTasks,
+                                                battery: thIcon, games: thIcon, photo: thIcon, ribbit: thIcon })[tile.modelData.id]
+                            property string glyph: tile.modelData.icon
                         }
                         Rectangle {
                             visible: tile.on
@@ -128,6 +130,7 @@ OverlayWindow {
     }
 
     // ── Miniaturas ──
+    Component { id: thIcon; Icon { themeName: parent?.glyph ?? ""; size: 34; color: Theme.accentPurple; tinted: true } }
     Component { id: thClock; Column { Txt { width: implicitWidth; text: Clock.time; font.pixelSize: 26; font.weight: Font.DemiBold } Txt { width: implicitWidth; text: Clock.date; color: Theme.textSecondary; font.pixelSize: 10 } } }
     Component { id: thWeather; Row { spacing: 6; Icon { themeName: Weather.icon; size: 26 } Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: Weather.temp || "19°"; font.pixelSize: 22; font.weight: Font.DemiBold } } }
     Component { id: thMusic; Row { spacing: 8

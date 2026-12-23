@@ -1027,6 +1027,15 @@ AppWindow {
                             Row {
                                 anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                                 spacing: Theme.space2
+                                // mesa de widgets que se pone al abrirla: un clic pasa a la siguiente
+                                GlassButton {
+                                    themeIcon: "view-grid-symbolic"
+                                    text: actRow.modelData.perfil || "Sin mesa"
+                                    onClicked: {
+                                        const l = [""].concat(Desk.profileNames), i = l.indexOf(actRow.modelData.perfil || "")
+                                        actRun.command = ["anura-actividad", "perfil", actRow.modelData.nombre, l[(i + 1) % l.length]]; actRun.running = true
+                                    }
+                                }
                                 GlassButton { text: acts.confirmDel === actRow.modelData.nombre ? "¿Borrar?" : "Borrar"; danger: acts.confirmDel === actRow.modelData.nombre
                                     onClicked: { if (acts.confirmDel !== actRow.modelData.nombre) { acts.confirmDel = actRow.modelData.nombre; return }
                                                  acts.confirmDel = ""; actRun.command = ["anura-actividad", "borrar", actRow.modelData.nombre]; actRun.running = true } }
@@ -1110,6 +1119,56 @@ AppWindow {
                                      checked: wc.on; onToggled: Desk.toggle(wc.modelData.id) }
                         }
                     }
+                }
+
+                // ── Mesas: el conjunto completo guardado con un nombre ──
+                Item { width: 1; height: Theme.space3 }
+                SectionTitle { title: "Mesas de widgets"; sub: "Guarda cómo tienes el escritorio y cambia todo de un clic. Lo que había queda en «Anterior»." }
+                Flow {
+                    id: tables
+                    width: parent.width; spacing: Theme.space2
+                    property string confirm: ""
+                    Repeater {
+                        model: Desk.profileNames
+                        Rectangle {
+                            id: tb
+                            required property string modelData
+                            readonly property bool own: Desk.profiles.some(p => p.name === modelData)
+                            width: tbr.implicitWidth + Theme.space4 * 2; height: 36; radius: 18
+                            color: tbh.hovered ? Theme.hoverTint : Theme.surfaceHigh
+                            HoverHandler { id: tbh }
+                            TapHandler { onTapped: Desk.applyProfile(tb.modelData) }
+                            Row {
+                                id: tbr
+                                anchors.centerIn: parent; spacing: Theme.space2
+                                Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: tables.confirm === tb.modelData ? "¿Borrar " + tb.modelData + "?" : tb.modelData; font.weight: Font.Medium
+                                      color: tables.confirm === tb.modelData ? Theme.error : Theme.textPrimary }
+                                Item {
+                                    visible: tb.own; width: 20; height: 20; anchors.verticalCenter: parent.verticalCenter
+                                    Icon { anchors.centerIn: parent; name: "close"; size: 11; color: tables.confirm === tb.modelData ? Theme.error : Theme.textSecondary; tinted: true }
+                                    MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor
+                                                onClicked: { if (tables.confirm === tb.modelData) { tables.confirm = ""; Desk.removeProfile(tb.modelData) } else tables.confirm = tb.modelData } }
+                                }
+                            }
+                        }
+                    }
+                }
+                Row {
+                    width: parent.width; spacing: Theme.space2
+                    Rectangle {
+                        width: parent.width - saveTb.width - Theme.space2; height: 40; radius: Theme.radiusMd; color: Theme.surfaceHigh
+                        border.width: 1; border.color: tbName.activeFocus ? Theme.accentPurple : Theme.innerBorder
+                        TextInput {
+                            id: tbName
+                            anchors.fill: parent; anchors.leftMargin: Theme.space3; anchors.rightMargin: Theme.space3
+                            verticalAlignment: TextInput.AlignVCenter; clip: true; maximumLength: 24
+                            color: Theme.textPrimary; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize
+                            onAccepted: saveTb.clicked()
+                            Txt { anchors.fill: parent; verticalAlignment: Text.AlignVCenter; visible: tbName.text === ""; text: "Nombre de la mesa"; color: Theme.textSecondary; opacity: 0.7 }
+                        }
+                    }
+                    GlassButton { id: saveTb; text: "Guardar la actual"; themeIcon: "document-save-symbolic"; enabled: tbName.text.trim() !== "" && Desk.widgets.length > 0
+                                  onClicked: { if (!enabled) return; Desk.saveProfile(tbName.text); tbName.text = "" } }
                 }
 
                 // ── Diseño: cómo se ve cada widget (estilo, letra y fondo), con vista previa ──
@@ -1256,7 +1315,7 @@ AppWindow {
                                     Txt { anchors.centerIn: parent; width: implicitWidth; text: "12:00"; font.weight: Font.DemiBold; color: "white" }
                                 }
                                 HoverHandler { cursorShape: Qt.PointingHandCursor }
-                                TapHandler { onTapped: Desk.setOpt(dprev.tid, "bg", bTile.modelData[0]) }
+                                TapHandler { onTapped: { Desk.setOpt(dprev.tid, "alpha", -1); Desk.setOpt(dprev.tid, "bg", bTile.modelData[0]) } }
                             }
                             Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: bTile.modelData[1]; font.pixelSize: Theme.labelSize + 1; color: bTile.on ? Theme.textPrimary : Theme.textSecondary }
                         }

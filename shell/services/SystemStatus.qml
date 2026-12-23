@@ -120,6 +120,21 @@ Singleton {
         return charging ? "Llena en " + d : d + " restantes"
     }
 
+    // todas las baterías a la vista: el equipo, lo conectado (Bluetooth o receptor USB) y el celular
+    // [{ n, v: 0..1, icon, charging }]
+    readonly property var batteries: {
+        const out = [], seen = []
+        const add = (n, v, icon, c) => { const k = n.toLowerCase(); if (v > 0 && !seen.includes(k)) { seen.push(k); out.push({ n: n, v: Math.min(1, v), icon: icon, charging: !!c }) } }
+        if (hasBattery) add("Equipo", battery, "computer-laptop-symbolic", charging)
+        for (const d of btEnabled ? Bluetooth.devices.values : [])
+            if (d.connected && d.batteryAvailable) add(d.name || "Bluetooth", d.battery, /head|audio|ear/i.test(d.icon) ? "audio-headphones-symbolic" : /gam|joy/i.test(d.icon) ? "input-gaming-symbolic" : /key/i.test(d.icon) ? "input-keyboard-symbolic" : /mouse/i.test(d.icon) ? "input-mouse-symbolic" : "bluetooth-active-symbolic")
+        for (const d of UPower.devices.values)
+            if (!d.isLaptopBattery && d !== _bat && d.model && d.percentage > 0 && d.type !== UPowerDeviceType.LinePower)
+                add(d.model, d.percentage, d.type === UPowerDeviceType.Keyboard ? "input-keyboard-symbolic" : d.type === UPowerDeviceType.GamingInput ? "input-gaming-symbolic" : d.type === UPowerDeviceType.Mouse ? "input-mouse-symbolic" : "audio-headphones-symbolic", d.state === UPowerDeviceState.Charging)
+        for (const p of phones) add(p.nombre, p.bateria / 100, "phone-symbolic", p.cargando)
+        return out
+    }
+
     // ── Bluetooth: encender/apagar ──
     function setBluetooth(on) { if (_adapter) _adapter.enabled = on }
 
