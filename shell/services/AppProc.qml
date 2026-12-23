@@ -16,7 +16,10 @@ Singleton {
         if (!c.length) return ""
         // flatpak run org.x.Y  →  se busca por el id de la app
         if (c[0].endsWith("flatpak")) return c.find(a => /^[\w-]+\.[\w.-]+$/.test(a)) || ""
-        if (c[0] === "sh" || c[0] === "env") return ""
+        // un intérprete no identifica a la app: «Salir» habría cerrado todo lo que corre con Python, Wine… Lo
+        // mismo un juego de Steam (steam://rungameid/…), que apagaba Steam entero. Se cierran por sus ventanas.
+        if (/^(sh|bash|env|python[\d.]*|perl|ruby|java|node|gjs|gjs-console|electron\d*|wine|wine64|kitty|xdg-open|gtk-launch|pkexec)$/.test(c[0].split("/").pop())) return c[0].endsWith("kitty") && c.length === 1 ? c[0] : ""
+        if (c.some(a => a.startsWith("steam://"))) return ""
         return c[0]
     }
 
@@ -25,7 +28,7 @@ Singleton {
     readonly property string lib: `
 b="$ANURA_APP"; n=$(basename -- "$b"); n=\${n:0:15}
 esFlatpak() { case "$b" in */*) return 1 ;; *.*.*) command -v flatpak >/dev/null ;; *) return 1 ;; esac; }
-alive() { if esFlatpak; then flatpak ps --columns=application 2>/dev/null | grep -qxF -- "$b"; else pgrep -x -- "$n" >/dev/null || pgrep -f -- "$b" >/dev/null; fi; }
+alive() { if [ -z "$b" ]; then false; elif esFlatpak; then flatpak ps --columns=application 2>/dev/null | grep -qxF -- "$b"; else pgrep -x -- "$n" >/dev/null || pgrep -f -- "$b" >/dev/null; fi; }
 `
 
     // pregunta si corre; cb(true/false)
@@ -50,7 +53,7 @@ alive() { if esFlatpak; then flatpak ps --columns=application 2>/dev/null | grep
     // proceso dueño de esas ventanas
     function quit(app, classes) {
         const b = binOf(app)
-        if (!b) return
+        if (!b && !(classes || []).length) return
         Quickshell.execDetached({ environment: { ANURA_APP: b, ANURA_CLASES: (classes || []).join("\n") }, command: ["bash", "-c", root.lib + `
 ventanas() { [ -n "$ANURA_CLASES" ] && hyprctl clients -j | python3 -c '
 import json, os, sys
@@ -58,10 +61,11 @@ c = os.environ["ANURA_CLASES"].split("\\n")
 print(*{w["pid"] for w in json.load(sys.stdin) if w["class"] in c and w["pid"] > 1})'; }
 espera() { for i in 1 2 3 4 5 6 7 8 9 10; do alive || [ -n "$(ventanas)" ] || return 0; sleep 0.5; done; return 1; }
 if [ "$n" = steam ]; then steam -shutdown >/dev/null 2>&1 &
+elif [ -z "$b" ]; then p=$(ventanas); [ -n "$p" ] && kill -TERM $p
 elif esFlatpak; then p=$(ventanas); [ -n "$p" ] && kill -TERM $p; sleep 1; flatpak kill "$b" 2>/dev/null
 else pkill -TERM -x -- "$n" || pkill -TERM -f -- "$b"; fi
 espera && exit 0
-if esFlatpak; then flatpak kill "$b" 2>/dev/null; else pkill -KILL -x -- "$n" || pkill -KILL -f -- "$b"; fi
+if [ -z "$b" ]; then :; elif esFlatpak; then flatpak kill "$b" 2>/dev/null; else pkill -KILL -x -- "$n" || pkill -KILL -f -- "$b"; fi
 p=$(ventanas); [ -n "$p" ] && kill -KILL $p`] })
     }
 }

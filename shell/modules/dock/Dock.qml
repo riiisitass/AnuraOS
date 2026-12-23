@@ -200,7 +200,7 @@ PanelWindow {
             { t: menu.wins ? "Nueva ventana" : "Abrir", i: "window-new-symbolic", a: () => dock.launch(menu.app) },
             { t: menu.wins > 1 ? "Cerrar " + menu.wins + " ventanas" : "Cerrar", i: "window-close-symbolic", show: menu.wins > 0,
               a: () => dock.windowsOf(menu.app).forEach(t => t.close()) },
-            { t: "Salir de " + menu.app.label, i: "application-exit-symbolic", show: menu.running && AppProc.binOf(menu.app) !== "",
+            { t: "Salir de " + menu.app.label, i: "application-exit-symbolic", show: menu.running && (AppProc.binOf(menu.app) !== "" || dock.windowsOf(menu.app).length > 0),
               danger: true, a: () => AppProc.quit(menu.app, dock.windowsOf(menu.app).map(t => t.appId)) },
             { t: "Minimizar todas", i: "window-minimize-symbolic", show: menu.wins > 0,
               a: () => dock.windowsOf(menu.app).forEach(dock.minimize) },
