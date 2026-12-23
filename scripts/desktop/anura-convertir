@@ -1,0 +1,368 @@
+#!/usr/bin/env python3
+# AnuraOS · convertir o achicar fotos, videos y audio, y hacer copias sin rastros. Todo se hace en el equipo
+# y el original nunca se toca. Lo llama el shell (services/Convert.qml).
+#   tipo <archivos…>                         foto | video | audio | mixto | nada
+#   foto <jpg|png|webp> <lado máx. | 0> <archivos…>
+#   video <liviano|whatsapp|discord|mp3> <archivos…>
+#   audio <mp3|ogg|flac|wav> <archivos…>
+#   rastros <archivos…>                      copia sin ubicación, cámara, fecha ni autor
+# Escribe por línea: «avance N», «quitado <qué>», «ok <archivo>», «error <motivo>».
+import os, shutil, signal, struct, subprocess, sys, tempfile
+
+FOTO = (".jpg", ".jpeg", ".jfif", ".png", ".webp", ".avif", ".heic", ".heif", ".bmp", ".tif", ".tiff", ".gif")
+VIDEO = (".mp4", ".m4v", ".mov", ".mkv", ".webm", ".avi", ".wmv", ".mpg", ".mpeg", ".ts", ".3gp", ".flv")
+AUDIO = (".mp3", ".ogg", ".opus", ".oga", ".flac", ".wav", ".m4a", ".aac", ".wma", ".aiff", ".aif")
+hijo = None
+
+
+class Falla(Exception):
+    pass
+
+
+def di(t):
+    print(t, flush=True)
+
+
+def ext(f):
+    return os.path.splitext(f)[1].lower()
+
+
+def tipo(fs):
+    t = {"foto" if ext(f) in FOTO else "video" if ext(f) in VIDEO else "audio" if ext(f) in AUDIO else "nada" for f in fs}
+    return t.pop() if len(t) == 1 else "mixto"
+
+
+def libre(f, nueva, sufijo=""):
+    """Nombre sin usar junto al original: foto.webp, foto (liviana).jpg, foto (liviana 2).jpg…"""
+    raiz, i = os.path.splitext(f)[0], 1
+    while True:
+        s = " ".join(x for x in (sufijo, str(i) if i > 1 else "") if x)
+        r = raiz + (f" ({s})" if s else "") + nueva
+        if not os.path.lexists(r):
+            return r
+        i += 1
+
+
+def correr(cmd, avance=None):
+    """Ejecuta y devuelve si salió bien; avance(línea) recibe la salida."""
+    global hijo
+    hijo = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    for l in hijo.stdout:
+        if avance:
+            avance(l.strip())
+    return hijo.wait() == 0
+
+
+def duracion(f):
+    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f], capture_output=True, text=True)
+    try:
+        return float(r.stdout.strip().split("\n")[0])
+    except ValueError:
+        return 0.0
+
+
+def abrir_foto(f, tmp):
+    from PIL import Image, ImageOps
+    if ext(f) in (".heic", ".heif"):      # fotos de iPhone: heif-dec ya las deja derechas
+        p = os.path.join(tmp, "heic.png")
+        if not correr(["heif-dec", f, p]) or not os.path.exists(p):
+            raise Falla("No se pudo leer la foto")
+        return Image.open(p)
+    im = Image.open(f)
+    im.load()
+    return ImageOps.exif_transpose(im)
+
+
+def guardar_foto(im, p, formato, calidad):
+    from PIL import Image
+    icc = im.info.get("icc_profile")
+    if formato == "jpg":
+        if im.mode in ("RGBA", "LA", "P", "PA"):       # sin transparencia: sobre blanco
+            im = im.convert("RGBA")
+            fondo = Image.new("RGB", im.size, "white")
+            fondo.paste(im, mask=im.getchannel("A"))
+            im = fondo
+        elif im.mode != "RGB":
+            im, icc = im.convert("RGB"), None if im.mode == "CMYK" else icc
+        im.save(p, "JPEG", quality=calidad, optimize=True, progressive=True, icc_profile=icc)
+        return
+    if im.mode not in ("RGB", "RGBA", "L", "LA", "P"):
+        im, icc = im.convert("RGB"), None
+    if formato == "webp":
+        im.save(p, "WEBP", quality=calidad, method=4, icc_profile=icc or b"")
+    else:
+        im.save(p, "PNG", optimize=True, icc_profile=icc)
+
+
+def foto(f, tmp, formato, lado):
+    from PIL import Image
+    im = abrir_foto(f, tmp)
+    if lado and max(im.size) > lado:
+        if im.mode == "P":
+            im = im.convert("RGBA")
+        im.thumbnail((lado, lado), Image.Resampling.LANCZOS)
+    p = os.path.join(tmp, "f." + formato)
+    guardar_foto(im, p, formato, 82 if lado else 92)
+    mismo = ext(f) in ((".jpg", ".jpeg", ".jfif") if formato == "jpg" else ("." + formato,))
+    fin = libre(f, "." + formato, "liviana" if lado else "copia" if mismo else "")
+    os.rename(p, fin)
+    return fin
+
+
+def con_ffmpeg(f, tmp, args, nueva, sufijo, paso):
+    dur, p = duracion(f), os.path.join(tmp, "m" + nueva)
+    if dur <= 0:
+        raise Falla("No se pudo leer el archivo")
+
+    def av(l):
+        if l.startswith("out_time_us=") and l[12:].isdigit():
+            paso(int(l[12:]) / 1e6 / dur)
+    if not correr(["ffmpeg", "-v", "error", "-nostats", "-y", "-i", f] + args + ["-progress", "pipe:1", p], av) or not os.path.getsize(p):
+        raise Falla("No se pudo convertir")
+    fin = libre(f, nueva, sufijo)
+    return p, fin
+
+
+SONIDO = {"mp3": ["-c:a", "libmp3lame", "-q:a", "2"], "ogg": ["-c:a", "libopus", "-b:a", "128k"], "flac": ["-c:a", "flac"], "wav": ["-c:a", "pcm_s16le"]}
+
+
+def audio(f, tmp, formato, paso):
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", f], capture_output=True, text=True)
+    if not r.stdout.strip():
+        raise Falla("Este video no tiene sonido")
+    p, fin = con_ffmpeg(f, tmp, ["-map", "0:a:0", "-vn"] + SONIDO[formato], "." + formato, "copia" if ext(f) == "." + formato else "", paso)
+    os.rename(p, fin)
+    return fin
+
+
+def video(f, tmp, modo, paso):
+    if modo == "mp3":
+        return audio(f, tmp, "mp3", paso)
+    if modo in ("whatsapp", "discord"):
+        fin, error = "", ""
+
+        def leer(l):
+            nonlocal fin, error
+            if l.startswith("avance "):
+                paso(int(l[7:]) / 100)
+            elif l.startswith("ok "):
+                fin = l[3:]
+            elif l.startswith("error "):
+                error = l[6:]
+        mb, suf = ("16", "WhatsApp") if modo == "whatsapp" else ("10", "Discord")
+        dur = duracion(f)
+        if dur * 246_000 / 8 > float(mb) * 1e6 * 0.94:       # 150 kb/s de imagen + 96 de sonido: menos no se ve
+            raise Falla(f"Es muy largo para {mb} MB: recórtalo en Clips o usa «Más liviano»")
+        correr(["anura-clips", "achicar", f, "0", "%.3f" % dur, mb, suf], leer)
+        if not fin:
+            raise Falla(error or "No se pudo convertir")
+        return fin
+    p, fin = con_ffmpeg(f, tmp, ["-map", "0:v:0", "-map", "0:a:0?", "-vf", "scale='if(gte(iw,ih),min(1920,iw),-2)':'if(gte(iw,ih),-2,min(1920,ih))',scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p",
+                                 "-c:v", "libx264", "-preset", "faster", "-crf", "26", "-c:a", "aac", "-b:a", "128k", "-ac", "2", "-movflags", "+faststart"], ".mp4", "liviano", paso)
+    if os.path.getsize(p) >= os.path.getsize(f) * 0.95:
+        raise Falla("Este video ya es liviano: no se puede achicar sin que se vea mal")
+    os.rename(p, fin)
+    return fin
+
+
+# ── Copia sin rastros ──
+def jpeg_limpio(d):
+    """El mismo JPEG, sin recomprimir: quedan la imagen, el perfil de color y hacia dónde va girada."""
+    if d[:2] != b"\xff\xd8":
+        raise Falla("No es una foto JPG válida")
+    giro = 1
+    try:
+        import io
+        from PIL import Image
+        giro = Image.open(io.BytesIO(d)).getexif().get(274, 1)
+    except Exception:
+        pass
+    out, i, n = bytearray(d[:2]), 2, len(d)
+    if giro in range(2, 9):      # EXIF mínimo: solo la orientación
+        t = b"Exif\0\0MM\0*\0\0\0\x08\0\x01" + struct.pack(">HHIHH", 274, 3, 1, giro, 0) + b"\0\0\0\0"
+        out += b"\xff\xe1" + struct.pack(">H", len(t) + 2) + t
+    while i + 4 <= n:
+        if d[i] != 0xFF:
+            raise Falla("La foto está dañada")
+        m = d[i + 1]
+        if m == 0xFF:
+            i += 1
+            continue
+        if m == 0xD9:
+            return bytes(out + b"\xff\xd9")         # lo que venga después (video o foto pegada) se descarta
+        if m == 0x01 or 0xD0 <= m <= 0xD7:
+            out += d[i:i + 2]
+            i += 2
+            continue
+        largo = struct.unpack(">H", d[i + 2:i + 4])[0]
+        if largo < 2:
+            raise Falla("La foto está dañada")
+        seg = d[i:i + 2 + largo]
+        # se quedan: tablas e imagen, JFIF (APP0), perfil de color (APP2 ICC) y Adobe (APP14)
+        if not (0xE0 <= m <= 0xEF or m == 0xFE) or (m == 0xE0 and seg[4:9] == b"JFIF\0") or (m == 0xE2 and seg[4:16] == b"ICC_PROFILE\0") or m == 0xEE:
+            out += seg
+        i += 2 + largo
+        if m == 0xDA:      # datos de la imagen: hasta el próximo marcador de verdad
+            j = i
+            while True:
+                j = d.find(b"\xff", j)
+                if j < 0 or j + 1 >= n:
+                    return bytes(out + d[i:] + b"\xff\xd9")
+                if d[j + 1] == 0 or 0xD0 <= d[j + 1] <= 0xD7:
+                    j += 2
+                    continue
+                break
+            out += d[i:j]
+            i = j
+    return bytes(out + b"\xff\xd9")
+
+
+def png_limpio(d):
+    if d[:8] != b"\x89PNG\r\n\x1a\n":
+        raise Falla("No es una imagen PNG válida")
+    out, i = bytearray(d[:8]), 8
+    while i + 12 <= len(d):
+        largo, t = struct.unpack(">I", d[i:i + 4])[0], d[i + 4:i + 8]
+        if t not in (b"tEXt", b"zTXt", b"iTXt", b"eXIf", b"tIME", b"caBX") and (t[0] < 97 or t in (b"tRNS", b"iCCP", b"sRGB", b"gAMA", b"cHRM", b"cICP", b"sBIT", b"bKGD", b"pHYs", b"acTL", b"fcTL", b"fdAT")):
+            out += d[i:i + 12 + largo]
+        i += 12 + largo
+        if t == b"IEND":
+            break
+    return bytes(out)
+
+
+def webp_limpio(d):
+    if d[:4] != b"RIFF" or d[8:12] != b"WEBP":
+        raise Falla("No es una imagen WebP válida")
+    out, i = bytearray(), 12
+    while i + 8 <= len(d):
+        t, largo = d[i:i + 4], struct.unpack("<I", d[i + 4:i + 8])[0]
+        c = bytearray(d[i:i + 8 + largo + (largo & 1)])
+        if t == b"VP8X":
+            c[8] &= ~0x0C & 0xFF       # sin las marcas «tiene EXIF» y «tiene XMP»
+        if t in (b"VP8 ", b"VP8L", b"VP8X", b"ALPH", b"ANIM", b"ANMF", b"ICCP"):
+            out += c
+        i += len(c)
+    return b"RIFF" + struct.pack("<I", len(out) + 4) + b"WEBP" + bytes(out)
+
+
+def que_trae(f, clase):
+    """Lo que el archivo cuenta de ti, en palabras simples."""
+    r = []
+    if clase == "foto":
+        try:
+            from PIL import Image
+            e = Image.open(f).getexif()
+            sub = e.get_ifd(0x8769)
+            if e.get_ifd(0x8825):
+                r.append("ubicación")
+            if e.get(271) or e.get(272):
+                r.append("modelo de la cámara")
+            if e.get(306) or sub.get(36867):
+                r.append("fecha")
+            if e.get(315) or e.get(33432) or sub.get(42032):
+                r.append("autor")
+        except Exception:
+            pass
+        return r
+    s = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format_tags:stream_tags", "-of", "default=nw=1", f], capture_output=True, text=True).stdout.lower()
+    for claves, t in ((("location", "gps", "iso6709"), "ubicación"), (("model=", "make=", "com.android"), "modelo del celular"), (("creation_time", "creationdate", "date="), "fecha"), (("artist=", "author="), "autor")):
+        if any(c in s for c in claves):
+            r.append(t)
+    return r
+
+
+def rastros(f, tmp):
+    clase, e = tipo([f]), ext(f)
+    if clase not in ("foto", "video"):
+        raise Falla("Solo se puede con fotos y videos")
+    trae = que_trae(f, clase)
+    if clase == "video":
+        p = os.path.join(tmp, "v" + e)
+        # solo imagen y sonido: las pistas de datos de algunos celulares guardan el recorrido
+        if not correr(["ffmpeg", "-v", "error", "-y", "-i", f, "-map", "0:v:0", "-map", "0:a?", "-map_metadata", "-1", "-map_metadata:s", "-1", "-map_chapters", "-1",
+                       "-fflags", "+bitexact", "-flags:v", "+bitexact", "-flags:a", "+bitexact", "-c", "copy"] + (["-movflags", "+faststart"] if e in (".mp4", ".mov", ".m4v") else []) + [p]):
+            raise Falla("No se pudo limpiar el video")
+        nueva = e
+    else:
+        from PIL import Image
+        girada = e in (".png", ".webp") and Image.open(f).getexif().get(274, 1) != 1    # sin su EXIF quedaría de lado
+        limpiar = jpeg_limpio if e in (".jpg", ".jpeg", ".jfif") else png_limpio if e == ".png" else webp_limpio if e == ".webp" else None
+        nueva = e if limpiar else ".jpg"
+        p = os.path.join(tmp, "f" + nueva)
+        if girada:
+            guardar_foto(abrir_foto(f, tmp), p, e[1:], 95)
+        elif limpiar:
+            with open(f, "rb") as h:
+                d = limpiar(h.read())
+            with open(p, "wb") as h:
+                h.write(d)
+        else:       # HEIC, AVIF y otros: se dibuja de nuevo en JPG, sin copiar nada más
+            guardar_foto(abrir_foto(f, tmp), p, "jpg", 93)
+        Image.open(p).load()        # que la copia se pueda abrir
+    queda = que_trae(p, clase)
+    if queda:                       # nunca decir «sin rastros» si algo quedó
+        raise Falla("No se pudo quitar: " + ", ".join(queda))
+    fin = libre(f, nueva, "sin rastros")
+    os.rename(p, fin)
+    return fin, trae
+
+
+def parar(*_):
+    if hijo and hijo.poll() is None:
+        hijo.terminate()
+        hijo.wait()
+    sys.exit(1)      # el finally de abajo borra lo que quedó a medias
+
+
+def main():
+    a = sys.argv[1:]
+    if len(a) >= 2 and a[0] == "tipo":
+        di(tipo(a[1:]))
+        return 0
+    n = {"foto": 3, "video": 2, "audio": 2, "rastros": 1}.get(a[0] if a else "", 99)
+    if len(a) <= n or (n == 3 and a[1] not in ("jpg", "png", "webp")) or (a[0] == "audio" and a[1] not in SONIDO) or (a[0] == "video" and a[1] not in ("liviano", "whatsapp", "discord", "mp3")):
+        print("uso: anura-convertir tipo|foto|video|audio|rastros … (ver el comienzo del archivo)", file=sys.stderr)
+        return 2
+    signal.signal(signal.SIGTERM, parar)
+    archivos, quitado, mal = a[n:], [], 0
+    for i, f in enumerate(archivos):
+        f = os.path.abspath(f)
+
+        def paso(x):
+            di("avance %d" % min(99, int((i + max(0.0, min(1.0, x))) * 100 / len(archivos))))
+        tmp = None
+        try:
+            if not os.path.isfile(f):
+                raise Falla("No se encontró el archivo")
+            tmp = tempfile.mkdtemp(prefix=".anura-convertir-", dir=os.path.dirname(f))      # mismo disco: el final es un renombrado
+            if a[0] == "foto":
+                fin = foto(f, tmp, a[1], int(a[2]))
+            elif a[0] == "video":
+                fin = video(f, tmp, a[1], paso)
+            elif a[0] == "audio":
+                fin = audio(f, tmp, a[1], paso)
+            else:
+                fin, t = rastros(f, tmp)
+                quitado += [x for x in t if x not in quitado]
+            paso(1)
+            di("ok " + fin)
+        except Falla as e:
+            mal += 1
+            di("error " + str(e))
+        except PermissionError:
+            mal += 1
+            di("error No se puede guardar en esta carpeta")
+        except Exception as e:
+            mal += 1
+            print(repr(e), file=sys.stderr)
+            di("error No se pudo convertir «%s»" % os.path.basename(f))
+        finally:
+            if tmp:
+                shutil.rmtree(tmp, ignore_errors=True)
+    if quitado:
+        di("quitado " + ", ".join(quitado))
+    return 1 if mal == len(archivos) else 0
+
+
+sys.exit(main())

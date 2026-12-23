@@ -30,3 +30,4 @@ singleton StoreTask 1.0 StoreTask.qml
 singleton Depth 1.0 Depth.qml
 singleton FromWindows 1.0 FromWindows.qml
 singleton Clips 1.0 Clips.qml
+singleton Convert 1.0 Convert.qml

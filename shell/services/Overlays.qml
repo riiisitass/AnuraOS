@@ -22,6 +22,9 @@ Singleton {
     // un archivo al celular por QR
     property string sharePath: ""
     function share(path) { close(); sharePath = path; open("share") }
+    // clic derecho › Convertir o achicar: los archivos elegidos
+    property var convertFiles: []
+    function convert(files) { close(); convertFiles = files; open("convert") }
     property int netTab: 0      // pestaña del panel de Red: 0 Wi-Fi, 1 Bluetooth
     function network(tab) {
         if (active === "network" && netTab !== tab) { netTab = tab; return }
