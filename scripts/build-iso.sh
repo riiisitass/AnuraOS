@@ -135,6 +135,17 @@ Categories=System;Utility;Core;GTK;FileTools;FileManager;
 MimeType=inode/directory;
 Keywords=carpetas;archivos;explorador;thunar;
 THU
+# doble clic en un .AppImage (config/mimeapps.list lo asocia a este acceso)
+install -Dm644 /dev/stdin "$R/usr/share/applications/anura-appimage.desktop" <<'APP'
+[Desktop Entry]
+Type=Application
+Name=Abrir AppImage
+Exec=anura-appimage %f
+Icon=application-x-executable
+Terminal=false
+NoDisplay=true
+MimeType=application/vnd.appimage;application/x-iso9660-appimage;
+APP
 # Kitty como «Terminal» con el ícono propio (el del dock), no «kitty» con el gato
 install -Dm644 /dev/stdin "$R/etc/skel/.local/share/applications/kitty.desktop" <<'KIT'
 [Desktop Entry]
