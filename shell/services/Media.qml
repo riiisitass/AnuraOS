@@ -104,11 +104,13 @@ Singleton {
     readonly property string art: player?.trackArtUrl || ""
     // tono de la carátula (llevado al acento aprobado más cercano): tiñe el ecualizador de la isla
     property color artTone: Theme.accentPurple
+    // la ruta real de una carátula local: en la URL los espacios y las tildes van como %20, %C3%A1…
+    function _artPath(u) { if (!u.startsWith("file://")) return u; try { return decodeURIComponent(u.slice(7)) } catch (e) { return u.slice(7) } }
     onArtChanged: {
         artToneProc.running = false
         if (!art) { artTone = Theme.accentPurple; return }
-        artToneProc.command = ["sh", "-c", 'f="$1"; case "$f" in file://*) f="${f#file://}";; http*) curl -sfL --max-time 4 -o /tmp/anura-arte "$f" && f=/tmp/anura-arte || exit;; esac; python3 -c "$2" "$f" "$3"',
-                               "sh", art, Wallpaper.toneScript, Theme.accents.join(",")]
+        artToneProc.command = ["sh", "-c", 'f="$1"; t="${XDG_RUNTIME_DIR:-/tmp}/anura-arte"; case "$f" in http*) curl -sfL --max-time 4 -o "$t" "$f" && f="$t" || exit;; esac; python3 -c "$2" "$f" "$3"',
+                               "sh", _artPath(art), Wallpaper.toneScript, Theme.accents.join(",")]
         artToneProc.running = true
     }
     Process {

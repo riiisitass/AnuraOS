@@ -16,7 +16,7 @@ DATA = [os.environ.get("XDG_DATA_HOME", f"{HOME}/.local/share")] + \
 # de fábrica, para que haya algo que probar; se reemplazan al guardar una con el mismo nombre
 FABRICA = [
     {"nombre": "Trabajo", "apps": ["librewolf", "thunar", "kitty"]},
-    {"nombre": "Juegos", "apps": ["steam", "com.heroicgameslauncher.hgl"]},
+    {"nombre": "Juegos", "apps": ["steam", "heroic"]},
     {"nombre": "Estudio", "apps": ["librewolf", "org.gnome.TextEditor"]},
 ]
 
