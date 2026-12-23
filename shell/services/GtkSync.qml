@@ -41,6 +41,15 @@ window.background { background-color: alpha(@window_bg_color, 0.84); }
 .view, iconview, treeview.view, scrolledwindow, viewport, notebook > stack, statusbar, .thunar .standard-view { background-color: transparent; }
 .sidebar, placessidebar list, placessidebar { background-color: alpha(@window_fg_color, 0.035); }
 FIN
+# Kitty cambia de paleta sola, también con ventanas abiertas, si encuentra estos archivos. Solo con la configuración
+# de AnuraOS (primera línea) y sin pisar un tema elegido por el usuario.
+k="\${XDG_CONFIG_HOME:-$HOME/.config}/kitty"
+if head -1 "$k/kitty.conf" 2>/dev/null | grep -q '^# AnuraOS'; then
+    for t in dark light; do
+        o=/usr/share/anura-glass/kitty/$t-theme.auto.conf
+        [ -e "$o" ] && [ ! -e "$k/$t-theme.auto.conf" ] && ln -sfn "$o" "$k/$t-theme.auto.conf"
+    done
+fi
 # apps Qt: estilo Fusion con la paleta Zafiro y el acento (qt6ct, paleta propia). Kvantum sin formas
 # propias pintaba las ventanas en gris y no respetaba los colores; Fusion usa cada color tal cual.
 acc="$3"

@@ -72,6 +72,8 @@ install -d "$R/usr/share/anura-glass/bash"
 cp config/bash/* "$R/usr/share/anura-glass/bash/"
 cp -r hypr "$R/etc/skel/.config/hypr"
 install -Dm644 config/kitty/kitty.conf "$R/etc/skel/.config/kitty/kitty.conf"
+# paletas clara y oscura: el shell las enlaza en ~/.config/kitty (services/GtkSync.qml)
+install -Dm644 -t "$R/usr/share/anura-glass/kitty/" config/kitty/*.auto.conf
 # clic derecho de Archivos: terminal aquí, fondo de pantalla, comprimir, extraer y SHA-256
 install -Dm644 config/thunar/uca.xml "$R/etc/skel/.config/Thunar/uca.xml"
 install -d "$R/usr/share/anura-glass/fastfetch"; cp config/fastfetch/* "$R/usr/share/anura-glass/fastfetch/"
