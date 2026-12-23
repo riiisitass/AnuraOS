@@ -16,6 +16,7 @@ falls=0; first=$(date +%s)
 # marca que deja el shell mientras la pantalla está bloqueada (modules/lock/LockScreen.qml)
 flag="${XDG_RUNTIME_DIR:-/tmp}/anura-bloqueado"
 rm -f "$flag"
+anura-integrar limpiar &      # AppImage borradas: fuera del menú
 while :; do
     qs -p "$HOME/.config/anura/shell/shell.qml" >"$log" 2>&1
     code=$?
