@@ -113,7 +113,6 @@ DesktopNames=gamescope
 DESK
 install -d "$R/usr/share/sddm/themes" "$R/usr/share/plymouth/themes" "$R/usr/share/grub/themes" "$R/usr/share/calamares/branding"
 cp -r system/sddm/anura-glass "$R/usr/share/sddm/themes/"
-rm -f "$R/usr/share/sddm/themes/anura-glass/fondo.jpg"
 cp -r system/plymouth/anura-glass "$R/usr/share/plymouth/themes/"
 install -d "$R/usr/share/grub/themes/anura-glass"
 cp -r system/grub/anura-glass/{fondo.png,logo.png,icons,theme.txt} system/grub/anura-glass/*_*.png "$R/usr/share/grub/themes/anura-glass/"

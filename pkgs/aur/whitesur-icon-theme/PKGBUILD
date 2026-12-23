@@ -6,7 +6,7 @@ pkgname=whitesur-icon-theme
 _pkgname=WhiteSur-icon-theme
 pkgver=2026.09.10
 _pkgver="${pkgver//./-}"
-pkgrel=1.2
+pkgrel=1.3
 pkgdesc="MacOS Big Sur like icon theme for linux desktops"
 arch=('any')
 makedepends=('gtk-update-icon-cache')
@@ -25,8 +25,7 @@ sha256sums=('406c9cd59705583f1754b0eaca96cc48bafda042b88ef143f16d8ae1820ecd95')
 package() {
 	cd "${srcdir}/${_pkgname}-${_pkgver}"
 	install -dm755 "${pkgdir}/usr/share/icons"
-	# AnuraOS: además del azul, la variante verde (carpetas del color de la rana).
-	./install.sh -d "${pkgdir}/usr/share/icons" -t default green
+	./install.sh -d "${pkgdir}/usr/share/icons" -t default
 	# AnuraOS: el original trae enlaces rotos (p. ej. status/32/task-recurring.svg → actions/32/view-refresh.svg,
 	# que no existe en las variantes claras); se quitan y esos íconos usan el de respaldo del tema.
 	# (en cadena: un enlace puede apuntar a otro roto, así que se repite hasta que no quede ninguno)

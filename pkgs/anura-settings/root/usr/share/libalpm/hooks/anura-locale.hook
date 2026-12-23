@@ -1,5 +1,5 @@
 # AnuraOS: genera es_CL.UTF-8 (y en_US.UTF-8 de respaldo) al instalar o actualizar glibc o anura-settings.
-# Sin esto el USB en vivo solo tiene la configuración regional C (fechas en inglés, reloj de Waybar vacío).
+# Sin esto el USB en vivo solo tiene la configuración regional C (fechas en inglés, textos sin traducir).
 [Trigger]
 Operation = Install
 Operation = Upgrade

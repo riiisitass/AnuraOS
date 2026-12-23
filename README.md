@@ -43,12 +43,6 @@ qs -p ~/AnuraOS/shell/shell.qml ipc call ribbit ask "¿Cómo actualizo el sistem
 qs -p ~/AnuraOS/shell/shell.qml ipc call theme toggle
 ```
 
-## Pendiente de adaptar
-
-Siguen llamando a la interfaz vieja (rofi, waybar o swaync):
-`scripts/ribbit/lib/{hw,theme}.sh`.
-`ribbit-steam-dgpu.py` se movió a `scripts/gpu/`: `lib/steam.sh` y `lib/doctor.sh` lo buscan en `$RIBBIT_LIB`.
-
 El branding del instalador está en `system/calamares/branding/anura-glass`; la ISO arma el resto.
 
 ## Licencia
