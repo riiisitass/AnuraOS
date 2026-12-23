@@ -1,0 +1,45 @@
+#!/bin/sh
+# AnuraOS · deja la partición de Windows legible, en SOLO LECTURA, mientras se copian tus archivos.
+# Lo lanza anura-traer con pkexec (polkit: org.anuraos.montar-windows, pide la contraseña). Monta cada Windows
+# en una carpeta que solo puede leer quien lo pidió, escribe «windows<TAB>carpeta» o «bitlocker<TAB>partición»,
+# termina con «listo» y espera: cuando se cierra su entrada (anura-traer terminó o murió) desmonta todo.
+set -u
+PATH=/usr/bin:/usr/sbin
+uid=${PKEXEC_UID:?solo con pkexec}
+gid=$(id -g "$uid") || exit 1
+base=$(mktemp -d /run/anura-traer.XXXXXX) || exit 1
+limpiar() {
+    trap - EXIT
+    for m in "$base"/*; do
+        [ -d "$m" ] || continue
+        umount "$m" 2>/dev/null || umount -l "$m" 2>/dev/null
+        rmdir "$m" 2>/dev/null
+    done
+    rmdir "$base" 2>/dev/null
+}
+trap limpiar EXIT
+trap 'exit 1' HUP INT TERM
+trap '' PIPE
+chmod 0711 "$base"
+o="ro,nosuid,nodev,noexec,uid=$uid,gid=$gid,fmask=0377,dmask=0277"
+n=0
+for dev in $(lsblk -rnpo PATH,FSTYPE | awk '$2 == "ntfs" { print $1 }'); do
+    # ya abierta (por ejemplo, desde Archivos): se usa donde está
+    mp=$(findmnt -rnfo TARGET -S "$dev" 2>/dev/null | head -n1)
+    if [ -n "$mp" ]; then
+        mp=$(printf '%b' "$mp")
+        [ -d "$mp/Windows/System32" ] && printf 'windows\t%s\n' "$mp"
+        continue
+    fi
+    n=$((n + 1)); m="$base/$n"
+    mkdir "$m" || continue
+    if ! mount -t ntfs3 -o "$o,iocharset=utf8" "$dev" "$m" 2>/dev/null && ! mount -t ntfs-3g -o "$o" "$dev" "$m" 2>/dev/null; then
+        rmdir "$m"; continue
+    fi
+    if [ -d "$m/Windows/System32" ] && [ -d "$m/Users" ]; then printf 'windows\t%s\n' "$m"
+    else umount "$m" && rmdir "$m"; fi
+done
+lsblk -rnpo PATH,FSTYPE | awk 'tolower($2) == "bitlocker" { print "bitlocker\t" $1 }'
+echo listo
+cat >/dev/null
+exit 0
