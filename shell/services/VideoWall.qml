@@ -32,6 +32,19 @@ Singleton {
         sock.flush()
     }
 
+    // videos disponibles: Vídeos/Fondos e Imágenes/Fondos, con su miniatura (se saca una vez)
+    property var list: []                         // [{ path, name, thumb }]
+    readonly property bool scanning: scan.running
+    function rescan() { if (!scan.running) scan.running = true }
+    Process {
+        id: scan
+        command: ["sh", "-c", 'c="${XDG_CACHE_HOME:-$HOME/.cache}/anura/videos"; mkdir -p "$c"; '
+            + 'for d in "$(xdg-user-dir VIDEOS 2>/dev/null)/Fondos" "$HOME/Imágenes/Fondos" "$HOME/Pictures/Wallpapers"; do find "$d" -maxdepth 1 -type f 2>/dev/null; done '
+            + '| grep -iE "\\.(mp4|webm|mkv|mov)$" | sort -u | head -60 | while IFS= read -r f; do t="$c/$(printf %s "$f$(stat -c %Y "$f")" | md5sum | cut -c1-32).jpg"; '
+            + '[ -s "$t" ] || ffmpeg -nostdin -y -loglevel error -ss 1 -i "$f" -frames:v 1 -vf scale=480:-2 "$t" 2>/dev/null; printf "%s\\t%s\\n" "$f" "$t"; done']
+        stdout: StdioCollector { onStreamFinished: root.list = text.split("\n").filter(l => l).map(l => { const f = l.split("\t"); return { path: f[0], name: Wallpaper.prettyName(f[0]), thumb: f[1] } }) }
+    }
+
     // elegir un video: instala mpvpaper si falta, saca el cuadro fijo y lo deja corriendo
     function use(path) {
         if (!/\.(mp4|webm|mkv|mov)$/i.test(path)) { status = "Ese archivo no es un video compatible (.mp4, .webm, .mkv)"; return }

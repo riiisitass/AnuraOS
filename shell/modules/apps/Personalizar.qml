@@ -79,6 +79,56 @@ AppWindow {
         NumberAnimation { target: pages; property: "opacity"; from: 0; to: 1; duration: Motion.ambient; easing.type: Motion.fastEasing }
         NumberAnimation { target: pageShift; property: "y"; from: 10; to: 0; duration: Motion.ambient; easing.type: Motion.fastEasing }
     }
+    // ── Buscador: cada ajuste con las palabras con que se lo suele buscar; al elegirlo se abre su
+    // página y se baja hasta él ──
+    property string query: ""
+    Connections { target: win; function onVisibleChanged() { if (!win.visible) win.query = "" } }
+    readonly property var index: [
+        ["Color de acento", "fondo", "color acento azul tema"], ["Modo oscuro", "fondo", "oscuro claro noche dia tema"], ["Fondo de pantalla", "fondo", "wallpaper imagen foto video animado"],
+        ["Animación al desbloquear", "fondo", "onda fusion bloqueo"], ["Brisa en el agua en el bloqueo", "fondo", "agua lago"],
+        ["Desenfoque por superficie", "estilos", "blur cristal vidrio transparencia"], ["Modo Ligero", "estilos", "rendimiento lento ram gpu blur"], ["Distribución de widgets", "estilos", "widgets"],
+        ["Nombre para mostrar", "perfil", "usuario nombre foto avatar"], ["Perfil de uso", "perfil", "trabajo juegos estudio"],
+        ["Redondeo de esquinas", "ventanas", "bordes redondas"], ["Botones a la derecha", "ventanas", "cerrar minimizar maximizar izquierda mac"], ["Ventanas en mosaico", "ventanas", "tiling cuadricula"], ["Cerrar la terminal al terminar", "ventanas", "terminal comandos"],
+        ["Reloj", "bloqueo", "hora letra tipografia fuente bloqueo"], ["Bloquear tras inactividad", "bloqueo", "suspender apagar pantalla tiempo contraseña"], ["Notificaciones en el bloqueo", "bloqueo", "avisos privacidad mensajes"],
+        ["Reloj en la Isla Dinámica", "barra", "hora barra isla"], ["Esquina activa", "barra", "hot corner"], ["Ocultar el dock siempre", "barra", "dock esconder"], ["Segundos en el reloj", "barra", "hora"], ["Reloj de 12 horas", "barra", "am pm hora"], ["Porcentaje de batería", "barra", "bateria"], ["Aros de rendimiento", "barra", "cpu temperatura"],
+        ["Abrir con la tecla Super", "inicio", "lanzador windows menu"], ["Preguntar a Ribbit con «?»", "inicio", "ia asistente"],
+        ["Papelera en el escritorio", "escritorio", "basura"], ["Papelera en el dock", "escritorio", "basura"], ["Vaciar la papelera sola", "escritorio", "borrar basura"], ["Actividades", "escritorio", "abrir apps juntas"],
+        ["Widgets", "widgets", "reloj clima musica calendario notas bateria juegos foto"], ["Mesas de widgets", "widgets", "perfil guardar"], ["Diseño", "widgets", "tamaño letra fondo opacidad"],
+        ["No molestar", "notificaciones", "silencio avisos"], ["Silencio de noche", "notificaciones", "avisos"], ["Tu celular", "notificaciones", "telefono android iphone kde connect"],
+        ["Modos", "modos", "modo juego rendimiento ahorro bateria"], ["Juegos de Windows", "modos", "proton fsr mangohud fps steam"], ["DNS", "modos", "internet anuncios adguard quad9 cloudflare privacidad"],
+        ["Sonidos", "sonidos", "audio volumen"], ["Velocidad del puntero", "raton", "mouse raton cursor sensibilidad"], ["Desplazamiento natural", "raton", "rueda touchpad"], ["Repetición de teclas", "raton", "teclado"],
+        ["Atajos de teclado", "atajos", "teclas combinaciones"], ["Nuevo atajo", "atajos", "teclas"], ["Pantalla", "pantalla", "escala tamaño brillo resolucion"], ["Luz nocturna", "pantalla", "calida noche"], ["Monitores", "pantalla", "hz resolucion segunda pantalla"],
+        ["Juegos", "juegos", "steam proton gamescope"], ["Salud del sistema", "salud", "errores diagnostico"], ["Reparar", "salud", "limpiar espacio arranque restaurar"], ["Llevar tu AnuraOS a otro equipo", "salud", "respaldo exportar backup"],
+        ["Acerca de", "acerca", "version cpu ram gráfica"], ["Presets", "presets", "comunidad compartir"]
+    ]
+    function plain(t) { return t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") }
+    readonly property var found: {
+        const q = plain(query.trim())
+        if (!q) return []
+        const words = q.split(/\s+/), score = e => { const t = plain(e[0]); return t.startsWith(q) ? 0 : t.includes(q) ? 1 : 2 }
+        return index.filter(e => { const all = plain(e[0] + " " + e[2] + " " + (sections.find(s => s.id === e[1])?.t ?? "")); return words.every(w => all.includes(w)) })
+                    .sort((a, b) => score(a) - score(b)).slice(0, 12)
+    }
+    function jump(e) {
+        page = e[1]; query = ""
+        jumpTo.title = e[0]; jumpTo.restart()
+    }
+    // espera a que la página nueva tome su alto y baja hasta el ajuste
+    Timer {
+        id: jumpTo
+        property string title: ""
+        interval: 120
+        onTriggered: {
+            const find = it => {
+                if (!it.visible) return null
+                if (it.title === title || it.text === title) return it
+                for (const c of it.children) { const r = find(c); if (r) return r }
+                return null
+            }
+            const it = find(pages)
+            if (it) pageFlick.contentY = Math.max(0, Math.min(pageFlick.contentHeight - pageFlick.height, it.mapToItem(pageFlick.contentItem, 0, 0).y - 40))
+        }
+    }
     // ↑ ↓ en la ventana: sección anterior o siguiente
     function stepPage(d) {
         const ids = sections.filter(x => x.id).map(x => x.id)
@@ -86,13 +136,31 @@ AppWindow {
         page = ids[Math.max(0, Math.min(ids.length - 1, i + d))]
     }
 
-    sidebar: [Flickable {
+    sidebar: [Rectangle {
+        id: finder
+        anchors { left: parent.left; right: parent.right; top: parent.top }
+        height: 34; radius: 17; color: Theme.surfaceHigh
+        border.width: 1; border.color: findIn.activeFocus ? Theme.accentPurple : Theme.innerBorder
+        Icon { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; themeName: "system-search-symbolic"; size: 14; color: Theme.textSecondary }
+        TextInput {
+            id: findIn
+            anchors { left: parent.left; leftMargin: Theme.space3 + 14 + Theme.space2; right: findX.left; verticalCenter: parent.verticalCenter }
+            clip: true; maximumLength: 40; color: Theme.textPrimary; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize
+            onTextEdited: win.query = text
+            onAccepted: if (win.found.length) win.jump(win.found[0])
+            Keys.onEscapePressed: e => { if (win.query !== "") win.query = ""; else e.accepted = false }
+            Connections { target: win; function onQueryChanged() { if (findIn.text !== win.query) findIn.text = win.query } }
+            Txt { anchors.fill: parent; visible: findIn.text === ""; text: "Buscar"; color: Theme.textSecondary }
+        }
+        Item { id: findX; anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter } width: 24; height: 24; visible: win.query !== ""
+               Icon { anchors.centerIn: parent; name: "close"; size: 11 } MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.query = "" } }
+    }, Flickable {
         id: sideFlick
         // cuando el menú no cabe, se reserva una franja abajo para «Más opciones»:
         // el botón nunca tapa una sección
-        readonly property bool overflows: sideCol.height + 40 > parent.height
-        anchors { fill: parent; bottomMargin: overflows ? 34 : 0 }
-        contentHeight: sideCol.height + 40
+        readonly property bool overflows: win.query === "" && sideCol.height + 40 > parent.height - 42
+        anchors { fill: parent; topMargin: 34 + Theme.space2; bottomMargin: overflows ? 34 : 0 }
+        contentHeight: win.query !== "" ? findCol.height + 40 : sideCol.height + 40
         clip: true
         boundsBehavior: Flickable.StopAtBounds
       Item {
@@ -110,7 +178,7 @@ AppWindow {
         })
         width: parent.width; height: 34
         y: target ? target.y : 0
-        visible: target !== null
+        visible: target !== null && win.query === ""
         radius: height / 2
         // píldora pastel-tonal de la sección elegida (sin degradado)
         color: Theme.tonalContainer
@@ -125,7 +193,30 @@ AppWindow {
         }
       }
       Column {
+        id: findCol
+        visible: win.query !== ""
+        width: parent.width; spacing: 2
+        Repeater {
+            model: win.found
+            Rectangle {
+                id: fr
+                required property var modelData
+                required property int index
+                width: parent.width; height: 46; radius: Theme.radiusMd
+                color: frM.containsMouse || index === 0 ? Theme.hoverTint : "transparent"
+                Column {
+                    x: Theme.space3; width: parent.width - x * 2; anchors.verticalCenter: parent.verticalCenter
+                    Txt { width: parent.width; text: fr.modelData[0]; elide: Text.ElideRight }
+                    Txt { width: parent.width; text: win.sections.find(s => s.id === fr.modelData[1])?.t ?? ""; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
+                }
+                MouseArea { id: frM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.jump(fr.modelData) }
+            }
+        }
+        Txt { visible: win.found.length === 0; width: parent.width; topPadding: Theme.space3; horizontalAlignment: Text.AlignHCenter; text: "Sin resultados"; color: Theme.textSecondary }
+      }
+      Column {
         id: sideCol
+        visible: win.query === ""
         width: parent.width
         spacing: 2
         Repeater {
@@ -425,16 +516,38 @@ AppWindow {
                     }
                     GlassButton { themeIcon: "media-skip-forward-symbolic"; text: "Siguiente"; onClicked: Wallpaper.next() }
                 }
+                // qué mostrar, dónde se guardan y volver a buscar
+                Row {
+                    id: wpTabs
+                    spacing: Theme.space2
+                    property string kind: "todos"
+                    Connections { target: win; function onPageChanged() { if (win.page === "fondo") VideoWall.rescan() } }
+                    Component.onCompleted: if (win.page === "fondo") VideoWall.rescan()
+                    Repeater {
+                        model: [["todos", "Todos"], ["imagenes", "Imágenes"], ["animados", "Animados"]]
+                        GlassButton { required property var modelData; text: modelData[1]; accent: wpTabs.kind === modelData[0]; onClicked: wpTabs.kind = modelData[0] }
+                    }
+                    Item { width: Theme.space3; height: 1 }
+                    GlassButton { themeIcon: "folder-open-symbolic"; text: "Abrir carpeta"
+                        onClicked: Quickshell.execDetached(["sh", "-c", 'd="$HOME/Imágenes/Fondos"; [ "$1" = animados ] && { v=$(xdg-user-dir VIDEOS 2>/dev/null); [ -d "$v" ] && [ "$v" != "$HOME" ] && d="$v/Fondos"; }; mkdir -p "$d"; exec thunar "$d"', "abrir", wpTabs.kind]) }
+                    GlassButton { themeIcon: "view-refresh-symbolic"; text: VideoWall.scanning ? "Buscando…" : "Actualizar"; onClicked: { Wallpaper.rescan(); VideoWall.rescan() } }
+                }
+                Txt {
+                    visible: wpTabs.kind === "animados" && VideoWall.list.length === 0 && !VideoWall.scanning
+                    width: parent.width; wrapMode: Text.WordWrap; color: Theme.textSecondary
+                    text: "Todavía no hay videos. Guarda un .mp4 o .webm en la carpeta y toca «Actualizar»."
+                }
                 Flow {
                     width: parent.width; spacing: Theme.space3
                     Repeater {
-                        model: Wallpaper.list
+                        model: (wpTabs.kind === "animados" ? [] : Wallpaper.list).concat(wpTabs.kind === "imagenes" ? [] : VideoWall.list)
                         Rectangle {
                             required property var modelData
-                            readonly property bool on: Wallpaper.source === modelData.path
+                            readonly property bool video: modelData.thumb !== undefined
+                            readonly property bool on: video ? VideoWall.video === modelData.path : VideoWall.video === "" && Wallpaper.source === modelData.path
                             width: (parent.width - Theme.space3 * 3) / 4; height: width * 0.58; radius: Theme.radiusMd; clip: true
                             color: "transparent"; border.width: on ? 3 : 1; border.color: on ? Theme.accentPurple : Theme.innerBorder
-                            Image { anchors.fill: parent; anchors.margins: parent.border.width; source: "file://" + modelData.path; sourceSize.width: 400; fillMode: Image.PreserveAspectCrop; asynchronous: true
+                            Image { anchors.fill: parent; anchors.margins: parent.border.width; source: "file://" + (parent.video ? modelData.thumb : modelData.path); sourceSize.width: 400; fillMode: Image.PreserveAspectCrop; asynchronous: true
                                     // acercamiento suave al pasar el puntero
                                     scale: wpMa.containsMouse ? 1.06 : 1
                                     Behavior on scale { NumberAnimation { duration: Motion.ambient; easing.type: Easing.OutCubic } } }
@@ -452,7 +565,13 @@ AppWindow {
                                 width: wn.implicitWidth + Theme.space3; height: 22; radius: 11; color: Qt.rgba(0, 0, 0, 0.5)
                                 Txt { id: wn; anchors.centerIn: parent; width: implicitWidth; text: modelData.name; color: "white"; font.pixelSize: Theme.labelSize }
                             }
-                            MouseArea { id: wpMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Wallpaper.set(modelData.path) }
+                            Rectangle {
+                                visible: parent.video
+                                anchors { left: parent.left; top: parent.top; margins: Theme.space2 }
+                                width: 26; height: 22; radius: 11; color: Qt.rgba(0, 0, 0, 0.5)
+                                Icon { anchors.centerIn: parent; themeName: "media-playback-start-symbolic"; size: 11; color: "white" }
+                            }
+                            MouseArea { id: wpMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: parent.video ? VideoWall.use(modelData.path) : Wallpaper.set(modelData.path) }
                         }
                     }
                 }
