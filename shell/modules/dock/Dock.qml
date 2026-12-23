@@ -49,11 +49,17 @@ PanelWindow {
             if (!id || seen[low] || low === "org.quickshell" || low.startsWith("anura-")) continue
             if (pinnedApps.some(a => a.match && new RegExp(a.match).test(low))) continue
             seen[low] = true
-            const e = DesktopEntries.heuristicLookup(id)
+            const e = lookup(id)
             out.push(e ? Object.assign(entryApp(e, id), { running: true })
-                       : { id: id, label: t.title || id, theme: low, running: true, match: "^" + low.replace(/[.]/g, "\\.") + "$" })
+                       : { id: id, label: t.title || id, theme: id, running: true, match: "^" + low.replace(/[.]/g, "\\.") + "$" })
         }
         return out
+    }
+    // la clase de la ventana no siempre es el nombre del .desktop («sober» → org.vinegarhq.Sober)
+    function lookup(id) {
+        const low = id.toLowerCase(), all = DesktopEntries.applications.values
+        return DesktopEntries.heuristicLookup(id) ?? all.find(x => x.id.toLowerCase() === low)
+            ?? all.find(x => x.id.toLowerCase().split(".").pop() === low.split(".").pop()) ?? null
     }
     // papelera opcional al final (como en macOS): clic la abre, se llena de ícono cuando tiene algo
     readonly property var trashApp: Prefs.dockTrash ? [{ id: "trash", label: "Papelera", theme: Desk.trashFull ? "user-trash-full" : "user-trash", match: "" }] : []
@@ -136,9 +142,12 @@ PanelWindow {
     // Ancho de la píldora + aire para el ícono escalado; alto + espacio para el tooltip
     // con aire a los lados para que la etiqueta del primer y el último ícono no se corte
     implicitWidth: pill.width + 160
-    // con la lista de ventanas sobre un ícono, la ventana crece de una vez hasta su alto final
-    // (no con la animación: cambiar el tamaño de la capa en cada cuadro es caro)
-    implicitHeight: Theme.barMargin + Theme.dockHeight + Math.max(64, tip.list ? tip.targetH + Theme.space3 + Theme.dockHoverLift + Theme.space2 : 0)
+    // El espacio de la lista de ventanas se reserva según la app con más ventanas abiertas, no al pasar el puntero:
+    // si la capa crecía bajo un puntero quieto, el compositor seguía mandando el clic a la posición anterior y caía
+    // en la lista en vez del ícono (el clic derecho no abría el menú).
+    readonly property int maxWins: apps.reduce((m, a) => Math.max(m, windowsOf(a).length), 0)
+    readonly property real listRoom: maxWins ? 28 + maxWins * 38 + Theme.space2 * 2 : 0
+    implicitHeight: Theme.barMargin + Theme.dockHeight + Math.max(64, listRoom ? Math.max(listRoom, tip.list ? tip.targetH : 0) + Theme.space3 + Theme.dockHoverLift + Theme.space2 : 0)
     // con una ventana maximizada el dock se esconde y la ventana llega hasta abajo;
     // vuelve al llevar el puntero al borde inferior
     readonly property bool maxed: (Hyprland.focusedWorkspace?.hasFullscreen ?? false) || Desk.zen
@@ -169,7 +178,8 @@ PanelWindow {
             app = s.modelData; wins = s.wins
             running = wins > 0
             const asked = app
-            AppProc.check(app, r => { if (menu.app === asked) menu.running = r || menu.wins > 0 })
+            items = build()
+            AppProc.check(app, r => { if (menu.app === asked && r && !menu.running) { menu.running = true; menu.items = menu.build() } })
             tip.owner = null
             cx = s.mapToItem(dock.contentItem, s.width / 2, 0).x
             visible = true
@@ -184,14 +194,14 @@ PanelWindow {
         implicitWidth: 260
         implicitHeight: mcol.implicitHeight + Theme.space2 * 2
         // las ventanas abiertas de la app, por título, para ir directo a una
-        readonly property var items: !app ? [] : dock.windowsOf(app).map(t => (
+        function build() { return !app ? [] : dock.windowsOf(app).map(t => (
             { t: (t.title || app.label) + (dock.minimized(t) ? "  (minimizada)" : ""), i: t.activated ? "object-select-symbolic" : "window-symbolic",
               a: () => dock.focusWin(t) })).concat([
             { t: menu.wins ? "Nueva ventana" : "Abrir", i: "window-new-symbolic", a: () => dock.launch(menu.app) },
             { t: menu.wins > 1 ? "Cerrar " + menu.wins + " ventanas" : "Cerrar", i: "window-close-symbolic", show: menu.wins > 0,
               a: () => dock.windowsOf(menu.app).forEach(t => t.close()) },
             { t: "Salir de " + menu.app.label, i: "application-exit-symbolic", show: menu.running && AppProc.binOf(menu.app) !== "",
-              danger: true, a: () => AppProc.quit(menu.app) },
+              danger: true, a: () => AppProc.quit(menu.app, dock.windowsOf(menu.app).map(t => t.appId)) },
             { t: "Minimizar todas", i: "window-minimize-symbolic", show: menu.wins > 0,
               a: () => dock.windowsOf(menu.app).forEach(dock.minimize) },
             { t: Pins.has(menu.app.id) ? "Quitar del dock" : "Fijar en el dock", i: "view-pin-symbolic", show: !!menu.app.entry,
@@ -202,7 +212,10 @@ PanelWindow {
               a: () => Pins.shift(menu.app.id, 1) },
             { t: "Acceso en el escritorio", i: "user-desktop-symbolic", show: !!menu.app.entry,
               a: () => Quickshell.execDetached(["sh", "-c", 'd=$(xdg-user-dir DESKTOP 2>/dev/null); [ -d "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Escritorio"; for f in "$HOME/.local/share/applications/$1.desktop" "/usr/share/applications/$1.desktop"; do [ -f "$f" ] && { cp "$f" "$d/" && chmod +x "$d/$1.desktop"; break; }; done', "acceso", menu.app.entry.id]) }
-        ]).filter(x => x.show !== false)
+        ]).filter(x => x.show !== false) }
+        // La lista queda fija mientras el menú está abierto. Como enlace se rehacía al apretar el botón (la ventana
+        // de la app perdía el foco), se borraba la opción apretada y el clic se cancelaba: «Salir de…» no hacía nada.
+        property var items: []
         GlassPanel {
             anchors.fill: parent; elevated: true; radius: Theme.radiusLg
             tint: Theme.menuSmoke
@@ -351,9 +364,9 @@ PanelWindow {
                                          "Se puede recuperar desde la Papelera", "user-trash-full-symbolic")
                         }
                     }
-                    // Frame 6: separador entre Inicio/Ribbit y las apps, y antes de las abiertas sin fijar
+                    // separador entre Inicio/Ribbit y las apps, y otro que aparta solo la papelera: las apps abiertas
+                    // sin fijar siguen a las fijas (tras un separador parecían estar en la zona de la papelera)
                     readonly property bool sepAfter: (index === 1 && dock.apps.length > 2)
-                        || (index === dock.pinnedApps.length - 1 && dock.runningApps.length > 0)
                         || (index === dock.apps.length - 2 && dock.trashApp.length > 0)
 
                     width: Theme.dockTile + (sepAfter ? Theme.space4 + 2 : 0)

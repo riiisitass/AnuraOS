@@ -77,7 +77,7 @@ do
         hl.plugin.hyprbars.add_button({ bg_color = "rgba(8a93a62e)", fg_color = "rgb(7c8496)", size = 22, icon = "−", action = ACT_MIN })
         -- apps que ya dibujan su barra (libadwaita/Flatpak, navegadores, Steam, Electron): sin barra doble
         hl.window_rule({ name = "barra-propia", match = { class = "^([A-Za-z0-9_-]+\\.[A-Za-z0-9_.-]+|firefox|floorp|zen|vivaldi-stable|chromium|[Gg]oogle-chrome|brave-browser|[Ss]team|steamwebhelper|[Cc]ode|discord|vesktop|[Ss]potify|obsidian|[Ee]lectron|gnome-disks|missioncenter)$" }, ["hyprbars:no_bar"] = true })
-        hl.window_rule({ name = "barra-propia-no", match = { class = "^(org\\.pulseaudio\\.pavucontrol|org\\.kde\\..*|org\\.xfce\\..*|com\\.obsproject\\.Studio|org\\.videolan\\.VLC|org\\.qbittorrent\\.qBittorrent|com\\.gabm\\.satty)$" }, ["hyprbars:no_bar"] = false })
+        hl.window_rule({ name = "barra-propia-no", match = { class = "^(org\\.pulseaudio\\.pavucontrol|org\\.kde\\..*|org\\.xfce\\..*|com\\.obsproject\\.Studio|org\\.videolan\\.VLC|org\\.qbittorrent\\.qBittorrent|com\\.gabm\\.satty|org\\.vinegarhq\\.Sober|sober|io\\.mpv\\.Mpv|org\\.DolphinEmu\\..*|net\\.pcsx2\\.PCSX2|net\\.rpcs3\\.RPCS3|org\\.ppsspp\\.PPSSPP|org\\.libretro\\.RetroArch|info\\.cemu\\.Cemu|io\\.github\\.ryubing\\.Ryujinx|org\\.prismlauncher\\.PrismLauncher|org\\.telegram\\.desktop)$" }, ["hyprbars:no_bar"] = false })
         -- las ventanas del propio shell (Personalizar, Store) y el instalador traen su barra
         hl.window_rule({ name = "barra-shell", match = { class = "^(org.quickshell|calamares|io.calamares.calamares)$" }, ["hyprbars:no_bar"] = true })
     end
