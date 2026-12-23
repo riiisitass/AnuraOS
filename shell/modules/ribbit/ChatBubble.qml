@@ -105,7 +105,9 @@ Item {
                                 anchors { right: parent.right; rightMargin: Theme.space2; bottom: parent.bottom; bottomMargin: Theme.space2 }
                                 spacing: Theme.space1
                                 GlassButton { height: 28; horizontalPadding: Theme.space2; text: "Copiar"; icon: "copy"; onClicked: Ribbit.copy(part.modelData.text) }
-                                GlassButton { height: 28; horizontalPadding: Theme.space2; text: "Ejecutar en Terminal"; icon: "terminal"; onClicked: Ribbit.runInKitty(part.modelData.text) }
+                                GlassButton { height: 28; horizontalPadding: Theme.space2; readonly property bool link: /^\s*(https?:\/\/|www\.)\S+\s*$/.test(part.modelData.text)
+                                              text: link ? "Abrir en el navegador" : "Ejecutar en Terminal"; icon: link ? "" : "terminal"
+                                              onClicked: link ? Ribbit.openUrl(part.modelData.text.trim().replace(/^www\./, "https://www.")) : Ribbit.runInKitty(part.modelData.text) }
                             }
                         }
                     }

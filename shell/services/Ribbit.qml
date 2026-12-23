@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Io
 import "../theme"
 import "."
 
@@ -38,10 +39,55 @@ Singleton {
     signal replied()
 
     // "quieto" | "escuchando" | "pensando" | "feliz" | "alerta"
-    readonly property string orbState: busy ? (streaming ? "escuchando" : "pensando") : error ? "alerta" : happy ? "feliz" : typing ? "escuchando" : "quieto"
+    readonly property string orbState: busy ? (streaming ? "escuchando" : "pensando") : mood !== "" ? mood : error ? "alerta" : happy ? "feliz" : typing ? "escuchando" : "quieto"
     readonly property string busyLabel: streaming ? "Ribbit · Escribiendo…" : "Ribbit · Pensando…"
     readonly property string statusLabel: online ? "Local · Ollama" : "Sin conexión"
     readonly property string modelLabel: model ? model.replace(/:latest$/, "") : "Qwen 2.5"
+
+    // ── Ánimo: la cara que pone por un rato (se lo pides, lo molestas o lo tratas bien) ──
+    property string mood: ""
+    function setMood(m, secs) { mood = m; moodReset.interval = (secs || 8) * 1000; moodReset.restart() }
+    Timer { id: moodReset; onTriggered: root.mood = "" }
+    // muchos clics seguidos sobre el orbe: se enoja
+    property int _pokes: 0
+    Timer { id: pokeReset; interval: 2500; onTriggered: root._pokes = 0 }
+    function poke() {
+        _pokes++; pokeReset.restart()
+        if (_pokes < 6 || mood === "alerta") return
+        _pokes = 0; setMood("alerta", 12)
+        if (panelOpen) say(pick(["¡Ya basta! No soy un botón.", "Croac. Un clic más y me voy al estanque.", "¡Oye! Eso me hace cosquillas… de las malas."]))
+    }
+    function pick(l) { return l[Math.floor(Math.random() * l.length)] }
+    function say(t) { messages.append({ role: "assistant", text: t, at: Qt.formatTime(new Date(), "HH:mm") }) }
+
+    // ── Motor: si Ollama está instalado pero apagado, se enciende solo ──
+    property bool starting: false
+    property bool engine: true           // falso si Ollama no está instalado
+    property string _retryText: ""
+    Process {
+        id: engineUp
+        command: ["anura-ia", "encender"]
+        onExited: code => {
+            root.starting = false; root.engine = code !== 3
+            if (code === 0) root.checkModel()
+            else if (root._retryText !== "") root._answerRetry()
+        }
+    }
+    function startEngine() { if (!starting) { starting = true; engineUp.running = true } }
+    // mensaje que llegó con el motor apagado: se contesta apenas esté listo
+    function _answerRetry() {
+        const t = _retryText; _retryText = ""
+        if (t === "") return
+        busy = false
+        if (online) ask(); else { error = true; say(offlineReply(t)); errorReset.restart() }
+    }
+    // deja el modelo cargado mientras escribes: la primera respuesta no espera la carga
+    onTypingChanged: if (typing && online && !busy && ramGb === 0) warm()
+    function warm() {
+        const x = new XMLHttpRequest()
+        x.open("POST", endpoint + "/api/generate"); x.setRequestHeader("Content-Type", "application/json")
+        x.send(JSON.stringify({ model: model, keep_alive: "10m", options: { num_ctx: 4096 } }))
+    }
 
     // role: "user" | "assistant" ; text
     property ListModel messages: ListModel {}
@@ -58,8 +104,13 @@ Singleton {
     }
 
     readonly property string systemPrompt:
-        "Eres Ribbit, el asistente de AnuraOS (Arch Linux con Hyprland). Responde en español, breve y claro. " +
-        "Cuando sugieras comandos, ponlos en un bloque ```bash``` para que el usuario pueda ejecutarlos."
+        "Eres Ribbit, la rana asistente de AnuraOS (Arch Linux con Hyprland en Wayland). Responde en español, en una a tres frases. " +
+        "Si no sabes algo, dilo; no inventes comandos ni opciones. " +
+        "Solo si hace falta un comando, da uno en un bloque ```bash```. Nunca pongas una dirección web en un bloque de código. " +
+        "Herramientas que existen aquí: brillo «brightnessctl set 50%»; volumen «wpctl set-volume @DEFAULT_AUDIO_SINK@ 50%»; Wi-Fi «nmcli»; " +
+        "instalar «sudo pacman -S nombre» o «flatpak install flathub id»; actualizar «ribbit update»; limpiar «ribbit clean»; revisar el equipo «ribbit doctor». " +
+        "No existen xbacklight, xrandr, apt, snap ni amixer. " +
+        "El usuario puede pedirte directamente: abrir apps y páginas, buscar en la web, brillo, volumen, Wi-Fi, Bluetooth, capturas, recordatorios, notas, modo oscuro, y que cambies de cara."
 
     function checkModel() {
         const x = new XMLHttpRequest()
@@ -76,9 +127,10 @@ Singleton {
                     const ram = (SystemStatus.ramTotalGb || 8) * 1073741824
                     const fit = pref.filter(m => m.size <= ram * 0.35)
                     model = (fit.length ? fit[fit.length - 1] : pref[0] || {}).name || ""
-                    online = model !== ""
+                    online = model !== ""; engine = true
                 } catch (e) { online = false }
-            } else online = false
+            } else { online = false; if (panelOpen && !starting && engine) startEngine() }
+            if (x.status === 200) _answerRetry()
         }
         x.send()
     }
@@ -89,8 +141,32 @@ Singleton {
     // Acciones que Ribbit hace por su cuenta, sin Ollama: responde al instante.
     // Devuelve el texto de la respuesta, o "" si no es una acción conocida.
     function localAction(t) {
-        const q = t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[¿?¡!.]/g, "").trim()
+        const q = t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[¿?¡!]|\.(?=\s|$)/g, "").replace(/,(?=\s)/g, "").trim()
+            .replace(/^(?:(?:hola|oye|ey|ribbit|bien|ok|ya|por favor|porfa)\s+)*(?:me )?(?:podrias|puedes|quiero|necesito)\s+(?:que\s+)?/, "")
+            .replace(/\s+(?:por favor|porfa)$/, "")
         let m
+        const face = moodAction(q); if (face) return face
+        // páginas web: «abre youtube», «ve a wikipedia.org», «abrirlo tú» después de que dio una dirección
+        const site = { "youtube": "youtube.com", "youtube music": "music.youtube.com", "gmail": "mail.google.com", "google": "google.com", "whatsapp web": "web.whatsapp.com", "netflix": "netflix.com",
+                       "github": "github.com", "wikipedia": "es.wikipedia.org", "instagram": "instagram.com", "facebook": "facebook.com", "twitch": "twitch.tv", "reddit": "reddit.com", "chatgpt": "chatgpt.com", "google drive": "drive.google.com" }
+        if ((m = q.match(/^(?:abre|abrir|abreme|ve a|entra a|busca|buscar|pon)\s+(?:la pagina (?:de |web de )?|el sitio (?:de )?)?(\S+(?:\s\S+)?)(?:\s+en (?:el navegador|internet|la web))?$/))) {
+            const u = site[m[1]] || (/^(https?:\/\/)?[\w-]+(\.[\w-]+)*\.[a-z]{2,}(\/\S*)?$/.test(m[1]) ? m[1] : "")
+            const app = DesktopEntries.applications.values.some(a => !a.noDisplay && (a.name || "").toLowerCase() === m[1])
+            if (u && !app) { openUrl(u); return "Te abro " + (site[m[1]] ? m[1] : u.replace(/^https?:\/\//, "")) + " en el navegador." }
+        }
+        if (/^(no )?(lo |la )?(puedes |podrias )?(abre|abrir)(lo|la|melo|mela)?( tu)?$/.test(q)) {
+            for (let i = messages.count - 1; i >= 0; i--) {
+                const h = messages.get(i).role === "assistant" ? messages.get(i).text.match(/https?:\/\/[^\s`'")<>»]+/) : null
+                if (h) { openUrl(h[0].replace(/[.,]$/, "")); return "Listo, te lo abro en el navegador." }
+            }
+        }
+        // brillo
+        if (/brillo/.test(q)) {
+            const b = SystemStatus.brightness
+            const to = /(maximo|al tope|todo el)/.test(q) ? 1 : /(minimo)/.test(q) ? 0.05 : /(sube|subir|mas|aumenta)/.test(q) && !/\d/.test(q) ? Math.min(1, b + 0.15) : /(baja|bajar|menos|reduce)/.test(q) && !/\d/.test(q) ? Math.max(0.05, b - 0.15) : -1
+            if (to >= 0) { SystemStatus.setBrightness(to); return "Brillo al " + Math.round(to * 100) + " %." }
+        }
+        if (/volumen/.test(q) && /(maximo|al tope)/.test(q)) { SystemStatus.setVolume(1); return "Volumen al 100 %." }
         // carpetas personales: «abre descargas», «abre la carpeta de imágenes»
         if ((m = q.match(/^(?:abre|abrir|muestra|ve a)\s+(?:la |mis |las |los )?(?:carpeta (?:de )?)?(descargas|documentos|imagenes|fotos|musica|videos|escritorio|capturas|carpeta personal|inicio)$/))) {
             const dirs = { descargas: "DOWNLOAD", documentos: "DOCUMENTS", imagenes: "PICTURES", fotos: "PICTURES", musica: "MUSIC", videos: "VIDEOS", escritorio: "DESKTOP" }
@@ -193,8 +269,8 @@ Singleton {
         if (/atajos/.test(q)) { Overlays.open("keys"); return "Te muestro los atajos de teclado." }
         if (/(graba|grabar) (la )?pantalla/.test(q)) { SystemStatus.toggleRecord(); return "Empecé a grabar la pantalla. Dime «detén la grabación» o usa el centro de control." }
         if (/(deten|detener|para|parar) (la )?grabacion/.test(q)) { if (SystemStatus.recording) SystemStatus.toggleRecord(); return "Detuve la grabación; el video quedó en Vídeos." }
-        if (/(busca|buscar|googlea) (en (internet|la web) )?(.+)/.test(q) && /^(busca|buscar|googlea)/.test(q)) {
-            const what = q.replace(/^(busca|buscar|googlea)\s+(en (internet|la web)\s+)?/, "")
+        if (/(busca|buscar|googlea) (en (internet|la web|el navegador|google) )?(.+)/.test(q) && /^(busca|buscar|googlea)/.test(q)) {
+            const what = q.replace(/^(busca|buscar|googlea)\s+(en (internet|la web|el navegador|google)\s+)?/, "").replace(/\s+en (internet|la web|el navegador|google)$/, "")
             Quickshell.execDetached(["xdg-open", "https://duckduckgo.com/?q=" + encodeURIComponent(what)])
             return "Busqué «" + what + "» en el navegador."
         }
@@ -221,6 +297,29 @@ Singleton {
             return "Te abro Personalizar › " + m[1] + "."
         }
         if (/(personalizar|ajustes|configuracion)/.test(q) && q.split(" ").length <= 3) { Overlays.app("personalizar", ""); return "Te abro Personalizar." }
+        return ""
+    }
+    function openUrl(u) { Quickshell.execDetached(["xdg-open", /^https?:/.test(u) ? u : "https://" + u]) }
+    // caras y carácter
+    function moodAction(q) {
+        const faces = [[/(enojad|enojat|enojo|enfadad|furios|molest[oa]\b|rabia)/, "alerta", ["Grrr. ¿Así de enojado te gusta?", "Croac. Estoy furioso. Un poquito."]],
+                       [/(feliz|content|alegr|sonrie|sonrei)/, "feliz", ["¡Así me gusta más!", "Croac, croac. Feliz de ayudarte."]],
+                       [/(pensativ|pensando)/, "pensando", ["Mmm… déjame pensar."]],
+                       [/(normal|tranquil|calmad|calma)/, "quieto", ["Ya estoy en calma."]],
+                       [/(minimalista|sin cara)/, "minimalista", ["Modo discreto."]]]
+        if (/^(ponte|pon|haz|quedate|sonrie|sonreir|enojate|enfadate|calma|calmate|muestra|cambia|cambiar|alegrate)/.test(q) && (/(cara|caratula|animo|expresion|ponte|quedate)/.test(q) || q.split(" ").length <= 2)) {
+            for (const f of faces) if (f[0].test(q)) { setMood(f[1], 20); return pick(f[2]) }
+            if (/(cara|caratula|animo|expresion)/.test(q)) {
+                const l = ["feliz", "alerta", "pensando", "minimalista"].filter(x => x !== mood)
+                setMood(pick(l), 20); return "Ahí va otra cara. También puedes pedirme «ponte feliz» o «ponte enojado»."
+            }
+        }
+        if (/\b(tont[oa]|inutil|idiota|estupid[oa]|fe[oa]|no sirves|callate|mal[oa] ia|te odio|basura|aweonao|weon|wn)\b/.test(q) && q.split(" ").length <= 8) {
+            setMood("alerta", 15)
+            return pick(["¡Croac! Eso dolió. Pídeme algo concreto y te demuestro lo contrario.", "Oye, con respeto, que esta rana tiene sentimientos.", "Me enojé. Se me pasa en quince segundos."])
+        }
+        if (/^(perdon|perdona|disculpa|lo siento)/.test(q)) { setMood("feliz", 8); return "Está todo bien. ¿En qué te ayudo?" }
+        if (/^(gracias|muchas gracias|te quiero|eres (el|la) mejor|buen trabajo)/.test(q)) { setMood("feliz", 8); return pick(["¡De nada!", "Para eso estoy. Croac."]) }
         return ""
     }
     // recordatorios: se revisan cada 5 s y avisan con un aviso que no se va solo
@@ -259,10 +358,17 @@ Singleton {
             if (!panelOpen) unread = true
             return
         }
+        // motor instalado pero apagado: se enciende y se contesta al terminar
+        if (!online && engine) { busy = true; streaming = false; _retryText = text; startEngine(); return }
+        ask()
+    }
+    function ask() {
+        const text = sent[sent.length - 1] || ""
         busy = true; streaming = false
 
+        // solo lo último de la conversación: con todo el historial cada respuesta tardaba más que la anterior
         const history = [{ role: "system", content: systemPrompt }]
-        for (let i = 0; i < messages.count; i++)
+        for (let i = Math.max(0, messages.count - 9); i < messages.count; i++)
             history.push({ role: messages.get(i).role, content: messages.get(i).text })
 
         const x = new XMLHttpRequest()
@@ -310,9 +416,9 @@ Singleton {
         }
         if (!model) model = "qwen2.5"
         _slot = -1
-        x.send(JSON.stringify({ model: model, messages: history, stream: true, keep_alive: "2m",
+        x.send(JSON.stringify({ model: model, messages: history, stream: true, keep_alive: "10m",
                               // contexto acotado: con el valor de Ollama la memoria se dispara en equipos modestos
-                              options: { num_ctx: 4096 } }))  // libera la RAM a los 2 min sin usarlo
+                              options: { num_ctx: 4096, num_predict: 500, temperature: 0.4 } }))  // libera la RAM a los 10 min sin usarlo o al cerrar Ribbit
     }
     property bool _stopped: false
     property bool _timedOut: false
@@ -333,10 +439,9 @@ Singleton {
     }
 
     function offlineReply(text) {
-        return "No encuentro a Ollama en " + endpoint + ", así que por ahora respondo en modo local.\n\n" +
-               "Para instalarlo, encenderlo y descargar el modelo (unos 5 GB; con poca memoria, «qwen2.5:1.5b»):\n" +
-               "```bash\nsudo pacman -S --needed ollama\nsudo systemctl enable --now ollama\nollama pull qwen2.5\n```\n" +
-               "Cuando esté listo, vuelve a preguntarme: «" + text + "»."
+        return "Para conversar necesito mi motor de IA, que funciona dentro de tu equipo. Se instala una sola vez y elige el modelo que le va a tu memoria.\n\n" +
+               "```bash\nanura-ia preparar\n```\n" +
+               "Mientras tanto sí puedo abrir apps y páginas, cambiar el brillo o el volumen, tomar capturas y poner recordatorios."
     }
 
     function clear() { stop(); messages.clear(); error = false; happy = false }
@@ -369,7 +474,7 @@ Singleton {
         Notifs.toast("Copiado al portapapeles", text.split("\n")[0], "edit-copy-symbolic")
     }
     function runInKitty(code) {
-        Quickshell.execDetached(["kitty", "--class", "anura-tarea", "--title", "Ribbit", "--hold", "sh", "-c", code])
+        Quickshell.execDetached(["anura-tarea", "--titulo", "Ribbit", "--comando", "--", "sh", "-c", code])
     }
 
     Timer { id: errorReset; interval: 2400; onTriggered: root.error = false }

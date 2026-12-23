@@ -44,7 +44,7 @@ OverlayWindow {
             width: parent.width - Theme.space4 * 2
             height: Theme.orbPanel
 
-            RibbitOrb { id: orb; size: Theme.orbPanel; state: Ribbit.orbState }
+            RibbitOrb { id: orb; size: Theme.orbPanel; state: Ribbit.orbState; interactive: true }
             Column {
                 anchors { left: orb.right; leftMargin: Theme.space3; right: parent.right; verticalCenter: parent.verticalCenter }
                 spacing: Theme.space1

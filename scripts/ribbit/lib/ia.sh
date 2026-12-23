@@ -64,7 +64,8 @@ _ia_recomendar() {
     local ram=$1 vram=$2
     if (( ram < 4 )); then
         printf 'ninguno\t0\tCon %s GB de memoria el asistente iría muy lento: mejor no instalarlo.\n' "$ram"
-    elif (( ram >= 16 || vram >= 6 )) && ! ribbit_is_live; then
+    # el 7b ocupa casi 5 GB: si no cabe entero en la gráfica, corre en el procesador y tarda demasiado
+    elif (( vram >= 6 )) && ! ribbit_is_live; then
         printf 'qwen2.5:7b\t4.7\tTu equipo da para el modelo grande: respuestas más completas.\n'
     elif (( ram >= 6 )) && ribbit_is_live; then
         printf 'qwen2.5:1.5b\t1.0\tSesión en vivo: el modelo se guarda en la memoria, así que va el liviano. Instalado, tu equipo da para más.\n'

@@ -221,6 +221,6 @@ Item {
         onContainsMouseChanged: { tune.hover = containsMouse ? 1.08 : 1.0; if (!containsMouse) tune.tilt = 0 }
         onPositionChanged: m => tune.tilt = (m.x / width - 0.5) * 14
         onPressed: tune.hover = 0.92
-        onReleased: { tune.hover = containsMouse ? 1.08 : 1.0; hop.restart() }
+        onReleased: { tune.hover = containsMouse ? 1.08 : 1.0; hop.restart(); Ribbit.poke() }
     }
 }
