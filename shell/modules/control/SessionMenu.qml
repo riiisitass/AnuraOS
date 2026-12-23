@@ -32,17 +32,28 @@ OverlayWindow {
     }
     readonly property point c: Qt.point(width / 2, height / 2 - 40)
 
+    // BootNext: Windows arranca una sola vez y el siguiente encendido vuelve a AnuraOS. Avisa al instante
+    // y, si el firmware no lo acepta, dice por qué en vez de dejar todo igual sin explicación.
+    Process {
+        id: toWindows
+        command: ["pkexec", "/usr/lib/anura/reiniciar-en-windows"]
+        stderr: StdioCollector { id: winErr }
+        onExited: code => { if (code !== 0) Notifs.toast("No se pudo reiniciar en Windows",
+            winErr.text.trim().split("\n").pop() || "Elige «Windows Boot Manager» en el menú de arranque del equipo", "dialog-warning-symbolic") }
+    }
     function run(a) {
         Overlays.close()
+        if (a === "windows") {
+            Notifs.toast("Reiniciando en Windows", "Se cierran tus apps y Windows arranca una vez", "system-reboot-symbolic")
+            toWindows.running = true
+            return
+        }
         const cmd = {
             lock:     "pidof hyprlock || qs -p ~/.config/anura/shell/shell.qml ipc call lock now || exec hyprlock",
             logout:   'mountpoint -q "$HOME/Bóveda" && fusermount3 -u "$HOME/Bóveda"; exec loginctl terminate-session "$XDG_SESSION_ID"',
             reboot:   "exec systemctl reboot",
             poweroff: "exec systemctl poweroff",
             suspend:  "exec systemctl suspend",
-            // BootNext: Windows arranca una sola vez y el siguiente encendido vuelve a AnuraOS
-            // sin exec: pkexec se niega a correr si su padre ya murió, y execDetached lo deja huérfano
-            windows:  "pkexec /usr/lib/anura/reiniciar-en-windows"
         }[a]
         Quickshell.execDetached(["sh", "-c", "sleep 0.2; " + cmd])
     }
@@ -52,10 +63,10 @@ OverlayWindow {
         if (k && (k !== "windows" || win.hasWindows)) { win.run(k); event.accepted = true }
     }
 
-    // Velo: penumbra de noche, niebla clara de día (nunca gris sucio); entra con el menú
+    // Velo: penumbra de noche; de día, azul profundo: con niebla blanca las tarjetas blancas se perdían
     Rectangle {
         anchors.fill: parent
-        color: Theme.isDark ? Qt.rgba(0, 0, 0, 0.45) : Qt.rgba(234 / 255, 239 / 255, 247 / 255, 0.55)
+        color: Theme.isDark ? Qt.rgba(0, 0, 0, 0.45) : Qt.rgba(18 / 255, 38 / 255, 78 / 255, 0.42)
         opacity: stage.opacity
     }
 
@@ -77,7 +88,7 @@ OverlayWindow {
                 // sin puntos bajo los cuatro botones (arriba, abajo, izquierda, derecha)
                 visible: Math.abs(Math.sin(a * 2)) > 0.36
                 width: 3; height: 3; radius: 1.5
-                color: Qt.alpha(Theme.textSecondary, 0.35)
+                color: Theme.isDark ? Qt.alpha(Theme.textSecondary, 0.35) : Qt.alpha("white", 0.6)
                 x: win.c.x + Math.cos(a) * win.ring - 1.5
                 y: win.c.y + Math.sin(a) * win.ring - 1.5
             }
@@ -88,6 +99,7 @@ OverlayWindow {
             elevated: true
             blockInput: true
             width: 280; height: 280; radius: 140
+            tint: Theme.isDark ? Theme.glassElevated : Qt.rgba(1, 1, 1, 0.9)
             x: win.c.x - 140; y: win.c.y - 140
             Column {
                 anchors.centerIn: parent
@@ -113,7 +125,7 @@ OverlayWindow {
             x: win.c.x - width / 2; y: win.c.y + 170
             width: sesRow.implicitWidth + Theme.space4 * 2
             height: 36; radius: 18
-            color: Theme.glassElevated
+            color: Theme.isDark ? Theme.glassElevated : Qt.rgba(1, 1, 1, 0.86)
             border.width: 1; border.color: Theme.borderSpecular
             Row {
                 id: sesRow
@@ -140,8 +152,10 @@ OverlayWindow {
                 blockInput: true
                 width: 220; height: 64; radius: 32
                 borderColor: "transparent"
-                tint: danger && ah.hovered ? Qt.alpha(Theme.error, 0.28) : danger ? Qt.alpha(Theme.error, 0.14)
-                      : ah.hovered ? Theme.pressTint : Theme.glassElevated
+                // de día, tarjetas casi blancas sobre el velo azul; la de apagar, con un toque de rojo
+                readonly property color tone: modelData.a === "poweroff" ? Theme.error : modelData.a === "reboot" ? Theme.warning : Theme.accentSolid
+                tint: Theme.isDark ? (danger && ah.hovered ? Qt.alpha(Theme.error, 0.28) : danger ? Qt.alpha(Theme.error, 0.14) : ah.hovered ? Theme.pressTint : Theme.glassElevated)
+                                   : ah.hovered ? Qt.tint("white", Qt.alpha(tone, 0.12)) : Qt.rgba(1, 1, 1, 0.93)
                 x: win.c.x + modelData.dx * win.ring - width / 2
                 y: win.c.y + modelData.dy * win.ring - height / 2
                 property real p: at.pressed ? 0.95 : ah.hovered ? 1.04 : 1
@@ -149,9 +163,12 @@ OverlayWindow {
                 Behavior on p { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: Motion.qtEpsilon } }
 
                 // Apagar en rojo y Reiniciar en ámbar: se reconocen antes de leer
-                Icon { x: 30; anchors.verticalCenter: parent.verticalCenter; themeName: act.modelData.i; size: 20
-                       color: act.modelData.a === "poweroff" ? Theme.error : act.modelData.a === "reboot" ? Theme.warning : Theme.textPrimary
-                       tinted: act.modelData.a === "poweroff" || act.modelData.a === "reboot" }
+                Rectangle {
+                    x: 12; anchors.verticalCenter: parent.verticalCenter
+                    width: 40; height: 40; radius: 20
+                    color: Theme.isDark ? Qt.alpha(act.tone, 0.22) : act.tone
+                    Icon { anchors.centerIn: parent; themeName: act.modelData.i; size: 20; color: "white" }
+                }
                 Txt { x: 64; anchors.verticalCenter: parent.verticalCenter; width: 100; text: act.modelData.t; font.weight: Font.DemiBold }
                 Rectangle {
                     anchors { right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
@@ -185,7 +202,7 @@ OverlayWindow {
                     required property var modelData
                     width: pRow.implicitWidth + Theme.space4 * 2
                     height: 38; radius: 19
-                    color: ph.hovered ? Theme.pressTint : Theme.glassElevated
+                    color: Theme.isDark ? (ph.hovered ? Theme.pressTint : Theme.glassElevated) : Qt.rgba(1, 1, 1, ph.hovered ? 1 : 0.86)
                     border.width: 1; border.color: Theme.borderSpecular
                     property real p: pt.pressed ? 0.95 : 1
                     scale: p

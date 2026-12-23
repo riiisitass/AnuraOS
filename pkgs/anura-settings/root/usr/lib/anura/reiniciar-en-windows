@@ -2,11 +2,31 @@
 # AnuraOS: arranca Windows una sola vez (BootNext del firmware) y reinicia.
 # El encendido siguiente vuelve al orden normal, con AnuraOS primero.
 # Lo lanza el menú de sesión con pkexec (polkit: org.anuraos.reiniciar-windows).
-set -euo pipefail
-id=$(efibootmgr | sed -nE 's/^Boot([0-9A-Fa-f]{4})\*?[[:space:]]+Windows Boot Manager.*/\1/p' | head -n1)
-if [[ -z $id ]]; then
-    echo "No hay Windows en el menú de arranque del firmware." >&2
-    exit 1
-fi
-efibootmgr -q -n "$id"
-exec systemctl reboot
+# «--probar» hace todo menos reiniciar y deja el firmware como estaba.
+set -uo pipefail
+falla() { logger -t anura-windows -- "$1" 2>/dev/null; echo "$1" >&2; exit 1; }
+
+# Entradas de Windows. Puede haber varias (reinstalaciones, clonados): primero la que apunta a una
+# partición EFI que existe en este equipo; una huérfana hace que el firmware siga de largo.
+listado=$(efibootmgr -v 2>/dev/null) || falla "Este equipo no permite cambiar el arranque desde AnuraOS."
+mapfile -t entradas < <(grep -iE '^Boot[0-9A-F]{4}.*(Windows Boot Manager|bootmgfw\.efi)' <<<"$listado")
+((${#entradas[@]})) || falla "No hay Windows en el menú de arranque del firmware."
+id="" otra=""
+for e in "${entradas[@]}"; do
+    n=${e:4:4}; : "${otra:=$n}"
+    uuid=$(grep -oiE '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}' <<<"$e" | head -n1)
+    [[ -n $uuid && -e /dev/disk/by-partuuid/${uuid,,} ]] && { id=$n; break; }
+done
+id=${id:-$otra}
+
+# una entrada desactivada (sin «*») se ignora aunque sea BootNext
+grep -qE "^Boot$id\*" <<<"$listado" || efibootmgr -q -a -b "$id" 2>/dev/null
+efibootmgr -q -n "$id" 2>/dev/null || falla "El firmware no aceptó arrancar Windows."
+sync
+puesto=$(efibootmgr 2>/dev/null | sed -n 's/^BootNext: *//p')
+[[ ${puesto^^} == "${id^^}" ]] || falla "El firmware no guardó el cambio. Elige Windows en el menú de arranque del equipo."
+logger -t anura-windows -- "BootNext=$id" 2>/dev/null
+
+if [[ ${1:-} == --probar ]]; then efibootmgr -q -N; echo "Windows: Boot$id"; exit 0; fi
+# -i: una app que «inhibe» el apagado (descargas, reproductores) no lo deja a medias
+systemctl reboot -i || falla "El sistema no pudo reiniciar."
