@@ -572,6 +572,7 @@ PanelWindow {
                     property bool brk: Focus.onBreak
                     onPChanged: requestPaint()
                     onBrkChanged: requestPaint()
+                    Connections { target: Theme; function onIsDarkChanged() { pr.requestPaint() } }
                     onPaint: {
                         const ctx = getContext("2d"); ctx.reset()
                         const c = width / 2, r = c - 6

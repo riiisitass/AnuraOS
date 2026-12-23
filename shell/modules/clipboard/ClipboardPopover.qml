@@ -41,8 +41,8 @@ PopoverCard {
 
     readonly property var visibleEntries: {
         const q = norm(query.trim())
-        const pinned = pins.map(t => ({ id: "", text: t, pinned: true }))
-        const rest = entries.filter(e => !pins.includes(e.text)).map(e => ({ id: e.id, text: e.text, pinned: false }))
+        const pinned = pins.map(p => ({ id: "", text: p.v, full: p.t, pinned: true }))
+        const rest = entries.filter(e => !pins.some(p => p.v === e.text)).map(e => ({ id: e.id, text: e.text, pinned: false }))
         return pinned.concat(rest).filter(e => q === "" || norm(e.text).includes(q)).slice(0, 60)
     }
 
@@ -53,7 +53,7 @@ PopoverCard {
     function copy(e) {
         const paste = onlyCopy ? "" : '; sleep 0.25; hyprctl dispatch "hl.dsp.send_shortcut({ mods = \\"CTRL\\", key = \\"V\\" })" >/dev/null'
         if (e.id !== "") Quickshell.execDetached(["sh", "-c", 'cliphist decode "$1" | wl-copy' + paste, "sh", e.id])
-        else Quickshell.execDetached(["sh", "-c", 'printf %s "$1" | wl-copy' + paste, "sh", e.text])
+        else Quickshell.execDetached(["sh", "-c", 'printf %s "$1" | wl-copy' + paste, "sh", e.full])
         onlyCopy = false
         Overlays.close()
     }
@@ -63,8 +63,23 @@ PopoverCard {
         entries = entries.filter(x => x.id !== e.id)
     }
     function togglePin(e) {
-        pins = pins.includes(e.text) ? pins.filter(t => t !== e.text) : [e.text].concat(pins).slice(0, 20)
-        pinsFile.setText(JSON.stringify(pins))
+        if (e.pinned) { savePins(pins.filter(p => p.v !== e.text)); return }
+        pinProc.preview = e.text; pinProc.entry = e.id; pinProc.running = true
+    }
+    function savePins(l) { pins = l; pinsFile.setText(JSON.stringify(l)) }
+    // la lista de cliphist trae solo los primeros 100 caracteres: al fijar se guarda el texto completo
+    // (antes se fijaba el recorte y al pegarlo faltaba el resto)
+    Process {
+        id: pinProc
+        property string preview: ""
+        property string entry: ""
+        command: ["sh", "-c", 'cliphist decode "$1" | head -c 100001', "sh", entry]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (text.length > 100000) { Notifs.toast("No se pudo fijar", "El texto es demasiado largo", "dialog-warning-symbolic"); return }
+                if (text !== "") pop.savePins([{ v: pinProc.preview, t: text }].concat(pop.pins).slice(0, 20))
+            }
+        }
     }
     function clearAll() {
         Quickshell.execDetached(["cliphist", "wipe"])
@@ -94,7 +109,7 @@ PopoverCard {
         id: pinsFile
         path: pop.pinsPath
         printErrors: false
-        onLoaded: { try { pop.pins = JSON.parse(text()) } catch (e) { pop.pins = [] } }
+        onLoaded: { try { pop.pins = JSON.parse(text()).map(p => typeof p === "string" ? { v: p, t: p } : p).filter(p => pop.kindOf(p.v) !== "image") } catch (e) { pop.pins = [] } }
         onSaveFailed: Quickshell.execDetached(["mkdir", "-p", pop.pinsPath.replace(/\/[^\/]*$/, "")])
     }
 
@@ -214,7 +229,7 @@ PopoverCard {
                 anchors { left: kindBadge.right; leftMargin: Theme.space3 + (row.kind === "code" ? Theme.space3 : 0); right: actions.left; rightMargin: Theme.space2 + (row.kind === "code" ? Theme.space3 : 0); verticalCenter: parent.verticalCenter }
                 text: row.modelData.text
                 textFormat: Text.PlainText
-                wrapMode: row.kind === "text" ? Text.WordWrap : Text.NoWrap
+                wrapMode: row.kind === "text" ? Text.Wrap : Text.NoWrap
                 maximumLineCount: row.kind === "text" ? 3 : 1
                 font.family: row.kind === "code" ? Theme.fontMono : Theme.fontUi
                 font.pixelSize: row.kind === "code" ? Theme.monoSize : Theme.bodySize
@@ -228,6 +243,7 @@ PopoverCard {
                 opacity: hover.hovered || row.modelData.pinned ? 1 : 0.45
                 IslandButton {
                     width: 24; height: 24; padding: 5
+                    visible: row.kind !== "image"       // solo se fija texto
                     onClicked: pop.togglePin(row.modelData)
                     Icon { name: "pin"; size: 14; color: row.modelData.pinned ? Theme.accentPurple : Theme.textSecondary }
                 }
