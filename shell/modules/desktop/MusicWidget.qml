@@ -25,7 +25,7 @@ Item {
         property int glyph: 16
         signal tapped()
         width: 28; height: width; radius: width / 2
-        color: main ? Theme.textPrimary : rh.hovered ? Theme.hoverTint : "transparent"
+        color: main ? (Theme.isDark ? Theme.textPrimary : Theme.accentSolid) : rh.hovered ? Theme.hoverTint : "transparent"
         Icon { anchors.centerIn: parent; themeName: rb.icon; size: rb.glyph; tinted: rb.lit
                color: rb.main ? (Theme.isDark ? "#11151E" : "white") : rb.lit ? Theme.accentPurple : Theme.textPrimary }
         HoverHandler { id: rh; cursorShape: Qt.PointingHandCursor }
