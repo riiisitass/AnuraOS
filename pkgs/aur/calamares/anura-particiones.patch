@@ -119,7 +119,7 @@
          {
              PartitionInfo::setMountPoint(
                  efiSystemPartitions.at( m_efiComboBox->currentIndex() ),
-@@ -807,6 +899,26 @@
+@@ -807,6 +899,39 @@
          return;
      }
  
@@ -139,6 +139,19 @@
 +        }
 +        m_beforePartitionBarsView->selectionModel()->clear();
 +        updateNextEnabled();
++        // Este aviso llega a mitad del clic: al terminar, la vista vuelve a marcar la partición y parecía
++        // elegida (la de Windows). Se desmarca otra vez cuando el clic ya acabó.
++        QTimer::singleShot( 0,
++                            this,
++                            [ this ]
++                            {
++                                auto* sel = m_beforePartitionBarsView->selectionModel();
++                                if ( sel && !sel->currentIndex().isValid() )
++                                {
++                                    sel->clear();
++                                    updateNextEnabled();
++                                }
++                            } );
 +        return;
 +    }
 +    m_messageLabel->hide();
@@ -146,7 +159,7 @@
      // Reset state on selection regardless of whether this will be used.
      m_reuseHomeCheckBox->setChecked( false );
  
-@@ -1164,7 +1276,17 @@
+@@ -1164,7 +1289,17 @@
              m_beforePartitionLabelsView->setSelectionFilter( filter );
  
              m_selectLabel->show();
@@ -165,7 +178,7 @@
          }
  
          break;
-@@ -1430,6 +1552,15 @@
+@@ -1430,6 +1565,15 @@
          force_uncheck( m_grp, m_eraseButton );
      }
  
@@ -181,7 +194,7 @@
      bool isEfi = PartUtils::isEfiSystem();
      bool efiSystemPartitionFound = !m_core->efiSystemPartitions().isEmpty();
  
-@@ -1453,7 +1584,10 @@
+@@ -1453,7 +1597,10 @@
          cWarning() << "Partition table" << PartitionTable::tableTypeToName( tableType )
                     << "does not match the requirement " << m_config->partitionTableTypes().join( ',' )
                     << ", ENABLING erase feature and DISABLING alongside, replace and manual features.";
@@ -193,3 +206,69 @@
          m_alongsideButton->hide();
          m_replaceButton->hide();
          m_somethingElseButton->hide();
+@@ -1519,6 +1666,20 @@
+             cDebug() << "No partition selected for alongside or replace";
+             return false;
+         }
++        // AnuraOS: última barrera. En un disco con Windows «Siguiente» exige que lo elegido sea espacio libre.
++        if ( anuraHasWindows( m_core->osproberEntries() ) )
++        {
++            Partition* p = static_cast< Partition* >(
++                sm_p->currentIndex().data( PartitionModel::PartitionPtrRole ).value< void* >() );
++            const auto* model = qobject_cast< const PartitionModel* >( sm_p->currentIndex().model() );
++            const bool windowsAqui = model && model->device()
++                && anuraHasWindows( getOsproberEntriesForDevice( model->device() ) );
++            if ( windowsAqui && !( p && isPartitionFreeSpace( p ) ) )
++            {
++                cDebug() << "AnuraOS: la partición elegida no es espacio libre.";
++                return false;
++            }
++        }
+         break;
+     case InstallChoice::Erase:
+     case InstallChoice::Manual:
+--- a/src/modules/partition/gui/PartitionLabelsView.cpp
++++ b/src/modules/partition/gui/PartitionLabelsView.cpp
+@@ -87,7 +87,11 @@
+     Q_UNUSED( event )
+ 
+     QPainter painter( viewport() );
+-    painter.fillRect( rect(), palette().window() );
++    // AnuraOS: sin parche blanco, se ve la tarjeta de la hoja de estilos
++    if ( !testAttribute( Qt::WA_StyleSheetTarget ) )
++    {
++        painter.fillRect( rect(), palette().window() );
++    }
+     painter.setRenderHint( QPainter::Antialiasing );
+ 
+     QRect lRect = labelsRect();
+@@ -282,7 +286,7 @@
+             labelRect.adjust( 0, -LAYOUT_MARGIN, 0, -2 * LAYOUT_MARGIN );
+             painter->translate( 0.5, 0.5 );
+             QRect hoverRect = labelRect.adjusted( 0, 0, -1, -1 );
+-            painter->setBrush( QPalette().window().color().lighter( 102 ) );
++            painter->setBrush( QColor( 255, 255, 255, 20 ) );
+             painter->setPen( Qt::NoPen );
+             painter->drawRoundedRect( hoverRect, CORNER_RADIUS, CORNER_RADIUS );
+ 
+@@ -373,7 +377,8 @@
+                                 const QPoint& pos,
+                                 bool selected )
+ {
+-    painter->setPen( Qt::black );
++    // AnuraOS: tintas de la paleta (el instalador es oscuro) en vez de negro y gris fijos
++    painter->setPen( palette().text().color() );
+     int vertOffset = 0;
+     int width = 0;
+     for ( const QString& textLine : text )
+@@ -382,7 +387,9 @@
+         painter->drawText(
+             pos.x() + LABEL_PARTITION_SQUARE_MARGIN, pos.y() + vertOffset + textSize.height() / 2, textLine );
+         vertOffset += textSize.height();
+-        painter->setPen( Qt::gray );
++        QColor anuraTenue = palette().text().color();
++        anuraTenue.setAlphaF( 0.66f );
++        painter->setPen( anuraTenue );
+         width = qMax( width, textSize.width() );
+     }
+ 

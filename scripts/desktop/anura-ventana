@@ -190,6 +190,21 @@ def enfocar(addr):
 TAMANOS = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "anura", "tamanos.json")
 
 
+def clave_tamano(c, todas):
+    """Con qué nombre se recuerda el tamaño de una ventana, o None si no se recuerda.
+
+    Solo la ventana única de cada app: con dos abiertas, la segunda suele ser un diálogo, y al darle
+    el tamaño de la principal se estiraba y saltaba de lugar. El instalador fija el suyo."""
+    clase = c.get("class") or ""
+    if not clase or "calamares" in clase:
+        return None
+    if clase == "org.quickshell":               # Personalizar y Anura Store comparten clase
+        return clase + "/" + (c.get("title") or "")
+    if sum(1 for o in todas if o.get("class") == clase) > 1:
+        return None
+    return clase
+
+
 def recordar_tamanos():
     """Cada 3 s anota el tamaño de las ventanas flotantes normales, por app."""
     import time
@@ -201,14 +216,16 @@ def recordar_tamanos():
         time.sleep(3)
         cambio = False
         try:
-            for c in j("clients"):
+            todas = j("clients")
+            for c in todas:
                 if not c.get("floating") or c.get("fullscreen") or not c.get("class"):
                     continue
                 if c.get("workspace", {}).get("name", "").startswith("special"):
                     continue
                 t = list(c["size"])
-                if mem.get(c["class"]) != t and t[0] >= 200 and t[1] >= 150:
-                    mem[c["class"]] = t
+                k = clave_tamano(c, todas)
+                if k and mem.get(k) != t and t[0] >= 200 and t[1] >= 150:
+                    mem[k] = t
                     cambio = True
             if cambio:
                 os.makedirs(os.path.dirname(TAMANOS), exist_ok=True)
@@ -219,11 +236,12 @@ def recordar_tamanos():
 
 def tamano_recordado(addr, clase):
     """Al abrir una app, le devuelve el tamaño con que se cerró la última vez (centrada)."""
+    todas = j("clients")
+    c = next((c for c in todas if c.get("address") == addr), None)
     try:
-        w, h = json.load(open(TAMANOS)).get(clase) or (0, 0)
+        w, h = json.load(open(TAMANOS)).get(c and clave_tamano(c, todas)) or (0, 0)
     except Exception:
         return
-    c = next((c for c in j("clients") if c.get("address") == addr), None)
     if not w or not c or not c.get("floating") or c.get("fullscreen"):
         return
     if abs(c["size"][0] - w) < 8 and abs(c["size"][1] - h) < 8:
