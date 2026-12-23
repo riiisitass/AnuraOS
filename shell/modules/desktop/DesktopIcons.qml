@@ -25,7 +25,7 @@ PanelWindow {
     // pantalla completa, pero solo la grilla recibe clics (mask); al arrastrar, toda la ventana,
     // para que el ícono se vea encima de la Papelera
     anchors { top: true; left: true; right: true; bottom: true }
-    readonly property int topY: Theme.barMargin + Theme.barHeight + Theme.space6 + (Prefs.showTrash ? 96 + Theme.space2 : 0)
+    readonly property int topY: Theme.barMargin + Theme.barHeight + Theme.space6 + (Prefs.deskTrash ? 96 + Theme.space2 : 0)
     readonly property int leftX: Theme.barMargin + Theme.space4
     color: "transparent"
     visible: Prefs.showDesktopFiles && files.length > 0 && Desk.zenFade > 0.01
@@ -130,7 +130,7 @@ PanelWindow {
         Prefs.set("iconOrder", nf.map(f => f.name))
     }
     function overTrash(gx, gy) {
-        return Prefs.showTrash && gx >= trashRect.x && gx <= trashRect.x + trashRect.width && gy >= trashRect.y && gy <= trashRect.y + trashRect.height
+        return Prefs.deskTrash && gx >= trashRect.x && gx <= trashRect.x + trashRect.width && gy >= trashRect.y && gy <= trashRect.y + trashRect.height
     }
     // la carpeta que recibió archivos hace un pulso corto
     signal folderDropped(string name)
@@ -576,7 +576,7 @@ done`, "deshacer"].concat(lastTrashed))
                         const extra = []
                         // según el tipo: imagen → fondo; comprimido → extraer
                         if (["png", "jpg", "jpeg", "webp"].includes(ext))
-                            extra.push({ t: "Usar como fondo de pantalla", i: "preferences-desktop-wallpaper-symbolic", a: () => Wallpaper.set(win.path(one)) })
+                            extra.push({ t: "Usar como fondo de pantalla", i: "preferences-desktop-wallpaper-symbolic", a: () => Wallpaper.pick(win.path(one)) })
                         if (["zip", "tar", "gz", "xz", "7z", "rar", "zst"].includes(ext) || one.endsWith(".tar.gz"))
                             extra.push({ t: "Extraer aquí", i: "package-x-generic-symbolic", a: () => Quickshell.execDetached(["sh", "-c", 'cd "$(dirname "$1")" && bsdtar -xf "$1" && notify-send -a AnuraOS "Extraído" "$(basename "$1")" || notify-send -a AnuraOS "No se pudo extraer" "$(basename "$1")"', "extraer", win.path(one)]) })
                         return [

@@ -49,6 +49,25 @@ ShellRoot {
         function light(): void { ThemeFade.set(false) }
     }
 
+    // Una ventana recién abierta siempre recibe el teclado. Al cerrarse un overlay (la bienvenida, el lanzador…)
+    // Hyprland le devolvía el foco a la capa del escritorio, y desde ahí las ventanas nuevas se abrían sin él:
+    // no se podía escribir en LibreWolf ni en la Tienda hasta volver a abrirlas.
+    Connections {
+        target: Hyprland
+        function onRawEvent(ev) {
+            if (ev.name !== "openwindow") return
+            newWin.address = ev.data.split(",")[0]; newWin.restart()
+        }
+    }
+    Timer {
+        id: newWin
+        property string address: ""
+        interval: 120
+        // solo si ninguna ventana tiene el foco y no hay un overlay esperando texto
+        onTriggered: if (Overlays.active === "" && !ToplevelManager.toplevels.values.some(t => t.activated))
+            Hyprland.dispatch("hl.dsp.focus({ window = 'address:0x" + address + "' })")
+    }
+
     // Fondo de pantalla en cada monitor (capa Background)
     Variants {
         model: Quickshell.screens
@@ -273,7 +292,7 @@ ShellRoot {
     }
     IpcHandler {
         target: "wallpaper"
-        function set(path: string): void { Wallpaper.set(path) }
+        function set(path: string): void { Wallpaper.pick(path) }
         // fondo animado: ipc call wallpaper video <ruta> (Archivos › «Usar como fondo animado») / wallpaper image
         function video(path: string): void { VideoWall.use(path) }
         function image(): void { VideoWall.stop() }

@@ -529,6 +529,7 @@ AppWindow {
                         GlassButton { required property var modelData; text: modelData[1]; accent: wpTabs.kind === modelData[0]; onClicked: wpTabs.kind = modelData[0] }
                     }
                     Item { width: Theme.space3; height: 1 }
+                    GlassButton { themeIcon: "folder-pictures-symbolic"; text: "Elegir imagen…"; onClicked: Wallpaper.choose(false) }
                     GlassButton { themeIcon: "folder-open-symbolic"; text: "Abrir carpeta"
                         onClicked: Quickshell.execDetached(["sh", "-c", 'd="$HOME/Imágenes/Fondos"; [ "$1" = animados ] && { v=$(xdg-user-dir VIDEOS 2>/dev/null); [ -d "$v" ] && [ "$v" != "$HOME" ] && d="$v/Fondos"; }; mkdir -p "$d"; exec thunar "$d"', "abrir", wpTabs.kind]) }
                     GlassButton { themeIcon: "view-refresh-symbolic"; text: VideoWall.scanning ? "Buscando…" : "Actualizar"; onClicked: { Wallpaper.rescan(); VideoWall.rescan() } }
@@ -582,7 +583,7 @@ AppWindow {
                     spacing: Theme.space2
                     GlassButton {
                         themeIcon: "video-x-generic-symbolic"; text: "Elegir video…"
-                        onClicked: Quickshell.execDetached(["sh", "-c", 'd=$(xdg-user-dir VIDEOS 2>/dev/null); [ -d "$d" ] || d=$HOME; thunar "$d"'])
+                        onClicked: Wallpaper.choose(true)
                     }
                     GlassButton { visible: VideoWall.video !== ""; themeIcon: "edit-delete-symbolic"; text: "Quitar el video"; onClicked: VideoWall.stop() }
                 }
@@ -1130,8 +1131,8 @@ AppWindow {
                     }
                 }
                 ToggleRow { title: "Vaciar la papelera sola"; sub: "Borra lo que lleva más de 30 días en la papelera"; checked: Prefs.trashAutoClean; onToggled: on => { Prefs.set("trashAutoClean", on); if (on) Avisos.cleanTrash() } }
-                ToggleRow { title: "Papelera en el escritorio"; sub: "Doble clic la abre; arrastra archivos encima para borrarlos"; checked: Prefs.showTrash; onToggled: on => Prefs.set("showTrash", on) }
-                ToggleRow { title: "Papelera en el dock"; sub: "Al final del dock, como en macOS; un clic la abre"; checked: Prefs.dockTrash; onToggled: on => Prefs.set("dockTrash", on) }
+                ToggleRow { title: "Papelera en el escritorio"; sub: Prefs.dockTrash ? "Ahora está en el dock; al activarla vuelve aquí" : "Doble clic la abre; arrastra archivos encima para borrarlos"; checked: Prefs.deskTrash; onToggled: on => { if (on) Prefs.set("dockTrash", false); Prefs.set("showTrash", on) } }
+                ToggleRow { title: "Papelera en el dock"; sub: "Al final del dock, como en macOS; reemplaza a la del escritorio"; checked: Prefs.dockTrash; onToggled: on => Prefs.set("dockTrash", on) }
                 ToggleRow { title: "Archivos en el escritorio"; sub: "Muestra lo que hay en tu carpeta Escritorio"; checked: Prefs.showDesktopFiles; onToggled: on => Prefs.set("showDesktopFiles", on) }
                 ToggleRow { title: "Acomodar widgets a la grilla"; sub: "Al soltar un widget se pega a la celda más cercana"; checked: Prefs.snapGrid; onToggled: on => Prefs.set("snapGrid", on) }
 
@@ -1536,7 +1537,7 @@ AppWindow {
                             if (phoneSet.installed) { Prefs.set("phone", true); return }
                             phoneSet.installing = true
                             Quickshell.execDetached(["anura-tarea", "--titulo", "Tu celular", "--", "sh", "-c",
-                                'sudo pacman -S --needed kdeconnect && sudo /usr/lib/anura/ufw-celular'])
+                                '[ -s /var/lib/pacman/sync/extra.db ] && pacman -Si kdeconnect >/dev/null 2>&1 || { echo "Actualizando la lista de paquetes…"; sudo pacman -Sy || exit; }; sudo pacman -S --needed kdeconnect && sudo /usr/lib/anura/ufw-celular'])
                         }
                     }
                 }

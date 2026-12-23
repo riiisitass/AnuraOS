@@ -50,7 +50,7 @@ Singleton {
         if (!/\.(mp4|webm|mkv|mov)$/i.test(path)) { status = "Ese archivo no es un video compatible (.mp4, .webm, .mkv)"; return }
         status = "Preparando el fondo animado…"
         prep.command = ["sh", "-c",
-            'command -v mpvpaper >/dev/null || pkexec pacman -S --noconfirm --needed mpvpaper >/dev/null 2>&1 || { echo falta; exit; }; '
+            'command -v mpvpaper >/dev/null || pkexec pacman -S$([ -s /var/lib/pacman/sync/extra.db ] || echo y) --noconfirm --needed mpvpaper >/dev/null 2>&1 || { echo falta; exit; }; '
             + 'mkdir -p "$(dirname "$2")"; ffmpeg -y -loglevel error -ss 1 -i "$1" -frames:v 1 -vf "scale=1920:-2" "$2" 2>/dev/null '
             + '|| ffmpeg -y -loglevel error -i "$1" -frames:v 1 -vf "scale=1920:-2" "$2" 2>/dev/null; [ -s "$2" ] && echo listo || echo sincuadro',
             "sh", path, poster]
