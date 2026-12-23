@@ -36,7 +36,7 @@ OverlayWindow {
         stdout: StdioCollector { onStreamFinished: {
             const seen = {}, l = []
             for (const line of text.split("\n")) {
-                const f = line.split(/(?<!\\):/).map(x => x.replace(/\\:/g, ":"))
+                const f = SystemStatus.nmFields(line)
                 if (f.length < 4 || !f[1] || seen[f[1]]) continue
                 seen[f[1]] = true
                 l.push({ inUse: f[0] === "*", ssid: f[1], signal: parseInt(f[2]) || 0, secure: f[3] !== "" && f[3] !== "--" })
@@ -279,7 +279,7 @@ OverlayWindow {
                         }
                         Txt { visible: sub.kind === "wifi" && win.wifiNets.length === 0; width: parent.width; topPadding: Theme.space2; bottomPadding: Theme.space2
                               horizontalAlignment: Text.AlignHCenter; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
-                              text: SystemStatus.wifiWaking ? "Encendiendo el Wi-Fi…" : !SystemStatus.wifiEnabled || SystemStatus.airplane ? "El Wi-Fi está apagado" : wifiList.running ? "Buscando redes…" : "No hay redes a la vista" }
+                              text: SystemStatus.wifiWaking ? SystemStatus.wifiWakingText : !SystemStatus.wifiEnabled || SystemStatus.airplane ? "El Wi-Fi está apagado" : wifiList.running ? "Buscando redes…" : "No hay redes a la vista" }
 
                         // Bluetooth: emparejados (clic conecta o desconecta)
                         Repeater {

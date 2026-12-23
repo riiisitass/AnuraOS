@@ -41,6 +41,7 @@ PopoverCard {
         function onWifiReady() { pop.refresh() }
         function onWifiEnabledChanged() { pop.refresh() }
         function onOnlineChanged() { infoProc.running = true; listProc.running = true }
+        function onHasWifiChanged() { pop.refresh() }      // la tarjeta volvió (o NetworkManager se reinició)
     }
 
     // ip local, velocidad y señal: sin dependencias más allá de iproute2 y nmcli
@@ -50,7 +51,8 @@ PopoverCard {
             ip=$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \\([0-9.]*\\).*/\\1/p')
             dev=$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* dev \\([^ ]*\\).*/\\1/p')
             echo "ip=$ip"
-            if [ -d /sys/class/net/$dev/wireless ]; then
+            if [ -z "$dev" ]; then :   # sin conexión no hay cable ni señal que mostrar
+            elif [ -d "/sys/class/net/$dev/wireless" ]; then
                 nmcli -t -f IN-USE,SSID,SIGNAL,RATE,SECURITY dev wifi 2>/dev/null | grep '^\\*' | head -1 | \
                     awk -F: '{print "ssid="$2; print "signal="$3" %"; print "speed="$4; print "security="$5}'
             else
@@ -77,7 +79,7 @@ PopoverCard {
             onStreamFinished: {
                 const seen = {}, out = []
                 for (const l of text.split("\n")) {
-                    const f = l.split(/(?<!\\):/).map(x => x.replace(/\\(.)/g, "$1"))
+                    const f = SystemStatus.nmFields(l)
                     if (f.length < 4 || !f[1] || seen[f[1]]) continue
                     seen[f[1]] = true
                     out.push({ inUse: f[0] === "*", ssid: f[1], signal: parseInt(f[2]) || 0, security: f[3] })
@@ -265,7 +267,7 @@ PopoverCard {
     Txt {
         width: parent.width
         visible: pop.tab === 0 && !SystemStatus.hasWifi
-        text: SystemStatus.wifiWaking ? "Encendiendo el Wi-Fi…" : "Este equipo no tiene adaptador Wi-Fi"
+        text: SystemStatus.wifiWaking ? SystemStatus.wifiWakingText : "Este equipo no tiene adaptador Wi-Fi"
         color: Theme.textSecondary
         font.pixelSize: Theme.labelSize + 1
     }
@@ -275,7 +277,7 @@ PopoverCard {
         visible: pop.tab === 0 && SystemStatus.hasWifi && (pop.wifiOff || SystemStatus.wifiWaking)
         radius: Theme.radiusXs + 2; color: Theme.surfaceHigh
         Txt { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; width: parent.width - onBtn.width - Theme.space3 * 3
-              text: SystemStatus.wifiWaking ? "Encendiendo y buscando tu red…" : SystemStatus.airplane ? "Modo avión activado" : "El Wi-Fi está apagado" }
+              text: SystemStatus.wifiRestarting ? "Reiniciando el Wi-Fi…" : SystemStatus.wifiWaking ? "Encendiendo y buscando tu red…" : SystemStatus.airplane ? "Modo avión activado" : "El Wi-Fi está apagado" }
         GlassButton { id: onBtn; visible: !SystemStatus.wifiWaking; accent: true; text: "Encender"
                       anchors { right: parent.right; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
                       onClicked: SystemStatus.setWifi(true) }
