@@ -1,7 +1,148 @@
-#!/usr/bin/env bash
-# AnuraOS: Bluetooth viene apagado (ahorra batería, §3.3); al abrirlo la primera vez se activa el servicio.
-if ! systemctl is-active --quiet bluetooth.service; then
-    notify-send -a AnuraOS 'Activando Bluetooth…' 'Pide tu contraseña una vez.'
-    pkexec systemctl enable --now bluetooth.service || exit 1
-fi
-exec blueman-manager
+#!/usr/bin/env python3
+"""AnuraOS · empareja un dispositivo Bluetooth (lo usa el panel de Red › Bluetooth).
+
+    anura-bluetooth emparejar <dirección>
+
+Hace de «agente» de BlueZ mientras empareja: sin uno, los teclados y los celulares, que piden comparar
+o escribir un código, no se pueden emparejar. Habla con el panel por líneas:
+  sale  «clave 123456»      hay que escribirla en el dispositivo (teclados)
+        «confirmar 123456»  hay que comparar; se responde «si» o «no»
+        «pedir»             el dispositivo muestra un código; se responde con él
+Sale con 0 conectado · 3 emparejado pero sin conectar · 4 rechazado o clave mala · 5 no está · 1 otro fallo.
+"""
+import sys
+
+import gi
+gi.require_version("Gio", "2.0")
+from gi.repository import Gio, GLib
+
+RUTA = "/org/anura/agente"
+XML = """<node><interface name="org.bluez.Agent1">
+<method name="Release"/><method name="Cancel"/>
+<method name="RequestPinCode"><arg type="o" direction="in"/><arg type="s" direction="out"/></method>
+<method name="DisplayPinCode"><arg type="o" direction="in"/><arg type="s" direction="in"/></method>
+<method name="RequestPasskey"><arg type="o" direction="in"/><arg type="u" direction="out"/></method>
+<method name="DisplayPasskey"><arg type="o" direction="in"/><arg type="u" direction="in"/><arg type="q" direction="in"/></method>
+<method name="RequestConfirmation"><arg type="o" direction="in"/><arg type="u" direction="in"/></method>
+<method name="RequestAuthorization"><arg type="o" direction="in"/></method>
+<method name="AuthorizeService"><arg type="o" direction="in"/><arg type="s" direction="in"/></method>
+</interface></node>"""
+
+bus = Gio.bus_get_sync(Gio.BusType.SYSTEM)
+bucle = GLib.MainLoop()
+espera = None          # (tipo, invocación) que aguarda una respuesta del panel
+ultima = ""
+icono = ""
+
+
+def decir(t):
+    global ultima
+    if t != ultima:            # DisplayPasskey se repite con cada tecla
+        ultima = t
+        print(t, flush=True)
+
+
+def llamar(ruta, interfaz, metodo, args=None, tiempo=10000):
+    return bus.call_sync("org.bluez", ruta, interfaz, metodo, args, None, Gio.DBusCallFlags.NONE, tiempo, None)
+
+
+def rechazar(inv):
+    inv.return_dbus_error("org.bluez.Error.Rejected", "Rechazado")
+
+
+def agente(_c, _quien, _ruta, _if, metodo, args, inv):
+    global espera
+    a = args.unpack()
+    if metodo in ("DisplayPinCode", "DisplayPasskey"):
+        decir("clave " + (a[1] if metodo == "DisplayPinCode" else "%06d" % a[1]))
+        inv.return_value(None)
+    elif metodo == "RequestConfirmation":
+        espera = (metodo, inv)
+        decir("confirmar %06d" % a[1])
+    elif metodo == "RequestPinCode" and (icono.startswith("audio") or icono == "input-mouse"):
+        inv.return_value(GLib.Variant("(s)", ("0000",)))      # audífonos y ratones viejos: siempre 0000
+    elif metodo in ("RequestPinCode", "RequestPasskey"):
+        espera = (metodo, inv)
+        decir("pedir")
+    else:                      # el usuario ya eligió este dispositivo: se autoriza
+        inv.return_value(None)
+
+
+def respuesta(canal, _cond):
+    global espera
+    linea = canal.readline()
+    if not linea:
+        return False
+    if espera:
+        (metodo, inv), espera = espera, None
+        t = linea.strip()
+        if metodo == "RequestConfirmation":
+            inv.return_value(None) if t == "si" else rechazar(inv)
+        elif metodo == "RequestPinCode" and t:
+            inv.return_value(GLib.Variant("(s)", (t[:16],)))
+        elif metodo == "RequestPasskey" and t.isdigit():
+            inv.return_value(GLib.Variant("(u)", (int(t[:6]),)))
+        else:
+            rechazar(inv)
+    return True
+
+
+def main():
+    global icono
+    if len(sys.argv) != 3 or sys.argv[1] != "emparejar":
+        print(__doc__, file=sys.stderr)
+        return 2
+    try:
+        objetos = llamar("/", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects").unpack()[0]
+    except GLib.Error:
+        return 5
+    ruta = next((r for r, i in objetos.items()
+                 if i.get("org.bluez.Device1", {}).get("Address", "").lower() == sys.argv[2].lower()), None)
+    if not ruta:
+        return 5
+    icono = objetos[ruta]["org.bluez.Device1"].get("Icon", "")
+    bus.register_object(RUTA, Gio.DBusNodeInfo.new_for_xml(XML).interfaces[0], agente, None, None)
+    try:
+        llamar("/org/bluez", "org.bluez.AgentManager1", "RegisterAgent", GLib.Variant("(os)", (RUTA, "KeyboardDisplay")))
+        llamar("/org/bluez", "org.bluez.AgentManager1", "RequestDefaultAgent", GLib.Variant("(o)", (RUTA,)))
+    except GLib.Error as e:
+        print(e.message, file=sys.stderr)
+    GLib.io_add_watch(sys.stdin, GLib.PRIORITY_DEFAULT, GLib.IOCondition.IN | GLib.IOCondition.HUP, respuesta)
+    fin = [1]
+
+    def conectado(_c, res):
+        try:
+            bus.call_finish(res)
+            fin[0] = 0
+        except GLib.Error as e:
+            print(e.message, file=sys.stderr)
+            fin[0] = 3
+        bucle.quit()
+
+    def emparejado(_c, res):
+        try:
+            bus.call_finish(res)
+        except GLib.Error as e:
+            nombre = Gio.DBusError.get_remote_error(e) or ""
+            if not nombre.endswith("AlreadyExists"):
+                print(e.message, file=sys.stderr)
+                fin[0] = 4 if "Authentication" in nombre or nombre.endswith("Rejected") else 1
+                bucle.quit()
+                return
+        try:                   # de confianza: se reconecta solo la próxima vez
+            llamar(ruta, "org.freedesktop.DBus.Properties", "Set",
+                   GLib.Variant("(ssv)", ("org.bluez.Device1", "Trusted", GLib.Variant("b", True))))
+        except GLib.Error:
+            pass
+        bus.call("org.bluez", ruta, "org.bluez.Device1", "Connect", None, None, Gio.DBusCallFlags.NONE, 30000, None, conectado)
+
+    bus.call("org.bluez", ruta, "org.bluez.Device1", "Pair", None, None, Gio.DBusCallFlags.NONE, 90000, None, emparejado)
+    bucle.run()
+    try:
+        llamar("/org/bluez", "org.bluez.AgentManager1", "UnregisterAgent", GLib.Variant("(o)", (RUTA,)))
+    except GLib.Error:
+        pass
+    return fin[0]
+
+
+sys.exit(main())

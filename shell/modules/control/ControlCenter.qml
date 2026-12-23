@@ -317,7 +317,7 @@ OverlayWindow {
                             text: sub.kind === "wifi" ? "Ajustes de red" : sub.kind === "bt" ? "Ajustes de Bluetooth" : "Ajustes de sonido"
                             color: moreH.hovered ? Theme.accentPurple : Theme.textSecondary; font.pixelSize: Theme.labelSize; font.weight: Font.Medium
                             HoverHandler { id: moreH; cursorShape: Qt.PointingHandCursor }
-                            TapHandler { onTapped: Overlays.open(sub.kind === "mic" ? "volume" : "network") }
+                            TapHandler { onTapped: { Overlays.netTab = sub.kind === "bt" ? 1 : 0; Overlays.open(sub.kind === "mic" ? "volume" : "network") } }
                         }
                     }
                 }
