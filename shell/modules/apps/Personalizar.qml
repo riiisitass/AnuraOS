@@ -1581,6 +1581,12 @@ AppWindow {
                         }
                     }
                 }
+                ToggleRow {
+                    icon: "phone-symbolic"
+                    title: "Conectar el celular por QR"; sub: "Sin instalar nada: manda fotos, archivos y texto, y maneja la música"
+                    checked: Companion.connected
+                    onToggled: on => { if (on) Overlays.open("companion"); else Companion.stop() }
+                }
                 Row {
                     visible: Prefs.phone && phoneSet.installed
                     spacing: Theme.space2

@@ -253,6 +253,7 @@ ShellRoot {
     LazyOverlay { name: "boveda"; VaultPopover {} }                               // carpeta cifrada con contraseña
     LazyOverlay { name: "acople"; SnapPicker {} }                                 // zonas de acople (Super+Z)
     LazyOverlay { name: "convert"; ConvertPopover {} }                            // convertir o achicar fotos, videos y audio
+    LazyOverlay { name: "companion"; CompanionPopover {} }                        // el celular por QR: archivos, texto y música
     LazyOverlay { name: "share"; SharePopover { path: Overlays.sharePath } }   // un archivo al celular por QR
     LazyLoader {
         id: switcherL
@@ -513,6 +514,11 @@ ShellRoot {
     IpcHandler {
         target: "share"
         function file(path: string): void { Overlays.share(path) }
+    }
+    IpcHandler {
+        target: "celular"
+        function open(): void { Overlays.open("companion") }
+        function close(): void { Companion.stop() }
     }
     IpcHandler {
         // clic derecho en Archivos: varias rutas, una por línea

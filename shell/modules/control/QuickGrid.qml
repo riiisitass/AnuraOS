@@ -24,6 +24,7 @@ Item {
         { id: "widgets", t: "Ocultar widgets", i: "view-grid-symbolic", on: () => Desk.clean, a: () => Desk.clean = !Desk.clean },
         { id: "dock", t: "Esconder el dock", i: "go-bottom-symbolic", on: () => Prefs.dockAutoHide, a: () => Prefs.set("dockAutoHide", !Prefs.dockAutoHide) },
         { id: "ligero", t: "Modo Ligero", i: "power-profile-power-saver-symbolic", on: () => Prefs.lightMode, a: () => Prefs.set("lightMode", !Prefs.lightMode) },
+        { id: "celular", t: "Conectar celular", i: "phone-symbolic", on: () => Companion.connected, a: () => Overlays.open("companion") },
         { id: "mosaico", t: "Ventanas en mosaico", i: "focus-windows-symbolic", on: () => Prefs.tiling, a: () => Prefs.set("tiling", !Prefs.tiling) }
     ]
     readonly property var on: Prefs.ccTiles.filter(id => all.some(x => x.id === id))
