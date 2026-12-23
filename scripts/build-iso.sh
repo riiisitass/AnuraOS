@@ -92,7 +92,7 @@ install -Dm644 iso/anura-glass/os/os-release "$R/usr/share/anura-glass/os-releas
 install -Dm644 iso/anura-glass/os/anura-os-release.hook "$R/usr/share/libalpm/hooks/anura-os-release.hook"
 install -Dm755 iso/anura-glass/os/anura-os-release "$R/usr/share/libalpm/scripts/anura-os-release"
 install -Dm644 assets/branding/anura-logo-display.svg "$R/usr/share/pixmaps/anura-logo.svg"
-cp scripts/anura-anr scripts/anura-hypr-launch scripts/desktop/* "$R/usr/bin/"
+cp scripts/anura-hypr-launch scripts/desktop/* "$R/usr/bin/"
 install -Dm644 /dev/stdin "$R/usr/share/wayland-sessions/anura.desktop" <<'DESK'
 [Desktop Entry]
 Name=AnuraOS

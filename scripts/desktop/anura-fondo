@@ -12,7 +12,7 @@ import fcntl, glob, json, os, re, signal, subprocess, sys
 
 RT = os.environ.get("XDG_RUNTIME_DIR") or "/tmp"
 ESTADO = os.path.join(RT, "anura-fondo.json")
-MARCA = os.path.join(RT, "anura-congelada.")       # anura-anr no avisa «no responde» por estas
+MARCA = os.path.join(RT, "anura-congelada.")       # anura-ventana no avisa «no responde» por estas
 
 # juegos seguros, también en ventana
 JUEGO = re.compile(r"^steam_app_|^gamescope|^lutris-game|^heroic-game|^minecraft|^retroarch|(^|\.)(rpcs3|dolphin-emu|pcsx2|ppsspp|duckstation|ryujinx|cemu|xemu|melonds|azahar|citra|shadps4|flycast|mgba)", re.I)

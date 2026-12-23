@@ -6,7 +6,7 @@ import "../../components"
 import "../../services"
 
 // «La aplicación no responde» (Figma Frame 27): tarjeta abajo a la derecha
-// con Esperar y Forzar cierre. scripts/anura-anr la abre cuando una ventana
+// con Esperar y Forzar cierre. «anura-ventana vigilar» la abre cuando una ventana
 // deja de responder a Hyprland; a mano: qs … ipc call anr warn "Nombre" pid
 PanelWindow {
     id: win
@@ -14,7 +14,9 @@ PanelWindow {
     property int pid: 0
     property bool shown: false
     property int secs: 0
-    function show(a, p) { app = a; pid = p; secs = 0; shown = true }
+    // la clase de la ventana («org.gnome.Papers») pasa al nombre de la app («Papers»)
+    function show(a, p) { app = DesktopEntries.heuristicLookup(a)?.name || a; pid = p; secs = 6; shown = true }
+    function clear(p) { if (p === pid) shown = false }
     // cuánto lleva sin responder, para decidir con datos
     Timer { running: win.shown; interval: 1000; repeat: true; onTriggered: win.secs++ }
 

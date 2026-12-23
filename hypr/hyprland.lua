@@ -52,7 +52,6 @@ hl.on("hyprland.start", function()
     -- el shell se vuelve a abrir solo si se cae (scripts/desktop/anura-shell)
     hl.exec_cmd("anura-shell")
     hl.exec_cmd("wl-paste --type text --watch cliphist store")
-    hl.exec_cmd("anura-anr")
     hl.exec_cmd("anura-apps-pendientes")     -- apps elegidas al instalar que quedaron para después
     hl.exec_cmd("anura-ventana vigilar")
     hl.exec_cmd("wl-paste --type image --watch cliphist store")
