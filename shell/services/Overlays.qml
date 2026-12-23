@@ -19,6 +19,11 @@ Singleton {
     // vista rápida: el archivo que se muestra (Espacio en el escritorio, «Vista rápida» en Archivos)
     property string lookPath: ""
     function quickLook(path) { close(); lookPath = path; open("quicklook") }
+    property int netTab: 0      // pestaña del panel de Red: 0 Wi-Fi, 1 Bluetooth
+    function network(tab) {
+        if (active === "network" && netTab !== tab) { netTab = tab; return }
+        netTab = tab; toggle("network")
+    }
     property int dashTab: 0     // pestaña con la que se abre el panel (los aros de la barra abren Rendimiento)
     function toggle(name) { active = (active === name ? "" : name) }
     function isOpen(name) { return active === name }

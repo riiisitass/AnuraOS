@@ -21,7 +21,46 @@ PopoverCard {
     property string _netKey: ""
     property bool typing: false         // hay una clave a medio escribir
 
-    onOpenChanged: if (open) { tab = 0; refresh(); ping = "…"; pinger.running = true }
+    onOpenChanged: {
+        if (open) { tab = Overlays.netTab; refresh(); ping = "…"; pinger.running = true; if (tab === 1) btSearch() }
+        else { btStop(); Overlays.netTab = 0; if (pairProc.running) pairProc.running = false }
+    }
+    Connections { target: Overlays; function onNetTabChanged() { if (pop.open) pop.tab = Overlays.netTab } }
+    onTabChanged: if (open) { if (tab === 1) btSearch(); else btStop() }
+
+    // ── Bluetooth: buscar y emparejar ──
+    // la búsqueda gasta batería y estorba al audio: 30 s, y se corta al cerrar el panel o al emparejar
+    readonly property bool btSearching: Bluetooth.defaultAdapter?.discovering ?? false
+    function btSearch() { if (SystemStatus.btEnabled && !pairProc.running) { Bluetooth.defaultAdapter.discovering = true; btTimer.restart() } }
+    function btStop() { btTimer.stop(); if (btSearching) Bluetooth.defaultAdapter.discovering = false }
+    Timer { id: btTimer; interval: 30000; onTriggered: pop.btStop() }
+    Connections { target: SystemStatus; enabled: pop.open && pop.tab === 1; function onBtEnabledChanged() { if (SystemStatus.btEnabled) btLater.restart() } }
+    Timer { id: btLater; interval: 800; onTriggered: if (pop.open && pop.tab === 1) pop.btSearch() }
+    property string pairing: ""        // dirección del que se está emparejando
+    property string pairName: ""
+    property string pairAsk: ""        // "" | clave | confirmar | pedir
+    property string pairCode: ""
+    function pair(d) {
+        if (pairProc.running) return
+        btStop()
+        pairing = d.address; pairName = d.name || d.address; pairAsk = ""; pairCode = ""
+        pairProc.running = true
+    }
+    Process {
+        id: pairProc
+        stdinEnabled: true
+        command: ["anura-bluetooth", "emparejar", pop.pairing]
+        stdout: SplitParser { onRead: l => { const f = l.split(" "); pop.pairAsk = f[0]; pop.pairCode = f[1] || "" } }
+        onExited: code => {
+            const n = pop.pairName
+            pop.pairing = ""; pop.pairAsk = ""
+            if (!pop.open) return
+            if (code === 0) Notifs.toast("Conectado a " + n, "Se conectará solo la próxima vez", "bluetooth-active-symbolic")
+            else if (code === 3) Notifs.toast(n + " quedó emparejado", "Tócalo en la lista para conectarlo", "bluetooth-active-symbolic")
+            else if (code === 4) Notifs.toast("No se emparejó " + n, "El código no coincidió o el dispositivo lo rechazó", "bluetooth-disabled-symbolic")
+            else Notifs.toast("No se pudo emparejar " + n, "Acércalo y ponlo en modo de emparejamiento", "bluetooth-disabled-symbolic")
+        }
+    }
     // latencia y pérdida hacia internet (3 paquetes a 1.1.1.1), medidas al abrir
     property string ping: "—"
     Process {
@@ -235,7 +274,7 @@ PopoverCard {
                             color: pop.tab === seg.index ? Theme.inkOnTonal : Theme.textSecondary
                         }
                     }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pop.tab = seg.index }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Overlays.netTab = pop.tab = seg.index }
                 }
             }
         }
@@ -376,7 +415,7 @@ PopoverCard {
     // Dispositivos Bluetooth (vacío: ícono, título y pista, como el resto de estados vacíos)
     Column {
         width: parent.width
-        visible: pop.tab === 1 && (!SystemStatus.btAvailable || btList.count === 0)
+        visible: pop.tab === 1 && (!SystemStatus.btEnabled || btList.count === 0 && btNear.count === 0)
         spacing: Theme.space1
         topPadding: Theme.space3
         bottomPadding: Theme.space3
@@ -389,14 +428,19 @@ PopoverCard {
             width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
             font.weight: Font.Medium
             text: !SystemStatus.btAvailable ? "Este equipo no tiene Bluetooth"
-                : !SystemStatus.btEnabled ? "El Bluetooth está apagado" : "No hay dispositivos vinculados"
+                : !SystemStatus.btEnabled ? (SystemStatus.airplane ? "Modo avión activado" : "El Bluetooth está apagado")
+                : pop.btSearching ? "Buscando dispositivos…" : "No hay dispositivos a la vista"
         }
         Txt {
-            visible: SystemStatus.btAvailable
-            width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
+            visible: SystemStatus.btEnabled
+            width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; maximumLineCount: 2
             color: Theme.textSecondary; font.pixelSize: Theme.labelSize
-            text: SystemStatus.btEnabled ? "Los dispositivos vinculados aparecerán aquí" : "Enciéndelo desde el Centro de control"
+            text: "Pon tus audífonos, mando o teclado en modo de emparejamiento"
         }
+        Item { width: 1; height: Theme.space1; visible: btOn.visible }
+        GlassButton { id: btOn; visible: SystemStatus.btAvailable && !SystemStatus.btEnabled; accent: true; text: "Encender"
+                      anchors.horizontalCenter: parent.horizontalCenter
+                      onClicked: if (SystemStatus.airplane) SystemStatus.setAirplane(false); else SystemStatus.setBluetooth(true) }
     }
     Repeater {
         id: btList
@@ -404,17 +448,87 @@ PopoverCard {
         Rectangle {
             id: bt
             required property var modelData
+            property bool sure: false       // olvidar pide un segundo clic
+            Timer { interval: 3000; running: bt.sure; onTriggered: bt.sure = false }
             width: pop.cardWidth - Theme.space4 * 2
             height: 40
             radius: Theme.radiusXs + 2
             color: bt.modelData.connected ? Theme.tonalContainer : bh.hovered ? Theme.hoverTint : "transparent"
-            Icon { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; size: 16; themeName: (bt.modelData.icon || "bluetooth") + "-symbolic" }
-            Txt { x: 40; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 120; text: bt.modelData.name || bt.modelData.address }
-            Txt { anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
-                width: implicitWidth; text: bt.modelData.connected ? "Conectado" : "Conectar"
-                color: bt.modelData.connected ? Theme.success : Theme.accentPurple; font.pixelSize: Theme.labelSize }
+            Icon { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; size: 16; themeName: bt.modelData.icon ? bt.modelData.icon + "-symbolic" : "bluetooth-active-symbolic"
+                   tinted: bt.modelData.connected; color: bt.modelData.connected ? Theme.inkOnTonal : Theme.textPrimary }
+            Txt { x: 40; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 40 - btAct.width - Theme.space3 * 2; elide: Text.ElideRight; text: bt.modelData.name || bt.modelData.address
+                  color: bt.modelData.connected ? Theme.inkOnTonal : Theme.textPrimary }
             HoverHandler { id: bh; cursorShape: Qt.PointingHandCursor }
-            TapHandler { onTapped: bt.modelData.connected = !bt.modelData.connected }
+            // debajo de «Olvidar»: con un TapHandler, olvidar también desconectaba
+            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: bt.modelData.connected = !bt.modelData.connected }
+            Row {
+                id: btAct
+                anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                spacing: Theme.space2
+                // «Olvidar» a la izquierda del estado: a la derecha aparecía justo donde se iba a tocar «Conectar»
+                Txt { visible: bh.hovered || bt.sure; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth
+                      text: bt.sure ? "¿Olvidar? Toca otra vez" : "Olvidar"; color: Theme.error; font.pixelSize: Theme.labelSize; font.weight: Font.Medium
+                      MouseArea { anchors.fill: parent; anchors.margins: -8; cursorShape: Qt.PointingHandCursor; onClicked: if (bt.sure) bt.modelData.forget(); else bt.sure = true } }
+                Txt { visible: !bt.sure; anchors.verticalCenter: parent.verticalCenter
+                      width: implicitWidth
+                      text: bt.modelData.state === BluetoothDeviceState.Connecting ? "Conectando…" : bt.modelData.connected ? (bt.modelData.batteryAvailable ? Math.round(bt.modelData.battery * 100) + " %" : "Conectado") : "Conectar"
+                      color: bt.modelData.connected ? Theme.inkOnTonal : Theme.accentPurple; font.pixelSize: Theme.labelSize }
+            }
+        }
+    }
+    // cerca y sin emparejar; los que solo muestran su dirección (balizas, televisores del vecino) no se listan
+    Txt { visible: btNear.count > 0; width: parent.width; text: pop.btSearching ? "Cerca · buscando…" : "Cerca"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; font.weight: Font.DemiBold }
+    Repeater {
+        id: btNear
+        model: pop.tab === 1 && SystemStatus.btEnabled
+             ? Bluetooth.devices.values.filter(d => d.address === pop.pairing || !d.paired && !d.connected && d.name && !/^([0-9a-f]{2}[-:]){5}/i.test(d.name)).slice(0, 6) : []
+        Rectangle {
+            id: nr
+            required property var modelData
+            readonly property bool mine: pop.pairing === modelData.address
+            readonly property bool asking: mine && pop.pairAsk !== ""
+            width: pop.cardWidth - Theme.space4 * 2
+            height: asking ? 40 + askCol.implicitHeight + Theme.space3 : 40
+            Behavior on height { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+            clip: true
+            radius: Theme.radiusXs + 2
+            color: nrh.hovered || mine ? Theme.hoverTint : "transparent"
+            HoverHandler { id: nrh; cursorShape: Qt.PointingHandCursor }
+            Item {
+                width: parent.width; height: 40
+                Icon { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; size: 16; themeName: nr.modelData.icon ? nr.modelData.icon + "-symbolic" : "bluetooth-active-symbolic" }
+                Txt { x: 40; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 150; elide: Text.ElideRight; text: nr.modelData.name }
+                Txt { anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                      width: implicitWidth; text: nr.mine ? "Cancelar" : "Emparejar"; opacity: pop.pairing === "" || nr.mine ? 1 : 0.4
+                      color: Theme.accentPurple; font.pixelSize: Theme.labelSize; font.weight: Font.Medium }
+                TapHandler { onTapped: if (nr.mine) { nr.modelData.cancelPair(); pairProc.running = false } else pop.pair(nr.modelData) }
+            }
+            Column {
+                id: askCol
+                x: Theme.space3; y: 40; width: parent.width - Theme.space3 * 2
+                spacing: Theme.space2
+                visible: nr.asking
+                Txt { width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 2; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
+                      text: pop.pairAsk === "clave" ? "Escribe este código en el dispositivo y pulsa Enter:"
+                          : pop.pairAsk === "confirmar" ? "¿Ves este mismo código en el dispositivo?" : "Escribe el código que muestra el dispositivo:" }
+                Txt { visible: pop.pairAsk !== "pedir"; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: pop.pairCode
+                      font.pixelSize: 24; font.weight: Font.DemiBold; font.letterSpacing: 4; font.features: { "tnum": 1 } }
+                Rectangle {
+                    visible: pop.pairAsk === "pedir"
+                    onVisibleChanged: if (visible) codeIn.forceActiveFocus()
+                    width: parent.width; height: 36; radius: Theme.radiusXs + 2
+                    color: Theme.glassBase; border.width: 1; border.color: Theme.borderSpecular
+                    TextInput { id: codeIn; anchors.fill: parent; anchors.margins: Theme.space2; verticalAlignment: TextInput.AlignVCenter; maximumLength: 16
+                                color: Theme.textPrimary; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize
+                                onAccepted: if (text) { pairProc.write(text + "\n"); text = ""; pop.pairAsk = "" } }
+                }
+                Row {
+                    visible: pop.pairAsk === "confirmar"
+                    anchors.horizontalCenter: parent.horizontalCenter; spacing: Theme.space2
+                    GlassButton { text: "No"; onClicked: { pairProc.write("no\n"); pop.pairAsk = "" } }
+                    GlassButton { accent: true; text: "Sí, es el mismo"; onClicked: { pairProc.write("si\n"); pop.pairAsk = "" } }
+                }
+            }
         }
     }
 
@@ -423,9 +537,9 @@ PopoverCard {
         spacing: Theme.space2
         // sin adaptador Wi-Fi no hay redes que buscar: el botón se apaga
         GlassButton { themeIcon: "view-refresh-symbolic"; text: "Buscar"
-            enabled: pop.tab === 0 ? SystemStatus.hasWifi : SystemStatus.btAvailable; opacity: enabled ? 1 : 0.4
-            onClicked: pop.rescan() }
-        GlassButton { themeIcon: "preferences-system-symbolic"; text: "Configuración"
+            enabled: pop.tab === 0 ? SystemStatus.hasWifi : SystemStatus.btEnabled && !pop.btSearching; opacity: enabled ? 1 : 0.4
+            onClicked: pop.tab === 0 ? pop.rescan() : pop.btSearch() }
+        GlassButton { visible: pop.tab === 0; themeIcon: "preferences-system-symbolic"; text: "Configuración"
             onClicked: { Overlays.close(); Quickshell.execDetached(["sh", "-c", "command -v nm-connection-editor >/dev/null && exec nm-connection-editor || exec kitty nmtui"]) } }
     }
 }
