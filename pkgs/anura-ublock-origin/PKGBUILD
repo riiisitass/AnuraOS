@@ -1,0 +1,21 @@
+# Mantenedor: AnuraOS
+# uBlock Origin firmado por Mozilla, dentro de LibreWolf. LibreWolf lo baja de internet la primera vez que se
+# abre (en el USB sin conexión quedaba sin bloqueador) y está compilado para no aceptar extensiones de
+# /usr/lib/librewolf/browser/extensions: solo las de distribution/extensions, que copia al perfil nuevo.
+# Desde ahí se actualiza sola, como cualquier extensión.
+pkgname=anura-ublock-origin
+pkgver=1.78.0
+pkgrel=1
+pkgdesc='uBlock Origin incluido en LibreWolf desde el primer inicio, sin conexión'
+arch=('any')
+url='https://github.com/gorhill/uBlock'
+license=('GPL-3.0-only')
+depends=('librewolf')
+_id='uBlock0@raymondhill.net.xpi'
+source=("$_id::https://addons.mozilla.org/firefox/downloads/file/5440433/ublock_origin-$pkgver.xpi")
+noextract=("$_id")
+sha256sums=('47351e2b1a14e7843153a2b8a7dc16d58b9152348abbf81562b631c818d06c2d')
+
+package() {
+  install -Dm644 "$srcdir/$_id" "$pkgdir/usr/lib/librewolf/distribution/extensions/$_id"
+}
