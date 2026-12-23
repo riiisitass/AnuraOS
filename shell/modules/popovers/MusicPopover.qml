@@ -19,15 +19,7 @@ PopoverCard {
     Row {
         width: parent.width
         spacing: Theme.space4
-        Rectangle {
-            width: 120; height: 120; radius: Theme.radiusMd
-            clip: true
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Theme.accentPurple }
-                GradientStop { position: 1.0; color: Theme.accentPurple }
-            }
-            Image { id: popArt; anchors.fill: parent; source: Media.art; sourceSize: Qt.size(240, 240); fillMode: Image.PreserveAspectCrop; visible: popArt.status === Image.Ready }
-        }
+        RoundCover { width: 120; height: 120 }
         Column {
             width: parent.width - 120 - Theme.space4
             spacing: Theme.space2

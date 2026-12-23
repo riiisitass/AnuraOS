@@ -11,7 +11,9 @@ Text {
     elide: Text.ElideRight
     maximumLineCount: 1
     lineHeight: 1.0
-    renderType: Text.NativeRendering
+    // dentro de algo agrandado (widgets «Grande»), curvas: nítidas a cualquier tamaño
+    property Item _host: null
+    renderType: _host && _host.contentScale !== 1 ? Text.CurveRendering : Text.NativeRendering
     // cifras de ancho fijo en todo el shell: relojes, porcentajes y velocidades no «bailan» al cambiar
     font.features: { "tnum": 1 }
     // títulos grandes con letras un poco más juntas (−2 %), como en el diseño; el texto chico queda igual.
@@ -24,6 +26,6 @@ Text {
         if (px >= 20) font.letterSpacing = -px * 0.02
     }
     onFontChanged: _track()
-    Component.onCompleted: _track()
+    Component.onCompleted: { _track(); for (let p = parent; p; p = p.parent) if (p.contentScale !== undefined) { _host = p; break } }
     Behavior on color { ColorAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
 }

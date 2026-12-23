@@ -21,9 +21,9 @@ PanelWindow {
     function o(k, d) { return Desk.opt(wid, k, d) }
     readonly property real sz: ({ chico: 0.85, normal: 1, grande: 1.2 })[o("size", "normal")] ?? 1
     // la música en estilo «Portada» es una tarjeta alta con la carátula grande
-    readonly property bool cover: wid === "music" && o("style", "tarjeta") === "portada"
-    // «Letras»: la canción con su letra sincronizada (línea anterior, actual y siguiente)
-    readonly property bool lyricsView: wid === "music" && o("style", "tarjeta") === "letras"
+    readonly property bool cover: wid === "music" && o("style", "letras") === "portada"
+    // «Letras»: la canción con su letra sincronizada (línea actual y la siguiente)
+    readonly property bool lyricsView: wid === "music" && o("style", "letras") === "letras"
     // el tamaño sale de Desk.sizeOf, la misma cuenta con que se buscan huecos libres
     readonly property var dims: Desk.sizeOf(wid)
     readonly property real cw: dims.w
@@ -37,10 +37,9 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Bottom
     WlrLayershell.keyboardFocus: wid === "tasks" || wid === "notes" ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
-    // Mientras se arrastra, la capa ocupa toda la pantalla y la tarjeta se mueve dentro de ella.
-    // Antes se movía la capa entera (margins) en cada movimiento del mouse: el compositor la
-    // reubica un cuadro después y el puntero, medido contra esa ventana en movimiento, daba
-    // saltos de ida y vuelta. Así el origen queda fijo y la tarjeta sigue al mouse sin temblar.
+    // Mientras se arrastra, la capa del widget no se mueve ni cambia de tamaño (al agrandarla, el
+    // compositor estiraba el último cuadro y la tarjeta se veía enorme y deforme). Lo que sigue al
+    // puntero es una foto nítida de la tarjeta en su propia capa; al soltar, el widget aparece ahí.
     property bool dragging: false
     property real dx: 0
     property real dy: 0
@@ -52,9 +51,48 @@ PanelWindow {
     readonly property real edge: Theme.space4
     readonly property real px: Math.max(edge, Math.min(sw - card.width - edge, pos.x + dx))
     readonly property real py: Math.max(minY, Math.min(sh - card.height - edge, pos.y + dy))
-    anchors { top: true; left: true; right: dragging; bottom: dragging }
-    margins.left: dragging ? 0 : px
-    margins.top: dragging ? 0 : py
+    anchors { top: true; left: true }
+    // quieto durante el arrastre: el puntero se mide contra una ventana que no se mueve
+    property real holdX: 0
+    property real holdY: 0
+    margins.left: dragging ? holdX : px
+    margins.top: dragging ? holdY : py
+    property string shot: ""
+    property var _grab: null             // mantiene viva la foto mientras se usa
+    readonly property bool ghostOn: dragging && ghost.item !== null && ghost.item.ready
+    LazyLoader {
+        id: ghost
+        active: win.dragging || dropHold.running
+        PanelWindow {
+            screen: win.screenRef
+            WlrLayershell.namespace: "anura-widgets"
+            WlrLayershell.layer: WlrLayer.Bottom
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+            exclusionMode: ExclusionMode.Ignore
+            anchors { top: true; left: true; right: true; bottom: true }
+            color: "transparent"
+            mask: Region {}
+            readonly property bool ready: pic.status === Image.Ready
+            Image {
+                id: pic
+                x: win.px; y: win.py
+                width: win.cw; height: win.ch
+                source: win.shot
+                cache: false; smooth: true
+                scale: win.dragging && lifted ? 1.03 : 1
+                property bool lifted: false
+                Component.onCompleted: lifted = true
+                Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
+            }
+        }
+    }
+    // al soltar, la foto se queda un instante mientras el compositor ubica la capa: sin parpadeo
+    Timer { id: dropHold; interval: 220; onTriggered: { win.shot = ""; win._grab = null } }
+    function startDrag() {
+        holdX = px; holdY = py
+        dragging = true
+        card.grabToImage(r => { win._grab = r; win.shot = r.url }, Qt.size(Math.ceil(card.width * devicePixelRatio), Math.ceil(card.height * devicePixelRatio)))
+    }
     color: "transparent"
     implicitWidth: cw
     implicitHeight: ch
@@ -62,8 +100,6 @@ PanelWindow {
 
     GlassPanel {
         id: card
-        x: win.dragging ? win.px : 0
-        y: win.dragging ? win.py : 0
         width: win.cw
         height: win.ch
         implicitWidth: 0; implicitHeight: 0
@@ -79,12 +115,12 @@ PanelWindow {
         // sin fondo, el borde solo aparece al pasar el puntero o arrastrar, para saber qué se mueve
         borderColor: cardHover.hovered || win.dragging ? Qt.rgba(1, 1, 1, Theme.isDark ? 0.42 : 0.85) : win.noBg ? "transparent" : Theme.smokeBorder
         HoverHandler { id: cardHover }
-        // se levanta un poco al arrastrar
-        scale: Desk.clean || Desk.zen ? 0.96 : win.dragging ? 1.03 : 1
+        scale: Desk.clean || Desk.zen ? 0.96 : 1
         // Auto-ocultar: se desvanecen mientras el escritorio actual tiene ventanas
         readonly property bool hiddenByWindows: Prefs.autoHideWidgets && !win.dragging && (Hyprland.focusedWorkspace?.toplevels?.values?.length ?? 0) > 0
-        opacity: hiddenByWindows || Desk.clean || Desk.zen ? 0 : win.dragging ? 0.92 : 1
-        visible: opacity > 0
+        opacity: hiddenByWindows || Desk.clean || Desk.zen || win.ghostOn ? 0 : 1
+        // arrastrando sigue «visible» aunque transparente: si no, se perdería el puntero a mitad de camino
+        visible: opacity > 0 || win.dragging
         Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
 
@@ -95,22 +131,23 @@ PanelWindow {
             cursorShape: win.dragging ? Qt.ClosedHandCursor : (containsMouse ? Qt.OpenHandCursor : Qt.ArrowCursor)
             hoverEnabled: true
             // posición en pantalla = local + posición de la tarjeta + margen de la capa
-            function g(m) { return Qt.point(m.x + card.x + win.margins.left, m.y + card.y + win.margins.top) }
+            function g(m) { return Qt.point(m.x + win.margins.left, m.y + win.margins.top) }
             property point start
             onPressed: m => { if (m.button === Qt.LeftButton) start = g(m) }
             onPositionChanged: m => {
                 if (!(m.buttons & Qt.LeftButton)) return
                 const p = g(m)
                 if (!win.dragging && Math.abs(p.x - start.x) + Math.abs(p.y - start.y) < 6) return
+                if (!win.dragging) win.startDrag()
                 win.dx = p.x - start.x; win.dy = p.y - start.y
-                win.dragging = true
-                Desk.drag = { id: win.wid, x: win.px, y: win.py, w: card.width, h: card.height, ox: card.x, oy: card.y }
+                Desk.drag = { id: win.wid, x: win.px, y: win.py, w: card.width, h: card.height, ox: 0, oy: 0 }
             }
             onReleased: {
                 if (win.dragging) {
                     let p = Prefs.snapGrid ? Desk.snap(win.px, win.py) : Desk.alignTo(win.wid, win.px, win.py)
                     p = Desk.freeSpot(win.wid, p.x, p.y, card.width, card.height, win.sw, win.sh)
                     Desk.move(win.wid, p.x, p.y)
+                    dropHold.restart()
                 }
                 win.dx = 0; win.dy = 0
                 win.dragging = false
@@ -121,7 +158,9 @@ PanelWindow {
         }
 
         Loader {
-            // el contenido se agranda o achica con el tamaño elegido
+            // el contenido se agranda o achica con el tamaño elegido; con contentScale los textos (Txt) se
+            // dibujan como curvas: las letras nativas son mapas de bits y al agrandarlas se pixelaban
+            readonly property real contentScale: win.sz
             x: Theme.space6 * win.sz; y: Theme.space6 * win.sz
             width: win.cw / win.sz - Theme.space6 * 2
             height: win.ch / win.sz - Theme.space6 * 2
@@ -231,12 +270,7 @@ PanelWindow {
                 Row {
                     id: lyHead
                     width: parent.width; spacing: Theme.space3
-                    Rectangle {
-                        width: 48; height: 48; radius: Theme.radiusSm; clip: true
-                        color: Qt.alpha(Theme.accentPurple, 0.4)
-                        Image { anchors.fill: parent; visible: !!Media.art; source: Media.art; sourceSize.width: 128; fillMode: Image.PreserveAspectCrop; asynchronous: true }
-                        Icon { visible: !Media.art; anchors.centerIn: parent; themeName: "audio-x-generic-symbolic"; size: 22; color: "white" }
-                    }
+                    RoundCover { width: 48; height: 48; radius: Theme.radiusSm; iconSize: 22 }
                     Column {
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - 48 - 36 - Theme.space3 * 2
@@ -255,34 +289,26 @@ PanelWindow {
                     anchors { top: lyHead.bottom; topMargin: Theme.space4; left: parent.left; right: parent.right; bottom: lyBar.top; bottomMargin: Theme.space3 }
                     spacing: Theme.space2
                     readonly property bool synced: Media.lyrics.length > 0 && Media.lyrics[0].t >= 0
-                    // sin letras: un aviso; sin sincronizar: las primeras líneas
-                    Txt {
-                        visible: Media.lyricsState !== "ok"
-                        width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight
-                        font.family: win.ff
-                        text: !Media.active ? "Pon música para ver su letra aquí"
-                            : Media.lyricsState === "buscando" ? "Buscando la letra…"
-                            : "No encontramos la letra de esta canción"
-                        color: Theme.textSecondary
-                    }
+                    // sin letra no se muestra nada: la tarjeta queda baja; sin sincronizar, las primeras líneas
                     Repeater {
-                        model: Media.lyricsState === "ok" ? [-1, 0, 1, 2] : []
+                        model: Media.lyricsState === "ok" ? [0, 1] : []
                         Txt {
                             required property int modelData
                             readonly property bool now: modelData === 0
                             width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: now ? 2 : 1; elide: Text.ElideRight
                             font.family: win.ff
-                            text: parent.synced ? (Media.lyricIndex < 0 && now ? "…" : Media.lyricAt(modelData)) : (Media.lyrics[modelData + 1]?.s ?? "")
-                            font.pixelSize: now ? Theme.bodySize + 5 : Theme.bodySize
+                            text: parent.synced ? (Media.lyricIndex < 0 && now ? "…" : Media.lyricAt(modelData)) : (Media.lyrics[modelData]?.s ?? "")
+                            font.pixelSize: now ? Theme.bodySize + 2 : Theme.bodySize
                             font.weight: now ? Font.Bold : Font.Normal
                             color: now ? Theme.textPrimary : Theme.textSecondary
-                            opacity: now ? 1 : modelData < 0 ? 0.45 : modelData === 1 ? 0.7 : 0.35   // se desvanecen hacia los bordes
+                            opacity: now ? 1 : 0.7
                             Behavior on opacity { NumberAnimation { duration: Motion.fast } }
                         }
                     }
                 }
                 Rectangle {
                     id: lyBar
+                    visible: Media.active
                     anchors.bottom: parent.bottom
                     width: parent.width; height: 3; radius: 1.5; color: Theme.surfaceHigh
                     Rectangle { width: parent.width * Media.progress; height: parent.height; radius: 1.5; color: Theme.textPrimary }
@@ -303,18 +329,8 @@ PanelWindow {
             Column {
                 visible: win.cover
                 width: parent.width; spacing: Theme.space2
-                Rectangle {
-                    width: parent.width; height: width; radius: Theme.radiusMd; clip: true
-                    color: Theme.surfaceHigh
-                    gradient: Media.art ? null : noArt
-                    Gradient { id: noArt
-                        GradientStop { position: 0; color: Qt.alpha(Theme.accentPurple, 0.55) }
-                        GradientStop { position: 1; color: Qt.alpha(Theme.accentPurple, 0.35) } }
-                    Image {
-                        anchors.fill: parent; visible: !!Media.art
-                        source: Media.art; sourceSize.width: 512; fillMode: Image.PreserveAspectCrop; asynchronous: true
-                    }
-                    Icon { visible: !Media.art; anchors.centerIn: parent; themeName: "audio-x-generic-symbolic"; size: 72; color: "white" }
+                RoundCover {
+                    width: parent.width; height: width; radius: Theme.radiusMd; iconSize: 72
                     // barras que «bailan» mientras suena
                     Row {
                         visible: Media.playing
@@ -771,9 +787,9 @@ PanelWindow {
             weather: [{ k: "place", t: "Ciudad", c: yn, d: true }, { k: "range", t: "Máx. y mín.", c: yn, d: true }, { k: "days", t: "Próximos días", c: yn, d: false }, { k: "feels", t: "Sensación y sol", c: yn, d: true }],
             perf: [{ k: "cpu", t: "CPU", c: yn, d: true }, { k: "ram", t: "RAM", c: yn, d: true }, { k: "gpu", t: "GPU", c: yn, d: false }, { k: "disco", t: "Disco", c: yn, d: true },
                    { k: "graficas", t: "Gráficas", c: yn, d: true }, { k: "temp", t: "Temperatura", c: yn, d: false }, { k: "uptime", t: "Encendido", c: yn, d: true }],
-            music: [{ k: "style", t: "Estilo", c: [["tarjeta", "Tarjeta"], ["portada", "Portada"], ["letras", "Letras"]], d: "tarjeta" }],
+            music: [{ k: "style", t: "Estilo", c: [["tarjeta", "Tarjeta"], ["portada", "Portada"], ["letras", "Letras"]], d: "letras" }],
             calendar: [{ k: "sunday", t: "Semana desde", c: [[false, "Lunes"], [true, "Domingo"]], d: false }],
-            notes: [{ k: "color", t: "Color", c: [["amarillo", "Amarillo"], ["morado", "Morado"], ["cian", "Cian"]], d: "amarillo" },
+            notes: [{ k: "color", t: "Color", c: [["amarillo", "Amarillo"], ["morado", "Zafiro"], ["cian", "Cian"]], d: "amarillo" },
                     { k: "big", t: "Letra", c: [[false, "Normal"], [true, "Grande"]], d: false }],
             pomodoro: [{ k: "focus", t: "Enfoque", c: [[25, "25 min"], [45, "45 min"], [50, "50 min"]], d: 25, then: v => Focus.setDurations(v, win.o("break", 5)) },
                        { k: "break", t: "Descanso", c: [[5, "5 min"], [10, "10 min"], [15, "15 min"]], d: 5, then: v => Focus.setDurations(win.o("focus", 25), v) }],
