@@ -19,7 +19,7 @@ Singleton {
     property var rival: null
     property int rivalTicks: 0
     Timer {
-        interval: 1000; repeat: true; running: root.players.length > 0
+        interval: 1000; repeat: true; running: root.players.length > 1     // con uno solo no hay entre cuáles elegir
         onTriggered: {
             const cur = root.chosen && root.players.indexOf(root.chosen) >= 0 ? root.chosen : null
             if (!cur) { root.chosen = root.players.find(p => p.isPlaying) ?? null; root.rivalTicks = 0; return }
