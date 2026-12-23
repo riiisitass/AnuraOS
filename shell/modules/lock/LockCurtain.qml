@@ -59,7 +59,17 @@ PanelWindow {
 
     IpcHandler {
         target: "lock"
-        function now(): void { win.preview = false; win.lock() }
+        function now(): void {
+            // con la vista previa abierta la cortina ya está abajo: hay que bloquear de verdad. Antes se quedaba
+            // así, parecía bloqueado y se entraba con un clic
+            const shown = win.preview && win.waiting
+            // en plena animación de desbloqueo (o con la vista previa a medio bajar): se corta y se bloquea desde cero
+            if (wave.running) wave.finish()
+            else if (up.running) { up.stop(); win.active = false; Fusion.chrome = 1 }
+            win.preview = false
+            if (shown) { if (!win.live) { win.waiting = false; win.engage() } }
+            else win.lock()
+        }
         function preview(): void { if (win.active) return; win.preview = true; win.lock() }
     }
     function lock() {
@@ -72,6 +82,8 @@ PanelWindow {
         curtain.edge = 64
         down.start()
     }
+
+    function engage() { if (Prefs.lockClassic) locker.running = true; else secure.engage() }
 
     LockScreen {
         id: secure
@@ -178,8 +190,7 @@ PanelWindow {
             // tapados por la cortina: la barra y el dock esperan fuera de la pantalla para entrar tras la onda
             if (Prefs.unlockAnim && surf.ok) Fusion.chrome = 0
             if (win.live || win.preview) { win.waiting = true; if (surf.ok) lookIn.start() }
-            else if (Prefs.lockClassic) locker.running = true
-            else secure.engage()
+            else win.engage()
         }
     }
     // en el live la cortina es el bloqueo: toma el aspecto «Brisa de Lago» (zoom, desenfoque y velo)

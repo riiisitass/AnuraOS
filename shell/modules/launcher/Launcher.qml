@@ -94,7 +94,7 @@ OverlayWindow {
         { name: "Apagar", icon: "system-shutdown-symbolic", k: "apagar shutdown power", run: () => Overlays.open("session") },
         { name: "Reiniciar", icon: "system-reboot-symbolic", k: "reiniciar reboot restart", run: () => Overlays.open("session") },
         { name: "Suspender", icon: "media-playback-pause-symbolic", k: "suspender dormir sleep", run: sh("systemctl suspend") },
-        { name: "Bloquear pantalla", icon: "system-lock-screen-symbolic", k: "bloquear lock", run: sh("loginctl lock-session") },
+        { name: "Bloquear pantalla", icon: "system-lock-screen-symbolic", k: "bloquear lock", run: sh("exec anura-bloquear") },
         { name: "Cerrar sesión", icon: "system-log-out-symbolic", k: "cerrar sesion salir logout", run: () => Overlays.open("session") },
         { name: "Wi-Fi y red", where: "Panel de red", icon: "network-wireless-symbolic", k: "wifi red internet conexion ethernet", run: () => Overlays.open("network") },
         { name: "Sonido", where: "Mezclador de audio", icon: "audio-volume-high-symbolic", k: "sonido volumen audio parlante salida", run: () => Overlays.open("volume") },

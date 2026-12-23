@@ -14,7 +14,7 @@ hl.bind(mod .. " + SUPER_L", hl.dsp.exec_cmd(qs .. "overlay superKey"), { releas
 hl.bind(mod .. " + Space", overlay("launcher"))
 hl.bind(mod .. " + Return", hl.dsp.exec_cmd(terminal))
 hl.bind(mod .. " + E", hl.dsp.exec_cmd(files))
-hl.bind(mod .. " + L", hl.dsp.exec_cmd("loginctl lock-session"))
+hl.bind(mod .. " + L", hl.dsp.exec_cmd("anura-bloquear"))
 -- cerrar sesión pasa por el menú de sesión (antes salía de golpe y se perdía lo abierto)
 hl.bind(mod .. " + SHIFT + M", overlay("session"))
 hl.bind(mod .. " + X", overlay("session"))

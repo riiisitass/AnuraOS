@@ -49,7 +49,7 @@ OverlayWindow {
             return
         }
         const cmd = {
-            lock:     "pidof hyprlock || qs -p ~/.config/anura/shell/shell.qml ipc call lock now || exec hyprlock",
+            lock:     "exec anura-bloquear",
             logout:   'mountpoint -q "$HOME/Bóveda" && fusermount3 -u "$HOME/Bóveda"; '
                 // Hyprland se cierra solo y SDDM vuelve a mostrar el inicio de sesión. Terminar la sesión a la fuerza
                 // mataba también a sddm-helper («Process crashed») y quedaba la pantalla en negro
