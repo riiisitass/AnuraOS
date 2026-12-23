@@ -21,6 +21,7 @@ AppWindow {
     property int total: 0
     property var results: []                 // búsqueda real
     property var updates: []
+    property bool updFailed: false
     // «Desde Windows»: las apps que tenías en Windows (anura-windows lee la partición en solo lectura)
     property var fromWindows: []
     property bool _winScanned: false
@@ -126,6 +127,22 @@ AppWindow {
             "tienda", a.id, a.n]
         runner.running = true
     }
+    // todo el sistema de una vez, por el camino de siempre: instantánea antes, módulo NVIDIA comprobado y Flatpak
+    // al final. Un paquete suelto no se actualiza solo: «pacman -S» no hacía nada con la lista vieja, y con la nueva
+    // dejaba el sistema a medias
+    function updateAll() {
+        if (busyId !== "") { Notifs.toast("Anura Store", "Espera a que termine " + busyVerb.toLowerCase() + " en curso", "dialog-information-symbolic"); return }
+        busyId = "*"; busyVerb = "La actualización"
+        runner.command = ["anura-tarea", "--titulo", "Anura Store · actualizar todo", "--", "ribbit", "update"]
+        runner.running = true
+    }
+    function updateOne(a) {
+        if (a.src === "repo") { updateAll(); return }
+        if (busyId !== "") { Notifs.toast("Anura Store", "Espera a que termine " + busyVerb.toLowerCase() + " en curso", "dialog-information-symbolic"); return }
+        busyId = a.id; busyVerb = "La actualización"
+        runner.command = ["anura-tarea", "--titulo", "Anura Store · " + a.n, "--", "flatpak", "update", "-y", a.id]
+        runner.running = true
+    }
     function install(a, anyway) {
         if (SystemStatus.metered && !anyway) {
             Notifs.toast("Estás usando datos móviles", "Instalar " + a.n + " puede gastar bastantes datos", "network-cellular-symbolic",
@@ -141,7 +158,7 @@ AppWindow {
     }
     function launch(a) {
         const e = DesktopEntries.heuristicLookup(a.icon) ?? DesktopEntries.heuristicLookup(a.id) ?? DesktopEntries.heuristicLookup(a.n)
-        if (e) e.execute()
+        if (e) AppProc.launch(e)
         else if (a.src === "flatpak") Quickshell.execDetached(["flatpak", "run", a.id])
         // recién instalada o con un .desktop de otro nombre (mousepad → org.xfce.mousepad): se busca el lanzador
         // cuyo Exec es el programa y se abre con gio, sin terminal. Solo los programas de consola van a kitty.
@@ -202,7 +219,9 @@ AppWindow {
     onQueryChanged: { results = query.trim().length > 1 ? matches(query.trim()) : []; if (query.trim().length > 1) debounce.restart(); else debounce.stop() }
     Process {
         id: upd
-        command: ["sh", "-c", "checkupdates 2>/dev/null | awk '{print \"R\\t\"$1\"\\t\"$2\" → \"$4}'; flatpak remote-ls --updates --columns=name,application,version 2>/dev/null | sed 's/^/F\\t/'"]
+        // checkupdates: 0 = hay, 2 = al día, otro = no pudo mirar (sin internet): eso no es «Todo está al día»
+        command: ["sh", "-c", "l=$(checkupdates 2>/dev/null); r=$?; printf '%s\\n' \"$l\" | awk 'NF {print \"R\\t\"$1\"\\t\"$2\" → \"$4}'; flatpak remote-ls --updates --columns=name,application,version 2>/dev/null | sed 's/^/F\\t/'; [ $r = 0 ] || [ $r = 2 ]"]
+        onExited: code => win.updFailed = code !== 0
         stdout: StdioCollector {
             onStreamFinished: win.updates = text.split("\n").filter(l => l).map(l => {
                 const p = l.split("\t")
@@ -254,11 +273,16 @@ AppWindow {
         GlassButton {
             anchors.bottom: parent.bottom
             width: parent.width; height: 48; radius: Theme.radiusMd
-            text: count.running ? "Actualizando…" : "Actualizar catálogo"
+            text: count.running || catalogProc.running ? "Actualizando…" : "Actualizar catálogo"
             // en la copia propia de las listas: leer las del sistema sin actualizarlo lo dejaría a medias
-            onClicked: Quickshell.execDetached(["anura-tarea", "--titulo", "Anura Store · catálogo", "--", "sh", "-c",
+            onClicked: if (!catalogProc.running) catalogProc.running = true
+            Process {
+                id: catalogProc
+                onExited: win.refresh()        // la lista nueva se ve sin cerrar la Tienda
+                command: ["anura-tarea", "--titulo", "Anura Store · catálogo", "--", "sh", "-c",
                 'db="${XDG_CACHE_HOME:-$HOME/.cache}/anura-store/db"; mkdir -p "$db"; ln -sfn /var/lib/pacman/local "$db/local"; echo "Leyendo la lista de los repositorios…"; '
-                + 'flock "$db/../lock" sh -c "rm -f \\"\\$1/db.lck\\"; exec fakeroot -- pacman -Sy --dbpath \\"\\$1\\" --logfile /dev/null" sh "$db"; r=$?; flatpak update --system --appstream; exit $r'])
+                + 'flock "$db/../lock" sh -c "rm -f \\"\\$1/db.lck\\"; exec fakeroot -- pacman -Sy --dbpath \\"\\$1\\" --logfile /dev/null" sh "$db"; r=$?; flatpak update --system --appstream; exit $r']
+            }
         }
     }
 
@@ -445,9 +469,8 @@ AppWindow {
             anchors { right: parent.right; rightMargin: Theme.space4; verticalCenter: secTitle.verticalCenter }
             height: 36; accent: true
             themeIcon: "software-update-available-symbolic"
-            text: "Actualizar todo (" + win.updates.length + ")"
-            onClicked: Quickshell.execDetached(["anura-tarea", "--titulo", "Anura Store · actualizar todo", "--", "sh", "-c",
-                'echo "Actualizando el sistema…"; echo; sudo pacman -Syu; r=$?; flatpak update -y 2>/dev/null; exit $r'])
+            text: win.busyId === "*" ? "Actualizando…" : "Actualizar todo (" + win.updates.length + ")"
+            onClicked: win.updateAll()
         }
         // grilla
         GridView {
@@ -512,8 +535,8 @@ AppWindow {
                         width: 110; height: 36; radius: Theme.radiusXs + 2
                         accent: !parent.parent.isIn && !parent.parent.busy
                         opacity: parent.parent.busy ? 0.6 : 1
-                        text: parent.parent.busy ? "Instalando…" : modelData.update ? "Actualizar" : parent.parent.isIn ? "Abrir" : "Instalar"
-                        onClicked: if (!parent.parent.busy) { parent.parent.isIn ? win.launch(modelData) : win.install(parent.parent.chosen) }
+                        text: parent.parent.busy ? (win.busyVerb === "La desinstalación" ? "Quitando…" : win.busyVerb === "La actualización" ? "Actualizando…" : "Instalando…") : modelData.update ? "Actualizar" : parent.parent.isIn ? "Abrir" : "Instalar"
+                        onClicked: if (!parent.parent.busy) modelData.update ? win.updateOne(modelData) : parent.parent.isIn ? win.launch(modelData) : win.install(parent.parent.chosen)
                         // progreso dentro del botón: una franja de luz lo recorre mientras se trabaja (pacman y
                         // flatpak no dan un porcentaje fiable a la ventana, así que es indeterminado)
                         Item {
@@ -577,7 +600,7 @@ AppWindow {
             anchors.centerIn: grid
             spacing: Theme.space3
             readonly property bool noHits: win.query.trim().length > 1 && !win.searching
-            readonly property bool upToDate: win.cat === "actualizaciones" && win.query.trim().length < 2 && !upd.running
+            readonly property bool upToDate: win.cat === "actualizaciones" && win.query.trim().length < 2 && !upd.running && !win.updFailed
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: 64; height: 64; radius: 32
@@ -590,7 +613,7 @@ AppWindow {
             Txt {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: Math.min(implicitWidth, grid.width - Theme.space6 * 2); elide: Text.ElideRight
-                text: win.cat === "actualizaciones" && win.query.trim().length < 2 ? (upd.running ? "Buscando actualizaciones…" : "Todo está al día") : win.query.trim().length > 1 && win.searching ? "Buscando…" : count.running ? "Descargando la lista de apps…" : win.query.trim().length > 1 ? "Sin resultados para «" + win.query.trim() + "»" : "No hay apps para mostrar"
+                text: win.cat === "actualizaciones" && win.query.trim().length < 2 ? (upd.running ? "Buscando actualizaciones…" : win.updFailed ? "No se pudo buscar: revisa tu conexión a internet" : "Todo está al día") : win.query.trim().length > 1 && win.searching ? "Buscando…" : count.running ? "Descargando la lista de apps…" : win.query.trim().length > 1 ? "Sin resultados para «" + win.query.trim() + "»" : "No hay apps para mostrar"
                 font.pixelSize: Theme.bodySize + 2; font.weight: Font.Medium
             }
             Txt {
