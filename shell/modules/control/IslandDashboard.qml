@@ -411,12 +411,6 @@ OverlayWindow {
                         }
                     }
                 }
-                // copia «ribbit doctor» sin colores y sin tu usuario ni nombre de equipo, para pedir ayuda
-                Process {
-                    id: diagProc
-                    command: ["sh", "-c", "ribbit doctor 2>&1 | sed -e 's/\\x1b\\[[0-9;]*m//g' -e \"s/\\b$(id -un)\\b/usuario/g\" -e \"s/\\b$(cat /etc/hostname 2>/dev/null || echo zzzz)\\b/equipo/g\" | wl-copy"]
-                    onExited: Notifs.toast("Diagnóstico copiado", "Pégalo en el foro o en Discord al pedir ayuda", "edit-copy-symbolic")
-                }
                 Row {
                     spacing: Theme.space2
                     GlassButton {
@@ -425,7 +419,7 @@ OverlayWindow {
                     }
                     GlassButton {
                         text: "Copiar diagnóstico"; themeIcon: "edit-copy-symbolic"
-                        onClicked: diagProc.running = true
+                        onClicked: SystemStatus.copyDiagnostics()
                     }
                 }
 

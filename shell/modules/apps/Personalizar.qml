@@ -2049,12 +2049,11 @@ AppWindow {
                 Process {
                     id: fixProc
                     property string what: ""
-                    stdout: StdioCollector {
-                        onStreamFinished: {
-                            if (fixProc.what === "shaders") Notifs.toast("Shaders borrados", "Steam los vuelve a preparar la próxima vez que abras el juego", "edit-clear-all-symbolic")
-                            else Notifs.toast("Prefijo de Proton apartado", "Steam crea uno nuevo al abrir el juego. El anterior quedó como respaldo junto a él.", "edit-undo-symbolic")
-                            diagProc.running = true
-                        }
+                    onExited: code => {
+                        if (code !== 0) Notifs.toast(what === "shaders" ? "No se pudieron borrar los shaders" : "No se pudo apartar el prefijo", "Cierra el juego y Steam, y vuelve a intentarlo", "dialog-warning-symbolic")
+                        else if (what === "shaders") Notifs.toast("Shaders borrados", "Steam los vuelve a preparar la próxima vez que abras el juego", "edit-clear-all-symbolic")
+                        else Notifs.toast("Prefijo de Proton apartado", "Steam crea uno nuevo al abrir el juego. El anterior quedó como respaldo junto a él.", "edit-undo-symbolic")
+                        diagProc.running = true
                     }
                 }
 
@@ -2247,15 +2246,6 @@ AppWindow {
                         }
                     }
                 }
-                // diagnóstico para pedir ayuda: sin tu usuario, el nombre del equipo, direcciones IP ni MAC
-                Process {
-                    id: diagCopy
-                    command: ["sh", "-c", '{ grep -m1 PRETTY_NAME /etc/os-release | cut -d= -f2 | tr -d \'"\'; echo "Kernel $(uname -r)"; echo; '
-                        + 'ribbit doctor --tsv 2>/dev/null | awk -F"\\t" \'{ e = $1 == "ok" ? "[ok]  " : $1 == "warn" && $3 ~ /^no aplica/ ? "[n/a] " : $1 == "warn" ? "[aviso]" : "[error]"; print e " " $2 ": " $3 }\'; } '
-                        + '| sed -E -e "s/\\b$(id -un)\\b/usuario/g" -e "s/\\b$(cat /etc/hostname 2>/dev/null || echo zzzz)\\b/equipo/g" '
-                        + '-e "s/([0-9]{1,3}\\.){3}[0-9]{1,3}/x.x.x.x/g" -e "s/([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}/xx:xx:xx:xx:xx:xx/g" | wl-copy']
-                    onExited: Notifs.toast("Diagnóstico copiado", "Sin tu usuario, nombre de equipo ni direcciones · pégalo al pedir ayuda", "edit-copy-symbolic")
-                }
                 function inTerminal(cmd) {
                     Quickshell.execDetached(["anura-tarea", "--titulo", "Ribbit", "--", "sh", "-c", cmd])
                 }
@@ -2301,7 +2291,7 @@ AppWindow {
                         id: hBtns
                         anchors { right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
                         spacing: Theme.space2
-                        GlassButton { themeIcon: "edit-copy-symbolic"; text: "Copiar diagnóstico"; onClicked: diagCopy.running = true }
+                        GlassButton { themeIcon: "edit-copy-symbolic"; text: "Copiar diagnóstico"; onClicked: SystemStatus.copyDiagnostics() }
                         GlassButton { primary: true; themeIcon: "view-refresh-symbolic"; text: docProc.running ? "Revisando…" : "Volver a revisar"; onClicked: salud.check() }
                     }
                 }
