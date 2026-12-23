@@ -22,6 +22,10 @@ PartitionLabelsView, PartitionBarsView { background-color: transparent; color: #
 /* EFI/GPT y el ícono de recarga: sin el parche blanco de la paleta */
 BootInfoWidget, DeviceInfoWidget, QToolButton { background: transparent; border: none; }
 BootInfoWidget QLabel, DeviceInfoWidget QLabel { background: transparent; }   /* el parche era la etiqueta */
+/* pantalla «Instalar»: el botón del registro salía casi negro y las diapositivas, con un marco blanco */
+QToolButton { color: #8E8E99; padding: 4px 8px; }
+QToolButton:hover { color: #F2F2F5; }
+QTabWidget::pane { border: none; }
 /* Resumen: Calamares rellena cada descripción con la paleta clara (blanco) y el texto es claro:
    no se leía. Son las únicas QLabel con autoFillBackground. Sin padding ni borde: la página
    crecía y los botones Atrás/Instalar quedaban fuera de la ventana. */
