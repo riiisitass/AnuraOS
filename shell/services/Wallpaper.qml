@@ -17,7 +17,9 @@ Singleton {
 
     readonly property string assetsDir: Quickshell.shellDir + "/../assets/wallpapers"
     readonly property string fallback: assetsDir + "/" + (Theme.isDark ? "lago-noche.jpg" : "lago-dia.jpg")
-    readonly property string source: Quickshell.env("ANURA_WALLPAPER") || current || fallback
+    readonly property string source: Quickshell.env("ANURA_WALLPAPER") || (current !== broken && current) || fallback
+    // el archivo elegido ya no está (borrado, USB desconectado): se ve el de fábrica en vez de un escritorio negro
+    property string broken: ""
 
     // acento sugerido por fondo (por nombre); el resto usa el morado
     readonly property var tones: ({ "lago-noche": "#3B82F6", "lago-dia": "#2563EB", "ondas-noche": "#3B82F6", "ondas-dia": "#2563EB", "horizonte-noche": "#3B82F6", "horizonte-dia": "#60A5FA" })
@@ -48,18 +50,23 @@ Singleton {
             if (Theme.isDark !== isNight) root.set(root.current.replace(/[^/]*$/, mate + ".jpg"), true)
         }
     }
-    // Una foto elegida por el usuario (Archivos, «Elegir imagen…», escritorio). Las que Qt no puede mostrar tal cual
-    // (nombre con # ? %, foto girada por el celular, enorme, o de otro formato que el de su extensión) se guardan
-    // listas en ~/.local/share/anura/fondos; las demás se usan donde están. Si no se puede leer, se avisa.
-    readonly property string pickScript: "import sys,os,hashlib\n"
+    // Una foto elegida por el usuario (Archivos, «Elegir imagen…», escritorio) se copia a
+    // ~/.local/share/anura/fondos: así sigue aunque se borre de Descargas o se saque el USB. Las que Qt no puede
+    // mostrar tal cual (girada por el celular, enorme, otro formato que el de su extensión) se convierten.
+    // Las de la carpeta Fondos se usan donde están. Quedan las 5 últimas. Si no se puede leer, se avisa.
+    readonly property string pickScript: "import sys,os,hashlib,shutil,glob\n"
         + "from PIL import Image,ImageOps\n"
         + "Image.MAX_IMAGE_PIXELS=None\n"
         + "p=os.path.abspath(sys.argv[1]); im=Image.open(p); w,h=im.size\n"
-        + "ok=im.format in ('JPEG','PNG','WEBP') and im.getexif().get(274,1)==1 and w*h<4e7 and not set('#?%')&set(p)\n"
-        + "if ok: im.load(); print(p); sys.exit()\n"
+        + "ok=im.format in ('JPEG','PNG','WEBP') and im.getexif().get(274,1)==1 and w*h<4e7\n"
         + "d=os.path.join(os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share'),'anura/fondos'); os.makedirs(d,exist_ok=True)\n"
-        + "o=os.path.join(d,hashlib.md5((p+str(os.path.getmtime(p))).encode()).hexdigest()[:12]+'.jpg')\n"
-        + "im=ImageOps.exif_transpose(im).convert('RGB'); im.thumbnail((5120,5120)); im.save(o,quality=93); print(o)\n"
+        + "if ok and not set('#?%')&set(p) and (os.path.dirname(p)==d or os.path.basename(os.path.dirname(p)) in ('Fondos','Wallpapers','wallpapers')): im.load(); print(p); sys.exit()\n"
+        + "o=os.path.join(d,hashlib.md5((p+str(os.path.getmtime(p))).encode()).hexdigest()[:12]+'.'+({'JPEG':'jpg','PNG':'png','WEBP':'webp'}[im.format] if ok else 'jpg'))\n"
+        + "if ok: im.load(); shutil.copyfile(p,o)\n"
+        + "else: im=ImageOps.exif_transpose(im).convert('RGB'); im.thumbnail((5120,5120)); im.save(o,quality=93)\n"
+        + "os.utime(o)\n"
+        + "for x in sorted(glob.glob(d+'/*'),key=os.path.getmtime)[:-5]: os.remove(x)\n"
+        + "print(o)\n"
     function pick(p) { pickProc.running = false; pickProc.command = ["python3", "-c", pickScript, p]; pickProc.running = true }
     Process {
         id: pickProc
@@ -87,6 +94,7 @@ Singleton {
     function set(p, keepMode) {
         // elegir una imagen deja el fondo animado (su propio cuadro fijo no cuenta)
         if (!VideoWall.isPoster(p) && VideoWall.video !== "") VideoWall.stop()
+        broken = ""
         current = p
         if (!keepMode) syncMode(p)
         if (accentFromWallpaper) applyAccent()
@@ -121,6 +129,8 @@ Singleton {
     }
     Process {
         id: avg
+        // 1: Python no pudo abrir la imagen
+        onExited: code => { if (code === 1 && root.current !== "" && command[3] === root.current) root.broken = root.current }
         stdout: StdioCollector {
             onStreamFinished: {
                 const f = this.text.trim().split(/\s+/)
