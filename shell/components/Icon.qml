@@ -108,7 +108,7 @@ Item {
         // simbólico: archivo de la variante que contrasta, desde el índice de WhiteSur
         if (themeName.endsWith("-symbolic") && !_variantFailed) { const f = IconIndex.path(themeName, _lightGlyph); if (f) return f }
         // app sin ícono en el tema (paquetes buscados en la Tienda): ícono genérico, nunca un hueco vacío
-        return p || (themeName.endsWith("-symbolic") ? "" : Quickshell.iconPath("application-x-executable", true))
+        return p || (themeName.endsWith("-symbolic") ? "" : IconIndex.app(themeName) || Quickshell.iconPath("application-x-executable", true))
     }
     // la otra variante no siempre tiene el archivo en la misma carpeta: si falla, la del sistema
     property int _try: 0

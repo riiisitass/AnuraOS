@@ -20,6 +20,14 @@ Singleton {
         return c[0]
     }
 
+    // El nombre va por el entorno y no como argumento: «pgrep -f» y «pkill -f» encontraban a este mismo guion.
+    // Por eso «¿sigue abierta?» siempre decía que sí y «Salir» se cerraba a sí mismo antes de terminar la app.
+    readonly property string lib: `
+b="$ANURA_APP"; n=$(basename -- "$b"); n=\${n:0:15}
+esFlatpak() { case "$b" in */*) return 1 ;; *.*.*) command -v flatpak >/dev/null ;; *) return 1 ;; esac; }
+alive() { if esFlatpak; then flatpak ps --columns=application 2>/dev/null | grep -qxF -- "$b"; else pgrep -x -- "$n" >/dev/null || pgrep -f -- "$b" >/dev/null; fi; }
+`
+
     // pregunta si corre; cb(true/false)
     function check(app, cb) {
         const b = binOf(app)
@@ -32,19 +40,28 @@ Singleton {
         Process {
             property string bin
             property var cb
-            command: ["sh", "-c", 'n=$(basename -- "$1"); pgrep -x -- "${n:0:15}" >/dev/null || pgrep -f -- "$1" >/dev/null', "p", bin]
+            environment: ({ ANURA_APP: bin })
+            command: ["bash", "-c", root.lib + "alive"]
             onExited: code => { cb(code === 0); destroy() }
         }
     }
 
-    function quit(app) {
+    // classes: clases de sus ventanas abiertas; si la app no se deja cerrar por su nombre, se cierra el
+    // proceso dueño de esas ventanas
+    function quit(app, classes) {
         const b = binOf(app)
         if (!b) return
-        Quickshell.execDetached(["sh", "-c", `
-b="$1"; n=$(basename -- "$b"); n=\${n:0:15}
-alive() { pgrep -x -- "$n" >/dev/null || pgrep -f -- "$b" >/dev/null; }
-if [ "$n" = steam ]; then steam -shutdown >/dev/null 2>&1 & else pkill -TERM -x -- "$n" || pkill -TERM -f -- "$b"; fi
-for i in 1 2 3 4 5 6 7 8 9 10; do alive || exit 0; sleep 0.5; done
-pkill -KILL -x -- "$n" || pkill -KILL -f -- "$b"`, "salir", b])
+        Quickshell.execDetached({ environment: { ANURA_APP: b, ANURA_CLASES: (classes || []).join("\n") }, command: ["bash", "-c", root.lib + `
+ventanas() { [ -n "$ANURA_CLASES" ] && hyprctl clients -j | python3 -c '
+import json, os, sys
+c = os.environ["ANURA_CLASES"].split("\\n")
+print(*{w["pid"] for w in json.load(sys.stdin) if w["class"] in c and w["pid"] > 1})'; }
+espera() { for i in 1 2 3 4 5 6 7 8 9 10; do alive || [ -n "$(ventanas)" ] || return 0; sleep 0.5; done; return 1; }
+if [ "$n" = steam ]; then steam -shutdown >/dev/null 2>&1 &
+elif esFlatpak; then p=$(ventanas); [ -n "$p" ] && kill -TERM $p; sleep 1; flatpak kill "$b" 2>/dev/null
+else pkill -TERM -x -- "$n" || pkill -TERM -f -- "$b"; fi
+espera && exit 0
+if esFlatpak; then flatpak kill "$b" 2>/dev/null; else pkill -KILL -x -- "$n" || pkill -KILL -f -- "$b"; fi
+p=$(ventanas); [ -n "$p" ] && kill -KILL $p`] })
     }
 }
