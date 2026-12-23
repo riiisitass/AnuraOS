@@ -53,7 +53,7 @@ Singleton {
     readonly property bool active: player !== null
     readonly property string title: player ? (player.trackTitle || (player.isPlaying ? "Reproduciendo" : "En pausa")) : "Nada sonando"
     readonly property string artist: {
-        if (!player) return "Abre música o un video para verlo aquí"
+        if (!player) return "Abre música o un video"
         const a = player.trackArtist || ""
         return a + (a && player.identity ? " · " : "") + (player.identity || "")
     }
@@ -126,8 +126,12 @@ Singleton {
         lyrics = []; lyricsState = ""
         if (!lyricsWanted || !player || !player.trackTitle) return
         lyricsState = "buscando"
-        lrc.command = ["sh", "-c", 'curl -sfG --max-time 8 -A "AnuraOS" https://lrclib.net/api/get --data-urlencode "artist_name=$1" --data-urlencode "track_name=$2" ' + (player.length > 0 ? '--data-urlencode "duration=$3"' : '') + ' || curl -sfG --max-time 8 -A "AnuraOS" https://lrclib.net/api/search --data-urlencode "track_name=$2" --data-urlencode "artist_name=$1"',
-                       "letra", player.trackArtist || "", player.trackTitle || "", String(Math.round(player.length || 0))]
+        // varios artistas («A, B y C») o adornos del título («(Video Oficial)», «ft. …») no calzan con LRCLIB
+        const who = (player.trackArtist || "").split(/\s*(?:,|;|&|\bfeat\.?|\bft\.?|\s+y\s+|\s+x\s+)\s*/i)[0].replace(/\s*-\s*Topic$/i, "").replace(/VEVO$/, "").trim()
+        let song = player.trackTitle.replace(/\s*[\(\[][^\)\]]*(?:official|oficial|video|audio|lyric|letra|visuali[sz]er|feat|ft\.|remaster|prod)[^\)\]]*[\)\]]/gi, "").replace(/\s+(?:feat|ft)\.?\s.*$/i, "").trim()
+        if (who && song.toLowerCase().startsWith(who.toLowerCase() + " - ")) song = song.slice(who.length + 3).trim()
+        lrc.command = ["sh", "-c", 'curl -sfG --max-time 8 -A "AnuraOS" https://lrclib.net/api/get --data-urlencode "artist_name=$1" --data-urlencode "track_name=$2" ' + (player.length > 0 ? '--data-urlencode "duration=$3"' : '') + ' || curl -sfG --max-time 8 -A "AnuraOS" https://lrclib.net/api/search --data-urlencode "track_name=$4" --data-urlencode "artist_name=$5"',
+                       "letra", player.trackArtist || "", player.trackTitle || "", String(Math.round(player.length || 0)), song || player.trackTitle, who]
         lrc.key = trackKey
         lrc.running = true
     }
@@ -139,7 +143,11 @@ Singleton {
                 if (lrc.key !== root.trackKey) return
                 let j = null
                 try { j = JSON.parse(text) } catch (e) {}
-                if (Array.isArray(j)) j = j.find(x => x.syncedLyrics) ?? j[0] ?? null
+                if (Array.isArray(j)) {
+                    // la versión con duración más parecida, y mejor si viene sincronizada
+                    const len = root.length, far = x => len > 0 && x.duration > 0 ? Math.abs(x.duration - len) : 0
+                    j = j.filter(x => x.syncedLyrics || x.plainLyrics).sort((a, b) => (a.syncedLyrics ? 0 : 1) - (b.syncedLyrics ? 0 : 1) || far(a) - far(b))[0] ?? null
+                }
                 const out = []
                 if (j && j.syncedLyrics) {
                     for (const l of j.syncedLyrics.split("\n")) {

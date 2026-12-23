@@ -148,7 +148,7 @@ Singleton {
     }
     function alignTo(id, x, y) { const g = alignLines(id, x, y); return Qt.point(g.x ?? x, g.y ?? y) }
     function freeSpot(id, x, y, w, h, sw, sh) {
-        const others = widgets.filter(o => o.id !== id).map(o => { const c = sizeOf(o.id); return { x: o.x, y: o.y, w: c.w, h: c.h } })
+        const others = widgets.filter(o => o.id !== id).map(o => { const c = sizeOf(o.id, true); return { x: o.x, y: o.y, w: c.w, h: c.h } })
         const free = (px, py) => others.every(o => px + w + 8 <= o.x || o.x + o.w + 8 <= px || py + h + 8 <= o.y || o.y + o.h + 8 <= py)
         const inside = (px, py) => px >= leftLimit && py >= origin.y && px + w <= sw - 16 && py + h <= sh - 100
         // antes bastaba con no pisar otro widget: se podía soltar uno encima de los íconos
@@ -171,13 +171,21 @@ Singleton {
 
     // tamaño real en pantalla, con el tamaño elegido en sus opciones (chico/normal/grande)
     // (DeskWidget usa esta misma cuenta: si difieren, un widget nuevo se encima al que creció)
-    function sizeOf(id) {
+    // la tarjeta de música es baja y solo crece si la canción tiene letra; mientras se busca la de la
+    // canción siguiente conserva su alto, para no encogerse y crecer en cada cambio de tema
+    readonly property string _lyr: !Media.active ? "ninguna" : Media.lyricsState
+    property bool musicTall: false
+    on_LyrChanged: if (_lyr === "ok") musicTall = true; else if (_lyr === "ninguna") musicTall = false
+    // reserve: el tamaño más grande que puede tomar (al buscar huecos, para no pisar a otro al crecer)
+    function sizeOf(id, reserve) {
         const c = info(id) || { w: 300, h: 200 }
         const k = ({ chico: 0.85, normal: 1, grande: 1.2 })[opt(id, "size", "normal")] ?? 1
         let w = c.w, h = c.h
         if (id === "music") {
-            const st = opt(id, "style", "tarjeta")
-            if (st === "portada") { w = 300; h = 410 } else if (st === "letras") { w = 400; h = 300 }
+            const st = opt(id, "style", "letras")
+            if (st === "portada") { w = 300; h = 410 } else if (st === "letras") { w = 340; h = reserve || musicTall ? 196 : Media.active ? 112 : 96 }
+        } else if (id === "weather") {
+            if (opt(id, "days", false)) h = 196      // con pronóstico: antes se montaba sobre la sensación térmica
         } else if (id === "clock") {
             h = ({ apilado: 250, analogico: 250, texto: 210 })[opt(id, "style", "normal")] ?? h
         } else if (id === "perf") {
@@ -192,7 +200,7 @@ Singleton {
     function refit(id) {
         const w = widgets.find(x => x.id === id)
         if (!w) return
-        const c = sizeOf(id), s = Quickshell.screens[0]
+        const c = sizeOf(id, true), s = Quickshell.screens[0]
         const p = freeSpot(id, w.x, w.y, c.w, c.h, s ? s.width : 1920, s ? s.height : 1080)
         if (p.x !== w.x || p.y !== w.y) move(id, p.x, p.y)
     }
@@ -201,7 +209,7 @@ Singleton {
     function toggle(id) {
         if (has(id)) widgets = widgets.filter(w => w.id !== id)
         else {
-            const c = sizeOf(id)
+            const c = sizeOf(id, true)
             const s = Quickshell.screens[0]
             const p = freeSpot(id, origin.x, origin.y, c.w, c.h, s ? s.width : 1920, s ? s.height : 1080)
             widgets = widgets.concat([{ id: id, x: p.x, y: p.y }])

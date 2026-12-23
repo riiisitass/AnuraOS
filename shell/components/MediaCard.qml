@@ -43,31 +43,15 @@ Rectangle {
         rescaleSize: 32
     }
 
-    Rectangle {
-        id: art
+    RoundCover {
+        id: cover
         x: Theme.space4
         anchors.verticalCenter: parent.verticalCenter
         width: root.artSize; height: root.artSize
-        radius: Theme.radiusMd
-        clip: true
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-            GradientStop { position: 0.0; color: Theme.accentPurple }
-            GradientStop { position: 1.0; color: Theme.accentPurple }
-        }
-        Icon { anchors.centerIn: parent; themeName: "audio-x-generic-symbolic"; size: root.artSize * 0.4; color: "white"; visible: cover.status !== Image.Ready }
-        Image {
-            id: cover
-            anchors.fill: parent
-            source: Media.art
-            fillMode: Image.PreserveAspectCrop
-            sourceSize: Qt.size(root.artSize * 2, root.artSize * 2)
-            visible: cover.status === Image.Ready
-        }
     }
 
     Column {
-        anchors { left: art.right; leftMargin: Theme.space4; right: controls.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+        anchors { left: cover.right; leftMargin: Theme.space4; right: controls.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
         spacing: 3
         Txt { width: parent.width; text: Media.title; font.pixelSize: Theme.bodySize + (root.showProgress ? 4 : 1); font.weight: Font.DemiBold }
         Txt { width: parent.width; text: Media.artist; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }

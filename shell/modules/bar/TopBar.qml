@@ -418,18 +418,7 @@ kill -TERM "$p"; for i in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$p" 2>/dev/null || e
                 opacity: centerIsland.music ? 1 : 0
                 visible: opacity > 0
                 Behavior on opacity { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
-                Rectangle {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 32; height: 32; radius: Theme.radiusXs
-                    clip: true
-                    gradient: Gradient {
-                        GradientStop { position: 0.0; color: Theme.accentPurple }
-                        GradientStop { position: 1.0; color: Theme.accentPurple }
-                    }
-                    Image { id: barArt; anchors.fill: parent; source: Media.art; sourceSize: Qt.size(64, 64); fillMode: Image.PreserveAspectCrop; visible: barArt.status === Image.Ready }   // «barArt.status»: en esta barra hay otro elemento con id status
-                    // sin carátula: una nota en vez del cuadro vacío
-                    Icon { anchors.centerIn: parent; themeName: "audio-x-generic-symbolic"; size: 14; color: "white"; visible: barArt.status !== Image.Ready }
-                }
+                RoundCover { anchors.verticalCenter: parent.verticalCenter; width: 32; height: 32; radius: Theme.radiusXs; iconSize: 14 }
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
                     Txt { width: Math.min(implicitWidth, 220); text: Media.title; font.weight: Font.DemiBold; elide: Text.ElideRight }
