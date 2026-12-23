@@ -90,6 +90,10 @@ OverlayWindow {
     function uses(e) { return Prefs.launches[e.id] || 0 }
     // ── Acciones del sistema: se buscan igual que las apps («apagar», «wifi», «fondo»…) ──
     function sh(c) { return () => Quickshell.execDetached(["sh", "-c", c]) }
+    function offIn(min, label) {
+        Notifs.run(["shutdown", "-h", "+" + min], ["El equipo se apaga en " + label, "Para cancelarlo: «Cancelar el apagado» en el lanzador", "system-shutdown-symbolic"],
+                   ["No se pudo programar el apagado", "", "dialog-warning-symbolic"])
+    }
     readonly property var actions: [
         { name: "Apagar", icon: "system-shutdown-symbolic", k: "apagar shutdown power", run: () => Overlays.open("session") },
         { name: "Reiniciar", icon: "system-reboot-symbolic", k: "reiniciar reboot restart", run: () => Overlays.open("session") },
@@ -158,26 +162,34 @@ OverlayWindow {
         { name: "Nombre y perfil", where: "Personalizar › Perfil", icon: "preferences-system-symbolic", k: "nombre perfil usuario saludo", run: () => Overlays.app("personalizar", "perfil") },
         { name: "Información del sistema", where: "Personalizar › Acerca de", icon: "preferences-system-symbolic", k: "version sistema hardware acerca", run: () => Overlays.app("personalizar", "acerca") },
         { name: Desk.zen ? "Salir del Modo Zen" : "Modo Zen", where: "Super + Mayús + Z", icon: "view-fullscreen-symbolic", k: "zen concentracion foco sin distracciones ocultar barra dock", run: () => { Desk.zen = !Desk.zen } },
-        { name: "Reiniciar el audio", where: "PipeWire", icon: "audio-volume-high-symbolic", k: "reiniciar audio sonido pipewire no suena arreglar", run: sh('systemctl --user restart pipewire pipewire-pulse wireplumber && notify-send -a AnuraOS "Audio reiniciado"') },
+        { name: "Reiniciar el audio", where: "PipeWire", icon: "audio-volume-high-symbolic", k: "reiniciar audio sonido pipewire no suena arreglar", run: () => Notifs.run(["systemctl", "--user", "restart", "pipewire", "pipewire-pulse", "wireplumber"], ["Audio reiniciado", "", "audio-volume-high-symbolic"], ["No se pudo reiniciar el audio", "Cierra la sesión y vuelve a entrar", "dialog-warning-symbolic"]) },
         { name: "Reiniciar el Wi-Fi", where: "NetworkManager", icon: "network-wireless-symbolic", k: "reiniciar wifi red internet arreglar conexion", run: () => SystemStatus.restartWifi() },
         { name: "Cerrar la ventana que no responde", where: "Ctrl + Alt + Retroceso", icon: "window-close-symbolic", k: "matar cerrar ventana congelada colgada no responde forzar kill", run: sh("anura-matar-juego") },
         { name: "Temporizador de 10 minutos", icon: "alarm-symbolic", k: "timer temporizador alarma cuenta regresiva cocina", run: () => Timers.add(600000, "") },
-        { name: "Apagar en 30 minutos", icon: "system-shutdown-symbolic", k: "apagar programar temporizador 30 minutos dormir pelicula", run: sh('shutdown -h +30 && notify-send -a AnuraOS "El equipo se apaga en 30 minutos" "Para cancelarlo: «Cancelar el apagado» en el lanzador"') },
-        { name: "Apagar en 1 hora", icon: "system-shutdown-symbolic", k: "apagar programar temporizador hora 60 dormir pelicula", run: sh('shutdown -h +60 && notify-send -a AnuraOS "El equipo se apaga en 1 hora" "Para cancelarlo: «Cancelar el apagado» en el lanzador"') },
-        { name: "Cancelar el apagado", icon: "system-shutdown-symbolic", k: "cancelar apagado programado temporizador", run: sh('shutdown -c && notify-send -a AnuraOS "Apagado cancelado"') },
+        { name: "Apagar en 30 minutos", icon: "system-shutdown-symbolic", k: "apagar programar temporizador 30 minutos dormir pelicula", run: () => offIn(30, "30 minutos") },
+        { name: "Apagar en 1 hora", icon: "system-shutdown-symbolic", k: "apagar programar temporizador hora 60 dormir pelicula", run: () => offIn(60, "1 hora") },
+        { name: "Cancelar el apagado", icon: "system-shutdown-symbolic", k: "cancelar apagado programado temporizador", run: () => Notifs.run(["sh", "-c", "[ -e /run/systemd/shutdown/scheduled ] && shutdown -c"], ["Apagado cancelado", "", "system-shutdown-symbolic"], ["No hay ningún apagado programado", "", "system-shutdown-symbolic"]) },
         { name: "Impresoras", where: "Ajustes de impresión", icon: "printer-symbolic", k: "impresora imprimir escaner cups printer", run: sh("system-config-printer") },
         { name: "Administrador de tareas", where: "Mission Center", icon: "utilities-system-monitor-symbolic", k: "tareas procesos memoria cpu monitor", run: sh("missioncenter") }
     ].map(a => Object.assign(a, { action: true, id: "accion:" + a.name }))
 
     // ── Archivos de la carpeta personal (find, al dejar de escribir) ──
     property var fileHits: []
-    Timer { id: fileSearch; interval: 260; onTriggered: { finder.running = false; if (win.query.length >= 3 && !win.calc && !win.askMode) finder.running = true; else win.fileHits = [] } }
+    Timer { id: fileSearch; interval: 260; onTriggered: win.findFiles() }
+    // de a una búsqueda: si se siguió escribiendo mientras corría, al terminar se repite con lo último
+    function findFiles() {
+        if (query.length < 3 || calc || askMode) { fileHits = []; return }
+        if (finder.running) return
+        finder.asked = query; finder.running = true
+    }
     onQueryChanged: fileSearch.restart()
     Process {
         id: finder
-        command: ["sh", "-c", 'timeout 2 find "$HOME" -maxdepth 4 \\( -path "$HOME/.*" -prune \\) -o -iname "*$1*" -printf "%y\\t%p\\n" 2>/dev/null | head -n 6', "buscar", win.query]
+        property string asked: ""
+        onExited: if (asked !== win.query) win.findFiles()
+        command: ["sh", "-c", 'timeout 2 find "$HOME" -maxdepth 4 \\( -path "$HOME/.*" -prune \\) -o -iname "*$1*" -printf "%y\\t%p\\n" 2>/dev/null | head -n 6', "buscar", finder.asked]
         stdout: StdioCollector {
-            onStreamFinished: win.fileHits = text.split("\n").filter(x => x.indexOf("\t") > 0).map(l => {
+            onStreamFinished: if (finder.asked === win.query) win.fileHits = text.split("\n").filter(x => x.indexOf("\t") > 0).map(l => {
                 const dir = l[0] === "d", f = l.slice(l.indexOf("\t") + 1)
                 const ext = (f.split(".").pop() || "").toLowerCase()
                 const icon = dir ? "folder" : ["png", "jpg", "jpeg", "webp", "gif", "svg"].includes(ext) ? "image-x-generic"
@@ -320,7 +332,7 @@ OverlayWindow {
         if (!e) return
         if (e.action) { Overlays.close(); e.run(); return }
         Prefs.countLaunch(e.id)
-        e.execute()
+        AppProc.launch(e)
         Overlays.close()
     }
     // juegos que no son de Steam (los de Steam se abren por URL: la superposición iría sobre Steam, no el juego)
@@ -685,7 +697,7 @@ esac`, "desinstalar", e.id, e.name])
                         visible: !!cell.modelData.where
                         anchors.top: parent.bottom; anchors.topMargin: 2
                         width: parent.width; horizontalAlignment: Text.AlignHCenter
-                        text: "En " + (cell.modelData.where || "")
+                        text: (/ \+ /.test(cell.modelData.where || "") ? "" : "En ") + (cell.modelData.where || "")
                         color: Theme.textSecondary; font.pixelSize: Theme.labelSize - 1
                         wrapMode: Text.WordWrap; maximumLineCount: 2
                         elide: Text.ElideRight

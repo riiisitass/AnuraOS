@@ -118,7 +118,7 @@ PanelWindow {
         // (antes, varios clics seguidos abrían una ventana por clic y trababan el equipo)
         if (launching === app.id) return
         launching = app.id; launchEnd.restart()
-        if (app.entry) { app.entry.execute(); return }
+        if (app.entry) { AppProc.launch(app.entry); return }
         console.log("[dock] abrir:", app.label, app.cmd.join(" "))
         // Si el programa no está instalado, solo queda el aviso en el log.
         if (app.id === "installer") { Quickshell.execDetached(app.cmd); return }

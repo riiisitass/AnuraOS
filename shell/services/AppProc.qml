@@ -9,6 +9,14 @@ import Quickshell.Io
 Singleton {
     id: root
 
+    // abre una app. Quickshell no mira «Terminal=true»: las de consola (nvtop…) arrancaban sin ventana y no se veía nada
+    function launch(e) {
+        if (!e) return
+        if (e.runInTerminal && (e.command || []).length)
+            Quickshell.execDetached({ command: ["kitty", "--title", e.name].concat(e.command), workingDirectory: e.workingDirectory || Quickshell.env("HOME") })
+        else e.execute()
+    }
+
     // ejecutable de una app del dock o del lanzador ("" si no se sabe)
     function binOf(app) {
         if (!app) return ""

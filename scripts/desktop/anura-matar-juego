@@ -12,4 +12,6 @@ kill -9 "$pid" 2>/dev/null
 if [ -n "$wine" ] || printf '%s' "$name" | grep -qiE '\.exe$|^steam_app_'; then
     WINEPREFIX=$wine wineserver -k 2>/dev/null
 fi
-notify-send -a AnuraOS -i process-stop-symbolic "Juego cerrado" "${name:-La ventana} dejó de responder y se cerró" 2>/dev/null
+if [ -d "/proc/$pid" ] && ! grep -q '^State:.Z' "/proc/$pid/status" 2>/dev/null; then sleep 1; fi
+if kill -0 "$pid" 2>/dev/null; then notify-send -a AnuraOS -i dialog-warning-symbolic "No se pudo cerrar" "${name:-La ventana} sigue abierta" 2>/dev/null
+else notify-send -a AnuraOS -i process-stop-symbolic "Ventana cerrada" "Se forzó el cierre de ${name:-la ventana}" 2>/dev/null; fi
