@@ -39,7 +39,8 @@ AppWindow {
     }
     Process {
         id: dnsRun
-        onExited: code => { if (code !== 0) { Notifs.toast("DNS", "No se cambió (¿cancelaste la contraseña?)", "dialog-warning-symbolic"); win.dns = "auto" } }
+        onExited: code => { if (code !== 0) { Notifs.toast("DNS", "No se cambió (¿cancelaste la contraseña?)", "dialog-warning-symbolic"); win.dns = before } }
+        property string before: "auto"
     }
     Process {
         id: batRun
@@ -842,7 +843,7 @@ AppWindow {
                 Row {
                     spacing: Theme.space2
                     GlassButton { themeIcon: "view-reveal-symbolic"; text: "Vista previa"; onClicked: Quickshell.execDetached(["qs", "-p", Quickshell.shellDir + "/shell.qml", "ipc", "call", "lock", "preview"]) }
-                    GlassButton { themeIcon: "system-lock-screen-symbolic"; text: "Bloquear ahora"; onClicked: Quickshell.execDetached(["sh", "-c", "pidof hyprlock || qs -p ~/.config/anura/shell/shell.qml ipc call lock now || hyprlock"]) }
+                    GlassButton { themeIcon: "system-lock-screen-symbolic"; text: "Bloquear ahora"; onClicked: Quickshell.execDetached(["anura-bloquear"]) }
                 }
                 // tipografía del reloj: cada opción se muestra escrita en su letra
                 Label { text: "Reloj" }
@@ -1668,7 +1669,7 @@ AppWindow {
                         GlassButton {
                             required property var modelData
                             text: modelData[1]; accent: win.dns === modelData[0]
-                            onClicked: if (win.dns !== modelData[0]) { win.dns = modelData[0]; dnsRun.command = ["pkexec", "/usr/bin/ribbit", "dns", modelData[0]]; dnsRun.running = true }
+                            onClicked: if (win.dns !== modelData[0] && !dnsRun.running) { dnsRun.before = win.dns; win.dns = modelData[0]; dnsRun.command = ["pkexec", "/usr/bin/ribbit", "dns", modelData[0]]; dnsRun.running = true }
                         }
                     }
                 }
@@ -2572,11 +2573,11 @@ AppWindow {
                 }
                 Process {
                     id: upd
-                    command: ["sh", "-c", "n=$( (checkupdates 2>/dev/null; flatpak remote-ls --updates 2>/dev/null) | grep -c .); echo $n"]
+                    command: ["sh", "-c", "a=$(checkupdates 2>/dev/null); r=$?; [ $r = 0 ] || [ $r = 2 ] || { echo x; exit; }; { printf '%s\\n' \"$a\"; flatpak remote-ls --updates 2>/dev/null; } | grep -c ."]
                     stdout: StdioCollector {
                         onStreamFinished: {
                             const n = parseInt(text.trim()) || 0
-                            sysinfo.updates = n === 0 ? "Tu sistema está actualizado." : n + (n === 1 ? " actualización disponible: ábrela en Anura Store." : " actualizaciones disponibles: ábrelas en Anura Store.")
+                            sysinfo.updates = text.trim() === "x" ? "No se pudo buscar: revisa tu conexión a internet." : n === 0 ? "Tu sistema está actualizado." : n + (n === 1 ? " actualización disponible: ábrela en Anura Store." : " actualizaciones disponibles: ábrelas en Anura Store.")
                         }
                     }
                 }
@@ -2589,15 +2590,15 @@ AppWindow {
                 spacing: Theme.space6
                 Item {
                     width: parent.width; height: 60
-                    SectionTitle { width: parent.width - 220; title: "Presets de la comunidad"; sub: "Explora, prueba e instala temas creados por la comunidad AnuraOS." }
+                    SectionTitle { width: parent.width - 220; title: "Presets"; sub: "Fondo, acento, modo y cristal en un clic. «Probar» se revierte solo al cerrar Personalizar." }
                     Rectangle {
                         anchors.right: parent.right
                         width: sp.implicitWidth + 64; height: 44; radius: Theme.radiusMd
                         gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Theme.accentPurple } }
                         Row {
                             anchors.centerIn: parent; spacing: Theme.space2
-                            Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "go-up-symbolic"; size: 14; color: "white" }
-                            Txt { id: sp; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "Subir mi preset"; color: "white"; font.weight: Font.DemiBold }
+                            Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "document-save-symbolic"; size: 14; color: "white" }
+                            Txt { id: sp; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "Guardar mi preset"; color: "white"; font.weight: Font.DemiBold }
                         }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.exportPreset() }
                     }
@@ -2673,6 +2674,6 @@ AppWindow {
     function exportPreset() {
         const o = { name: "Mi preset", wallpaper: Wallpaper.source, accent: Theme.accentPurple.toString(), dark: Theme.isDark, glass: Prefs.glass }
         Quickshell.execDetached(["sh", "-c", 'd="${XDG_DOCUMENTS_DIR:-$HOME/Documentos}"; mkdir -p "$d"; printf %s "$1" > "$d/mi-preset-anura.json"', "sh", JSON.stringify(o)])
-        Notifs.toast("Preset exportado", "~/Documentos/mi-preset-anura.json: súbelo a la comunidad", "document-save-symbolic")
+        Notifs.toast("Preset exportado", "~/Documentos/mi-preset-anura.json, listo para compartir", "document-save-symbolic")
     }
 }
