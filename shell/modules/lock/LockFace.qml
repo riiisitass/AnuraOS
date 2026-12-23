@@ -42,6 +42,7 @@ Item {
         width: implicitWidth
         text: Prefs.lockShortDate ? Clock.date : Clock.longDate
         font.pixelSize: Math.round(29 * root.k)
+        font.weight: Theme.isDark ? Font.Normal : Font.DemiBold
         color: Theme.isDark ? Theme.textSecondary : overLight ? "#11151E" : "white"
         style: Theme.isDark ? Text.Normal : Text.Raised
         styleColor: overLight ? Qt.rgba(1, 1, 1, 0.45) : Qt.rgba(0, 0, 0, 0.45)

@@ -73,7 +73,7 @@ Singleton {
                     const nowH = new Date().getHours(), hs = []
                     j.weather.slice(0, 2).forEach((w, di) => (w.hourly || []).forEach(x => {
                         const h = Math.floor(parseInt(x.time) / 100) + di * 24
-                        if (h > nowH) hs.push({ t: (h % 24) + " h", temp: x.tempC + "°", icon: root.iconFor(parseInt(x.weatherCode)) })
+                        if (h > nowH) hs.push({ t: String(h % 24).padStart(2, "0") + " h", temp: x.tempC + "°", icon: root.iconFor(parseInt(x.weatherCode)) })
                     }))
                     root.hours = [{ t: "Ahora", temp: root.temp, icon: root.icon }].concat(hs.slice(0, 4))
                     root.fetched = Date.now()

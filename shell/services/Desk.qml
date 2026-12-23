@@ -197,7 +197,8 @@ Singleton {
             if (st === "portada") { w = 300; h = 410 } else if (st === "letras") { w = 340; h = reserve || musicTall ? 196 : Media.active ? 112 : 96 }
         } else if (id === "weather") {
             if (opt(id, "days", false)) h = 196      // con pronóstico: antes se montaba sobre la sensación térmica
-            if (opt(id, "hours", false)) h += 68
+            // con los próximos días también a la vista, aire entre las dos filas y bajo la última
+            if (opt(id, "hours", false)) h += opt(id, "days", false) ? 90 : 68
         } else if (id === "clock") {
             h = ({ apilado: 250, analogico: 250, texto: 210 })[opt(id, "style", "normal")] ?? h
         } else if (id === "perf") {

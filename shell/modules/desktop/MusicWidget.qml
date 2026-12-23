@@ -22,7 +22,9 @@ Item {
         property string icon
         property bool main: false
         property bool lit: false
+        property bool quiet: false         // discreto hasta que pasas el puntero
         property int glyph: 16
+        opacity: quiet && !rh.hovered ? 0.7 : 1
         signal tapped()
         width: 28; height: width; radius: width / 2
         color: main ? (Theme.isDark ? Theme.textPrimary : Theme.accentSolid) : rh.hovered ? Theme.hoverTint : "transparent"
@@ -79,9 +81,9 @@ Item {
                 id: ctl
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                 spacing: 2
-                Round { anchors.verticalCenter: parent.verticalCenter; visible: root.hot && (Media.player?.canGoPrevious ?? false); icon: "media-skip-backward-symbolic"; onTapped: Media.previous() }
+                Round { anchors.verticalCenter: parent.verticalCenter; width: 26; quiet: true; visible: Media.player?.canGoPrevious ?? false; icon: "media-skip-backward-symbolic"; onTapped: Media.previous() }
                 Round { main: true; width: 36; icon: Media.playing ? "media-playback-pause-symbolic" : "media-playback-start-symbolic"; onTapped: Media.toggle() }
-                Round { anchors.verticalCenter: parent.verticalCenter; visible: Media.player?.canGoNext ?? false; icon: "media-skip-forward-symbolic"; onTapped: Media.next() }
+                Round { anchors.verticalCenter: parent.verticalCenter; width: 26; quiet: true; visible: Media.player?.canGoNext ?? false; icon: "media-skip-forward-symbolic"; onTapped: Media.next() }
             }
         }
         LyricsList {

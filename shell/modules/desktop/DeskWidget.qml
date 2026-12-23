@@ -245,7 +245,9 @@ PanelWindow {
             Row {
                 id: hoursRow
                 visible: win.o("hours", false)
-                anchors.bottom: parent.bottom
+                readonly property bool both: visible && win.o("days", false)
+                readonly property real lift: visible ? height + (both ? 24 : 12) : 0   // lo que sube el resto
+                anchors { bottom: parent.bottom; bottomMargin: both ? 6 : 0 }
                 width: parent.width; height: visible ? 56 : 0
                 Repeater {
                     model: hoursRow.visible ? Weather.hours : []
@@ -261,7 +263,7 @@ PanelWindow {
             }
             // pronóstico de hoy, mañana y pasado (opción del widget)
             Row {
-                anchors { bottom: parent.bottom; bottomMargin: hoursRow.visible ? hoursRow.height + 12 : 0 }
+                anchors { bottom: parent.bottom; bottomMargin: hoursRow.lift }
                 width: parent.width
                 visible: win.o("days", false) && Weather.days.length > 0
                 Repeater {
@@ -302,7 +304,7 @@ PanelWindow {
                 }
             }
             Column {
-                anchors { bottom: parent.bottom; bottomMargin: hoursRow.visible ? hoursRow.height + 12 : 0 }
+                anchors { bottom: parent.bottom; bottomMargin: hoursRow.lift }
                 width: parent.width
                 visible: !(win.o("days", false) && Weather.days.length > 0)
                 Txt { font.family: win.ff; width: parent.width; text: Weather.desc || "Sin datos del clima"; font.weight: Font.Medium }
