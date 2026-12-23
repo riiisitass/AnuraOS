@@ -63,7 +63,7 @@ PanelWindow {
                     opacity: pin.fade
                     Image {
                         anchors.fill: parent
-                        source: "file://" + pin.path
+                        source: Paths.url(pin.path)
                         cache: false; smooth: true; mipmap: pin.zoom < 1
                     }
                 }

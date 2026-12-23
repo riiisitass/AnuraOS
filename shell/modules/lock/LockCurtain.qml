@@ -120,7 +120,7 @@ PanelWindow {
             Image {
                 anchors.fill: parent
                 visible: !surf.ok
-                source: win.active && !surf.ok && Wallpaper.source ? "file://" + Wallpaper.source : ""
+                source: win.active && !surf.ok && Wallpaper.source ? Paths.url(Wallpaper.source) : ""
                 sourceSize.width: 1920
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: false

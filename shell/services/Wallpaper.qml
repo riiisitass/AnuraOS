@@ -85,8 +85,8 @@ Singleton {
     }
     // keepMode: la presentación automática no toca el modo; elegir a mano un fondo «-dia» o «-noche» sí
     function set(p, keepMode) {
-        // elegir una imagen deja el fondo animado (su cuadro fijo, VideoWall.poster, no cuenta)
-        if (p !== VideoWall.poster && VideoWall.video !== "") VideoWall.stop()
+        // elegir una imagen deja el fondo animado (su propio cuadro fijo no cuenta)
+        if (!VideoWall.isPoster(p) && VideoWall.video !== "") VideoWall.stop()
         current = p
         if (!keepMode) syncMode(p)
         if (accentFromWallpaper) applyAccent()

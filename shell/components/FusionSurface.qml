@@ -25,7 +25,7 @@ Item {
         id: wall
         anchors.fill: parent
         visible: false
-        source: root.source ? "file://" + root.source : ""
+        source: root.source ? Paths.url(root.source) : ""
         // con 8 % de más: el bloqueo la muestra con un leve acercamiento
         sourceSize.width: Math.min(3840, Math.ceil((root.width > 0 ? root.width : 1920) * Screen.devicePixelRatio * 1.08))
         mipmap: true

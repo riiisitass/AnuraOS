@@ -11,7 +11,7 @@ import "../theme"
 //   · Se pausa (por el socket IPC de mpv) con una ventana a pantalla completa o maximizada,
 //     en el Modo Juego, con la batería baja sin cargador o con la pantalla bloqueada.
 //   · La primera vez instala mpvpaper (≈ 8 MB con mpv; no viene en la ISO). Del video se saca
-//     un cuadro (fondo-video.jpg) que hace de fondo fijo para el bloqueo, hyprlock y los colores.
+//     un cuadro (fondo-video-….jpg) que hace de fondo fijo para el bloqueo, hyprlock y los colores.
 // Se elige con clic derecho en Archivos › «Usar como fondo animado» (ipc call wallpaper video <ruta>).
 Singleton {
     id: root
@@ -20,7 +20,9 @@ Singleton {
     readonly property bool playing: player.running && sock.connected
     property bool locked: false                   // la cortina de bloqueo lo avisa
     property string status: ""                    // mensaje de la última preparación (para Personalizar)
-    readonly property string poster: Quickshell.env("HOME") + "/.local/state/anura/fondo-video.jpg"
+    // el cuadro fijo lleva un nombre nuevo por video: con el mismo, la imagen ya cargada no cambiaba
+    readonly property string posterBase: Quickshell.env("HOME") + "/.local/state/anura/fondo-video"
+    function isPoster(p) { return p.startsWith(posterBase) }
     readonly property string sockPath: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/anura-mpv.sock"
 
     readonly property bool shouldPause: (Hyprland.focusedWorkspace?.hasFullscreen ?? false) || SystemStatus.gameMode || locked
@@ -49,12 +51,14 @@ Singleton {
     function use(path) {
         if (!/\.(mp4|webm|mkv|mov)$/i.test(path)) { status = "Ese archivo no es un video compatible (.mp4, .webm, .mkv)"; return }
         status = "Preparando el fondo animado…"
+        prep.running = false              // otro video todavía preparándose: ya no se quiere
+        const poster = posterBase + "-" + Date.now() + ".jpg"
         prep.command = ["sh", "-c",
-            'command -v mpvpaper >/dev/null || pkexec pacman -S$([ -s /var/lib/pacman/sync/extra.db ] || echo y) --noconfirm --needed mpvpaper >/dev/null 2>&1 || { echo falta; exit; }; '
+            'command -v mpvpaper >/dev/null || anura-tarea --titulo "Fondo animado" -- anura-instalar mpvpaper >/dev/null 2>&1; command -v mpvpaper >/dev/null || { echo falta; exit; }; '
             + 'mkdir -p "$(dirname "$2")"; ffmpeg -y -loglevel error -ss 1 -i "$1" -frames:v 1 -vf "scale=1920:-2" "$2" 2>/dev/null '
             + '|| ffmpeg -y -loglevel error -i "$1" -frames:v 1 -vf "scale=1920:-2" "$2" 2>/dev/null; [ -s "$2" ] && echo listo || echo sincuadro',
             "sh", path, poster]
-        prep.pending = path
+        prep.pending = path; prep.poster = poster
         prep.running = true
     }
     function stop() { video = ""; status = ""; save(); killAll() }
@@ -62,13 +66,19 @@ Singleton {
     Process {
         id: prep
         property string pending: ""
+        property string poster: ""
         stdout: StdioCollector {
             onStreamFinished: {
                 const r = this.text.trim()
+                if (r === "") return          // cancelado: se eligió otro video
                 if (r === "falta") { root.status = "No se pudo instalar mpvpaper (¿sin internet?)"; return }
                 root.video = prep.pending
                 root.status = ""
-                if (r === "listo") Wallpaper.set(root.poster, true)
+                if (r === "listo") {
+                    Wallpaper.set(prep.poster, true)
+                    // los cuadros de videos anteriores ya no se usan
+                    Quickshell.execDetached(["find", root.posterBase.replace(/\/[^\/]*$/, ""), "-maxdepth", "1", "-name", "fondo-video*.jpg", "!", "-name", prep.poster.split("/").pop(), "-delete"])
+                }
                 root.save()
             }
         }

@@ -455,7 +455,7 @@ done`, "deshacer"].concat(lastTrashed))
                 visible: status === Image.Ready
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 8; width: 52; height: 48
-                source: win.iconFor(it.modelData) === "image-x-generic" && !it.modelData.name.toLowerCase().endsWith(".svg") ? "file://" + win.path(it.modelData.name) : ""
+                source: win.iconFor(it.modelData) === "image-x-generic" && !it.modelData.name.toLowerCase().endsWith(".svg") ? Paths.url(win.path(it.modelData.name)) : ""
                 sourceSize: Qt.size(104, 96)
                 fillMode: Image.PreserveAspectFit
                 asynchronous: true
