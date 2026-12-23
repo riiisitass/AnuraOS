@@ -163,10 +163,13 @@ Singleton {
     property bool airplane: false
     function setAirplane(on) {
         airplane = on
-        if (on) Quickshell.execDetached(["anura-wifi", "avion", "on"])
-        else wifiOn.running = true
-        Notifs.toast(on ? "Modo avión activado" : "Modo avión desactivado",
-                     on ? "Wi-Fi y Bluetooth apagados" : "Wi-Fi y Bluetooth vuelven a encenderse", "airplane-mode-symbolic")
+        if (!on) {
+            wifiOn.running = true
+            Notifs.toast("Modo avión desactivado", "Wi-Fi y Bluetooth vuelven a encenderse", "airplane-mode-symbolic")
+            return
+        }
+        Notifs.run(["anura-wifi", "avion", "on"], ["Modo avión activado", "Wi-Fi y Bluetooth apagados", "airplane-mode-symbolic"],
+                   ["No se pudo activar el modo avión", "Las radios siguen encendidas", "dialog-warning-symbolic"], () => rfState.running = true)
     }
     // El estado sale siempre de rfkill y se vuelve a leer con cada cambio («rfkill event» duerme hasta que pasa algo).
     // Antes se leía una vez al arrancar: si la tarjeta Wi-Fi aparecía después, «Modo avión» quedaba encendido.
@@ -201,13 +204,17 @@ Singleton {
             + "      capture.props = { node.name = \"anura-mic-captura\" node.passive = true }\n"
             + "      source.props = { node.name = \"anura-mic-limpio\" node.description = \"Micrófono sin ruido\" }\n"
             + "    }\n  }\n]\n"
-        Quickshell.execDetached(["sh", "-c", 'f=$1; if [ "$2" = 1 ]; then mkdir -p "$(dirname "$f")"; printf %b "$3" > "$f"; else rm -f "$f"; fi; '
-            + 'systemctl --user restart pipewire.service; '
+        // el aviso sale cuando el micrófono limpio aparece de verdad; si no aparece, se vuelve al de siempre
+        Notifs.run(["sh", "-c", 'f=$1; if [ "$2" = 1 ]; then mkdir -p "$(dirname "$f")"; printf %b "$3" > "$f"; else rm -f "$f"; fi; '
+            + 'systemctl --user restart pipewire.service || exit 1; [ "$2" = 1 ] || exit 0; '
             // con el filtro, su micrófono pasa a ser el de por defecto (WirePlumber recuerda el anterior para cuando se quita)
-            + 'if [ "$2" = 1 ]; then for i in $(seq 20); do sleep 0.5; pactl set-default-source anura-mic-limpio 2>/dev/null && break; done; fi',
-            "sin-ruido", _noiseConf, on ? "1" : "0", conf])
-        Notifs.toast(on ? "Micrófono sin ruido" : "Micrófono normal",
-                     on ? "Se filtran el ventilador, el teclado y el eco" : "El filtro de ruido está apagado", "audio-input-microphone-symbolic")
+            + 'for i in $(seq 20); do sleep 0.5; pactl set-default-source anura-mic-limpio 2>/dev/null && exit 0; done; '
+            + 'rm -f "$f"; systemctl --user restart pipewire.service; exit 1',
+            "sin-ruido", _noiseConf, on ? "1" : "0", conf],
+            on ? ["Micrófono sin ruido", "Ya filtra el ruido y el eco en llamadas y grabaciones", "audio-input-microphone-symbolic"]
+               : ["Micrófono normal", "Se quitó el filtro de ruido", "audio-input-microphone-symbolic"],
+            ["No se pudo cambiar el micrófono", "El filtro de ruido no arrancó: quedó el micrófono de siempre", "dialog-warning-symbolic"],
+            ok => { if (!ok) root.noiseSuppress = false })
     }
     Process {
         running: true

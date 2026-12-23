@@ -37,7 +37,7 @@ encender() {
 case ${1:-} in
     avion)
         if [[ ${2:-} == on ]]; then
-            for id in $(radios); do rfkill block "$id"; done
+            r=0; for id in $(radios); do rfkill block "$id" || r=1; done; exit $r
         else
             encender
         fi ;;
