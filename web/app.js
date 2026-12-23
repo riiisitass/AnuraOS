@@ -4,6 +4,7 @@
 
   document.documentElement.classList.add("js");
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const smallScreen = window.matchMedia("(max-width: 700px)").matches;
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
   const cap = (name, w) => "assets/capturas/" + name + "-" + w + ".webp";
@@ -108,7 +109,7 @@
   };
   paintClock();
   window.setInterval(paintClock, 30000);
-  if (isle && !reduced) {
+  if (isle && !reduced && !smallScreen) {
     const order = ["clock", "music", "clock", "ribbit", "clock", "game"];
     let k = 0, rounds = 0, timer = 0, seen = false;
     const run = (on) => {
