@@ -1,0 +1,13 @@
+# AnuraOS: «Configurar como fondo del escritorio» de Thunar solo funciona en XFCE y repetía a «Usar como fondo
+# de pantalla». Se quita el complemento que la agrega cada vez que Thunar se instala o actualiza.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = thunar
+Target = anura-settings
+
+[Action]
+Description = AnuraOS: quitando la opción de fondo que solo sirve en XFCE...
+When = PostTransaction
+Exec = /usr/bin/rm -f /usr/lib/thunarx-3/thunar-wallpaper-plugin.so
