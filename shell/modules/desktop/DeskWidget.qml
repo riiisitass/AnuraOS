@@ -105,6 +105,7 @@ PanelWindow {
     // al soltar, la foto se queda un instante mientras el compositor ubica la capa: sin parpadeo
     Timer { id: dropHold; interval: 220; onTriggered: { win.shot = ""; win._grab = null } }
     function startDrag() {
+        dropHold.stop(); shot = ""; _grab = null      // la espera del arrastre anterior borraba la foto de este
         holdX = px; holdY = py
         dragging = true
         card.grabToImage(r => { win._grab = r; win.shot = r.url }, Qt.size(Math.ceil(card.width * devicePixelRatio), Math.ceil(card.height * devicePixelRatio)))
@@ -145,7 +146,7 @@ PanelWindow {
             on: (win.cover || win.lyricsView) && win.o("halo", true) && !win.noBg
             opacity: win.cover ? 0.5 : 0.34
         }
-        // arrastre desde el fondo de la tarjeta (umbral de 6 px: un clic no lo mueve)
+        // arrastre desde el fondo de la tarjeta (umbral de 10 px: un clic no lo mueve)
         MouseArea {
             anchors.fill: parent
             acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -154,11 +155,16 @@ PanelWindow {
             // posición en pantalla = local + posición de la tarjeta + margen de la capa
             function g(m) { return Qt.point(m.x + win.margins.left, m.y + win.margins.top) }
             property point start
-            onPressed: m => { if (m.button === Qt.LeftButton) start = g(m) }
+            // recién soltado, la capa todavía viaja a su lugar: el puntero se mediría contra el sitio viejo y un
+            // segundo clic parecía un arrastre (el marco se iba solo y el widget quedaba atrás)
+            onPressed: m => {
+                if (dropHold.running) { m.accepted = false; return }
+                if (m.button === Qt.LeftButton) start = g(m)
+            }
             onPositionChanged: m => {
                 if (!(m.buttons & Qt.LeftButton)) return
                 const p = g(m)
-                if (!win.dragging && Math.abs(p.x - start.x) + Math.abs(p.y - start.y) < 6) return
+                if (!win.dragging && Math.hypot(p.x - start.x, p.y - start.y) < 10) return
                 if (!win.dragging) win.startDrag()
                 win.dx = p.x - start.x; win.dy = p.y - start.y
                 Desk.drag = { id: win.wid, x: win.px, y: win.py, w: card.width, h: card.height, ox: 0, oy: 0 }
