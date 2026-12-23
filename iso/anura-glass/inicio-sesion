@@ -1,0 +1,9 @@
+#!/bin/sh
+# Compositor del inicio de sesión (system/etc/sddm.conf.d/anura-sddm.conf) con el teclado elegido al instalar.
+# cage lo toma del entorno: con «latam» escrito a mano, una contraseña con símbolos fallaba en otros teclados.
+f=/etc/X11/xorg.conf.d/00-keyboard.conf
+opcion() { sed -n "s/^[[:space:]]*Option[[:space:]]*\"$1\"[[:space:]]*\"\([^\"]*\)\".*/\1/p" "$f" 2>/dev/null | head -1; }
+XKB_DEFAULT_LAYOUT=$(opcion XkbLayout); XKB_DEFAULT_VARIANT=$(opcion XkbVariant); XKB_DEFAULT_OPTIONS=$(opcion XkbOptions)
+[ -n "$XKB_DEFAULT_LAYOUT" ] || { XKB_DEFAULT_LAYOUT=latam; XKB_DEFAULT_VARIANT=; }
+export XKB_DEFAULT_LAYOUT XKB_DEFAULT_VARIANT XKB_DEFAULT_OPTIONS WLR_RENDERER=pixman
+exec cage -s -- "$@"

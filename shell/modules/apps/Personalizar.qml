@@ -1802,7 +1802,9 @@ AppWindow {
                     spacing: Theme.space2
                     Txt { anchors.verticalCenter: parent.verticalCenter; width: 150; text: "Distribución"; color: Theme.textSecondary; elide: Text.ElideRight }
                     Repeater {
-                        model: [["latam", "Latinoamericano"], ["es", "Español (España)"], ["us", "Inglés (EE. UU.)"]]
+                        readonly property var base: [["latam", "Latinoamericano"], ["es", "Español (España)"], ["us", "Inglés (EE. UU.)"]]
+                        // la elegida al instalar, si es otra (portugués, francés…)
+                        model: base.some(b => b[0] === Prefs.sysLayout) ? base : base.concat([[Prefs.sysLayout, "La del sistema (" + Prefs.sysLayout.toUpperCase() + ")"]])
                         GlassButton { required property var modelData; text: modelData[1]; accent: Prefs.kbLayout === modelData[0]; onClicked: Prefs.set("kbLayout", modelData[0]) }
                     }
                 }

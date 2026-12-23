@@ -35,7 +35,9 @@ Singleton {
     property string sunTimes: ""                  // «2026-12-23 6:34 20:55»: último amanecer y atardecer conocidos
     property int wallRotate: 0
     // distribución del teclado: de fábrica, la que se eligió al instalar (la misma del inicio de sesión)
-    property string kbLayout: { const m = /"XkbLayout"\s+"([a-z,]+)"/.exec(kbFile.text() || ""); return m ? m[1] : "latam" }
+    readonly property string sysLayout: { const m = /"XkbLayout"\s+"([\w,]+)"/.exec(kbFile.text() || ""); return m ? m[1] : "latam" }
+    readonly property string sysVariant: { const m = /"XkbVariant"\s+"([\w,-]+)"/.exec(kbFile.text() || ""); return m ? m[1] : "" }
+    property string kbLayout: sysLayout
     FileView { id: kbFile; path: "/etc/X11/xorg.conf.d/00-keyboard.conf"; blockLoading: true; printErrors: false }
     property real mouseSpeed: 0                   // -1 (lento) … 1 (rápido)
     property bool naturalScroll: false            // rueda «natural» (como en el celular)
@@ -189,10 +191,11 @@ Singleton {
     function apply() {
         // Sutil: más transparencia; Equilibrado: la de diseño; Sólido: opaco del todo (0 % transparencia)
         Theme.glassOpacity = glass === "solido" ? 0.3 : (glass === "sutil" || glass === "intenso") ? -0.12 : 0
-        const on = b => (b && !lightMode) ? "true" : "false"
+        // en Modo Juego siguen apagados aunque se cambie un ajuste a mitad del juego
+        const on = b => (b && !lightMode && !SystemStatus.gameMode) ? "true" : "false"
         const rule = (ns, b) => 'hl.layer_rule({ name = "glass-' + ns + '", match = { namespace = "^' + ns + '$" }, blur = ' + on(b) + ', ignore_alpha = 0 })'
         const lua = "function() "
-            + "hl.config({ decoration = { rounding = " + rounding + ", blur = { enabled = " + on(true) + " }, shadow = { enabled = " + (lightMode ? "false" : "true") + " } }, general = { gaps_out = " + gaps + " } }) "
+            + "hl.config({ decoration = { rounding = " + rounding + ", blur = { enabled = " + on(true) + " }, shadow = { enabled = " + on(true) + " } }, general = { gaps_out = " + gaps + " } }) "
             + "hl.config({ decoration = { dim_inactive = " + (dimInactive ? "true" : "false") + " } }) "
             + "hl.window_rule({ name = 'anura-noblur', match = { class = '.*' }, no_blur = " + (blurWindows && !lightMode ? "false" : "true") + " }) "
             + rule("anura-bar", blurIslands) + " " + rule("anura-dock", blurDock) + " "
@@ -203,7 +206,7 @@ Singleton {
             + toneLua() + " end "
             // mosaico: las ventanas nuevas se acomodan en cuadrícula (las de diálogo siguen flotando)
             + "hl.monitor({ output = '', mode = 'preferred', position = 'auto', scale = " + validScale(scale) + " }) "
-            + "hl.config({ input = { kb_layout = '" + kbLayout + "', sensitivity = " + mouseSpeed.toFixed(2) + ", natural_scroll = " + naturalScroll
+            + "hl.config({ input = { kb_layout = '" + kbLayout + "', kb_variant = '" + (kbLayout === sysLayout ? sysVariant : "") + "', sensitivity = " + mouseSpeed.toFixed(2) + ", natural_scroll = " + naturalScroll
             + ", repeat_rate = " + repeatRate + ", repeat_delay = " + repeatDelay
             + ", touchpad = { natural_scroll = " + naturalScroll + ", tap_to_click = " + tapClick + " } } }) "
             + "hl.window_rule({ name = 'flotantes', match = { class = '.*', xwayland = false }, float = " + (tiling ? "false" : "true") + ", center = " + (tiling ? "false" : "true") + " }) "

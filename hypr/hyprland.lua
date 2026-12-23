@@ -81,13 +81,18 @@ hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
 if os.getenv("ANURA_APPS_GL_SOFTWARE") == "1" then hl.env("LIBGL_ALWAYS_SOFTWARE", "1") end
 
 -- distribución elegida al instalar (la misma del inicio de sesión); Personalizar › Mouse y teclado la cambia después
-local teclado = "latam"
+local teclado, variante = "latam", ""
 local kbConf = io.open("/etc/X11/xorg.conf.d/00-keyboard.conf")
-if kbConf then teclado = kbConf:read("*a"):match('"XkbLayout"%s+"([%l,]+)"') or teclado; kbConf:close() end
+if kbConf then
+    local txt = kbConf:read("*a"); kbConf:close()
+    local l = txt:match('"XkbLayout"%s+"([%w_,]+)"')
+    if l then teclado, variante = l, txt:match('"XkbVariant"%s+"([%w_,-]*)"') or "" end
+end
 
 hl.config({
     input = {
         kb_layout = teclado,
+        kb_variant = variante,          -- p. ej. «internacional» del inglés: sin ella no salían las tildes
         -- el teclado se queda en la ventana donde hiciste clic (como Windows y macOS); antes bastaba
         -- pasar el puntero por encima de otra para que lo escrito se fuera ahí
         follow_mouse = 2,
