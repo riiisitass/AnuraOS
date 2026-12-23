@@ -79,9 +79,14 @@ hl.env("MOZ_ENABLE_WAYLAND", "1")
 hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
 if os.getenv("ANURA_APPS_GL_SOFTWARE") == "1" then hl.env("LIBGL_ALWAYS_SOFTWARE", "1") end
 
+-- distribución elegida al instalar (la misma del inicio de sesión); Personalizar › Mouse y teclado la cambia después
+local teclado = "latam"
+local kbConf = io.open("/etc/X11/xorg.conf.d/00-keyboard.conf")
+if kbConf then teclado = kbConf:read("*a"):match('"XkbLayout"%s+"([%l,]+)"') or teclado; kbConf:close() end
+
 hl.config({
     input = {
-        kb_layout = "latam",
+        kb_layout = teclado,
         -- el teclado se queda en la ventana donde hiciste clic (como Windows y macOS); antes bastaba
         -- pasar el puntero por encima de otra para que lo escrito se fuera ahí
         follow_mouse = 2,
