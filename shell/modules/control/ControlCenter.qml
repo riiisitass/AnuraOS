@@ -23,11 +23,15 @@ OverlayWindow {
     onOpenChanged: if (open) SystemStatus.refreshPhones(); else expanded = ""
     // subpanel desplegado bajo la fila de conectividad: "" | "wifi" | "bt" | "mic"
     property string expanded: ""
-    function toggleExpand(k) { expanded = expanded === k ? "" : k; if (expanded === "wifi") wifiList.running = true }
+    function toggleExpand(k) { expanded = expanded === k ? "" : k; if (expanded === "wifi") { wifiList.scan = false; wifiList.running = true } }
+    Connections { target: SystemStatus; function onWifiReady() { if (win.expanded === "wifi") wifiList.running = true } }
     property var wifiNets: []
     Process {
         id: wifiList
-        command: ["nmcli", "-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "dev", "wifi", "list"]
+        // primero lo que ya se conoce (al instante) y enseguida una búsqueda nueva
+        property bool scan: false
+        command: ["anura-wifi", "lista"].concat(scan ? [] : ["rapida"])
+        onExited: { if (!scan && win.expanded === "wifi") { scan = true; Qt.callLater(() => wifiList.running = true) } else scan = false }
         stdout: StdioCollector { onStreamFinished: {
             const seen = {}, l = []
             for (const line of text.split("\n")) {
@@ -44,8 +48,15 @@ OverlayWindow {
         id: wifiConn
         property string ssid: ""
         property bool secure: false
-        command: ["nmcli", "-w", "15", "dev", "wifi", "connect", ssid]
-        onExited: code => { if (code !== 0 && secure) { Quickshell.execDetached(["nmcli", "connection", "delete", "id", ssid]); Overlays.open("network") } else wifiList.running = true }
+        stdinEnabled: true
+        command: ["anura-wifi", "conectar", ssid]
+        onStarted: write("\n")
+        // 10 y 11: falta la clave o cambió. Cualquier otro fallo (fuera de alcance…) no toca la red guardada
+        onExited: code => {
+            if (code === 10 || code === 11) Overlays.open("network")
+            else if (code !== 0) Notifs.toast("No se pudo conectar", ssid + " no respondió", "network-wireless-offline-symbolic")
+            wifiList.running = true
+        }
     }
 
     component SliderRow: Row {
@@ -255,7 +266,7 @@ OverlayWindow {
                         }
                         Txt { visible: sub.kind === "wifi" && win.wifiNets.length === 0; width: parent.width; topPadding: Theme.space2; bottomPadding: Theme.space2
                               horizontalAlignment: Text.AlignHCenter; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
-                              text: wifiList.running ? "Buscando redes…" : "No hay redes a la vista" }
+                              text: SystemStatus.wifiWaking ? "Encendiendo el Wi-Fi…" : !SystemStatus.wifiEnabled || SystemStatus.airplane ? "El Wi-Fi está apagado" : wifiList.running ? "Buscando redes…" : "No hay redes a la vista" }
 
                         // Bluetooth: emparejados (clic conecta o desconecta)
                         Repeater {

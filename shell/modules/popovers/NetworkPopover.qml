@@ -18,6 +18,8 @@ PopoverCard {
     property int tab: 0
     property var info: ({ ip: "—", speed: "—", signal: "—", security: "", ssid: "" })
     property var networks: []           // [{ ssid, signal, security, inUse }]
+    property string _netKey: ""
+    property bool typing: false         // hay una clave a medio escribir
 
     onOpenChanged: if (open) { tab = 0; refresh(); ping = "…"; pinger.running = true }
     // latencia y pérdida hacia internet (3 paquetes a 1.1.1.1), medidas al abrir
@@ -27,7 +29,19 @@ PopoverCard {
         command: ["sh", "-c", "LC_ALL=C ping -c 3 -i 0.3 -W 2 -q 1.1.1.1 2>/dev/null | awk -F'[ /]' '/packet loss/{for(i=1;i<=NF;i++) if($i ~ /%$/) l=$i} /^rtt/{a=$8} END{sub(/%/,\"\",l); print (a==\"\" ? \"sin respuesta\" : int(a+0.5) \" ms\" (l+0 == 0 ? \"\" : \" · \" int(l+0.5) \" %\"))}'"]
         stdout: StdioCollector { onStreamFinished: pop.ping = text.trim() || "sin respuesta" }
     }
-    function refresh() { infoProc.running = true; listProc.running = true }
+    readonly property bool wifiOff: !SystemStatus.wifiEnabled || SystemStatus.airplane
+    // primero lo que NetworkManager ya conoce (al instante) y enseguida una búsqueda nueva; con el panel
+    // abierto se repite cada 12 s. Antes se listaba una sola vez: al encender el Wi-Fi quedaba vacía.
+    function refresh() { infoProc.running = true; listProc.scan = false; listProc.running = true }
+    function rescan() { infoProc.running = true; if (!listProc.running) { listProc.scan = true; listProc.running = true } }
+    Timer { interval: 12000; repeat: true; running: pop.open && pop.tab === 0 && SystemStatus.hasWifi && !pop.wifiOff; onTriggered: pop.rescan() }
+    Connections {
+        target: SystemStatus
+        enabled: pop.open
+        function onWifiReady() { pop.refresh() }
+        function onWifiEnabledChanged() { pop.refresh() }
+        function onOnlineChanged() { infoProc.running = true; listProc.running = true }
+    }
 
     // ip local, velocidad y señal: sin dependencias más allá de iproute2 y nmcli
     Process {
@@ -56,17 +70,22 @@ PopoverCard {
     }
     Process {
         id: listProc
-        command: ["sh", "-c", "nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY dev wifi list 2>/dev/null | head -n 12"]
+        property bool scan: false
+        command: ["anura-wifi", "lista"].concat(scan ? [] : ["rapida"])
+        onExited: if (!scan && pop.open && !pop.wifiOff) { scan = true; Qt.callLater(() => listProc.running = true) }
         stdout: StdioCollector {
             onStreamFinished: {
                 const seen = {}, out = []
                 for (const l of text.split("\n")) {
-                    const f = l.split(":")
+                    const f = l.split(/(?<!\\):/).map(x => x.replace(/\\(.)/g, "$1"))
                     if (f.length < 4 || !f[1] || seen[f[1]]) continue
                     seen[f[1]] = true
                     out.push({ inUse: f[0] === "*", ssid: f[1], signal: parseInt(f[2]) || 0, security: f[3] })
                 }
-                pop.networks = out
+                out.sort((a, b) => (b.inUse - a.inUse) || (b.signal - a.signal))
+                // sin cambios no se toca la lista: se perdería la clave a medio escribir
+                const key = JSON.stringify(out.map(n => [n.inUse, n.ssid, n.security]))
+                if (key !== pop._netKey && !pop.typing) { pop._netKey = key; pop.networks = out }
             }
         }
     }
@@ -246,18 +265,45 @@ PopoverCard {
     Txt {
         width: parent.width
         visible: pop.tab === 0 && !SystemStatus.hasWifi
-        text: "Este equipo no tiene adaptador Wi-Fi"
+        text: SystemStatus.wifiWaking ? "Encendiendo el Wi-Fi…" : "Este equipo no tiene adaptador Wi-Fi"
         color: Theme.textSecondary
         font.pixelSize: Theme.labelSize + 1
     }
+    // apagado o en modo avión: se enciende desde aquí
+    Rectangle {
+        width: parent.width; height: 48
+        visible: pop.tab === 0 && SystemStatus.hasWifi && (pop.wifiOff || SystemStatus.wifiWaking)
+        radius: Theme.radiusXs + 2; color: Theme.surfaceHigh
+        Txt { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; width: parent.width - onBtn.width - Theme.space3 * 3
+              text: SystemStatus.wifiWaking ? "Encendiendo y buscando tu red…" : SystemStatus.airplane ? "Modo avión activado" : "El Wi-Fi está apagado" }
+        GlassButton { id: onBtn; visible: !SystemStatus.wifiWaking; accent: true; text: "Encender"
+                      anchors { right: parent.right; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
+                      onClicked: SystemStatus.setWifi(true) }
+    }
+    Txt {
+        width: parent.width; horizontalAlignment: Text.AlignHCenter
+        visible: pop.tab === 0 && SystemStatus.hasWifi && !pop.wifiOff && !SystemStatus.wifiWaking && pop.networks.length === 0
+        text: listProc.running ? "Buscando redes…" : "No hay redes a la vista"
+        color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1
+    }
+    GlassButton {
+        anchors.horizontalCenter: parent.horizontalCenter
+        visible: pop.tab === 0 && SystemStatus.hasWifi && !pop.wifiOff && !SystemStatus.wifiWaking && pop.networks.length === 0 && !listProc.running
+        themeIcon: "view-refresh-symbolic"; text: "Reiniciar el Wi-Fi"
+        onClicked: SystemStatus.restartWifi()
+    }
     Repeater {
-        model: pop.tab === 0 ? pop.networks.filter(n => !n.inUse).slice(0, 5) : []
+        model: pop.tab === 0 && !pop.wifiOff ? pop.networks.filter(n => !n.inUse).slice(0, 5) : []
         Rectangle {
             id: net
             required property var modelData
             // primero intenta con la clave guardada; si falla y la red es protegida, pide la contraseña aquí mismo
             property bool asking: false
+            property bool reveal: false
             property bool busy: false
+            onAskingChanged: pop.typing = asking
+            Component.onDestruction: if (asking) pop.typing = false
+            function tryKey(k) { if (busy) return; busy = true; tryConn.key = k; tryConn.running = true }
             width: pop.cardWidth - Theme.space4 * 2
             height: asking ? 38 + 44 : 38
             Behavior on height { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
@@ -272,36 +318,52 @@ PopoverCard {
                 Icon { anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                     visible: net.modelData.security !== ""; themeName: "system-lock-screen-symbolic"; size: 12; color: Theme.textSecondary }
                 HoverHandler { id: nh; cursorShape: Qt.PointingHandCursor }
-                TapHandler { onTapped: if (!net.busy) { net.busy = true; tryConn.command = ["nmcli", "-w", "15", "dev", "wifi", "connect", net.modelData.ssid]; tryConn.running = true } }
+                TapHandler { onTapped: net.asking ? net.asking = false : net.tryKey("") }
             }
             Rectangle {
                 x: Theme.space2; y: 38; width: parent.width - Theme.space2 * 2 - go.width - Theme.space2; height: 36; radius: Theme.radiusXs + 2
                 color: Theme.glassBase; border.width: 1; border.color: pw.activeFocus ? Qt.alpha(Theme.accentPurple, 0.6) : Theme.borderSpecular
                 TextInput {
                     id: pw
-                    anchors { fill: parent; leftMargin: Theme.space3; rightMargin: Theme.space3 }
+                    anchors { left: parent.left; right: eye.left; top: parent.top; bottom: parent.bottom; leftMargin: Theme.space3; rightMargin: Theme.space1 }
                     verticalAlignment: TextInput.AlignVCenter
-                    echoMode: TextInput.Password
+                    echoMode: net.reveal ? TextInput.Normal : TextInput.Password
                     color: Theme.textPrimary; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize
                     clip: true
                     onAccepted: go.clicked()
                     Txt { anchors.fill: parent; verticalAlignment: Text.AlignVCenter; visible: pw.text === ""; text: "Contraseña de la red"; color: Theme.textSecondary; elide: Text.ElideRight }
+                }
+                // ver u ocultar lo que se escribe
+                IslandButton {
+                    id: eye
+                    width: 30; height: 30; padding: 7
+                    anchors { right: parent.right; rightMargin: 3; verticalCenter: parent.verticalCenter }
+                    onClicked: { net.reveal = !net.reveal; pw.forceActiveFocus() }
+                    Icon { themeName: net.reveal ? "view-conceal-symbolic" : "view-reveal-symbolic"; size: 16; color: Theme.textSecondary }
                 }
             }
             GlassButton {
                 id: go
                 x: parent.width - width - Theme.space2; y: 38
                 accent: true; text: "Conectar"
-                onClicked: if (pw.text.length >= 8 && !net.busy) { net.busy = true; tryConn.command = ["sh", "-c", 'nmcli connection delete id "$1" >/dev/null 2>&1; nmcli -w 20 dev wifi connect "$1" password "$2"', "wifi", net.modelData.ssid, pw.text]; tryConn.running = true }
+                enabled: pw.text.length >= 8; opacity: enabled ? 1 : 0.5
+                onClicked: if (pw.text.length >= 8) net.tryKey(pw.text)
             }
             Process {
                 id: tryConn
+                property string key: ""
+                // la clave va por la entrada y no como argumento: no se ve en la lista de procesos
+                stdinEnabled: true
+                command: ["anura-wifi", "conectar", net.modelData.ssid]
+                onStarted: { write(key + "\n"); key = "" }
                 onExited: code => {
                     net.busy = false
-                    if (code === 0) { net.asking = false; pw.text = ""; Notifs.toast("Conectado a " + net.modelData.ssid, "La red quedó guardada", "network-wireless-symbolic"); Overlays.close() }
-                    // la clave quedó mal guardada: se borra para que el próximo intento use la que se escriba ahora
-                    else if (net.modelData.security !== "") { Quickshell.execDetached(["nmcli", "connection", "delete", "id", net.modelData.ssid]); net.asking = true; if (pw.text !== "") Notifs.toast("No se pudo conectar", "Revisa la contraseña de " + net.modelData.ssid, "network-wireless-offline-symbolic"); pw.forceActiveFocus() }
-                    else Notifs.toast("No se pudo conectar", net.modelData.ssid + " no respondió", "network-wireless-offline-symbolic")
+                    const n = net.modelData.ssid
+                    if (code === 0) { net.asking = false; pw.text = ""; Notifs.toast("Conectado a " + n, "La red quedó guardada", "network-wireless-symbolic"); Overlays.close(); return }
+                    if (code === 10 || code === 11) {
+                        net.asking = true; pw.forceActiveFocus()
+                        if (code === 10) Notifs.toast("Contraseña incorrecta", "Revisa la clave de " + n, "network-wireless-offline-symbolic")
+                    } else Notifs.toast("No se pudo conectar", n + " no respondió. Acércate al router o prueba de nuevo", "network-wireless-offline-symbolic")
                 }
             }
         }
@@ -358,7 +420,7 @@ PopoverCard {
         // sin adaptador Wi-Fi no hay redes que buscar: el botón se apaga
         GlassButton { themeIcon: "view-refresh-symbolic"; text: "Buscar"
             enabled: pop.tab === 0 ? SystemStatus.hasWifi : SystemStatus.btAvailable; opacity: enabled ? 1 : 0.4
-            onClicked: { Quickshell.execDetached(["nmcli", "dev", "wifi", "rescan"]); pop.refresh() } }
+            onClicked: pop.rescan() }
         GlassButton { themeIcon: "preferences-system-symbolic"; text: "Configuración"
             onClicked: { Overlays.close(); Quickshell.execDetached(["sh", "-c", "command -v nm-connection-editor >/dev/null && exec nm-connection-editor || exec kitty nmtui"]) } }
     }
