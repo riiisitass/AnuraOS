@@ -40,7 +40,8 @@ Item {
         border.width: root.borderColor.a > 0 ? 1 : 0
         border.color: root.borderColor
         antialiasing: true
-        Behavior on color { ColorAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
+        // el color no se anima: al cambiar de modo el texto pasa al instante, y un cristal que llega tarde lo deja
+        // ilegible mientras tanto (el fundido entre modos lo hace ThemeFade, con todo junto)
         Behavior on border.color { ColorAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
     }
 
