@@ -78,6 +78,22 @@ ribbit_as_user() {
 # Sesión en vivo de la ISO (archiso monta /run/archiso).
 ribbit_is_live() { [[ -d $RIBBIT_ROOT/run/archiso ]]; }
 
+# Listas de paquetes del sistema (faltan en el live y en un sistema recién instalado).
+ribbit_hay_listas() { [[ -s $RIBBIT_ROOT/var/lib/pacman/sync/core.db && -s $RIBBIT_ROOT/var/lib/pacman/sync/extra.db ]]; }
+
+# ribbit_instalar <paquete…>: con listas viejas o sin ellas se pone al día todo junto, nunca solo la lista
+# (actualización parcial). En el live solo se leen las listas: lo demás iría a la memoria.
+ribbit_instalar() {
+    if ribbit_is_live; then
+        ribbit_hay_listas || sudo pacman -Sy || return
+        sudo pacman -S --needed --noconfirm "$@"
+        return
+    fi
+    ribbit_hay_listas && sudo pacman -S --needed --noconfirm "$@" && return 0
+    ribbit_say info "Poniendo al día el sistema para instalar sin dejarlo a medias…"
+    sudo pacman -Syu --needed --noconfirm "$@"
+}
+
 ribbit_has_network() {
     curl -fsSI --max-time 5 -o /dev/null https://geo.mirror.pkgbuild.com
 }
