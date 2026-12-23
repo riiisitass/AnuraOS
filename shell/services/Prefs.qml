@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 import "../theme"
 
@@ -230,6 +231,13 @@ Singleton {
             if (root._loaded) Quickshell.execDetached(["hyprctl", "dispatch", "function() if hl.plugin.hyprbars then hl.config({ plugin = { hyprbars = { " + root.toneLua() + " end end"])
         }
     }
+    // Hyprland relee su configuración al guardar los monitores o al editar un .lua, y ahí volvía todo a fábrica
+    // (teclado, mouse, desenfoque, tono de las barras) hasta la próxima sesión: se aplica otra vez lo elegido
+    Connections {
+        target: Hyprland
+        function onRawEvent(ev) { if (ev.name === "configreloaded" && root._loaded) reapply.restart() }
+    }
+    Timer { id: reapply; interval: 400; onTriggered: { root.apply(); SystemStatus.gameConfig() } }
     Connections {
         target: Shortcuts
         function onSaved() { root.keyOverrides = Shortcuts.overrides; root.customKeys = Shortcuts.custom; root.save() }

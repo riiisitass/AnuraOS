@@ -260,18 +260,23 @@ Singleton {
         const r = battery ? rates.reduce((a, b) => Math.abs(b - 60) < Math.abs(a - 60) ? b : a) : max
         return res + "@" + r.toFixed(2)
     }
+    FileView { id: monConf; path: Quickshell.env("HOME") + "/.config/hypr/monitors.conf"; blockLoading: true; printErrors: false }
     Timer {
         id: hzLater; interval: 400
         onTriggered: {
             if (!root.hasBattery) return
+            monConf.reload()
             for (const m of Hyprland.monitors.values) {
                 const o = m.lastIpcObject
                 if (!o || !/^eDP/.test(o.name || "")) continue
                 const mode = root.hzMode(o.availableModes, root.onBattery)
+                // con una disposición guardada («Ordenar monitores») la escala es la de ese monitor: antes, al enchufar
+                // el cargador, volvía a la general
+                const scale = /^monitor=/m.test(monConf.text() || "") ? (o.scale || 1) : Prefs.validScale(Prefs.scale)
                 if (mode === "" || (Math.abs(parseFloat(mode.split("@")[1]) - (o.refreshRate || 0)) < 0.5
-                                    && Math.abs((o.scale || 1) - Prefs.validScale(Prefs.scale)) < 0.01)) continue
+                                    && Math.abs((o.scale || 1) - scale) < 0.01)) continue
                 Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.monitor({ output = '" + o.name + "', mode = '" + mode
-                    + "', position = 'auto', scale = " + Prefs.validScale(Prefs.scale) + " }) end"])
+                    + "', position = '" + (o.x || 0) + "x" + (o.y || 0) + "', scale = " + scale + " }) end"])
             }
         }
     }
@@ -420,6 +425,10 @@ Singleton {
     function _resumeSync() {
         Quickshell.execDetached(["sh", "-c", 'f="$XDG_RUNTIME_DIR/anura-sync-pausadas"; [ -f "$f" ] || exit 0; while read -r u; do case "$u" in proc:*) pkill -CONT -x "${u#proc:}";; *) systemctl --user start "$u";; esac; done < "$f"; rm -f "$f"'])
     }
+    function gameConfig() {
+        if (gameMode) Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.config({ animations = { enabled = false }, "
+            + "decoration = { blur = { enabled = false }, shadow = { enabled = false } }, input = { accel_profile = 'flat' } }) end"])
+    }
     // Modo Juego: todo lo que se pueda soltar mientras se juega, y de vuelta como estaba al salir
     function setGameMode(on) {
         if (on === gameMode) return
@@ -427,8 +436,7 @@ Singleton {
         gameMode = on
         if (on) {
             // sin animaciones, desenfoque ni sombras; mouse 1:1 (sin aceleración) para apuntar en shooters
-            Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.config({ animations = { enabled = false }, "
-                + "decoration = { blur = { enabled = false }, shadow = { enabled = false } }, input = { accel_profile = 'flat' } }) end"])
+            gameConfig()
             // Ribbit suelta su modelo: varios GB de RAM o VRAM para el juego
             Ribbit.unload()
             // sincronizaciones pesadas en pausa (solo las que estaban corriendo; se anotan para reanudarlas)
