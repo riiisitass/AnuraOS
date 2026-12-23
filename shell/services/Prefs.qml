@@ -76,6 +76,7 @@ Singleton {
     property bool showActiveApp: true
     property bool showTrash: true
     property bool dockTrash: false            // papelera al final del dock
+    readonly property bool deskTrash: showTrash && !dockTrash     // una sola: en el dock o en el escritorio
     property bool snapGrid: true
     property bool showDesktopFiles: true      // archivos de ~/Escritorio como íconos
     property bool clockSeconds: false         // reloj de la isla con segundos

@@ -9,7 +9,7 @@ import "../../services"
 // Papelera del escritorio (Figma Frame 6): arriba a la izquierda, bajo la barra.
 // Doble clic la abre en Thunar (desde ahí se vacía).
 PanelWindow {
-    visible: Prefs.showTrash && Desk.zenFade > 0.01
+    visible: Prefs.deskTrash && Desk.zenFade > 0.01
     contentItem.opacity: Desk.zenFade
     id: win
     required property var screenRef
