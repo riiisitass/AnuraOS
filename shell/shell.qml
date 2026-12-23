@@ -195,6 +195,12 @@ ShellRoot {
     }
     Timer { id: storeOff; interval: 8000; onTriggered: if (storeL.item && !storeL.item.visible) storeL.active = false }
     LazyLoader {
+        id: clipsL
+        onActiveChanged: if (!active) Qt.callLater(gc)
+        ClipsWindow { onVisibleChanged: if (!visible) clipsOff.restart() }
+    }
+    Timer { id: clipsOff; interval: 3000; onTriggered: if (clipsL.item && !clipsL.item.visible) clipsL.active = false }
+    LazyLoader {
         id: anrL
         onActiveChanged: if (!active) Qt.callLater(gc)
         Anr { onShownChanged: if (!shown) anrOff.restart() }
@@ -205,7 +211,8 @@ ShellRoot {
         function onAppRequested(name, page) {
             // una ventana oculta se crea de nuevo: si la cerró Hyprland (Super+Q, Alt+F4),
             // Quickshell ya no podía volver a mostrarla y abrirla otra vez no hacía nada
-            if (name === "store") { storeOff.stop(); if (storeL.item && !storeL.item.visible) storeL.active = false; storeL.active = true; storeL.item.show() }
+            if (name === "store") { storeOff.stop(); if (storeL.item && !storeL.item.visible) storeL.active = false; storeL.active = true; storeL.item.show(page) }
+            else if (name === "clips") { clipsOff.stop(); if (clipsL.item && !clipsL.item.visible) clipsL.active = false; clipsL.active = true; clipsL.item.show(page) }
             else { persOff.stop(); if (persL.item && !persL.item.visible) persL.active = false; persL.active = true; persL.item.show(page) }
         }
         function onActiveChanged() { if (Overlays.active !== "setup" && setupL.item) shellRoot.setupNeeded = false }
@@ -243,10 +250,9 @@ ShellRoot {
     LazyOverlay { name: "keys"; KeysSheet {} }
     LazyOverlay { name: "overview"; Overview {} }
     LazyOverlay { name: "quicklook"; QuickLook { path: Overlays.lookPath } }
-    property string sharePath: ""
     LazyOverlay { name: "boveda"; VaultPopover {} }                               // carpeta cifrada con contraseña
     LazyOverlay { name: "acople"; SnapPicker {} }                                 // zonas de acople (Super+Z)
-    LazyOverlay { name: "share"; SharePopover { path: shellRoot.sharePath } }   // un archivo al celular por QR     // Super + Tab: todas las ventanas del escritorio
+    LazyOverlay { name: "share"; SharePopover { path: Overlays.sharePath } }   // un archivo al celular por QR     // Super + Tab: todas las ventanas del escritorio
     LazyLoader {
         id: switcherL
         onActiveChanged: if (!active) Qt.callLater(gc)
@@ -464,6 +470,8 @@ ShellRoot {
         target: "app"
         function personalizar(page: string): void { Overlays.app("personalizar", page) }
         function store(): void { Overlays.app("store") }
+        function search(text: string): void { Overlays.app("store", text) }     // la Tienda con algo ya buscado
+        function clips(path: string): void { Overlays.app("clips", path) }
     }
     IpcHandler {
         target: "anr"
@@ -503,7 +511,7 @@ ShellRoot {
     }
     IpcHandler {
         target: "share"
-        function file(path: string): void { Overlays.close(); shellRoot.sharePath = path; Overlays.open("share") }
+        function file(path: string): void { Overlays.share(path) }
     }
     IpcHandler {
         // repetición instantánea: Alt+F10 guarda los últimos 30 s

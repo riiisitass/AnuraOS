@@ -27,7 +27,7 @@ AppWindow {
     property bool _winScanned: false
 
     // cada vez que se abre: búsqueda limpia y foco en el buscador
-    function show() { query = ""; if (q) q.text = ""; open(); refresh(); focusLater.restart() }
+    function show(text) { query = text || ""; if (q) q.text = query; open(); refresh(); focusLater.restart() }
     Timer { id: focusLater; interval: 120; onTriggered: q.forceActiveFocus() }
     function refresh() { inst.running = true; count.running = true; upd.running = true; SystemStatus.checkMetered()
                          if (!_winScanned) { _winScanned = true; winScan.running = true } }

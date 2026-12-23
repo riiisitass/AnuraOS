@@ -155,7 +155,7 @@ hl.config({
 hl.window_rule({ name = "instalador", match = { class = "^(calamares|io.calamares.calamares)$", title = "^(Instalador de AnuraOS)$" }, float = true, center = true, size = "1360 820" })
 -- terminales de tareas (instalar, quitar, actualizar): flotantes, centradas y delante de la Tienda
 hl.window_rule({ name = "tareas", match = { class = "^(anura-tarea)$" }, float = true, center = true, size = "980 600" })
-hl.window_rule({ name = "ventanas-anura", match = { class = "^(org.quickshell)$", title = "^(Personalizar|Anura Store)$" }, float = true, center = true })
+hl.window_rule({ name = "ventanas-anura", match = { class = "^(org.quickshell)$", title = "^(Personalizar|Anura Store|Clips)$" }, float = true, center = true })
 
 load("animations.lua")
 load("ventanas.lua")
