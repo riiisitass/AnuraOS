@@ -1053,6 +1053,20 @@ namespace AnuraInstaller
             }
         }
 
+        // Cerrar a mitad de una operación dejaba C: reducido o el pendrive a medio grabar, sin deshacer nada
+        private bool _closeAllowed;
+        protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+        {
+            if (_busy && !_closeAllowed)
+            {
+                e.Cancel = true;
+                MessageBox.Show(
+                    "El asistente todavía está trabajando con el disco. Espera a que termine o pulsa «Cancelar» si está disponible, y ciérralo después.",
+                    "Operación en curso", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            base.OnClosing(e);
+        }
+
         private void OnWindowLoaded()
         {
             UiAnim.StartPulse(_logoGlow, 0.25, 0.65, 2.8);
@@ -1722,6 +1736,7 @@ namespace AnuraInstaller
                                 if (rb == MessageBoxResult.Yes)
                                 {
                                     Process.Start(new ProcessStartInfo { FileName = "shutdown.exe", Arguments = "/r /t 5", UseShellExecute = false, CreateNoWindow = true });
+                                    _closeAllowed = true;
                                     Close();
                                 }
                             }
@@ -1787,7 +1802,9 @@ namespace AnuraInstaller
                 bool cancelled = ex is OperationCanceledException || (_cts != null && _cts.IsCancellationRequested);
                 if (cancelled)
                 {
-                    SetProgressState("Operación cancelada", "Se detuvo a pedido tuyo; se deshicieron los cambios.", _lastPct, false);
+                    SetProgressState("Operación cancelada", _selectedMode == "usb"
+                        ? "Se detuvo a pedido tuyo. Si ya había empezado a grabar, el pendrive quedó incompleto: vuelve a grabarlo antes de usarlo."
+                        : "Se detuvo a pedido tuyo; se deshicieron los cambios.", _lastPct, false);
                     _progDot.Fill = UiTheme.Br(UiTheme.ColWarn);
                     UiAnim.AnimateBackground(_progCard, UiTheme.ColWarnBg, 200);
                     AppendLog("Cancelado por el usuario.");
