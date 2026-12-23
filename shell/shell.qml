@@ -518,7 +518,7 @@ ShellRoot {
     IpcHandler {
         target: "celular"
         function open(): void { Overlays.open("companion") }
-        function close(): void { Companion.stop() }
+        function close(): void { Companion.stop(); if (Overlays.active === "companion") Overlays.close() }
     }
     IpcHandler {
         // clic derecho en Archivos: varias rutas, una por línea
