@@ -14,7 +14,7 @@ Singleton {
     // diseños del reloj, letras y fondos: [clave, nombre, muestra, peso, ícono]
     readonly property var clockStyles: [
         ["clasico", "Clásico", "<small>mié</small><br>12:00"], ["normal", "Normal", "12:00<br><small>mié</small>"],
-        ["fino", "Fino", "12:00", Font.Thin], ["apilado", "Apilado", "12<br>00", Font.Black], ["texto", "Texto", "las<br><b>doce</b>", Font.Normal],
+        ["grande", "Grande", "<b>12:00</b>", Font.Bold], ["fino", "Fino", "12:00", Font.Thin], ["apilado", "Apilado", "12<br>00", Font.Black], ["texto", "Texto", "las<br><b>doce</b>", Font.Normal],
         ["cristal", "Cristal", "12:00", Font.Black],
         ["analogico", "Analógico", "", 0, "preferences-system-time-symbolic"], ["puntos", "Puntos", "", 0, "view-app-grid-symbolic"]]
     readonly property var fontChoices: [
@@ -28,7 +28,9 @@ Singleton {
                   tasks: Theme.success, perf: Theme.accentCyan, music: Media.artTone, battery: Theme.success,
                   games: Theme.accents[1], photo: Theme.accentPurple, ribbit: Theme.accentPurple })[id] ?? Theme.accentPurple
     }
-    function bgOf(id) { return opt(id, "bg", "vidrio") }
+    // reloj «Grande»: sin tarjeta, directo sobre el fondo (y detrás del personaje: services/Depth.qml)
+    function bigClock(id) { return id === "clock" && opt("clock", "style", "normal") === "grande" }
+    function bgOf(id) { return bigClock(id) ? "ninguno" : opt(id, "bg", "vidrio") }
     function cardTint(id, bg) {
         const b = bg ?? bgOf(id)
         // transparencia elegida a mano (deslizador «Opacidad»): el mismo tono, con esa fuerza
@@ -74,6 +76,12 @@ Singleton {
     function setOpt(id, k, v) {
         const o = Object.assign({}, opts); o[id] = Object.assign({}, o[id] || {}); o[id][k] = v
         opts = o
+        // el reloj «Grande» se estrena arriba al centro, como en el bloqueo; después se mueve a gusto
+        if (id === "clock" && k === "style" && v === "grande" && has(id)) {
+            const c = sizeOf(id), s = Quickshell.screens[0], p = Qt.point(((s ? s.width : 1920) - c.w) / 2, 88)
+            const q = freeSpot(id, p.x, p.y, c.w, c.h, s ? s.width : 1920, s ? s.height : 1080)
+            move(id, q.x, q.y)
+        }
         if (["size", "shape", "style", "days", "hours", "gpu", "graficas", "temp"].includes(k)) refit(id)
         save()
     }
@@ -202,7 +210,7 @@ Singleton {
             // con los próximos días también a la vista, aire entre las dos filas y bajo la última
             if (opt(id, "hours", false)) h += opt(id, "days", false) ? 90 : 68
         } else if (id === "clock") {
-            h = ({ apilado: 250, analogico: 250, texto: 210 })[opt(id, "style", "normal")] ?? h
+            if (bigClock(id)) { w = 640; h = 270 } else h = ({ apilado: 250, analogico: 250, texto: 210 })[opt(id, "style", "normal")] ?? h
         } else if (id === "perf") {
             // Rendimiento crece con las filas que se muestran (GPU) y sus mini gráficas
             const gpu = opt(id, "gpu", false) && SystemStatus.hasGpu

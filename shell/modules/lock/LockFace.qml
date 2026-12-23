@@ -9,6 +9,10 @@ import "../../services"
 // Siempre en claro con sombra suave: sobre un cielo de día se lee mejor que en tinta oscura.
 Item {
     id: root
+    property bool live: true                 // la cortina existe siempre: solo carga el recorte cuando baja
+    property var fondo: null                 // FusionSurface de atrás: el recorte sigue su zoom y su paralaje
+    readonly property bool moves: !!fondo && fondo.ok
+    readonly property real look: moves ? fondo.look * (1 - fondo.unlock) : 0
     property real k: Math.max(0.7, Math.min(1.5, height / 1080))
     readonly property var st: Prefs.lockClockStyle
     readonly property color ink: Prefs.lockTone || "white"
@@ -44,5 +48,16 @@ Item {
             // dígitos altos: se estiran hacia abajo, sin tocar la fecha
             transform: Scale { origin.y: hour.height * 0.2; yScale: Prefs.lockTall ? 1.32 : 1 }
         }
+    }
+    // efecto profundidad: el personaje del fondo por delante de la hora. Mismas cuentas que
+    // shaders/fusion_anura.frag: 7 % de acercamiento y 0,8 % de paralaje, o se vería corrido
+    DepthCut {
+        live: root.live && root.visible
+        width: root.width; height: root.height
+        zoom: 1 + 0.07 * root.look
+        fitZoom: root.moves ? 1.07 : 1
+        x: root.moves && !Fusion.lowPower ? -root.fondo.mouse.x * 0.008 * root.look * zoom * width : 0
+        y: root.moves && !Fusion.lowPower ? -root.fondo.mouse.y * 0.008 * root.look * zoom * height : 0
+        clock: Qt.rect(hour.x, box.y + hour.y + hour.height * 0.2, hour.width, hour.height * 0.6 * (Prefs.lockTall ? 1.32 : 1))
     }
 }

@@ -90,7 +90,7 @@ AppWindow {
         ["Desenfoque por superficie", "estilos", "blur cristal vidrio transparencia"], ["Modo Ligero", "estilos", "rendimiento lento ram gpu blur"], ["Distribución de widgets", "estilos", "widgets"],
         ["Nombre para mostrar", "perfil", "usuario nombre foto avatar"], ["Perfil de uso", "perfil", "trabajo juegos estudio"],
         ["Redondeo de esquinas", "ventanas", "bordes redondas"], ["Botones a la derecha", "ventanas", "cerrar minimizar maximizar izquierda mac"], ["Ventanas en mosaico", "ventanas", "tiling cuadricula"], ["Cerrar la terminal al terminar", "ventanas", "terminal comandos"],
-        ["Reloj", "bloqueo", "hora letra tipografia fuente bloqueo"], ["Bloquear tras inactividad", "bloqueo", "suspender apagar pantalla tiempo contraseña"], ["Notificaciones en el bloqueo", "bloqueo", "avisos privacidad mensajes"],
+        ["Reloj", "bloqueo", "hora letra tipografia fuente bloqueo"], ["Efecto profundidad", "bloqueo", "hora detras personaje anime fondo recorte"], ["Bloquear tras inactividad", "bloqueo", "suspender apagar pantalla tiempo contraseña"], ["Notificaciones en el bloqueo", "bloqueo", "avisos privacidad mensajes"],
         ["Reloj en la Isla Dinámica", "barra", "hora barra isla"], ["Esquina activa", "barra", "hot corner"], ["Ocultar el dock siempre", "barra", "dock esconder"], ["Segundos en el reloj", "barra", "hora"], ["Reloj de 12 horas", "barra", "am pm hora"], ["Porcentaje de batería", "barra", "bateria"], ["Aros de rendimiento", "barra", "cpu temperatura"],
         ["Abrir con la tecla Super", "inicio", "lanzador windows menu"], ["Preguntar a Ribbit con «?»", "inicio", "ia asistente"],
         ["Papelera en el escritorio", "escritorio", "basura"], ["Papelera en el dock", "escritorio", "basura"], ["Vaciar la papelera sola", "escritorio", "borrar basura"], ["Actividades", "escritorio", "abrir apps juntas"],
@@ -886,6 +886,18 @@ AppWindow {
                     GlassButton { text: "Sólido"; accent: !Prefs.lockGlass; onClicked: Prefs.set("lockGlass", false) }
                     GlassButton { text: "Cristal"; accent: Prefs.lockGlass; onClicked: Prefs.set("lockGlass", true) }
                 }
+                ToggleRow { title: "Efecto profundidad"; sub: Depth.status; checked: Prefs.clockDepth; onToggled: on => Prefs.set("clockDepth", on) }
+                Row {
+                    visible: Prefs.clockDepth
+                    spacing: Theme.space3
+                    GlassButton {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: Depth.downloading ? "Cancelar · " + Depth.progress + " %" : Depth.hasBig ? "Quitar el recorte mejorado" : "Mejorar recorte (168 MB)"
+                        onClicked: Depth.downloading ? Depth.cancel() : Depth.hasBig ? Depth.removeBig() : Depth.improve()
+                    }
+                    Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
+                          text: Depth.hasBig ? "Personajes de anime con más detalle" : "Opcional: más detalle en personajes de anime" }
+                }
                 SliderRow { title: "Grosor"; minLabel: "Fino"; maxLabel: "Grueso"; value: Prefs.lockWeight || Prefs.lockClockStyle.w; from: 100; to: 900; onMoved: v => Prefs.set("lockWeight", Math.round(v / 100) * 100) }
                 SliderRow { title: "Brillo"; value: Math.round(Prefs.lockBright * 100); from: 30; to: 100; suffix: " %"; onMoved: v => Prefs.set("lockBright", Math.round(v) / 100) }
                 ToggleRow { title: "Dígitos altos"; sub: "La hora se estira hacia arriba"; checked: Prefs.lockTall; onToggled: on => Prefs.set("lockTall", on) }
@@ -1360,7 +1372,9 @@ AppWindow {
                         ClockFace {
                             visible: dprev.tid === "clock"
                             live: false
-                            x: Theme.space6; y: Theme.space6; width: parent.width - Theme.space6 * 2
+                            // «Grande» no cabe a su tamaño en la vista previa: se muestra a escala
+                            x: Theme.space6; y: Theme.space6; width: (parent.width - Theme.space6 * 2) / scale
+                            scale: dprev.st === "grande" ? 0.6 : 1; transformOrigin: Item.TopLeft
                             st: dprev.st; fontFamily: dprev.ff
                             h12: Desk.opt("clock", "h12", Prefs.clock12h)
                             showDate: Desk.opt("clock", "date", true)

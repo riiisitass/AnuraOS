@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import "../theme"
 import "../services"
 
@@ -14,11 +15,25 @@ Column {
     property string fontFamily: Theme.fontUi
     // solo el reloj del escritorio pide segundos al servicio (la vista previa no)
     property bool live: true
+    property bool plain: false
     Component.onCompleted: if (live) Clock.needSeconds = secs
     onSecsChanged: if (live) Clock.needSeconds = secs
     // estilo «Puntos» (inspirado en Nothing): dígitos de matriz 5×7, los puntos apagados se insinúan
     property string st: "normal"
     readonly property bool dots: st === "puntos"
+    // «Grande»: fecha y hora como en el bloqueo, en blanco con sombra suave, para llevar sin tarjeta
+    Item {
+        visible: parent.st === "grande"
+        width: parent.width; height: 222
+        // la foto que sigue al puntero al arrastrar no incluye las capas con efecto: ahí va sin sombra
+        layer.enabled: visible && !face.plain
+        layer.effect: MultiEffect { shadowEnabled: true; shadowColor: "#0A1830"; shadowOpacity: 0.45; shadowBlur: 0.9; blurMax: 32; shadowVerticalOffset: 2 }
+        Txt { id: bigDay; visible: face.showDate; anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: Clock.longDate
+              font.family: face.fontFamily; font.pixelSize: 26; font.weight: Font.DemiBold; color: Qt.rgba(1, 1, 1, 0.92) }
+        Txt { anchors.horizontalCenter: parent.horizontalCenter; y: bigDay.height - 6; width: implicitWidth
+              text: { const n = Clock.now, f = face.secs ? ":mm:ss" : ":mm"; return face.h12 ? (n.getHours() % 12 || 12) + Qt.formatTime(n, f) : Qt.formatTime(n, "HH" + f) }
+              font.family: face.fontFamily; font.pixelSize: face.secs ? 128 : 160; font.weight: Font.Bold; color: "white" }
+    }
     Txt { font.family: face.fontFamily; width: parent.width; visible: parent.st === "clasico" && face.showDate; text: Clock.longDate; color: Theme.textSecondary
           font.pixelSize: Theme.bodySize + 1; font.weight: Font.Medium; elide: Text.ElideRight }
     // «Texto»: la hora en palabras, como se dice
@@ -115,7 +130,7 @@ Column {
     }
     Item { visible: parent.dots; width: 1; height: Theme.space2 }
     Txt { font.family: face.fontFamily;
-        visible: !["puntos", "apilado", "analogico", "texto"].includes(parent.st)
+        visible: !["grande", "puntos", "apilado", "analogico", "texto"].includes(parent.st)
         width: parent.width
         text: { const n = Clock.now, f = parent.secs ? ":mm:ss" : ":mm"
                 return parent.h12 ? (n.getHours() % 12 || 12) + Qt.formatTime(n, f) + (n.getHours() < 12 ? " a. m." : " p. m.") : Qt.formatTime(n, "HH" + f) }
@@ -127,16 +142,17 @@ Column {
         styleColor: Qt.alpha(Theme.textPrimary, 0.85)
         elide: Text.ElideRight
     }
-    Txt { font.family: face.fontFamily; width: parent.width; visible: face.showDate && parent.st !== "clasico"; text: Clock.longDate; font.pixelSize: Theme.bodySize + 3; font.weight: Font.Medium; elide: Text.ElideRight }
+    Txt { font.family: face.fontFamily; width: parent.width; visible: face.showDate && parent.st !== "clasico" && parent.st !== "grande"; text: Clock.longDate; font.pixelSize: Theme.bodySize + 3; font.weight: Font.Medium; elide: Text.ElideRight }
     Txt { font.family: face.fontFamily;
         width: parent.width
-        visible: face.showWeather
+        visible: face.showWeather && parent.st !== "grande"
         text: Weather.temp !== "" ? Weather.temp + " · " + Weather.desc : ""
         color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1
         Component.onCompleted: Weather.refresh()
     }
     // cuánto va del día, en una línea fina
     Item {
+        visible: parent.st !== "grande"
         width: parent.width; height: 3 + Theme.space2
         readonly property real p: (Clock.now.getHours() * 60 + Clock.now.getMinutes()) / 1440
         Rectangle { y: Theme.space2; width: parent.width; height: 3; radius: 1.5; color: Theme.surfaceHigh }

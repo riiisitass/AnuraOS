@@ -12,6 +12,7 @@ Item {
     id: root
     property var auth: null
     property bool preview: false
+    property var behind: null              // en la vista previa, el fondo lo dibuja la cortina
     property bool leaving: false           // contraseña correcta: las tarjetas se van antes de abrir
     // compacta sobre la contraseña | portada | letras
     property string music: "compacta"
@@ -47,6 +48,7 @@ Item {
     LockFace {
         id: face
         anchors.fill: parent
+        fondo: root.preview ? root.behind : surf
         visible: opacity > 0
         // en pantallas bajas la tarjeta grande taparía la hora
         opacity: root.big && card.y < face.bottomEdge + 16 ? 0 : 1

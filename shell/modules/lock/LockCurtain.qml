@@ -136,13 +136,13 @@ PanelWindow {
                 id: face
                 anchors.fill: parent
                 opacity: 1 - Math.min(1, win.lin / 0.3)
-                LockFace { anchors.fill: parent; visible: !win.preview || !win.waiting }
+                LockFace { anchors.fill: parent; visible: !win.preview || !win.waiting; live: win.active; fondo: surf }
             }
             // vista previa desde Personalizar: el bloqueo completo, sin bloquear nada
             Loader {
                 anchors.fill: parent
                 active: win.preview && win.waiting
-                sourceComponent: LockView { preview: true }
+                sourceComponent: LockView { preview: true; behind: surf }
             }
             // en cápsula de vidrio: suelta, sobre el agua de «Horizonte día» casi no se leía
             Rectangle {

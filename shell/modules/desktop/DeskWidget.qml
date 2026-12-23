@@ -41,7 +41,15 @@ PanelWindow {
     readonly property real pad: wid === "ribbit" ? 0 : Theme.space6
     readonly property bool noBg: Desk.bgOf(wid) === "ninguno"
 
-    WlrLayershell.namespace: "anura-widgets"
+    // el reloj «Grande» va suelto sobre el fondo: Hyprland desenfocaba lo que quedaba bajo la sombra de la hora
+    // como si fuera vidrio. Usa el nombre de los íconos del escritorio, que no lleva desenfoque; el nombre
+    // solo se lee al crear la ventana, así que al cambiar de diseño se vuelve a mostrar
+    readonly property bool loose: Desk.bigClock(wid)
+    property bool renaming: false
+    onLooseChanged: { renaming = true; renamed.restart() }
+    Timer { id: renamed; interval: 80; onTriggered: win.renaming = false }
+    visible: !renaming
+    WlrLayershell.namespace: loose ? "anura-desktop" : "anura-widgets"
     WlrLayershell.layer: WlrLayer.Bottom
     WlrLayershell.keyboardFocus: wid === "tasks" || wid === "notes" || wid === "ribbit" ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
@@ -214,6 +222,19 @@ PanelWindow {
                                 notes: notesW, pomodoro: pomoW, tasks: tasksW,
                                 battery: batteryW, games: gamesW, photo: photoW, ribbit: ribbitW })[win.wid] ?? null
         }
+
+        // efecto profundidad: el personaje del fondo tapa la hora. Solo se carga el pedazo que queda bajo el
+        // widget, así calza con el fondo donde sea que esté el reloj
+        Loader {
+            active: Desk.bigClock(win.wid)
+            sourceComponent: DepthCut {
+                live: win.onTop && !win.dragging && card.visible
+                width: win.cw; height: win.ch
+                sw: win.sw; sh: win.sh
+                view: Qt.rect(win.margins.left, win.margins.top, win.cw, win.ch)
+                clock: Qt.rect(win.px + win.cw * 0.16, win.py + win.ch * 0.33, win.cw * 0.68, win.ch * 0.43)
+            }
+        }
     }
 
     // ── Reloj ── (la esfera está en components/ClockFace.qml)
@@ -221,6 +242,7 @@ PanelWindow {
         id: clockW
         ClockFace {
             st: win.o("style", "normal")
+            plain: win.dragging
             fontFamily: win.ff
             h12: win.o("h12", Prefs.clock12h)
             secs: win.o("seconds", false)
