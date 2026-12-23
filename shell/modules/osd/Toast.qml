@@ -128,7 +128,7 @@ PanelWindow {
             readonly property bool has: !!win.current && (!!win.current.image || (win.current.actions || []).length > 0)
             x: Theme.space3; width: card.width - Theme.space6
             y: Math.max(68, body.implicitHeight + Theme.space3 * 2 + 4) - Theme.space1
-            height: has ? implicitHeight + Theme.space3 : 0
+            height: has ? implicitHeight + Theme.space3 + 2 : 0       // aire hasta la barra de tiempo
             visible: has
             spacing: Theme.space2
             Rectangle {
@@ -152,7 +152,7 @@ PanelWindow {
                     model: win.current ? win.current.actions || [] : []
                     GlassButton {
                         required property var modelData
-                        height: 32; radius: Theme.radiusXs + 2
+                        height: 28; radius: 14; horizontalPadding: Theme.space3 + 2
                         text: modelData.t
                         onClicked: { win.showing = false; modelData.a() }
                     }

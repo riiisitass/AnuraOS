@@ -74,7 +74,7 @@ OverlayWindow {
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter; verticalCenterOffset: -12 }
                 // volver a preguntar lo último
                 IslandButton {
-                    visible: Ribbit.sent.length > 0 && !Ribbit.busy
+                    visible: Ribbit.canRetry
                     onClicked: Ribbit.retry()
                     Icon { themeName: "view-refresh-symbolic"; size: 16 }
                 }

@@ -342,8 +342,21 @@ Singleton {
     function translate(text) {
         text = (text || "").trim()
         if (!text) { Notifs.toast("Nada que traducir", "Copia o selecciona un texto primero", "dialog-information-symbolic"); return }
+        if (busy) { Notifs.toast("Ribbit está respondiendo", "Vuelve a intentarlo cuando termine", "dialog-information-symbolic"); return }
         Overlays.open("ribbit-panel")
-        send("Traduce este texto al español; si ya está en español, tradúcelo al inglés. Responde solo con la traducción, sin comentarios:\n\n" + text.slice(0, 4000), true)
+        // una sola orden y sin la conversación detrás: un modelo chico se enreda con «si ya está en español…»
+        const es = looksSpanish(text)
+        const order = es ? "Translate to English. Reply only with the translation." : "Traduce al español. Responde solo con la traducción."
+        send("Traducir: " + quoted(text), { prompt: order + "\n\n" + text.slice(0, 4000), system: (es ? "You are a translator. " : "Eres un traductor. ") + order })
+    }
+    function quoted(t) { const s = t.replace(/\s+/g, " "); return "«" + (s.length > 160 ? s.slice(0, 157).trim() + "…" : s) + "»" }
+    // ñ, ¿ y ¡ lo delatan; si no, gana el idioma con más palabras propias (las tildes solas también son francés o portugués)
+    function looksSpanish(t) {
+        if (/[ñ¿¡]/i.test(t)) return true
+        const w = t.toLowerCase().split(/[^a-zà-ÿ']+/), n = l => w.filter(x => l.includes(x)).length
+        const es = n("el la los las un una unos de del y en con por para que es está están son hay al lo se su sus mi tu yo no muy más pero como cuando qué cómo dónde hoy ayer mañana ahora aquí hola gracias adiós favor buenas buenos buen días noches tardes tengo tiene quiero puede hacer todo esto esta este".split(" "))
+        const other = n("the and is are of to no on from at by be was can you i my your it this that with for good morning night have has not what how hello thanks le les des du et est une dans pour avec je vous ne pas il di che per sono e o os uma não com você der die das und ist nicht".split(" "))
+        return es > other || (es === other && /[áíóú]/i.test(t) && !/[àèùâêîôûãõçäöüß]/i.test(t))
     }
     // «Preguntar a Ribbit» desde una captura o la vista rápida: explica un error o resume un texto
     function explain(text) {
@@ -351,7 +364,7 @@ Singleton {
         if (!text) return
         if (busy) { Notifs.toast("Ribbit está respondiendo", "Vuelve a intentarlo cuando termine", "dialog-information-symbolic"); return }
         Overlays.open("ribbit-panel")
-        send("Explica en palabras simples qué dice este texto. Si es un error, di qué lo causa y cómo se arregla; si es largo, resúmelo:\n\n" + text.slice(0, 3000), true)
+        send("Explicar: " + quoted(text), { prompt: "Explica en palabras simples qué dice este texto. Si es un error, di qué lo causa y cómo se arregla; si es largo, resúmelo:\n\n" + text.slice(0, 3000) })
     }
     // «Revisar PC»: ribbit doctor, contado en la conversación (sin el modelo)
     Process {
@@ -374,21 +387,26 @@ Singleton {
     function checkup() {
         if (busy || doctor.running) return
         messages.append({ role: "user", text: "Revisa mi PC", at: Qt.formatTime(new Date(), "HH:mm") })
-        busy = true; streaming = false
+        busy = true; streaming = false; _last = ""
         Overlays.open("ribbit-panel")
         doctor.running = true
     }
     // «Limpiar»: en su terminal, que muestra cada paso y pide la contraseña
     function cleanup() { Quickshell.execDetached(["anura-tarea", "--titulo", "Ribbit", "--", "sh", "-c", "ribbit clean"]) }
 
-    // literal: el texto viene de otra parte y no es una orden (que mencione «modo oscuro» no lo activa)
-    function send(text, literal) {
+    // job: en la burbuja se ve `text`, pero el modelo recibe job.prompt. Su contenido viene de otra parte y no
+    // es una orden (que mencione «modo oscuro» no lo activa). Con job.system va solo, sin la conversación
+    property var _job: null
+    property string _last: ""            // lo último que se preguntó, para «volver a preguntar»
+    readonly property bool canRetry: _last !== "" && messages.count > 0 && !busy
+    function send(text, job) {
         text = (text || "").trim()
         if (!text || busy) return
         error = false; happy = false
-        sent = sent.concat([text]).slice(-30)
-        messages.append({ role: "user", text: text, at: Qt.formatTime(new Date(), "HH:mm") })
-        const local = literal ? "" : localAction(text)
+        _job = job || null; _last = text
+        if (!job) sent = sent.concat([text]).slice(-30)
+        messages.append({ role: "user", text: text, prompt: job ? job.prompt : "", at: Qt.formatTime(new Date(), "HH:mm") })
+        const local = job ? "" : localAction(text)
         if (local) {
             messages.append({ role: "assistant", text: local, at: Qt.formatTime(new Date(), "HH:mm") })
             happy = true; happyReset.restart()
@@ -400,13 +418,14 @@ Singleton {
         ask()
     }
     function ask() {
-        const text = sent[sent.length - 1] || ""
+        const text = _last, solo = _job && _job.system
         busy = true; streaming = false
 
         // solo lo último de la conversación: con todo el historial cada respuesta tardaba más que la anterior
-        const history = [{ role: "system", content: systemPrompt }]
-        for (let i = Math.max(0, messages.count - 9); i < messages.count; i++)
-            history.push({ role: messages.get(i).role, content: messages.get(i).text })
+        const history = [{ role: "system", content: solo ? _job.system : systemPrompt }]
+        if (solo) history.push({ role: "user", content: _job.prompt })
+        else for (let i = Math.max(0, messages.count - 9); i < messages.count; i++)
+            history.push({ role: messages.get(i).role, content: messages.get(i).prompt || messages.get(i).text })
 
         const x = new XMLHttpRequest()
         _xhr = x
@@ -455,7 +474,7 @@ Singleton {
         _slot = -1
         x.send(JSON.stringify({ model: model, messages: history, stream: true, keep_alive: "10m",
                               // contexto acotado: con el valor de Ollama la memoria se dispara en equipos modestos
-                              options: { num_ctx: 4096, num_predict: 500, temperature: 0.4 } }))  // libera la RAM a los 10 min sin usarlo o al cerrar Ribbit
+                              options: { num_ctx: 4096, num_predict: solo ? 1500 : 500, temperature: solo ? 0 : 0.4 } }))  // libera la RAM a los 10 min sin usarlo o al cerrar Ribbit
     }
     property bool _stopped: false
     property bool _timedOut: false
@@ -484,12 +503,12 @@ Singleton {
     function clear() { stop(); messages.clear(); error = false; happy = false }
     // vuelve a preguntar lo último (por si falló o se detuvo)
     function retry() {
-        if (busy || !sent.length) return
-        const t = sent[sent.length - 1]
+        if (!canRetry) return
+        const t = _last, job = _job
         while (messages.count && messages.get(messages.count - 1).role === "assistant") messages.remove(messages.count - 1)
         if (messages.count && messages.get(messages.count - 1).role === "user") messages.remove(messages.count - 1)
-        sent = sent.slice(0, -1)
-        send(t)
+        if (!job) sent = sent.slice(0, -1)
+        send(t, job)
     }
 
     // Divide un texto en trozos de prosa y bloques ```código```
