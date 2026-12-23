@@ -468,6 +468,7 @@ ShellRoot {
     IpcHandler {
         target: "anr"
         function warn(name: string, pid: int): void { anrOff.stop(); anrL.active = true; anrL.item.show(name, pid) }
+        function clear(pid: int): void { if (anrL.item) anrL.item.clear(pid) }
     }
     IpcHandler {
         target: "dashboard"

@@ -261,8 +261,48 @@ def clave_tamano(c, todas):
     return clase
 
 
+sin_respuesta = {}      # pid → desde cuándo está detenido; None si ya se avisó
+
+
+def anr(*a):
+    subprocess.run(["qs", "-p", os.path.expanduser("~/.config/anura/shell/shell.qml"), "ipc", "call", "anr", *a],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
+
+
+def revisar_respuesta(todas):
+    """Si el proceso de una ventana lleva 6 s detenido (T) o trabado en espera de disco (D), el shell pregunta
+    «La aplicación no responde»; si se recupera solo, el aviso se cierra. Antes lo hacía un script aparte
+    (anura-anr) que lanzaba varios programas cada 5 s todo el día."""
+    import time
+    vistos = {}
+    for c in todas:
+        pid = c.get("pid", 0)
+        if pid <= 1 or pid in vistos:
+            continue
+        try:
+            with open(f"/proc/{pid}/stat") as f:
+                # el estado va después del nombre entre paréntesis, que puede llevar espacios: «(Web Content) S …»
+                estado = f.read().rsplit(")", 1)[1].split()[0]
+        except (OSError, IndexError):
+            continue
+        # congelada a propósito por el Modo Juego (anura-fondo)
+        a_proposito = os.path.exists(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), f"anura-congelada.{pid}"))
+        vistos[pid] = estado in "TD" and not a_proposito
+        if not vistos[pid]:
+            if sin_respuesta.pop(pid, 0) is None:
+                anr("clear", str(pid))
+        elif pid not in sin_respuesta:
+            sin_respuesta[pid] = time.monotonic()
+        elif sin_respuesta[pid] is not None and time.monotonic() - sin_respuesta[pid] >= 6:
+            sin_respuesta[pid] = None
+            anr("warn", c.get("class") or "La aplicación", str(pid))
+    for pid in [p for p in sin_respuesta if p not in vistos]:
+        if sin_respuesta.pop(pid) is None:
+            anr("clear", str(pid))
+
+
 def recordar_tamanos():
-    """Cada 3 s anota el tamaño de las ventanas flotantes normales, por app."""
+    """Cada 3 s anota el tamaño de las ventanas flotantes normales, por app, y revisa que sigan respondiendo."""
     import time
     try:
         mem = json.load(open(TAMANOS))
@@ -273,6 +313,7 @@ def recordar_tamanos():
         cambio = False
         try:
             todas = j("clients")
+            revisar_respuesta(todas)
             for c in todas:
                 if not c.get("floating") or c.get("fullscreen") or not c.get("class"):
                     continue

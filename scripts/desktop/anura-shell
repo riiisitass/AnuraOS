@@ -11,6 +11,10 @@ export QS_DISABLE_CRASH_HANDLER=1
 # las 5 capas del shell entraban en un ciclo ocultar/exponer/redibujar que dejaba la CPU en ~62 %.
 # Con 1 s de margen el ciclo desaparece (~40 %, igual que el escritorio vacío).
 export QT_WAYLAND_FRAME_CALLBACK_TIMEOUT=1000
+# Memoria (medido en la VM: ~20 MB menos): el asignador devuelve antes lo que ya no usa, y las láminas donde Qt
+# junta íconos miden 512 px en vez del ancho de la pantalla (hasta 16 MB por ventana, en RAM con gráfica integrada).
+export MALLOC_CONF=narenas:2,dirty_decay_ms:500,muzzy_decay_ms:0
+export QSG_ATLAS_WIDTH=512 QSG_ATLAS_HEIGHT=512
 log="${XDG_RUNTIME_DIR:-/tmp}/anura-shell.log"
 falls=0; first=$(date +%s)
 # marca que deja el shell mientras la pantalla está bloqueada (modules/lock/LockScreen.qml)
