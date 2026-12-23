@@ -150,6 +150,17 @@ Terminal=false
 NoDisplay=true
 MimeType=application/vnd.appimage;application/x-iso9660-appimage;
 APP
+# doble clic en un programa de Windows: antes de Wine, ofrece la app equivalente (anura-exe)
+install -Dm644 /dev/stdin "$R/usr/share/applications/anura-exe.desktop" <<'EXE'
+[Desktop Entry]
+Type=Application
+Name=Abrir programa de Windows
+Exec=anura-exe %f
+Icon=application-x-executable
+Terminal=false
+NoDisplay=true
+MimeType=application/vnd.microsoft.portable-executable;application/x-ms-dos-executable;application/x-msdownload;application/x-msi;application/x-dosexec;
+EXE
 # Kitty como «Terminal» con el ícono propio (el del dock), no «kitty» con el gato
 install -Dm644 /dev/stdin "$R/etc/skel/.local/share/applications/kitty.desktop" <<'KIT'
 [Desktop Entry]

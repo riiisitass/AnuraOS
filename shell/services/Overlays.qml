@@ -19,6 +19,9 @@ Singleton {
     // vista rápida: el archivo que se muestra (Espacio en el escritorio, «Vista rápida» en Archivos)
     property string lookPath: ""
     function quickLook(path) { close(); lookPath = path; open("quicklook") }
+    // un archivo al celular por QR
+    property string sharePath: ""
+    function share(path) { close(); sharePath = path; open("share") }
     property int netTab: 0      // pestaña del panel de Red: 0 Wi-Fi, 1 Bluetooth
     function network(tab) {
         if (active === "network" && netTab !== tab) { netTab = tab; return }

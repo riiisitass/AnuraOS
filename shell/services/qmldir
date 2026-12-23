@@ -29,3 +29,4 @@ singleton Stickies 1.0 Stickies.qml
 singleton StoreTask 1.0 StoreTask.qml
 singleton Depth 1.0 Depth.qml
 singleton FromWindows 1.0 FromWindows.qml
+singleton Clips 1.0 Clips.qml

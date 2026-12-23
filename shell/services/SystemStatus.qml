@@ -403,8 +403,8 @@ Singleton {
             replaySave.file = ""
             if (code !== 0 || !f) { Notifs.toast("No se pudo guardar el clip", "Vuelve a intentarlo en unos segundos", "dialog-warning-symbolic"); return }
             Notifs.toast("Clip guardado", "Vídeos › Clips · últimos 30 s", "media-record-symbolic",
-                { tap: () => Quickshell.execDetached(["xdg-open", f]),
-                  actions: [{ t: "Ver", a: () => Quickshell.execDetached(["xdg-open", f]) },
+                { tap: () => Overlays.app("clips", f),
+                  actions: [{ t: "Ver y recortar", a: () => Overlays.app("clips", f) },
                             { t: "Mostrar en la carpeta", a: () => Quickshell.execDetached(["thunar", f.replace(/\/[^\/]*$/, "")]) }] })
         }
     }

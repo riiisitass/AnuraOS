@@ -106,7 +106,7 @@ PanelWindow {
 
         // su ícono propio: sin esto salía el genérico verde de Quickshell
         readonly property string activeIcon: active?.appId === "org.quickshell"
-            ? (active.title === "Anura Store" ? "anura-tienda" : "preferences-system-symbolic")
+            ? (active.title === "Anura Store" ? "anura-tienda" : active.title === "Clips" ? "media-record-symbolic" : "preferences-system-symbolic")
             : (activeEntry?.icon ?? "application-x-executable")
 
         IslandButton {
