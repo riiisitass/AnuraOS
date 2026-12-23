@@ -28,6 +28,8 @@ Singleton {
     readonly property var camNodes: _cand.filter(n => _cls(n) === "Stream/Input/Video")
     readonly property var screenNodes: _cand.filter(n => _cls(n) === "Video/Source" && /xdph|hyprland/i.test((n.name || "") + " " + ((n.properties || {})["node.name"] || "")))
 
+    readonly property string micApps: _names(micNodes).join(", ")
+    readonly property string camApps: _names(camNodes).join(", ")
     readonly property bool mic: micNodes.length > 0
     readonly property bool camera: camNodes.length > 0
     readonly property bool screen: screenNodes.length > 0

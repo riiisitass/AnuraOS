@@ -20,7 +20,8 @@ OverlayWindow {
     // refresca «hace N min» mientras el panel está abierto
     QtObject { id: clock; property bool tick: false }
     Timer { interval: 30000; repeat: true; running: win.open; onTriggered: { clock.tick = !clock.tick; SystemStatus.refreshPhones() } }
-    onOpenChanged: if (open) SystemStatus.refreshPhones(); else expanded = ""
+    onOpenChanged: if (open) SystemStatus.refreshPhones(); else { expanded = ""; editing = false }
+    property bool editing: false      // «Editar controles»
     // subpanel desplegado bajo la fila de conectividad: "" | "wifi" | "bt" | "mic"
     property string expanded: ""
     function toggleExpand(k) { expanded = expanded === k ? "" : k; if (expanded === "wifi") { wifiList.scan = false; wifiList.running = true } }
@@ -144,10 +145,20 @@ OverlayWindow {
                     width: parent.width; height: 32
                     Txt {
                         id: ccTitle
-                        anchors { left: parent.left; right: ccGear.left; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
-                        text: "Centro de control"
+                        anchors { left: parent.left; right: ccEdit.left; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
+                        text: win.editing ? "Editar controles" : "Centro de control"
                         font.pixelSize: 18
                         font.weight: Font.DemiBold
+                    }
+                    Rectangle {
+                        id: ccEdit
+                        anchors { right: ccGear.left; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
+                        width: win.editing ? edT.implicitWidth + 24 : 32; height: 32; radius: 16
+                        color: win.editing ? Theme.accentSolid : edM.containsMouse ? Theme.pressTint : Theme.hoverTint
+                        border.width: win.editing ? 0 : 1; border.color: Theme.innerBorder
+                        Icon { visible: !win.editing; anchors.centerIn: parent; themeName: "document-edit-symbolic"; size: 15 }
+                        Txt { id: edT; visible: win.editing; anchors.centerIn: parent; width: implicitWidth; text: "Listo"; color: "white"; font.weight: Font.DemiBold; font.pixelSize: Theme.labelSize + 1 }
+                        MouseArea { id: edM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.editing = !win.editing }
                     }
                     // atajo a Personalizar, donde están el resto de los ajustes
                     Rectangle {
@@ -161,6 +172,8 @@ OverlayWindow {
                             onClicked: { Overlays.close(); Overlays.app("personalizar", "resumen") } }
                     }
                 }
+
+                UsageCard { width: parent.width }
 
                 // ── Fila única de conectividad (sin caja pesada alrededor) ──
                 Row {
@@ -311,50 +324,8 @@ OverlayWindow {
 
                 Rectangle { width: parent.width; height: 1; color: Theme.dividerColor }
 
-                // ── Grilla uniforme 2×3 de ajustes rápidos ──
-                Grid {
-                    width: parent.width
-                    columns: 2
-                    spacing: Theme.space2
-                    readonly property real half: (width - spacing) / 2
-                    QuickTile {
-                        width: parent.half; text: "Modo oscuro"
-                        themeIcon: Theme.isDark ? "weather-clear-night-symbolic" : "weather-clear-symbolic"
-                        checked: Theme.isDark
-                        onClicked: ThemeFade.toggle()
-                    }
-                    QuickTile {
-                        width: parent.half; text: "No molestar"
-                        themeIcon: "notifications-disabled-symbolic"
-                        checked: Notifs.doNotDisturb
-                        onClicked: Notifs.doNotDisturb = !Notifs.doNotDisturb
-                    }
-                    QuickTile {
-                        width: parent.half; text: "Modo Juego"
-                        themeIcon: "input-gaming-symbolic"
-                        checked: SystemStatus.gameMode
-                        onClicked: SystemStatus.setGameMode(!SystemStatus.gameMode)
-                    }
-                    QuickTile {
-                        width: parent.half; text: "Luz nocturna"
-                        themeIcon: "night-light-symbolic"
-                        checked: SystemStatus.nightLight
-                        onClicked: SystemStatus.setNightLight(!SystemStatus.nightLight)
-                    }
-                    QuickTile {
-                        width: parent.half; text: "Ahorro de energía"
-                        themeIcon: "battery-level-30-symbolic"
-                        available: SystemStatus.powerProfile !== ""
-                        checked: SystemStatus.powerProfile === "power-saver"
-                        onClicked: SystemStatus.setPowerProfile(SystemStatus.powerProfile === "power-saver" ? "balanced" : "power-saver")
-                    }
-                    QuickTile {
-                        width: parent.half; text: "Mantener activo"
-                        themeIcon: "preferences-desktop-screensaver-symbolic"
-                        checked: SystemStatus.caffeine
-                        onClicked: SystemStatus.setCaffeine(!SystemStatus.caffeine)
-                    }
-                }
+                // ── Ajustes rápidos: los que elegiste, en tu orden («Editar controles») ──
+                QuickGrid { width: parent.width; editing: win.editing }
 
                 Rectangle { width: parent.width; height: 1; color: Theme.dividerColor }
 
