@@ -81,9 +81,22 @@ ribbit_is_live() { [[ -d $RIBBIT_ROOT/run/archiso ]]; }
 # Listas de paquetes del sistema (faltan en el live y en un sistema recién instalado).
 ribbit_hay_listas() { [[ -s $RIBBIT_ROOT/var/lib/pacman/sync/core.db && -s $RIBBIT_ROOT/var/lib/pacman/sync/extra.db ]]; }
 
+# ribbit_soltar_pacman: si quedó el candado de pacman de un corte (luz, cuelgue) y ya nadie lo usa, lo quita: sin esto
+# no se podía instalar ni actualizar nunca más. Sale 1 si de verdad hay otra instalación en curso.
+ribbit_soltar_pacman() {
+    local lck="$RIBBIT_ROOT/var/lib/pacman/db.lck"
+    [[ -e $lck ]] || return 0
+    pgrep -x 'pacman|paru|yay|pamac|pamac-daemon|packagekitd' >/dev/null && return 1
+    # recién creado: puede ser un pacman que todavía no se ve
+    (($(date +%s) - $(stat -c %Y "$lck") < 5)) && return 1
+    ribbit_say info "Una instalación anterior quedó a medias: se quita su bloqueo."
+    if [[ $EUID -eq 0 ]]; then rm -f "$lck"; else sudo rm -f "$lck"; fi
+}
+
 # ribbit_instalar <paquete…>: con listas viejas o sin ellas se pone al día todo junto, nunca solo la lista
 # (actualización parcial). En el live solo se leen las listas: lo demás iría a la memoria.
 ribbit_instalar() {
+    ribbit_soltar_pacman || { ribbit_say err "Hay otra instalación en curso: espera a que termine."; return 1; }
     if ribbit_is_live; then
         ribbit_hay_listas || sudo pacman -Sy || return
         sudo pacman -S --needed --noconfirm "$@"

@@ -5,6 +5,7 @@ cmd_clean() {
     (($#)) && { ribbit_say err "ribbit clean no lleva argumentos."; exit 2; }
     ribbit_need_root
 
+    ribbit_soltar_pacman || ribbit_die "Hay una instalación o actualización en curso. Espera a que termine."
     ribbit_say info "Borrando versiones viejas de la caché de paquetes (se guardan 2)…"
     paccache -rk2 || ribbit_say warn "paccache falló."
 
