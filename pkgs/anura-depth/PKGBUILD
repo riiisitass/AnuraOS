@@ -1,0 +1,31 @@
+# AnuraOS: efecto profundidad del reloj. Recorta el personaje del fondo para que la hora quede detrás.
+# Programa propio en C++ sobre onnxruntime-cpu (la versión de Python arrastra scipy y sympy, unos 300 MB) con
+# el modelo u2netp incluido (4,4 MiB). isnet-anime (168 MB) se descarga aparte con anura-depth-modelo.
+pkgname=anura-depth
+pkgver=1.0
+pkgrel=1
+pkgdesc='Recorte del personaje del fondo para el efecto profundidad del reloj de AnuraOS'
+arch=('x86_64')
+url='https://web.anuraos.workers.dev'
+# el programa es GPL; el modelo U²-Net (xuebinqin/U-2-Net) es Apache-2.0
+license=('GPL-3.0-or-later' 'Apache-2.0')
+# qt6-imageformats: lee fondos en WebP
+depends=('onnxruntime-cpu' 'qt6-base' 'qt6-imageformats' 'curl' 'gcc-libs' 'glibc')
+makedepends=('pkgconf')
+options=('!debug')
+source=('u2netp.onnx::https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx'
+        'anura-depth-mask.cpp' 'anura-depth-modelo')
+noextract=('u2netp.onnx')
+sha256sums=('309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8'
+            'SKIP' 'SKIP')
+
+build() {
+  g++ $CXXFLAGS -fPIC -std=c++20 anura-depth-mask.cpp -o anura-depth-mask \
+    $(pkgconf --cflags --libs Qt6Gui libonnxruntime) $LDFLAGS
+}
+
+package() {
+  install -Dm755 anura-depth-mask "$pkgdir/usr/bin/anura-depth-mask"
+  install -Dm755 anura-depth-modelo "$pkgdir/usr/bin/anura-depth-modelo"
+  install -Dm644 u2netp.onnx "$pkgdir/usr/share/anura-depth/u2netp.onnx"
+}

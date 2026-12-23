@@ -1,0 +1,42 @@
+#!/bin/sh
+# anura-depth-modelo instalar | quitar | estado
+# Modelo opcional para recortar mejor a los personajes de anime (isnet-anime, 168 MB, Apache-2.0).
+# Lo usa Personalizar › Bloqueo › «Mejorar recorte». Queda en ~/.local/share/anura/modelos.
+# Mientras descarga imprime el avance (0 a 100), una línea por cambio. Si se corta, sigue donde quedó.
+set -u
+url=https://github.com/danielgatis/rembg/releases/download/v0.0.0/isnet-anime.onnx
+suma=f15622d853e8260172812b657053460e20806f04b9e05147d49af7bed31a6e99
+total=176069933
+dir="${XDG_DATA_HOME:-$HOME/.local/share}/anura/modelos"
+f="$dir/isnet-anime.onnx"
+
+case "${1:-}" in
+estado) [ -s "$f" ] && echo si || echo no ;;
+quitar) rm -f "$f" "$f.part" ;;
+instalar)
+    [ -s "$f" ] && { echo 100; exit 0; }
+    mkdir -p "$dir" || exit 1
+    libre=$(df -Pk "$dir" | awk 'NR==2 {print $4}')
+    [ "${libre:-0}" -gt 400000 ] || { echo "No hay espacio suficiente" >&2; exit 1; }
+    curl -fsSL -C - --retry 3 --connect-timeout 15 --speed-time 30 --speed-limit 1000 -o "$f.part" "$url" &
+    pid=$!
+    trap 'kill $pid 2>/dev/null; exit 1' INT TERM HUP
+    antes=-1
+    while kill -0 $pid 2>/dev/null; do
+        n=$(($(stat -c %s "$f.part" 2>/dev/null || echo 0) * 99 / total))
+        [ "$n" = "$antes" ] || echo "$n"
+        antes=$n
+        sleep 0.5
+    done
+    # si ya estaba completo, curl falla al pedir el resto: lo que decide es la suma
+    wait $pid; rc=$?
+    if echo "$suma  $f.part" | sha256sum -c --status 2>/dev/null; then
+        mv "$f.part" "$f" && echo 100
+    else
+        # completo pero distinto: se borra; a medias se conserva para seguir después
+        [ "$(stat -c %s "$f.part" 2>/dev/null || echo 0)" -ge "$total" ] && rm -f "$f.part"
+        [ $rc -eq 0 ] && echo "La descarga llegó dañada" >&2 || echo "Se cortó la descarga" >&2
+        exit 1
+    fi ;;
+*) echo "uso: anura-depth-modelo instalar|quitar|estado" >&2; exit 2 ;;
+esac
