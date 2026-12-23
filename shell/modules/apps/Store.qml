@@ -112,36 +112,29 @@ AppWindow {
     // sin base de paquetes descargada (live o recién instalado), la tienda busca en una copia propia
     // del usuario (fakeroot, como checkupdates): buscar no pide contraseña ni actualiza el sistema a medias
     readonly property string dbSh: 'db=/var/lib/pacman; u="${XDG_CACHE_HOME:-$HOME/.cache}/anura-store/db"; if [ ! -s /var/lib/pacman/sync/core.db ] || [ ! -s /var/lib/pacman/sync/extra.db ] || [ "$u/sync/extra.db" -nt /var/lib/pacman/sync/extra.db ]; then db="$u"; mkdir -p "$db"; ln -sfn /var/lib/pacman/local "$db/local"; flock "$db/../lock" sh -c "[ -s \\"\\$1/sync/extra.db\\" ] || { rm -f \\"\\$1/db.lck\\"; fakeroot -- pacman -Sy --dbpath \\"\\$1\\" --logfile /dev/null >/dev/null 2>&1; }" sh "$db"; fi; '
-    property string busyId: ""
-    property string busyVerb: ""
+    // la tarea vive en StoreTask: sigue aunque se cierre la Tienda
+    readonly property string busyId: StoreTask.busyId
+    readonly property string busyVerb: StoreTask.busyVerb
+    Connections { target: StoreTask; function onFinished() { win.refresh() } }
     function run(a, verb) {
-        if (busyId !== "") { Notifs.toast("Anura Store", "Espera a que termine " + busyVerb.toLowerCase() + " en curso", "dialog-information-symbolic"); return }
         const f = a.src === "flatpak"
         const cmd = verb === "Quitar"
             ? (f ? 'i=--system; flatpak info --system "$1" >/dev/null 2>&1 || i=--user; flatpak uninstall "$i" -y "$1"' : 'sudo pacman -Rns "$1"')
             : (f ? 'flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo 2>/dev/null; flatpak install --system -y flathub "$1"'
                  : 'anura-instalar "$1"')
-        busyId = a.id; busyVerb = verb === "Quitar" ? "La desinstalación" : "La instalación"
-        runner.command = ["anura-tarea", "--titulo", "Anura Store · " + a.n, "--", "sh", "-c",
+        StoreTask.start(a.id, verb === "Quitar" ? "La desinstalación" : "La instalación", ["anura-tarea", "--titulo", "Anura Store · " + a.n, "--", "sh", "-c",
             'echo "' + (verb === "Quitar" ? "Quitando" : "Instalando") + ' $2…"; echo; ' + cmd,
-            "tienda", a.id, a.n]
-        runner.running = true
+            "tienda", a.id, a.n])
     }
     // todo el sistema de una vez, por el camino de siempre: instantánea antes, módulo NVIDIA comprobado y Flatpak
     // al final. Un paquete suelto no se actualiza solo: «pacman -S» no hacía nada con la lista vieja, y con la nueva
     // dejaba el sistema a medias
     function updateAll() {
-        if (busyId !== "") { Notifs.toast("Anura Store", "Espera a que termine " + busyVerb.toLowerCase() + " en curso", "dialog-information-symbolic"); return }
-        busyId = "*"; busyVerb = "La actualización"
-        runner.command = ["anura-tarea", "--titulo", "Anura Store · actualizar todo", "--", "ribbit", "update"]
-        runner.running = true
+        StoreTask.start("*", "La actualización", ["anura-tarea", "--titulo", "Anura Store · actualizar todo", "--", "ribbit", "update"])
     }
     function updateOne(a) {
         if (a.src === "repo") { updateAll(); return }
-        if (busyId !== "") { Notifs.toast("Anura Store", "Espera a que termine " + busyVerb.toLowerCase() + " en curso", "dialog-information-symbolic"); return }
-        busyId = a.id; busyVerb = "La actualización"
-        runner.command = ["anura-tarea", "--titulo", "Anura Store · " + a.n, "--", "flatpak", "update", "-y", a.id]
-        runner.running = true
+        StoreTask.start(a.id, "La actualización", ["anura-tarea", "--titulo", "Anura Store · " + a.n, "--", "flatpak", "update", "-y", a.id])
     }
     function install(a, anyway) {
         if (SystemStatus.metered && !anyway) {
@@ -152,10 +145,6 @@ AppWindow {
         run(a, "Instalar")
     }
     function uninstall(a) { run(a, "Quitar") }
-    Process {
-        id: runner
-        onExited: { win.busyId = ""; win.refresh() }
-    }
     function launch(a) {
         const e = DesktopEntries.heuristicLookup(a.icon) ?? DesktopEntries.heuristicLookup(a.id) ?? DesktopEntries.heuristicLookup(a.n)
         if (e) AppProc.launch(e)
@@ -273,16 +262,11 @@ AppWindow {
         GlassButton {
             anchors.bottom: parent.bottom
             width: parent.width; height: 48; radius: Theme.radiusMd
-            text: count.running || catalogProc.running ? "Actualizando…" : "Actualizar catálogo"
+            text: count.running || win.busyId === "catalogo" ? "Actualizando…" : "Actualizar catálogo"
             // en la copia propia de las listas: leer las del sistema sin actualizarlo lo dejaría a medias
-            onClicked: if (!catalogProc.running) catalogProc.running = true
-            Process {
-                id: catalogProc
-                onExited: win.refresh()        // la lista nueva se ve sin cerrar la Tienda
-                command: ["anura-tarea", "--titulo", "Anura Store · catálogo", "--", "sh", "-c",
+            onClicked: if (win.busyId !== "catalogo") StoreTask.start("catalogo", "La actualización del catálogo", ["anura-tarea", "--titulo", "Anura Store · catálogo", "--", "sh", "-c",
                 'db="${XDG_CACHE_HOME:-$HOME/.cache}/anura-store/db"; mkdir -p "$db"; ln -sfn /var/lib/pacman/local "$db/local"; echo "Leyendo la lista de los repositorios…"; '
-                + 'flock "$db/../lock" sh -c "rm -f \\"\\$1/db.lck\\"; exec fakeroot -- pacman -Sy --dbpath \\"\\$1\\" --logfile /dev/null" sh "$db"; r=$?; flatpak update --system --appstream; exit $r']
-            }
+                + 'flock "$db/../lock" sh -c "rm -f \\"\\$1/db.lck\\"; exec fakeroot -- pacman -Sy --dbpath \\"\\$1\\" --logfile /dev/null" sh "$db"; r=$?; flatpak update --system --appstream; exit $r'])
         }
     }
 
