@@ -1,0 +1,21 @@
+#!/bin/bash
+# Instala paquetes de los repositorios desde una terminal (la abren la Tienda y Personalizar con anura-tarea).
+#   anura-instalar paquete…
+# Nunca deja una actualización parcial: si faltan las listas o son viejas, en un sistema instalado se actualiza
+# todo junto (pacman -Syu). En la sesión en vivo solo se leen las listas, porque lo demás iría a la memoria.
+[ $# -gt 0 ] || { echo "Uso: anura-instalar paquete…" >&2; exit 2; }
+db=/var/lib/pacman/sync
+hay() { [ -s $db/core.db ] && [ -s $db/extra.db ] && pacman -Si "$@" >/dev/null 2>&1; }
+
+if [ -d /run/archiso ]; then
+    hay "$@" || { echo "Leyendo la lista de paquetes…"; sudo pacman -Sy || exit; }
+    exec sudo pacman -S --needed "$@"
+fi
+if hay "$@"; then
+    sudo pacman -S --needed "$@" && exit 0
+    echo; read -rp "No se instaló. ¿Actualizar todo el sistema e intentarlo otra vez? [s/N] " r
+    case $r in [sSyY]*) ;; *) exit 1 ;; esac
+else
+    echo "La lista de paquetes falta o es antigua: se actualiza el sistema junto con la instalación."; echo
+fi
+exec sudo pacman -Syu --needed "$@"
