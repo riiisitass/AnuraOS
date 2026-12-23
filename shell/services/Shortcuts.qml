@@ -25,7 +25,7 @@ Singleton {
     readonly property var names: [
         [/overlay superKey/, "Abrir el menú Inicio (soltar Super)"], [/overlay\("launcher"\)/, "Abrir el lanzador"],
         [/exec_cmd\(terminal\)/, "Abrir la terminal"], [/exec_cmd\(files\)/, "Abrir Archivos"],
-        [/lock-session/, "Bloquear la pantalla"], [/overlay\("session"\)/, "Menú de sesión"],
+        [/lock-session|anura-bloquear/, "Bloquear la pantalla"], [/overlay\("session"\)/, "Menú de sesión"],
         [/ribbit-capsule/, "Preguntar a Ribbit"], [/ribbit-panel/, "Abrir la conversación con Ribbit"],
         [/overlay\("keys"\)/, "Ver los atajos"], [/overlay\("dashboard"\)/, "Panel de inicio"],
         [/overlay\("wallpapers"\)/, "Fondos de pantalla"], [/missioncenter/, "Administrador de tareas"],

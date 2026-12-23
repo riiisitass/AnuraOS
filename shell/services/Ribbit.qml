@@ -287,7 +287,7 @@ Singleton {
         if (/no molestar/.test(q)) { const on = !/(desactiva|quita|apaga)/.test(q); Notifs.doNotDisturb = on; return on ? "Activé No molestar: las notificaciones esperan en silencio." : "Desactivé No molestar." }
         if (/luz nocturna/.test(q)) { const on = !/(desactiva|quita|apaga)/.test(q); SystemStatus.setNightLight(on); return on ? "Encendí la luz nocturna." : "Apagué la luz nocturna." }
         if (/(cambia|cambiar|pon|elegir) (el )?fondo|fondo de pantalla/.test(q)) { Overlays.open("wallpapers"); return "Te abro los fondos de pantalla." }
-        if (/^(bloquea|bloquear) (la )?(pantalla|sesion|pc|equipo)?/.test(q)) { Quickshell.execDetached(["loginctl", "lock-session"]); return "Bloqueando la sesión." }
+        if (/^(bloquea|bloquear) (la )?(pantalla|sesion|pc|equipo)?/.test(q)) { Quickshell.execDetached(["anura-bloquear"]); return "Bloqueando la sesión." }
         // «abre los ajustes de pantalla», «configuración del mouse», «ajustes de sonido»…
         if ((m = q.match(/(?:ajustes|configuracion|opciones)\s+(?:de\s+(?:la\s+|los\s+|las\s+)?|del\s+)?(pantalla|escala|mouse|raton|teclado|touchpad|sonidos?|fondo|colores|notificaciones|bloqueo|ventanas|widgets|dock|barra|escritorio|modos|perfil|estilos|cristal)/))) {
             const pg = { pantalla: "pantalla", escala: "pantalla", mouse: "raton", raton: "raton", teclado: "raton", touchpad: "raton", sonido: "sonidos", sonidos: "sonidos",

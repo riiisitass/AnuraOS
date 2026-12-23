@@ -1,0 +1,6 @@
+#!/bin/sh
+# Bloquea la pantalla: con la cortina del escritorio, o con hyprlock solo si el escritorio no responde.
+# Antes todo pasaba por «loginctl lock-session», que lo atiende hypridle: si se había caído, no bloqueaba nada.
+pidof hyprlock >/dev/null && exit 0
+timeout 3 qs -p "${XDG_CONFIG_HOME:-$HOME/.config}/anura/shell/shell.qml" ipc call lock now >/dev/null 2>&1 && exit 0
+pidof hyprlock >/dev/null || exec hyprlock
