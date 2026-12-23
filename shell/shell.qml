@@ -145,7 +145,11 @@ ShellRoot {
             required property var modelData
             screen: modelData
             onLauncherRequested: Overlays.toggle("launcher")
-            onPopoverRequested: name => Overlays.toggle({ audio: "volume", battery: "control", notifications: "control", power: "session", calendar: "dashboard" }[name] ?? name)
+            onPopoverRequested: name => {
+                // red y Bluetooth comparten panel: cada ícono abre su pestaña
+                if (name === "network" || name === "bluetooth") { Overlays.network(name === "bluetooth" ? 1 : 0); return }
+                Overlays.toggle({ audio: "volume", battery: "control", notifications: "control", power: "session", calendar: "dashboard" }[name] ?? name)
+            }
         }
     }
 
@@ -494,7 +498,7 @@ ShellRoot {
         target: "boveda"
         function open(): void { Overlays.open("boveda") }
         // la cierra sin preguntar (al bloquear o cerrar sesión)
-        function lock(): void { Quickshell.execDetached(["sh", "-c", 'mountpoint -q "$HOME/Bóveda" && fusermount3 -u "$HOME/Bóveda"']) }
+        function lock(): void { Quickshell.execDetached(["anura-boveda", "cerrar", "--forzar"]) }
     }
     IpcHandler {
         target: "share"

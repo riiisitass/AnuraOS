@@ -77,7 +77,7 @@ PanelWindow {
         active = true
         lin = 0
         surf.look = 0
-        if (!preview) Quickshell.execDetached(["sh", "-c", 'mountpoint -q "$HOME/Bóveda" && fusermount3 -u "$HOME/Bóveda"'])
+        if (!preview) Quickshell.execDetached(["anura-boveda", "cerrar", "--forzar"])
         curtain.y = -sh
         curtain.edge = 64
         down.start()
