@@ -1,0 +1,525 @@
+#!/usr/bin/env python3
+# AnuraOS · «Traer de Windows»: copia tus carpetas personales y los favoritos del navegador desde la partición de
+# Windows. Windows se lee en solo lectura (/usr/lib/anura/montar-windows) y aquí no se sobrescribe nada: lo que ya
+# está igual se salta y lo distinto entra como «nombre (de Windows)».
+# Lo usa Personalizar › Desde Windows. Habla por líneas JSON:
+#   sale:  {"e": "midiendo" | "listo" | "avance" | "aviso" | "fin" | "error", …}
+#   entra: {"c": "copiar", "u": 0, "carpetas": ["documentos"], "navegadores": ["chrome"]} · {"c": "cancelar"}
+# Al cerrarse la entrada cancela, desmonta y termina.
+import glob, html, json, os, shutil, signal, socket, sqlite3, stat, struct, subprocess, sys, tempfile, threading, time
+
+RESERVA = 2 * 1024 ** 3          # espacio que siempre queda libre
+# clave, título, nombres en Windows (en el disco van en inglés; OneDrive los puede tener traducidos), carpeta XDG
+CARPETAS = [
+    ("documentos", "Documentos", ("Documents", "Documentos"), "DOCUMENTS", "Documentos"),
+    ("imagenes", "Imágenes", ("Pictures", "Imágenes"), "PICTURES", "Imágenes"),
+    ("musica", "Música", ("Music", "Música"), "MUSIC", "Música"),
+    ("videos", "Videos", ("Videos", "Vídeos"), "VIDEOS", "Vídeos"),
+    ("escritorio", "Escritorio", ("Desktop", "Escritorio"), "DESKTOP", "Escritorio"),
+    ("descargas", "Descargas", ("Downloads", "Descargas"), "DOWNLOAD", "Descargas"),
+]
+CROMOS = [
+    ("chrome", "Chrome", "AppData/Local/Google/Chrome/User Data"),
+    ("edge", "Edge", "AppData/Local/Microsoft/Edge/User Data"),
+    ("brave", "Brave", "AppData/Local/BraveSoftware/Brave-Browser/User Data"),
+    ("vivaldi", "Vivaldi", "AppData/Local/Vivaldi/User Data"),
+    ("opera", "Opera", "AppData/Roaming/Opera Software/Opera Stable"),
+    ("operagx", "Opera GX", "AppData/Roaming/Opera Software/Opera GX Stable"),
+]
+NO_USUARIOS = {"public", "default", "default user", "all users", "defaultuser0", "defaultapppool", "wdagutilityaccount"}
+NO_ARCHIVOS = {"desktop.ini", "thumbs.db", "ehthumbs.db"}
+NUBE = 0x1000 | 0x40000 | 0x400000      # el archivo está en OneDrive, no en el disco
+
+candado = threading.Lock()
+parar = threading.Event()
+
+
+def di(**k):
+    with candado:
+        try:
+            sys.stdout.write(json.dumps(k, ensure_ascii=False) + "\n")
+            sys.stdout.flush()
+        except (BrokenPipeError, ValueError):
+            parar.set()
+
+
+def en_la_nube(ruta):
+    try:
+        return bool(struct.unpack("<I", os.getxattr(ruta, "system.ntfs_attrib")[:4])[0] & NUBE)
+    except (OSError, struct.error):
+        return False
+
+
+def recorrer(raiz):
+    """(ruta, relativa, stat) de cada archivo real; sin enlaces ni uniones de Windows, ni accesos directos."""
+    pila = [""]
+    while pila and not parar.is_set():
+        rel = pila.pop()
+        try:
+            with os.scandir(os.path.join(raiz, rel)) as it:
+                entradas = list(it)
+        except OSError:
+            yield os.path.join(raiz, rel), rel, None
+            continue
+        for e in entradas:
+            r = os.path.join(rel, e.name)
+            try:
+                if e.is_symlink():
+                    continue
+                if e.is_dir(follow_symlinks=False):
+                    if e.name.lower() not in ("$recycle.bin", "system volume information"):
+                        pila.append(r)
+                elif e.is_file(follow_symlinks=False):
+                    n = e.name.lower()
+                    if n not in NO_ARCHIVOS and not n.endswith(".lnk") and not n.startswith("~$"):
+                        yield e.path, r, e.stat(follow_symlinks=False)
+            except OSError:
+                yield e.path, r, None
+
+
+def fuentes(casa, nombres):
+    """La carpeta de siempre y, si OneDrive la tiene, también la suya. Sin repetir."""
+    bases = [casa] + sorted(d for d in glob.glob(os.path.join(glob.escape(casa), "OneDrive*")) if os.path.isdir(d))
+    out, vistos = [], set()
+    for b in bases:
+        for n in nombres:
+            r = os.path.join(b, n)
+            if os.path.isdir(r) and not os.path.islink(r):
+                s = os.stat(r)
+                if (s.st_dev, s.st_ino) not in vistos:
+                    vistos.add((s.st_dev, s.st_ino))
+                    out.append(r)
+    return out
+
+
+# ── favoritos ──
+def url_ok(u):
+    return isinstance(u, str) and u.lower().startswith(("http://", "https://", "ftp://", "mailto:"))
+
+
+def contar(nodos):
+    return sum(contar(n["h"]) if "h" in n else 1 for n in nodos)
+
+
+def de_cromo(n, prof=0):
+    if n.get("type") == "url":
+        return {"t": str(n.get("name") or n["url"]), "u": n["url"]} if url_ok(n.get("url")) else None
+    if prof > 40:
+        return None
+    h = [x for x in (de_cromo(c, prof + 1) for c in n.get("children") or []) if x]
+    return {"t": str(n.get("name") or "Carpeta"), "h": h} if h else None
+
+
+def leer_cromo(base):
+    out, perfiles = [], [base] + sorted(glob.glob(os.path.join(glob.escape(base), "*")))
+    for p in perfiles:
+        for f in ("Bookmarks", "AccountBookmarks"):
+            try:
+                with open(os.path.join(p, f), encoding="utf-8") as fh:
+                    raices = json.load(fh).get("roots") or {}
+            except (OSError, ValueError, AttributeError):
+                continue
+            for k in ("bookmark_bar", "other", "synced"):
+                r = de_cromo(raices.get(k) or {})
+                if r:
+                    out += r["h"] if k == "bookmark_bar" else [r]
+    return out
+
+
+def leer_firefox(casa):
+    out = []
+    for db in sorted(glob.glob(os.path.join(glob.escape(casa), "AppData/Roaming/Mozilla/Firefox/Profiles/*/places.sqlite"))):
+        with tempfile.TemporaryDirectory(prefix="anura-traer-") as tmp:
+            try:
+                for ext in ("", "-wal"):
+                    if os.path.exists(db + ext):
+                        shutil.copyfile(db + ext, os.path.join(tmp, "p.sqlite" + ext))
+                con = sqlite3.connect(os.path.join(tmp, "p.sqlite"))
+                filas = con.execute("SELECT b.id, b.type, b.parent, b.title, p.url, b.guid FROM moz_bookmarks b "
+                                    "LEFT JOIN moz_places p ON p.id = b.fk ORDER BY b.parent, b.position").fetchall()
+                con.close()
+            except (OSError, sqlite3.Error):
+                continue
+        hijos, raiz = {}, {}
+        for i, tipo, padre, titulo, url, guid in filas:
+            hijos.setdefault(padre, []).append((i, tipo, titulo, url))
+            raiz[guid] = i
+
+        def arma(i, prof=0):
+            r = []
+            for j, tipo, titulo, url in hijos.get(i, []):
+                if tipo == 1 and url_ok(url):
+                    r.append({"t": titulo or url, "u": url})
+                elif tipo == 2 and prof < 40:
+                    h = arma(j, prof + 1)
+                    if h:
+                        r.append({"t": titulo or "Carpeta", "h": h})
+            return r
+        for g in ("toolbar_____", "menu________", "unfiled_____", "mobile______"):
+            if g in raiz:
+                out += arma(raiz[g])
+    return out
+
+
+def leer_navegadores(casa):
+    out = {}
+    for k, t, ruta in CROMOS:
+        n = leer_cromo(os.path.join(casa, ruta))
+        if n:
+            out[k] = (t, n)
+    n = leer_firefox(casa)
+    if n:
+        out["firefox"] = ("Firefox", n)
+    return out
+
+
+# Se importan con el propio LibreWolf (abierto sin ventana y manejado por Marionette): así los guarda él, exista ya
+# el perfil o no, sin tocar su base de datos por fuera.
+IMPORTAR = r"""
+const [grupos, listo] = arguments;
+(async () => {
+  const { PlacesUtils } = ChromeUtils.importESModule("resource://gre/modules/PlacesUtils.sys.mjs");
+  const B = PlacesUtils.bookmarks, barra = await PlacesUtils.promiseBookmarksTree(B.toolbarGuid);
+  const limpia = l => l.map(n => n.h ? { type: B.TYPE_FOLDER, title: n.t, children: limpia(n.h) }
+                                     : URL.canParse(n.u) ? { title: n.t, url: n.u } : null).filter(Boolean);
+  const cuenta = l => l.reduce((a, n) => a + (n.children ? cuenta(n.children) : 1), 0);
+  let nuevos = 0, ya = 0;
+  for (const g of grupos) {
+    if ((barra.children || []).some(c => c.title === g.t)) { ya++; continue; }
+    const children = limpia(g.h);
+    await B.insertTree({ guid: B.toolbarGuid, children: [{ type: B.TYPE_FOLDER, title: g.t, children }] });
+    nuevos += cuenta(children);
+  }
+  return { nuevos, ya };
+})().then(listo, e => listo({ error: String(e) }));
+"""
+
+
+class Marionette:
+    def __init__(self, s):
+        self.s, self.f, self.i = s, s.makefile("rb"), 0
+        self.lee()
+
+    def lee(self):
+        n = b""
+        while True:
+            c = self.f.read(1)
+            if not c:
+                raise OSError("LibreWolf cerró la conexión")
+            if c == b":":
+                break
+            n += c
+        return json.loads(self.f.read(int(n)))
+
+    def pide(self, orden, **k):
+        self.i += 1
+        m = json.dumps([0, self.i, orden, k]).encode()
+        self.s.sendall(str(len(m)).encode() + b":" + m)
+        r = self.lee()
+        if r[2]:
+            raise OSError(r[2].get("message", "error"))
+        return r[3]
+
+
+def librewolf_abierto():
+    return subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "librewolf"], stdout=subprocess.DEVNULL).returncode == 0
+
+
+def importar(grupos):
+    with socket.socket() as s:
+        if s.connect_ex(("127.0.0.1", 2828)) == 0:
+            raise OSError("el puerto de importación está ocupado")
+    p = subprocess.Popen(["librewolf", "--headless", "--marionette", "--remote-allow-system-access", "--new-instance"],
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True,
+                         env=dict(os.environ, MOZ_REMOTE_ALLOW_SYSTEM_ACCESS="1"))
+    try:
+        fin = time.monotonic() + 90
+        while True:
+            if parar.is_set() or p.poll() is not None or time.monotonic() > fin:
+                raise OSError("LibreWolf no respondió")
+            try:
+                s = socket.create_connection(("127.0.0.1", 2828), 2)
+                break
+            except OSError:
+                time.sleep(0.5)
+        with s:
+            s.settimeout(90)
+            m = Marionette(s)
+            m.pide("WebDriver:NewSession", capabilities={"alwaysMatch": {}})
+            m.pide("Marionette:SetContext", value="chrome")
+            m.pide("WebDriver:SetTimeouts", script=80000)
+            r = m.pide("WebDriver:ExecuteAsyncScript", script=IMPORTAR, args=[grupos])["value"]
+            if "error" in r:
+                raise OSError(r["error"])
+            try:
+                m.pide("Marionette:Quit", flags=["eAttemptQuit"])
+            except OSError:
+                pass
+        p.wait(30)
+        return r
+    finally:
+        if p.poll() is None:
+            p.terminate()
+            try:
+                p.wait(10)
+            except subprocess.TimeoutExpired:
+                p.kill()
+
+
+def a_html(grupos):
+    def filas(l):
+        for n in l:
+            if "h" in n:
+                yield f"<DT><H3>{html.escape(n['t'])}</H3>\n<DL><p>\n"
+                yield from filas(n["h"])
+                yield "</DL><p>\n"
+            else:
+                yield f'<DT><A HREF="{html.escape(n["u"])}">{html.escape(n["t"])}</A>\n'
+    return ('<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">\n'
+            "<TITLE>Favoritos</TITLE>\n<H1>Favoritos</H1>\n<DL><p>\n" + "".join(filas(grupos)) + "</DL><p>\n")
+
+
+# ── copia ──
+def xdg(clave, defecto):
+    casa = os.path.expanduser("~")
+    try:
+        r = subprocess.run(["xdg-user-dir", clave], capture_output=True, text=True).stdout.strip()
+    except OSError:
+        r = ""
+    return r if r and os.path.realpath(r) != os.path.realpath(casa) else os.path.join(casa, defecto)
+
+
+def igual(ruta, st):
+    try:
+        d = os.stat(ruta)
+        return stat.S_ISREG(d.st_mode) and d.st_size == st.st_size and abs(d.st_mtime - st.st_mtime) < 2
+    except OSError:
+        return False
+
+
+def destino(ruta, st):
+    """Dónde va: (ruta, renombrado), o (None, False) si ya estaba."""
+    if not os.path.lexists(ruta):
+        return ruta, False
+    if igual(ruta, st):
+        return None, False
+    raiz, ext = os.path.splitext(ruta)
+    i = 1
+    while True:
+        r = f"{raiz} (de Windows{'' if i == 1 else ' ' + str(i)}){ext}"
+        if not os.path.lexists(r):
+            return r, True
+        if igual(r, st):
+            return None, False
+        i += 1
+
+
+class Copia:
+    def __init__(self, total):
+        self.total, self.hecho, self.t = total, 0, 0
+        self.copiados = self.ya = self.renombrados = self.nube = self.fallos = 0
+        self.ejemplos = []
+
+    def falla(self, rel):
+        self.fallos += 1
+        if len(self.ejemplos) < 5:
+            self.ejemplos.append(rel)
+
+    def avance(self, nombre, forzar=False):
+        ahora = time.monotonic()
+        if forzar or ahora - self.t > 0.2:
+            self.t = ahora
+            di(e="avance", b=self.hecho, total=self.total, n=self.copiados, f=nombre)
+
+    def archivo(self, src, rel, st, dst):
+        if st is None:
+            return self.falla(rel)
+        if en_la_nube(src):
+            self.nube += 1
+            return
+        tmp = None
+        try:
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            final, otro = destino(dst, st)
+            if final is None:
+                self.ya += 1
+                self.hecho += st.st_size
+                return
+            fd, tmp = tempfile.mkstemp(prefix=".anura-traer-", dir=os.path.dirname(final))
+            leido = 0
+            with os.fdopen(fd, "wb") as w, open(src, "rb") as r:
+                while True:
+                    if parar.is_set():
+                        return
+                    b = r.read(1 << 20)
+                    if not b:
+                        break
+                    w.write(b)
+                    leido += len(b)
+                    self.hecho += len(b)
+                    self.avance(os.path.basename(rel))
+            if leido != st.st_size:
+                raise OSError("archivo incompleto")
+            os.chmod(tmp, 0o644)
+            os.utime(tmp, ns=(st.st_atime_ns, st.st_mtime_ns))
+            os.link(tmp, final)          # falla si alguien creó ese nombre mientras tanto: nunca pisa
+            self.copiados += 1
+            self.renombrados += otro
+        except OSError:
+            self.falla(rel)
+        finally:
+            if tmp:
+                try:
+                    os.unlink(tmp)
+                except OSError:
+                    pass
+
+
+def copiar(u, pedido):
+    try:
+        carpetas = [c for c in u["carpetas"] if c["k"] in pedido.get("carpetas", [])]
+        navs = [u["navs"][k] for k in pedido.get("navegadores", []) if k in u["navs"]]
+        hay_lw = shutil.which("librewolf") is not None
+        if navs and hay_lw and librewolf_abierto():
+            return di(e="aviso", t="Cierra LibreWolf para importar los favoritos y vuelve a intentarlo.")
+        total = sum(c["b"] for c in carpetas)
+        libre = shutil.disk_usage(os.path.expanduser("~")).free
+        # lo que ya se trajo antes no vuelve a ocupar: solo se frena si de verdad no cabe
+        if total + RESERVA > libre:
+            falta = sum(st.st_size for c in carpetas for f in c["fuentes"] for _, rel, st in recorrer(f)
+                        if st and not igual(os.path.join(c["destino"], rel), st))
+            if falta + RESERVA > libre:
+                return di(e="aviso", t="No cabe en este disco. Marca menos carpetas o libera espacio.", falta=falta + RESERVA - libre)
+        c = Copia(total)
+        for x in carpetas:
+            for f in x["fuentes"]:
+                for src, rel, st in recorrer(f):
+                    if parar.is_set():
+                        break
+                    c.archivo(src, rel, st, os.path.join(x["destino"], rel))
+        fav = {}
+        if navs and not parar.is_set():
+            di(e="avance", b=c.hecho, total=c.total, n=c.copiados, f="", fav=True)
+            grupos = [{"t": "Favoritos de " + t, "h": n} for t, n in navs]
+            try:
+                if not hay_lw:
+                    raise OSError("sin LibreWolf")
+                fav = importar(grupos)
+            except (OSError, ValueError, KeyError, subprocess.SubprocessError) as e:
+                print("favoritos:", e, file=sys.stderr)
+                if not parar.is_set():
+                    try:
+                        d = xdg("DOCUMENTS", "Documentos")
+                        os.makedirs(d, exist_ok=True)
+                        with open(os.path.join(d, f"Favoritos de Windows {time.strftime('%Y-%m-%d %H-%M')}.html"), "w", encoding="utf-8") as h:
+                            h.write(a_html(grupos))
+                        fav = {"html": os.path.basename(h.name)}
+                    except OSError:
+                        fav = {"fallo": True}
+        os.sync()
+        di(e="fin", cancelado=parar.is_set(), copiados=c.copiados, ya=c.ya, renombrados=c.renombrados, nube=c.nube,
+           fallos=c.fallos, ejemplos=c.ejemplos, b=c.hecho, fav=fav)
+    except Exception as e:           # que la ventana nunca quede esperando
+        print("copiar:", repr(e), file=sys.stderr)
+        di(e="error", t="La copia se detuvo por un error inesperado. Lo que ya se copió está bien.")
+
+
+def buscar(raices):
+    usuarios = []
+    for r in raices:
+        try:
+            casas = sorted(os.scandir(os.path.join(r, "Users")), key=lambda e: e.name.lower())
+        except OSError:
+            continue
+        for e in casas:
+            if e.name.lower() in NO_USUARIOS or e.is_symlink() or not e.is_dir(follow_symlinks=False):
+                continue
+            carpetas = []
+            for k, t, nombres, clave, defecto in CARPETAS:
+                fs = fuentes(e.path, nombres)
+                n = b = nube = 0
+                di(e="midiendo", t=t, u=e.name)
+                for f in fs:
+                    for src, _, st in recorrer(f):
+                        if st is None:
+                            continue
+                        if en_la_nube(src):
+                            nube += 1
+                        else:
+                            n += 1
+                            b += st.st_size
+                if n or nube:
+                    d = xdg(clave, defecto)
+                    # el escritorio de Windows va en su propia carpeta: no llena el tuyo de íconos
+                    carpetas.append({"k": k, "t": t, "n": n, "b": b, "nube": nube, "fuentes": fs,
+                                     "destino": os.path.join(d, "Escritorio de Windows") if k == "escritorio" else d})
+            navs = leer_navegadores(e.path)
+            if carpetas or navs:
+                usuarios.append({"n": e.name, "carpetas": carpetas, "navs": navs})
+    # primero la cuenta con más cosas: casi siempre es la que se busca
+    return sorted(usuarios, key=lambda u: -sum(c["b"] for c in u["carpetas"]))
+
+
+def main():
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))      # que limpie la copia a medias y desmonte
+    p = subprocess.Popen(["pkexec", "/usr/lib/anura/montar-windows"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    raices, cifradas = [], 0
+    listo = False
+    for l in p.stdout:
+        k, _, v = l.rstrip("\n").partition("\t")
+        if k == "windows":
+            raices.append(v)
+        elif k == "bitlocker":
+            cifradas += 1
+        elif k == "listo":
+            listo = True
+            break
+    if not listo:
+        return di(e="error", t="No se leyó Windows (¿cancelaste la contraseña?)")
+    hilo = None
+    try:
+        # el lector va aparte para poder cancelar también mientras se mide
+        ordenes, hay = [], threading.Condition()
+
+        def lector():
+            for l in sys.stdin:
+                try:
+                    o = json.loads(l)
+                except ValueError:
+                    continue
+                if o.get("c") == "cancelar":
+                    parar.set()
+                with hay:
+                    ordenes.append(o)
+                    hay.notify()
+            parar.set()
+            with hay:
+                ordenes.append(None)
+                hay.notify()
+        threading.Thread(target=lector, daemon=True).start()
+        us = buscar(raices)
+        if parar.is_set():
+            return
+        di(e="listo", windows=len(raices), bitlocker=cifradas, libre=shutil.disk_usage(os.path.expanduser("~")).free, usuarios=[
+            {"n": u["n"], "carpetas": [{k: c[k] for k in ("k", "t", "n", "b", "nube")} for c in u["carpetas"]],
+             "navegadores": [{"k": k, "t": t, "n": contar(n)} for k, (t, n) in u["navs"].items()]} for u in us])
+        while True:
+            with hay:
+                while not ordenes:
+                    hay.wait()
+                o = ordenes.pop(0)
+            if o is None:
+                return
+            if o.get("c") == "copiar" and not (hilo and hilo.is_alive()) and isinstance(o.get("u"), int) and 0 <= o["u"] < len(us):
+                parar.clear()
+                hilo = threading.Thread(target=copiar, args=(us[o["u"]], o))
+                hilo.start()
+    finally:
+        parar.set()
+        if hilo:
+            hilo.join()
+        p.stdin.close()
+        p.wait()
+
+
+main()

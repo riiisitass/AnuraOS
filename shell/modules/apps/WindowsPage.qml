@@ -1,0 +1,183 @@
+import QtQuick
+import Quickshell
+import "../../theme"
+import "../../components"
+import "../../services"
+
+// Personalizar › Desde Windows: buscar, elegir y copiar. El trabajo lo hace FromWindows (anura-traer).
+Column {
+    id: page
+    readonly property var w: FromWindows
+    readonly property var icons: ({
+        documentos: "folder-documents-symbolic", imagenes: "folder-pictures-symbolic", musica: "folder-music-symbolic",
+        videos: "folder-videos-symbolic", escritorio: "user-desktop-symbolic", descargas: "folder-download-symbolic" })
+    spacing: Theme.space3
+    Component.onCompleted: { w.watched = true; w.probe() }
+    Component.onDestruction: { w.watched = false; w.close() }
+
+    component PickRow: Rectangle {
+        id: row
+        property string icon
+        property string title
+        property string sub
+        property bool on
+        property bool usable: true
+        signal toggled()
+        width: parent.width; height: 60; radius: Theme.radiusMd
+        color: Theme.cardFill; border.width: 1; border.color: Theme.innerBorder
+        opacity: usable ? 1 : 0.6
+        MouseArea { anchors.fill: parent; enabled: row.usable; cursorShape: Qt.PointingHandCursor; onClicked: row.toggled() }
+        Rectangle {
+            id: ic
+            x: Theme.space3; anchors.verticalCenter: parent.verticalCenter
+            width: 36; height: 36; radius: 10
+            color: row.on ? Theme.tonalContainer : Theme.hoverTint
+            Behavior on color { ColorAnimation { duration: Motion.fast } }
+            Icon { anchors.centerIn: parent; themeName: row.icon; size: 18 }
+        }
+        Column {
+            anchors { left: ic.right; leftMargin: Theme.space3; right: sw.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+            spacing: 1
+            Txt { width: parent.width; text: row.title; font.weight: Font.DemiBold }
+            Txt { width: parent.width; text: row.sub; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+        }
+        Switch { id: sw; visible: row.usable; anchors { right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter } checked: row.on; onToggled: row.toggled() }
+    }
+    component Head: Txt { width: parent.width; font.pixelSize: Theme.bodySize + 3; font.weight: Font.DemiBold; topPadding: Theme.space2 }
+
+    Column {
+        width: parent.width; spacing: 4
+        Txt { width: parent.width; text: "Desde Windows"; font.pixelSize: 30; font.weight: Font.Bold }
+        Txt { width: parent.width; text: "Trae tus carpetas y favoritos. Windows solo se lee: nada cambia allá."; color: Theme.textSecondary }
+    }
+    Item { width: 1; height: Theme.space2 }
+
+    // estado y acción principal
+    Rectangle {
+        width: parent.width; height: 96 + (bar.visible ? 14 : 0); radius: Theme.radiusMd
+        color: Theme.glassElevated; border.width: 1; border.color: Theme.innerBorder
+        Rectangle {
+            id: badge
+            x: Theme.space4 + 4; y: 20
+            width: 56; height: 56; radius: 28
+            readonly property color tone: page.w.phase === "done" && !page.w.result.cancelado ? Theme.success : Theme.accentPurple
+            color: Qt.alpha(tone, 0.18)
+            Icon { anchors.centerIn: parent; size: 26; tinted: true; color: badge.tone; themeName: page.w.phase === "done" && !page.w.result.cancelado ? "object-select-symbolic" : "computer-symbolic" }
+        }
+        Column {
+            anchors { left: badge.right; leftMargin: Theme.space4; right: act.left; rightMargin: Theme.space4; verticalCenter: badge.verticalCenter }
+            spacing: 2
+            Txt {
+                width: parent.width; font.pixelSize: Theme.bodySize + 4; font.weight: Font.DemiBold
+                text: page.w.phase === "scanning" ? "Leyendo Windows…"
+                    : page.w.phase === "ready" ? (page.w.users.length ? "Elige qué traer" : "No hay nada que traer")
+                    : page.w.phase === "copying" ? (page.w.marks ? "Importando favoritos…" : "Copiando…")
+                    : page.w.phase === "done" ? (page.w.result.cancelado ? "Copia detenida" : "Listo")
+                    : page.w.locked ? "Windows está cifrado con BitLocker"
+                    : page.w.present ? "Windows está en este equipo"
+                    : page.w.probed ? "No se ve ningún Windows" : ""
+            }
+            Txt {
+                width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 2
+                text: page.w.phase === "scanning" ? (page.w.status ? "Midiendo " + page.w.status : "Escribe tu contraseña para poder leer el disco")
+                    : page.w.phase === "ready" ? (page.w.users.length ? page.w.human(page.w.size) + " por copiar · " + page.w.human(page.w.free) + " libres aquí" : "No se encontraron carpetas personales ni favoritos")
+                    : page.w.phase === "copying" ? (page.w.marks ? "Se guardan en LibreWolf" : page.w.human(page.w.done) + " de " + page.w.human(page.w.total) + (page.w.status ? " · " + page.w.status : ""))
+                    : page.w.phase === "done" ? page.w.summary(page.w.result)
+                    : page.w.locked ? "En Windows, desactiva BitLocker (o «Cifrado de dispositivo») y vuelve"
+                    : page.w.present ? "Busca tus archivos: se pide tu contraseña una vez"
+                    : page.w.probed ? "Si está en otro disco, conéctalo y busca de nuevo" : ""
+            }
+        }
+        Row {
+            id: act
+            anchors { right: parent.right; rightMargin: Theme.space4; verticalCenter: badge.verticalCenter }
+            spacing: Theme.space2
+            GlassButton { visible: page.w.busy && !page.w.marks; text: "Detener"; onClicked: page.w.cancel() }
+            GlassButton { visible: page.w.phase === "idle" && page.w.present && !page.w.locked; primary: true; text: "Buscar mis archivos"; onClicked: page.w.scan() }
+            GlassButton { visible: page.w.phase === "idle" && page.w.probed && (!page.w.present || page.w.locked); text: "Buscar de nuevo"; onClicked: page.w.probe() }
+            GlassButton { visible: page.w.phase === "ready" && page.w.users.length > 0; primary: true; text: "Traer"; enabled: page.w.any; opacity: enabled ? 1 : 0.5; onClicked: page.w.copy() }
+            GlassButton { visible: page.w.phase === "done"; text: "Abrir mis carpetas"; onClicked: Quickshell.execDetached(["xdg-open", Quickshell.env("HOME")]) }
+            GlassButton { visible: page.w.phase === "done"; text: "Traer más"; onClicked: page.w.again() }
+        }
+        Rectangle {
+            id: bar
+            visible: page.w.busy && !page.w.marks
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: Theme.space4 }
+            height: 6; radius: 3; color: Theme.hoverTint
+            Rectangle { width: Math.max(6, parent.width * Math.min(1, page.w.total > 0 ? page.w.done / page.w.total : 0)); height: 6; radius: 3; color: Theme.accentSolid; Behavior on width { NumberAnimation { duration: Motion.fast } } }
+        }
+    }
+
+    // avisos: no cabe, LibreWolf abierto, contraseña cancelada…
+    Rectangle {
+        visible: page.w.notice !== ""
+        width: parent.width; height: nt.implicitHeight + Theme.space3 * 2; radius: Theme.radiusMd
+        color: Qt.alpha(Theme.warning, 0.12)
+        Icon { x: Theme.space4; anchors.verticalCenter: parent.verticalCenter; themeName: "dialog-warning-symbolic"; size: 16; tinted: true; color: Theme.warning }
+        Txt { id: nt; x: Theme.space4 + 16 + Theme.space3; anchors.verticalCenter: parent.verticalCenter; width: parent.width - x - Theme.space4; wrapMode: Text.WordWrap; maximumLineCount: 3; text: page.w.notice }
+    }
+
+    // lo que no salió como se esperaba, dicho completo
+    Column {
+        visible: page.w.phase === "done"
+        width: parent.width; spacing: Theme.space2
+        Repeater {
+            model: {
+                const r = page.w.result, l = []
+                if (!r) return l
+                if (r.renombrados) l.push(page.w.count(r.renombrados, "archivo tenía", "archivos tenían") + " el mismo nombre que uno tuyo: quedaron los dos, el de Windows con «(de Windows)» al final.")
+                if (r.nube) l.push(page.w.count(r.nube, "archivo está", "archivos están") + " solo en OneDrive, no en el disco. Descárgalos desde onedrive.com.")
+                if (r.fallos) l.push(page.w.count(r.fallos, "archivo no se pudo copiar", "archivos no se pudieron copiar") + ": " + r.ejemplos.join(", ") + (r.fallos > r.ejemplos.length ? "…" : ""))
+                if (r.fav && r.fav.nuevos) l.push("Los favoritos están en la barra de marcadores de LibreWolf (Ctrl + Mayús + B para verla).")
+                if (r.fav && r.fav.ya) l.push("Algunos favoritos ya se habían traído y no se repitieron.")
+                if (r.fav && r.fav.html) l.push("LibreWolf no los importó solo. Quedaron en Documentos, en «" + r.fav.html + "»: impórtalo desde su gestor de marcadores.")
+                if (r.fav && r.fav.fallo) l.push("Los favoritos no se pudieron guardar.")
+                return l
+            }
+            Txt { required property string modelData; width: page.width; text: modelData; color: Theme.textSecondary; wrapMode: Text.WordWrap; maximumLineCount: 4 }
+        }
+    }
+
+    Column {
+        visible: page.w.phase === "ready" && page.w.users.length > 0
+        width: parent.width; spacing: Theme.space2
+        // más de una cuenta en Windows: elegir de quién
+        Flow {
+            visible: page.w.users.length > 1
+            width: parent.width; spacing: Theme.space2
+            Repeater {
+                model: page.w.users.map(u => u.n)
+                GlassButton { required property string modelData; required property int index; text: modelData; themeIcon: "avatar-default-symbolic"; accent: page.w.user === index; onClicked: page.w.choose(index) }
+            }
+        }
+        Head { visible: folders.count > 0; text: "Carpetas" }
+        Repeater {
+            id: folders
+            model: page.w.current ? page.w.current.carpetas : []
+            PickRow {
+                required property var modelData
+                icon: page.icons[modelData.k]; title: modelData.t; usable: modelData.n > 0
+                sub: (modelData.n ? page.w.count(modelData.n, "archivo", "archivos") + " · " + page.w.human(modelData.b) : "")
+                     + (modelData.nube ? (modelData.n ? " · " : "") + modelData.nube + " solo en OneDrive" : "")
+                on: !!page.w.picked[modelData.k]
+                onToggled: page.w.toggle(modelData.k)
+            }
+        }
+        Head { visible: browsers.count > 0; text: "Favoritos del navegador" }
+        Repeater {
+            id: browsers
+            model: page.w.current ? page.w.current.navegadores : []
+            PickRow {
+                required property var modelData
+                icon: "user-bookmarks-symbolic"; title: modelData.t; sub: page.w.count(modelData.n, "favorito", "favoritos") + " · van a LibreWolf"
+                on: !!page.w.picked[modelData.k]
+                onToggled: page.w.toggle(modelData.k)
+            }
+        }
+    }
+
+    Txt {
+        width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 4
+        text: "Lo que ya tienes aquí no se sobrescribe. Las contraseñas guardadas no se pueden traer: Windows las cifra. Tus programas están en la Tienda, en «Desde Windows»."
+    }
+}

@@ -57,7 +57,7 @@ AppWindow {
         fondo: "preferences-desktop-wallpaper-symbolic", ventanas: "focus-windows-symbolic", bloqueo: "system-lock-screen-symbolic",
         barra: "panel-top-symbolic", inicio: "view-app-grid-symbolic", escritorio: "user-desktop-symbolic", widgets: "view-grid-symbolic",
         notificaciones: "preferences-system-notifications-symbolic", modos: "weather-clear-night-symbolic", sonidos: "audio-volume-high-symbolic",
-        raton: "input-mouse-symbolic", atajos: "input-keyboard-symbolic", pantalla: "video-display-symbolic", juegos: "applications-games-symbolic", salud: "security-high-symbolic", acerca: "help-about-symbolic", presets: "emblem-favorite-symbolic"
+        raton: "input-mouse-symbolic", atajos: "input-keyboard-symbolic", pantalla: "video-display-symbolic", juegos: "applications-games-symbolic", windows: "computer-symbolic", salud: "security-high-symbolic", acerca: "help-about-symbolic", presets: "emblem-favorite-symbolic"
     })
     readonly property var sections: [
         { id: "resumen", t: "Resumen" },
@@ -68,7 +68,7 @@ AppWindow {
         { id: "barra", t: "Barra de tareas" }, { id: "inicio", t: "Menú Inicio" }, { id: "escritorio", t: "Escritorio" },
         { id: "widgets", t: "Widgets" }, { id: "notificaciones", t: "Notificaciones" }, { id: "modos", t: "Modos" }, { id: "sonidos", t: "Sonidos" }, { id: "raton", t: "Mouse y teclado" }, { id: "atajos", t: "Atajos" }, { id: "pantalla", t: "Pantalla" },
         { h: "SISTEMA" },
-        { id: "juegos", t: "Juegos" }, { id: "salud", t: "Salud" },
+        { id: "juegos", t: "Juegos" }, { id: "windows", t: "Desde Windows" }, { id: "salud", t: "Salud" },
         { id: "acerca", t: "Acerca de" },
         { h: "COMUNIDAD" },
         { id: "presets", t: "Presets" }
@@ -101,6 +101,7 @@ AppWindow {
         ["Sonidos", "sonidos", "audio volumen"], ["Velocidad del puntero", "raton", "mouse raton cursor sensibilidad"], ["Desplazamiento natural", "raton", "rueda touchpad"], ["Repetición de teclas", "raton", "teclado"],
         ["Atajos de teclado", "atajos", "teclas combinaciones"], ["Según el sol", "modos", "amanecer atardecer automatico oscuro luz nocturna horario"], ["Nuevo atajo", "atajos", "teclas"], ["Pantalla", "pantalla", "escala tamaño brillo resolucion"], ["Luz nocturna", "pantalla", "calida noche"], ["Monitores", "pantalla", "hz resolucion segunda pantalla"],
         ["Juegos", "juegos", "steam proton gamescope"], ["Salud del sistema", "salud", "errores diagnostico"], ["Reparar", "salud", "limpiar espacio arranque restaurar"], ["Llevar tu AnuraOS a otro equipo", "salud", "respaldo exportar backup"],
+        ["Desde Windows", "windows", "traer importar copiar archivos carpetas documentos fotos favoritos marcadores chrome edge migrar"],
         ["Acerca de", "acerca", "version cpu ram gráfica"], ["Presets", "presets", "comunidad compartir"]
     ]
     function plain(t) { return t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") }
@@ -2417,6 +2418,14 @@ AppWindow {
                         onClicked: if (!respProc.running) respProc.running = true
                     }
                 }
+            }
+
+            // ════ Desde Windows: carpetas y favoritos (la copia sigue aunque se cierre: vive en FromWindows) ════
+            Loader {
+                visible: win.page === "windows"
+                active: win.visible && win.page === "windows"
+                width: parent.width * 0.7; height: visible && item ? item.implicitHeight : 0
+                sourceComponent: WindowsPage {}
             }
 
             // ════ Acerca de (Frame 12) ════
