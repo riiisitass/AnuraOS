@@ -150,6 +150,7 @@ OverlayWindow {
         { name: "Escalado FSR y Proton en Wayland", where: "Personalizar › Modos", icon: "preferences-system-symbolic", k: "fsr escalado proton wine wayland juegos windows", run: () => Overlays.app("personalizar", "modos") },
         { name: "Rendimiento extremo", where: "Personalizar › Modos", icon: "preferences-system-symbolic", k: "mitigaciones spectre meltdown rendimiento extremo cpu", run: () => Overlays.app("personalizar", "modos") },
         { name: "Ajustes de juegos", where: "Personalizar › Juegos", icon: "applications-games-symbolic", k: "juegos steam proton protondb mangohud gamescope fps hdr fsr shaders no abre antitrampas anticheat", run: () => Overlays.app("personalizar", "juegos") },
+        { name: "Resumen de partida", where: "Personalizar › Juegos", icon: "input-gaming-symbolic", k: "resumen partida fps tirones temperatura rendimiento juego ultimas", run: () => Overlays.app("personalizar", "juegos") },
         { name: "DNS", where: "Personalizar › Modos", icon: "preferences-system-symbolic", k: "dns cloudflare google quad9 adguard anuncios bloquear internet lento", run: () => Overlays.app("personalizar", "modos") },
         { name: "Límite de carga de la batería", where: "Personalizar › Modos", icon: "preferences-system-symbolic", k: "bateria carga limite 80 cuidar", run: () => Overlays.app("personalizar", "modos") },
         { name: "Sonidos del sistema", where: "Personalizar › Sonidos", icon: "preferences-system-symbolic", k: "sonidos efectos silencio", run: () => Overlays.app("personalizar", "sonidos") },
