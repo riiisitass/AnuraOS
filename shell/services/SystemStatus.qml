@@ -30,6 +30,19 @@ Singleton {
     readonly property bool hasWifi: _wifiDev !== null
     // encender también sale del modo avión, espera a que vuelva la tarjeta, busca redes y reconecta la guardada
     readonly property bool wifiWaking: wifiOn.running      // «Encendiendo…» en los paneles
+    readonly property bool wifiRestarting: wifiOn.running && wifiOn.mode === "reiniciar"
+    readonly property string wifiWakingText: wifiRestarting ? "Reiniciando el Wi-Fi…" : "Encendiendo el Wi-Fi…"
+    // una línea de «nmcli -t» en sus campos («\\:» es un dos puntos del nombre). A mano: el motor de Qt no
+    // separa con (?<!…) y la línea entera quedaba en un solo campo, así que nunca aparecía ninguna red
+    function nmFields(line) {
+        const out = [""]
+        for (let i = 0; i < line.length; i++) {
+            if (line[i] === "\\" && i + 1 < line.length) out[out.length - 1] += line[++i]
+            else if (line[i] === ":") out.push("")
+            else out[out.length - 1] += line[i]
+        }
+        return out
+    }
     signal wifiReady()                                     // terminó: los paneles vuelven a pedir la lista
     function setWifi(on) {
         if (!on) { Networking.wifiEnabled = false; return }
@@ -155,12 +168,23 @@ Singleton {
         Notifs.toast(on ? "Modo avión activado" : "Modo avión desactivado",
                      on ? "Wi-Fi y Bluetooth apagados" : "Wi-Fi y Bluetooth vuelven a encenderse", "airplane-mode-symbolic")
     }
+    // El estado sale siempre de rfkill y se vuelve a leer con cada cambio («rfkill event» duerme hasta que pasa algo).
+    // Antes se leía una vez al arrancar: si la tarjeta Wi-Fi aparecía después, «Modo avión» quedaba encendido.
     Process {
+        id: rfState
         running: true
-        // solo las radios (phy*, hci*): los interruptores del fabricante no se bloquean (anura-wifi)
-        command: ["sh", "-c", "rfkill -rn -o DEVICE,SOFT 2>/dev/null | awk '$1 ~ /^(phy|hci)/ { n++; if ($2 == \"unblocked\") u++ } END { print (n && !u) ? \"si\" : \"no\" }'"]
+        // solo las radios (phy*, hci*): los interruptores del fabricante no se bloquean (anura-wifi). Hace falta un
+        // Wi-Fi apagado: el Bluetooth apagado por su cuenta no es modo avión
+        // LC_ALL=C: en español rfkill dice «desbloqueado» y el modo avión salía siempre encendido
+        command: ["sh", "-c", "LC_ALL=C rfkill -rn -o DEVICE,SOFT 2>/dev/null | awk '$1 ~ /^(phy|hci)/ { if ($1 ~ /^phy/) w++; if ($2 == \"unblocked\") u++ } END { print (w && !u) ? \"si\" : \"no\" }'"]
         stdout: StdioCollector { onStreamFinished: root.airplane = text.trim() === "si" }
     }
+    Process {
+        running: true
+        command: ["rfkill", "event"]
+        stdout: SplitParser { onRead: rfLater.restart() }
+    }
+    Timer { id: rfLater; interval: 250; onTriggered: rfState.running = true }
 
     // ── Micrófono sin ruido: filtro de PipeWire (WebRTC) que quita ventiladores, teclado y eco ──
     // Crea «Micrófono sin ruido» y lo deja como micrófono por defecto; apagado, vuelve el micrófono real.
