@@ -109,9 +109,9 @@ Item {
                         required property int index
                         anchors.bottom: parent.bottom
                         width: 4; radius: 2; color: "white"
-                        height: 6
+                        height: 14 - index % 3 * 4
                         SequentialAnimation on height {
-                            running: root.cover && root.win.onTop && Media.playing && !SystemStatus.gameMode; loops: Animation.Infinite
+                            running: root.cover && root.win.onTop && Media.playing && !SystemStatus.gameMode && !Fusion.lowPower; loops: Animation.Infinite
                             NumberAnimation { to: 16 - index * 2; duration: 260 + index * 70; easing.type: Easing.InOutQuad }
                             NumberAnimation { to: 5; duration: 260 + index * 70; easing.type: Easing.InOutQuad }
                         }

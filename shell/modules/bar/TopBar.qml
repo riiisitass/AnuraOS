@@ -438,7 +438,7 @@ kill -TERM "$p"; for i in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$p" 2>/dev/null || e
                             Behavior on color { ColorAnimation { duration: Motion.ambient } }
                             height: 6
                             SequentialAnimation on height {
-                                running: centerIsland.music && !SystemStatus.gameMode   // jugando con música: barras quietas
+                                running: centerIsland.music && !SystemStatus.gameMode && !Fusion.lowPower   // jugando, o sin gráfica 3D: barras quietas
                                 loops: Animation.Infinite
                                 NumberAnimation { to: 16 - index * 2; duration: 260 + index * 70; easing.type: Easing.InOutSine }
                                 NumberAnimation { to: 5; duration: 260 + index * 70; easing.type: Easing.InOutSine }
