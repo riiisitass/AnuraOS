@@ -85,7 +85,8 @@ void main() {
     float wave = sin(ringDelta * 44.0) * 0.015 * ringEnv;
 
     float outsideMask = smoothstep(ringR - 0.12, ringR + 0.08, dist);
-    float blurAmt = (0.0085 * outsideMask * (1.0 - uUnlock * 0.85)) * uLook + 0.006 * (1.0 - uBoot);
+    // la foto queda nítida en el bloqueo: el desenfoque de 9 muestras dejaba bloques, como censurada
+    float blurAmt = 0.003 * (1.0 - uBoot);
 
     float waterMask = (uLowPower > 0.5) ? 0.0 : uWater * smoothstep(0.51, 0.74, vUv.y) * outsideMask * lockMask;
     float w1 = sin(vUv.y * 105.0 - uTime * 2.1 + sin(vUv.x * 16.0 + uTime * 0.8) * 1.4);

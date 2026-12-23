@@ -63,7 +63,8 @@ PanelWindow {
         anchors.fill: parent
         opacity: win.open ? 1 : 0
         focus: true
-        Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+        // al cerrar, más largo y parejo: la curva de entrada apagaba casi todo en los primeros cuadros
+        Behavior on opacity { NumberAnimation { duration: win.open ? Motion.fast : 240; easing.type: win.open ? Motion.fastEasing : Easing.InOutSine } }
         Keys.onEscapePressed: event => { if (win.dismissable) Overlays.close(); else win.keyPressed(event) }
         Keys.onPressed: event => win.keyPressed(event)
         Keys.onReleased: event => win.keyReleased(event)
