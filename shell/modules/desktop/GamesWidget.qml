@@ -39,7 +39,7 @@ Item {
                 ClippingRectangle {
                     width: parent.width; height: row.height - (root.names ? 22 : 0); radius: Theme.radiusSm
                     color: Theme.surfaceHighest
-                    Image { id: pic; anchors.fill: parent; source: g.modelData.portada ? "file://" + g.modelData.portada : ""; sourceSize.width: 200; fillMode: Image.PreserveAspectCrop; asynchronous: true
+                    Image { id: pic; anchors.fill: parent; source: g.modelData.portada ? Paths.url(g.modelData.portada) : ""; sourceSize.width: 200; fillMode: Image.PreserveAspectCrop; asynchronous: true
                             scale: gh.hovered ? 1.05 : 1; Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } } }
                     Icon { visible: pic.status !== Image.Ready; anchors.centerIn: parent; themeName: "applications-games-symbolic"; size: 28; opacity: 0.6 }
                     Rectangle { anchors.centerIn: parent; visible: gh.hovered; width: 36; height: 36; radius: 18; color: "white"

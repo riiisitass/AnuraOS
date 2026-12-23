@@ -72,7 +72,7 @@ PanelWindow {
                 anchors.centerIn: parent
                 visible: win.current && win.isPath(win.current.icon)
                 width: 28; height: 28
-                source: visible ? (win.current.icon.startsWith("/") ? "file://" + win.current.icon : win.current.icon) : ""
+                source: visible ? (win.current.icon.startsWith("/") ? Paths.url(win.current.icon) : win.current.icon) : ""
                 sourceSize: Qt.size(56, 56)
                 fillMode: Image.PreserveAspectFit
             }
@@ -138,7 +138,7 @@ PanelWindow {
                 Image {
                     id: prev
                     anchors.fill: parent
-                    source: win.current && win.current.image ? "file://" + win.current.image : ""
+                    source: win.current && win.current.image ? Paths.url(win.current.image) : ""
                     sourceSize.width: 640
                     fillMode: Image.PreserveAspectFit
                     asynchronous: true; cache: false

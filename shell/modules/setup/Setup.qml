@@ -77,7 +77,7 @@ OverlayWindow {
         Image {
             id: bgNow
             anchors.fill: parent
-            source: "file://" + Wallpaper.source
+            source: Paths.url(Wallpaper.source)
             sourceSize.width: 1920
             fillMode: Image.PreserveAspectCrop
             smooth: true
@@ -245,7 +245,7 @@ OverlayWindow {
         color: "transparent"
         clip: true
         border.width: 1; border.color: Theme.glassOuterBorder
-        Image { anchors.fill: parent; anchors.margins: 1; source: "file://" + Wallpaper.source; sourceSize.width: 640; fillMode: Image.PreserveAspectCrop; asynchronous: true }
+        Image { anchors.fill: parent; anchors.margins: 1; source: Paths.url(Wallpaper.source); sourceSize.width: 640; fillMode: Image.PreserveAspectCrop; asynchronous: true }
         // 3 islas
         Rectangle {
             x: 10 * md.u; y: 8 * md.u; width: 92 * md.u; height: 18 * md.u; radius: height / 2
@@ -443,7 +443,7 @@ OverlayWindow {
                             onPicked: win.layout = modelData[0]
                             Rectangle {
                                 anchors.fill: parent; radius: Theme.radiusMd; clip: true; color: "transparent"
-                                Image { anchors.fill: parent; source: "file://" + Wallpaper.source; sourceSize.width: 480; fillMode: Image.PreserveAspectCrop; asynchronous: true }
+                                Image { anchors.fill: parent; source: Paths.url(Wallpaper.source); sourceSize.width: 480; fillMode: Image.PreserveAspectCrop; asynchronous: true }
                                 readonly property color g: Theme.glassSmoke
                                 Rectangle { visible: modelData[0] === "anura"; x: 8; y: 8; width: 54; height: 12; radius: 6; color: parent.g; border.width: 1; border.color: Theme.glassOuterBorder }
                                 Rectangle { visible: modelData[0] === "anura"; anchors.horizontalCenter: parent.horizontalCenter; y: 8; width: 44; height: 12; radius: 6; color: parent.g; border.width: 1; border.color: Theme.glassOuterBorder }
@@ -551,7 +551,7 @@ OverlayWindow {
                             border.width: on ? 3 : 1; border.color: on ? Theme.accentPurple : Theme.glassOuterBorder
                             scale: wm.pressed ? 0.97 : wm.containsMouse ? 1.015 : 1
                             Behavior on scale { SpringAnimation { spring: 5; damping: 0.4; epsilon: 0.002 } }
-                            Image { anchors.fill: parent; anchors.margins: parent.border.width; source: "file://" + wt.path; sourceSize.width: 480; fillMode: Image.PreserveAspectCrop; asynchronous: true }
+                            Image { anchors.fill: parent; anchors.margins: parent.border.width; source: Paths.url(wt.path); sourceSize.width: 480; fillMode: Image.PreserveAspectCrop; asynchronous: true }
                             Rectangle {
                                 anchors { left: parent.left; bottom: parent.bottom; margins: Theme.space2 }
                                 width: wl.implicitWidth + Theme.space3 * 2; height: 24; radius: 12
@@ -589,7 +589,7 @@ OverlayWindow {
                         onPicked: { win.material = modelData[0]; Prefs.set("glass", ({ glass: "liquid", translucido: "sutil", solido: "solido" })[modelData[0]]) }
                         Rectangle {
                             anchors.fill: parent; radius: Theme.radiusMd; clip: true; color: "transparent"
-                            Image { anchors.fill: parent; source: "file://" + Wallpaper.source; sourceSize.width: 480; fillMode: Image.PreserveAspectCrop; asynchronous: true }
+                            Image { anchors.fill: parent; source: Paths.url(Wallpaper.source); sourceSize.width: 480; fillMode: Image.PreserveAspectCrop; asynchronous: true }
                             Rectangle {
                                 anchors.centerIn: parent; width: parent.width * 0.6; height: parent.height * 0.6; radius: Theme.radiusMd
                                 color: Qt.alpha(Theme.glassBase, modelData[3]); border.width: 1; border.color: Theme.glassOuterBorder

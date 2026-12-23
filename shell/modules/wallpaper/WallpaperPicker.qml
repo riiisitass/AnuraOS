@@ -140,7 +140,7 @@ OverlayWindow {
                     clip: true
                     Image {
                         anchors.fill: parent; anchors.margins: parent.border.width
-                        source: "file://" + card.modelData.path
+                        source: Paths.url(card.modelData.path)
                         sourceSize: Qt.size(520, 330)
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true

@@ -65,7 +65,7 @@ OverlayWindow {
                 win.info = (win.kind === "folder" ? (n === 1 ? "1 elemento" : n + " elementos") : win.human(n)) + (l[2] ? " · " + l[2] : "")
                 if (win.kind === "text") reader.running = true
                 else if (win.kind === "pdf") pdf.draw()
-                else if (win.kind === "audio" || win.kind === "video") { player.source = "file://" + win.path; player.play() }
+                else if (win.kind === "audio" || win.kind === "video") { player.source = Paths.url(win.path); player.play() }
             }
         }
     }
@@ -155,7 +155,7 @@ OverlayWindow {
                 id: img
                 anchors.fill: parent
                 visible: win.kind === "image"
-                source: win.kind === "image" ? "file://" + win.path : ""
+                source: win.kind === "image" ? Paths.url(win.path) : ""
                 sourceSize.width: 1600
                 asynchronous: true
                 fillMode: Image.PreserveAspectFit

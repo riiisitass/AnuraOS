@@ -34,7 +34,7 @@ Item {
     Image {
         anchors.fill: parent
         visible: !root.preview && !surf.ok
-        source: visible && Wallpaper.source ? "file://" + Wallpaper.source : ""
+        source: visible && Wallpaper.source ? Paths.url(Wallpaper.source) : ""
         sourceSize.width: 1920; fillMode: Image.PreserveAspectCrop; asynchronous: false
         Rectangle { anchors.fill: parent; color: Theme.isDark ? Qt.rgba(0, 0, 0, 0.1) : "transparent" }
     }

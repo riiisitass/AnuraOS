@@ -13,6 +13,7 @@ Item {
     readonly property string chosen: win.o("path", "")
     property var list: []
     property int at: 0
+    property int fails: 0             // fotos seguidas que no se pudieron abrir
     readonly property string current: list.length ? list[at % list.length] : ""
     function next() { if (list.length > 1) at = (at + 1) % list.length }
     // callLater: al cambiar la carpeta, el comando todavía tenía la anterior
@@ -23,7 +24,7 @@ Item {
         id: scan
         // una carpeta: hasta 300 fotos en orden al azar; una foto: solo esa
         command: ["sh", "-c", 'p="$1"; [ -e "$p" ] || p=$(xdg-user-dir PICTURES 2>/dev/null); [ -f "$p" ] && { printf "%s\\n" "$p"; exit; }; [ -d "$p" ] && [ "$p" != "$HOME" ] || p="$HOME/Imágenes"; find "$p" -maxdepth 3 -type f \\( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" \\) 2>/dev/null | shuf -n 300', "fotos", root.chosen]
-        stdout: StdioCollector { onStreamFinished: { root.list = text.split("\n").filter(l => l); root.at = 0 } }
+        stdout: StdioCollector { onStreamFinished: { root.list = text.split("\n").filter(l => l); root.at = 0; root.fails = 0 } }
     }
     Timer { interval: Math.max(1, root.win.o("every", 1)) * 3600000; repeat: true; running: root.win.o("every", 1) > 0 && root.list.length > 1 && root.win.onTop; onTriggered: root.next() }
 
@@ -35,12 +36,16 @@ Item {
         Image {
             id: pic
             anchors.fill: parent
-            source: root.current ? "file://" + root.current.split("/").map(encodeURIComponent).join("/") : ""
+            source: root.current ? Paths.url(root.current) : ""
             sourceSize: Qt.size(Math.ceil(width * root.win.sz * root.win.devicePixelRatio), 0)
             fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: false; autoTransform: true
             opacity: status === Image.Ready ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Motion.ambient } }
-            onStatusChanged: if (status === Image.Error) Qt.callLater(root.next)
+            // una foto dañada se salta; si fallan todas, se deja de intentar
+            onStatusChanged: {
+                if (status === Image.Ready) root.fails = 0
+                else if (status === Image.Error) { if (++root.fails < root.list.length) Qt.callLater(root.next); else root.list = [] }
+            }
         }
         // siguiente foto
         Rectangle {

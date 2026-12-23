@@ -12,7 +12,7 @@ PanelWindow {
 
     // Elegido en el selector de fondos (services/Wallpaper.qml); por defecto Dunas:
     // noche en modo oscuro y día en modo claro (cambia con fundido).
-    property url source: "file://" + Wallpaper.source
+    property url source: Paths.url(Wallpaper.source)
 
     WlrLayershell.namespace: "anura-wallpaper"
     WlrLayershell.layer: WlrLayer.Background
