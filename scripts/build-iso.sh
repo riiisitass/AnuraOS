@@ -186,6 +186,7 @@ install -d "$R/etc/systemd/user/timers.target.wants" && ln -sf /usr/lib/systemd/
 install -d "$R/etc/systemd/user/default.target.wants" && ln -sf /usr/lib/systemd/user/anura-juegos-nocow.path "$R/etc/systemd/user/default.target.wants/anura-juegos-nocow.path"
 install -Dm644 iso/anura-glass/anura-glass.hook "$R/usr/share/libalpm/hooks/anura-glass.hook"
 install -Dm755 iso/anura-glass/ajustes "$R/usr/lib/anura-glass/ajustes"
+install -Dm755 iso/anura-glass/inicio-sesion "$R/usr/lib/anura-glass/inicio-sesion"
 find "$R" -name '*.sh' -path '*/grub/*' -delete
 # en Windows git deja CRLF en algunos archivos de texto: fuera
 find "$R" -type f \( -name '*.qml' -o -name '*.lua' -o -name '*.conf' -o -path '*/usr/bin/*' -o -name '*.desktop' \) -exec sed -i 's/\r$//' {} +

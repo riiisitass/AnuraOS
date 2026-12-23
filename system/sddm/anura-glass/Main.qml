@@ -189,7 +189,14 @@ Rectangle {
             Glyph { kind: "kbd"; anchors.verticalCenter: parent.verticalCenter }
             Label {
                 anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 16; font.weight: Font.Medium
-                text: (keyboard.layouts[keyboard.currentLayout]?.shortName ?? "es").toUpperCase()
+                // en Wayland sddm no informa la distribución: se lee la del sistema (la misma que usa cage)
+                property string sistema: "latam"
+                Component.onCompleted: {
+                    const x = new XMLHttpRequest()
+                    x.open("GET", "file:///etc/X11/xorg.conf.d/00-keyboard.conf", false)
+                    try { x.send(); const m = /"XkbLayout"\s+"([^"]+)"/.exec(x.responseText); if (m) sistema = m[1] } catch (e) {}
+                }
+                text: (keyboard.layouts[keyboard.currentLayout]?.shortName || sistema).toUpperCase()
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: keyboard.currentLayout = (keyboard.currentLayout + 1) % Math.max(1, keyboard.layouts.length) }
             }
         }
