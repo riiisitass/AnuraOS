@@ -11,6 +11,8 @@ Singleton {
     property var screen: null
     property int _n: 0
     ListModel { id: pins }
+    // las que quedaron si el escritorio se reinició con recortes a la vista: viven en RAM
+    Component.onCompleted: Quickshell.execDetached(["sh", "-c", 'rm -f -- "$1"/anura-fijado-*.png', "limpiar", dir])
     readonly property string dir: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
     function nextPath() { return dir + "/anura-fijado-" + Date.now() + "-" + (_n++) + ".png" }
     function add(path, x, y, w, h) { pins.append({ path: path, px: x, py: y, pw: w, ph: h }) }

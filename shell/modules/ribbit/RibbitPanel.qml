@@ -50,7 +50,7 @@ OverlayWindow {
                 spacing: Theme.space1
                 Txt { id: title; width: parent.width - closeBtn.width; text: "Ribbit AI"; font.pixelSize: Theme.titleSize - 4; font.weight: Font.DemiBold }
                 Row {
-                    spacing: Theme.space1 + 2
+                    spacing: Theme.space1
                     Repeater {
                         model: [
                             { t: Ribbit.statusLabel, c: Ribbit.online ? Theme.success : Theme.warning },
@@ -59,11 +59,11 @@ OverlayWindow {
                         ].filter(m => m)
                         Rectangle {
                             required property var modelData
-                            width: pt.implicitWidth + Theme.space3; height: 20
+                            // las tres caben con aire hasta el borde; un modelo de nombre largo se recorta
+                            width: pt.width + 10; height: 20
                             radius: 10
-                            color: Qt.alpha(modelData.c, 0.18)
-                            border.width: 1; border.color: Qt.alpha(modelData.c, 0.45)
-                            Txt { id: pt; anchors.centerIn: parent; width: implicitWidth; text: modelData.t; font.pixelSize: Theme.labelSize; font.weight: Font.Medium }
+                            color: Qt.alpha(modelData.c, 0.2)
+                            Txt { id: pt; anchors.centerIn: parent; width: Math.min(implicitWidth, 92); elide: Text.ElideRight; text: modelData.t; font.pixelSize: Theme.labelSize; font.weight: Font.Medium }
                         }
                     }
                 }

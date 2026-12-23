@@ -72,7 +72,7 @@ Item {
         }
         Rectangle {
             width: parent.width; height: 34; radius: 17
-            color: root.soft
+            color: Theme.isDark ? root.soft : Qt.rgba(1, 1, 1, 0.32)      // de día, un velo claro: liviano y sin competir con los botones
             border.width: 1; border.color: t2.activeFocus ? Theme.accentPurple : "transparent"
             Field { id: t2; anchors { left: parent.left; leftMargin: Theme.space3 + 2; right: s2.left; rightMargin: Theme.space2; top: parent.top; bottom: parent.bottom } }
             Send { id: s2; field: t2; width: 26; height: 26; anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter } }
