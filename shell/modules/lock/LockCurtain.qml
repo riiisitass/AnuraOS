@@ -14,7 +14,7 @@ import "../../services"
 // Fusión Anura (Personalizar › Fondo › «Animación al desbloquear»): en vez de subir, la cortina se
 // abre con la onda «Gota de Cristal» desde el centro (components/FusionSurface.qml) y la barra y el
 // dock entran justo detrás. En el live la cortina es el bloqueo y además toma el aspecto «Brisa de
-// Lago» (zoom, desenfoque, agua y paralaje); bajo hyprlock queda plana como él, así el paso no salta.
+// Lago» (zoom, desenfoque y agua; el fondo no sigue al cursor); bajo hyprlock queda plana como él, así el paso no salta.
 PanelWindow {
     id: win
     WlrLayershell.namespace: "anura-lock"
@@ -126,11 +126,6 @@ PanelWindow {
                 asynchronous: false
             }
             Rectangle { anchors.fill: parent; visible: !surf.ok; color: Theme.isDark ? Qt.rgba(0, 0, 0, 0.1) : "transparent" }
-            // micro-paralaje: el fondo sigue apenas al cursor mientras se mira el bloqueo (fuera de llvmpipe)
-            HoverHandler {
-                enabled: win.waiting && !Fusion.lowPower
-                onPointChanged: surf.mouse = Qt.point(point.position.x / curtain.width * 2 - 1, point.position.y / curtain.height * 2 - 1)
-            }
             // reloj, fecha y símbolo: se desvanecen al empezar la onda
             Item {
                 id: face
