@@ -259,6 +259,10 @@ ShellRoot {
     IpcHandler {
         target: "desk"
         function clean(): void { Desk.clean = !Desk.clean }
+        // foto o carpeta para el widget Foto; lo agrega si no estaba
+        function photo(path: string): void { Desk.setOpt("photo", "path", path); if (!Desk.has("photo")) Desk.toggle("photo"); Desk.showTop("photo") }
+        // cambia toda la mesa de widgets (lo usan las Actividades)
+        function profile(name: string): string { return Desk.applyProfile(name) ? "ok" : "no existe" }
         function zen(): void {
             Desk.zen = !Desk.zen
             Notifs.toast(Desk.zen ? "Modo Zen" : "Modo Zen desactivado", Desk.zen ? "Super + Mayús + Z para volver" : "", "")

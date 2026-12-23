@@ -25,11 +25,15 @@ Singleton {
     function hue(id) {
         if (id === "notes") return ({ morado: Theme.accentPurple, cian: Theme.accentCyan })[opt("notes", "color", "amarillo")] ?? Theme.warning
         return ({ clock: Theme.accentPurple, weather: Theme.accents[1], calendar: Qt.rgba(1, 1, 1, 1), pomodoro: Theme.accents[4],
-                  tasks: Theme.success, perf: Theme.accentCyan, music: Theme.accentPurple })[id] ?? Theme.accentPurple
+                  tasks: Theme.success, perf: Theme.accentCyan, music: Media.artTone, battery: Theme.success,
+                  games: Theme.accents[1], photo: Theme.accentPurple, ribbit: Theme.accentPurple })[id] ?? Theme.accentPurple
     }
     function bgOf(id) { return opt(id, "bg", "vidrio") }
     function cardTint(id, bg) {
         const b = bg ?? bgOf(id)
+        // transparencia elegida a mano (deslizador «Opacidad»): el mismo tono, con esa fuerza
+        const a = opt(id, "alpha", -1)
+        if (a >= 0 && b !== "ninguno") return Qt.alpha(b === "color" ? hue(id) : Theme.glassBase, a)
         if (b === "color") return Qt.alpha(hue(id), id === "calendar" ? (Theme.isDark ? 0.16 : 0.5) : (Theme.isDark ? 0.34 : 0.42))
         return ({ oscuro: Qt.alpha(Theme.glassBase, 0.85), sutil: Qt.alpha(Theme.glassBase, 0.12), ninguno: "transparent" })[b] ?? Theme.glassSmoke
     }
@@ -43,9 +47,15 @@ Singleton {
         { id: "calendar", name: "Calendario",  icon: "x-office-calendar-symbolic", desc: "El mes con el día de hoy", w: 300, h: 300 },
         { id: "notes",    name: "Notas",       icon: "accessories-text-editor-symbolic", desc: "Una nota rápida que se guarda sola", w: 300, h: 220 },
         { id: "pomodoro", name: "Pomodoro",    icon: "alarm-symbolic", desc: "Bloques de enfoque y descanso", w: 300, h: 340 },
-        { id: "tasks",    name: "Tareas",      icon: "checkbox-checked-symbolic", desc: "Lista de pendientes", w: 340, h: 360 }
+        { id: "tasks",    name: "Tareas",      icon: "checkbox-checked-symbolic", desc: "Lista de pendientes", w: 340, h: 360 },
+        { id: "battery",  name: "Baterías",    icon: "battery-good-symbolic", desc: "Equipo, audífonos, mouse y celular", w: 340, h: 150 },
+        { id: "games",    name: "Juegos",      icon: "applications-games-symbolic", desc: "Los últimos que jugaste, a un clic", w: 400, h: 220 },
+        { id: "photo",    name: "Foto",        icon: "image-x-generic-symbolic", desc: "Una foto o tus Imágenes, una por hora", w: 280, h: 280 },
+        { id: "ribbit",   name: "Ribbit",      icon: "user-available-symbolic", desc: "Pregúntale desde el escritorio", w: 380, h: 100 }
     ]
-    property var widgets: []            // [{ id, x, y }]
+    property var widgets: []            // [{ id, x, y, stack? }] (stack: los que comparten hueco)
+    property var tops: ({})             // { pila: id a la vista }
+    property var profiles: []           // [{ name, widgets, opts, tops }]
     property var tasks: []              // [{ text, done }]
     property string notes: ""
     property bool hideIslandClock: false
@@ -64,7 +74,7 @@ Singleton {
     function setOpt(id, k, v) {
         const o = Object.assign({}, opts); o[id] = Object.assign({}, o[id] || {}); o[id][k] = v
         opts = o
-        if (k === "size") refit(id)
+        if (["size", "shape", "style", "days", "hours", "gpu", "graficas", "temp"].includes(k)) refit(id)
         save()
     }
     property point menuAt: Qt.point(0, 0)    // dónde se abrió el menú del escritorio
@@ -148,7 +158,8 @@ Singleton {
     }
     function alignTo(id, x, y) { const g = alignLines(id, x, y); return Qt.point(g.x ?? x, g.y ?? y) }
     function freeSpot(id, x, y, w, h, sw, sh) {
-        const others = widgets.filter(o => o.id !== id).map(o => { const c = sizeOf(o.id, true); return { x: o.x, y: o.y, w: c.w, h: c.h } })
+        const mine = mates(id)
+        const others = widgets.filter(o => !mine.includes(o.id)).map(o => { const c = sizeOf(o.id, true); return { x: o.x, y: o.y, w: c.w, h: c.h } })
         const free = (px, py) => others.every(o => px + w + 8 <= o.x || o.x + o.w + 8 <= px || py + h + 8 <= o.y || o.y + o.h + 8 <= py)
         const inside = (px, py) => px >= leftLimit && py >= origin.y && px + w <= sw - 16 && py + h <= sh - 100
         // antes bastaba con no pisar otro widget: se podía soltar uno encima de los íconos
@@ -186,6 +197,7 @@ Singleton {
             if (st === "portada") { w = 300; h = 410 } else if (st === "letras") { w = 340; h = reserve || musicTall ? 196 : Media.active ? 112 : 96 }
         } else if (id === "weather") {
             if (opt(id, "days", false)) h = 196      // con pronóstico: antes se montaba sobre la sensación térmica
+            if (opt(id, "hours", false)) h += 68
         } else if (id === "clock") {
             h = ({ apilado: 250, analogico: 250, texto: 210 })[opt(id, "style", "normal")] ?? h
         } else if (id === "perf") {
@@ -194,20 +206,114 @@ Singleton {
             const lines = (opt(id, "cpu", true) ? 1 : 0) + (opt(id, "ram", true) ? 1 : 0) + (gpu ? 1 : 0)
             h = 170 + (gpu ? 38 : 0) + (opt(id, "graficas", true) ? lines * 24 : 0) + (opt(id, "temp", false) ? 18 : 0)
         }
+        // forma: más ancho o más alto de verdad (el contenido se reacomoda), no una lupa
+        const sh = opt(id, "shape", "normal")
+        if (id === "photo" && sh !== "normal") { w = sh === "ancho" ? 440 : 250; h = sh === "ancho" ? 250 : 380 }
+        else if (sh === "ancho") w = Math.round(w * 1.45)
+        else if (sh === "alto") h = Math.round(h * 1.45)
         return { w: w * k, h: h * k }
+    }
+
+    // ── Pilas: varios widgets en el mismo hueco, uno a la vista ──
+    function mates(id) { const w = widgets.find(x => x.id === id); return w?.stack ? widgets.filter(x => x.stack === w.stack).map(x => x.id) : [id] }
+    function onTop(id) {
+        const w = widgets.find(x => x.id === id)
+        if (!w?.stack) return true
+        const m = mates(id)
+        return (m.includes(tops[w.stack]) ? tops[w.stack] : m[0]) === id
+    }
+    function showTop(id) {
+        const w = widgets.find(x => x.id === id)
+        if (!w?.stack) return
+        const t = Object.assign({}, tops); t[w.stack] = id; tops = t
+        saveLater.restart()
+    }
+    function rotate(id, d) { const m = mates(id); if (m.length > 1) showTop(m[(m.indexOf(id) + d + m.length) % m.length]) }
+    property string stackHot: ""             // widget que recibiría al que se arrastra
+    // el widget sobre el que está casi por completo el rectángulo (60 % del más chico)
+    function stackTarget(id, x, y, w, h) {
+        const mine = mates(id)
+        for (const o of widgets) {
+            if (mine.includes(o.id) || !onTop(o.id)) continue
+            const c = sizeOf(o.id)
+            const ix = Math.min(x + w, o.x + c.w) - Math.max(x, o.x), iy = Math.min(y + h, o.y + c.h) - Math.max(y, o.y)
+            if (ix > 0 && iy > 0 && ix * iy >= 0.6 * Math.min(w * h, c.w * c.h)) return o.id
+        }
+        return ""
+    }
+    function join(id, target) {
+        const t = widgets.find(x => x.id === target), mine = mates(id)
+        if (!t || mine.includes(target)) return
+        const key = t.stack || "pila-" + target
+        widgets = widgets.map(w => mine.includes(w.id) || w.id === target ? { id: w.id, x: t.x, y: t.y, stack: key } : w)
+        showTop(id)
+        refit(id)
+        save()
+    }
+    // una pila de uno solo deja de ser pila
+    function _unpile() {
+        const n = {}
+        widgets.forEach(w => { if (w.stack) n[w.stack] = (n[w.stack] || 0) + 1 })
+        widgets = widgets.map(w => w.stack && n[w.stack] < 2 ? { id: w.id, x: w.x, y: w.y } : w)
+    }
+    function leave(id) {
+        const w = widgets.find(x => x.id === id)
+        if (!w?.stack) return
+        widgets = widgets.map(x => x.id === id ? { id: x.id, x: x.x, y: x.y } : x)
+        _unpile(); refit(id); save()
+    }
+
+    // ── Perfiles: la mesa completa (qué widgets, dónde y cómo se ven) guardada con un nombre ──
+    // de fábrica: se acomodan solos según la pantalla
+    readonly property var factoryProfiles: [
+        { name: "Minimal", ids: ["clock"], o: { clock: { style: "fino", bg: "ninguno" } } },
+        { name: "Música",  ids: ["music", "clock"], o: { music: { style: "portada" } } },
+        { name: "Estudio", ids: ["tasks", "pomodoro", "calendar", "notes"], o: {} },
+        { name: "Juegos",  ids: ["games", "perf", "battery"], o: {} }]
+    readonly property var profileNames: factoryProfiles.map(p => p.name).filter(n => !profiles.some(p => p.name === n)).concat(profiles.map(p => p.name))
+    function _snapshot(name) { return JSON.parse(JSON.stringify({ name: name, widgets: widgets, opts: opts, tops: tops })) }
+    function saveProfile(name) {
+        name = (name || "").trim()
+        if (!name) return
+        profiles = profiles.filter(p => p.name.toLowerCase() !== name.toLowerCase()).concat([_snapshot(name)])
+        save()
+    }
+    function removeProfile(name) { profiles = profiles.filter(p => p.name !== name); save() }
+    function applyProfile(name) {
+        const find = l => l.find(p => p.name.toLowerCase() === String(name).trim().toLowerCase())
+        const p = find(profiles), f = p ? null : find(factoryProfiles)
+        if (!p && !f) return false
+        // lo que había queda en «Anterior», por si no era lo que se quería
+        const back = _snapshot("Anterior")
+        if (p) { const c = JSON.parse(JSON.stringify(p)); opts = c.opts || {}; tops = c.tops || {}; widgets = (c.widgets || []).filter(w => info(w.id)) }
+        else {
+            const o = Object.assign({}, opts)
+            for (const k in f.o) o[k] = Object.assign({}, o[k] || {}, f.o[k])
+            opts = o; tops = {}; widgets = []
+            const s = Quickshell.screens[0]
+            for (const id of f.ids) {
+                const c = sizeOf(id, true), at = freeSpot(id, leftLimit, origin.y, c.w, c.h, s ? s.width : 1920, s ? s.height : 1080)
+                widgets = widgets.concat([{ id: id, x: at.x, y: at.y }])
+            }
+        }
+        if (back.name.toLowerCase() !== String(name).trim().toLowerCase()) profiles = profiles.filter(x => x.name !== "Anterior").concat([back])
+        widgets.forEach(w => refit(w.id))
+        save()
+        return true
     }
     // tras cambiar el tamaño de un widget: si ahora pisa a otro (o se sale), pasa al hueco libre más cercano
     function refit(id) {
         const w = widgets.find(x => x.id === id)
         if (!w) return
-        const c = sizeOf(id, true), s = Quickshell.screens[0]
+        const all = mates(id).map(m => sizeOf(m, true)), s = Quickshell.screens[0]
+        const c = { w: Math.max(...all.map(a => a.w)), h: Math.max(...all.map(a => a.h)) }
         const p = freeSpot(id, w.x, w.y, c.w, c.h, s ? s.width : 1920, s ? s.height : 1080)
         if (p.x !== w.x || p.y !== w.y) move(id, p.x, p.y)
     }
     function has(id) { return widgets.some(w => w.id === id) }
     function info(id) { return catalog.find(c => c.id === id) }
     function toggle(id) {
-        if (has(id)) widgets = widgets.filter(w => w.id !== id)
+        if (has(id)) { widgets = widgets.filter(w => w.id !== id); _unpile() }
         else {
             const c = sizeOf(id, true)
             const s = Quickshell.screens[0]
@@ -224,7 +330,12 @@ Singleton {
         const H = Quickshell.screens[0]?.height ?? 1080
         // desde origin: la columna de la izquierda es de la Papelera y los archivos del escritorio
         let y = origin.y, col = 0
-        widgets = widgets.map((w, i) => {
+        const done = {}
+        let n = 0
+        widgets = widgets.map(w => {
+            // los de una pila van juntos
+            if (w.stack && done[w.stack]) return Object.assign({}, w, done[w.stack])
+            const i = n++
             const c = info(w.id) ?? { w: 300, h: 200 }
             let p
             if (mode === "dashboard") {
@@ -235,12 +346,14 @@ Singleton {
                 p = { x: px, y: y }
                 y += c.h + 24
             }
-            return { id: w.id, x: p.x, y: p.y }
+            if (w.stack) done[w.stack] = p
+            return Object.assign({}, w, p)
         })
         save()
     }
     function move(id, x, y) {
-        widgets = widgets.map(w => w.id === id ? { id: id, x: Math.round(x), y: Math.round(y) } : w)
+        const m = mates(id)
+        widgets = widgets.map(w => m.includes(w.id) ? Object.assign({}, w, { x: Math.round(x), y: Math.round(y) }) : w)
         save()
     }
     function addTask(t) { if (t.trim()) { tasks = tasks.concat([{ text: t.trim(), done: false }]); save() } }
@@ -254,7 +367,7 @@ Singleton {
     property bool _loaded: false
     function save() {
         if (!_loaded) return
-        file.setText(JSON.stringify({ widgets: widgets, tasks: tasks, notes: notes, hideIslandClock: hideIslandClock, opts: opts }, null, 1))
+        file.setText(JSON.stringify({ widgets: widgets, tasks: tasks, notes: notes, hideIslandClock: hideIslandClock, opts: opts, tops: tops, profiles: profiles }, null, 1))
     }
     Timer { id: saveLater; interval: 800; onTriggered: root.save() }
 
@@ -265,6 +378,8 @@ Singleton {
         onLoaded: {
             try {
                 const j = JSON.parse(text())
+                root.tops = j.tops || {}
+                root.profiles = j.profiles || []
                 root.widgets = j.widgets || []
                 root.tasks = j.tasks || []
                 root.notes = j.notes || ""

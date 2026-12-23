@@ -16,6 +16,8 @@ Singleton {
     property real fetched: 0
     // pronóstico: hoy y los dos días siguientes [{ day: "sáb", max, min, icon, desc }]
     property var days: []
+    // próximas horas (de a tres, como las entrega wttr.in): [{ t: "Ahora" | "21 h", temp, icon }]
+    property var hours: []
     property string feels: ""         // sensación térmica
     property string sunrise: ""
     property string sunset: ""
@@ -68,6 +70,12 @@ Singleton {
                                  max: w.maxtempC, min: w.mintempC, icon: root.iconFor(parseInt(h.weatherCode || 116)),
                                  desc: (h.lang_es && h.lang_es[0].value) || (h.weatherDesc?.[0]?.value ?? "") }
                     })
+                    const nowH = new Date().getHours(), hs = []
+                    j.weather.slice(0, 2).forEach((w, di) => (w.hourly || []).forEach(x => {
+                        const h = Math.floor(parseInt(x.time) / 100) + di * 24
+                        if (h > nowH) hs.push({ t: (h % 24) + " h", temp: x.tempC + "°", icon: root.iconFor(parseInt(x.weatherCode)) })
+                    }))
+                    root.hours = [{ t: "Ahora", temp: root.temp, icon: root.icon }].concat(hs.slice(0, 4))
                     root.fetched = Date.now()
                 } catch (e) { root.temp = "" }
             }

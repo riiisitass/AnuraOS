@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 # AnuraOS · juegos de Steam para Personalizar › Juegos
 #   lista                       JSON con los juegos instalados (de todas las bibliotecas, también Flatpak)
+#   recientes                   JSON con los últimos jugados de Steam, Heroic y Lutris (widget Juegos)
 #   diagnostico <appid>         JSON: ProtonDB, antitrampas, caché de shaders y prefijo de Proton
 #   limpiar-shaders <appid>     borra la caché de shaders del juego (Steam la vuelve a armar)
 #   reiniciar-prefijo <appid>   aparta el prefijo de Proton (no lo borra: queda como <appid>.respaldo-FECHA)
 #   ajustes [appid] [json]      lee o guarda los ajustes por juego que usa anura-juego
-import json, os, re, shutil, sys, time, urllib.error, urllib.request
+import glob, hashlib, json, os, re, shutil, sqlite3, sys, time, urllib.error, urllib.request
 
 HOME = os.path.expanduser("~")
 RAICES = [f"{HOME}/.local/share/Steam", f"{HOME}/.steam/steam",
@@ -50,6 +51,69 @@ def lista():
                            "biblioteca": lib, "tamano": int(d.get("SizeOnDisk", "0") or 0)})
     juegos.sort(key=lambda j: j["nombre"].lower())
     print(json.dumps(juegos, ensure_ascii=False))
+
+
+def leer_json(ruta):
+    try:
+        return json.load(open(ruta, encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def recientes():
+    """[{nombre, portada, abrir, cuando}] del más reciente al más viejo; primero los jugados alguna vez."""
+    out = []
+    # Steam: la fecha viene en el manifiesto y la portada en la caché de la biblioteca
+    for lib in bibliotecas():
+        for f in glob.glob(os.path.join(lib, "steamapps", "appmanifest_*.acf")):
+            d = dict(vdf_pares(open(f, encoding="utf-8", errors="replace").read()))
+            nombre, appid = d.get("name", ""), d.get("appid", "")
+            if not appid or not nombre or NO_JUEGO.search(nombre):
+                continue
+            portada = ""
+            for raiz in RAICES:
+                c = os.path.join(raiz, "appcache", "librarycache")
+                hay = glob.glob(f"{c}/{appid}_library_600x900.jpg") + glob.glob(f"{c}/{appid}/library_600x900.jpg") \
+                    + glob.glob(f"{c}/{appid}/*/library_600x900.jpg") + glob.glob(f"{c}/{appid}/*/library_capsule.jpg")
+                if hay:
+                    portada = hay[0]
+                    break
+            out.append({"nombre": nombre, "portada": portada, "abrir": f"steam://rungameid/{appid}", "cuando": int(d.get("LastPlayed", "0") or 0)})
+    # Heroic (Epic, GOG, Amazon): fechas ISO en timestamp.json; las portadas, por el sha256 de su dirección
+    for base in (f"{HOME}/.config/heroic", f"{HOME}/.var/app/com.heroicgameslauncher.hgl/config/heroic"):
+        marcas = leer_json(f"{base}/store/timestamp.json") or {}
+        for archivo, tienda in (("legendary_library", "legendary"), ("gog_library", "gog"), ("nile_library", "nile")):
+            datos = leer_json(f"{base}/store_cache/{archivo}.json") or {}
+            for g in datos.get("library") or datos.get("games") or []:
+                if not isinstance(g, dict) or not g.get("is_installed") or not g.get("title"):
+                    continue
+                m, cuando = marcas.get(g.get("app_name"), {}), 0
+                try:
+                    cuando = int(time.mktime(time.strptime(str(m.get("lastPlayed", ""))[:19], "%Y-%m-%dT%H:%M:%S")))
+                except ValueError:
+                    pass
+                portada = ""
+                for u in (g.get("art_square"), g.get("art_cover")):
+                    p = f"{base}/images-cache/{hashlib.sha256(u.encode()).hexdigest()}" if u else ""
+                    if p and os.path.isfile(p):
+                        portada = p
+                        break
+                out.append({"nombre": g["title"], "portada": portada, "abrir": f"heroic://launch/{tienda}/{g['app_name']}", "cuando": cuando})
+    # Lutris: su base de datos, abierta solo para leer
+    for base in (f"{HOME}/.local/share/lutris", f"{HOME}/.var/app/net.lutris.Lutris/data/lutris"):
+        if not os.path.isfile(f"{base}/pga.db"):
+            continue
+        try:
+            con = sqlite3.connect(f"file:{base}/pga.db?mode=ro", uri=True, timeout=2)
+            filas = con.execute("select id, name, slug, coalesce(lastplayed, 0) from games where installed = 1").fetchall()
+            con.close()
+        except sqlite3.Error:
+            continue
+        for i, nombre, slug, cuando in filas:
+            hay = [p for p in (f"{base}/coverart/{slug}.jpg", f"{HOME}/.cache/lutris/coverart/{slug}.jpg") if os.path.isfile(p)]
+            out.append({"nombre": nombre or slug, "portada": hay[0] if hay else "", "abrir": f"lutris:rungameid/{i}", "cuando": int(cuando or 0)})
+    out.sort(key=lambda j: (-j["cuando"], j["nombre"].lower()))
+    print(json.dumps(out[:8], ensure_ascii=False))
 
 
 def descargar(url, cache, horas):
@@ -144,10 +208,10 @@ def ajustes(appid="", nuevo=""):
 
 
 a = sys.argv[1:] or [""]
-ordenes = {"lista": lambda: lista(), "diagnostico": lambda: diagnostico(a[1]), "limpiar-shaders": lambda: limpiar_shaders(a[1]),
+ordenes = {"lista": lambda: lista(), "recientes": lambda: recientes(), "diagnostico": lambda: diagnostico(a[1]), "limpiar-shaders": lambda: limpiar_shaders(a[1]),
            "reiniciar-prefijo": lambda: reiniciar_prefijo(a[1]), "ajustes": lambda: ajustes(*a[1:3])}
 if a[0] not in ordenes or (a[0] in ("diagnostico", "limpiar-shaders", "reiniciar-prefijo") and len(a) < 2):
-    print(__doc__ or "uso: anura-juegos lista|diagnostico|limpiar-shaders|reiniciar-prefijo|ajustes", file=sys.stderr)
+    print(__doc__ or "uso: anura-juegos lista|recientes|diagnostico|limpiar-shaders|reiniciar-prefijo|ajustes", file=sys.stderr)
     sys.exit(2)
 if len(a) > 1 and not re.fullmatch(r"\d+", a[1]):
     print("appid inválido", file=sys.stderr)

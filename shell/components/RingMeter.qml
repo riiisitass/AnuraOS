@@ -9,6 +9,7 @@ Item {
     property string label: ""
     property color tint: Theme.success
     property int size: 24
+    property real line: 2.5
     width: size; height: size
 
     Canvas {
@@ -21,9 +22,9 @@ Item {
         onVChanged: requestPaint()
         onCChanged: requestPaint()
         onPaint: {
-            const ctx = getContext("2d"), r = width / 2 - 1.5
+            const ctx = getContext("2d"), r = width / 2 - ring.line / 2 - 0.25
             ctx.reset()
-            ctx.lineWidth = 2.5; ctx.lineCap = "round"
+            ctx.lineWidth = ring.line; ctx.lineCap = "round"
             ctx.strokeStyle = Qt.rgba(1, 1, 1, 0.16)
             ctx.beginPath(); ctx.arc(width / 2, height / 2, r, 0, Math.PI * 2); ctx.stroke()
             if (v > 0.005) {
