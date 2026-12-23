@@ -504,7 +504,8 @@ Singleton {
         onTriggered: upFile.reload()
     }
     Timer {
-        interval: Overlays.active === "dashboard" || Desk.has("perf") ? 2000 : 4000     // solo la barra a la vista: basta con la mitad; repeat: true; triggeredOnStart: true
+        interval: Overlays.active === "dashboard" || Desk.has("perf") ? 2000 : 4000     // solo la barra a la vista: basta con la mitad
+        repeat: true; triggeredOnStart: true
         running: root.sampling
         onTriggered: { root._tick++; statFile.reload(); memFile.reload(); if (!extra.running) extra.running = true }
     }
