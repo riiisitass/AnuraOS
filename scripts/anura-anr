@@ -4,11 +4,13 @@
 # «La aplicación no responde» del shell (modules/apps/Anr.qml).
 QS="qs -p ${ANURA_SHELL:-$HOME/.config/anura/shell/shell.qml} ipc call"
 avisados=""
-while sleep 3; do
+while sleep 5; do
     hyprctl clients -j 2>/dev/null | jq -r '.[] | "\(.pid)\t\(.class)"' | sort -u |
     while IFS="$(printf '\t')" read -r pid clase; do
         [ -r "/proc/$pid/stat" ] || continue
-        estado=$(awk '{print $3}' "/proc/$pid/stat")
+        # el estado va después del nombre entre paréntesis, que puede llevar espacios: «(Web Content) S …»
+        read -r l 2>/dev/null < "/proc/$pid/stat" || continue
+        l=${l##*) }; estado=${l%% *}
         # congelada a propósito por el Modo Juego (anura-fondo)
         [ -e "${XDG_RUNTIME_DIR:-/tmp}/anura-congelada.$pid" ] && continue
         f="${XDG_RUNTIME_DIR:-/tmp}/anura-anr.$pid"
