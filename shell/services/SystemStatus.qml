@@ -316,12 +316,14 @@ Singleton {
             if (code === 9) { Notifs.toast("Falta wf-recorder", "Instálalo para grabar la pantalla", "dialog-warning-symbolic"); return }
             const f = root.recFile
             if (!f) return
+            root.recFile = ""
+            // 0 = detenida a propósito; otro código, el grabador se cayó o no pudo empezar
+            if (code !== 0) { Notifs.toast("La grabación se detuvo sola", "No se pudo grabar la pantalla; revisa el espacio en disco y vuelve a intentarlo", "dialog-warning-symbolic"); return }
             const secs = Math.round((Date.now() - root.recStart) / 1000)
             Notifs.toast("Grabación guardada", "Vídeos › Grabaciones · " + Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0"), "media-record-symbolic",
                 { tap: () => Quickshell.execDetached(["xdg-open", f]),
                   actions: [{ t: "Ver", a: () => Quickshell.execDetached(["xdg-open", f]) },
                             { t: "Mostrar en la carpeta", a: () => Quickshell.execDetached(["thunar", f.replace(/\/[^\/]*$/, "")]) }] })
-            root.recFile = ""
         }
     }
 
@@ -403,6 +405,7 @@ Singleton {
         if (Prefs.phone) _phoneSync()
         hzLater.restart()   // arrancar con batería también baja a 60 Hz
         _replaySync()
+        _resumeSync()
         Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.config({ animations = { enabled = true }, input = { accel_profile = 'adaptive' } }) end"])
         Quickshell.execDetached(["pw-metadata", "-n", "settings", "0", "clock.force-quantum", "0"])
         _latency(false)
@@ -412,6 +415,10 @@ Singleton {
     // (anura-latencia.service mantiene /dev/cpu_dma_latency en 0; polkit deja arrancarlo sin contraseña)
     function _latency(on) {
         Quickshell.execDetached(["systemctl", "--no-ask-password", on ? "start" : "stop", "anura-latencia.service"])
+    }
+    // reanuda las sincronizaciones que pausó el Modo Juego (también si el shell se cayó a mitad de un juego)
+    function _resumeSync() {
+        Quickshell.execDetached(["sh", "-c", 'f="$XDG_RUNTIME_DIR/anura-sync-pausadas"; [ -f "$f" ] || exit 0; while read -r u; do case "$u" in proc:*) pkill -CONT -x "${u#proc:}";; *) systemctl --user start "$u";; esac; done < "$f"; rm -f "$f"'])
     }
     // Modo Juego: todo lo que se pueda soltar mientras se juega, y de vuelta como estaba al salir
     function setGameMode(on) {
@@ -442,13 +449,14 @@ Singleton {
             if (_beforeGame) { setPowerProfile(_beforeGame); _beforeGame = "" }
             _latency(false)
             Quickshell.execDetached(["systemctl", "--no-ask-password", "stop", "anura-x3d.service"])
-            Quickshell.execDetached(["sh", "-c", 'f="$XDG_RUNTIME_DIR/anura-sync-pausadas"; [ -f "$f" ] || exit 0; while read -r u; do case "$u" in proc:*) pkill -CONT -x "${u#proc:}";; *) systemctl --user start "$u";; esac; done < "$f"; rm -f "$f"'])
+            _resumeSync()
         }
     }
     // mientras se juega, la pantalla no se apaga ni el equipo se suspende aunque solo se use el mando
     Process {
         running: root.gameMode
-        command: ["systemd-inhibit", "--what=idle:sleep", "--who=AnuraOS", "--why=Modo Juego", "sleep", "infinity"]
+        // termina junto con el shell aunque este se caiga: si no, el equipo no volvía a suspenderse
+        command: ["sh", "-c", "exec systemd-inhibit --what=idle:sleep --who=AnuraOS --why='Modo Juego' tail --pid=$PPID -f /dev/null"]
     }
     Process {
         running: true
