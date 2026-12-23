@@ -110,7 +110,7 @@ AppWindow {
     // al cerrarse Kitty se vuelve a leer qué está instalado (sin sondeo)
     // sin base de paquetes descargada (live o recién instalado), la tienda busca en una copia propia
     // del usuario (fakeroot, como checkupdates): buscar no pide contraseña ni actualiza el sistema a medias
-    readonly property string dbSh: 'db=/var/lib/pacman; if [ ! -s /var/lib/pacman/sync/core.db ] || [ ! -s /var/lib/pacman/sync/extra.db ]; then db="${XDG_CACHE_HOME:-$HOME/.cache}/anura-store/db"; mkdir -p "$db"; ln -sfn /var/lib/pacman/local "$db/local"; flock "$db/../lock" sh -c "[ -s \\"\\$1/sync/extra.db\\" ] || { rm -f \\"\\$1/db.lck\\"; fakeroot -- pacman -Sy --dbpath \\"\\$1\\" --logfile /dev/null >/dev/null 2>&1; }" sh "$db"; fi; '
+    readonly property string dbSh: 'db=/var/lib/pacman; u="${XDG_CACHE_HOME:-$HOME/.cache}/anura-store/db"; if [ ! -s /var/lib/pacman/sync/core.db ] || [ ! -s /var/lib/pacman/sync/extra.db ] || [ "$u/sync/extra.db" -nt /var/lib/pacman/sync/extra.db ]; then db="$u"; mkdir -p "$db"; ln -sfn /var/lib/pacman/local "$db/local"; flock "$db/../lock" sh -c "[ -s \\"\\$1/sync/extra.db\\" ] || { rm -f \\"\\$1/db.lck\\"; fakeroot -- pacman -Sy --dbpath \\"\\$1\\" --logfile /dev/null >/dev/null 2>&1; }" sh "$db"; fi; '
     property string busyId: ""
     property string busyVerb: ""
     function run(a, verb) {
@@ -119,7 +119,7 @@ AppWindow {
         const cmd = verb === "Quitar"
             ? (f ? 'i=--system; flatpak info --system "$1" >/dev/null 2>&1 || i=--user; flatpak uninstall "$i" -y "$1"' : 'sudo pacman -Rns "$1"')
             : (f ? 'flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo 2>/dev/null; flatpak install --system -y flathub "$1"'
-                 : '[ -s /var/lib/pacman/sync/extra.db ] && pacman -Si "$1" >/dev/null 2>&1 || { echo "Actualizando la lista de paquetes…"; sudo pacman -Sy; }; sudo pacman -S --needed "$1"')
+                 : 'anura-instalar "$1"')
         busyId = a.id; busyVerb = verb === "Quitar" ? "La desinstalación" : "La instalación"
         runner.command = ["anura-tarea", "--titulo", "Anura Store · " + a.n, "--", "sh", "-c",
             'echo "' + (verb === "Quitar" ? "Quitando" : "Instalando") + ' $2…"; echo; ' + cmd,
@@ -255,7 +255,10 @@ AppWindow {
             anchors.bottom: parent.bottom
             width: parent.width; height: 48; radius: Theme.radiusMd
             text: count.running ? "Actualizando…" : "Actualizar catálogo"
-            onClicked: Quickshell.execDetached(["anura-tarea", "--titulo", "Anura Store · catálogo", "--", "sh", "-c", 'sudo pacman -Sy; r=$?; flatpak update --appstream; exit $r'])
+            // en la copia propia de las listas: leer las del sistema sin actualizarlo lo dejaría a medias
+            onClicked: Quickshell.execDetached(["anura-tarea", "--titulo", "Anura Store · catálogo", "--", "sh", "-c",
+                'db="${XDG_CACHE_HOME:-$HOME/.cache}/anura-store/db"; mkdir -p "$db"; ln -sfn /var/lib/pacman/local "$db/local"; echo "Leyendo la lista de los repositorios…"; '
+                + 'flock "$db/../lock" sh -c "rm -f \\"\\$1/db.lck\\"; exec fakeroot -- pacman -Sy --dbpath \\"\\$1\\" --logfile /dev/null" sh "$db"; r=$?; flatpak update --system --appstream; exit $r'])
         }
     }
 

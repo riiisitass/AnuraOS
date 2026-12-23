@@ -91,13 +91,24 @@ _resp_restaurar() {
 
     # apps de los repositorios que aún no están (las del AUR o de otros repos se avisan)
     if [[ -s $tmp/apps-pacman.txt ]]; then
-        mapfile -t faltan < <(comm -23 <(sort -u "$tmp/apps-pacman.txt") <(pacman -Qq | sort -u) \
-            | comm -12 - <(pacman -Slq 2>/dev/null | sort -u))
-        local otras
-        otras=$(comm -23 <(sort -u "$tmp/apps-pacman.txt") <(pacman -Qq | sort -u) | comm -23 - <(pacman -Slq 2>/dev/null | sort -u) | tr '\n' ' ')
+        comm -23 <(sort -u "$tmp/apps-pacman.txt") <(pacman -Qq | sort -u) > "$tmp/no-estan.txt"
+        local otras='' db=''
+        if [[ -s $tmp/no-estan.txt ]]; then
+            # sin listas del sistema (recién instalado) ninguna app parecía estar en los repositorios
+            if ! ribbit_hay_listas; then
+                source "$RIBBIT_LIB/tienda.sh"
+                ribbit_say info "Leyendo la lista de paquetes…"
+                db=$(_tienda_listas_usuario) || ribbit_say warn "No se pudo leer la lista de paquetes: revisa la conexión y repite la restauración."
+            fi
+            pacman -Slq ${db:+--dbpath "$db"} 2>/dev/null | sort -u > "$tmp/repos.txt"
+            if [[ -s $tmp/repos.txt ]]; then
+                mapfile -t faltan < <(comm -12 "$tmp/no-estan.txt" "$tmp/repos.txt")
+                otras=$(comm -23 "$tmp/no-estan.txt" "$tmp/repos.txt" | tr '\n' ' ')
+            fi
+        fi
         if ((${#faltan[@]})); then
             ribbit_say info "Instalando ${#faltan[@]} apps de los repositorios…"
-            sudo pacman -S --needed --noconfirm "${faltan[@]}" || ribbit_say warn "Algunas apps no se instalaron."
+            ribbit_instalar "${faltan[@]}" || ribbit_say warn "Algunas apps no se instalaron."
         fi
         [[ -n $otras ]] && ribbit_say warn "No están en los repositorios (instálalas a mano): $otras"
     fi
@@ -105,6 +116,7 @@ _resp_restaurar() {
         mapfile -t flats < <(comm -23 "$tmp/apps-flatpak.txt" <(flatpak list --app --columns=application 2>/dev/null | sort -u))
         if ((${#flats[@]})); then
             ribbit_say info "Instalando ${#flats[@]} apps de Flathub…"
+            sudo flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo 2>/dev/null
             flatpak install --system -y --noninteractive flathub "${flats[@]}" || ribbit_say warn "Algunas apps de Flathub no se instalaron."
         fi
     fi
@@ -113,8 +125,11 @@ _resp_restaurar() {
     hyprctl reload >/dev/null 2>&1 || true
     if pgrep -x qs >/dev/null && [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
         pkill -x qs
-        sleep 1
-        hyprctl dispatch 'function() hl.dispatch(hl.dsp.exec_cmd("anura-shell")) end' >/dev/null 2>&1
+        # hasta que cierre de verdad: abrirlo antes dejaba dos escritorios a la vez
+        for _ in {1..50}; do pgrep -x qs >/dev/null || break; sleep 0.1; done
+        # si no quiso cerrar se fuerza, y entonces anura-shell lo vuelve a abrir solo
+        pkill -KILL -x qs 2>/dev/null ||
+            hyprctl dispatch 'function() hl.dispatch(hl.dsp.exec_cmd("anura-shell")) end' >/dev/null 2>&1
         ribbit_say info "El escritorio se reinició con tus ajustes."
     fi
     ribbit_say ok "Listo: tu AnuraOS quedó como en el otro equipo."

@@ -19,7 +19,7 @@ _caja_herramientas() {
     if ! command -v distrobox >/dev/null || ! command -v podman >/dev/null; then
         ribbit_say info "Instalando Distrobox y Podman (una sola vez)…"
         # fuse-overlayfs: sin él Podman no funciona donde / es overlay (sesión en vivo)
-        sudo pacman -S --needed --noconfirm distrobox podman fuse-overlayfs || ribbit_die "No se pudieron instalar Distrobox y Podman."
+        ribbit_instalar distrobox podman fuse-overlayfs || ribbit_die "No se pudieron instalar Distrobox y Podman."
     fi
     # Podman sin root necesita un rango de IDs propio para los usuarios de dentro de la caja
     if ! grep -q "^$yo:" /etc/subuid 2>/dev/null || ! grep -q "^$yo:" /etc/subgid 2>/dev/null; then
