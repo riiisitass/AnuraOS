@@ -564,6 +564,15 @@ namespace AnuraInstaller
                 if (IsIsoOnUsb(isoPath, usb))
                     throw new InvalidOperationException("La ISO está guardada en el mismo pendrive que se va a borrar. Cópiala primero a tu PC.");
 
+                // Windows reutiliza el número de disco: si cambiaron el pendrive después de elegirlo, ese número puede ser
+                // ahora un disco externo. Se comprueba que siga siendo el mismo justo antes de escribir.
+                UsbDriveInfo now = NativeWin32.EnumerateUsbDrives().Find(delegate(UsbDriveInfo u) { return u.DiskNumber == usb.DiskNumber; });
+                if (now == null || now.FriendlyName != usb.FriendlyName || now.SizeBytes != usb.SizeBytes)
+                    throw new InvalidOperationException("El pendrive que elegiste ya no está o cambió. Pulsa «Actualizar», elígelo de nuevo y vuelve a intentarlo. No se borró nada.");
+                usb = now;
+                if (IsIsoOnUsb(isoPath, usb))
+                    throw new InvalidOperationException("La ISO está guardada en el mismo pendrive que se va a borrar. Cópiala primero a tu PC.");
+
                 List<SafeFileHandle> lockedVolumes = new List<SafeFileHandle>();
                 try
                 {
@@ -900,6 +909,13 @@ namespace AnuraInstaller
             string bcd = SystemExe("bcdedit.exe");
             if (!string.IsNullOrEmpty(tempDriveLetter))
             {
+                // la letra se anotó antes y pudo pasar a otra unidad: solo se borra la que tiene nuestra etiqueta
+                string volLabel = "";
+                try { volLabel = new DriveInfo(tempDriveLetter).VolumeLabel; } catch { }
+                if (tempDriveLetter.StartsWith("C", StringComparison.OrdinalIgnoreCase) ||
+                    (!string.Equals(volLabel, TempLabel, StringComparison.OrdinalIgnoreCase) && !string.Equals(volLabel, LegacyTempLabel, StringComparison.OrdinalIgnoreCase)))
+                    throw new InvalidOperationException("La unidad " + tempDriveLetter + ": no es la partición temporal de AnuraOS. No se borró nada: cierra y vuelve a abrir el asistente.");
+
                 foreach (string gf in new[] { BcdGuidFile, LegacyBcdGuidFile })
                 {
                     string guidFile = tempDriveLetter + @":\" + gf;
