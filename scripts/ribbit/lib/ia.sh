@@ -171,6 +171,7 @@ cmd_ia() {
                 fi
                 ribbit_paso_die "No hay espacio: el motor ($paquete) necesita unos $((necesita / 1024 + 1)) GB y quedan $((libre / 1024)) GB libres. Libera espacio con: ribbit clean"
             fi
+            ribbit_soltar_pacman >&2 || ribbit_paso_die "Hay otra instalación en curso: espera a que termine."
             ribbit_paso red "Comprobando la conexión…"
             ribbit_has_network || ribbit_paso_die "Sin conexión a internet: hace falta para bajar el motor (una sola vez)."
             # otra variante instalada: se cambia (Ollama no admite dos a la vez). pacman escribe en stderr
@@ -208,6 +209,7 @@ cmd_ia() {
             local inst
             inst=$(_ia_instalado)
             [[ -n $inst ]] || { ribbit_say ok "El motor de IA no está instalado."; return 0; }
+            ribbit_soltar_pacman || ribbit_die "Hay otra instalación en curso: espera a que termine."
             pacman -Rns --noconfirm "$inst" || ribbit_die "No se pudo quitar $inst."
             ribbit_say ok "Motor de IA quitado. Los modelos de cada usuario quedan en ~/.ollama (bórralos desde el asistente)."
             ;;

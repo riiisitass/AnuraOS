@@ -86,8 +86,8 @@ cmd_update() {
     fi
     ((RIBBIT_PROGRESO)) && _update_vigilar_padre
 
-    local lck="$RIBBIT_ROOT/var/lib/pacman/db.lck"
-    [[ -e $lck ]] && ribbit_paso_die "Pacman está ocupado: existe $lck. Si no hay otra actualización en curso, bórralo."
+    # (con --progreso su aviso iría a la salida de datos: se manda a stderr)
+    ribbit_soltar_pacman >&2 || ribbit_paso_die "Hay otra instalación o actualización en curso. Espera a que termine e inténtalo de nuevo."
 
     ribbit_paso buscar "Buscando actualizaciones…"
     local rc=0

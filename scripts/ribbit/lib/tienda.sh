@@ -144,6 +144,9 @@ _tienda_accion() {  # instalar|desinstalar <origen> <id> [--progreso]
         ribbit_need_root "${reexec[@]}"
     fi
 
+    if [[ $origen == repo ]]; then
+        ribbit_soltar_pacman >&2 || ribbit_paso_die "Hay otra instalación en curso: espera a que termine."
+    fi
     ribbit_paso preparar "Preparando $id"
     [[ $accion == instalar ]] && _tienda_red_o_die
     if [[ $origen == flatpak ]]; then
