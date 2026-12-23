@@ -41,7 +41,7 @@ OverlayWindow {
         id: openProc
         stdinEnabled: true
         property bool create: false
-        command: ["sh", "-c", 'IFS= read -r p; mkdir -p "$1" "$2" || exit 3; '
+        command: ["sh", "-c", 'IFS= read -r p; mkdir -p "$1" "$2" || exit 3; [ -z "$(ls -A "$2")" ] || exit 5; '
             + 'if [ "$3" = 1 ]; then printf "%s" "$p" | gocryptfs -init -q -passfile /dev/stdin "$1" >/dev/null || exit 4; fi; '
             + 'printf "%s" "$p" | gocryptfs -q -passfile /dev/stdin "$1" "$2"',
             "sh", win.cipher, win.mnt, create ? "1" : "0"]
@@ -55,7 +55,7 @@ OverlayWindow {
                 Overlays.close()
             } else {
                 // gocryptfs sale con 12 si la contraseña no es la correcta
-                win.err = code === 12 ? "Contraseña incorrecta" : create ? "No se pudo crear la bóveda" : "No se pudo abrir la bóveda"
+                win.err = code === 12 ? "Contraseña incorrecta" : code === 5 ? "La carpeta Bóveda tiene archivos sin cifrar: muévelos a otra parte y vuelve a abrirla" : create ? "No se pudo crear la bóveda" : "No se pudo abrir la bóveda"
                 shake.restart()
                 f1.input.forceActiveFocus()
             }
@@ -63,7 +63,7 @@ OverlayWindow {
     }
     Process {
         id: closeProc
-        command: ["sh", "-c", 'fusermount3 -u "$1" 2>&1 || fusermount -u "$1" 2>&1', "sh", win.mnt]
+        command: ["sh", "-c", "exec anura-boveda cerrar 2>&1"]
         stdout: StdioCollector { id: closeOut }
         onExited: code => {
             win.busy = false

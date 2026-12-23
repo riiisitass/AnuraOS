@@ -1,0 +1,12 @@
+#!/bin/sh
+# Cierra la Bóveda (~/Bóveda, gocryptfs).
+#   anura-boveda cerrar            falla si algo la tiene abierta (para no cortar lo que se está guardando)
+#   anura-boveda cerrar --forzar   al bloquear o salir: la quita de la vista aunque Archivos la tenga abierta
+# Cerrada, la carpeta desaparece: antes quedaba una vacía normal y lo que se guardaba ahí iba sin cifrar.
+m="$HOME/Bóveda"
+[ "$1" = cerrar ] || { echo "Uso: anura-boveda cerrar [--forzar]" >&2; exit 2; }
+if mountpoint -q "$m"; then
+    fusermount3 -u "$m" || { [ "$2" = --forzar ] && fusermount3 -uz "$m"; } || exit 1
+fi
+rmdir "$m" 2>/dev/null
+exit 0
