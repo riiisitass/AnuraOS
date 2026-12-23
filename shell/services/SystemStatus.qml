@@ -437,6 +437,15 @@ Singleton {
             + "decoration = { blur = { enabled = false }, shadow = { enabled = false } }, input = { accel_profile = 'flat' } }) end"])
     }
     // Modo Juego: todo lo que se pueda soltar mientras se juega, y de vuelta como estaba al salir
+    // diagnóstico para pedir ayuda: sin tu usuario, el nombre del equipo, direcciones IP ni MAC
+    function copyDiagnostics() {
+        Notifs.run(["sh", "-c", '{ grep -m1 PRETTY_NAME /etc/os-release | cut -d= -f2 | tr -d \'"\'; echo "Kernel $(uname -r)"; echo; '
+            + 'ribbit doctor --tsv 2>/dev/null | awk -F"\\t" \'{ e = $1 == "ok" ? "[ok]  " : $1 == "warn" && $3 ~ /^no aplica/ ? "[n/a] " : $1 == "warn" ? "[aviso]" : "[error]"; print e " " $2 ": " $3 }\'; } '
+            + '| sed -E -e "s/\\b$(id -un)\\b/usuario/g" -e "s/\\b$(cat /etc/hostname 2>/dev/null || echo zzzz)\\b/equipo/g" '
+            + '-e "s/([0-9]{1,3}\\.){3}[0-9]{1,3}/x.x.x.x/g" -e "s/([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}/xx:xx:xx:xx:xx:xx/g" | { t=$(cat); [ -n "$t" ] && printf "%s\\n" "$t" | wl-copy; }'],
+            ["Diagnóstico copiado", "Sin tu usuario, nombre de equipo ni direcciones · pégalo al pedir ayuda", "edit-copy-symbolic"],
+            ["No se pudo copiar el diagnóstico", "Vuelve a intentarlo"])
+    }
     function setGameMode(on) {
         if (on === gameMode) return
         if (on) Notifs.cue("complete")     // antes de entrar: en Modo Juego no suena nada del sistema

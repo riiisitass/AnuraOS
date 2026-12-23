@@ -160,6 +160,9 @@ OverlayWindow {
             onStreamFinished: {
                 const t = text.trim()
                 if (t.startsWith("falta:")) Notifs.toast("Falta " + t.slice(6), "Instálalo para usar esta función", "dialog-warning-symbolic")
+                // sin respuesta = el comando falló (disco lleno, carpeta sin permiso…)
+                else if (t === "") Notifs.toast(act.action === "save" ? "No se pudo guardar la captura" : act.action === "edit" ? "No se pudo abrir el editor" : "No se pudo copiar la captura",
+                    act.action === "save" ? "Revisa el espacio libre y los permisos de Imágenes" : "Vuelve a intentarlo", "dialog-warning-symbolic")
                 else if (act.action === "copy") Notifs.toast("Captura copiada", "Pégala con Ctrl+V donde quieras", "edit-copy-symbolic",
                     { image: win.cutPath, actions: [{ t: "Guardar también", a: () => win.saveCopied() }] })
                 else if (act.action === "save") Notifs.toast("Captura guardada", "Imágenes › Capturas · también quedó copiada", "camera-photo-symbolic",
