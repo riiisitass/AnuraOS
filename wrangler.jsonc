@@ -3,8 +3,10 @@
 // un index.html en la raíz publica el repo entero (la web se ve sin estilos).
 {
   "name": "web",
+  "main": "./web-worker.js",
   "compatibility_date": "2026-12-01",
   "assets": {
-    "directory": "./web"
+    "directory": "./web",
+    "binding": "ASSETS"
   }
 }

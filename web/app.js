@@ -480,4 +480,27 @@
       }, 1600);
     });
   });
+
+  // ---------- contador real de descargas (vía Worker /api/descargas) ----------
+  (async () => {
+    const isoEl = $("#iso-downloads");
+    const heroEl = $("#hero-downloads");
+    if (!isoEl && !heroEl) return;
+    try {
+      const r = await fetch("/api/descargas", { headers: { accept: "application/json" } });
+      if (!r.ok) return;
+      const d = await r.json();
+      const iso = Number(d && d.iso);
+      if (!Number.isFinite(iso) || iso <= 0) return;
+      const fmt = (n) => String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
+      if (isoEl) {
+        $("span", isoEl).textContent = fmt(iso) + (iso === 1 ? " descarga de la ISO" : " descargas de la ISO");
+        isoEl.hidden = false;
+      }
+      if (heroEl) {
+        $("span", heroEl).textContent = fmt(iso) + (iso === 1 ? " descarga" : " descargas");
+        heroEl.hidden = false;
+      }
+    } catch (_) {}
+  })();
 })();
