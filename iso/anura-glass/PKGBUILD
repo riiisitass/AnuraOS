@@ -52,7 +52,8 @@ package() {
   install -d "$pkgdir/etc/skel/.config/anura"
   ln -s /usr/share/anura-glass/shell "$pkgdir/etc/skel/.config/anura/shell"
   ln -s /usr/share/anura-glass/assets "$pkgdir/etc/skel/.config/anura/assets"
-  # reutilizar el fondo noche de AnuraOS sin duplicar archivo en SDDM
+  # reutilizar los dos bosques de AnuraOS (noche y día) sin duplicar archivo en SDDM
   install -d "$pkgdir/usr/share/sddm/themes/anura-glass"
   ln -sf /usr/share/anura-glass/assets/wallpapers/lago-noche.jpg "$pkgdir/usr/share/sddm/themes/anura-glass/fondo.jpg"
+  ln -sf /usr/share/anura-glass/assets/wallpapers/lago-dia.jpg "$pkgdir/usr/share/sddm/themes/anura-glass/fondo-dia.jpg"
 }
