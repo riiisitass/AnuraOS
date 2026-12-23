@@ -28,7 +28,25 @@ Singleton {
     // "wired" | "wifi" | "wifi-off" | "offline"
     readonly property string netKind: wired ? "wired" : !wifiEnabled ? "wifi-off" : wifi ? "wifi" : "offline"
     readonly property bool hasWifi: _wifiDev !== null
-    function setWifi(on) { Networking.wifiEnabled = on }
+    // encender también sale del modo avión, espera a que vuelva la tarjeta, busca redes y reconecta la guardada
+    readonly property bool wifiWaking: wifiOn.running      // «Encendiendo…» en los paneles
+    signal wifiReady()                                     // terminó: los paneles vuelven a pedir la lista
+    function setWifi(on) {
+        if (!on) { Networking.wifiEnabled = false; return }
+        airplane = false
+        wifiOn.running = true
+    }
+    // tarjeta trabada (no ve ninguna red): recarga su controlador y reconecta
+    function restartWifi() { airplane = false; wifiOn.mode = "reiniciar"; wifiOn.running = true }
+    Process {
+        id: wifiOn
+        property string mode: "encender"
+        command: ["anura-wifi", mode]
+        onExited: code => {
+            if (mode === "reiniciar" && code !== 0) Notifs.toast("No se pudo reiniciar el Wi-Fi", "Reinicia el equipo si sigues sin ver redes", "network-wireless-offline-symbolic")
+            mode = "encender"; root.wifiReady()
+        }
+    }
     readonly property string netLabel: wired ? "Cable" : wifi ? wifi.name : wifiEnabled ? "Sin conexión" : "Wi-Fi apagado"
     // red medida: datos móviles o el celular compartiendo internet (NetworkManager lo marca solo con los
     // teléfonos Android y iPhone, o a mano en la conexión). La Tienda pregunta antes de descargar.
@@ -111,13 +129,15 @@ Singleton {
     property bool airplane: false
     function setAirplane(on) {
         airplane = on
-        Quickshell.execDetached(["rfkill", on ? "block" : "unblock", "all"])
+        if (on) Quickshell.execDetached(["anura-wifi", "avion", "on"])
+        else wifiOn.running = true
         Notifs.toast(on ? "Modo avión activado" : "Modo avión desactivado",
                      on ? "Wi-Fi y Bluetooth apagados" : "Wi-Fi y Bluetooth vuelven a encenderse", "airplane-mode-symbolic")
     }
     Process {
         running: true
-        command: ["sh", "-c", "rfkill -rn -o SOFT 2>/dev/null | grep -q unblocked && echo no || { rfkill -rn -o SOFT 2>/dev/null | grep -q . && echo si || echo no; }"]
+        // solo las radios (phy*, hci*): los interruptores del fabricante no se bloquean (anura-wifi)
+        command: ["sh", "-c", "rfkill -rn -o DEVICE,SOFT 2>/dev/null | awk '$1 ~ /^(phy|hci)/ { n++; if ($2 == \"unblocked\") u++ } END { print (n && !u) ? \"si\" : \"no\" }'"]
         stdout: StdioCollector { onStreamFinished: root.airplane = text.trim() === "si" }
     }
 

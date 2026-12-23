@@ -1,0 +1,39 @@
+#!/bin/bash
+# AnuraOS: recarga el controlador del Wi-Fi cuando la tarjeta queda trabada y no ve ninguna red.
+# Lo llama anura-wifi con pkexec (polkit: org.anuraos.reanimar-wifi).
+#   --si-trabado   solo si los registros muestran la traba, y como mucho una vez cada 3 minutos
+set -uo pipefail
+marca=/run/anura-wifi-reanimado
+if [[ ${1:-} == --si-trabado ]]; then
+    [[ -n $(find "$marca" -mmin -3 2>/dev/null) ]] && exit 3
+    { journalctl -q -b -u wpa_supplicant --since -2min --no-pager
+      journalctl -q -k -b --since -2min --no-pager; } 2>/dev/null |
+        grep -qE 'Reject scan trigger since one is already pending|(mt79[0-9]+e|mt76|iwlwifi|rtw[0-9_a-z]*|ath1[0-2]k).*(timeout|timed out|failed|chip reset|Microcode SW error)' || exit 3
+fi
+
+# tarjetas Wi-Fi por PCI (clase 0x0280): también si ya perdieron su interfaz
+shopt -s nullglob
+declare -A modulos=()
+for d in /sys/bus/pci/devices/*; do
+    [[ $(<"$d/class") == 0x0280* ]] || continue
+    if [[ -e $d/driver/module ]]; then m=$(basename "$(readlink -f "$d/driver/module")")
+    else m=$(modprobe -R "$(<"$d/modalias")" 2>/dev/null | head -n1); fi
+    [[ -n $m ]] && modulos[$m]=1
+done
+((${#modulos[@]})) || { echo "No hay una tarjeta Wi-Fi que se pueda reiniciar." >&2; exit 4; }
+touch "$marca"
+logger -t anura-wifi "reiniciando la tarjeta: ${!modulos[*]}"
+
+# la red por cable se corta un par de segundos: NetworkManager vuelve a levantarla al arrancar
+systemctl stop NetworkManager wpa_supplicant
+c=0
+for m in "${!modulos[@]}"; do
+    # iwlwifi no sale mientras su módulo de operación siga cargado
+    [[ $m == iwlwifi ]] && modprobe -r iwlmld iwlmvm iwldvm 2>/dev/null
+    modprobe -r "$m" || c=1
+done
+sleep 2
+for m in "${!modulos[@]}"; do modprobe "$m" || c=1; done
+rfkill unblock wlan 2>/dev/null
+systemctl start wpa_supplicant NetworkManager
+exit $c

@@ -1,7 +1,7 @@
 # Mantenedor: AnuraOS
 pkgname=anura-settings
 pkgver=2026.12.03
-pkgrel=20
+pkgrel=21
 pkgdesc='Configuración base de AnuraOS: zram, scx, ntsync, ufw, snapper, GPU y región'
 arch=('any')
 url='https://web.anuraos.workers.dev'
@@ -23,6 +23,7 @@ backup=(
   etc/systemd/zram-generator.conf
   etc/scx_loader/config.toml
   etc/modprobe.d/anura-nvidia.conf
+  etc/modprobe.d/anura-wifi.conf
   etc/mkinitcpio.conf.d/anura.conf
   etc/sudoers.d/10-anura-pwfeedback
   etc/ufw/applications.d/anura
@@ -43,6 +44,7 @@ package() {
   chmod 0755 "$pkgdir/usr/lib/anura/ufw-defaults"
   chmod 0755 "$pkgdir/usr/lib/anura/ufw-compartir"
   chmod 0755 "$pkgdir/usr/lib/anura/reiniciar-en-windows"
+  chmod 0755 "$pkgdir/usr/lib/anura/reanimar-wifi"
   chmod 0755 "$pkgdir/usr/lib/anura/apps-de-windows"
   chmod 0755 "$pkgdir/usr/lib/anura/ufw-celular"
   chmod 0755 "$pkgdir/usr/lib/anura/ahorro-pcie"

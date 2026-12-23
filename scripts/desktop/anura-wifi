@@ -1,0 +1,87 @@
+#!/bin/bash
+# anura-wifi: Wi-Fi y modo avión para el shell (Centro de control y panel de Red).
+#   avion on|off     apaga o enciende las radios; al salir vuelve a conectar la red guardada
+#   encender|apagar  solo el Wi-Fi
+#   lista [rapida]   redes a la vista (nmcli -t: IN-USE:SSID:SIGNAL:SECURITY); sin «rapida» busca de nuevo
+#   reiniciar        recarga el controlador de la tarjeta (cuando se traba y no ve redes)
+#   conectar <red>   lee la clave de la entrada (vacía: usa la guardada). Sale con
+#                    0 conectado · 10 clave incorrecta · 11 falta la clave · 1 otro fallo
+export LC_ALL=C
+
+# Solo las radios de verdad (phy*, hci*, módem). «rfkill block all» también tocaba los interruptores del
+# fabricante (asus-wlan, tpacpi…), que en varios portátiles cortan la corriente de la tarjeta: al salir
+# del modo avión el adaptador ya no volvía. Al encender se desbloquea todo, por si quedó alguno cerrado.
+radios() { rfkill -rn -o ID,TYPE,DEVICE 2>/dev/null | awk '$3 ~ /^(phy|hci)/ || $2 == "wwan" { print $1 }'; }
+
+dispositivo() { nmcli -t -f DEVICE,TYPE dev 2>/dev/null | awk -F: '$2 == "wifi" { print $1; exit }'; }
+estado() { nmcli -g GENERAL.STATE dev show "$1" 2>/dev/null | grep -o '^[0-9]*'; }
+
+encender() {
+    rfkill unblock all 2>/dev/null
+    nmcli radio wifi on 2>/dev/null
+    # la tarjeta tarda en reaparecer (firmware): se espera a que NetworkManager la dé por lista (≥ 30)
+    local d="" e i
+    for ((i = 0; i < 40; i++)); do
+        d=$(dispositivo); e=$(estado "$d")
+        [[ -n $d && ${e:-0} -ge 30 ]] && break
+        sleep 0.5
+    done
+    [[ -n $d && ${e:-0} -ge 30 ]] || return 1
+    nmcli dev set "$d" autoconnect yes 2>/dev/null
+    nmcli -w 10 dev wifi list ifname "$d" --rescan yes >/dev/null 2>&1
+    # si no se conectó sola, la última red guardada (tras «desconectar» NetworkManager no reintenta)
+    [[ $(estado "$d") -ge 40 ]] || nmcli -w 20 dev connect "$d" >/dev/null 2>&1
+    return 0
+}
+
+case ${1:-} in
+    avion)
+        if [[ ${2:-} == on ]]; then
+            for id in $(radios); do rfkill block "$id"; done
+        else
+            encender
+        fi ;;
+    encender) encender ;;
+    apagar) nmcli radio wifi off ;;
+    lista)
+        r=yes; [[ ${2:-} == rapida ]] && r=no
+        redes() { nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY dev wifi list --rescan "$1" 2>/dev/null; }
+        l=$(redes "$r")
+        # vacía tras buscar: si la tarjeta quedó trabada (MT7922 y otras), se recarga su controlador y se
+        # busca otra vez. El ayudante revisa los registros: donde de verdad no hay redes no hace nada.
+        if [[ -z $l && $r == yes && $(nmcli radio wifi) == enabled ]] &&
+           pkexec /usr/lib/anura/reanimar-wifi --si-trabado >/dev/null 2>&1; then
+            encender; l=$(redes yes)
+        fi
+        [[ -z $l ]] || printf '%s\n' "$l" ;;
+    reiniciar) pkexec /usr/lib/anura/reanimar-wifi && encender ;;
+    conectar)
+        red=${2:?falta la red}
+        IFS= read -r clave || true
+        existe=$(nmcli -g connection.id con show id "$red" 2>/dev/null)
+        if [[ -n $clave ]]; then
+            # la clave nueva reemplaza a la guardada; el resto del perfil (IP fija, DNS…) se conserva
+            if [[ -n $existe ]]; then
+                nmcli con modify id "$red" wifi-sec.psk "$clave" 2>/dev/null
+                salida=$(nmcli -w 25 con up id "$red" 2>&1); c=$?
+            else
+                salida=$(nmcli -w 25 dev wifi connect "$red" password "$clave" 2>&1); c=$?
+            fi
+        elif [[ -n $existe ]]; then
+            salida=$(nmcli -w 25 con up id "$red" 2>&1); c=$?
+        else
+            salida=$(nmcli -w 25 dev wifi connect "$red" 2>&1); c=$?
+            # un intento sin clave en una red protegida deja un perfil inservible
+            ((c)) && nmcli con delete id "$red" >/dev/null 2>&1
+        fi
+        ((c == 0)) && exit 0
+        echo "$salida" >&2
+        # fuera de alcance, sin DHCP, radio apagada…: el perfil guardado no se toca
+        if grep -qiE 'secrets were required|802-11-wireless-security|property is (missing|invalid)|invalid.*psk' <<<"$salida"; then
+            [[ -n $clave ]] || exit 11
+            [[ -n $existe ]] || nmcli con delete id "$red" >/dev/null 2>&1
+            exit 10
+        fi
+        exit 1 ;;
+    *) sed -n '2,9p' "$0"; exit 2 ;;
+esac
