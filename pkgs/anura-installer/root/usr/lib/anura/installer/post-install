@@ -126,13 +126,14 @@ msg "7. Generando el initramfs (con el arranque gráfico de AnuraOS)"
 mkinitcpio -P
 
 msg "8. Configurando GRUB (con os-prober para ver Windows y el tema de AnuraOS)"
-sed -i -E '/^#?(GRUB_DISABLE_OS_PROBER|GRUB_THEME|GRUB_GFXMODE|GRUB_GFXPAYLOAD_LINUX)=/d' "$T/etc/default/grub"
+sed -i -E '/^#?(GRUB_DISABLE_OS_PROBER|GRUB_THEME|GRUB_GFXMODE|GRUB_GFXPAYLOAD_LINUX|GRUB_TOP_LEVEL)=/d' "$T/etc/default/grub"
 grep -q '^GRUB_CMDLINE_LINUX_DEFAULT=.*splash' "$T/etc/default/grub" ||
-    sed -i -E 's/^(GRUB_CMDLINE_LINUX_DEFAULT=")/\1splash /' "$T/etc/default/grub"
+    sed -i -E "s/^(GRUB_CMDLINE_LINUX_DEFAULT=[\"'])/\\1splash /" "$T/etc/default/grub"
+# Calamares escribe la línea con comillas simples y grub con dobles: valen las dos.
 # arranque sin parpadeos: sin mensajes de udev ni el cursor de texto parpadeando entre GRUB, Plymouth
 # y la pantalla de inicio de sesión
 grep -q '^GRUB_CMDLINE_LINUX_DEFAULT=.*vt.global_cursor_default' "$T/etc/default/grub" ||
-    sed -i -E 's/^(GRUB_CMDLINE_LINUX_DEFAULT=")/\1rd.udev.log_level=3 vt.global_cursor_default=0 /' "$T/etc/default/grub"
+    sed -i -E "s/^(GRUB_CMDLINE_LINUX_DEFAULT=[\"'])/\\1rd.udev.log_level=3 vt.global_cursor_default=0 /" "$T/etc/default/grub"
 {
     echo 'GRUB_DISABLE_OS_PROBER=false'
     # Si el tema no está o falla, GRUB usa su menú de texto: el arranque no depende de él.
@@ -140,6 +141,8 @@ grep -q '^GRUB_CMDLINE_LINUX_DEFAULT=.*vt.global_cursor_default' "$T/etc/default
     echo 'GRUB_GFXMODE=auto'
     # el kernel se queda con el modo de video de GRUB: no hay cambio de resolución (pantalla negra) antes de Plymouth
     echo 'GRUB_GFXPAYLOAD_LINUX=keep'
+    # GRUB ordena por nombre y dejaba primero el LTS; el principal va primero y el LTS queda de respaldo
+    echo 'GRUB_TOP_LEVEL="/boot/vmlinuz-linux-cachyos"'
 } >> "$T/etc/default/grub"
 # sin otro sistema (Windows) en el disco, el menú espera 2 s en vez de 5
 os-prober 2>/dev/null | grep -q . || sed -i -E "s/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=2/" "$T/etc/default/grub"
