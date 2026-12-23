@@ -33,16 +33,23 @@ cmd_doctor() {
     done
     dgpu=$(ribbit_dgpu) || dgpu=''
 
-    # Escritorio en la Radeon.
+    # Escritorio en la gráfica integrada si hay dos (portátil híbrido); con una sola, cualquiera está bien.
+    local d integrada=''
+    for d in "$RIBBIT_ROOT"/sys/bus/pci/devices/*; do
+        [[ $(cat "$d/class" 2>/dev/null) == 0x03* && $(cat "$d/vendor" 2>/dev/null) =~ ^0x(1002|8086)$ ]] && integrada=1
+    done
     if ! command -v glxinfo >/dev/null; then
         _doc warn "GPU del escritorio" "falta glxinfo (paquete mesa-utils)"
     else
         r=$(_doc_renderer)
         if [[ -z $r ]]; then _doc warn "GPU del escritorio" "sin sesión gráfica: no se puede comprobar"
+        elif [[ $r =~ llvmpipe|softpipe|SWR ]] && systemd-detect-virt -q 2>/dev/null; then
+            _doc warn "GPU del escritorio" "no aplica (máquina virtual sin aceleración: dibuja la CPU)"
         elif [[ $r =~ llvmpipe|softpipe|SWR ]]; then
             _doc err "GPU del escritorio" "dibuja la CPU ($r): falló el driver de la tarjeta; prueba ribbit rollback o reinstala el driver"
-        elif [[ $r =~ AMD|Radeon ]]; then _doc ok "GPU del escritorio" "$r"
-        else _doc err "GPU del escritorio" "$r (debería ser la Radeon: gasta más batería)"
+        elif [[ $r == *NVIDIA* && -n $integrada ]] && compgen -G "$RIBBIT_ROOT/sys/class/power_supply/BAT*" >/dev/null; then
+            _doc warn "GPU del escritorio" "$r (con la gráfica integrada gastaría menos batería)"
+        else _doc ok "GPU del escritorio" "$r"
         fi
     fi
 
@@ -233,17 +240,17 @@ cmd_doctor() {
 
     local vendor=''
     [[ -r $RIBBIT_ROOT/sys/class/dmi/id/sys_vendor ]] && vendor=$(<"$RIBBIT_ROOT/sys/class/dmi/id/sys_vendor")
-    if [[ $vendor == *ASUS* ]]; then _doc_activo asusd.service "ASUS (asusd)"
+    if [[ $vendor == *ASUS* ]] && command -v asusctl >/dev/null && compgen -G "$RIBBIT_ROOT/sys/class/power_supply/BAT*" >/dev/null; then _doc_activo asusd.service "ASUS (asusd)"
     else _doc warn "ASUS (asusd)" "no aplica (no es un portátil ASUS)"; fi
 
-    # Salud de la interfaz: ajustes válidos, claves conocidas y tema aplicable.
-    local cfg=${XDG_CONFIG_HOME:-$HOME/.config}/anura/settings.json
+    # Ajustes de Personalizar (services/Prefs.qml)
+    local cfg=${XDG_STATE_HOME:-$HOME/.local/state}/anura/prefs.json
     if [[ ! -f $cfg ]]; then
         _doc ok "Ajustes de interfaz" "sin personalizar (se usan los de fábrica)"
     elif ! python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$cfg" 2>/dev/null; then
-        _doc err "Ajustes de interfaz" "settings.json no es JSON válido: la interfaz lo ignora (bórralo o restáuralo)"
+        _doc err "Ajustes de interfaz" "prefs.json está dañado: se usan los ajustes de fábrica (hay copia en prefs.json.danado)"
     else
-        _doc ok "Ajustes de interfaz" "settings.json válido"
+        _doc ok "Ajustes de interfaz" "guardados correctamente"
     fi
 
     # Botones de ventana (− □ ×): el plugin hyprbars solo carga en el Hyprland con el que se compiló.
