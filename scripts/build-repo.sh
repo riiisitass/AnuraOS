@@ -61,9 +61,11 @@ fi
 # chroot-pacman.conf incluye la lista de espejos de CachyOS: se copia la del sistema WSL.
 sudo install -m644 /etc/pacman.d/cachyos-mirrorlist "$CHROOT/root/etc/pacman.d/cachyos-mirrorlist"
 
+NOMBRES=()      # paquetes con PKGBUILD en el repositorio (ver retirar_viejos)
 build_dir() {  # <carpeta> <dir-repo> <nombre-repo>
     local dir=$1 repo=$2 name=$3 info ver hash key work pkg
     info=$(cd "$dir" && makepkg --printsrcinfo)
+    mapfile -t -O "${#NOMBRES[@]}" NOMBRES < <(awk -F' = ' '/^pkgname/{print $2}' <<<"$info")
     ver=$(awk -F' = ' '/^\tepoch/{e=$2":"} /^\tpkgver/{v=$2} /^\tpkgrel/{r=$2} END{print e v "-" r}' <<<"$info")
     hash=$(cd "$dir" && find . -type f ! -name '*.pkg.tar.*' ! -path './src/*' ! -path './pkg/*' -print0 \
            | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-16)
@@ -118,11 +120,25 @@ build_dir() {  # <carpeta> <dir-repo> <nombre-repo>
     mv "$STATE.tmp" "$STATE"
 }
 
+# Quita de [anura] los paquetes cuyo PKGBUILD ya no está: si no, se seguían publicando para siempre.
+retirar_viejos() {  # <dir-repo> <nombre-repo>
+    local n f
+    while read -r n; do
+        [[ " ${NOMBRES[*]} " == *" $n "* ]] && continue
+        msg "Retirando $n: ya no tiene PKGBUILD"
+        repo-remove --sign --verify --key "$FPR" "$1/$2.db.tar.gz" "$n"
+        for f in "$1/$n"-*.pkg.tar.zst; do
+            [[ $(bsdtar -xOf "$f" .PKGINFO | sed -n 's/^pkgname = //p') == "$n" ]] && rm -f -- "$f" "$f.sig"
+        done
+    done < <(bsdtar -xOf "$1/$2.db.tar.gz" 2>/dev/null | awk '/^%NAME%$/{getline; print}')
+}
+
 shopt -s nullglob
 for d in pkgs/aur/*/; do build_dir "${d%/}" "$REPO" anura; done
 for d in pkgs/anura-*/; do
     [[ -f $d/PKGBUILD ]] && build_dir "${d%/}" "$REPO" anura
 done
+retirar_viejos "$REPO" anura
 if ((TESTING)); then
     for d in pkgs/testing/*/; do build_dir "${d%/}" "$TREPO" anura-testing; done
 fi
