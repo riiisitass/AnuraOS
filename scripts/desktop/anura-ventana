@@ -11,7 +11,7 @@
 #   restaurar-todas       trae de vuelta todas las minimizadas
 #   vigilar               (al iniciar sesión) mete en pantalla las ventanas flotantes que abren
 #                         detrás de la barra o fuera del monitor (p. ej. LibreWolf al abrirse grande)
-import json, os, re, subprocess, sys
+import json, os, re, socket, subprocess, sys
 
 ESTADO = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "anura-ventana.json")
 HUECO = 12          # general.gaps_out
@@ -41,6 +41,24 @@ def alto_barra(win):
 
 
 def hypr(*a):
+    """Le habla a Hyprland por su socket; hyprctl solo de respaldo (vigilar pregunta cada 3 s: sin esto
+    eran 28 000 procesos al día)."""
+    ruta = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "hypr",
+                        os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", ""), ".socket.sock")
+    orden = "j/" + " ".join(a[1:]) if a[0] == "-j" else "/" + " ".join(a)
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+            s.settimeout(3)
+            s.connect(ruta)
+            s.sendall(orden.encode())
+            partes = []
+            while True:
+                d = s.recv(65536)
+                if not d:
+                    return b"".join(partes).decode(errors="replace")
+                partes.append(d)
+    except OSError:
+        pass
     return subprocess.run(["hyprctl", *a], capture_output=True, text=True).stdout
 
 
@@ -267,7 +285,9 @@ def recordar_tamanos():
                     cambio = True
             if cambio:
                 os.makedirs(os.path.dirname(TAMANOS), exist_ok=True)
-                json.dump(mem, open(TAMANOS, "w"))
+                with open(TAMANOS + ".tmp", "w") as f:
+                    json.dump(mem, f)
+                os.replace(TAMANOS + ".tmp", TAMANOS)
         except Exception:
             pass
 
@@ -291,7 +311,7 @@ def tamano_recordado(addr, clase):
 
 
 def vigilar():
-    import socket, threading
+    import threading
     ruta = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "hypr",
                         os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", ""), ".socket2.sock")
     threading.Thread(target=recordar_tamanos, daemon=True).start()

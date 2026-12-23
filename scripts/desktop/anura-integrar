@@ -14,7 +14,8 @@ fuente)
     n=0
     for f; do cp -f -- "$f" "$d/" && n=$((n + 1)); done
     fc-cache -f "$d" >/dev/null 2>&1
-    if [ "$n" = 1 ]; then avisar preferences-desktop-font "Fuente instalada" "${1##*/} · ya puedes usarla en tus apps"
+    if [ "$n" = 0 ]; then avisar dialog-error "No se pudo instalar la fuente" "${1##*/}: no se pudo copiar"; exit 1
+    elif [ "$n" = 1 ]; then avisar preferences-desktop-font "Fuente instalada" "${1##*/} · ya puedes usarla en tus apps"
     else avisar preferences-desktop-font "$n fuentes instaladas" "Ya puedes usarlas en tus apps"; fi ;;
 appimage)
     f=$2
@@ -32,7 +33,12 @@ appimage)
     ico="${XDG_DATA_HOME:-$HOME/.local/share}/icons/appimage-$id.png"
     mkdir -p "${ico%/*}"
     tmp=$(mktemp -d)
-    if (cd "$tmp" && timeout 20 "$destino" --appimage-extract .DirIcon >/dev/null 2>&1) && [ -e "$tmp/squashfs-root/.DirIcon" ]; then
+    (cd "$tmp" && timeout 20 "$destino" --appimage-extract .DirIcon >/dev/null 2>&1)
+    # suele ser un enlace a otro archivo de dentro: se extrae también ese
+    if [ -L "$tmp/squashfs-root/.DirIcon" ] && [ ! -e "$tmp/squashfs-root/.DirIcon" ]; then
+        (cd "$tmp" && timeout 20 "$destino" --appimage-extract "$(readlink squashfs-root/.DirIcon)" >/dev/null 2>&1)
+    fi
+    if [ -s "$tmp/squashfs-root/.DirIcon" ]; then
         cp -L "$tmp/squashfs-root/.DirIcon" "$ico" 2>/dev/null || ico=application-x-executable
     else
         ico=application-x-executable
@@ -40,10 +46,12 @@ appimage)
     rm -rf -- "$tmp"
     apps="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
     mkdir -p "$apps"
+    "$0" limpiar
     {
         printf '[Desktop Entry]\nType=Application\nName=%s\n' "$nombre"
         printf 'Exec="%s" %%U\nIcon=%s\nCategories=Utility;\n' "$destino" "$ico"
         printf 'Comment=AppImage en ~/Aplicaciones\nX-AppImage-Integrada=true\n'
+        printf 'TryExec=%s\n' "$destino"
     } > "$apps/appimage-$id.desktop"
     update-desktop-database "$apps" >/dev/null 2>&1
     avisar application-x-executable "$nombre está en el menú" "Guardada en Aplicaciones; para quitarla, borra el archivo" ;;
@@ -57,6 +65,16 @@ flatpak)
         else
             echo; printf "No se pudo instalar. Pulsa Enter para cerrar. "; read _
         fi' instalar "$f" "$nombre" ;;
+limpiar)
+    # al entrar a la sesión: quita del menú las AppImage cuyo archivo ya se borró
+    d="${XDG_DATA_HOME:-$HOME/.local/share}"
+    for f in "$d"/applications/appimage-*.desktop; do
+        [ -f "$f" ] && grep -q '^X-AppImage-Integrada=true' "$f" || continue
+        app=$(sed -n 's/^Exec="\(.*\)" %U$/\1/p' "$f")
+        # si la carpeta entera no está (disco sin montar) no se toca
+        [ -n "$app" ] && [ ! -e "$app" ] && [ -d "${app%/*}" ] || continue
+        id=${f##*/}; rm -f -- "$f" "$d/icons/${id%.desktop}.png"
+    done ;;
 *)
-    echo "Uso: anura-integrar fuente|appimage|flatpak <archivo>" >&2; exit 2 ;;
+    echo "Uso: anura-integrar fuente|appimage|flatpak <archivo> | limpiar" >&2; exit 2 ;;
 esac
