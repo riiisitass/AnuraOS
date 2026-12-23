@@ -46,7 +46,7 @@ qs -p ~/AnuraOS/shell/shell.qml ipc call theme toggle
 ## Pendiente de adaptar
 
 Siguen llamando a la interfaz vieja (rofi, waybar o swaync):
-`scripts/desktop/anura-{appimage,clipboard,keys,power-menu}`, `scripts/ribbit/lib/{hw,theme}.sh`.
+`scripts/ribbit/lib/{hw,theme}.sh`.
 `ribbit-steam-dgpu.py` se movió a `scripts/gpu/`: `lib/steam.sh` y `lib/doctor.sh` lo buscan en `$RIBBIT_LIB`.
 
 El branding del instalador está en `system/calamares/branding/anura-glass`; la ISO arma el resto.

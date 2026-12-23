@@ -1,6 +1,0 @@
-#!/usr/bin/env bash
-# AnuraOS: historial del portapapeles (Super+V). Lo guarda cliphist.
-# Con la interfaz abierta se usa su panel; si no (interfaz clásica de respaldo), el menú de Rofi de abajo.
-qs -c anura ipc call shell clipboard >/dev/null 2>&1 && exit 0
-sel=$(cliphist list | rofi -dmenu -i -p "Portapapeles" -display-columns 2) || exit 0
-cliphist decode <<<"$sel" | wl-copy
