@@ -125,17 +125,15 @@ PanelWindow {
                                     if (!win.full) return
                                     tmenu.visible = false
                                     // cada archivo vuelve a su carpeta de origen (la que guarda su .trashinfo)
-                                    Quickshell.execDetached(["python3", "-c", "import os,glob,shutil,urllib.parse as u\nt=os.path.join(os.environ.get('XDG_DATA_HOME',os.path.expanduser('~/.local/share')),'Trash')\nfor i in glob.glob(t+'/info/*.trashinfo'):\n p=[l[5:].strip() for l in open(i) if l.startswith('Path=')]\n f=t+'/files/'+os.path.basename(i)[:-10]\n if p and os.path.lexists(f):\n  d=u.unquote(p[0]);os.makedirs(os.path.dirname(d),exist_ok=True)\n  if not os.path.lexists(d): shutil.move(f,d);os.remove(i)"])
-                                    Notifs.toast("Papelera restaurada", "Todo volvió a su lugar", "edit-undo-symbolic")
+                                    Notifs.run(["anura-papelera", "restaurar"], ["Papelera restaurada", "Todo volvió a su lugar", "edit-undo-symbolic"],
+                                               ["No todo se pudo restaurar", "Lo que falta sigue en la papelera"])
                                 }
                                 else if (!parent.modelData.d) { tmenu.visible = false; Quickshell.execDetached(["thunar", "trash:///"]) }
                                 else if (!win.full) return
                                 else if (!tmenu.confirm) tmenu.confirm = true
                                 else {
                                     tmenu.visible = false
-                                    Quickshell.execDetached(["sh", "-c", 't="${XDG_DATA_HOME:-$HOME/.local/share}/Trash"; rm -rf -- "$t"/files/* "$t"/files/.[!.]* "$t"/info/*.trashinfo 2>/dev/null; true'])
-                                    Notifs.cue("trash-empty")
-                                    Notifs.toast("Papelera vacía", "Se borró todo de forma definitiva", "user-trash-symbolic")
+                                    Notifs.emptyTrash()
                                 }
                             }
                         }

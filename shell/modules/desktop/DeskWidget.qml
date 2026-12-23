@@ -113,7 +113,8 @@ PanelWindow {
     color: "transparent"
     implicitWidth: cw
     implicitHeight: ch
-    mask: Region { item: Desk.clean || Desk.zen || !win.onTop ? null : card }
+    // oculto (también al ocultarse solo) no atrapa clics: quedaba un cuadro invisible sobre el escritorio
+    mask: Region { item: Desk.clean || Desk.zen || !win.onTop || card.hiddenByWindows ? null : card }
 
     GlassPanel {
         id: card

@@ -358,10 +358,10 @@ PanelWindow {
                             const u = (d.urls || []).map(x => String(x)).filter(x => x.startsWith("file://"))
                             if (!u.length) return
                             d.accept(Qt.MoveAction)
-                            Quickshell.execDetached(["gio", "trash", "--"].concat(u))
                             gulp.restart()
-                            Notifs.toast(u.length === 1 ? "Movido a la papelera" : u.length + " elementos movidos a la papelera",
-                                         "Se puede recuperar desde la Papelera", "user-trash-full-symbolic")
+                            Notifs.run(["gio", "trash", "--"].concat(u),
+                                       [u.length === 1 ? "Movido a la papelera" : u.length + " elementos movidos a la papelera", "Se puede recuperar desde la Papelera", "user-trash-full-symbolic"],
+                                       ["No se pudo mover a la papelera", "Puede estar en uso o en un disco sin papelera"])
                         }
                     }
                     // separador entre Inicio/Ribbit y las apps, y otro que aparta solo la papelera: las apps abiertas

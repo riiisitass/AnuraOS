@@ -115,10 +115,13 @@ Singleton {
     }
     Process {
         id: pasteProc
-        command: ["sh", "-c", 'd=$(xdg-user-dir DESKTOP 2>/dev/null); [ -d "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Escritorio"; n=0; for u in $(wl-paste -t text/uri-list 2>/dev/null | tr -d "\\r"); do case "$u" in file://*) p=$(python3 -c "import sys,urllib.parse;print(urllib.parse.unquote(sys.argv[1][7:]))" "$u"); [ -e "$p" ] && cp -rn -- "$p" "$d"/ && n=$((n+1));; esac; done; echo $n']
+        command: ["sh", "-c", 'd=$(xdg-user-dir DESKTOP 2>/dev/null); [ -d "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Escritorio"; n=0; for u in $(wl-paste -t text/uri-list 2>/dev/null | tr -d "\\r"); do case "$u" in file://*) p=$(python3 -c "import sys,urllib.parse;print(urllib.parse.unquote(sys.argv[1][7:]))" "$u"); [ -e "$p" ] || continue; b=${p##*/}; t=$b; i=2; while [ -e "$d/$t" ]; do case "$b" in ?*.*) [ -d "$p" ] && t="$b ($i)" || t="${b%.*} ($i).${b##*.}";; *) t="$b ($i)";; esac; i=$((i+1)); done; cp -r -- "$p" "$d/$t" && n=$((n+1)) || f=1;; esac; done; echo "$n ${f:-0}"']
         stdout: StdioCollector {
-            onStreamFinished: if (parseInt(text) === 0)
-                Notifs.toast("No hay archivos para pegar", "Copia un archivo en Archivos con Ctrl+C y pégalo aquí", "edit-paste-symbolic")
+            onStreamFinished: {
+                const r = text.trim().split(" ")
+                if (r[1] === "1") Notifs.toast("No se pudo pegar todo", "Revisa el espacio libre y los permisos de los archivos", "dialog-warning-symbolic")
+                else if (r[0] === "0") Notifs.toast("No hay archivos para pegar", "Copia un archivo en Archivos con Ctrl+C y pégalo aquí", "edit-paste-symbolic")
+            }
         }
     }
     function newFolder() { newItem("carpeta") }
@@ -396,7 +399,10 @@ Singleton {
                 root.notes = j.notes || ""
                 root.hideIslandClock = !!j.hideIslandClock
                 root.opts = j.opts || {}
-            } catch (e) {}
+            } catch (e) {
+                // dañado: se guarda una copia antes de empezar de nuevo (ahí están las notas y las tareas)
+                if (text().trim() !== "") Quickshell.execDetached(["cp", "-f", root.path, root.path + ".danado"])
+            }
             root._loaded = true
             // los que quedaron guardados encima de los íconos (o de otro widget) pasan al hueco libre más cercano
             Qt.callLater(() => root.widgets.forEach(w => root.refit(w.id)))
