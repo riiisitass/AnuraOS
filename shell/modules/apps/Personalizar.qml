@@ -98,7 +98,7 @@ AppWindow {
         ["No molestar", "notificaciones", "silencio avisos"], ["Silencio de noche", "notificaciones", "avisos"], ["Tu celular", "notificaciones", "telefono android iphone kde connect"],
         ["Modos", "modos", "modo juego rendimiento ahorro bateria"], ["Juegos de Windows", "modos", "proton fsr mangohud fps steam"], ["DNS", "modos", "internet anuncios adguard quad9 cloudflare privacidad"],
         ["Sonidos", "sonidos", "audio volumen"], ["Velocidad del puntero", "raton", "mouse raton cursor sensibilidad"], ["Desplazamiento natural", "raton", "rueda touchpad"], ["Repetición de teclas", "raton", "teclado"],
-        ["Atajos de teclado", "atajos", "teclas combinaciones"], ["Nuevo atajo", "atajos", "teclas"], ["Pantalla", "pantalla", "escala tamaño brillo resolucion"], ["Luz nocturna", "pantalla", "calida noche"], ["Monitores", "pantalla", "hz resolucion segunda pantalla"],
+        ["Atajos de teclado", "atajos", "teclas combinaciones"], ["Según el sol", "modos", "amanecer atardecer automatico oscuro luz nocturna horario"], ["Nuevo atajo", "atajos", "teclas"], ["Pantalla", "pantalla", "escala tamaño brillo resolucion"], ["Luz nocturna", "pantalla", "calida noche"], ["Monitores", "pantalla", "hz resolucion segunda pantalla"],
         ["Juegos", "juegos", "steam proton gamescope"], ["Salud del sistema", "salud", "errores diagnostico"], ["Reparar", "salud", "limpiar espacio arranque restaurar"], ["Llevar tu AnuraOS a otro equipo", "salud", "respaldo exportar backup"],
         ["Acerca de", "acerca", "version cpu ram gráfica"], ["Presets", "presets", "comunidad compartir"]
     ]
@@ -1571,8 +1571,9 @@ AppWindow {
                     onToggled: on => Prefs.set("replay", on)
                 }
                 ToggleRow { icon: "night-light-symbolic"; title: "Luz nocturna"; sub: "Tonos cálidos para la noche"; checked: SystemStatus.nightLight; onToggled: on => SystemStatus.setNightLight(on) }
-                ToggleRow { icon: "alarm-symbolic"; title: "Luz nocturna automática"; sub: "Se enciende a las 20:00 y se apaga a las 7:00"; checked: Prefs.autoNightLight; onToggled: on => Prefs.set("autoNightLight", on) }
-                ToggleRow { icon: "weather-clear-night-symbolic"; title: "Modo oscuro automático"; sub: "Oscuro desde las 19:00, claro desde las 7:00"; checked: Prefs.autoDark; onToggled: on => Prefs.set("autoDark", on) }
+                ToggleRow { icon: "alarm-symbolic"; title: "Luz nocturna automática"; sub: Sun.times ? "Se enciende al anochecer y se apaga al amanecer" : "Se enciende a las 20:00 y se apaga a las 7:00"; checked: Prefs.autoNightLight; onToggled: on => Prefs.set("autoNightLight", on) }
+                ToggleRow { icon: "weather-clear-night-symbolic"; title: "Modo oscuro automático"; sub: Sun.times ? "Oscuro desde el anochecer, claro desde el amanecer" : "Oscuro desde las 19:00, claro desde las 7:00"; checked: Prefs.autoDark; onToggled: on => Prefs.set("autoDark", on) }
+                ToggleRow { icon: "weather-clear-symbolic"; visible: Prefs.autoDark || Prefs.autoNightLight; title: "Según el sol"; sub: Sun.label ? "Hoy " + Sun.label : "Usa el amanecer y el atardecer de tu zona, según tu conexión"; checked: Prefs.sunSchedule; onToggled: on => Prefs.set("sunSchedule", on) }
                 ToggleRow { icon: "power-profile-power-saver-symbolic"; title: "Modo Ligero"; sub: "Desactiva blur y sombras para ahorrar GPU"; checked: Prefs.lightMode; onToggled: on => Prefs.set("lightMode", on) }
 
                 // ── Juegos de Windows (Proton y Wine): variables que leen al abrirse ──
@@ -1684,7 +1685,8 @@ AppWindow {
                 Txt { width: parent.width; text: "En pantallas chicas o 4K, 125 % o 150 % se leen mejor."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
                 SliderRow { visible: SystemStatus.hasBacklight; title: "Brillo"; value: SystemStatus.brightness * 100; from: 5; to: 100; suffix: " %"; onMoved: v => SystemStatus.setBrightness(v / 100) }
                 ToggleRow { title: "Luz nocturna"; sub: "Tonos cálidos que cansan menos la vista de noche"; checked: SystemStatus.nightLight; onToggled: on => SystemStatus.setNightLight(on) }
-                ToggleRow { title: "Luz nocturna automática"; sub: "Se enciende a las 20:00 y se apaga a las 7:00"; checked: Prefs.autoNightLight; onToggled: on => Prefs.set("autoNightLight", on) }
+                ToggleRow { title: "Luz nocturna automática"; sub: Sun.times ? "Se enciende al anochecer y se apaga al amanecer" : "Se enciende a las 20:00 y se apaga a las 7:00"; checked: Prefs.autoNightLight; onToggled: on => Prefs.set("autoNightLight", on) }
+                ToggleRow { visible: Prefs.autoDark || Prefs.autoNightLight; title: "Según el sol"; sub: Sun.label ? "Hoy " + Sun.label : "Usa el amanecer y el atardecer de tu zona, según tu conexión"; checked: Prefs.sunSchedule; onToggled: on => Prefs.set("sunSchedule", on) }
 
                 // varios monitores: nwg-displays para ordenarlos; AnuraOS recuerda la disposición de cada combinación
                 Item { width: 1; height: Theme.space2 }

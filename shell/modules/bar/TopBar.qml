@@ -360,6 +360,16 @@ kill -TERM "$p"; for i in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$p" 2>/dev/null || e
                 Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
                 Behavior on scale { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
 
+                // temporizador en marcha: cuánto falta (y cuántos más hay)
+                Row {
+                    visible: Timers.list.length > 0
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: Theme.space1 + 2
+                    Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "alarm-symbolic"; size: 15; tinted: true; color: Theme.accentPurple }
+                    Txt { anchors.verticalCenter: parent.verticalCenter; visible: text !== ""; width: Math.min(implicitWidth, 110); text: Timers.next?.label ?? ""; color: Theme.textSecondary; elide: Text.ElideRight }
+                    Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: Timers.text + (Timers.list.length > 1 ? " +" + (Timers.list.length - 1) : ""); font.weight: Font.DemiBold }
+                    Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "·"; color: Theme.textSecondary }
+                }
                 // Pomodoro en marcha: aro de progreso morado-cian y minutos restantes junto a la hora
                 Row {
                     visible: Focus.running
@@ -449,6 +459,12 @@ kill -TERM "$p"; for i in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$p" 2>/dev/null || e
                 // la hora sigue a la vista dentro de la isla (antes colgaba en una ficha bajo la barra,
                 // tapada por las ventanas)
                 Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 20; color: Theme.borderSpecular }
+                Row {
+                    visible: Timers.list.length > 0
+                    anchors.verticalCenter: parent.verticalCenter; spacing: 5
+                    Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "alarm-symbolic"; size: 14; tinted: true; color: Theme.accentPurple }
+                    Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: Timers.text; font.weight: Font.DemiBold; font.pixelSize: Theme.bodySize - 1 }
+                }
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter
                     width: implicitWidth; rightPadding: Theme.space3

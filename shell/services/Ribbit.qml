@@ -212,7 +212,7 @@ Singleton {
         }
         if ((m = q.match(/^(?:pon(?: un)?|inicia(?: un)?)?\s*temporizador(?: de)?\s+(\d{1,4})\s*(min|minutos?|seg|segundos?)?/))) {
             const n = +m[1], secs = /^s/.test(m[2] || "")
-            addReminder(Date.now() + n * (secs ? 1000 : 60000), "Terminó el temporizador de " + n + (secs ? " s" : " min"))
+            Timers.add(n * (secs ? 1000 : 60000), "")
             return "Temporizador de " + n + (secs ? " segundos" : " minutos") + " en marcha."
         }
         if (/^(que recordatorios|mis recordatorios)/.test(q)) {
@@ -343,15 +343,52 @@ Singleton {
         text = (text || "").trim()
         if (!text) { Notifs.toast("Nada que traducir", "Copia o selecciona un texto primero", "dialog-information-symbolic"); return }
         Overlays.open("ribbit-panel")
-        send("Traduce este texto al español; si ya está en español, tradúcelo al inglés. Responde solo con la traducción, sin comentarios:\n\n" + text.slice(0, 4000))
+        send("Traduce este texto al español; si ya está en español, tradúcelo al inglés. Responde solo con la traducción, sin comentarios:\n\n" + text.slice(0, 4000), true)
     }
-    function send(text) {
+    // «Preguntar a Ribbit» desde una captura o la vista rápida: explica un error o resume un texto
+    function explain(text) {
+        text = (text || "").trim()
+        if (!text) return
+        if (busy) { Notifs.toast("Ribbit está respondiendo", "Vuelve a intentarlo cuando termine", "dialog-information-symbolic"); return }
+        Overlays.open("ribbit-panel")
+        send("Explica en palabras simples qué dice este texto. Si es un error, di qué lo causa y cómo se arregla; si es largo, resúmelo:\n\n" + text.slice(0, 3000), true)
+    }
+    // «Revisar PC»: ribbit doctor, contado en la conversación (sin el modelo)
+    Process {
+        id: doctor
+        command: ["ribbit", "doctor", "--tsv"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const l = text.split("\n").map(x => x.split("\t")).filter(f => f.length > 1 && !(f[0] === "warn" && /^no aplica/i.test(f[2] || "")))
+                const line = f => "• " + f[1] + (f[2] ? ": " + f[2] : "")
+                const bad = l.filter(f => f[0] !== "ok" && f[0] !== "warn"), warn = l.filter(f => f[0] === "warn")
+                root.busy = false
+                if (!l.length) { root.say("No pude revisar el equipo. Prueba en Personalizar › Salud."); return }
+                root.say((bad.length ? "Hay " + bad.length + (bad.length === 1 ? " cosa" : " cosas") + " por arreglar:\n" + bad.map(line).join("\n") + (warn.length ? "\n\nY para tener en cuenta:\n" : "")
+                          : warn.length ? "Todo funciona. Para tener en cuenta:\n" : "Todo en orden: revisé " + l.length + " cosas y no hay nada que arreglar.")
+                         + warn.map(line).join("\n") + (bad.length || warn.length ? "\n\nLas reparaciones están en Personalizar › Salud." : ""))
+                if (!bad.length) { root.happy = true; happyReset.restart() }
+            }
+        }
+    }
+    function checkup() {
+        if (busy || doctor.running) return
+        messages.append({ role: "user", text: "Revisa mi PC", at: Qt.formatTime(new Date(), "HH:mm") })
+        busy = true; streaming = false
+        Overlays.open("ribbit-panel")
+        doctor.running = true
+    }
+    // «Limpiar»: en su terminal, que muestra cada paso y pide la contraseña
+    function cleanup() { Quickshell.execDetached(["anura-tarea", "--titulo", "Ribbit", "--", "sh", "-c", "ribbit clean"]) }
+
+    // literal: el texto viene de otra parte y no es una orden (que mencione «modo oscuro» no lo activa)
+    function send(text, literal) {
         text = (text || "").trim()
         if (!text || busy) return
         error = false; happy = false
         sent = sent.concat([text]).slice(-30)
         messages.append({ role: "user", text: text, at: Qt.formatTime(new Date(), "HH:mm") })
-        const local = localAction(text)
+        const local = literal ? "" : localAction(text)
         if (local) {
             messages.append({ role: "assistant", text: local, at: Qt.formatTime(new Date(), "HH:mm") })
             happy = true; happyReset.restart()

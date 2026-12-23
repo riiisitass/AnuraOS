@@ -107,22 +107,19 @@ print(n)`]
     }
 
     // ── Horarios: modo oscuro y luz nocturna automáticos ──
-    // solo cambian al cruzar la hora: si el usuario los cambia a mano, se respeta hasta el próximo cruce
-    property int lastDark: -1
-    property int lastNight: -1
-    function schedule() {
-        const h = Clock.now.getHours()
-        const dark = (h >= 19 || h < 7) ? 1 : 0, night = (h >= 20 || h < 7) ? 1 : 0
-        if (Prefs.autoDark && dark !== lastDark) ThemeFade.set(dark === 1)
-        if (Prefs.autoNightLight && night !== lastNight) SystemStatus.setNightLight(night === 1)
-        lastDark = dark; lastNight = night
+    // solo cambian al cruzar la hora (Sun.qml dice cuándo es de noche): si el usuario los cambia a mano,
+    // se respeta hasta el próximo cruce
+    function applyDark() { if (Prefs.autoDark) ThemeFade.set(Sun.dark) }
+    function applyNight() { if (Prefs.autoNightLight) SystemStatus.setNightLight(Sun.night) }
+    Connections {
+        target: Sun
+        function onDarkChanged() { Qt.callLater(root.applyDark) }
+        function onNightChanged() { Qt.callLater(root.applyNight) }
     }
-    readonly property int hour: Clock.now.getHours()
-    onHourChanged: schedule()
     property bool _ad: Prefs.autoDark
-    on_AdChanged: { lastDark = -1; schedule() }
+    on_AdChanged: Qt.callLater(applyDark)
     property bool _an: Prefs.autoNightLight
-    on_AnChanged: { lastNight = -1; schedule() }
+    on_AnChanged: Qt.callLater(applyNight)
 
     // ── Espacio en disco ───────────────────────────────────
     property bool diskWarned: false

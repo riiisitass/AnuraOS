@@ -57,6 +57,18 @@ OverlayWindow {
     // Recorta la imagen congelada con Qt (sin depender de ImageMagick) y luego
     // copia, guarda o la pasa por zbarimg / tesseract si están instalados.
     readonly property string cutPath: "/tmp/anura-recorte.png"
+    // «Fijar»: el recorte queda flotando sobre las ventanas, en el mismo lugar (PinLayer.qml)
+    function pin() {
+        const s = sel, path = Stickies.nextPath(), scr = win.screen
+        const ok = cropper.grabToImage(r => {
+            Overlays.close()
+            if (!r.saveToFile(path)) { Notifs.toast("No se pudo fijar la captura", "", "dialog-warning-symbolic"); return }
+            Notifs.cue("camera-shutter")
+            Stickies.screen = scr
+            Stickies.add(path, s.x, s.y, s.width, s.height)
+        }, Qt.size(Math.round(s.width), Math.round(s.height)))
+        if (!ok) { Overlays.close(); Notifs.toast("No se pudo capturar", "Vuelve a intentarlo", "dialog-warning-symbolic") }
+    }
     function run(action) {
         if (!hasSel) return
         // el overlay se cierra recién con el recorte listo: grabToImage necesita que la ventana dibuje un
@@ -157,7 +169,7 @@ OverlayWindow {
                                 { t: "Al celular", a: () => Quickshell.execDetached(["qs", "-p", Quickshell.shellDir + "/shell.qml", "ipc", "call", "share", "file", t]) }] })
                 else if (act.action === "qr") Notifs.toast(t.length > 3 ? "QR copiado" : "No se encontró un QR", t.slice(3), "edit-copy-symbolic")
                 else if (act.action === "ocr") Notifs.toast(t.length > 4 ? "Texto copiado" : "No se encontró texto", t.slice(4).split("\n")[0], "edit-copy-symbolic",
-                    t.length > 4 ? { actions: [{ t: "Traducir", a: () => Ribbit.translate(t.slice(4)) }] } : undefined)
+                    t.length > 4 ? { actions: [{ t: "Traducir", a: () => Ribbit.translate(t.slice(4)) }, { t: "Preguntar a Ribbit", a: () => Ribbit.explain(t.slice(4)) }] } : undefined)
             }
         }
     }
@@ -172,6 +184,7 @@ OverlayWindow {
         else if (k === Qt.Key_V && !ctrl) { sel = Qt.rect(0, 0, 0, 0); mode = "window" }
         else if (k === Qt.Key_P && !ctrl) mode = "screen"
         else if (k === Qt.Key_E && !ctrl && hasSel) run("edit")
+        else if (k === Qt.Key_F && !ctrl && hasSel) pin()
         else if ([Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down].includes(k) && hasSel && mode === "region") {
             const dx = k === Qt.Key_Left ? -step : k === Qt.Key_Right ? step : 0
             const dy = k === Qt.Key_Up ? -step : k === Qt.Key_Down ? step : 0
@@ -420,6 +433,7 @@ OverlayWindow {
             GlassButton { anchors.verticalCenter: parent.verticalCenter; height: 36; radius: Theme.radiusXs + 2; themeIcon: "view-grid-symbolic"; text: "QR"; onClicked: win.run("qr") }
             GlassButton { anchors.verticalCenter: parent.verticalCenter; height: 36; radius: Theme.radiusXs + 2; themeIcon: "format-justify-left-symbolic"; text: "Texto"; onClicked: win.run("ocr") }
             GlassButton { anchors.verticalCenter: parent.verticalCenter; height: 36; radius: Theme.radiusXs + 2; themeIcon: "document-edit-symbolic"; text: "Editar"; onClicked: win.run("edit") }
+            GlassButton { anchors.verticalCenter: parent.verticalCenter; height: 36; radius: Theme.radiusXs + 2; themeIcon: "view-pin-symbolic"; text: "Fijar"; onClicked: if (win.hasSel) win.pin() }
             Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 28; color: Theme.borderSpecular }
             GlassButton { anchors.verticalCenter: parent.verticalCenter; height: 36; radius: Theme.radiusXs + 2; accent: true; themeIcon: "edit-copy-symbolic"; text: "Copiar"; onClicked: win.run("copy") }
             GlassButton { anchors.verticalCenter: parent.verticalCenter; height: 36; radius: Theme.radiusXs + 2; themeIcon: "document-save-symbolic"; text: "Guardar"; onClicked: win.run("save") }

@@ -7,7 +7,7 @@ import "../../components"
 import "../../services"
 
 // Vista rápida (Espacio sobre un archivo del escritorio, o «Vista rápida» en Archivos):
-// fotos, PDF (primera página), texto, audio y video sin abrir una app. Espacio o Esc la
+// fotos, PDF (← y → pasan las páginas), texto, audio y video sin abrir una app. Espacio o Esc la
 // cierran; Enter abre el archivo con su app. Nada queda corriendo al cerrarla.
 OverlayWindow {
     id: win
@@ -21,16 +21,27 @@ OverlayWindow {
     property string info: ""        // tamaño · fecha (o elementos, en carpetas)
     property string textBody: ""
     property string pdfPng: ""
+    property int pdfPage: 1
+    property int pdfPages: 1
     readonly property string pdfOut: Quickshell.env("XDG_RUNTIME_DIR") + "/anura-vista"
 
     onOpenChanged: {
-        if (open && path) { kind = ""; mime = ""; info = ""; textBody = ""; pdfPng = ""; probe.running = true }
+        if (open && path) { kind = ""; mime = ""; info = ""; textBody = ""; pdfPng = ""; pdfPage = 1; pdfPages = 1; probe.running = true }
         if (!open) player.stop()
     }
     function openWith() { Overlays.close(); Quickshell.execDetached(["xdg-open", path]) }
     onKeyPressed: event => {
         if (event.key === Qt.Key_Space) { Overlays.close(); event.accepted = true }
         else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { openWith(); event.accepted = true }
+        else if (kind === "pdf" && [Qt.Key_Left, Qt.Key_Up, Qt.Key_PageUp].includes(event.key)) { turn(-1); event.accepted = true }
+        else if (kind === "pdf" && [Qt.Key_Right, Qt.Key_Down, Qt.Key_PageDown].includes(event.key)) { turn(1); event.accepted = true }
+    }
+    // pasar de página: si se aprieta varias veces seguidas, se dibuja solo la última
+    function turn(d) {
+        const n = Math.max(1, Math.min(pdfPages, pdfPage + d))
+        if (n === pdfPage) return
+        pdfPage = n
+        if (!pdf.running) pdf.draw()
     }
 
     // tipo, tamaño y fecha en una sola pasada
@@ -53,7 +64,7 @@ OverlayWindow {
                          : "other"
                 win.info = (win.kind === "folder" ? (n === 1 ? "1 elemento" : n + " elementos") : win.human(n)) + (l[2] ? " · " + l[2] : "")
                 if (win.kind === "text") reader.running = true
-                else if (win.kind === "pdf") pdf.running = true
+                else if (win.kind === "pdf") pdf.draw()
                 else if (win.kind === "audio" || win.kind === "video") { player.source = "file://" + win.path; player.play() }
             }
         }
@@ -71,11 +82,24 @@ OverlayWindow {
         command: ["head", "-c", "65536", "--", win.path]
         stdout: StdioCollector { onStreamFinished: win.textBody = text }
     }
-    // PDF: la primera página como imagen
+    // PDF: la página a la vista como imagen, y cuántas tiene
     Process {
         id: pdf
-        command: ["sh", "-c", 'mkdir -p "$(dirname "$2")" && pdftoppm -png -r 90 -f 1 -l 1 -singlefile -- "$1" "$2" && echo ok', "vista", win.path, win.pdfOut]
-        stdout: StdioCollector { onStreamFinished: if (text.trim() === "ok") win.pdfPng = "file://" + win.pdfOut + ".png?" + Date.now() }
+        property int drawn: 0
+        function draw() {
+            drawn = win.pdfPage
+            command = ["sh", "-c", 'mkdir -p "$(dirname "$2")" && pdftoppm -png -r 90 -f "$3" -l "$3" -singlefile -- "$1" "$2" && echo ok && pdfinfo -- "$1" 2>/dev/null | sed -n "s/^Pages: *//p"', "vista", win.path, win.pdfOut, String(drawn)]
+            running = true
+        }
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const l = text.trim().split("\n")
+                if (l[0] !== "ok") return
+                if (+l[1] > 0) win.pdfPages = +l[1]
+                win.pdfPng = "file://" + win.pdfOut + ".png?" + Date.now()
+            }
+        }
+        onExited: if (win.pdfPage !== drawn) Qt.callLater(draw)
     }
     MediaPlayer {
         id: player
@@ -150,10 +174,43 @@ OverlayWindow {
                 visible: win.kind === "pdf"
                 source: win.pdfPng
                 asynchronous: true
+                retainWhileLoading: true      // la página anterior queda hasta que la nueva está lista
                 cache: false
                 fillMode: Image.PreserveAspectFit
-                opacity: status === Image.Ready ? 1 : 0
+                opacity: status === Image.Ready || win.pdfPage > 1 || pdf.drawn > 1 ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
+                // la rueda también pasa las páginas
+                WheelHandler {
+                    property real acc: 0
+                    enabled: win.pdfPages > 1
+                    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                    onWheel: e => {
+                        acc += e.angleDelta.y
+                        if (Math.abs(acc) >= 120) { win.turn(acc > 0 ? -1 : 1); acc = 0 }
+                    }
+                }
+            }
+            // «‹ 3 / 12 ›»
+            Rectangle {
+                visible: win.kind === "pdf" && win.pdfPages > 1
+                anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: Theme.space3 }
+                width: pager.implicitWidth + 12; height: 34; radius: 17
+                color: Qt.rgba(0, 0, 0, 0.66)
+                Row {
+                    id: pager
+                    anchors.centerIn: parent; spacing: 4
+                    component Turn: Rectangle {
+                        property int dir: 1
+                        readonly property bool can: dir < 0 ? win.pdfPage > 1 : win.pdfPage < win.pdfPages
+                        width: 28; height: 28; radius: 14; color: th.hovered && can ? Qt.rgba(1, 1, 1, 0.18) : "transparent"
+                        Icon { anchors.centerIn: parent; themeName: parent.dir < 0 ? "go-previous-symbolic" : "go-next-symbolic"; size: 14; color: "white"; opacity: parent.can ? 1 : 0.35 }
+                        HoverHandler { id: th; cursorShape: Qt.PointingHandCursor }
+                        TapHandler { onTapped: win.turn(parent.dir) }
+                    }
+                    Turn { dir: -1 }
+                    Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: win.pdfPage + " / " + win.pdfPages; color: "white"; font.weight: Font.Medium }
+                    Turn { dir: 1 }
+                }
             }
             VideoOutput {
                 id: video
@@ -240,6 +297,7 @@ OverlayWindow {
                 id: acts
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                 spacing: Theme.space2
+                GlassButton { visible: win.kind === "text" && win.textBody.trim() !== ""; themeIcon: "help-about-symbolic"; text: "Preguntar a Ribbit"; onClicked: Ribbit.explain(win.textBody) }
                 GlassButton { themeIcon: "folder-open-symbolic"; text: "Mostrar en la carpeta"
                               onClicked: { Overlays.close(); Quickshell.execDetached(["thunar", win.path.replace(/\/[^\/]*\/?$/, "") || "/"]) } }
                 GlassButton { primary: true; text: "Abrir"; onClicked: win.openWith() }
