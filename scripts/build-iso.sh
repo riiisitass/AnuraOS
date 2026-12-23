@@ -80,6 +80,11 @@ install -d "$R/usr/share/anura-glass/fastfetch"; cp config/fastfetch/* "$R/usr/s
 install -Dm644 config/fastfetch/config.jsonc "$R/etc/skel/.config/fastfetch/config.jsonc"
 # configs de apps (tema Kvantum y qt6ct, MangoHud, Heroic, Lutris y apps por defecto)
 for c in Kvantum qt6ct MangoHud heroic lutris mimeapps.list; do cp -r "config/$c" "$R/etc/skel/.config/"; done
+# sumas de todas las versiones de estos archivos en el historial: anura-config sabe así cuáles no editó el usuario
+git rev-list --objects HEAD -- hypr config | awk 'NF > 1 { print $1 }' | git cat-file --batch-check='%(objecttype) %(objectname)' \
+    | awk '$1 == "blob" { print $2 }' | sort -u | while read -r b; do git cat-file blob "$b" | sha256sum | cut -d' ' -f1; done \
+    | sort -u > "$R/usr/share/anura-glass/config-base.sha256"
+[[ $(wc -l < "$R/usr/share/anura-glass/config-base.sha256") -gt 50 ]] || die "Faltan versiones anteriores en config-base.sha256 (¿clon sin historial?)"
 install -Dm644 config/librewolf/anura.js "$R/usr/lib/librewolf/defaults/pref/anura.js"
 install -Dm644 config/autostart/anura-steam-dgpu.desktop "$R/etc/xdg/autostart/anura-steam-dgpu.desktop"
 # identidad del sistema (os-release) y logo

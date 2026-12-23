@@ -28,6 +28,8 @@ case ":${XDG_DATA_DIRS:-}:" in
        export XDG_DATA_DIRS ;;
 esac
 export ELECTRON_OZONE_PLATFORM_HINT="${ELECTRON_OZONE_PLATFORM_HINT:-auto}"
+# configuración de fábrica al día antes de que Hyprland la lea (lo editado por el usuario se respeta)
+command -v anura-config >/dev/null && anura-config
 # start-hyprland (Hyprland >= 0.53) vigila a Hyprland y es el lanzador recomendado.
 if command -v start-hyprland >/dev/null; then
     exec start-hyprland "$@"
