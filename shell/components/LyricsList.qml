@@ -18,7 +18,9 @@ ListView {
     model: Media.lyricsState === "ok" ? Media.lyrics : []
     cacheBuffer: 400
 
-    onCurChanged: if (!peek.running) follow()
+    // un instante después: el verso anterior se achica y corre a los demás hacia arriba
+    onCurChanged: if (!peek.running) settle.restart()
+    Timer { id: settle; interval: 40; onTriggered: root.follow() }
     onModelChanged: { slide.stop(); peek.stop(); Qt.callLater(() => { if (root.count > 0) root.positionViewAtIndex(Math.max(0, root.cur), ListView.Beginning) }) }
     function follow() {
         const i = Math.max(0, cur), it = itemAtIndex(i)

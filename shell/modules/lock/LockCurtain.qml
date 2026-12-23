@@ -7,8 +7,8 @@ import "../../components"
 import "../../services"
 
 // Bloqueo al estilo iOS 26: una cortina con el fondo de pantalla y la hora baja desde
-// arriba con el borde inferior curvo; al terminar de cubrir la pantalla abre hyprlock
-// (que muestra lo mismo, así el paso no se nota). Al desbloquear, la cortina sube y
+// arriba con el borde inferior curvo; al terminar de cubrir la pantalla bloquea LockScreen.qml
+// (que muestra lo mismo, así el paso no se nota) o hyprlock si se eligió el bloqueo clásico. Al desbloquear, la cortina sube y
 // descubre el escritorio. Se pide con: qs … ipc call lock now
 // (hypridle, el menú de sesión y Personalizar usan eso; si el shell no corre, hyprlock directo).
 // Fusión Anura (Personalizar › Fondo › «Animación al desbloquear»): en vez de subir, la cortina se
@@ -19,8 +19,9 @@ PanelWindow {
     id: win
     WlrLayershell.namespace: "anura-lock"
     WlrLayershell.layer: WlrLayer.Overlay
-    // en el live la propia cortina es el bloqueo (sin hyprlock): toma el teclado para que una tecla la suba
-    WlrLayershell.keyboardFocus: live && active ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    // toma el teclado desde que empieza a bajar: lo que se escribe ya no llega a las ventanas. En el live,
+    // donde la cortina es el bloqueo, lo conserva para que una tecla la suba
+    WlrLayershell.keyboardFocus: down.running || secure.active || (live || preview) && active ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; bottom: true; left: true; right: true }
     color: "transparent"
@@ -34,6 +35,7 @@ PanelWindow {
     // sesión en vivo: la cuenta no tiene contraseña y hyprlock no deja entrar con el campo vacío,
     // así que la cortina baja igual pero se levanta con un clic o una tecla
     property bool live: false
+    property bool preview: false
     property bool waiting: false      // cortina abajo, esperando el clic o la tecla (solo en vivo)
     Process {
         running: true
@@ -57,19 +59,26 @@ PanelWindow {
 
     IpcHandler {
         target: "lock"
-        function now(): void { win.lock() }
+        function now(): void { win.preview = false; win.lock() }
+        function preview(): void { if (win.active) return; win.preview = true; win.lock() }
     }
     function lock() {
-        if (active || locker.running) return
+        if (active || locker.running || secure.active) return
         active = true
         lin = 0
         surf.look = 0
-        Quickshell.execDetached(["sh", "-c", 'mountpoint -q "$HOME/Bóveda" && fusermount3 -u "$HOME/Bóveda"'])
+        if (!preview) Quickshell.execDetached(["sh", "-c", 'mountpoint -q "$HOME/Bóveda" && fusermount3 -u "$HOME/Bóveda"'])
         curtain.y = -sh
         curtain.edge = 64
         down.start()
     }
 
+    LockScreen {
+        id: secure
+        // la cortina, debajo, toma el mismo aspecto antes de abrirse
+        onOpened: { if (surf.ok) surf.look = 1; win.release() }
+        onUnavailable: locker.running = true
+    }
     Process {
         id: locker
         // su salida va a /dev/null: si el shell se reinicia con la pantalla bloqueada, hyprlock moría al escribir
@@ -125,38 +134,19 @@ PanelWindow {
                 id: face
                 anchors.fill: parent
                 opacity: 1 - Math.min(1, win.lin / 0.3)
-                // símbolo de AnuraOS sobre la hora, en el mismo lugar y con la misma imagen que hyprlock
-                // (de noche con sombra suave, de día sin halo)
-                Image {
-                    x: 116; y: curtain.height / 2 - 320 - 32
-                    width: 64; height: 64
-                    source: Qt.resolvedUrl("../../assets/anura-bloqueo-" + (Theme.isDark ? "noche" : "dia") + ".png")
-                    sourceSize: Qt.size(128, 128)
-                    smooth: true
-                }
-                // la hora en el mismo lugar que hyprlock
-                Txt {
-                    x: 120; y: curtain.height / 2 - 200 - height / 2
-                    width: implicitWidth
-                    text: Qt.formatTime(Clock.now, "HH:mm")
-                    font.family: Prefs.lockClockStyle.f
-                    font.pixelSize: Prefs.lockClockStyle.s; font.weight: Prefs.lockClockStyle.w
-                    font.features: { "tnum": 1 }
-                    color: Theme.isDark ? "white" : "#11151E"
-                }
-                Txt {
-                    x: 124; y: curtain.height / 2 - 90 - height / 2
-                    width: implicitWidth
-                    text: Clock.longDate
-                    font.pixelSize: 29
-                    color: Theme.textSecondary
-                }
+                LockFace { anchors.fill: parent; visible: !win.preview || !win.waiting }
+            }
+            // vista previa desde Personalizar: el bloqueo completo, sin bloquear nada
+            Loader {
+                anchors.fill: parent
+                active: win.preview && win.waiting
+                sourceComponent: LockView { preview: true }
             }
             // en cápsula de vidrio: suelta, sobre el agua de «Horizonte día» casi no se leía
             Rectangle {
                 visible: win.waiting
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: parent.height - 120 - Theme.space2
+                y: win.preview ? 24 : parent.height - 120 - Theme.space2
                 width: hint.implicitWidth + Theme.space6 * 2
                 height: hint.implicitHeight + Theme.space3 * 2
                 radius: height / 2
@@ -166,7 +156,7 @@ PanelWindow {
                     id: hint
                     anchors.centerIn: parent
                     width: implicitWidth
-                    text: "Sesión en vivo · haz clic o pulsa una tecla para volver"
+                    text: win.preview ? "Vista previa · haz clic o pulsa una tecla para volver" : "Sesión en vivo · haz clic o pulsa una tecla para volver"
                     color: Theme.textPrimary
                     font.pixelSize: Theme.bodySize + 2
                 }
@@ -190,8 +180,9 @@ PanelWindow {
         onFinished: {
             // tapados por la cortina: la barra y el dock esperan fuera de la pantalla para entrar tras la onda
             if (Prefs.unlockAnim && surf.ok) Fusion.chrome = 0
-            if (win.live) { win.waiting = true; if (surf.ok) lookIn.start() }
-            else locker.running = true
+            if (win.live || win.preview) { win.waiting = true; if (surf.ok) lookIn.start() }
+            else if (Prefs.lockClassic) locker.running = true
+            else secure.engage()
         }
     }
     // en el live la cortina es el bloqueo: toma el aspecto «Brisa de Lago» (zoom, desenfoque y velo)
