@@ -200,7 +200,8 @@ cmd_doctor() {
     elif [[ $libre =~ ^[0-9]+$ ]] && ((libre >= 10 * 1024 ** 3)); then _doc ok "Espacio libre" "$((libre / 1024 ** 3)) GB en /"
     else _doc err "Espacio libre" "menos de 10 GB en / (prueba ribbit clean)"; fi
 
-    if [[ ! -d $RIBBIT_ROOT/sys/firmware/efi ]]; then
+    if ribbit_is_live; then _doc warn "Entrada EFI" "no aplica (sesión en vivo: se crea al instalar)"
+    elif [[ ! -d $RIBBIT_ROOT/sys/firmware/efi ]]; then
         _doc warn "Entrada EFI" "el equipo no arrancó en modo UEFI"
     elif efibootmgr 2>/dev/null | grep -Eq '^Boot[0-9A-Fa-f]{4}\*? AnuraOS([[:space:]]|$)'; then
         _doc ok "Entrada EFI" "AnuraOS está en el firmware"
