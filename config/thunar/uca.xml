@@ -163,4 +163,29 @@
 	<patterns>*.flatpakref</patterns>
 	<other-files/>
 </action>
+<action>
+	<icon>document-save-as</icon>
+	<name>Convertir o achicar…</name>
+	<submenu></submenu>
+	<unique-id>anura-convertir</unique-id>
+	<command>sh -c 'qs -p "$HOME/.config/anura/shell/shell.qml" ipc call convert files "$(printf "%%s\n" "$@")"' convertir %F</command>
+	<description>Cambia el formato o el tamaño sin tocar el original</description>
+	<range>*</range>
+	<patterns>*</patterns>
+	<audio-files/>
+	<image-files/>
+	<video-files/>
+</action>
+<action>
+	<icon>security-high</icon>
+	<name>Copia sin rastros</name>
+	<submenu></submenu>
+	<unique-id>anura-sin-rastros</unique-id>
+	<command>sh -c 'qs -p "$HOME/.config/anura/shell/shell.qml" ipc call convert clean "$(printf "%%s\n" "$@")"' convertir %F</command>
+	<description>Quita la ubicación, la cámara y la fecha</description>
+	<range>*</range>
+	<patterns>*</patterns>
+	<image-files/>
+	<video-files/>
+</action>
 </actions>

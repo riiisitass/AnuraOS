@@ -252,7 +252,8 @@ ShellRoot {
     LazyOverlay { name: "quicklook"; QuickLook { path: Overlays.lookPath } }
     LazyOverlay { name: "boveda"; VaultPopover {} }                               // carpeta cifrada con contraseña
     LazyOverlay { name: "acople"; SnapPicker {} }                                 // zonas de acople (Super+Z)
-    LazyOverlay { name: "share"; SharePopover { path: Overlays.sharePath } }   // un archivo al celular por QR     // Super + Tab: todas las ventanas del escritorio
+    LazyOverlay { name: "convert"; ConvertPopover {} }                            // convertir o achicar fotos, videos y audio
+    LazyOverlay { name: "share"; SharePopover { path: Overlays.sharePath } }   // un archivo al celular por QR
     LazyLoader {
         id: switcherL
         onActiveChanged: if (!active) Qt.callLater(gc)
@@ -512,6 +513,12 @@ ShellRoot {
     IpcHandler {
         target: "share"
         function file(path: string): void { Overlays.share(path) }
+    }
+    IpcHandler {
+        // clic derecho en Archivos: varias rutas, una por línea
+        target: "convert"
+        function files(paths: string): void { Overlays.convert(paths.split("\n").filter(p => p)) }
+        function clean(paths: string): void { Convert.start(["rastros"], paths.split("\n").filter(p => p)) }
     }
     IpcHandler {
         // repetición instantánea: Alt+F10 guarda los últimos 30 s
