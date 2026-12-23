@@ -41,7 +41,24 @@ AppWindow {
         } }
     }
 
-    readonly property var catalog: [
+    // catálogo: la lista de abajo más la curada de ribbit (tienda-curada.tsv), sin repetir apps
+    property var curated: []
+    readonly property var catalog: {
+        const seen = {}
+        for (const a of base) { seen[a.id] = true; for (const x of a.alt ?? []) seen[x] = true; if (a.other) seen[a.other.id] = true }
+        return base.concat(curated.filter(a => !seen[a.id]))
+    }
+    FileView {
+        path: "/usr/lib/ribbit/tienda-curada.tsv"
+        onLoaded: win.curated = text().split("\n").map(l => l.split("\t")).filter(p => (p[0] === "repo" || p[0] === "flatpak") && p[4])
+            .map(p => ({ n: p[4], d: p[5] ?? "", src: p[0], id: p[1], c: p[3], icon: p[6] || p[1], fh: p[7] || "", extra: true }))
+    }
+    // logos de Flathub ya descargados por flatpak (si no están, se piden a la web de Flathub)
+    property bool localLogos: false
+    Process { id: logosDir; running: true; command: ["test", "-d", "/var/lib/flatpak/appstream/flathub/x86_64/active/icons/128x128"]; onExited: code => win.localLogos = code === 0 }
+    function flathubId(a) { return a.fh || (a.src === "flatpak" ? a.id : a.other && a.other.src === "flatpak" ? a.other.id : "") }
+
+    readonly property var base: [
         { n: "Discord", d: "Chat de voz y texto", src: "flatpak", id: "com.discordapp.Discord", alt: ["discord"], c: "internet", icon: "discord", featured: true, other: { src: "repo", id: "discord" } },
         { n: "Flatseal", d: "Permisos de Flatpak", src: "flatpak", id: "com.github.tchx84.Flatseal", alt: ["flatseal"], c: "sistema", icon: "com.github.tchx84.Flatseal", featured: true, other: { src: "repo", id: "flatseal" } },
         { n: "Spotify", d: "Música en streaming", src: "flatpak", id: "com.spotify.Client", alt: ["spotify", "spotify-launcher"], c: "multimedia", icon: "spotify", featured: true, other: { src: "repo", id: "spotify-launcher" } },
@@ -63,9 +80,9 @@ AppWindow {
     ]
 
     readonly property var shown: {
-        if (cat === "actualizaciones") return updates
+        if (cat === "actualizaciones" && query.trim().length <= 1) return updates
         if (cat === "windows" && query.trim().length <= 1) return source === "todos" ? fromWindows : fromWindows.filter(a => a.src === source)
-        let l = query.trim().length > 1 ? results : catalog.filter(a => !a.featured || cat !== "inicio")
+        let l = query.trim().length > 1 ? results : cat === "inicio" ? base.filter(a => !a.featured) : catalog
         if (cat === "instaladas") l = catalog.filter(a => isInstalled(a))
         else if (cat !== "inicio" && query.trim().length <= 1) l = l.filter(a => a.c === cat)
         if (source !== "todos") l = l.filter(a => a.src === source)
@@ -104,8 +121,8 @@ AppWindow {
             : (f ? 'flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo 2>/dev/null; flatpak install --system -y flathub "$1"'
                  : '[ -s /var/lib/pacman/sync/extra.db ] && pacman -Si "$1" >/dev/null 2>&1 || { echo "Actualizando la lista de paquetes…"; sudo pacman -Sy; }; sudo pacman -S --needed "$1"')
         busyId = a.id; busyVerb = verb === "Quitar" ? "La desinstalación" : "La instalación"
-        runner.command = ["kitty", "--class", "anura-tarea", "--title", "Anura Store · " + a.n, "sh", "-c",
-            'echo "' + (verb === "Quitar" ? "Quitando" : "Instalando") + ' $2…"; echo; ' + cmd + '; r=$?; echo; if [ $r -eq 0 ]; then echo "Listo. Puedes cerrar esta ventana."; else echo "No se pudo completar (código $r)."; fi; read _',
+        runner.command = ["anura-tarea", "--titulo", "Anura Store · " + a.n, "--", "sh", "-c",
+            'echo "' + (verb === "Quitar" ? "Quitando" : "Instalando") + ' $2…"; echo; ' + cmd,
             "tienda", a.id, a.n]
         runner.running = true
     }
@@ -156,19 +173,33 @@ AppWindow {
         command: ["sh", "-c", win.dbSh + 'pacman --dbpath "$db" -Ss "$1" 2>/dev/null | paste - - | head -30 | sed "s/^[^/]*\\/\\([^ ]*\\) [^\\t]*\\t */R\\t\\1\\t/"; flatpak search --columns=name,application,description "$1" 2>/dev/null | head -30 | sed "s/^/F\\t/"', "sh", search.q]
         stdout: StdioCollector {
             onStreamFinished: {
-                win.results = text.split("\n").filter(l => l.length).map(l => {
+                if (search.q !== win.query.trim()) return       // ya se escribió otra cosa
+                const found = text.split("\n").filter(l => l.length).map(l => {
                     const p = l.split("\t")
                     return p[0] === "F" ? { n: p[1], id: p[2], d: p[3] ?? "", src: "flatpak", icon: p[2], c: "" }
                                         : { n: p[1], id: p[1], d: (p[2] ?? "").trim(), src: "repo", icon: p[1], c: "" }
                 }).filter(a => a.id)
-                const q = search.q.toLowerCase()
-                const mine = win.catalog.filter(a => a.n.toLowerCase().indexOf(q) >= 0 || a.d.toLowerCase().indexOf(q) >= 0)
-                win.results = mine.concat(win.results.filter(r => !mine.some(m => m.id === r.id || (m.alt ?? []).indexOf(r.id) >= 0 || (m.other && m.other.id === r.id))))
+                // un paquete del repositorio usa el logo de la misma app en Flathub (gimp ↔ org.gimp.GIMP)
+                const logo = {}
+                for (const a of found) if (a.src === "flatpak") { const k = win.shortName(a); if (!logo[k]) logo[k] = a.id }
+                for (const a of found) if (a.src === "repo") a.fh = logo[a.id.toLowerCase()] ?? ""
+                const mine = win.matches(search.q)
+                win.results = mine.concat(found.filter(r => !mine.some(m => m.id === r.id || (m.alt ?? []).indexOf(r.id) >= 0 || (m.other && m.other.id === r.id) || (r.src === "flatpak" && m.fh === r.id))))
             }
         }
+        // si cambió lo escrito mientras buscaba, busca lo nuevo
+        onExited: if (win.query.trim().length > 1 && win.query.trim() !== search.q) win.startSearch()
     }
-    Timer { id: debounce; interval: 350; onTriggered: if (win.query.trim().length > 1) { search.q = win.query.trim(); search.running = true } }
-    onQueryChanged: debounce.restart()
+    // lo del catálogo aparece al instante; pacman y Flathub completan la lista al terminar
+    function matches(q) { q = q.toLowerCase(); return catalog.filter(a => a.n.toLowerCase().indexOf(q) >= 0 || a.d.toLowerCase().indexOf(q) >= 0 || a.id.toLowerCase().indexOf(q) >= 0) }
+    readonly property bool searching: search.running || debounce.running
+    function startSearch() {
+        debounce.stop()
+        if (search.running || query.trim().length < 2) return   // al terminar la que corre se lanza la nueva
+        search.q = query.trim(); search.running = true
+    }
+    Timer { id: debounce; interval: 350; onTriggered: win.startSearch() }
+    onQueryChanged: { results = query.trim().length > 1 ? matches(query.trim()) : []; if (query.trim().length > 1) debounce.restart(); else debounce.stop() }
     Process {
         id: upd
         command: ["sh", "-c", "checkupdates 2>/dev/null | awk '{print \"R\\t\"$1\"\\t\"$2\" → \"$4}'; flatpak remote-ls --updates --columns=name,application,version 2>/dev/null | sed 's/^/F\\t/'"]
@@ -224,7 +255,7 @@ AppWindow {
             anchors.bottom: parent.bottom
             width: parent.width; height: 48; radius: Theme.radiusMd
             text: count.running ? "Actualizando…" : "Actualizar catálogo"
-            onClicked: Quickshell.execDetached(["kitty", "--class", "anura-tarea", "--title", "Anura Store · catálogo", "sh", "-c", 'sudo pacman -Sy; flatpak update --appstream; echo; echo "Listo."; read _'])
+            onClicked: Quickshell.execDetached(["anura-tarea", "--titulo", "Anura Store · catálogo", "--", "sh", "-c", 'sudo pacman -Sy; r=$?; flatpak update --appstream; exit $r'])
         }
     }
 
@@ -240,7 +271,20 @@ AppWindow {
         property var app
         width: 52; height: 52; radius: 14
         color: Theme.isDark ? Theme.pressTint : Theme.inkA(0.05)
-        Icon { id: ai; anchors.centerIn: parent; themeName: parent.app.icon; size: 40 }
+        // orden: ícono del tema → logo de Flathub en disco → logo de la web de Flathub → ícono genérico
+        readonly property bool themed: !!app && Quickshell.iconPath(app.icon, true) !== ""
+        readonly property string fid: app && !themed ? win.flathubId(app) : ""
+        property int tries: win.localLogos ? 0 : 1
+        onFidChanged: tries = win.localLogos ? 0 : 1
+        Icon { anchors.centerIn: parent; visible: logo.status !== Image.Ready; themeName: parent.app ? parent.app.icon : ""; size: Math.round(parent.width * 0.77); opacity: parent.themed || logo.status !== Image.Loading ? 1 : 0.35 }
+        Image {
+            id: logo
+            anchors.centerIn: parent
+            width: Math.round(parent.width * 0.77); height: width
+            sourceSize: Qt.size(128, 128); mipmap: true; smooth: true; asynchronous: true
+            source: parent.fid === "" || parent.tries > 1 ? "" : (parent.tries === 0 ? "file:///var/lib/flatpak/appstream/flathub/x86_64/active/icons/128x128/" : "https://dl.flathub.org/repo/appstream/x86_64/icons/128x128/") + parent.fid + ".png"
+            onStatusChanged: if (status === Image.Error) parent.tries++
+        }
     }
 
     Item {
@@ -262,7 +306,7 @@ AppWindow {
                     color: Theme.textPrimary; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize + 1
                     onTextChanged: win.query = text
                     // Enter busca sin esperar; Esc borra la búsqueda (con el campo vacío, cierra la tienda)
-                    Keys.onReturnPressed: { debounce.stop(); if (win.query.trim().length > 1) { search.q = win.query.trim(); search.running = true } }
+                    Keys.onReturnPressed: win.startSearch()
                     Keys.onEnterPressed: Keys.onReturnPressed(event)
                     Keys.onEscapePressed: event => { if (text !== "") text = ""; else event.accepted = false }
                     Txt { anchors.fill: parent; visible: q.text === ""; text: "Buscar aplicaciones"; color: Theme.textSecondary; verticalAlignment: Text.AlignVCenter }
@@ -306,74 +350,68 @@ AppWindow {
             id: hero
             visible: win.cat === "inicio" && win.query.trim().length <= 1
             y: top.height + Theme.space6
-            width: parent.width; height: visible ? 148 : 0
+            width: parent.width; height: visible ? 176 : 0
             radius: Theme.radiusLg
             clip: true
+            // azul pleno en los dos modos: el texto blanco se lee igual en claro y en oscuro
             gradient: Gradient {
                 orientation: Gradient.Horizontal
-                GradientStop { position: 0; color: Qt.alpha(Theme.accentPurple, 0.55) }
-                GradientStop { position: 0.6; color: Qt.alpha(Theme.accentPurple, 0.35) }
-                GradientStop { position: 1; color: Qt.alpha(Theme.accentPurple, 0.40) }
+                GradientStop { position: 0; color: Qt.darker(Theme.accentSolid, 1.55) }
+                GradientStop { position: 1; color: Theme.accentSolid }
             }
-            border.width: 1; border.color: Theme.smokeBorder
-            // brillo de cristal arriba
-            Rectangle {
-                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 1 }
-                height: parent.height * 0.5; radius: parent.radius - 1
-                gradient: Gradient { GradientStop { position: 0; color: Qt.alpha("white", 0.10) } GradientStop { position: 1; color: "transparent" } }
-            }
-            // carrusel: cada 6 s el foco pasa a la siguiente app destacada (se detiene con el puntero encima)
-            readonly property var featured: win.catalog.filter(a => a.featured)
+            readonly property var featured: win.base.filter(a => a.featured).concat(win.base.filter(a => ["steam", "com.obsproject.Studio", "libreoffice-fresh"].indexOf(a.id) >= 0))
             property int idx: 0
             readonly property var cur: featured[idx] ?? null
+            function go(i) { if (i === idx) return; next = i; heroText.opacity = 0; heroSwap.restart() }
+            property int next: 0
             HoverHandler { id: heroHover }
-            Timer { interval: 6000; repeat: true; running: hero.visible && win.visible && !heroHover.hovered && hero.featured.length > 1
-                    onTriggered: { heroText.opacity = 0; heroSwap.restart() } }
-            Timer { id: heroSwap; interval: 180; onTriggered: { hero.idx = (hero.idx + 1) % hero.featured.length; heroText.opacity = 1 } }
-            Column {
+            // cada 7 s pasa a la siguiente (se detiene con el puntero encima)
+            Timer { interval: 7000; repeat: true; running: hero.visible && win.visible && !heroHover.hovered && hero.featured.length > 1
+                    onTriggered: hero.go((hero.idx + 1) % hero.featured.length) }
+            Timer { id: heroSwap; interval: 180; onTriggered: { hero.idx = hero.next; heroText.opacity = 1 } }
+            Item {
                 id: heroText
-                x: Theme.space6; anchors.verticalCenter: parent.verticalCenter; spacing: 4
+                anchors.fill: parent
                 Behavior on opacity { NumberAnimation { duration: 180 } }
-                Txt { width: 360; text: "Destacados"; color: Theme.isDark ? Qt.alpha("white", 0.7) : Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                Txt { width: 360; text: hero.cur ? hero.cur.n : "Apps para empezar"; font.pixelSize: Theme.titleSize + 4; font.weight: Font.Bold; color: Theme.isDark ? "white" : Theme.textPrimary; elide: Text.ElideRight }
-                Txt { width: 360; text: hero.cur ? hero.cur.d : "Apps elegidas para empezar con AnuraOS"; color: Theme.isDark ? Qt.alpha("white", 0.8) : Theme.textSecondary; elide: Text.ElideRight }
-                // puntos: en cuál va el carrusel (clic para saltar)
-                Row {
-                    topPadding: Theme.space2; spacing: Theme.space2
-                    Repeater {
-                        model: hero.featured.length
-                        Rectangle {
-                            required property int index
-                            width: index === hero.idx ? 20 : 8; height: 8; radius: 4
-                            color: index === hero.idx ? (Theme.isDark ? "white" : Theme.accentPurple) : Qt.alpha(Theme.isDark ? "white" : Theme.textPrimary, 0.3)
-                            Behavior on width { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
-                            TapHandler { onTapped: hero.idx = parent.index }
-                            HoverHandler { cursorShape: Qt.PointingHandCursor }
-                        }
-                    }
+                AppIcon {
+                    id: heroIcon
+                    app: hero.cur
+                    x: Theme.space6 + Theme.space2; anchors.verticalCenter: parent.verticalCenter
+                    width: 104; height: 104; radius: 26
+                    color: Qt.alpha("white", 0.14)
+                }
+                Column {
+                    anchors { left: heroIcon.right; leftMargin: Theme.space6; right: heroBtn.left; rightMargin: Theme.space6; verticalCenter: parent.verticalCenter }
+                    spacing: 4
+                    Txt { width: parent.width; text: "Destacada"; color: Qt.alpha("white", 0.78); font.pixelSize: Theme.labelSize + 1; font.weight: Font.DemiBold }
+                    Txt { width: parent.width; text: hero.cur ? hero.cur.n : ""; color: "white"; font.pixelSize: Theme.titleSize + 8; font.weight: Font.Bold; elide: Text.ElideRight }
+                    Txt { width: parent.width; text: hero.cur ? hero.cur.d : ""; color: Qt.alpha("white", 0.86); font.pixelSize: Theme.bodySize + 1; elide: Text.ElideRight }
+                }
+                Rectangle {
+                    id: heroBtn
+                    readonly property bool isIn: !!hero.cur && win.isInstalled(hero.cur)
+                    readonly property bool busy: !!hero.cur && win.busyId === hero.cur.id
+                    anchors { right: parent.right; rightMargin: Theme.space6 + Theme.space2; verticalCenter: parent.verticalCenter }
+                    width: 132; height: 44; radius: 22
+                    color: hb.pressed ? Qt.darker("white", 1.12) : hb.containsMouse ? "white" : Qt.alpha("white", 0.92)
+                    Txt { anchors.centerIn: parent; width: implicitWidth; text: heroBtn.busy ? "Instalando…" : heroBtn.isIn ? "Abrir" : "Instalar"; color: Qt.darker(Theme.accentSolid, 1.35); font.weight: Font.DemiBold }
+                    MouseArea { id: hb; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: if (hero.cur && !heroBtn.busy) heroBtn.isIn ? win.launch(hero.cur) : win.install(hero.cur) }
                 }
             }
+            // puntos: en cuál va (clic para saltar)
             Row {
-                anchors { right: parent.right; rightMargin: Theme.space6; verticalCenter: parent.verticalCenter }
-                spacing: Theme.space4
+                anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: Theme.space3 }
+                spacing: Theme.space2
                 Repeater {
-                    model: hero.featured
+                    model: hero.featured.length
                     Rectangle {
-                        required property var modelData
                         required property int index
-                        width: 210; height: 92; radius: Theme.radiusMd
-                        // la tarjeta en foco del carrusel se adelanta un poco
-                        scale: index === hero.idx ? 1.05 : 1
-                        Behavior on scale { NumberAnimation { duration: Motion.ambient; easing.type: Motion.fastEasing } }
-                        color: fm.containsMouse || index === hero.idx ? Qt.alpha("white", Theme.isDark ? 0.18 : 0.75) : Qt.alpha("white", Theme.isDark ? 0.10 : 0.55)
-                        Behavior on color { ColorAnimation { duration: Motion.fast } }
-                        AppIcon { app: modelData; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; width: 48; height: 48 }
-                        Column {
-                            x: 72; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 80
-                            Txt { width: parent.width; text: modelData.n; font.weight: Font.DemiBold; font.pixelSize: Theme.bodySize + 2; color: Theme.isDark ? "white" : Theme.textPrimary; elide: Text.ElideRight }
-                            Txt { width: parent.width; text: win.busyId === modelData.id ? "Trabajando…" : win.isInstalled(modelData) ? "Abrir" : "Obtener"; color: Theme.isDark ? Qt.alpha("white", 0.75) : Qt.alpha(Theme.accentPurple, 0.95); font.pixelSize: Theme.labelSize; font.weight: Font.Medium; elide: Text.ElideRight }
-                        }
-                        MouseArea { id: fm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.isInstalled(modelData) ? win.launch(modelData) : win.install(modelData) }
+                        width: index === hero.idx ? 20 : 8; height: 8; radius: 4
+                        color: Qt.alpha("white", index === hero.idx ? 1 : 0.35)
+                        Behavior on width { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+                        TapHandler { margin: 6; onTapped: hero.go(parent.index) }
+                        HoverHandler { cursorShape: Qt.PointingHandCursor }
                     }
                 }
             }
@@ -405,8 +443,8 @@ AppWindow {
             height: 36; accent: true
             themeIcon: "software-update-available-symbolic"
             text: "Actualizar todo (" + win.updates.length + ")"
-            onClicked: Quickshell.execDetached(["kitty", "--class", "anura-tarea", "--title", "Anura Store · actualizar todo", "sh", "-c",
-                'echo "Actualizando el sistema…"; echo; sudo pacman -Syu; flatpak update -y 2>/dev/null; echo; echo "Listo. Puedes cerrar esta ventana."; read _'])
+            onClicked: Quickshell.execDetached(["anura-tarea", "--titulo", "Anura Store · actualizar todo", "--", "sh", "-c",
+                'echo "Actualizando el sistema…"; echo; sudo pacman -Syu; r=$?; flatpak update -y 2>/dev/null; exit $r'])
         }
         // grilla
         GridView {
@@ -535,8 +573,8 @@ AppWindow {
             visible: grid.count === 0
             anchors.centerIn: grid
             spacing: Theme.space3
-            readonly property bool noHits: win.query.trim().length > 1 && !search.running && win.cat !== "actualizaciones"
-            readonly property bool upToDate: win.cat === "actualizaciones" && !upd.running
+            readonly property bool noHits: win.query.trim().length > 1 && !win.searching
+            readonly property bool upToDate: win.cat === "actualizaciones" && win.query.trim().length < 2 && !upd.running
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: 64; height: 64; radius: 32
@@ -549,7 +587,7 @@ AppWindow {
             Txt {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: Math.min(implicitWidth, grid.width - Theme.space6 * 2); elide: Text.ElideRight
-                text: win.cat === "actualizaciones" ? (upd.running ? "Buscando actualizaciones…" : "Todo está al día") : search.running ? "Buscando…" : count.running ? "Descargando la lista de apps…" : win.query.trim().length > 1 ? "Sin resultados para «" + win.query.trim() + "»" : "No hay apps para mostrar"
+                text: win.cat === "actualizaciones" && win.query.trim().length < 2 ? (upd.running ? "Buscando actualizaciones…" : "Todo está al día") : win.query.trim().length > 1 && win.searching ? "Buscando…" : count.running ? "Descargando la lista de apps…" : win.query.trim().length > 1 ? "Sin resultados para «" + win.query.trim() + "»" : "No hay apps para mostrar"
                 font.pixelSize: Theme.bodySize + 2; font.weight: Font.Medium
             }
             Txt {

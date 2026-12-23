@@ -689,6 +689,7 @@ AppWindow {
                 ToggleRow { title: "Atenuar ventanas inactivas"; sub: "La ventana activa resalta sobre las demás"; checked: Prefs.dimInactive; onToggled: on => Prefs.set("dimInactive", on) }
                 ToggleRow { title: "Botones a la derecha"; sub: "Cerrar, minimizar y maximizar como en Windows (apagado: a la izquierda, como en macOS)"; checked: Prefs.windowButtons === "derecha"; onToggled: on => Prefs.set("windowButtons", on ? "derecha" : "izquierda") }
                 ToggleRow { title: "Ventanas en mosaico"; sub: "Las ventanas nuevas se reparten la pantalla en vez de flotar · Super+T cambia una sola"; checked: Prefs.tiling; onToggled: on => Prefs.set("tiling", on) }
+                ToggleRow { title: "Cerrar la terminal al terminar"; sub: "Los comandos que ejecutas desde el lanzador o Ribbit se cierran solos a los 3 s · si fallan, queda abierta"; checked: Prefs.cmdAutoClose; onToggled: on => Prefs.set("cmdAutoClose", on) }
             }
 
             // ════ Bloqueo ════
@@ -1315,8 +1316,8 @@ AppWindow {
                             if (!on) { Prefs.set("phone", false); return }
                             if (phoneSet.installed) { Prefs.set("phone", true); return }
                             phoneSet.installing = true
-                            Quickshell.execDetached(["kitty", "--title", "Tu celular", "sh", "-c",
-                                'sudo pacman -S --needed kdeconnect && sudo /usr/lib/anura/ufw-celular; echo; printf "Listo. Pulsa Enter para cerrar. "; read _'])
+                            Quickshell.execDetached(["anura-tarea", "--titulo", "Tu celular", "--", "sh", "-c",
+                                'sudo pacman -S --needed kdeconnect && sudo /usr/lib/anura/ufw-celular'])
                         }
                     }
                 }
@@ -1993,7 +1994,7 @@ AppWindow {
                     onExited: Notifs.toast("Diagnóstico copiado", "Sin tu usuario, nombre de equipo ni direcciones · pégalo al pedir ayuda", "edit-copy-symbolic")
                 }
                 function inTerminal(cmd) {
-                    Quickshell.execDetached(["kitty", "--title", "Ribbit", "sh", "-c", cmd + '; echo; printf "Listo. Pulsa Enter para cerrar. "; read _'])
+                    Quickshell.execDetached(["anura-tarea", "--titulo", "Ribbit", "--", "sh", "-c", cmd])
                 }
 
                 SectionTitle { title: "Salud del sistema"; sub: "Revisa el equipo y repara lo más común sin escribir comandos." }

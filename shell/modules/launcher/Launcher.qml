@@ -210,7 +210,7 @@ OverlayWindow {
                               run: () => Quickshell.execDetached(["sh", "-c", 'p="$1"; case "$p" in "~"*) p="$HOME${p#?}";; esac; [ -e "$p" ] && exec xdg-open "$p"; notify-send -a AnuraOS "No existe" "$1"', "ruta", raw]) })
             if (/^>\s*\S/.test(raw))
                 return [{ name: "Ejecutar en la terminal: " + raw.replace(/^>\s*/, ""), icon: "utilities-terminal-symbolic", action: true, id: "cmd",
-                          run: () => Quickshell.execDetached(["kitty", "--hold", "sh", "-c", raw.replace(/^>\s*/, "")]) }]
+                          run: () => Quickshell.execDetached(["anura-tarea", "--titulo", "Comando", "--comando", "--", "sh", "-c", raw.replace(/^>\s*/, "")]) }]
             return direct.concat(apps, acts, fileHits, web)
         }
         return appResults
@@ -300,7 +300,7 @@ OverlayWindow {
     function uninstall(e) {
         if (!e) return
         Overlays.close()
-        Quickshell.execDetached(["kitty", "--class", "anura-tarea", "--title", "Desinstalar " + e.name, "sh", "-c", `
+        Quickshell.execDetached(["anura-tarea", "--titulo", "Desinstalar " + e.name, "--", "sh", "-c", `
 id="$1"; f=""
 for d in "$HOME/.local/share/applications" "$HOME/.local/share/flatpak/exports/share/applications" /var/lib/flatpak/exports/share/applications /usr/share/applications; do
     [ -f "$d/$id.desktop" ] && { f="$d/$id.desktop"; break; }
@@ -311,8 +311,7 @@ case "$f" in
     *) p=$(pacman -Qqo "$f" 2>/dev/null)
        if [ -z "$p" ]; then echo "$2 no viene de un paquete; se borra su acceso."; rm -i "$f"
        else echo "Se desinstalará $2 (paquete $p) y lo que ya no use."; sudo pacman -Rns "$p"; fi ;;
-esac
-printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
+esac`, "desinstalar", e.id, e.name])
     }
     function askRibbit() {
         Ribbit.draft = search.text.replace(/^\?\s*/, "")
@@ -344,7 +343,8 @@ printf '\nEnter para cerrar '; read -r _`, "desinstalar", e.id, e.name])
         opacity: win.shown ? 1 : 0
         property real s: win.shown ? 1 : 0.95
         scale: s
-        Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+        // al cerrar solo se apaga la capa (OverlayWindow): dos fundidos a la vez se veían como un corte
+        Behavior on opacity { NumberAnimation { duration: win.shown ? Motion.fast : 480; easing.type: win.shown ? Motion.fastEasing : Easing.InQuad } }
         Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: Motion.qtEpsilon } }
         // como la búsqueda de iOS 26: el panel sube desde el dock con un resorte
         property real rise: win.shown ? 0 : 48
