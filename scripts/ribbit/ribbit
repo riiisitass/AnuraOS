@@ -35,7 +35,7 @@ Uso: ribbit <subcomando> [opciones]
                               Datos y acciones de Anura Store (Flathub y el repositorio).
   firewall allow <perfil>     Abre en el cortafuegos un perfil de «ufw app list».
   anticheat <juego>           Consulta si el anticheat de un juego funciona en Linux.
-  theme reset                 Devuelve el tema de AnuraOS (guarda antes una copia de tu ~/.config).
+  theme reset                 Vuelve a la configuración de fábrica del escritorio (guarda antes una copia).
   ia estado|recomendar [--tsv] | instalar [--progreso] | quitar
                               Asistente con IA local: motor Ollama según la gráfica y modelo según la memoria.
   bench                       Prueba rápida del equipo (arranque, RAM, disco y gráfica).

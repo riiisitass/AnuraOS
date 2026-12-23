@@ -1,7 +1,6 @@
 # shellcheck shell=bash
-# ribbit theme reset: devuelve el tema de AnuraOS a las carpetas que pone anura-desktop en /etc/skel.
-
-RIBBIT_THEME_ITEMS=(hypr waybar rofi swaync kitty fastfetch gtk-3.0 gtk-4.0 qt6ct Kvantum MangoHud starship.toml)
+# ribbit theme reset: vuelve a la configuración de fábrica del escritorio (/etc/skel), con copia de la anterior.
+# Los ajustes de Personalizar, los atajos propios (atajos.lua), user.lua y los monitores se conservan.
 
 cmd_theme() {
     if [[ ${1:-} != reset || $# -ne 1 ]]; then
@@ -9,34 +8,32 @@ cmd_theme() {
         exit 2
     fi
     local skel="$RIBBIT_ROOT/etc/skel/.config"
-    [[ -d $skel ]] || ribbit_die "No existe $skel: ¿está instalado anura-desktop?"
+    [[ -d $skel ]] || ribbit_die "No existe $skel: ¿está instalado anura-glass?"
     local conf=${XDG_CONFIG_HOME:-$HOME/.config}
-    local copia
+    local copia f n=0
     copia="$conf.ribbit-backup-$(date +%Y%m%d-%H%M%S)"
-    mkdir -p "$conf"
 
-    # 1) Copia de seguridad de todo lo que se va a reemplazar, antes de tocar nada.
-    local i hay=()
-    for i in "${RIBBIT_THEME_ITEMS[@]}"; do
-        [[ -e $skel/$i ]] || continue
-        hay+=("$i")
-        if [[ -e $conf/$i ]]; then
-            mkdir -p "$copia"
-            cp -a "$conf/$i" "$copia/" || ribbit_die "No se pudo copiar $conf/$i a $copia. No se cambió nada."
+    while IFS= read -r -d '' f; do
+        cmp -s "$skel/$f" "$conf/$f" && continue
+        # primero la copia: si no se puede guardar, ese archivo no se cambia
+        if [[ -e $conf/$f ]]; then
+            mkdir -p "$copia/$(dirname "$f")"
+            cp -a "$conf/$f" "$copia/$f" || ribbit_die "No se pudo copiar $conf/$f a $copia. Ese archivo no se cambió."
         fi
-    done
-    ((${#hay[@]})) || ribbit_die "En $skel no hay nada del tema de AnuraOS."
+        mkdir -p "$conf/$(dirname "$f")"
+        cp --remove-destination "$skel/$f" "$conf/$f" || ribbit_die "No se pudo escribir $conf/$f. Lo anterior está en $copia"
+        n=$((n + 1))
+    done < <(cd "$skel" && find . -type f -printf '%P\0')
 
-    # 2) Reemplazo por la versión de /etc/skel.
-    for i in "${hay[@]}"; do
-        rm -rf "${conf:?}/$i"
-        cp -a "$skel/$i" "$conf/" || ribbit_die "No se pudo copiar $i. Tu configuración anterior está en $copia"
-    done
-    if [[ -d $copia ]]; then
-        ribbit_say ok "Tema restaurado. Tu configuración anterior está en $copia"
-    else
-        ribbit_say ok "Tema restaurado."
+    if ((n == 0)); then
+        ribbit_say ok "Ya tienes la configuración de fábrica."
+        return 0
     fi
-    [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] && ribbit_say info "Ejecuta hyprctl reload o cierra sesión para verlo."
+    if [[ -d $copia ]]; then
+        ribbit_say ok "Configuración de fábrica restaurada ($n archivos). La anterior está en $copia"
+    else
+        ribbit_say ok "Configuración de fábrica restaurada ($n archivos)."
+    fi
+    ribbit_say info "Cierra sesión y vuelve a entrar para verla completa."
     return 0
 }

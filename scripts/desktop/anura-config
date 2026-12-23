@@ -1,0 +1,29 @@
+#!/bin/sh
+# AnuraOS: pone al día la configuración de fábrica en la carpeta del usuario (la llama anura-hypr-launch).
+# pacman solo cambia /etc/skel, que se copia al crear la cuenta: sin esto, quien actualizaba seguía con los
+# atajos, reglas de ventanas y pantalla de bloqueo del día en que instaló.
+#   anura-config            actualiza lo que nadie editó (su suma está en config-base.sha256: versiones publicadas)
+#   anura-config --lista    dice qué archivos editó el usuario, sin cambiar nada
+# Lo propio del usuario (user.lua, atajos.lua, monitors.conf) no está en /etc/skel, así que nunca se toca.
+skel="${ANURA_ROOT:-}/etc/skel/.config"
+base="${ANURA_ROOT:-}/usr/share/anura-glass/config-base.sha256"
+conf="${XDG_CONFIG_HOME:-$HOME/.config}"
+[ -d "$skel" ] && [ -r "$base" ] || exit 0
+cd "$skel" || exit 0
+find . -type f | while IFS= read -r f; do
+    f=${f#./}; mio="$conf/$f"
+    # estos dos los escribe Personalizar (reloj del bloqueo y tiempos de suspensión)
+    case "$f" in hypr/hypridle.conf|hypr/hyprlock-reloj.conf) [ -e "$mio" ] && continue ;; esac
+    cmp -s "$f" "$mio" && continue
+    if [ -e "$mio" ] || [ -L "$mio" ]; then
+        suma=$(sha256sum < "$mio" 2>/dev/null); suma=${suma%% *}
+        if [ -L "$mio" ] || [ -z "$suma" ] || ! grep -qxF "$suma" "$base"; then
+            [ "$1" = --lista ] && echo "$f"
+            continue
+        fi
+    fi
+    [ "$1" = --lista ] && continue
+    # copia aparte y cambio de nombre: un corte a la mitad no deja el archivo por la mitad
+    mkdir -p "${mio%/*}" && cp "$f" "$mio.nuevo" && mv -f "$mio.nuevo" "$mio" || rm -f "$mio.nuevo"
+done
+exit 0
