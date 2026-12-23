@@ -200,7 +200,7 @@ Singleton {
             const hit = apps.find(a => norm(a.name) === want) || apps.find(a => norm(a.name).startsWith(want))
                      || apps.find(a => norm(a.name).includes(want) || norm(a.genericName).includes(want) || norm(a.id).includes(want))
             if (!hit) return "No encontré una app llamada «" + m[1] + "». Puedes buscarla en la Anura Store."
-            hit.execute()
+            AppProc.launch(hit)
             return "Listo, abrí " + hit.name + "."
         }
         // recordatorios y temporizador: «recuérdame en 10 minutos sacar la ropa», «temporizador de 5 min»

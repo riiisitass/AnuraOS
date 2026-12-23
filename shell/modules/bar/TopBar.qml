@@ -92,6 +92,7 @@ PanelWindow {
 
         // Frame 21: la app enfocada a continuación de la marca
         readonly property var active: ToplevelManager.activeToplevel
+        readonly property bool own: active?.appId === "org.quickshell"      // ventana del propio escritorio
         // con ID tipo io.calamares.calamares la búsqueda directa falla: se prueba con su último tramo
         // depende también de la lista de lanzadores: al arrancar aún no está cargada y la primera ventana
         // quedaba con su título y el ícono genérico hasta cambiar de ventana
@@ -196,7 +197,7 @@ PanelWindow {
             anchor.rect.y: Theme.barMargin + Theme.barHeight + Theme.space2
             grabFocus: true
             implicitWidth: 230
-            implicitHeight: 11 * 36 + Theme.space2 * 2
+            implicitHeight: menuCol.implicitHeight + Theme.space2 * 2
             color: "transparent"
             function run(lua) { visible = false; Hyprland.dispatch(lua) }
             GlassPanel {
@@ -208,7 +209,7 @@ PanelWindow {
                 radius: Theme.radiusLg
                 Column {
                     id: menuCol
-                    anchors.fill: parent; anchors.margins: Theme.space2
+                    x: Theme.space2; y: Theme.space2; width: parent.width - Theme.space2 * 2
                     Repeater {
                         model: [
                             { t: "Minimizar", i: "window-minimize-symbolic", a: () => appMenu.run("hl.dsp.window.move({ workspace = 'special:minimizadas', follow = false })") },
@@ -217,17 +218,16 @@ PanelWindow {
                             { t: "A la derecha", i: "go-next-symbolic", a: () => { appMenu.visible = false; Quickshell.execDetached(["anura-ventana", "derecha"]) } },
                             { t: "Centrar", i: "zoom-fit-best-symbolic", a: () => { appMenu.visible = false; Quickshell.execDetached(["anura-ventana", "centrar"]) } },
                             { t: "Siempre visible", i: "view-pin-symbolic", a: () => appMenu.run("hl.dsp.window.pin()") },
-                            { t: "Nueva ventana", i: "window-new-symbolic", a: () => { appMenu.visible = false; const e = leftIsland.activeEntry; if (e) e.execute() } },
+                            { t: "Nueva ventana", i: "window-new-symbolic", show: !!leftIsland.activeEntry && !leftIsland.own, a: () => { appMenu.visible = false; AppProc.launch(leftIsland.activeEntry) } },
                             { t: "Al siguiente escritorio", i: "go-next-symbolic", a: () => appMenu.run("hl.dsp.window.move({ workspace = 'r+1' })") },
                             { t: "Captura de la ventana", i: "camera-photo-symbolic", a: () => { appMenu.visible = false; Quickshell.execDetached(["sh", "-c", "sleep 0.3; exec anura-screenshot ventana"]) } },
                             { t: "Cerrar", i: "window-close-symbolic", a: () => appMenu.run("hl.dsp.window.close()") },
-                            // cierra la app entera (todas sus ventanas y lo que deja en segundo plano), no solo esta ventana
-                            { t: "Salir de la app", i: "application-exit-symbolic", a: () => { appMenu.visible = false; Quickshell.execDetached(["sh", "-c", `
-p=$(hyprctl -j activewindow | python3 -c 'import json,sys;print(json.load(sys.stdin)["pid"])') || exit 0
-[ "$(cat /proc/$p/comm 2>/dev/null)" = steam ] && { steam -shutdown >/dev/null 2>&1 & exit 0; }
-kill -TERM "$p"; for i in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$p" 2>/dev/null || exit 0; sleep 0.5; done; kill -KILL "$p"`]) } },
-                            { t: "Forzar cierre", i: "process-stop-symbolic", danger: true, a: () => { appMenu.visible = false; Quickshell.execDetached(["sh", "-c", "kill -9 $(hyprctl -j activewindow | python3 -c 'import json,sys;print(json.load(sys.stdin)[\"pid\"])')"]) } }
-                        ]
+                            // cierra la app entera (todas sus ventanas y lo que deja en segundo plano), no solo esta ventana.
+                            // Personalizar y la Tienda son parte del escritorio: ahí solo la ventana (antes lo cerraba entero)
+                            { t: "Salir de la app", i: "application-exit-symbolic", show: !leftIsland.own, a: () => { appMenu.visible = false
+                                AppProc.quit({ entry: leftIsland.activeEntry }, [leftIsland.active?.appId ?? ""]) } },
+                            { t: "Forzar cierre", i: "process-stop-symbolic", danger: true, show: !leftIsland.own, a: () => { appMenu.visible = false; Quickshell.execDetached(["anura-matar-juego"]) } }
+                        ].filter(m => m.show !== false)
                         Rectangle {
                             required property var modelData
                             width: menuCol.width; height: 36; radius: Theme.radiusMd
@@ -616,7 +616,7 @@ kill -TERM "$p"; for i in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$p" 2>/dev/null || e
                         anchors.verticalCenter: parent.verticalCenter
                         width: 8; height: 8; radius: 4; color: Theme.error
                         SequentialAnimation on opacity {
-                            running: SystemStatus.recording; loops: Animation.Infinite
+                            running: SystemStatus.recording && !SystemStatus.gameMode; loops: Animation.Infinite
                             NumberAnimation { to: 0.3; duration: 700 } NumberAnimation { to: 1; duration: 700 }
                         }
                     }
