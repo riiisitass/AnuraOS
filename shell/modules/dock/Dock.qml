@@ -134,7 +134,8 @@ PanelWindow {
     anchors.bottom: true
     color: "transparent"
     // Ancho de la píldora + aire para el ícono escalado; alto + espacio para el tooltip
-    implicitWidth: pill.width + Theme.space6 * 2
+    // con aire a los lados para que la etiqueta del primer y el último ícono no se corte
+    implicitWidth: pill.width + 160
     // con la lista de ventanas sobre un ícono, la ventana crece de una vez hasta su alto final
     // (no con la animación: cambiar el tamaño de la capa en cada cuadro es caro)
     implicitHeight: Theme.barMargin + Theme.dockHeight + Math.max(64, tip.list ? tip.targetH + Theme.space3 + Theme.dockHoverLift + Theme.space2 : 0)
@@ -153,7 +154,7 @@ PanelWindow {
     Timer { id: peekDelay; interval: 280; onTriggered: dock.peek = true }
     exclusiveZone: maxed || Prefs.dockAutoHide ? 0 : Theme.barMargin + Theme.dockHeight
     mask: Region {
-        Region { item: dock.tucked ? edge : pill }
+        Region { item: dock.tucked ? edge : pillHit }
         Region { item: tip.visible ? tip : null }
         Region { item: tip.visible && tip.list ? tipBridge : null }
     }
@@ -245,6 +246,16 @@ PanelWindow {
     // franja invisible al borde de abajo para hacer aparecer el dock escondido
     Item { id: edge; anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 3 }
 
+    // Zona de clics de la píldora. La máscara solo se entera de x, y, ancho y alto: con el desplazamiento
+    // de Fusión Anura en un «transform» se quedaba con la posición escondida y el dock no recibía clics.
+    Item {
+        id: pillHit
+        width: pill.width * pill.scale; height: pill.height * pill.scale
+        x: pill.x + (pill.width - width) / 2; y: pill.y + pill.height - height
+    }
+    property real tuckY: dock.tucked ? Theme.dockHeight + Theme.space4 + Theme.barMargin : 0
+    Behavior on tuckY { NumberAnimation { duration: Motion.ambient; easing.type: Motion.fastEasing } }
+
     // ── Píldora ─────────────────────────────────────────────
     GlassPanel {
         id: pill
@@ -255,15 +266,13 @@ PanelWindow {
         radius: Theme.radiusFull
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: dock.tucked ? -(Theme.dockHeight + Theme.space4) : Theme.barMargin
-        Behavior on anchors.bottomMargin { NumberAnimation { duration: Motion.ambient; easing.type: Motion.fastEasing } }
+        // Fusión Anura: tras el bloqueo sube justo detrás de la onda (sin Behavior: la sigue cuadro a cuadro)
+        anchors.bottomMargin: Theme.barMargin - dock.tuckY - (1 - Fusion.chrome) * (Theme.dockHeight + Theme.barMargin + Theme.space4)
         height: Theme.dockHeight
         width: row.implicitWidth + Theme.space3 * 2
         // tamaño del dock: chico, normal o grande (crece desde abajo)
         scale: ({ chico: 0.85, grande: 1.15 })[Prefs.dockSize] ?? 1
         transformOrigin: Item.Bottom
-        // Fusión Anura: tras el bloqueo sube justo detrás de la onda
-        transform: Translate { y: (1 - Fusion.chrome) * (Theme.dockHeight + Theme.barMargin + Theme.space4) }
 
         // brillo en el canto superior del dock, justo sobre el ícono apuntado
         Rectangle {
