@@ -5,6 +5,7 @@
 #   centrar               tamaño cómodo y centrada (Super+C)
 #   zona fx fy fw fh [0xdir]  zona del selector de acople (Super+Z): fracciones del área libre,
 #                         con el mismo hueco entre ventanas que el mosaico; sin dirección, la activa
+#   marco                 posición y tamaño de la ventana activa con su barra (para la captura)
 #   area                  JSON con la ventana activa y el área libre de su monitor (para el selector)
 #   escritorio            esconde todas las ventanas del escritorio actual y las vuelve a mostrar (Super+D)
 #   restaurar-todas       trae de vuelta todas las minimizadas
@@ -142,6 +143,24 @@ def area_json():
     print(json.dumps({"addr": w["address"], "clase": w.get("class", ""), "titulo": w.get("title", ""),
                       "x": x - mon["x"], "y": y - mon["y"], "w": ancho, "h": alto, "hueco": HUECO,
                       "monitor": mon.get("name", "")}))
+
+
+def marco():
+    """Geometría para grim de la ventana activa con su barra, sin salirse del monitor."""
+    w = j("activewindow")
+    if not w or not w.get("address"):
+        return
+    mon = next((m for m in j("monitors") if m["id"] == w.get("monitor")), None) or j("monitors")[0]
+    s = mon.get("scale", 1) or 1
+    ancho, alto = mon["width"], mon["height"]
+    if mon.get("transform", 0) % 2:
+        ancho, alto = alto, ancho
+    b = 0 if w.get("fullscreen") == 2 else alto_barra(w)
+    x1, y1 = max(w["at"][0], mon["x"]), max(w["at"][1] - b, mon["y"])
+    x2 = min(w["at"][0] + w["size"][0], mon["x"] + ancho / s)
+    y2 = min(w["at"][1] + w["size"][1], mon["y"] + alto / s)
+    if x2 > x1 and y2 > y1:
+        print(f"{int(x1)},{int(y1)} {int(x2 - x1)}x{int(y2 - y1)}")
 
 
 def centrar():
@@ -298,6 +317,6 @@ def vigilar():
 
 orden = sys.argv[1] if len(sys.argv) > 1 else ""
 {"izquierda": lambda: mitad("izquierda"), "derecha": lambda: mitad("derecha"),
- "arriba": lambda: mitad("arriba"), "abajo": lambda: mitad("abajo"), "centrar": centrar,
+ "arriba": lambda: mitad("arriba"), "abajo": lambda: mitad("abajo"), "centrar": centrar, "marco": marco,
  "escritorio": escritorio, "restaurar-todas": restaurar_todas, "vigilar": vigilar, "area": area_json,
  "zona": lambda: zona(*[float(v) for v in sys.argv[2:6]], *(sys.argv[6:7]))}.get(orden, lambda: print(__doc__ or "uso: anura-ventana izquierda|derecha|centrar|escritorio|restaurar-todas"))()

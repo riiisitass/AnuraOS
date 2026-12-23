@@ -1,4 +1,5 @@
 #!/bin/bash
+export LC_ALL=C      # punto decimal, no coma
 # Lupa de pantalla: Super + «+» acerca, Super + «-» aleja, Super + 0 vuelve a normal.
 # Agranda alrededor del puntero (cursor:zoom_factor de Hyprland).
 actual=$(hyprctl getoption cursor:zoom_factor 2>/dev/null | awk '/float/ {print $2}')
