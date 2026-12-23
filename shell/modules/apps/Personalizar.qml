@@ -94,7 +94,7 @@ AppWindow {
         ["Reloj en la Isla Dinámica", "barra", "hora barra isla"], ["Esquina activa", "barra", "hot corner"], ["Ocultar el dock siempre", "barra", "dock esconder"], ["Segundos en el reloj", "barra", "hora"], ["Reloj de 12 horas", "barra", "am pm hora"], ["Porcentaje de batería", "barra", "bateria"], ["Aros de rendimiento", "barra", "cpu temperatura"],
         ["Abrir con la tecla Super", "inicio", "lanzador windows menu"], ["Preguntar a Ribbit con «?»", "inicio", "ia asistente"],
         ["Papelera en el escritorio", "escritorio", "basura"], ["Papelera en el dock", "escritorio", "basura"], ["Vaciar la papelera sola", "escritorio", "borrar basura"], ["Actividades", "escritorio", "abrir apps juntas"],
-        ["Widgets", "widgets", "reloj clima musica calendario notas bateria juegos foto"], ["Mesas de widgets", "widgets", "perfil guardar"], ["Diseño", "widgets", "tamaño letra fondo opacidad"],
+        ["Widgets", "widgets", "reloj clima musica calendario notas bateria juegos foto"], ["Ciudad del clima", "widgets", "tiempo pronostico ubicacion lugar"], ["Mesas de widgets", "widgets", "perfil guardar"], ["Diseño", "widgets", "tamaño letra fondo opacidad"],
         ["No molestar", "notificaciones", "silencio avisos"], ["Silencio de noche", "notificaciones", "avisos"], ["Tu celular", "notificaciones", "telefono android iphone kde connect"],
         ["Modos", "modos", "modo juego rendimiento ahorro bateria"], ["Juegos de Windows", "modos", "proton fsr mangohud fps steam"], ["DNS", "modos", "internet anuncios adguard quad9 cloudflare privacidad"],
         ["Sonidos", "sonidos", "audio volumen"], ["Velocidad del puntero", "raton", "mouse raton cursor sensibilidad"], ["Desplazamiento natural", "raton", "rueda touchpad"], ["Repetición de teclas", "raton", "teclado"],
@@ -388,7 +388,7 @@ AppWindow {
                                 // vista previa real: el fondo actual detrás de un panel con la translucidez del perfil
                                 Image {
                                     anchors.fill: parent
-                                    source: "file://" + Wallpaper.source
+                                    source: Paths.url(Wallpaper.source)
                                     sourceSize.width: 320
                                     fillMode: Image.PreserveAspectCrop
                                     asynchronous: true
@@ -449,7 +449,7 @@ AppWindow {
                                 on: Prefs.widgetLayout === modelData[0]; title: modelData[1]; sub: modelData[2]
                                 onPicked: { Prefs.set("widgetLayout", modelData[0]); Desk.arrange(modelData[0]) }
                                 // miniatura del escritorio: el fondo real con los widgets como vidrio
-                                Image { anchors.fill: parent; source: "file://" + Wallpaper.source; sourceSize.width: 320; fillMode: Image.PreserveAspectCrop; asynchronous: true }
+                                Image { anchors.fill: parent; source: Paths.url(Wallpaper.source); sourceSize.width: 320; fillMode: Image.PreserveAspectCrop; asynchronous: true }
                                 Bar { visible: lo.modelData[0] === "clean"; anchors.horizontalCenter: parent.horizontalCenter; y: 10; width: 40; height: 10 }
                                 Column {
                                     visible: lo.modelData[0] === "izquierda" || lo.modelData[0] === "derecha"
@@ -549,7 +549,7 @@ AppWindow {
                             readonly property bool on: video ? VideoWall.video === modelData.path : VideoWall.video === "" && Wallpaper.source === modelData.path
                             width: (parent.width - Theme.space3 * 3) / 4; height: width * 0.58; radius: Theme.radiusMd; clip: true
                             color: "transparent"; border.width: on ? 3 : 1; border.color: on ? Theme.accentPurple : Theme.innerBorder
-                            Image { anchors.fill: parent; anchors.margins: parent.border.width; source: "file://" + (parent.video ? modelData.thumb : modelData.path); sourceSize.width: 400; fillMode: Image.PreserveAspectCrop; asynchronous: true
+                            Image { anchors.fill: parent; anchors.margins: parent.border.width; source: Paths.url(parent.video ? modelData.thumb : modelData.path); sourceSize.width: 400; fillMode: Image.PreserveAspectCrop; asynchronous: true
                                     // acercamiento suave al pasar el puntero
                                     scale: wpMa.containsMouse ? 1.06 : 1
                                     Behavior on scale { NumberAnimation { duration: Motion.ambient; easing.type: Easing.OutCubic } } }
@@ -613,7 +613,7 @@ AppWindow {
                 SectionTitle { title: "Resumen"; sub: "Tu escritorio de un vistazo." }
                 Rectangle {
                     width: parent.width; height: 260; radius: Theme.radiusLg; clip: true; color: "transparent"
-                    Image { anchors.fill: parent; source: "file://" + Wallpaper.source; sourceSize.width: 1200; fillMode: Image.PreserveAspectCrop }
+                    Image { anchors.fill: parent; source: Paths.url(Wallpaper.source); sourceSize.width: 1200; fillMode: Image.PreserveAspectCrop }
                     // barra y dock a la misma escala que los widgets (miniW.k)
                     Rectangle { x: miniW.ox + 8 * miniW.k; y: 8 * miniW.k; width: 150 * miniW.k; height: 42 * miniW.k; radius: height / 2; color: Theme.glassBase }
                     Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 8 * miniW.k; width: 160 * miniW.k; height: 42 * miniW.k; radius: height / 2; color: Theme.glassBase }
@@ -821,7 +821,7 @@ AppWindow {
                 SectionTitle { title: "Bloqueo"; sub: "La pantalla de bloqueo usa tu fondo y muestra música, avisos y batería." }
                 Rectangle {
                     width: parent.width; height: width * 0.5; radius: Theme.radiusLg; clip: true; color: "transparent"
-                    Image { anchors.fill: parent; source: "file://" + Wallpaper.source; sourceSize.width: 900; fillMode: Image.PreserveAspectCrop }
+                    Image { anchors.fill: parent; source: Paths.url(Wallpaper.source); sourceSize.width: 900; fillMode: Image.PreserveAspectCrop }
                     LockFace { anchors.fill: parent; k: parent.height / 940 }
                     // avisos y contraseña, en miniatura
                     Rectangle {
@@ -1280,6 +1280,40 @@ AppWindow {
                     }
                 }
 
+                // ── Clima: ciudad elegida a mano (vacía = la de la conexión, que a veces apunta a otra) ──
+                Item { width: 1; height: Theme.space3 }
+                SectionTitle { title: "Ciudad del clima"; sub: "Vale para el widget, el panel del reloj, el bloqueo y el modo «Según el sol»." }
+                Row {
+                    width: parent.width; spacing: Theme.space2
+                    Rectangle {
+                        width: parent.width - saveCity.width - autoCity.width - Theme.space2 * 2; height: 40; radius: Theme.radiusMd; color: Theme.surfaceHigh
+                        border.width: 1; border.color: cityIn.activeFocus ? Theme.accentPurple : Theme.innerBorder
+                        TextInput {
+                            id: cityIn
+                            anchors.fill: parent; anchors.leftMargin: Theme.space3; anchors.rightMargin: Theme.space3
+                            verticalAlignment: TextInput.AlignVCenter; clip: true; maximumLength: 60
+                            color: Theme.textPrimary; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize
+                            text: Prefs.weatherCity
+                            onAccepted: if (saveCity.enabled) saveCity.clicked()
+                            Txt { anchors.fill: parent; verticalAlignment: Text.AlignVCenter; visible: cityIn.text === "" && !cityIn.activeFocus
+                                  text: "Ciudad, país (por ejemplo: Concepción, Chile)"; color: Theme.textSecondary; opacity: 0.7; elide: Text.ElideRight }
+                        }
+                    }
+                    GlassButton {
+                        id: saveCity
+                        text: Weather.searching ? "Buscando…" : "Usar"; primary: true; opacity: enabled ? 1 : 0.5
+                        enabled: !Weather.searching && cityIn.text.trim() !== "" && cityIn.text.trim() !== Prefs.weatherCity
+                        onClicked: Weather.choose(cityIn.text.trim())
+                    }
+                    GlassButton { id: autoCity; text: "Automática"; opacity: enabled ? 1 : 0.5; enabled: Prefs.weatherCity !== "" && !Weather.searching; onClicked: { cityIn.text = ""; Weather.choose("") } }
+                }
+                Txt {
+                    width: parent.width; font.pixelSize: Theme.labelSize; color: Weather.problem !== "" ? Theme.error : Theme.textSecondary
+                    text: Weather.problem !== "" ? Weather.problem
+                        : Weather.temp === "" ? "Todavía no hay datos del clima" : (Prefs.weatherCity === "" ? "Ubicación automática: " : "Encontrada: ") + Weather.where + " · " + Weather.temp
+                    Component.onCompleted: Weather.refresh()
+                }
+
                 // ── Mesas: el conjunto completo guardado con un nombre ──
                 Item { width: 1; height: Theme.space3 }
                 SectionTitle { title: "Mesas de widgets"; sub: "Guarda cómo tienes el escritorio y cambia todo de un clic. Lo que había queda en «Anterior»." }
@@ -1361,7 +1395,7 @@ AppWindow {
                     readonly property string st: Desk.opt("clock", "style", "normal")
                     width: parent.width; height: 260; radius: Theme.radiusLg; clip: true
                     color: Theme.surfaceHigh
-                    Image { anchors.fill: parent; source: "file://" + Wallpaper.source; sourceSize.width: 900; fillMode: Image.PreserveAspectCrop; asynchronous: true }
+                    Image { anchors.fill: parent; source: Paths.url(Wallpaper.source); sourceSize.width: 900; fillMode: Image.PreserveAspectCrop; asynchronous: true }
                     Rectangle {
                         anchors.centerIn: parent
                         width: 340
@@ -1467,7 +1501,7 @@ AppWindow {
                                 width: 96; height: 64; radius: Theme.radiusMd; clip: true
                                 color: "transparent"
                                 border.width: bTile.on ? 2 : 1; border.color: bTile.on ? Theme.accentPurple : Theme.innerBorder
-                                Image { anchors.fill: parent; anchors.margins: parent.border.width; source: "file://" + Wallpaper.source; sourceSize.width: 200; fillMode: Image.PreserveAspectCrop; asynchronous: true }
+                                Image { anchors.fill: parent; anchors.margins: parent.border.width; source: Paths.url(Wallpaper.source); sourceSize.width: 200; fillMode: Image.PreserveAspectCrop; asynchronous: true }
                                 // una mini tarjeta con ese fondo
                                 Rectangle {
                                     anchors.centerIn: parent; width: 60; height: 36; radius: 8
@@ -1537,7 +1571,7 @@ AppWindow {
                             if (phoneSet.installed) { Prefs.set("phone", true); return }
                             phoneSet.installing = true
                             Quickshell.execDetached(["anura-tarea", "--titulo", "Tu celular", "--", "sh", "-c",
-                                '[ -s /var/lib/pacman/sync/extra.db ] && pacman -Si kdeconnect >/dev/null 2>&1 || { echo "Actualizando la lista de paquetes…"; sudo pacman -Sy || exit; }; sudo pacman -S --needed kdeconnect && sudo /usr/lib/anura/ufw-celular'])
+                                'anura-instalar kdeconnect && sudo /usr/lib/anura/ufw-celular'])
                         }
                     }
                 }

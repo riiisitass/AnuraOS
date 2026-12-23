@@ -887,6 +887,18 @@ PanelWindow {
                     HoverHandler { id: lh }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { wmenu.visible = false; Desk.leave(win.wid) } }
                 }
+                Rectangle {
+                    visible: win.wid === "weather"
+                    width: parent.width; height: 36; radius: Theme.radiusMd
+                    color: cyh.hovered ? Theme.hoverTint : "transparent"
+                    Row {
+                        x: Theme.space2; anchors.verticalCenter: parent.verticalCenter; spacing: Theme.space3
+                        Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "mark-location-symbolic"; size: 16 }
+                        Txt { anchors.verticalCenter: parent.verticalCenter; width: 240; text: "Cambiar la ciudad…"; elide: Text.ElideRight }
+                    }
+                    HoverHandler { id: cyh }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { wmenu.visible = false; Overlays.app("personalizar", "widgets") } }
+                }
                 // estilo, letra y fondo con vista previa: en Personalizar › Widgets
                 Rectangle {
                     width: parent.width; height: 36; radius: Theme.radiusMd
