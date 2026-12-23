@@ -61,7 +61,7 @@ cmd_mitigaciones() {
     ribbit_need_root "$modo"
     sed -i -E 's/ ?mitigations=off//g' "$g"
     if [[ $modo == off ]]; then
-        sed -i -E 's/^(GRUB_CMDLINE_LINUX_DEFAULT=")/\1mitigations=off /' "$g"
+        sed -i -E "s/^(GRUB_CMDLINE_LINUX_DEFAULT=[\"'])/\\1mitigations=off /" "$g"
     fi
     if [[ ${RIBBIT_NO_ROOT:-0} != 1 ]]; then
         grub-mkconfig -o "$RIBBIT_ROOT/boot/grub/grub.cfg" >/dev/null 2>&1 || ribbit_die "grub-mkconfig falló; el cambio no quedó aplicado."
