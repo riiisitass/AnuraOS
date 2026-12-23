@@ -53,6 +53,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("anura-shell")
     hl.exec_cmd("wl-paste --type text --watch cliphist store")
     hl.exec_cmd("anura-anr")
+    hl.exec_cmd("anura-apps-pendientes")     -- apps elegidas al instalar que quedaron para después
     hl.exec_cmd("anura-ventana vigilar")
     hl.exec_cmd("wl-paste --type image --watch cliphist store")
 end)

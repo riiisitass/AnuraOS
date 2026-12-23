@@ -1,0 +1,38 @@
+#!/bin/bash
+# Apps elegidas en «Tus apps» del instalador que quedaron para después (o no se pudieron descargar). El
+# instalador las anota en ~/.local/state/anura/apps-pendientes: «id de Flathub <tab> nombre» por línea.
+#   (sin nada)   al iniciar sesión: con internet, ofrece instalarlas; si no se responde, vuelve a ofrecerlas
+#                en el próximo inicio
+#   --instalar   las instala en esta terminal; las que fallen siguen anotadas
+estado=${XDG_STATE_HOME:-$HOME/.local/state}/anura
+lista=$estado/apps-pendientes
+[ -s "$lista" ] || exit 0
+
+if [ "${1:-}" = --instalar ]; then
+    sudo flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || exit
+    falla=0; quedan=$(mktemp) || exit
+    while IFS=$'\t' read -r id nombre <&3; do
+        [[ $id =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || continue
+        flatpak info "$id" >/dev/null 2>&1 && continue
+        echo; echo "Instalando ${nombre:-$id}…"
+        sudo flatpak install --system -y --noninteractive flathub "$id" || { printf '%s\t%s\n' "$id" "$nombre" >> "$quedan"; falla=1; }
+    done 3< "$lista"
+    if [ "$falla" = 1 ]; then cat "$quedan" > "$lista"; else rm -f "$lista"; fi
+    rm -f "$quedan"
+    [ "$falla" = 0 ] || { echo; echo "Algunas no se instalaron: se volverán a ofrecer en el próximo inicio de sesión."; }
+    exit "$falla"
+fi
+
+# la bienvenida ocupa toda la pantalla: se espera a que termine
+until [ -e "$estado/setup.json" ]; do sleep 5; done
+# hasta una hora esperando internet
+red() { curl -sfI --max-time 8 -o /dev/null https://dl.flathub.org/repo/flathub.flatpakrepo; }
+for _ in {1..120}; do red && break; sleep 30; done
+red || exit 0
+nombres=$(cut -f2 "$lista" | paste -sd, | sed 's/,/, /g')
+r=$(notify-send -a AnuraOS -u critical -i system-software-install -A instalar=Instalar -A no="No, gracias" \
+    "Tus apps están pendientes" "Elegiste al instalar: $nombres")
+case $r in
+    instalar) exec anura-tarea --titulo "Tus apps" -- anura-apps-pendientes --instalar ;;
+    no) rm -f "$lista" ;;
+esac
