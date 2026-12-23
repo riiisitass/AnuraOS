@@ -72,8 +72,10 @@ PanelWindow {
 
     Process {
         id: locker
+        // su salida va a /dev/null: si el shell se reinicia con la pantalla bloqueada, hyprlock moría al escribir
+        // en una tubería cortada justo al desbloquear, y Hyprland dejaba su pantalla de error
         // con la pantalla bloqueada nadie te escucha: el micrófono se silencia y vuelve como estaba al entrar
-        command: ["sh", "-c", "pidof hyprlock >/dev/null && exit 0; m=0; wpctl get-volume @DEFAULT_AUDIO_SOURCE@ 2>/dev/null | grep -q MUTED || { wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 1 && m=1; }; hyprlock; [ $m = 1 ] && wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0; true"]
+        command: ["sh", "-c", "pidof hyprlock >/dev/null && exit 0; m=0; wpctl get-volume @DEFAULT_AUDIO_SOURCE@ 2>/dev/null | grep -q MUTED || { wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 1 && m=1; }; hyprlock >/dev/null 2>&1 </dev/null; [ $m = 1 ] && wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0; true"]
         onExited: win.release()
     }
 
