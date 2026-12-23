@@ -48,7 +48,7 @@
 	<command>sh -c 'qs -p "$HOME/.config/anura/shell/shell.qml" ipc call wallpaper set "$1"' fondo %f</command>
 	<description>Pone esta imagen de fondo del escritorio</description>
 	<range>1-1</range>
-	<patterns>*.png;*.jpg;*.jpeg;*.webp;*.PNG;*.JPG;*.JPEG</patterns>
+	<patterns>*.png;*.jpg;*.jpeg;*.webp;*.avif;*.bmp;*.jfif;*.PNG;*.JPG;*.JPEG;*.WEBP</patterns>
 	<image-files/>
 </action>
 <action>
@@ -127,7 +127,7 @@
 	<command>sh -c 'qs -p "$HOME/.config/anura/shell/shell.qml" ipc call wallpaper video "$1"' fondo %f</command>
 	<description>El video queda de fondo de pantalla, sin sonido y en bucle; se pausa al jugar o con una ventana a pantalla completa</description>
 	<range>1-1</range>
-	<patterns>*.mp4;*.webm;*.mkv;*.MP4;*.WEBM;*.MKV</patterns>
+	<patterns>*.mp4;*.webm;*.mkv;*.mov;*.MP4;*.WEBM;*.MKV;*.MOV</patterns>
 	<video-files/>
 </action>
 <action>
