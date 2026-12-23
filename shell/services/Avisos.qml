@@ -97,10 +97,10 @@ print(n)`]
                 Notifs.cue("device-added")
                 Notifs.toast("Dispositivo conectado", (label || dev.replace("/dev/", "")) + " · " + size, "drive-removable-media-symbolic", {
                     actions: [
-                        { t: "Abrir", a: () => Quickshell.execDetached(["sh", "-c", 'p=$(lsblk -no MOUNTPOINT "$1" | head -1); [ -n "$p" ] || { udisksctl mount -b "$1" >/dev/null; p=$(lsblk -no MOUNTPOINT "$1" | head -1); }; [ -n "$p" ] && exec thunar "$p"', "abrir", dev]) },
-                        { t: "Expulsar", a: () => Quickshell.execDetached(["sh", "-c", 'udisksctl unmount -b "$1" >/dev/null 2>&1; udisksctl power-off -b "$1" >/dev/null 2>&1; notify-send -a AnuraOS "Ya puedes quitarlo" "$1"', "expulsar", dev]) }
+                        { t: "Abrir", a: () => Quickshell.execDetached(["anura-usb", "abrir", dev]) },
+                        { t: "Expulsar", a: () => Quickshell.execDetached(["anura-usb", "expulsar", dev]) }
                     ],
-                    tap: () => Quickshell.execDetached(["sh", "-c", 'p=$(lsblk -no MOUNTPOINT "$1" | head -1); [ -n "$p" ] || { udisksctl mount -b "$1" >/dev/null; p=$(lsblk -no MOUNTPOINT "$1" | head -1); }; [ -n "$p" ] && exec thunar "$p"', "abrir", dev])
+                    tap: () => Quickshell.execDetached(["anura-usb", "abrir", dev])
                 })
             }
         }

@@ -1,0 +1,26 @@
+#!/bin/sh
+# Memorias USB y discos conectados (avisos del escritorio, services/Avisos.qml):
+#   anura-usb abrir /dev/sdX1      lo monta si hace falta y lo abre en Archivos
+#   anura-usb expulsar /dev/sdX1   desmonta todas las particiones del disco y lo apaga. Solo dice «Ya puedes
+#                                  quitarlo» si de verdad se pudo: quitarlo con archivos a medio escribir los pierde
+d=${2:-}
+[ -b "$d" ] || { notify-send -a AnuraOS -i dialog-warning "El dispositivo ya no está" "Vuelve a conectarlo"; exit 1; }
+nombre=$(lsblk -dno LABEL "$d"); nombre=${nombre:-${d#/dev/}}
+error() { notify-send -a AnuraOS -u critical -i dialog-warning "$1" "$2"; exit 1; }
+donde() { lsblk -no MOUNTPOINT "$d" | sed '/^$/d' | head -1; }
+case ${1:-} in
+    abrir)
+        p=$(donde)
+        [ -n "$p" ] || { e=$(udisksctl mount -b "$d" 2>&1 >/dev/null); p=$(donde); }
+        [ -n "$p" ] || error "No se pudo abrir «$nombre»" "${e##*: }"
+        exec thunar "$p" ;;
+    expulsar)
+        disco=$(lsblk -no PKNAME "$d" | head -1); disco=/dev/${disco:-${d#/dev/}}
+        for x in $(lsblk -lnpo NAME,MOUNTPOINT "$disco" | awk '$2 { print $1 }'); do
+            udisksctl unmount -b "$x" >/dev/null 2>&1 ||
+                error "«$nombre» está en uso" "No lo quites todavía: cierra los archivos y ventanas que lo usan y vuelve a expulsarlo"
+        done
+        udisksctl power-off -b "$disco" >/dev/null 2>&1    # no todos los lectores se apagan; ya está desmontado
+        notify-send -a AnuraOS -i drive-removable-media "Ya puedes quitarlo" "$nombre" ;;
+    *) echo "Uso: anura-usb abrir|expulsar <dispositivo>" >&2; exit 2 ;;
+esac
