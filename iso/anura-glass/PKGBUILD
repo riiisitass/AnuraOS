@@ -3,7 +3,7 @@
 # Plymouth, GRUB y Calamares. Reemplaza a los paquetes de la v1. scripts/build-iso.sh arma root/ antes de makepkg.
 pkgname=anura-glass
 pkgver=2.0
-pkgrel=21
+pkgrel=22
 pkgdesc="Escritorio Tonal Translúcido de AnuraOS v2 (Quickshell + Hyprland)"
 arch=('any')
 url="https://web.anuraos.workers.dev"
@@ -13,7 +13,7 @@ conflicts=('ranitax-glass' 'ranitax-desktop' 'ranitax-interfaz' 'ranitax-sddm-th
 replaces=('ranitax-glass' 'ranitax-desktop' 'ranitax-interfaz' 'ranitax-sddm-theme' 'ranitax-branding')
 depends=(
   # Escritorio y shell
-  'hyprland' 'anura-hyprbars' 'hypridle' 'hyprlock' 'hyprsunset' 'hyprpicker'
+  'hyprland' 'anura-hyprbars' 'anura-depth' 'hypridle' 'hyprlock' 'hyprsunset' 'hyprpicker'
   'xdg-desktop-portal-hyprland' 'xdg-desktop-portal-gtk' 'xdg-utils'
   'quickshell' 'qt6-declarative' 'qt6-svg' 'qt6-multimedia' 'qt6-multimedia-ffmpeg'
   'networkmanager' 'bluez' 'upower' 'power-profiles-daemon' 'pipewire' 'wireplumber' 'playerctl'

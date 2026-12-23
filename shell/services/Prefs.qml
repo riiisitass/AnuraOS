@@ -68,6 +68,7 @@ Singleton {
     property bool lockShortDate: false
     property string lockNotifs: "privado"         // avisos en el bloqueo: todo | privado (sin el mensaje) | no
     property bool lockAlbum: true                 // fondo con los colores del álbum al ampliar la carátula
+    property bool clockDepth: true                // efecto profundidad: la hora detrás del personaje del fondo
     property bool lockClassic: false              // bloquear con hyprlock
     readonly property var lockClockStyle: lockClocks[lockClock] ?? lockClocks.inter
     property int screenOffMinutes: 11             // 0 = nunca
@@ -103,7 +104,7 @@ Singleton {
     property bool askWithQuestion: true       // «?» en el lanzador pregunta a Ribbit
 
     readonly property string path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/anura/prefs.json"
-    readonly property var keys: ["cmdAutoClose", "ccTiles", "glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "autoHideWidgets", "widgetLayout", "sound", "displayName", "rounding", "gaps", "profile", "dimInactive", "gameFreeze", "gameFocus", "lockMinutes", "lockClock", "lockWeight", "lockBright", "lockGlass", "lockTall", "lockTone", "lockShortDate", "lockNotifs", "lockAlbum", "lockClassic", "unlockAnim", "lockWater", "systemSounds", "showActiveApp", "showTrash", "dockTrash", "snapGrid", "showDesktopFiles", "clockSeconds", "clock12h", "batteryPercent", "barPerf", "autoGameMode", "mangohud", "replay", "gameFsr", "protonWayland", "chargeLimit", "doNotDisturb", "launches", "hiddenApps", "iconOrder", "iconPos", "superLauncher", "askWithQuestion", "windowButtons", "tiling", "mutedApps", "quietNights", "phone", "autoDark", "autoNightLight", "sunSchedule", "sunTimes", "wallRotate", "kbLayout", "mouseSpeed", "naturalScroll", "tapClick", "repeatRate", "repeatDelay", "scale", "hotCorner", "dockAutoHide", "dockSize", "trashAutoClean", "screenOffMinutes", "suspendMinutes", "keyOverrides", "customKeys"]
+    readonly property var keys: ["cmdAutoClose", "ccTiles", "glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "autoHideWidgets", "widgetLayout", "sound", "displayName", "rounding", "gaps", "profile", "dimInactive", "gameFreeze", "gameFocus", "lockMinutes", "lockClock", "lockWeight", "lockBright", "lockGlass", "lockTall", "lockTone", "lockShortDate", "lockNotifs", "lockAlbum", "lockClassic", "clockDepth", "unlockAnim", "lockWater", "systemSounds", "showActiveApp", "showTrash", "dockTrash", "snapGrid", "showDesktopFiles", "clockSeconds", "clock12h", "batteryPercent", "barPerf", "autoGameMode", "mangohud", "replay", "gameFsr", "protonWayland", "chargeLimit", "doNotDisturb", "launches", "hiddenApps", "iconOrder", "iconPos", "superLauncher", "askWithQuestion", "windowButtons", "tiling", "mutedApps", "quietNights", "phone", "autoDark", "autoNightLight", "sunSchedule", "sunTimes", "wallRotate", "kbLayout", "mouseSpeed", "naturalScroll", "tapClick", "repeatRate", "repeatDelay", "scale", "hotCorner", "dockAutoHide", "dockSize", "trashAutoClean", "screenOffMinutes", "suspendMinutes", "keyOverrides", "customKeys"]
     // solo estas cambian Hyprland: las demás no mandan un hyprctl cada vez
     readonly property var visualKeys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "rounding", "gaps", "dimInactive", "windowButtons", "tiling", "kbLayout", "mouseSpeed", "naturalScroll", "tapClick", "repeatRate", "repeatDelay", "scale"]
     property bool _loaded: false
@@ -233,7 +234,9 @@ Singleton {
         printErrors: false
         onLoaded: {
             let o = {}
-            try { o = JSON.parse(text()); root.keys.forEach(k => { if (o[k] !== undefined) root[k] = o[k] }) } catch (e) {}
+            try { o = JSON.parse(text()); root.keys.forEach(k => { if (o[k] !== undefined) root[k] = o[k] }) }
+            // dañado: se parte de las de fábrica, pero el archivo se conserva al lado para poder rescatarlo
+            catch (e) { if (text().trim() !== "") Quickshell.execDetached(["cp", "-f", root.path, root.path + ".danado"]) }
             if (o.lightMode === undefined) ramProbe.running = true
             root._loaded = true
             root.apply()
