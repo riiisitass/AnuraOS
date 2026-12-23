@@ -53,8 +53,7 @@ PopoverCard {
             echo "ip=$ip"
             if [ -z "$dev" ]; then :   # sin conexión no hay cable ni señal que mostrar
             elif [ -d "/sys/class/net/$dev/wireless" ]; then
-                nmcli -t -f IN-USE,SSID,SIGNAL,RATE,SECURITY dev wifi 2>/dev/null | grep '^\\*' | head -1 | \
-                    awk -F: '{print "ssid="$2; print "signal="$3" %"; print "speed="$4; print "security="$5}'
+                nmcli -t -f IN-USE,SSID,SIGNAL,RATE,SECURITY dev wifi 2>/dev/null | sed -n 's/^\\*/wifi=*/p' | head -1
             else
                 s=$(cat /sys/class/net/$dev/speed 2>/dev/null); [ -n "$s" ] && [ "$s" -gt 0 ] 2>/dev/null && echo "speed=$s Mbps"
                 echo "signal=Cable"
@@ -64,7 +63,10 @@ PopoverCard {
                 const o = { ip: "—", speed: "—", signal: "—", security: "", ssid: "" }
                 for (const l of text.split("\n")) {
                     const i = l.indexOf("=")
-                    if (i > 0 && l.slice(i + 1) !== "") o[l.slice(0, i)] = l.slice(i + 1)
+                    if (l.startsWith("wifi=")) {      // el nombre de la red puede llevar «:»
+                        const f = SystemStatus.nmFields(l.slice(5))
+                        o.ssid = f[1] || ""; o.signal = (f[2] || "0") + " %"; o.speed = f[3] || "—"; o.security = f[4] || ""
+                    } else if (i > 0 && l.slice(i + 1) !== "") o[l.slice(0, i)] = l.slice(i + 1)
                 }
                 pop.info = o
             }
