@@ -11,6 +11,7 @@ import "../../services"
 // hyprlock para poder entrar: la marca $XDG_RUNTIME_DIR/anura-bloqueado le avisa.
 Item {
     id: root
+    signal covered()            // Hyprland ya bloqueó: lo que haya debajo no se ve
     signal opened()             // contraseña correcta y pantalla ya abierta
     signal unavailable()        // Hyprland no aceptó el bloqueo: que se encargue hyprlock
     readonly property bool active: lock.locked
@@ -36,6 +37,8 @@ Item {
     }
     // Hyprland confirma el bloqueo (secure) apenas cubre todas las pantallas
     Timer { id: confirm; interval: 3000; onTriggered: if (!lock.locked) { root._done(); root.unavailable() } }
+    readonly property bool secured: lock.secure
+    onSecuredChanged: if (secured) root.covered()
 
     WlSessionLock {
         id: lock

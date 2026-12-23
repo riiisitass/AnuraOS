@@ -821,7 +821,7 @@ AppWindow {
                 Rectangle {
                     width: parent.width; height: width * 0.5; radius: Theme.radiusLg; clip: true; color: "transparent"
                     Image { anchors.fill: parent; source: "file://" + Wallpaper.source; sourceSize.width: 900; fillMode: Image.PreserveAspectCrop }
-                    LockFace { anchors.fill: parent; k: parent.width / 1500 }
+                    LockFace { anchors.fill: parent; k: parent.height / 940 }
                     // avisos y contraseña, en miniatura
                     Rectangle {
                         visible: Prefs.lockNotifs !== "no"
@@ -877,7 +877,7 @@ AppWindow {
                             required property string modelData
                             anchors.verticalCenter: parent.verticalCenter
                             width: 28; height: 28; radius: 14
-                            color: modelData || (Theme.isDark ? "white" : "#11151E")
+                            color: modelData || "white"
                             border.width: Prefs.lockTone === modelData ? 3 : 1; border.color: Prefs.lockTone === modelData ? Theme.accentPurple : Theme.innerBorder
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Prefs.set("lockTone", toneDot.modelData) }
                         }

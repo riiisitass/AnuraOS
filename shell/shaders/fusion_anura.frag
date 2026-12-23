@@ -112,8 +112,8 @@ void main() {
 
     float lockShade = lockMask * smoothstep(0.25, 1.05, centerDist) * mix(0.08, 0.22, uDark);
     col *= (1.0 - lockShade);
-    float clockVeil = lockMask * smoothstep(0.62, 0.04, vUv.y) * mix(0.16, 0.24, uDark);
-    col = mix(col, mix(vec3(0.88, 0.93, 0.98), vec3(0.04, 0.07, 0.13), uDark), clockVeil);
+    float clockVeil = lockMask * smoothstep(0.62, 0.04, vUv.y) * mix(0.20, 0.24, uDark); // de día, azul de cielo: la hora es blanca
+    col = mix(col, mix(vec3(0.10, 0.26, 0.50), vec3(0.04, 0.07, 0.13), uDark), clockVeil);
     col *= (1.0 - uDim);
 
     vec3 bootBg = mix(vec3(0.81, 0.88, 0.96), vec3(0.043, 0.071, 0.125), uDark);

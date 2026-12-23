@@ -75,7 +75,9 @@ PanelWindow {
 
     LockScreen {
         id: secure
-        // la cortina, debajo, toma el mismo aspecto antes de abrirse
+        // tapada por el bloqueo, la cortina toma ya el mismo aspecto (zoom, desenfoque y velo): al abrirse
+        // la onda «Gota de Cristal» parte de la misma imagen, sin salto
+        onCovered: if (surf.ok) surf.look = 1
         onOpened: { if (surf.ok) surf.look = 1; win.release() }
         onUnavailable: locker.running = true
     }
@@ -188,12 +190,24 @@ PanelWindow {
     // en el live la cortina es el bloqueo: toma el aspecto «Brisa de Lago» (zoom, desenfoque y velo)
     NumberAnimation { id: lookIn; target: surf; property: "look"; from: 0; to: 1; duration: 700; easing.type: Easing.OutCubic }
     // «Gota de Cristal»: el anillo abre la cortina desde el centro; la barra y el dock entran entre el 30 y el 96 %
-    NumberAnimation {
+    // Avanza con los cuadros que de verdad salen a la pantalla (tope de 200 ms por cuadro): justo al abrir, el
+    // primero puede tardar, y con un reloj normal la onda se perdía entera en un equipo lento
+    QtObject {
         id: wave
-        target: win; property: "lin"; from: 0; to: 1; duration: 1250; easing.type: Easing.Linear
-        onStarted: lookIn.stop()
-        onFinished: { Fusion.chrome = 1; win.active = false; win.lin = 0 }
+        property bool running: false
+        property real last: 0
+        function start() { lookIn.stop(); last = 0; running = true; guard.restart(); win.lin = 0.001 }
+        function step() {
+            const now = Date.now(), dt = last ? Math.min(200, now - last) : 16
+            last = now
+            win.lin = Math.min(1, win.lin + dt / 1250)
+            if (win.lin >= 1) finish()
+        }
+        function finish() { running = false; guard.stop(); Fusion.chrome = 1; win.active = false; win.lin = 0 }
     }
+    Connections { target: surf.Window.window; enabled: wave.running; function onFrameSwapped() { if (wave.running) wave.step() } }
+    // si la pantalla deja de pedir cuadros (se apagó, se desconectó), la cortina no se queda puesta
+    Timer { id: guard; interval: 5000; onTriggered: wave.finish() }
     onLinChanged: if (wave.running) Fusion.chrome = Fusion.outCubic((lin - 0.30) / 0.66)
     // sube y descubre el escritorio
     SequentialAnimation {

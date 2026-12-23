@@ -1,50 +1,48 @@
 import QtQuick
+import QtQuick.Effects
 import "../../theme"
 import "../../components"
 import "../../services"
 
-// Símbolo, hora y fecha del bloqueo. Los comparten la cortina, el bloqueo y la vista previa
-// (mismo lugar en los tres: el paso de uno a otro no salta). `k` lo achica para la miniatura.
+// Fecha y hora del bloqueo, arriba al centro, en la zona despejada del cielo. Las comparten la
+// cortina, el bloqueo y la vista previa (mismo lugar en los tres: el paso de uno a otro no salta).
+// Siempre en claro con sombra suave: sobre un cielo de día se lee mejor que en tinta oscura.
 Item {
     id: root
-    property real k: 1
+    property real k: Math.max(0.7, Math.min(1.5, height / 1080))
     readonly property var st: Prefs.lockClockStyle
-    readonly property color auto: Theme.isDark ? "white" : "#11151E"
-    readonly property color ink: Prefs.lockTone === "" ? auto : Prefs.lockTone
-    readonly property bool crystal: Prefs.lockGlass
-    Image {
-        x: 116 * root.k; y: root.height / 2 - (Prefs.lockTall ? 404 : 352) * root.k
-        width: 64 * root.k; height: width
-        source: Qt.resolvedUrl("../../assets/anura-bloqueo-" + (Theme.isDark ? "noche" : "dia") + ".png")
-        sourceSize: Qt.size(128, 128); smooth: true
-    }
-    Txt {
-        id: hour
-        x: 120 * root.k; y: root.height / 2 - 200 * root.k - height / 2
-        width: implicitWidth
-        text: Qt.formatTime(Clock.now, "HH:mm")
-        font.family: root.st.f; font.pixelSize: Math.round(root.st.s * root.k)
-        font.weight: Prefs.lockWeight > 0 ? Prefs.lockWeight : root.st.w
-        font.features: { "tnum": 1 }
-        // «Cristal»: relleno translúcido con un canto fino; «Sólido»: el color pleno
-        color: root.crystal ? Qt.alpha(root.ink, 0.42) : root.ink
-        style: root.crystal ? Text.Outline : Text.Normal
-        styleColor: Qt.alpha(root.ink, 0.35)
-        opacity: Prefs.lockBright
-        // dígitos altos: se estiran hacia arriba desde su base, sin tocar la fecha
-        transform: Scale { origin.y: hour.height * 0.8; yScale: Prefs.lockTall ? 1.32 : 1 }
-    }
-    Txt {
-        id: day
-        // blanco o tinta según lo que hay justo detrás (bosque oscuro en un fondo claro, cielo…)
-        readonly property bool overLight: !Theme.isDark && Wallpaper.lightAt(124, (root.height / 2 - 90 * root.k) / root.k - 15, 340, 30)
-        x: 124 * root.k; y: root.height / 2 - 90 * root.k - height / 2
-        width: implicitWidth
-        text: Prefs.lockShortDate ? Clock.date : Clock.longDate
-        font.pixelSize: Math.round(29 * root.k)
-        font.weight: Theme.isDark ? Font.Normal : Font.DemiBold
-        color: Theme.isDark ? Theme.textSecondary : overLight ? "#11151E" : "white"
-        style: Theme.isDark ? Text.Normal : Text.Raised
-        styleColor: overLight ? Qt.rgba(1, 1, 1, 0.45) : Qt.rgba(0, 0, 0, 0.45)
+    readonly property color ink: Prefs.lockTone || "white"
+    readonly property real bottomEdge: box.y + hour.y + hour.height * (Prefs.lockTall ? 1.1 : 0.85)
+    Item {
+        id: box
+        y: root.height * 0.09
+        width: root.width; height: hour.y + hour.height * 1.35
+        // la sombra se calcula solo cuando cambia el texto
+        layer.enabled: true
+        layer.effect: MultiEffect { shadowEnabled: true; shadowColor: "#0A1830"; shadowOpacity: 0.45; shadowBlur: 0.9; blurMax: 32; shadowVerticalOffset: 2 }
+        Txt {
+            id: day
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: implicitWidth
+            text: Prefs.lockShortDate ? Clock.date : Clock.longDate
+            font.pixelSize: Math.round(26 * root.k); font.weight: Font.DemiBold
+            color: Qt.rgba(1, 1, 1, 0.92)
+        }
+        Txt {
+            id: hour
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: day.height - Math.round(6 * root.k)
+            width: implicitWidth
+            text: Qt.formatTime(Clock.now, "HH:mm")
+            font.family: root.st.f; font.pixelSize: Math.round(root.st.s * root.k)
+            font.weight: Prefs.lockWeight > 0 ? Prefs.lockWeight : root.st.w
+            // «Cristal»: deja pasar el fondo y conserva un canto claro; «Sólido»: el color pleno
+            color: Prefs.lockGlass ? Qt.alpha(root.ink, 0.58) : root.ink
+            style: Prefs.lockGlass ? Text.Outline : Text.Normal
+            styleColor: Qt.alpha(root.ink, 0.3)
+            opacity: Prefs.lockBright
+            // dígitos altos: se estiran hacia abajo, sin tocar la fecha
+            transform: Scale { origin.y: hour.height * 0.2; yScale: Prefs.lockTall ? 1.32 : 1 }
+        }
     }
 }
