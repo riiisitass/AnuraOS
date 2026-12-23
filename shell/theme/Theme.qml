@@ -94,6 +94,8 @@ QtObject {
     readonly property color borderSpecular: "transparent"
     // solo separadores de lista donde de verdad hacen falta
     readonly property color dividerColor: isDark ? Qt.rgba(1, 1, 1, 0.04) : inkA(0.04)
+    // rayita que separa grupos dentro de una cápsula (barra, dock, captura): se tiene que ver sin marcar borde
+    readonly property color separator: isDark ? Qt.rgba(1, 1, 1, 0.16) : inkA(0.14)
 
     // ── Nombres anteriores (compatibilidad) ──
     readonly property color glassSmoke: surfaceLowest

@@ -232,6 +232,7 @@ PanelWindow {
                             required property var modelData
                             width: menuCol.width; height: 36; radius: Theme.radiusMd
                             color: ma.containsMouse ? Theme.hoverTint : "transparent"
+                            Behavior on color { ColorAnimation { duration: Motion.fast } }
                             Row {
                                 anchors.verticalCenter: parent.verticalCenter; x: Theme.space3; spacing: Theme.space3
                                 Icon { anchors.verticalCenter: parent.verticalCenter; themeName: modelData.i; size: 16; color: modelData.danger ? Theme.error : Theme.textPrimary }
@@ -252,7 +253,7 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
             spacing: Theme.space2
             rightPadding: Theme.space3
-            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 20; color: Theme.borderSpecular }
+            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 20; color: Theme.separator }
             Icon {
                 anchors.verticalCenter: parent.verticalCenter
                 themeName: leftIsland.activeIcon
@@ -458,7 +459,7 @@ PanelWindow {
                 }
                 // la hora sigue a la vista dentro de la isla (antes colgaba en una ficha bajo la barra,
                 // tapada por las ventanas)
-                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 20; color: Theme.borderSpecular }
+                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 20; color: Theme.separator }
                 Row {
                     visible: Timers.list.length > 0
                     anchors.verticalCenter: parent.verticalCenter; spacing: 5

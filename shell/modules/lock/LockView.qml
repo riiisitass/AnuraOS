@@ -74,6 +74,7 @@ Item {
         signal tapped()
         width: 34; height: width; radius: width / 2
         color: main ? (Theme.isDark ? Theme.textPrimary : Theme.accentSolid) : rh.hovered ? Theme.hoverTint : "transparent"
+        Behavior on color { ColorAnimation { duration: Motion.fast } }
         Icon { anchors.centerIn: parent; themeName: rb.icon; size: rb.width * 0.5; tinted: rb.lit
                color: rb.main ? (Theme.isDark ? "#11151E" : "white") : rb.lit ? Theme.accentPurple : Theme.textPrimary }
         HoverHandler { id: rh; cursorShape: Qt.PointingHandCursor }
@@ -86,6 +87,7 @@ Item {
         signal tapped()
         width: ct.implicitWidth + 24; height: 28; radius: 14
         color: on ? Theme.tonalContainer : chh.hovered ? Theme.pressTint : Theme.hoverTint
+        Behavior on color { ColorAnimation { duration: Motion.fast } }
         Txt { id: ct; anchors.centerIn: parent; width: implicitWidth; text: chip.text; font.pixelSize: Theme.labelSize; font.weight: Font.Medium; color: chip.on ? Theme.inkOnTonal : Theme.textPrimary }
         HoverHandler { id: chh; cursorShape: Qt.PointingHandCursor }
         TapHandler { onTapped: chip.tapped() }
@@ -258,7 +260,7 @@ Item {
             Txt {
                 visible: who.note === ""
                 anchors.centerIn: parent; width: implicitWidth
-                text: Prefs.displayName || Quickshell.env("USER")
+                text: Prefs.shownName
                 color: "white"; font.pixelSize: Theme.bodySize + 3; font.weight: Font.DemiBold
                 layer.enabled: visible
                 layer.effect: Soft {}

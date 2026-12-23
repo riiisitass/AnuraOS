@@ -67,7 +67,7 @@ OverlayWindow {
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Wallpaper.setAccent(modelData) }
                     }
                 }
-                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 28; color: Theme.borderSpecular }
+                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 28; color: Theme.separator }
                 Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     width: tabsRow.implicitWidth + 6; height: 34; radius: Theme.radiusXs + 2
@@ -219,7 +219,7 @@ OverlayWindow {
             Row {
                 id: wnRow; anchors.centerIn: parent; spacing: Theme.space2
                 Txt { id: wn; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: win.n ? win.items[win.current].name : ""; font.weight: Font.DemiBold }
-                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 14; color: Theme.borderSpecular }
+                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 14; color: Theme.separator }
                 Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: (win.current + 1) + " de " + win.n; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
             }
         }
@@ -258,7 +258,7 @@ OverlayWindow {
                         }
                     }
                 }
-                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 28; color: Theme.borderSpecular }
+                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 28; color: Theme.separator }
                 Row {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: Theme.space3

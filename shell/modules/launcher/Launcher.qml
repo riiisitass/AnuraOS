@@ -318,12 +318,7 @@ OverlayWindow {
         return scored.sort((a, b) => (a.s - b.s) || (uses(b.e) - uses(a.e)) || a.e.name.localeCompare(b.e.name, "es")).map(x => x.e)
     }
 
-    readonly property string userName: {
-        // el nombre elegido en Personalizar › Perfil, o el usuario con mayúscula
-        if (Prefs.displayName) return Prefs.displayName
-        const u = Quickshell.env("USER") || "liveuser"
-        return u.charAt(0).toUpperCase() + u.slice(1)
-    }
+    readonly property string userName: Prefs.shownName
 
     onOpenChanged: if (open) { search.text = ""; category = 0; grid.currentIndex = 0; grid.positionViewAtBeginning(); search.forceActiveFocus() }
     onResultsChanged: { grid.currentIndex = 0; grid.positionViewAtBeginning() }
@@ -584,6 +579,7 @@ esac`, "desinstalar", e.id, e.name])
                                         required property var modelData
                                         width: 52; height: 52; radius: Theme.radiusSm
                                         color: giHover.hovered ? Theme.pressTint : "transparent"
+                                        Behavior on color { ColorAnimation { duration: Motion.fast } }
                                         Icon {
                                             id: giIcon
                                             anchors.centerIn: parent
@@ -628,7 +624,7 @@ esac`, "desinstalar", e.id, e.name])
                 y: grid.currentItem ? grid.currentItem.y + Theme.space1 : 0
                 width: grid.cellWidth - Theme.space2; height: grid.cellHeight - Theme.space2
                 radius: Theme.radiusMd
-                color: Theme.pressTint
+                color: Theme.isDark ? Theme.pressTint : Theme.tonalContainer
                 border.width: 1; border.color: Theme.innerBorder
                 Behavior on x { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: 0.1 } }
                 Behavior on y { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: 0.1 } }
@@ -781,6 +777,7 @@ esac`, "desinstalar", e.id, e.name])
                         required property var modelData
                         width: amc.width; height: 38; radius: Theme.radiusMd
                         color: amh.hovered ? Theme.hoverTint : "transparent"
+                        Behavior on color { ColorAnimation { duration: Motion.fast } }
                         Row {
                             x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; spacing: Theme.space3
                             Icon { anchors.verticalCenter: parent.verticalCenter; themeName: modelData.i; size: 16; color: modelData.danger ? Theme.error : Theme.textPrimary }

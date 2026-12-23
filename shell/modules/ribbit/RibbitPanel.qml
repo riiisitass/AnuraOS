@@ -176,6 +176,7 @@ OverlayWindow {
                             anchors.horizontalCenter: parent.horizontalCenter
                             width: sgT.implicitWidth + 24; height: 32; radius: 16
                             color: sgM.containsMouse ? Theme.pressTint : Theme.hoverTint
+                            Behavior on color { ColorAnimation { duration: Motion.fast } }
                             border.width: 1; border.color: "transparent"
                             Txt { id: sgT; anchors.centerIn: parent; width: implicitWidth; text: modelData; font.pixelSize: Theme.labelSize + 1 }
                             MouseArea { id: sgM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor

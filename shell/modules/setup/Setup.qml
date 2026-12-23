@@ -126,7 +126,7 @@ OverlayWindow {
         // velo equilibrado: deja ver el fondo y asegura contraste (tinta #11151E de día, blanco de noche)
         Rectangle {
             anchors.fill: parent
-            color: Theme.isDark ? Qt.rgba(12/255, 15/255, 24/255, 0.58) : Qt.rgba(248/255, 250/255, 253/255, 0.58)
+            color: Theme.isDark ? Qt.rgba(12/255, 15/255, 24/255, 0.44) : Qt.rgba(248/255, 250/255, 253/255, 0.54)
             Behavior on color { ColorAnimation { duration: 420; easing.type: Easing.InOutQuad } }
         }
     }
@@ -188,15 +188,14 @@ OverlayWindow {
                     }
                 }
             }
-            // baldosa en acento plano (sin bisel ni brillo) con el símbolo animado
+            // baldosa de cristal teñida con el acento: deja ver el bosque, como el avatar del inicio de sesión
             Rectangle {
                 anchors.centerIn: parent; width: 128; height: 128; radius: 34
-                color: Theme.accentSolid
+                color: Qt.alpha(Theme.tonalContainer, Theme.isDark ? 0.72 : 0.8)
                 AnuraLogoAnimated {
                     id: heroLogo
                     anchors.centerIn: parent
                     size: 88
-                    onAccent: true
                     idlePulse: true
                     active: win.shown && win.step === 0 && !win.leaving
                 }
@@ -210,7 +209,7 @@ OverlayWindow {
         }
         Txt {
             anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth
-            text: "Un sistema rápido, personalizable y hecho a tu medida"; color: Qt.alpha(Theme.textPrimary, 0.82); font.pixelSize: Theme.bodySize + 4
+            text: "Un sistema rápido, personalizable y hecho a tu medida"; color: Qt.alpha(Theme.textPrimary, Theme.isDark ? 0.82 : 0.94); font.weight: Theme.isDark ? Font.Normal : Font.Medium; font.pixelSize: Theme.bodySize + 4
             opacity: win.stagger(400); transform: Translate { y: 14 * (1 - win.stagger(400)) }
         }
         Item { width: 1; height: Theme.space1 }
@@ -243,7 +242,7 @@ OverlayWindow {
         }
         Txt {
             anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth
-            text: "Saltar configuración"; color: skipMa.containsMouse ? Theme.textPrimary : Qt.alpha(Theme.textPrimary, 0.74)
+            text: "Saltar configuración"; color: skipMa.containsMouse ? Theme.textPrimary : Qt.alpha(Theme.textPrimary, Theme.isDark ? 0.74 : 0.9); font.weight: Theme.isDark ? Font.Normal : Font.Medium
             opacity: win.stagger(900)
             font.underline: skipMa.containsMouse
             MouseArea { id: skipMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.finish(true) }

@@ -28,6 +28,7 @@ Item {
         signal tapped()
         width: 28; height: width; radius: width / 2
         color: main ? (Theme.isDark ? Theme.textPrimary : Theme.accentSolid) : rh.hovered ? Theme.hoverTint : "transparent"
+        Behavior on color { ColorAnimation { duration: Motion.fast } }
         Icon { anchors.centerIn: parent; themeName: rb.icon; size: rb.glyph; tinted: rb.lit
                color: rb.main ? (Theme.isDark ? "#11151E" : "white") : rb.lit ? Theme.accentPurple : Theme.textPrimary }
         HoverHandler { id: rh; cursorShape: Qt.PointingHandCursor }
@@ -38,6 +39,7 @@ Item {
         visible: Media.players.length > 1
         width: visible ? pc.implicitWidth + 14 : 0; height: 18; radius: 9
         color: ph.hovered ? Theme.pressTint : Theme.surfaceHighest
+        Behavior on color { ColorAnimation { duration: Motion.fast } }
         Txt { id: pc; anchors.centerIn: parent; width: implicitWidth; text: (Media.player?.identity ?? "") + " ⇄"; font.pixelSize: Theme.labelSize - 1; font.weight: Font.Medium }
         HoverHandler { id: ph; cursorShape: Qt.PointingHandCursor }
         TapHandler { onTapped: Media.cyclePlayer() }

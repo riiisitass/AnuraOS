@@ -4,7 +4,7 @@ import "../theme"
 import "../services"
 
 // Carátula de lo que suena, con esquinas redondas de verdad. Se dibuja al doble y se reduce: así el
-// borde queda suave también dentro de un widget agrandado. Sin carátula: una nota sobre el acento.
+// borde queda suave también dentro de un widget agrandado. Sin carátula: una nota sobre cristal teñido.
 Item {
     id: root
     property real radius: Theme.radiusMd
@@ -16,7 +16,7 @@ Item {
         width: root.width * 2; height: root.height * 2
         radius: root.radius * 2
         scale: 0.5; transformOrigin: Item.TopLeft
-        color: root.ready ? "transparent" : Theme.accentSolid
+        color: root.ready ? "transparent" : Theme.tonalContainer
         Image {
             id: img
             anchors.fill: parent
@@ -26,5 +26,5 @@ Item {
             asynchronous: true; smooth: true
         }
     }
-    Icon { visible: !root.ready; anchors.centerIn: parent; themeName: "audio-x-generic-symbolic"; size: root.iconSize; color: "white" }
+    Icon { visible: !root.ready; anchors.centerIn: parent; themeName: "audio-x-generic-symbolic"; size: root.iconSize; color: Theme.inkOnTonal }
 }

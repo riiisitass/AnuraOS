@@ -702,7 +702,7 @@ AppWindow {
                     }
                     Column {
                         anchors.verticalCenter: parent.verticalCenter
-                        Txt { width: implicitWidth; text: Prefs.displayName || Quickshell.env("USER") || "liveuser"; font.pixelSize: Theme.titleSize; font.weight: Font.Bold }
+                        Txt { width: implicitWidth; text: Prefs.shownName; font.pixelSize: Theme.titleSize; font.weight: Font.Bold }
                         Txt { width: implicitWidth; text: "AnuraOS · Arch Linux"; color: Theme.textSecondary }
                     }
                 }

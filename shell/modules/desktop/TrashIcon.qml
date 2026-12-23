@@ -112,6 +112,7 @@ PanelWindow {
                         width: parent.width; height: 38; radius: Theme.radiusMd
                         opacity: (modelData.d || modelData.r) && !win.full ? 0.45 : 1
                         color: th.hovered ? Theme.hoverTint : "transparent"
+                        Behavior on color { ColorAnimation { duration: Motion.fast } }
                         Row {
                             x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; spacing: Theme.space3
                             Icon { anchors.verticalCenter: parent.verticalCenter; themeName: modelData.i; size: 16; color: modelData.d ? Theme.error : Theme.textPrimary }
