@@ -13,9 +13,20 @@ export QS_DISABLE_CRASH_HANDLER=1
 export QT_WAYLAND_FRAME_CALLBACK_TIMEOUT=1000
 log="${XDG_RUNTIME_DIR:-/tmp}/anura-shell.log"
 falls=0; first=$(date +%s)
+# marca que deja el shell mientras la pantalla está bloqueada (modules/lock/LockScreen.qml)
+flag="${XDG_RUNTIME_DIR:-/tmp}/anura-bloqueado"
+rm -f "$flag"
 while :; do
     qs -p "$HOME/.config/anura/shell/shell.qml" >"$log" 2>&1
     code=$?
+    # se fue con la pantalla bloqueada: Hyprland la mantiene cerrada y hyprlock pide la contraseña
+    if [ -e "$flag" ]; then
+        # Hyprland deja que otro programa tome el bloqueo (también con una configuración anterior a esta opción)
+        hyprctl dispatch 'function() hl.config({ misc = { allow_session_lock_restore = true } }) end' >/dev/null 2>&1
+        # si hyprlock también falla, se reintenta hasta 5 veces: nunca queda sin forma de entrar
+        ( for i in 1 2 3 4 5; do pidof hyprlock >/dev/null && exit; hyprlock >/dev/null 2>&1 </dev/null && { rm -f "$flag"; exit; }; sleep 1; done ) &
+        code=1
+    fi
     case $code in 0|130|143) exit 0 ;; esac
     now=$(date +%s)
     if [ $((now - first)) -gt 60 ]; then falls=0; first=$now; fi

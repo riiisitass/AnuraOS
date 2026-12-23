@@ -1,0 +1,93 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import Quickshell.Services.Pam
+import "../../services"
+
+// Bloqueo de verdad: protocolo ext-session-lock (Hyprland no muestra ni deja usar nada más) y la
+// contraseña comprobada por PAM, con las mismas reglas que hyprlock (/etc/pam.d/hyprlock).
+// Si el shell se cae con la pantalla bloqueada, Hyprland la mantiene bloqueada y anura-shell abre
+// hyprlock para poder entrar: la marca $XDG_RUNTIME_DIR/anura-bloqueado le avisa.
+Item {
+    id: root
+    signal opened()             // contraseña correcta y pantalla ya abierta
+    signal unavailable()        // Hyprland no aceptó el bloqueo: que se encargue hyprlock
+    readonly property bool active: lock.locked
+    readonly property string flag: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/anura-bloqueado"
+    property bool _micWas: false
+
+    function engage() {
+        // una actualización cambia los archivos del shell y lo recarga: con la pantalla bloqueada eso la abriría
+        Quickshell.watchFiles = false
+        gate.message = ""; gate.failed = false; gate.leaving = false
+        Quickshell.execDetached(["touch", flag])
+        // con la pantalla bloqueada nadie te escucha: el micrófono vuelve como estaba al entrar
+        _micWas = SystemStatus.hasMic && !SystemStatus.micMuted
+        if (_micWas) SystemStatus.toggleMic()
+        gate.checkCaps()
+        lock.locked = true
+        confirm.restart()
+    }
+    function _done() {
+        Quickshell.execDetached(["rm", "-f", flag])
+        if (_micWas && SystemStatus.micMuted) SystemStatus.toggleMic()
+        Quickshell.watchFiles = true
+    }
+    // Hyprland confirma el bloqueo (secure) apenas cubre todas las pantallas
+    Timer { id: confirm; interval: 3000; onTriggered: if (!lock.locked) { root._done(); root.unavailable() } }
+
+    WlSessionLock {
+        id: lock
+        WlSessionLockSurface {
+            color: "#0B0B10"
+            LockView { anchors.fill: parent; auth: gate; leaving: gate.leaving }
+        }
+    }
+
+    QtObject {
+        id: gate
+        property string message: ""
+        property bool failed: false
+        property bool leaving: false
+        property bool caps: false
+        readonly property bool checking: pam.active || leaving
+        property string _typed: ""
+        signal rejected()
+        signal accepted()
+        function edited() { if (failed) { failed = false; message = "" } }
+        function checkCaps() { capsLater.restart() }
+        function submit(t) {
+            if (!t || checking) return
+            _typed = t; failed = false; message = "Comprobando…"
+            if (!pam.start()) fail("No se pudo comprobar la contraseña")
+        }
+        function fail(m) { _typed = ""; failed = true; message = m; rejected() }
+    }
+    // el estado de Bloq Mayús se consulta al bloquear y al tocar la tecla
+    Timer { id: capsLater; interval: 80; onTriggered: capsProc.running = true }
+    Process {
+        id: capsProc
+        command: ["hyprctl", "devices", "-j"]
+        stdout: StdioCollector { onStreamFinished: { try { gate.caps = (JSON.parse(text).keyboards || []).some(k => k.main && k.capsLock) } catch (e) {} } }
+    }
+
+    PamContext {
+        id: pam
+        config: "hyprlock"
+        property string note: ""
+        onActiveChanged: if (active) note = ""
+        onPamMessage: {
+            if (responseRequired) respond(gate._typed)
+            // p. ej. «La cuenta está bloqueada (quedan 10 minutos)» tras varios intentos fallidos
+            else if (messageIsError || /bloquead|locked|minut/i.test(message)) note = message
+        }
+        onCompleted: r => {
+            if (r === PamResult.Success) { gate._typed = ""; gate.message = ""; gate.accepted(); gate.leaving = true; open.start() }
+            else gate.fail(note || (r === PamResult.MaxTries ? "Demasiados intentos: espera un momento" : "Contraseña incorrecta"))
+        }
+        onError: gate.fail("No se pudo comprobar la contraseña")
+    }
+    // las tarjetas se desvanecen y recién ahí se abre, con la cortina ya debajo
+    Timer { id: open; interval: 180; onTriggered: { lock.locked = false; root._done(); root.opened() } }
+}

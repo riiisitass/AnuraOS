@@ -124,6 +124,8 @@ hl.config({
     misc = {
         disable_hyprland_logo = true,
         disable_splash_rendering = true,
+        -- si el shell se cae con la pantalla bloqueada, hyprlock puede tomar el bloqueo (scripts/desktop/anura-shell)
+        allow_session_lock_restore = true,
         -- mismo tono que GRUB, Plymouth y el inicio de sesión mientras el escritorio dibuja el fondo
         background_color = "rgb(0b0b10)",
         force_default_wallpaper = 0,
