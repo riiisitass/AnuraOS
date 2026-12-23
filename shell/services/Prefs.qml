@@ -33,7 +33,9 @@ Singleton {
     property bool sunSchedule: false              // los dos anteriores, con el amanecer y el atardecer reales (Sun.qml)
     property string sunTimes: ""                  // «2026-12-23 6:34 20:55»: último amanecer y atardecer conocidos
     property int wallRotate: 0
-    property string kbLayout: "latam"             // distribución del teclado
+    // distribución del teclado: de fábrica, la que se eligió al instalar (la misma del inicio de sesión)
+    property string kbLayout: { const m = /"XkbLayout"\s+"([a-z,]+)"/.exec(kbFile.text() || ""); return m ? m[1] : "latam" }
+    FileView { id: kbFile; path: "/etc/X11/xorg.conf.d/00-keyboard.conf"; blockLoading: true; printErrors: false }
     property real mouseSpeed: 0                   // -1 (lento) … 1 (rápido)
     property bool naturalScroll: false            // rueda «natural» (como en el celular)
     property bool tapClick: true                  // tocar el touchpad para hacer clic
