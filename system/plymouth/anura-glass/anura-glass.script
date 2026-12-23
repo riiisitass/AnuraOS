@@ -59,11 +59,10 @@ fun anima_logo() {
         a = v * 1.6; if (a > 1) a = 1; if (a < 0) a = 0;
         pone_gota(0.15 + 0.85 * v, -4 * u * (1 - v), 4 * u * (1 - v), a);
     }
-    # reposo: pulso y flotación suaves (3.2 s por ciclo), cada 2 cuadros para no gastar CPU
-    if (paso > 48 && paso % 2 == 0) {
-        o = Math.Sin((paso - 48) / 160 * Math.Pi * 2);
-        pone_gota(1 + 0.045 * o, 0, -1.2 * escala * o, 1);
-    }
+    # reposo: la gota queda quieta y solo late su brillo. Plymouth redondea tamaño y posición a píxeles
+    # enteros: con cambios de medio píxel la gota temblaba, y al apagar se notaba mucho.
+    if (paso == 49) pone_gota(1, 0, 0, 1);
+    if (paso > 49 && paso % 2 == 0) gota_s.SetOpacity(0.86 + 0.14 * Math.Cos((paso - 49) / 160 * Math.Pi * 2));
 }
 
 titulo = Image.Text("AnuraOS", 1, 1, 1, 0.96, "Inter Bold " + Math.Int(30 * escala));
@@ -93,7 +92,8 @@ fun message_callback(texto) {
     estado_s.SetPosition(W / 2 - estado.GetWidth() / 2, H * 0.855, 3);
 }
 Plymouth.SetMessageFunction(message_callback);
-if (Plymouth.GetMode() == "shutdown" || Plymouth.GetMode() == "reboot") message_callback("Apagando…");
+if (Plymouth.GetMode() == "shutdown") message_callback("Apagando...");
+if (Plymouth.GetMode() == "reboot") message_callback("Reiniciando...");
 
 # ── contraseña (LUKS) ──
 puntos_s = Sprite(); aviso_s = Sprite();

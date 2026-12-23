@@ -45,7 +45,8 @@ PanelWindow {
         anchors.fill: parent
         source: bg.source
         fillMode: Image.PreserveAspectCrop
-        sourceSize: Qt.size(bg.width, bg.height)
+        // a los píxeles reales de la pantalla: con escala 125 % o 150 % se decodificaba chico y se veía borroso
+        sourceSize: Qt.size(Math.ceil(bg.width * bg.devicePixelRatio), Math.ceil(bg.height * bg.devicePixelRatio))
         asynchronous: true
         cache: false
         opacity: bg._a && status === Image.Ready && !VideoWall.playing ? 1 : 0
