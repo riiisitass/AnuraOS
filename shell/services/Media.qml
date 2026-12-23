@@ -24,11 +24,30 @@ Singleton {
             const cur = root.chosen && root.players.indexOf(root.chosen) >= 0 ? root.chosen : null
             if (!cur) { root.chosen = root.players.find(p => p.isPlaying) ?? null; root.rivalTicks = 0; return }
             const other = root.players.find(p => p !== cur && p.isPlaying)
-            if (!other || cur.isPlaying) { root.rival = null; root.rivalTicks = 0; return }
+            if (!other || other !== root.passed) root.passed = null
+            if (!other || cur.isPlaying || other === root.passed) { root.rival = null; root.rivalTicks = 0; return }
             if (other !== root.rival) { root.rival = other; root.rivalTicks = 0 }
             if (++root.rivalTicks >= 2) { root.chosen = other; root.rival = null; root.rivalTicks = 0 }
         }
     }
+    // cambio a mano (chip con el nombre de la app): el que se dejó atrás no vuelve solo aunque siga sonando
+    property var passed: null
+    function cyclePlayer() {
+        if (players.length < 2) return
+        const old = player
+        chosen = players[(players.indexOf(old) + 1) % players.length]
+        passed = old; rival = null; rivalTicks = 0; holdAt = -1
+    }
+    function toggleShuffle() { const p = player; if (p?.shuffleSupported && p.canControl) { pin(); p.shuffle = !p.shuffle } }
+    // repetir: no → toda la lista → esta canción
+    function cycleLoop() {
+        const p = player
+        if (!p?.loopSupported || !p.canControl) return
+        pin()
+        p.loopState = p.loopState === MprisLoopState.None ? MprisLoopState.Playlist : p.loopState === MprisLoopState.Playlist ? MprisLoopState.Track : MprisLoopState.None
+    }
+    // salto a un segundo exacto (clic en un verso de la letra)
+    function seekSec(t) { if (length > 0 && t >= 0) seekTo(t / length) }
     // al dar play/pausa o saltar desde el shell, ese reproductor pasa a ser el elegido
     function pin() { if (player) chosen = player }
     // salto a una fracción de la canción (posición absoluta). Mientras el navegador carga esa parte,
