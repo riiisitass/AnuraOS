@@ -94,7 +94,7 @@ OverlayWindow {
         stdout: StdioCollector {
             onStreamFinished: {
                 const l = text.trim().split("\n")
-                if (l[0] !== "ok") return
+                if (l[0] !== "ok") { win.kind = "other"; return }       // dañado o con contraseña: ficha simple
                 if (+l[1] > 0) win.pdfPages = +l[1]
                 win.pdfPng = "file://" + win.pdfOut + ".png?" + Date.now()
             }

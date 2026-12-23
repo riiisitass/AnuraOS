@@ -414,7 +414,7 @@ OverlayWindow {
                 // copia «ribbit doctor» sin colores y sin tu usuario ni nombre de equipo, para pedir ayuda
                 Process {
                     id: diagProc
-                    command: ["sh", "-c", "ribbit doctor 2>&1 | sed -e 's/\\x1b\\[[0-9;]*m//g' -e \"s/$(id -un)/usuario/g\" -e \"s/$(cat /etc/hostname 2>/dev/null || echo zzzz)/equipo/g\" | wl-copy"]
+                    command: ["sh", "-c", "ribbit doctor 2>&1 | sed -e 's/\\x1b\\[[0-9;]*m//g' -e \"s/\\b$(id -un)\\b/usuario/g\" -e \"s/\\b$(cat /etc/hostname 2>/dev/null || echo zzzz)\\b/equipo/g\" | wl-copy"]
                     onExited: Notifs.toast("Diagnóstico copiado", "Pégalo en el foro o en Discord al pedir ayuda", "edit-copy-symbolic")
                 }
                 Row {
@@ -551,7 +551,7 @@ OverlayWindow {
                                     Txt { width: parent.width - 26; text: modelData.text; color: modelData.done ? Theme.textSecondary : Theme.textPrimary; font.strikeout: modelData.done; font.pixelSize: Theme.labelSize + 1; elide: Text.ElideRight }
                                 }
                             }
-                            Txt { visible: Desk.tasks.length === 0; width: parent.width; text: "Sin notas. Agrega tareas desde el widget de Tareas."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; wrapMode: Text.WordWrap; maximumLineCount: 3 }
+                            Txt { visible: Desk.tasks.length === 0; width: parent.width; text: "Sin tareas. Agrégalas desde el widget de Tareas."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; wrapMode: Text.WordWrap; maximumLineCount: 3 }
                         }
                     }
                 }

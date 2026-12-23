@@ -28,7 +28,7 @@ PopoverCard {
         printErrors: false
         onLoaded: {
             const t = text()
-            pop.userConf = t.trim() !== "" && t.indexOf("# AnuraOS") !== 0 && t.indexOf("# AnuraOS") !== 0
+            pop.userConf = t.trim() !== "" && t.indexOf("# AnuraOS") !== 0
             const m = t.match(/^fps_limit=(\d+)/m)
             pop.fpsLimit = m ? parseInt(m[1]) : 0
         }
