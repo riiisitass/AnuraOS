@@ -226,7 +226,7 @@ Singleton {
     property bool hasBacklight: false
     property real brightness: 0                                     // 0..1
     function setBrightness(v) {
-        v = Math.max(0.01, Math.min(1, v)); brightness = v
+        v = Math.max(0.02, Math.min(1, v)); brightness = v
         Quickshell.execDetached(["brightnessctl", "-q", "set", Math.round(v * 100) + "%"])
     }
     // brillo propio enchufado y con batería: al desenchufar baja (o vuelve al que dejaste la última vez

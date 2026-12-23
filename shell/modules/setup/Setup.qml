@@ -9,7 +9,7 @@ import "../../services"
 // Asistente del primer inicio (Figma Frames 1–5): Bienvenida, Apariencia y
 // perfil, Colores y fondo, Material y Sonidos. Lo elegido queda en
 // ~/.local/state/anura/setup.json; el color, el fondo, el modo y el material se
-// aplican al momento, y el estilo, el perfil y el sonido al terminar (apply). Para repetirlo: ipc call setup open
+// aplican al momento, y el estilo, el perfil y el sonido al terminar (apply). Para repetirlo: ipc call setup start 0
 //
 // Rendimiento (llvmpipe): las únicas animaciones continuas (anillos de la portada y reposo del logo)
 // corren solo con el asistente abierto, en el Paso 0 y fuera del Modo Juego.
