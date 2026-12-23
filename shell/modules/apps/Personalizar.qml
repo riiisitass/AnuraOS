@@ -2254,7 +2254,7 @@ AppWindow {
                     id: diagCopy
                     command: ["sh", "-c", '{ grep -m1 PRETTY_NAME /etc/os-release | cut -d= -f2 | tr -d \'"\'; echo "Kernel $(uname -r)"; echo; '
                         + 'ribbit doctor --tsv 2>/dev/null | awk -F"\\t" \'{ e = $1 == "ok" ? "[ok]  " : $1 == "warn" && $3 ~ /^no aplica/ ? "[n/a] " : $1 == "warn" ? "[aviso]" : "[error]"; print e " " $2 ": " $3 }\'; } '
-                        + '| sed -E -e "s/$(id -un)/usuario/g" -e "s/$(cat /etc/hostname 2>/dev/null || echo zzzz)/equipo/g" '
+                        + '| sed -E -e "s/\\b$(id -un)\\b/usuario/g" -e "s/\\b$(cat /etc/hostname 2>/dev/null || echo zzzz)\\b/equipo/g" '
                         + '-e "s/([0-9]{1,3}\\.){3}[0-9]{1,3}/x.x.x.x/g" -e "s/([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}/xx:xx:xx:xx:xx:xx/g" | wl-copy']
                     onExited: Notifs.toast("Diagnóstico copiado", "Sin tu usuario, nombre de equipo ni direcciones · pégalo al pedir ayuda", "edit-copy-symbolic")
                 }
@@ -2673,7 +2673,7 @@ AppWindow {
     }
     function exportPreset() {
         const o = { name: "Mi preset", wallpaper: Wallpaper.source, accent: Theme.accentPurple.toString(), dark: Theme.isDark, glass: Prefs.glass }
-        Quickshell.execDetached(["sh", "-c", 'd="${XDG_DOCUMENTS_DIR:-$HOME/Documentos}"; mkdir -p "$d"; printf %s "$1" > "$d/mi-preset-anura.json"', "sh", JSON.stringify(o)])
-        Notifs.toast("Preset exportado", "~/Documentos/mi-preset-anura.json, listo para compartir", "document-save-symbolic")
+        Notifs.run(["sh", "-c", 'd=$(xdg-user-dir DOCUMENTS 2>/dev/null); [ -d "$d" ] || d="$HOME/Documentos"; mkdir -p "$d" && printf %s "$1" > "$d/mi-preset-anura.json"', "sh", JSON.stringify(o)],
+                   ["Preset exportado", "Documentos › mi-preset-anura.json, listo para compartir", "document-save-symbolic"], ["No se pudo exportar el preset", "Revisa el espacio y los permisos de Documentos"])
     }
 }

@@ -11,7 +11,6 @@ OverlayWindow {
     name: "desktop-menu"
     keyboard: false
 
-    readonly property string desktopDir: Quickshell.env("HOME") + "/Escritorio"
     // carpeta real del escritorio (xdg), la misma que muestran los íconos
     readonly property string deskSh: 'd=$(xdg-user-dir DESKTOP 2>/dev/null); [ -d "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Escritorio"; '
 

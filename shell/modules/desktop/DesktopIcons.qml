@@ -224,7 +224,7 @@ PanelWindow {
         newN = newN.trim().replace(/\//g, "-")
         if (!newN || newN === oldN) return
         if (files.some(f => f.name === newN)) { Notifs.toast("No se pudo renombrar", "Ya hay algo llamado «" + newN + "» en el escritorio", "dialog-warning-symbolic"); return }
-        Quickshell.execDetached(["mv", "-n", "--", path(oldN), path(newN)])
+        Notifs.run(["mv", "-n", "--", path(oldN), path(newN)], null, ["No se pudo renombrar", "Puede ser de otro usuario o el nombre no se permite"], () => refresh.restart())
         // la casilla guardada pasa al nombre nuevo (si no, el ícono saltaba al primer hueco libre)
         const pos = Prefs.iconPos || ({})
         if (pos[oldN]) { const np = Object.assign({}, pos); np[newN] = np[oldN]; delete np[oldN]; Prefs.set("iconPos", np) }
