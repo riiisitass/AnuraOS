@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Services.Mpris
 import "../../theme"
@@ -44,10 +45,11 @@ Item {
         Rectangle { anchors.fill: parent; color: Theme.isDark ? Qt.rgba(0, 0, 0, 0.35) : Qt.rgba(1, 1, 1, 0.35) }
     }
     LockFace {
+        id: face
         anchors.fill: parent
         visible: opacity > 0
-        // en pantallas angostas la tarjeta grande taparía la hora
-        opacity: root.big && card.x < 600 ? 0 : 1
+        // en pantallas bajas la tarjeta grande taparía la hora
+        opacity: root.big && card.y < face.bottomEdge + 16 ? 0 : 1
         Behavior on opacity { NumberAnimation { duration: Motion.ambient } }
     }
     HoverHandler {
@@ -55,6 +57,8 @@ Item {
         onPointChanged: surf.mouse = Qt.point(point.position.x / root.width * 2 - 1, point.position.y / root.height * 2 - 1)
     }
 
+    // sombra suave para el texto suelto sobre el fondo
+    component Soft: MultiEffect { shadowEnabled: true; shadowColor: "#0A1830"; shadowOpacity: 0.6; shadowBlur: 0.6; blurMax: 24; shadowVerticalOffset: 1 }
     component Glass: Rectangle {
         color: Theme.isDark ? Qt.rgba(0.04, 0.06, 0.1, 0.62) : Qt.rgba(1, 1, 1, 0.72)
         border.width: 1; border.color: Theme.innerBorder
@@ -96,15 +100,17 @@ Item {
             id: corner
             anchors { right: parent.right; rightMargin: 40; top: parent.top; topMargin: 28 }
             spacing: Theme.space4
+            layer.enabled: true
+            layer.effect: Soft {}
             Row {
                 visible: Weather.temp !== ""; spacing: 6
-                Icon { anchors.verticalCenter: parent.verticalCenter; themeName: Weather.icon; size: 16 }
-                Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: Weather.temp; font.weight: Font.Medium }
+                Icon { anchors.verticalCenter: parent.verticalCenter; themeName: Weather.icon; size: 16; color: "white" }
+                Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: Weather.temp; color: "white"; font.weight: Font.DemiBold }
             }
             Row {
                 visible: SystemStatus.hasBattery; spacing: 6
-                BatteryGlyph { anchors.verticalCenter: parent.verticalCenter; level: SystemStatus.battery; charging: SystemStatus.charging }
-                Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: Math.round(SystemStatus.battery * 100) + " %"; font.weight: Font.Medium; font.features: { "tnum": 1 } }
+                BatteryGlyph { anchors.verticalCenter: parent.verticalCenter; level: SystemStatus.battery; charging: SystemStatus.charging; color: "white" }
+                Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: Math.round(SystemStatus.battery * 100) + " %"; color: "white"; font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
             }
         }
 
@@ -155,9 +161,10 @@ Item {
         Glass {
             id: card
             visible: Media.active
-            anchors { horizontalCenter: parent.horizontalCenter; bottom: pill.top; bottomMargin: Theme.space6 + 32 }
-            width: root.music === "letras" ? 760 : root.music === "portada" ? 372 : 460
-            height: root.music === "compacta" ? 84 : root.music === "letras" ? 392 : 520
+            anchors { horizontalCenter: parent.horizontalCenter; bottom: pill.top; bottomMargin: 52 }
+            width: root.music === "letras" ? 760 : root.music === "portada" ? 372 : 380
+            height: root.music === "compacta" ? 64 : root.music === "letras" ? 392 : 520
+            radius: root.music === "compacta" ? 32 : Theme.radiusLg
             clip: true
             Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on height { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
@@ -167,7 +174,7 @@ Item {
                 anchors.fill: parent; visible: root.music === "compacta"
                 RoundCover {
                     id: c1
-                    x: 14; anchors.verticalCenter: parent.verticalCenter; width: 56; height: 56; radius: Theme.radiusSm
+                    x: 10; anchors.verticalCenter: parent.verticalCenter; width: 44; height: 44; radius: 22
                     HoverHandler { cursorShape: Qt.PointingHandCursor }
                     TapHandler { onTapped: root.music = "portada" }
                 }
@@ -178,7 +185,7 @@ Item {
                 }
                 Row {
                     id: r1
-                    anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
+                    anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
                     spacing: 2
                     Round { icon: "media-skip-backward-symbolic"; onTapped: Media.previous() }
                     Round { main: true; icon: Media.playing ? "media-playback-pause-symbolic" : "media-playback-start-symbolic"; onTapped: Media.toggle() }
@@ -240,17 +247,27 @@ Item {
         }
 
         // ── Contraseña ──
-        Rectangle {
-            anchors.centerIn: who; width: who.width + 24; height: who.height + 8; radius: height / 2
-            color: Theme.isDark ? Qt.rgba(0.04, 0.06, 0.1, 0.5) : Qt.rgba(1, 1, 1, 0.72)
-        }
-        Txt {
+        // quién eres; si hay algo que avisar (contraseña incorrecta, Bloq Mayús) toma su lugar en una cápsula
+        Item {
             id: who
-            anchors { horizontalCenter: parent.horizontalCenter; bottom: pill.top; bottomMargin: Theme.space2 + 4 }
-            width: implicitWidth
-            text: root.auth?.message || (root.auth?.caps ? "Bloq Mayús está activado" : "Bloqueado · " + (Prefs.displayName || Quickshell.env("USER")))
-            color: root.auth?.failed ? Theme.error : root.auth?.caps ? Theme.warning : Theme.textSecondary
-            font.pixelSize: Theme.labelSize + 2; font.weight: Font.Medium
+            readonly property string note: root.auth?.message || (root.auth?.caps ? "Bloq Mayús está activado" : "")
+            anchors { horizontalCenter: parent.horizontalCenter; bottom: pill.top; bottomMargin: 12 }
+            width: 400; height: 24
+            Txt {
+                visible: who.note === ""
+                anchors.centerIn: parent; width: implicitWidth
+                text: Prefs.displayName || Quickshell.env("USER")
+                color: "white"; font.pixelSize: Theme.bodySize + 3; font.weight: Font.DemiBold
+                layer.enabled: visible
+                layer.effect: Soft {}
+            }
+            Rectangle {
+                visible: who.note !== ""
+                anchors.centerIn: parent; width: nl.implicitWidth + 24; height: 26; radius: 13
+                color: root.auth?.failed ? "#B3261E" : Theme.menuSmoke
+                Txt { id: nl; anchors.centerIn: parent; width: implicitWidth; text: who.note; font.pixelSize: Theme.labelSize + 1; font.weight: Font.Medium
+                      color: root.auth?.failed ? "white" : Theme.textPrimary }
+            }
         }
         Glass {
             id: pill
