@@ -146,6 +146,10 @@ Singleton {
             .replace(/\s+(?:por favor|porfa)$/, "")
         let m
         const face = moodAction(q); if (face) return face
+        // preguntar por algo no es pedirlo: «¿por qué se apaga el Bluetooth?» lo apagaba y «¿cómo vaciar la papelera?» la vaciaba
+        // y «no actives el modo juego» tampoco lo activa
+        if ((/^(como|por ?que|para que|que (es|hace|hago|pasa|significa)|cuando|donde|mi|el|la|se)\s/.test(q) || /^no (?!molestar|se )/.test(q))
+            && /(brillo|volumen|sonido|pantalla completa|mosaico|modo (oscuro|noche|claro|dia|juego)|wi-?fi|bluetooth|cafeina|activo|papelera|graba|no molestar|luz nocturna|se apague)/.test(q)) return ""
         // páginas web: «abre youtube», «ve a wikipedia.org», «abrirlo tú» después de que dio una dirección
         const site = { "youtube": "youtube.com", "youtube music": "music.youtube.com", "gmail": "mail.google.com", "google": "google.com", "whatsapp web": "web.whatsapp.com", "netflix": "netflix.com",
                        "github": "github.com", "wikipedia": "es.wikipedia.org", "instagram": "instagram.com", "facebook": "facebook.com", "twitch": "twitch.tv", "reddit": "reddit.com", "chatgpt": "chatgpt.com", "google drive": "drive.google.com" }
@@ -322,15 +326,23 @@ Singleton {
         if (/^(gracias|muchas gracias|te quiero|eres (el|la) mejor|buen trabajo)/.test(q)) { setMood("feliz", 8); return pick(["¡De nada!", "Para eso estoy. Croac."]) }
         return ""
     }
-    // recordatorios: se revisan cada 5 s y avisan con un aviso que no se va solo
+    // recordatorios: se revisan cada 5 s y avisan con un aviso que no se va solo. Se guardan: «avísame en 3 horas»
+    // se perdía al cerrar la sesión o apagar; los que vencieron con el equipo apagado avisan al volver a entrar
     property var reminders: []            // [{ at, text }]
-    function addReminder(at, text) { reminders = reminders.concat([{ at: at, text: text }]).sort((a, b) => a.at - b.at) }
+    function putReminders(l) { reminders = l; remFile.setText(JSON.stringify(l)) }
+    function addReminder(at, text) { putReminders(reminders.concat([{ at: at, text: text }]).sort((a, b) => a.at - b.at)) }
+    FileView {
+        id: remFile
+        path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/anura/recordatorios.json"
+        printErrors: false
+        onLoaded: { if (!root.reminders.length) try { root.reminders = JSON.parse(text()).filter(r => r.at > 0 && r.text) } catch (e) {} }
+    }
     Timer {
         interval: 5000; repeat: true; running: root.reminders.length > 0
         onTriggered: {
             const now = Date.now(), due = root.reminders.filter(r => r.at <= now)
             if (!due.length) return
-            root.reminders = root.reminders.filter(r => r.at > now)
+            root.putReminders(root.reminders.filter(r => r.at > now))
             for (const r of due) Quickshell.execDetached(["notify-send", "-a", "Ribbit", "-u", "critical", "-i", "alarm-symbolic", "Recordatorio", r.text])
         }
     }
