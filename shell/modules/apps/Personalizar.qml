@@ -734,7 +734,7 @@ AppWindow {
                     spacing: Theme.space2
                     Repeater {
                         model: [["trabajo", "Trabajo y estudio"], ["gaming", "Gaming"], ["completo", "Completo"]]
-                        GlassButton { required property var modelData; text: modelData[1]; accent: Prefs.profile === modelData[0]; onClicked: Prefs.set("profile", modelData[0]) }
+                        GlassButton { required property var modelData; text: modelData[1]; accent: Prefs.profile === modelData[0]; onClicked: { const old = Prefs.profile; if (old === modelData[0]) return; Prefs.set("profile", modelData[0]); Pins.applyProfile(modelData[0], old) } }
                     }
                 }
                 // qué cambia con el perfil elegido
@@ -748,9 +748,7 @@ AppWindow {
                         id: profTxt
                         anchors { left: profIc.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                         color: Theme.textSecondary; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
-                        text: Prefs.profile === "gaming" ? "Para quien usa el equipo sobre todo para jugar."
-                            : Prefs.profile === "completo" ? "Para quien hace de todo: trabajo, juegos y herramientas del sistema."
-                            : "Para quien usa el equipo sobre todo para oficina, clases y navegar."
+                        text: Pins.profileText[Prefs.profile] ?? ""
                     }
                 }
             }
