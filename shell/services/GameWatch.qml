@@ -21,7 +21,7 @@ Singleton {
             // al cerrar una ventana: si ya no queda ningún programa de Windows abierto, cierra el
             // wineserver que quedó huérfano (si no, el juego a veces no vuelve a abrir)
             if (ev.name === "closewindow")
-                Quickshell.execDetached(["sh", "-c", "sleep 5; pgrep -x wineserver >/dev/null || exit 0; pgrep -fi '\\.exe( |$)' >/dev/null || pkill -x wineserver"])
+                orphan.restart()
             if (Prefs.autoGameMode && ["openwindow", "closewindow", "fullscreen"].includes(ev.name)) {
                 // al cerrar se espera más: muchos juegos cierran su lanzador antes de abrir la ventana buena
                 look.interval = ev.name === "closewindow" ? 3000 : 600
@@ -29,6 +29,11 @@ Singleton {
             }
             if (SystemStatus.gameMode && ev.name === "activewindowv2") root.background()
         }
+    }
+    // una sola vez, 5 s después de la última ventana cerrada
+    Timer {
+        id: orphan; interval: 5000
+        onTriggered: Quickshell.execDetached(["sh", "-c", "pgrep -x wineserver >/dev/null || exit 0; pgrep -fi '\\.exe( |$)' >/dev/null || pkill -x wineserver"])
     }
     Timer { id: look; onTriggered: check.running = true }
     Process {
