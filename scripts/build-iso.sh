@@ -74,7 +74,8 @@ cp -r hypr "$R/etc/skel/.config/hypr"
 install -Dm644 config/kitty/kitty.conf "$R/etc/skel/.config/kitty/kitty.conf"
 # clic derecho de Archivos: terminal aquí, fondo de pantalla, comprimir, extraer y SHA-256
 install -Dm644 config/thunar/uca.xml "$R/etc/skel/.config/Thunar/uca.xml"
-install -d "$R/etc/skel/.config/fastfetch"; cp config/fastfetch/* "$R/etc/skel/.config/fastfetch/"
+install -d "$R/usr/share/anura-glass/fastfetch"; cp config/fastfetch/* "$R/usr/share/anura-glass/fastfetch/"
+install -Dm644 config/fastfetch/config.jsonc "$R/etc/skel/.config/fastfetch/config.jsonc"
 # configs de apps (tema Kvantum y qt6ct, MangoHud, Heroic, Lutris y apps por defecto)
 for c in Kvantum qt6ct MangoHud heroic lutris mimeapps.list; do cp -r "config/$c" "$R/etc/skel/.config/"; done
 install -Dm644 config/librewolf/anura.js "$R/usr/lib/librewolf/defaults/pref/anura.js"

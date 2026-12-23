@@ -1,10 +1,19 @@
-// AnuraOS v2 · fastfetch: el símbolo en morado y dos líneas.
+// AnuraOS v2 · fastfetch: el logo en zafiro y una ficha corta del equipo.
 {
   "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
-  "logo": { "type": "file", "source": "~/.config/fastfetch/rana.txt", "color": { "1": "blue" }, "padding": { "top": 0, "left": 2, "right": 4 } },
-  "display": { "separator": "", "color": { "keys": "white" } },
+  "logo": { "type": "file-raw", "source": "/usr/share/anura-glass/fastfetch/anura.txt", "width": 21, "height": 10, "padding": { "top": 1, "left": 2, "right": 5 } },
+  "display": { "separator": "", "key": { "width": 13 }, "color": { "keys": "38;2;96;165;250", "output": "38;2;200;206;218" } },
   "modules": [
-    { "type": "custom", "format": "\u001b[97mAnuraOS" },
-    { "type": "custom", "format": "\u001b[90mArch Linux · Hyprland" }
+    "break",
+    { "type": "custom", "format": "\u001b[1;38;2;255;255;255mAnura\u001b[38;2;96;165;250mOS" },
+    { "type": "title", "format": "\u001b[38;2;130;138;155m{user-name}@{host-name}" },
+    "break",
+    { "type": "host", "key": "Equipo", "format": "{name}" },
+    { "type": "cpu", "key": "Procesador", "format": "{name}" },
+    { "type": "gpu", "key": "Gráfica", "format": "{name}" },
+    { "type": "memory", "key": "Memoria", "format": "{used} de {total}" },
+    { "type": "disk", "key": "Disco", "folders": "/", "format": "{size-used} de {size-total}" },
+    "break",
+    { "type": "custom", "format": "\u001b[38;2;59;130;246m●  \u001b[38;2;6;182;212m●  \u001b[38;2;16;185;129m●  \u001b[38;2;245;158;11m●  \u001b[38;2;239;68;68m●" }
   ]
 }

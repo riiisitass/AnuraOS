@@ -1,6 +1,12 @@
-# AnuraOS v2 · prompt de bash (Figma Frame 17): [usuario@equipo ~]$ en verde,
-# y la rana de fastfetch al abrir una terminal interactiva.
+# AnuraOS v2 · prompt de bash: carpeta en zafiro y ❯ (rojo si la última orden falló),
+# y la ficha de AnuraOS al abrir una terminal interactiva.
 # Se carga desde ~/.bashrc:  . /usr/share/anura-glass/bash/anura-prompt.sh
 case $- in *i*) ;; *) return ;; esac
-PS1='\[\e[92m\][\u@\h \W]\[\e[97m\]\$\[\e[0m\] '
-[ -z "$ANURA_FETCH_SHOWN" ] && command -v fastfetch >/dev/null && { export ANURA_FETCH_SHOWN=1; fastfetch; echo; }
+PS1='\[\e[1;38;2;96;165;250m\]\w \[$([ $? -eq 0 ] && printf "\e[38;2;59;130;246m" || printf "\e[38;2;239;68;68m")\]❯\[\e[0m\] '
+if [ -z "$ANURA_FETCH_SHOWN" ] && command -v fastfetch >/dev/null; then
+    export ANURA_FETCH_SHOWN=1
+    # la ficha de fábrica se actualiza con el sistema; si el usuario puso la suya, se respeta
+    _f=~/.config/fastfetch/config.jsonc
+    if [ ! -f "$_f" ] || head -1 "$_f" | grep -q '^// AnuraOS'; then fastfetch -c /usr/share/anura-glass/fastfetch/config.jsonc; else fastfetch; fi
+    unset _f; echo
+fi
