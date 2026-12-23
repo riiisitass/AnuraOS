@@ -47,7 +47,7 @@ case ${1:-zona} in
             avisar 'Captura guardada' "Imágenes › Capturas · también copiada" ;;
     ventana)
         # Alt+Impr Pant: la ventana activa, con su barra
-        g=$(hyprctl -j activewindow | python3 -c 'import json,sys; d=json.load(sys.stdin); x,y=d["at"]; w,h=d["size"]; print(f"{x},{y-34} {w}x{h+34}")' 2>/dev/null) || exit 1
+        g=$(anura-ventana marco) || exit 1
         [ -n "$g" ] || exit 0
         grim -g "$g" "$archivo" && wl-copy --type image/png < "$archivo" 9>&- &&
             avisar 'Captura de la ventana' "Guardada en Imágenes › Capturas y copiada" ;;
