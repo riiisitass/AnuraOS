@@ -51,7 +51,7 @@ Singleton {
         { id: "battery",  name: "Baterías",    icon: "battery-good-symbolic", desc: "Equipo, audífonos, mouse y celular", w: 340, h: 150 },
         { id: "games",    name: "Juegos",      icon: "applications-games-symbolic", desc: "Los últimos que jugaste, a un clic", w: 400, h: 220 },
         { id: "photo",    name: "Foto",        icon: "image-x-generic-symbolic", desc: "Una foto o tus Imágenes, una por hora", w: 280, h: 280 },
-        { id: "ribbit",   name: "Ribbit",      icon: "user-available-symbolic", desc: "Pregúntale desde el escritorio", w: 380, h: 100 }
+        { id: "ribbit",   name: "Ribbit",      icon: "user-available-symbolic", desc: "Pregúntale desde el escritorio", w: 380, h: 64 }
     ]
     property var widgets: []            // [{ id, x, y, stack? }] (stack: los que comparten hueco)
     property var tops: ({})             // { pila: id a la vista }
@@ -195,6 +195,8 @@ Singleton {
         if (id === "music") {
             const st = opt(id, "style", "letras")
             if (st === "portada") { w = 300; h = 410 } else if (st === "letras") { w = 340; h = reserve || musicTall ? 196 : Media.active ? 112 : 96 }
+        } else if (id === "ribbit") {
+            if (opt(id, "style", "capsula") === "tarjeta") h = 140
         } else if (id === "weather") {
             if (opt(id, "days", false)) h = 196      // con pronóstico: antes se montaba sobre la sensación térmica
             // con los próximos días también a la vista, aire entre las dos filas y bajo la última

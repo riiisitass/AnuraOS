@@ -30,6 +30,7 @@ Item {
     property int  size: 48
     property bool interactive: false
     property bool glow: true             // halo del color del ánimo (apagado en el dock)
+    property bool still: false           // sin respirar en reposo (el widget del escritorio, siempre a la vista)
     property bool reactive: true         // asiente con cada tecla de Ribbit
 
     state: "quieto"
@@ -57,7 +58,7 @@ Item {
 
     // solo se anima si se ve: en el dock y paneles cerrados no gasta CPU
     readonly property bool _live: visible && opacity > 0
-    readonly property bool _breathing: _live && (state === "quieto" || state === "escuchando")
+    readonly property bool _breathing: _live && !still && (state === "quieto" || state === "escuchando")
     readonly property bool _thinking:  _live && state === "pensando"
     readonly property color _mood: state === "alerta" ? Theme.error
                                  : state === "feliz" ? Theme.success

@@ -36,6 +36,9 @@ PanelWindow {
     readonly property bool onTop: Desk.onTop(wid)
     readonly property var pile: Desk.mates(wid)
     readonly property bool cardHovered: cardHover.hovered
+    // Ribbit en «Cápsula» es una píldora de una pieza; sus dos estilos llegan hasta el borde
+    readonly property bool capsule: wid === "ribbit" && o("style", "capsula") === "capsula"
+    readonly property real pad: wid === "ribbit" ? 0 : Theme.space6
     readonly property bool noBg: Desk.bgOf(wid) === "ninguno"
 
     WlrLayershell.namespace: "anura-widgets"
@@ -108,12 +111,11 @@ PanelWindow {
         width: win.cw
         height: win.ch
         implicitWidth: 0; implicitHeight: 0
-        radius: Theme.radiusLg
+        radius: win.capsule ? height / 2 : Theme.radiusLg
         // fondo: vidrio (normal), más oscuro para leer mejor, o casi invisible
         // «vidrio» = cristal ahumado: tinte gris neutro y bajo (el blur de Hyprland hace el resto),
         // no el azul marino casi negro de los paneles
         tint: Desk.cardTint(win.wid)
-        Behavior on tint { ColorAnimation { duration: Motion.fast } }
         highlight: !win.noBg
         veil: Desk.bgOf(win.wid) === "vidrio" || Desk.bgOf(win.wid) === "color"
         // el canto de luz se enciende al pasar el puntero
@@ -201,9 +203,9 @@ PanelWindow {
             // el contenido se agranda o achica con el tamaño elegido; con contentScale los textos (Txt) se
             // dibujan como curvas: las letras nativas son mapas de bits y al agrandarlas se pixelaban
             readonly property real contentScale: win.sz
-            x: Theme.space6 * win.sz; y: Theme.space6 * win.sz
-            width: win.cw / win.sz - Theme.space6 * 2
-            height: win.ch / win.sz - Theme.space6 * 2
+            x: win.pad * win.sz; y: win.pad * win.sz
+            width: win.cw / win.sz - win.pad * 2
+            height: win.ch / win.sz - win.pad * 2
             scale: win.sz
             transformOrigin: Item.TopLeft
             // se arma sin frenar el arranque del escritorio: cada widget aparece cuando está listo
@@ -729,6 +731,7 @@ PanelWindow {
             perf: [{ k: "cpu", t: "CPU", c: yn, d: true }, { k: "ram", t: "RAM", c: yn, d: true }, { k: "gpu", t: "GPU", c: yn, d: false }, { k: "disco", t: "Disco", c: yn, d: true },
                    { k: "graficas", t: "Gráficas", c: yn, d: true }, { k: "temp", t: "Temperatura", c: yn, d: false }, { k: "uptime", t: "Encendido", c: yn, d: true }],
             music: [{ k: "style", t: "Estilo", c: [["tarjeta", "Tarjeta"], ["portada", "Portada"], ["letras", "Letras"]], d: "letras" }, { k: "halo", t: "Color del álbum", c: yn, d: true }],
+            ribbit: [{ k: "style", t: "Estilo", c: [["capsula", "Cápsula"], ["tarjeta", "Tarjeta"]], d: "capsula" }],
             photo: [{ k: "every", t: "Cambiar", c: [[1, "Cada hora"], [24, "Cada día"], [0, "Nunca"]], d: 1 }],
             games: [{ k: "names", t: "Nombres", c: yn, d: true }],
             calendar: [{ k: "sunday", t: "Semana desde", c: [[false, "Lunes"], [true, "Domingo"]], d: false }],
@@ -758,6 +761,8 @@ PanelWindow {
             anchors.fill: parent
             elevated: true
             tint: Theme.menuSmoke
+            focus: true
+            Keys.onEscapePressed: wmenu.visible = false
             borderColor: Theme.menuBorder
             radius: Theme.radiusLg
             Column {
