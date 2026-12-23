@@ -129,6 +129,7 @@ cmd_update() {
             fwupdmgr refresh >/dev/null 2>&1
             ribbit_run fwupdmgr get-updates
             case $? in 0 | 2) ;; *) ribbit_aviso "No se pudo consultar el firmware (fwupd)." ;; esac
+            systemctl stop fwupd.service 2>/dev/null     # si no, quedaba 2 horas en memoria (~50 MB) sin hacer nada
         fi
     fi
 
