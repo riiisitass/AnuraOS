@@ -76,10 +76,10 @@ def lista():
             os.unlink(os.path.join(CACHE, x))
 
 
-def libre(f, sufijo):
+def libre(f, sufijo, ext=".mp4"):
     raiz, i = os.path.splitext(f)[0], 1
     while True:
-        r = f"{raiz} ({sufijo}{'' if i == 1 else ' ' + str(i)}).mp4"
+        r = f"{raiz} ({sufijo}{'' if i == 1 else ' ' + str(i)}){ext}"
         if not os.path.lexists(r):
             return r
         i += 1
@@ -100,11 +100,7 @@ def recortar():
     f, m, a, b = tramo()
     # el contenedor original si no es mp4: así entra cualquier códec sin recodificar
     ext = os.path.splitext(f)[1].lower()
-    fin = libre(f, "recorte")
-    if ext not in (".mp4", ".mov"):
-        fin = fin[:-4] + ext
-        if os.path.lexists(fin):
-            salir("Ya existe un recorte con ese nombre")
+    fin = libre(f, "recorte", ".mp4" if ext in (".mp4", ".mov") else ext)
     tmp = tempfile.mkdtemp(prefix=".anura-clips-", dir=os.path.dirname(f))
     try:
         p = os.path.join(tmp, "v" + os.path.splitext(fin)[1])
@@ -118,17 +114,17 @@ def recortar():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-def discord():
+def achicar(limite, sufijo):
     f, m, a, b = tramo()
     dur, sonido = b - a, 96_000 if m[3] else 0
-    fin = libre(f, "Discord")
+    fin = libre(f, sufijo)
     tmp = tempfile.mkdtemp(prefix=".anura-clips-", dir=os.path.dirname(f))
     try:
         p, margen = os.path.join(tmp, "v.mp4"), 0.94
         for intento in range(3):
-            tasa = int(LIMITE * 8 * margen / dur) - sonido
+            tasa = int(limite * 8 * margen / dur) - sonido
             if tasa < 150_000:
-                salir("Es muy largo para 10 MB: elige un tramo más corto")
+                salir("Es muy largo para %d MB: elige un tramo más corto" % round(limite / 1e6))
             tasa = min(tasa, 12_000_000)
             # menos píxeles cuando hay pocos bits: se ve mejor que el mismo tamaño lleno de cuadros
             alto = min(m[2], 1080 if tasa > 4_000_000 else 720 if tasa > 1_500_000 else 480 if tasa > 600_000 else 360)
@@ -145,11 +141,11 @@ def discord():
                         di("avance %d" % min(99, (paso - 1) * 40 + int(l[12:]) / 1e6 / dur * (40 if paso == 1 else 59)))
                 if pr.wait():
                     salir("No se pudo convertir")
-            if os.path.getsize(p) < LIMITE:
+            if os.path.getsize(p) < limite:
                 os.rename(p, fin)
                 return di("ok " + fin)
-            margen *= 0.93 * LIMITE / os.path.getsize(p)
-        salir("No se pudo dejar en menos de 10 MB")
+            margen *= 0.93 * limite / os.path.getsize(p)
+        salir("No se pudo dejar en menos de %d MB" % round(limite / 1e6))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -169,10 +165,16 @@ if len(sys.argv) == 2 and sys.argv[1] == "lista":
     lista()
 elif len(sys.argv) == 5 and sys.argv[1] in ("recortar", "discord"):
     try:
-        {"recortar": recortar, "discord": discord}[sys.argv[1]]()
+        {"recortar": recortar, "discord": lambda: achicar(LIMITE, "Discord")}[sys.argv[1]]()
+    except (OSError, ValueError) as e:
+        print(e, file=sys.stderr)
+        salir("No se pudo guardar (¿queda espacio en el disco?)")
+elif len(sys.argv) == 7 and sys.argv[1] == "achicar":     # lo usa anura-convertir (WhatsApp, Discord)
+    try:
+        achicar(float(sys.argv[5]) * 1e6, sys.argv[6])
     except (OSError, ValueError) as e:
         print(e, file=sys.stderr)
         salir("No se pudo guardar (¿queda espacio en el disco?)")
 else:
-    print("uso: anura-clips lista | recortar <video> <desde> <hasta> | discord <video> <desde> <hasta>", file=sys.stderr)
+    print("uso: anura-clips lista | recortar <video> <desde> <hasta> | discord <video> <desde> <hasta> | achicar <video> <desde> <hasta> <MB> <sufijo>", file=sys.stderr)
     sys.exit(2)
