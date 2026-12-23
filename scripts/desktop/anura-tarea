@@ -1,0 +1,45 @@
+#!/bin/bash
+# Abre una terminal para una tarea y la cierra sola 3 s después de terminar bien.
+#   anura-tarea [--titulo «Texto»] [--comando] -- programa [argumentos…]
+# --comando: es algo que escribió el usuario (o Ribbit). Se queda abierta para leer el resultado, salvo que
+#            en Personalizar › Ventanas se elija cerrarla también (prefs.json: cmdAutoClose).
+# Si la tarea falla, la ventana siempre se queda abierta para poder leer el error.
+titulo=AnuraOS; comando=0; dentro=0
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --titulo) titulo=$2; shift 2 ;;
+        --comando) comando=1; shift ;;
+        --dentro) dentro=1; shift ;;
+        --) shift; break ;;
+        *) break ;;
+    esac
+done
+[ $# -gt 0 ] || { echo "Uso: anura-tarea [--titulo T] [--comando] -- programa [argumentos]" >&2; exit 2; }
+
+if [ "$dentro" = 0 ]; then
+    extra=(); [ "$comando" = 1 ] && extra=(--comando)
+    exec kitty --class anura-tarea --title "$titulo" "$0" --dentro "${extra[@]}" -- "$@"
+fi
+
+trap : INT          # Ctrl+C corta la tarea, no la ventana
+"$@"; r=$?
+trap - INT
+echo
+cerrar=1
+if [ "$comando" = 1 ]; then
+    grep -Eq '"cmdAutoClose": *true' "${XDG_STATE_HOME:-$HOME/.local/state}/anura/prefs.json" 2>/dev/null || cerrar=0
+fi
+if [ "$r" -ne 0 ]; then
+    printf 'No se pudo completar (código %s). Pulsa Enter para cerrar. ' "$r"; read -r _; exit "$r"
+fi
+if [ "$cerrar" = 0 ]; then
+    printf 'Listo. Pulsa Enter para cerrar. '; read -r _; exit 0
+fi
+while read -r -t 0.01 -n 1 _; do :; done      # teclas que quedaron de antes
+for s in 3 2 1; do
+    printf '\rListo. Esta ventana se cierra en %s s (cualquier tecla la deja abierta) ' "$s"
+    if read -r -s -t 1 -n 1 _; then
+        printf '\r\033[KListo. Pulsa Enter para cerrar. '; read -r _; exit 0
+    fi
+done
+exit 0
