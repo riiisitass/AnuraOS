@@ -94,13 +94,19 @@ Singleton {
     PwObjectTracker { objects: [Pipewire.defaultAudioSource] }
     function toggleMic() { if (_source?.audio) _source.audio.muted = !_source.audio.muted }
 
-    // ── Mantener activo: la pantalla no se apaga ni se bloquea sola (hypridle en pausa) ──
+    // ── Mantener activo: la pantalla no se apaga ni se bloquea sola ──
+    // Pide a logind que no cuente la inactividad (hypridle lo respeta). Antes se congelaba hypridle, y como él
+    // atiende los pedidos de bloqueo, Super+L y el bloqueo al suspender dejaban de funcionar.
     property bool caffeine: false
     function setCaffeine(on) {
         caffeine = on
-        Quickshell.execDetached(["sh", "-c", on ? "pkill -STOP -x hypridle" : "pkill -CONT -x hypridle"])
         Notifs.toast(on ? "Mantener activo: encendido" : "Mantener activo: apagado",
                      on ? "La pantalla no se apagará ni se bloqueará sola" : "La pantalla vuelve a apagarse sola", "")
+    }
+    // termina junto con el shell aunque este se caiga
+    Process {
+        running: root.caffeine
+        command: ["sh", "-c", "exec systemd-inhibit --what=idle --mode=block --who=AnuraOS --why='Mantener activo' tail --pid=$PPID -f /dev/null"]
     }
 
     // ── Batería (la VM no tiene: hasBattery = false) ───────
