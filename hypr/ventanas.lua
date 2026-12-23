@@ -18,7 +18,8 @@ hl.window_rule({ name = "flotantes", match = { class = ".*", xwayland = false },
 hl.window_rule({ name = "flotantes-x11", match = { class = ".*", xwayland = true, title = ".+" }, float = true, center = true })
 -- nunca más grandes que el espacio libre entre la barra y el dock: antes el navegador se abría
 -- tan alto que su barra con los botones quedaba escondida detrás de la barra superior
-hl.window_rule({ name = "tope", match = { float = true }, max_size = "monitor_w*0.92 monitor_h*0.74" })
+-- (menos las ventanas del shell: calculan su propio alto y con el tope se encogían a 800 al cambiar de tema)
+hl.window_rule({ name = "tope", match = { float = true, class = "negative:^(org.quickshell)$" }, max_size = "monitor_w*0.92 monitor_h*0.74" })
 hl.window_rule({ name = "dialogos-modales", match = { modal = true }, float = true, center = true })
 
 -- tamaños cómodos para apps chicas o que se abren gigantes sin pedir tamaño
