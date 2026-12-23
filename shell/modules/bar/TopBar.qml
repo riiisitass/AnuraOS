@@ -597,6 +597,24 @@ PanelWindow {
             }
             Item { visible: privPill.visible; width: Theme.space1; height: 1 }
 
+            // Celular conectado por QR: recuerda que hay una página abierta; clic abre la tarjeta para desconectarlo
+            Rectangle {
+                visible: Companion.connected
+                anchors.verticalCenter: parent.verticalCenter
+                width: visible ? phRow.implicitWidth + Theme.space4 * 2 : 0
+                height: 30; radius: 15
+                color: phHover.hovered ? Theme.tonalContainerHover : Theme.tonalContainer
+                Row {
+                    id: phRow
+                    anchors.centerIn: parent; spacing: Theme.space2
+                    Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "phone-symbolic"; size: 13; color: Theme.inkOnTonal; tinted: true }
+                    Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: Companion.device; color: Theme.inkOnTonal; font.pixelSize: Theme.labelSize; font.weight: Font.DemiBold }
+                }
+                HoverHandler { id: phHover; cursorShape: Qt.PointingHandCursor }
+                TapHandler { onTapped: Overlays.toggle("companion") }
+            }
+            Item { visible: Companion.connected; width: Theme.space1; height: 1 }
+
             // Grabando: píldora roja con el tiempo; clic la detiene
             Rectangle {
                 id: recPill

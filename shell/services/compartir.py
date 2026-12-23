@@ -76,7 +76,7 @@ def main():
     try:
         srv = http.server.ThreadingHTTPServer((ip, PUERTO), Manejador)
     except OSError:
-        salir("Ya se está compartiendo otro archivo")
+        salir("Ya se está compartiendo algo con el celular: ciérralo y vuelve a intentar")
     srv.daemon_threads = True
     print("url http://%s:%d%s" % (ip, PUERTO, camino), flush=True)
     threading.Timer(minutos * 60, srv.shutdown).start()

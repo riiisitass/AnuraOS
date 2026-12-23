@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="robots" content="noindex">
+<title>AnuraOS</title>
+<style>
+:root { --fondo:#0f131b; --fondo2:#16203a; --cristal:rgba(35,43,58,.72); --campo:rgba(255,255,255,.07); --borde:rgba(255,255,255,.08);
+        --texto:#f3f6fc; --suave:#a9b4c8; --azul:#2563eb; --tono:#1e3a78; --entono:#dbe7ff; --bien:#5bd6a0; --mal:#ff9a9a }
+@media (prefers-color-scheme: light) {
+  :root { --fondo:#e9f0fb; --fondo2:#cfe0f5; --cristal:rgba(255,255,255,.78); --campo:rgba(17,21,30,.05); --borde:rgba(17,21,30,.07);
+          --texto:#11151e; --suave:#4c586d; --azul:#2563eb; --tono:#d6e4ff; --entono:#12397f; --bien:#0b7a4b; --mal:#b3261e }
+}
+* { box-sizing:border-box; margin:0 }
+html { min-height:100%; background:linear-gradient(170deg, var(--fondo2), var(--fondo) 60%) fixed var(--fondo) }
+body { font:16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--texto); max-width:480px; margin:0 auto; -webkit-tap-highlight-color:transparent;
+       padding:calc(20px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom)) }
+[hidden] { display:none !important }
+header { display:flex; align-items:center; gap:10px; margin:4px 4px 18px }
+h1 { font-size:20px; font-weight:650; flex:1 }
+#punto { font-size:13px; color:var(--suave) }
+section { background:var(--cristal); border-radius:26px; padding:18px; margin-bottom:14px }
+h2 { font-size:15px; font-weight:620; margin-bottom:12px }
+p { color:var(--suave) }
+button, .boton { font:inherit; font-weight:600; color:var(--texto); background:var(--campo); border:0; border-radius:999px; min-height:48px; padding:0 20px;
+  display:inline-flex; align-items:center; justify-content:center; gap:8px; cursor:pointer; transition:transform .15s, opacity .15s; touch-action:manipulation }
+button:active, .boton:active { transform:scale(.97) }
+button:disabled { opacity:.45 }
+button:focus-visible, textarea:focus-visible, input:focus-visible + .boton { outline:3px solid var(--azul); outline-offset:2px }
+.azul { background:var(--azul); color:#fff }
+.fila { display:flex; gap:10px }
+.fila > * { flex:1 }
+input[type=file] { position:absolute; width:1px; height:1px; opacity:0 }
+textarea { width:100%; min-height:84px; resize:vertical; font:inherit; color:inherit; background:var(--campo); border:0; border-radius:18px; padding:12px 14px; margin-bottom:10px }
+textarea::placeholder { color:var(--suave) }
+#espera { text-align:center; padding:34px 20px }
+#num { font-size:52px; font-weight:700; letter-spacing:.14em; margin:10px 0 12px .14em; font-variant-numeric:tabular-nums }
+#titulo { font-weight:640; overflow-wrap:anywhere }
+#controles { display:flex; justify-content:center; gap:14px; margin:14px 0 6px }
+#controles button { width:56px; height:56px; padding:0 }
+#controles .azul { width:68px; height:68px; margin-top:-6px }
+svg { width:24px; height:24px; fill:currentColor }
+#vol { display:flex; align-items:center; gap:12px; margin-top:10px }
+input[type=range] { flex:1; height:44px; accent-color:var(--azul) }
+#volt { width:3.2em; text-align:right; color:var(--suave); font-variant-numeric:tabular-nums }
+#lista { list-style:none; padding:0 }
+#lista li { padding:10px 2px 0; font-size:14px }
+#lista span { display:flex; justify-content:space-between; gap:12px }
+#lista b { font-weight:560; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#lista i { font-style:normal; color:var(--suave); flex:none }
+.bien { color:var(--bien) !important } .mal { color:var(--mal) !important }
+.barra { height:4px; border-radius:2px; background:var(--campo); margin-top:6px; overflow:hidden }
+.barra div { height:100%; width:0; background:var(--azul) }
+#aviso { min-height:1.45em; margin-top:8px; font-size:14px }
+</style>
+</head>
+<body>
+<header><h1>AnuraOS</h1><span id="punto" role="status">Conectando…</span></header>
+
+<section id="espera">
+  <h2 id="etit">Acepta en tu equipo</h2>
+  <div id="num" aria-live="polite">····</div>
+  <p id="etxt">Comprueba que en la pantalla aparezca este mismo número y toca «Permitir».</p>
+  <button id="otra" class="azul" style="margin-top:18px" hidden>Volver a pedir</button>
+</section>
+
+<main id="todo" hidden>
+  <section>
+    <h2>Enviar al equipo</h2>
+    <div class="fila">
+      <label><input type="file" id="fotos" accept="image/*,video/*" multiple><span class="boton azul" style="width:100%">Fotos y videos</span></label>
+      <label><input type="file" id="archivos" multiple><span class="boton" style="width:100%">Archivos</span></label>
+    </div>
+    <ul id="lista"></ul>
+  </section>
+  <section>
+    <h2>Enviar un texto o enlace</h2>
+    <textarea id="texto" maxlength="20000" placeholder="Escribe o pega aquí" aria-label="Texto para el equipo"></textarea>
+    <button id="mandar" class="azul" style="width:100%" disabled>Enviar</button>
+    <p id="aviso" role="status"></p>
+  </section>
+  <section>
+    <h2>Música y volumen</h2>
+    <div id="titulo"></div><p id="artista"></p>
+    <div id="controles">
+      <button data-o="prev" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="M6 5h2.4v14H6zM20 5.6v12.8c0 .8-.9 1.3-1.6.8L9.6 12.8a1 1 0 0 1 0-1.6l8.8-6.4c.7-.5 1.6 0 1.6.8z"/></svg></button>
+      <button data-o="toggle" class="azul" aria-label="Reproducir o pausar"><svg viewBox="0 0 24 24"><path id="icono" d=""/></svg></button>
+      <button data-o="next" aria-label="Siguiente"><svg viewBox="0 0 24 24"><path d="M15.6 5H18v14h-2.4zM4 5.6v12.8c0 .8.9 1.3 1.6.8l8.8-6.4a1 1 0 0 0 0-1.6L5.6 4.8C4.9 4.3 4 4.800 4 5.600z"/></svg></button>
+    </div>
+    <div id="vol"><input type="range" id="v" min="0" max="100" aria-label="Volumen"><span id="volt"></span></div>
+  </section>
+  <p style="text-align:center;font-size:13px">Lo que envías queda en Descargas › Del celular</p>
+</main>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id), base = location.pathname;
+let token = "", activo = false, fallos = 0, tocando = 0, reloj = 0;
+try { token = sessionStorage.getItem(base) || "" } catch (e) {}
+const PLAY = "M7 4.8v14.4c0 .8.9 1.300 1.600.9l11.400-7.200a1 1 0 0 0 0-1.700L8.600 3.900C7.900 3.500 7 4 7 4.800z", PAUSA = "M6.500 4.500h3.800v15H6.500zM13.700 4.500h3.800v15h-3.800z";
+
+async function pedir(que, cuerpo) {
+  const r = await fetch(base + que, { method: cuerpo === undefined ? "GET" : "POST", headers: { "X-Anura": token }, body: cuerpo, cache: "no-store" });
+  return { codigo: r.status, d: await r.json().catch(() => ({})) };
+}
+function cartel(tit, num, txt, boton) {
+  activo = false; $("todo").hidden = true; $("espera").hidden = false;
+  $("etit").textContent = tit; $("num").textContent = num; $("num").hidden = !num; $("etxt").textContent = txt; $("otra").hidden = !boton;
+  $("punto").textContent = num ? "Esperando" : "Desconectado";
+}
+async function hola() {
+  $("otra").hidden = true;
+  try {
+    const r = await pedir("hola", "");
+    if (r.codigo !== 200) return cartel("No se pudo conectar", "", r.d.error || "Vuelve a escanear el código.", true);
+    token = r.d.token; try { sessionStorage.setItem(base, token) } catch (e) {}
+    cartel("Acepta en tu equipo", r.d.num, "Comprueba que en la pantalla aparezca este mismo número y toca «Permitir».", false);
+    mirar();
+  } catch (e) { cartel("Sin conexión", "", "Revisa que el celular esté en la misma red Wi-Fi y que la conexión siga abierta en el equipo.", true) }
+}
+function pintar(d) {
+  if (!activo) { activo = true; $("espera").hidden = true; $("todo").hidden = false }
+  $("punto").textContent = "Conectado";
+  $("titulo").textContent = d.titulo || "Nada sonando"; $("artista").textContent = d.artista || "";
+  $("icono").setAttribute("d", d.suena ? PAUSA : PLAY);
+  document.querySelectorAll("#controles button").forEach(b => b.disabled = !d.hay);
+  if (Date.now() - tocando > 1500 && typeof d.vol === "number") { $("v").value = Math.round(d.vol * 100); $("volt").textContent = $("v").value + " %" }
+}
+async function mirar() {
+  clearTimeout(reloj);
+  if (document.hidden) return;
+  try {
+    const r = await pedir("estado"); fallos = 0;
+    if (r.d.estado === "si") pintar(r.d);
+    else if (r.codigo === 403 || r.d.estado === "no") {
+      token = ""; try { sessionStorage.removeItem(base) } catch (e) {}
+      return cartel("No se dio permiso", "", "Si fue sin querer, vuelve a pedirlo.", true);
+    }
+  } catch (e) {
+    if (++fallos > 2) return cartel("Se cerró la conexión", "", "Para seguir, abre «Conectar el celular» en el equipo y escanea el código nuevo.", false);
+  }
+  reloj = setTimeout(mirar, activo ? 2000 : 1000);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && token) mirar() });
+$("otra").onclick = hola;
+
+const cola = []; let subiendo = false;
+function agregar(e) {
+  for (const f of e.target.files) {
+    const li = document.createElement("li"), s = document.createElement("span"), b = document.createElement("b"), i = document.createElement("i"), c = document.createElement("div"), p = document.createElement("div");
+    b.textContent = f.name; i.textContent = "En espera"; c.className = "barra"; c.append(p); s.append(b, i); li.append(s, c); $("lista").prepend(li);
+    cola.push({ f, i, c, p });
+  }
+  e.target.value = ""; subir();
+}
+$("fotos").onchange = $("archivos").onchange = agregar;
+function subir() {
+  if (subiendo || !cola.length) return;
+  subiendo = true;
+  const x = cola.shift(), r = new XMLHttpRequest();
+  const fin = (t, cl) => { x.i.textContent = t; x.i.className = cl; x.c.remove(); subiendo = false; subir() };
+  r.open("POST", base + "subir?n=" + encodeURIComponent(x.f.name)); r.setRequestHeader("X-Anura", token);
+  r.upload.onprogress = e => { if (e.lengthComputable) { const n = Math.floor(e.loaded * 100 / e.total); x.p.style.width = n + "%"; x.i.textContent = n + " %" } };
+  r.onload = () => { let m = "No se pudo"; try { m = JSON.parse(r.responseText).error || m } catch (e) {} r.status === 200 ? fin("Enviado", "bien") : fin(m, "mal") };
+  r.onerror = r.onabort = () => fin("Se cortó", "mal");
+  r.send(x.f);
+}
+window.addEventListener("beforeunload", e => { if (subiendo) e.preventDefault() });
+
+$("texto").oninput = () => { $("mandar").disabled = !$("texto").value.trim() };
+$("mandar").onclick = async () => {
+  $("mandar").disabled = true;
+  let bien = false;
+  try { bien = (await pedir("texto", JSON.stringify({ t: $("texto").value }))).codigo === 200 } catch (e) {}
+  if (bien) $("texto").value = "";
+  $("aviso").textContent = bien ? "Enviado" : "No se pudo enviar"; $("aviso").className = bien ? "bien" : "mal"; $("mandar").disabled = !$("texto").value.trim();
+  setTimeout(() => $("aviso").textContent = "", 3000);
+};
+const orden = o => pedir("orden", JSON.stringify(o)).catch(() => {});
+document.querySelectorAll("#controles button").forEach(b => b.onclick = async () => { await orden({ o: b.dataset.o }); setTimeout(mirar, 250) });
+let enviado = 0, ultimo = 0;
+$("v").oninput = () => {
+  tocando = Date.now(); $("volt").textContent = $("v").value + " %"; clearTimeout(ultimo);
+  const va = () => { enviado = Date.now(); orden({ o: "vol", v: $("v").value / 100 }) };
+  if (Date.now() - enviado > 120) va(); else ultimo = setTimeout(va, 120);
+};
+token ? mirar() : hola();
+</script>
+</body>
+</html>

@@ -104,6 +104,7 @@ OverlayWindow {
         { name: "Sonido", where: "Mezclador de audio", icon: "audio-volume-high-symbolic", k: "sonido volumen audio parlante salida", run: () => Overlays.open("volume") },
         { name: "Fondo de pantalla", where: "Selector de fondos", icon: "preferences-desktop-wallpaper-symbolic", k: "fondo pantalla wallpaper", run: () => Overlays.open("wallpapers") },
         { name: "Bóveda", where: "Carpeta cifrada", icon: "folder-locked-symbolic", k: "boveda privado cifrado secreto vault contraseña carpeta", run: () => Overlays.open("boveda") },
+        { name: "Conectar el celular", icon: "phone-symbolic", k: "celular telefono movil android iphone qr enviar fotos archivos texto musica volumen control remoto wifi", run: () => Overlays.open("companion") },
         { name: "Clips", icon: "media-record-symbolic", k: "clips repeticion grabaciones videos recortar cortar discord gameplay", run: () => Overlays.app("clips") },
         { name: "Personalizar", icon: "preferences-system-symbolic", k: "ajustes configuracion preferencias personalizar settings", run: () => Overlays.app("personalizar", "resumen") },
         { name: "Atajos de teclado", where: "Hoja de atajos", icon: "input-keyboard-symbolic", k: "atajos teclado shortcuts", run: () => Overlays.open("keys") },
