@@ -28,6 +28,14 @@ case ":${XDG_DATA_DIRS:-}:" in
        export XDG_DATA_DIRS ;;
 esac
 export ELECTRON_OZONE_PLATFORM_HINT="${ELECTRON_OZONE_PLATFORM_HINT:-auto}"
+# Interruptores de Personalizar › Juegos (MangoHud, FSR, Proton en Wayland): environment.d solo lo leen los servicios
+# de systemd, y esta sesión la abre SDDM; sin esto quedaban guardados sin ningún efecto.
+for f in "${XDG_CONFIG_HOME:-$HOME/.config}"/environment.d/90-anura-*.conf; do
+    [[ -r $f ]] || continue
+    while IFS= read -r l; do
+        [[ $l =~ ^[A-Z_][A-Z0-9_]*=[A-Za-z0-9._,:/-]*$ ]] && export "${l?}"
+    done < "$f"
+done
 # configuración de fábrica al día antes de que Hyprland la lea (lo editado por el usuario se respeta)
 command -v anura-config >/dev/null && anura-config
 # start-hyprland (Hyprland >= 0.53) vigila a Hyprland y es el lanzador recomendado.
