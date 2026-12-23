@@ -15,6 +15,9 @@ OverlayWindow {
     fullScreen: true
 
     readonly property var flow: agent.flow
+    // al aceptarse la clave el agente suelta la solicitud, a veces antes de avisar que salió bien: sin solicitud no
+    // hay nada que pedir, y el cuadro se quedaba en pantalla con la contraseña escrita
+    onFlowChanged: if (!flow) { pass.text = ""; if (Overlays.active === "polkit") Overlays.close() }
     property bool reveal: false
 
     PolkitAgent {
