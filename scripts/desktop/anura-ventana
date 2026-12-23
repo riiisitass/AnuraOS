@@ -14,16 +14,29 @@ import json, os, re, subprocess, sys
 
 ESTADO = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "anura-ventana.json")
 HUECO = 12          # general.gaps_out
-# mismas apps que hypr/ventanas.lua deja sin barra de hyprbars (dibujan la suya)
-PROPIA = re.compile(r"^([A-Za-z0-9_-]+\.[A-Za-z0-9_.-]+|firefox|floorp|zen|vivaldi-stable|chromium|[Gg]oogle-chrome|brave-browser|"
-                    r"[Ss]team|steamwebhelper|[Cc]ode|discord|vesktop|[Ss]potify|obsidian|[Ee]lectron|gnome-disks|missioncenter|"
-                    r"org\.quickshell|calamares|io\.calamares\.calamares)$")
-EXCEPCION = re.compile(r"^(org\.pulseaudio\.pavucontrol|org\.kde\..*|org\.xfce\..*|com\.obsproject\.Studio|org\.videolan\.VLC|org\.qbittorrent\.qBittorrent)$")
+
+
+def reglas():
+    """Qué apps dibujan su barra y cuánto mide la de hyprbars: se leen de hypr/ventanas.lua, que es quien
+    las decide (con una copia aquí, una app agregada solo allá quedaba con la barra fuera de la pantalla)."""
+    cfg = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+    for ruta in (os.path.join(cfg, "hypr", "ventanas.lua"), "/etc/skel/.config/hypr/ventanas.lua"):
+        try:
+            with open(ruta, encoding="utf-8") as f:
+                txt = f.read()
+            clase = lambda n: re.compile(re.search(r'name = "%s", match = \{ class = "([^"]*)"' % n, txt)[1].replace("\\\\", "\\"))
+            return [clase("barra-propia"), clase("barra-shell")], clase("barra-propia-no"), int(re.search(r"bar_height\s*=\s*(\d+)", txt)[1])
+        except (OSError, TypeError, re.error):
+            continue
+    return [], re.compile(r"(?!)"), 38
+
+
+PROPIAS, EXCEPCION, BARRA = reglas()
 
 
 def alto_barra(win):
     c = win.get("class", "")
-    return 0 if PROPIA.match(c) and not EXCEPCION.match(c) else 34
+    return 0 if any(p.search(c) for p in PROPIAS) and not EXCEPCION.search(c) else BARRA
 
 
 def hypr(*a):
@@ -141,20 +154,26 @@ def centrar():
 
 
 def escritorio():
+    """Cada escritorio recuerda las ventanas que escondió: Super+D en otro no las trae."""
     e = leer()
-    ocultas = e.get("_escritorio")
+    ws = j("activeworkspace").get("id", 1)
+    todas = j("clients")
+    guardadas = e.get("_escritorio")
+    if not isinstance(guardadas, dict):
+        guardadas = {}
+    # solo las que siguen escondidas: alguna pudo volver o cerrarse mientras tanto
+    fuera = {c["address"] for c in todas if c.get("workspace", {}).get("name", "") == "special:minimizadas"}
+    ocultas = [a for a in guardadas.pop(str(ws), []) if a in fuera]
     if ocultas:                                         # mostrar de nuevo
-        ws = j("activeworkspace").get("id", 1)
         for addr in ocultas:
             dispatch(f"hl.dsp.window.move({{ workspace = '{ws}', follow = false, window = 'address:{addr}' }})")
-        e.pop("_escritorio")
-        guardar(e)
-        return
-    ws = j("activeworkspace").get("id")
-    mias = [c["address"] for c in j("clients") if c.get("workspace", {}).get("id") == ws and c.get("mapped", True)]
-    for addr in mias:
-        dispatch(f"hl.dsp.window.move({{ workspace = 'special:minimizadas', follow = false, window = 'address:{addr}' }})")
-    e["_escritorio"] = mias
+    else:
+        mias = [c["address"] for c in todas if c.get("workspace", {}).get("id") == ws and c.get("mapped", True)]
+        for addr in mias:
+            dispatch(f"hl.dsp.window.move({{ workspace = 'special:minimizadas', follow = false, window = 'address:{addr}' }})")
+        if mias:
+            guardadas[str(ws)] = mias
+    e["_escritorio"] = guardadas
     guardar(e)
 
 
