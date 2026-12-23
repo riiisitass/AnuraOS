@@ -1,14 +1,15 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Widgets
 import "../../theme"
 import "../../components"
 import "../../services"
 
 // Asistente del primer inicio (Figma Frames 1–5): Bienvenida, Apariencia y
 // perfil, Colores y fondo, Material y Sonidos. Lo elegido queda en
-// ~/.local/state/anura/setup.json; el color, el fondo y el modo se
-// aplican al momento con Wallpaper/Theme. Para repetirlo: ipc call setup open
+// ~/.local/state/anura/setup.json; el color, el fondo, el modo y el material se
+// aplican al momento, y el estilo, el perfil y el sonido al terminar (apply). Para repetirlo: ipc call setup open
 //
 // Rendimiento (llvmpipe): las únicas animaciones continuas (anillos de la portada y reposo del logo)
 // corren solo con el asistente abierto, en el Paso 0 y fuera del Modo Juego.
@@ -29,6 +30,22 @@ OverlayWindow {
     property string profile: "trabajo"
     property string material: "glass"
     property string sound: "original"
+    // la primera vez se aplica todo lo que se ve marcado; al repetir el asistente, solo lo que se toque
+    property bool fresh: false
+    property var touched: ({})
+    function pick(k, v) { win[k] = v; const t = Object.assign({}, touched); t[k] = true; touched = t }
+    readonly property var layouts: ({
+        anura:   { dockSize: "normal", dockAutoHide: false, tiling: false, autoHideWidgets: false },
+        grande:  { dockSize: "grande", dockAutoHide: false, tiling: false, autoHideWidgets: false },
+        mosaico: { dockSize: "normal", dockAutoHide: false, tiling: true,  autoHideWidgets: true },
+        minimal: { dockSize: "normal", dockAutoHide: true,  tiling: false, autoHideWidgets: true }
+    })
+    function apply() {
+        const l = layouts[layout]
+        if (l && (fresh || touched.layout)) for (const k in l) if (Prefs[k] !== l[k]) Prefs.set(k, l[k])
+        if (fresh || touched.profile) { const old = Prefs.profile; Prefs.set("profile", profile); Pins.applyProfile(profile, old) }
+        if ((fresh || touched.sound) && Prefs.sound !== sound) Prefs.set("sound", sound)
+    }
     property bool leaving: false               // salida suave hacia el escritorio
 
     readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/anura"
@@ -40,16 +57,18 @@ OverlayWindow {
         onLoaded: {
             try {
                 const o = JSON.parse(text())
-                win.layout = o.layout ?? win.layout; win.profile = o.profile ?? win.profile
-                win.material = o.material ?? win.material; win.sound = o.sound ?? win.sound
+                win.layout = win.layouts[o.layout] ? o.layout : win.layout
+                win.profile = Prefs.profile; win.sound = Prefs.sound
+                win.material = ({ liquid: "glass", sutil: "translucido", solido: "solido" })[Prefs.glass] ?? win.material
             } catch (e) {}
         }
-        onLoadFailed: first.start()
+        onLoadFailed: { win.fresh = true; first.start() }
     }
     Timer { id: first; interval: 800; onTriggered: { win.step = 0; Overlays.open("setup") } }
     onShownChanged: if (shown) { leaving = false; playIntro() }
 
-    function finish() {
+    function finish(skip) {
+        if (!skip) apply()
         const o = { layout, profile, material, sound, done: true }
         Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && printf %s "$2" > "$1/setup.json"', "sh", stateDir, JSON.stringify(o)])
         leaving = true
@@ -227,13 +246,13 @@ OverlayWindow {
             text: "Saltar configuración"; color: skipMa.containsMouse ? Theme.textPrimary : Qt.alpha(Theme.textPrimary, 0.74)
             opacity: win.stagger(900)
             font.underline: skipMa.containsMouse
-            MouseArea { id: skipMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.finish() }
+            MouseArea { id: skipMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.finish(true) }
         }
     }
 
     // ── Vista previa viva del escritorio AnuraOS ──
     // refleja en tiempo real el tema, el acento, el fondo y el perfil de cristal elegido
-    component MiniDesk: Rectangle {
+    component MiniDesk: ClippingRectangle {
         id: md
         readonly property real u: width / 480
         function mat(c) {
@@ -243,9 +262,8 @@ OverlayWindow {
         }
         radius: Theme.radiusLg
         color: "transparent"
-        clip: true
         border.width: 1; border.color: Theme.glassOuterBorder
-        Image { anchors.fill: parent; anchors.margins: 1; source: Paths.url(Wallpaper.source); sourceSize.width: 640; fillMode: Image.PreserveAspectCrop; asynchronous: true }
+        Image { anchors.fill: parent; source: Paths.url(Wallpaper.source); sourceSize.width: 640; fillMode: Image.PreserveAspectCrop; asynchronous: true }
         // 3 islas
         Rectangle {
             x: 10 * md.u; y: 8 * md.u; width: 92 * md.u; height: 18 * md.u; radius: height / 2
@@ -339,17 +357,18 @@ OverlayWindow {
         opacity: win.step > 0 ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
         anchors.fill: parent
-        anchors.margins: 112
+        // en 1366×768 los márgenes de 112 dejaban el contenido debajo de los botones
+        anchors.margins: Math.max(44, Math.min(112, (win.height - 620) * 0.24))
 
         Column {
             id: head
             spacing: Theme.space2
             width: parent.width
             Txt { width: parent.width; text: "Paso " + win.step + " de 4"; color: Theme.textSecondary; font.weight: Font.Medium }
-            Txt { width: parent.width; text: ["", "Elige la apariencia de tu escritorio", "Colores y fondo", "Material y rendimiento", "Sonidos del escritorio"][win.step]; font.pixelSize: 40; font.weight: Font.Bold }
+            Txt { width: parent.width; text: ["", "Elige el estilo de tu escritorio", "Colores y fondo", "Material y rendimiento", "Sonidos del escritorio"][win.step]; font.pixelSize: 40; font.weight: Font.Bold }
             Txt {
                 width: parent.width
-                text: ["", "Así se acomodan la barra, la isla y el dock. Puedes cambiarlo cuando quieras.", "Elige un color de acento y un fondo. El modo claro u oscuro sigue al fondo.", "Ajusta el nivel de transparencia y efectos según tu equipo.", "Toca el botón de reproducir para escuchar una muestra."][win.step]
+                text: ["", "Cómo se acomodan el dock y las ventanas. Puedes cambiarlo cuando quieras.", "Elige un color de acento y un fondo. El modo claro u oscuro sigue al fondo.", "Ajusta el nivel de transparencia y efectos según tu equipo.", "Toca el botón de reproducir para escuchar una muestra."][win.step]
                 visible: text !== ""; color: Theme.textSecondary
             }
         }
@@ -426,6 +445,7 @@ OverlayWindow {
 
         // Paso 1 · apariencia y perfil
         StepPane {
+            id: p1
             n: 1
             Column {
                 width: parent.width
@@ -434,23 +454,48 @@ OverlayWindow {
                     spacing: Theme.space6
                     readonly property real cw: (parent.width - spacing * 3) / 4
                     Repeater {
-                        model: [["anura", "AnuraOS", "Barra, isla y dock flotantes."], ["clasico", "Clásico", "Una barra inferior con inicio."],
-                                ["lateral", "Lateral", "Barra vertical con apps y estado."], ["minimal", "Minimal", "Escritorio limpio, interfaz oculta."]]
+                        model: [["anura", "AnuraOS", "Dock flotante y ventanas libres, como en cualquier escritorio."], ["grande", "Dock grande", "Íconos más grandes, cómodos en monitores amplios o de lejos."],
+                                ["mosaico", "Mosaico", "Las ventanas se reparten la pantalla solas, sin taparse."], ["minimal", "Minimal", "El dock y los widgets se esconden mientras trabajas."]]
                         Choice {
                             required property var modelData
-                            width: parent.cw; height: 280
+                            width: parent.cw; height: Math.min(280, p1.height - 190)
                             on: win.layout === modelData[0]; title: modelData[1]; desc: modelData[2]; recommended: modelData[0] === "anura"
-                            onPicked: win.layout = modelData[0]
-                            Rectangle {
-                                anchors.fill: parent; radius: Theme.radiusMd; clip: true; color: "transparent"
+                            onPicked: win.pick("layout", modelData[0])
+                            ClippingRectangle {
+                                id: pvBox
+                                anchors.fill: parent; radius: Theme.radiusMd; color: "transparent"
                                 Image { anchors.fill: parent; source: Paths.url(Wallpaper.source); sourceSize.width: 480; fillMode: Image.PreserveAspectCrop; asynchronous: true }
-                                readonly property color g: Theme.glassSmoke
-                                Rectangle { visible: modelData[0] === "anura"; x: 8; y: 8; width: 54; height: 12; radius: 6; color: parent.g; border.width: 1; border.color: Theme.glassOuterBorder }
-                                Rectangle { visible: modelData[0] === "anura"; anchors.horizontalCenter: parent.horizontalCenter; y: 8; width: 44; height: 12; radius: 6; color: parent.g; border.width: 1; border.color: Theme.glassOuterBorder }
-                                Rectangle { visible: modelData[0] === "anura"; anchors.right: parent.right; anchors.rightMargin: 8; y: 8; width: 40; height: 12; radius: 6; color: parent.g; border.width: 1; border.color: Theme.glassOuterBorder }
-                                Rectangle { visible: modelData[0] === "anura" || modelData[0] === "minimal"; anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 8; width: modelData[0] === "minimal" ? 30 : parent.width * 0.4; height: modelData[0] === "minimal" ? 4 : 14; radius: 7; color: parent.g; border.width: 1; border.color: Theme.glassOuterBorder }
-                                Rectangle { visible: modelData[0] === "clasico"; anchors.bottom: parent.bottom; width: parent.width; height: 14; color: parent.g; border.width: 1; border.color: Theme.glassOuterBorder }
-                                Rectangle { visible: modelData[0] === "lateral"; x: 8; y: 8; width: 16; height: parent.height - 16; radius: 8; color: parent.g; border.width: 1; border.color: Theme.glassOuterBorder }
+                                component Bit: Rectangle { color: Theme.glassSmoke; border.width: 1; border.color: Theme.glassOuterBorder }
+                                component MiniWin: Rectangle {
+                                    radius: 6; color: Theme.windowContent; border.width: 1; border.color: Theme.glassOuterBorder
+                                    Rectangle { x: 6; y: 6; width: parent.width * 0.4; height: 4; radius: 2; color: Theme.accentPurple }
+                                    Rectangle { x: 6; y: 16; width: parent.width - 12; height: 3; radius: 1.5; color: Theme.textSecondary; opacity: 0.45 }
+                                    Rectangle { x: 6; y: 24; width: parent.width * 0.6; height: 3; radius: 1.5; color: Theme.textSecondary; opacity: 0.45 }
+                                }
+                                Bit { x: 8; y: 8; width: 54; height: 12; radius: 6 }
+                                Bit { anchors.horizontalCenter: parent.horizontalCenter; y: 8; width: 44; height: 12; radius: 6 }
+                                Bit { anchors.right: parent.right; anchors.rightMargin: 8; y: 8; width: 40; height: 12; radius: 6 }
+                                // ventanas: libre en el centro, repartidas en mosaico o más grande sin el dock
+                                readonly property string st: modelData[0]
+                                readonly property real topY: 28
+                                readonly property real free: height - topY - (pvBox.st === "minimal" ? 14 : pvBox.st === "grande" ? 40 : 32)
+                                MiniWin { visible: pvBox.st !== "mosaico"; x: parent.width * (pvBox.st === "minimal" ? 0.1 : 0.22); y: pvBox.topY; width: parent.width - x * 2; height: pvBox.free }
+                                MiniWin { visible: pvBox.st === "mosaico"; x: 8; y: pvBox.topY; width: parent.width / 2 - 11; height: pvBox.free }
+                                Repeater {
+                                    model: pvBox.st === "mosaico" ? 2 : 0
+                                    MiniWin { required property int index; x: parent.width / 2 + 3; width: parent.width / 2 - 11; height: (pvBox.free - 6) / 2; y: pvBox.topY + index * (height + 6) }
+                                }
+                                // dock: tamaño real de cada estilo; en Minimal solo la marca del borde
+                                Bit {
+                                    anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom
+                                    anchors.bottomMargin: pvBox.st === "minimal" ? 5 : 8
+                                    width: pvBox.st === "minimal" ? 30 : pvBox.st === "grande" ? parent.width * 0.62 : parent.width * 0.44
+                                    height: pvBox.st === "minimal" ? 4 : pvBox.st === "grande" ? 24 : 16; radius: height / 2
+                                    Row {
+                                        visible: pvBox.st !== "minimal"; anchors.centerIn: parent; spacing: pvBox.st === "grande" ? 6 : 5
+                                        Repeater { model: 6; Rectangle { width: pvBox.st === "grande" ? 14 : 8; height: width; radius: width * 0.28; color: index === 0 ? Theme.accentPurple : Theme.textPrimary; opacity: index === 0 ? 1 : 0.55 } }
+                                    }
+                                }
                             }
                         }
                     }
@@ -460,17 +505,19 @@ OverlayWindow {
                     spacing: Theme.space3
                     Repeater {
                         model: [["trabajo", "Trabajo y estudio"], ["gaming", "Gaming"], ["completo", "Completo"]]
-                        Pill { required property var modelData; on: win.profile === modelData[0]; label: modelData[1]; onClicked: win.profile = modelData[0] }
+                        Pill { required property var modelData; on: win.profile === modelData[0]; label: modelData[1]; onClicked: win.pick("profile", modelData[0]) }
                     }
                 }
+                Txt { width: parent.width; text: Pins.profileText[win.profile] ?? ""; color: Qt.alpha(Theme.textPrimary, 0.82) }
             }
         }
 
-        // Paso 2 · colores y fondo: grilla 2×2 con los 4 fondos oficiales + vista previa viva
+        // Paso 2 · colores y fondo: grilla 3×2 con los 6 fondos oficiales (arriba de noche, abajo de día) + vista previa viva
         StepPane {
             id: p2
             n: 2
-            readonly property var official: [["ondas-noche", "Ondas Noche"], ["ondas-dia", "Ondas Día"], ["horizonte-noche", "Horizonte Noche"], ["horizonte-dia", "Horizonte Día"]]
+            readonly property var official: [["lago-noche", "Lago Noche"], ["ondas-noche", "Ondas Noche"], ["horizonte-noche", "Horizonte Noche"],
+                                             ["lago-dia", "Lago Día"], ["ondas-dia", "Ondas Día"], ["horizonte-dia", "Horizonte Día"]]
             Column {
                 id: p2left
                 width: parent.width * 0.5
@@ -534,12 +581,12 @@ OverlayWindow {
                     }
                 }
                 Grid {
-                    columns: 2
-                    spacing: Theme.space4
-                    readonly property real cw: (p2left.width - spacing) / 2
+                    columns: 3
+                    spacing: Theme.space3
+                    readonly property real cw: (p2left.width - spacing * 2) / 3
                     Repeater {
                         model: p2.official
-                        Rectangle {
+                        ClippingRectangle {
                             id: wt
                             required property var modelData
                             readonly property string path: Wallpaper.assetsDir + "/" + modelData[0] + ".jpg"
@@ -547,11 +594,11 @@ OverlayWindow {
                             width: parent.cw
                             // en pantallas bajas (VM 922 px) las dos filas no deben llegar al pie
                             height: Math.min(width * 0.56, (p2.height - 64 - Theme.space4 * 2) / 2)
-                            radius: Theme.radiusMd; color: "transparent"; clip: true
+                            radius: Theme.radiusMd; color: "transparent"
                             border.width: on ? 3 : 1; border.color: on ? Theme.accentPurple : Theme.glassOuterBorder
                             scale: wm.pressed ? 0.97 : wm.containsMouse ? 1.015 : 1
                             Behavior on scale { SpringAnimation { spring: 5; damping: 0.4; epsilon: 0.002 } }
-                            Image { anchors.fill: parent; anchors.margins: parent.border.width; source: Paths.url(wt.path); sourceSize.width: 480; fillMode: Image.PreserveAspectCrop; asynchronous: true }
+                            Image { anchors.fill: parent; source: Paths.url(wt.path); sourceSize.width: 480; fillMode: Image.PreserveAspectCrop; asynchronous: true }
                             Rectangle {
                                 anchors { left: parent.left; bottom: parent.bottom; margins: Theme.space2 }
                                 width: wl.implicitWidth + Theme.space3 * 2; height: 24; radius: 12
@@ -573,6 +620,7 @@ OverlayWindow {
 
         // Paso 3 · material (cada tarjeta muestra el escritorio con ese cristal)
         StepPane {
+            id: p3
             n: 3
             Row {
                 spacing: Theme.space6
@@ -583,12 +631,12 @@ OverlayWindow {
                             ["solido", "Sólido", "Paneles opacos y nítidos, sin transparencia. Máximo rendimiento y batería.", 0.92]]
                     Choice {
                         required property var modelData
-                        width: parent.cw; height: 340
+                        width: parent.cw; height: Math.min(340, p3.height)
                         on: win.material === modelData[0]; title: modelData[1]; desc: modelData[2]; recommended: modelData[0] === "glass"
                         // se aplica al momento (antes solo se guardaba): Equilibrado, Sutil o Sólido
                         onPicked: { win.material = modelData[0]; Prefs.set("glass", ({ glass: "liquid", translucido: "sutil", solido: "solido" })[modelData[0]]) }
-                        Rectangle {
-                            anchors.fill: parent; radius: Theme.radiusMd; clip: true; color: "transparent"
+                        ClippingRectangle {
+                            anchors.fill: parent; radius: Theme.radiusMd; color: "transparent"
                             Image { anchors.fill: parent; source: Paths.url(Wallpaper.source); sourceSize.width: 480; fillMode: Image.PreserveAspectCrop; asynchronous: true }
                             Rectangle {
                                 anchors.centerIn: parent; width: parent.width * 0.6; height: parent.height * 0.6; radius: Theme.radiusMd
@@ -628,7 +676,7 @@ OverlayWindow {
                             border.width: on ? 2 : 1; border.color: on ? Theme.accentPurple : Theme.glassOuterBorder
                             Behavior on border.color { ColorAnimation { duration: Motion.fast } }
                             Rectangle { anchors.fill: parent; anchors.margins: sc.border.width; radius: sc.radius - sc.border.width; color: "transparent"; border.width: 1; border.color: Theme.glassBevel }
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { win.sound = sc.modelData[0]; beat.restart() } }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { win.pick("sound", sc.modelData[0]); beat.restart() } }
                             Rectangle {
                                 id: play
                                 x: Theme.space4; anchors.verticalCenter: parent.verticalCenter
@@ -636,7 +684,7 @@ OverlayWindow {
                                 color: sc.on ? Theme.tonalContainer : Theme.pressTint
                                 Behavior on color { ColorAnimation { duration: Motion.fast } }
                                 Icon { anchors.centerIn: parent; anchors.horizontalCenterOffset: 1; themeName: "media-playback-start-symbolic"; size: 16; color: sc.on ? Theme.inkOnTonal : Theme.textPrimary }
-                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { win.sound = sc.modelData[0]; win.preview(sc.modelData[0]); beat.restart() } }
+                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { win.pick("sound", sc.modelData[0]); win.preview(sc.modelData[0]); beat.restart() } }
                                 SequentialAnimation {
                                     id: beat
                                     NumberAnimation { target: play; property: "scale"; to: 1.18; duration: 120; easing.type: Easing.OutQuad }
@@ -654,7 +702,7 @@ OverlayWindow {
                 Pill {
                     anchors.horizontalCenter: parent.horizontalCenter
                     label: "Prefiero sin sonidos"; on: win.sound === "ninguno"
-                    onClicked: win.sound = "ninguno"
+                    onClicked: win.pick("sound", "ninguno")
                 }
             }
         }
