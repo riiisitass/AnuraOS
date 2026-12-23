@@ -211,7 +211,7 @@ PanelWindow {
             { t: "Mover a la derecha", i: "go-next-symbolic", show: Pins.has(menu.app.id) && Pins.ids.indexOf(menu.app.id) < Pins.ids.length - 1,
               a: () => Pins.shift(menu.app.id, 1) },
             { t: "Acceso en el escritorio", i: "user-desktop-symbolic", show: !!menu.app.entry,
-              a: () => Quickshell.execDetached(["sh", "-c", 'd=$(xdg-user-dir DESKTOP 2>/dev/null); [ -d "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Escritorio"; for f in "$HOME/.local/share/applications/$1.desktop" "/usr/share/applications/$1.desktop"; do [ -f "$f" ] && { cp "$f" "$d/" && chmod +x "$d/$1.desktop"; break; }; done', "acceso", menu.app.entry.id]) }
+              a: () => Quickshell.execDetached(["sh", "-c", 'd=$(xdg-user-dir DESKTOP 2>/dev/null); [ -d "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Escritorio"; for b in "$HOME/.local/share" "$HOME/.local/share/flatpak/exports/share" /var/lib/flatpak/exports/share /usr/share; do f="$b/applications/$1.desktop"; [ -f "$f" ] && { cp "$f" "$d/" && chmod +x "$d/$1.desktop"; break; }; done', "acceso", menu.app.entry.id]) }
         ]).filter(x => x.show !== false) }
         // La lista queda fija mientras el menú está abierto. Como enlace se rehacía al apretar el botón (la ventana
         // de la app perdía el foco), se borraba la opción apretada y el clic se cancelaba: «Salir de…» no hacía nada.
