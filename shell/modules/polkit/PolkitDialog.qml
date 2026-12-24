@@ -46,7 +46,7 @@ Scope {
 
     function submit() { if (flow && pass.text !== "") { flow.submit(pass.text) } }
 
-    Rectangle { anchors.fill: parent; color: (Theme.isDark ? Qt.rgba(0, 0, 0, 0.45) : Qt.rgba(234 / 255, 239 / 255, 247 / 255, 0.55)) }
+    Rectangle { anchors.fill: parent; color: Theme.modalVeil }
 
     GlassPanel {
         id: card
@@ -66,9 +66,9 @@ Scope {
         SequentialAnimation {
             id: shake
             loops: 2
-            NumberAnimation { target: tr; property: "x"; to: -10; duration: 50 }
-            NumberAnimation { target: tr; property: "x"; to: 10; duration: 80 }
-            NumberAnimation { target: tr; property: "x"; to: 0; duration: 50 }
+            NumberAnimation { target: tr; property: "x"; to: -10; duration: Motion.shake }
+            NumberAnimation { target: tr; property: "x"; to: 10; duration: Motion.nudge }
+            NumberAnimation { target: tr; property: "x"; to: 0; duration: Motion.shake }
         }
 
         Column {
@@ -140,7 +140,7 @@ Scope {
                     font.pixelSize: Theme.bodySize + 2
                     font.letterSpacing: win.reveal ? 0 : 2
                     clip: true
-                    focus: win.open
+                    focus: win.open; activeFocusOnTab: true; Accessible.name: "Contraseña"; Accessible.passwordEdit: true
                     onAccepted: win.submit()
                     onTextEdited: win.wrong = false
                     Txt {
@@ -155,6 +155,7 @@ Scope {
                 IslandButton {
                     id: eye
                     anchors { right: parent.right; rightMargin: Theme.space1; verticalCenter: parent.verticalCenter }
+                    label: win.reveal ? "Ocultar la contraseña" : "Mostrar la contraseña"
                     onClicked: win.reveal = !win.reveal
                     Icon { themeName: win.reveal ? "view-conceal-symbolic" : "view-reveal-symbolic"; size: 14; color: Theme.textSecondary }
                 }

@@ -86,7 +86,20 @@ AppWindow {
     ]
 
     // cambio de sección: la página vuelve arriba y entra suave (opacidad + 10 px; barato en llvmpipe)
-    onPageChanged: { pageFlick.contentY = 0; pageIn.restart() }
+    onPageChanged: {
+        pageFlick.contentY = 0; pageIn.restart()
+        // el control que tenía el foco se fue con la página: vuelve a la ventana, para que ↑ ↓ sigan andando
+        if (focusInPage()) pageFlick.forceActiveFocus()
+    }
+    function focusInPage() {
+        let f = pageFlick.Window.activeFocusItem
+        while (f && f !== pages) f = f.parent
+        return !!f
+    }
+    function stepFocus(down) {
+        if (!focusInPage()) stepPage(down ? 1 : -1)
+        else pageFlick.Window.activeFocusItem.nextItemInFocusChain(down)?.forceActiveFocus()
+    }
     ParallelAnimation {
         id: pageIn
         NumberAnimation { target: pages; property: "opacity"; from: 0; to: 1; duration: Motion.ambient; easing.type: Motion.fastEasing }
@@ -164,6 +177,7 @@ AppWindow {
             onAccepted: if (win.found.length) win.jump(win.found[0])
             Keys.onEscapePressed: e => { if (win.query !== "") win.query = ""; else e.accepted = false }
             Connections { target: win; function onQueryChanged() { if (findIn.text !== win.query) findIn.text = win.query } }
+            activeFocusOnTab: true; Accessible.name: "Buscar un ajuste"
             Txt { anchors.fill: parent; visible: findIn.text === ""; text: "Buscar"; color: Theme.textSecondary }
         }
         Item { id: findX; anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter } width: 24; height: 24; visible: win.query !== ""
@@ -224,6 +238,7 @@ AppWindow {
                     Txt { width: parent.width; text: win.sections.find(s => s.id === fr.modelData[1])?.t ?? ""; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
                 }
                 MouseArea { id: frM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.jump(fr.modelData) }
+                KeyArea { gap: 0; name: fr.modelData[0]; onActivated: win.jump(fr.modelData) }
             }
         }
         Txt { visible: win.found.length === 0; width: parent.width; topPadding: Theme.space3; horizontalAlignment: Text.AlignHCenter; text: "Sin resultados"; color: Theme.textSecondary }
@@ -250,6 +265,7 @@ AppWindow {
                            color: parent.on ? Theme.inkOnTonal : Theme.textSecondary }
                     Txt { anchors.verticalCenter: parent.verticalCenter; x: navIcon.x + 16 + Theme.space2 + 2; width: parent.width - x - Theme.space3; elide: Text.ElideRight; text: modelData.t ?? ""; color: parent.on ? Theme.inkOnTonal : Theme.textPrimary; font.weight: parent.on ? Font.DemiBold : Font.Normal }
                     MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (!parent.on) win.page = modelData.p[0] }
+                    KeyArea { gap: 0; name: modelData.t; role: Accessible.PageTab; checked: parent.on; radius: height / 2; onActivated: if (!parent.on) win.page = modelData.p[0] }
                 }
             }
         }
@@ -305,7 +321,7 @@ AppWindow {
             Txt { width: parent.width; text: tr.title; font.weight: Font.DemiBold }
             Txt { visible: tr.sub !== ""; width: parent.width; text: tr.sub; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
         }
-        Switch { id: sw; anchors { right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter } checked: tr.checked; onToggled: on => tr.toggled(on) }
+        Switch { id: sw; label: tr.title; anchors { right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter } checked: tr.checked; onToggled: on => tr.toggled(on) }
     }
     component SliderRow: Rectangle {
         id: sr
@@ -327,7 +343,7 @@ AppWindow {
               visible: width > 0; horizontalAlignment: Text.AlignRight; elide: Text.ElideRight; text: sr.shown !== "" ? sr.shown : Math.round(sr.value) + sr.suffix; color: Theme.textSecondary; font.features: { "tnum": 1 } }
         Txt { id: srMin; anchors { left: srT.right; verticalCenter: parent.verticalCenter } width: visible ? 46 : 0; visible: sr.minLabel !== ""; text: sr.minLabel; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
         Txt { id: srMax; anchors { right: srV.left; verticalCenter: parent.verticalCenter } width: visible ? 50 : 0; visible: sr.maxLabel !== ""; horizontalAlignment: Text.AlignRight; text: sr.maxLabel; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
-        QSlider { anchors { left: srMin.right; right: srMax.left; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
+        QSlider { label: sr.title; anchors { left: srMin.right; right: srMax.left; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
                   value: (sr.value - sr.from) / (sr.to - sr.from); onMoved: v => sr.moved(sr.from + v * (sr.to - sr.from)) }
     }
     component Option: Rectangle {
@@ -341,7 +357,7 @@ AppWindow {
         color: Theme.surfaceHigh
         border.width: on ? 2 : 1
         border.color: on ? Theme.accentPurple : Theme.innerBorder
-        Rectangle { id: pv; x: Theme.space2; y: Theme.space2; width: parent.width - Theme.space4; height: parent.height - 62; radius: Theme.radiusXs + 2; color: (Theme.isDark ? Qt.rgba(0, 0, 0, 0.22) : Theme.surfaceHigh); clip: true }
+        Rectangle { id: pv; x: Theme.space2; y: Theme.space2; width: parent.width - Theme.space4; height: parent.height - 62; radius: Theme.radiusXs + 2; color: Theme.sunken(0.22); clip: true }
         Txt { x: Theme.space3; y: parent.height - 50; width: parent.width - x * 2; text: op.title; font.weight: Font.DemiBold }
         Txt { x: Theme.space3; y: parent.height - 30; width: parent.width - x * 2; text: op.sub; color: Theme.textSecondary; font.pixelSize: Theme.labelSize - 1 }
         Rectangle {
@@ -349,6 +365,7 @@ AppWindow {
             Icon { anchors.centerIn: parent; themeName: "object-select-symbolic"; size: 10; color: "white" }
         }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: op.picked() }
+        KeyArea { gap: 0; name: op.title; role: Accessible.RadioButton; checked: op.on; onActivated: op.picked() }
     }
     component Bar: Rectangle { radius: 4; color: Qt.alpha(Theme.glassBase, 0.6); border.width: 1; border.color: Qt.alpha("white", 0.35) }
 
@@ -369,6 +386,7 @@ AppWindow {
                 Txt { id: tabT; anchors.centerIn: parent; width: implicitWidth; text: win.sections.find(s => s.id === tab.modelData)?.t ?? ""
                       color: tab.on ? Theme.inkOnTonal : Theme.textPrimary; font.weight: tab.on ? Font.DemiBold : Font.Normal }
                 MouseArea { id: tabM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.page = tab.modelData }
+                KeyArea { name: tabT.text; role: Accessible.PageTab; checked: tab.on; onActivated: win.page = tab.modelData }
             }
         }
     }
@@ -380,8 +398,9 @@ AppWindow {
         anchors.topMargin: tabs.visible ? tabs.y + tabs.height + Theme.space4 : Theme.space6 + Theme.space2
         contentHeight: pages.height
         focus: true
-        Keys.onUpPressed: win.stepPage(-1)
-        Keys.onDownPressed: win.stepPage(1)
+        // con el foco en un control, ↑ ↓ van al control de al lado; si no, a la sección anterior o siguiente
+        Keys.onUpPressed: win.stepFocus(false)
+        Keys.onDownPressed: win.stepFocus(true)
         clip: true
         boundsBehavior: Flickable.StopAtBounds
 
@@ -519,6 +538,7 @@ AppWindow {
                             // marca de elegido dentro del círculo
                             Icon { anchors.centerIn: parent; themeName: "object-select-symbolic"; size: 18; visible: sw.sel }
                             MouseArea { id: swMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Wallpaper.setAccent(sw.modelData) }
+                            KeyArea { name: "Color de acento " + (["zafiro", "cian", "esmeralda", "ámbar", "rojo", "pizarra"][sw.index] ?? ""); role: Accessible.RadioButton; checked: sw.sel; onActivated: Wallpaper.setAccent(sw.modelData) }
                         }
                     }
                     // nombre del acento actual (o «del fondo»)
@@ -604,12 +624,13 @@ AppWindow {
                                 width: 26; height: 22; radius: 11; color: Qt.rgba(0, 0, 0, 0.5)
                                 Icon { anchors.centerIn: parent; themeName: "media-playback-start-symbolic"; size: 11; color: "white" }
                             }
-                            MouseArea { id: wpMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: wpTile.video ? VideoWall.use(modelData.path) : Wallpaper.set(modelData.path) }
+                            MouseArea { id: wpMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: go(); function go() { wpTile.video ? VideoWall.use(modelData.path) : Wallpaper.set(modelData.path) } }
+                            KeyArea { gap: 0; name: "Fondo " + modelData.name; onActivated: wpMa.go() }
                             // tus fotos se pueden sacar de la lista (el archivo original no se toca)
                             Rectangle {
                                 visible: wpTile.modelData.own === true && (wpMa.containsMouse || wpDel.containsMouse)
                                 anchors { right: parent.right; bottom: parent.bottom; margins: Theme.space2 }
-                                width: 26; height: 26; radius: 13; color: wpDel.containsMouse ? "#B3261E" : Qt.rgba(0, 0, 0, 0.55)
+                                width: 26; height: 26; radius: 13; color: wpDel.containsMouse ? Theme.errorFill : Qt.rgba(0, 0, 0, 0.55)
                                 Icon { anchors.centerIn: parent; name: "close"; size: 10; color: "white"; tinted: true }
                                 MouseArea { id: wpDel; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Wallpaper.forget(modelData.path) }
                             }
@@ -711,6 +732,7 @@ AppWindow {
                                 Txt { width: parent.width; text: modelData[1]; font.weight: Font.DemiBold; font.pixelSize: Theme.bodySize + 2; elide: Text.ElideRight }
                             }
                             MouseArea { id: cardMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.page = modelData[2] }
+                            KeyArea { gap: 0; name: modelData[0] + ": " + modelData[1]; onActivated: win.page = modelData[2] }
                         }
                     }
                 }
@@ -914,11 +936,13 @@ AppWindow {
                         Rectangle {
                             id: toneDot
                             required property string modelData
+                            required property int index
                             anchors.verticalCenter: parent.verticalCenter
                             width: 28; height: 28; radius: 14
                             color: modelData || "white"
                             border.width: Prefs.lockTone === modelData ? 3 : 1; border.color: Prefs.lockTone === modelData ? Theme.accentPurple : Theme.innerBorder
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Prefs.set("lockTone", toneDot.modelData) }
+                            KeyArea { name: "Color del reloj " + (["blanco", "zafiro", "cian", "verde", "ámbar", "coral"][toneDot.index] ?? ""); role: Accessible.RadioButton; checked: Prefs.lockTone === toneDot.modelData; onActivated: Prefs.set("lockTone", toneDot.modelData) }
                         }
                     }
                     Item { width: Theme.space2; height: 1 }
@@ -1325,7 +1349,7 @@ AppWindow {
                                 Txt { width: parent.width; text: wc.modelData.name; font.weight: Font.DemiBold; elide: Text.ElideRight }
                                 Txt { width: parent.width; text: wc.modelData.desc; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
                             }
-                            Switch { id: wcSw; anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                            Switch { id: wcSw; label: wc.modelData.name; anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                                      checked: wc.on; onToggled: Desk.toggle(wc.modelData.id) }
                         }
                     }
@@ -2056,6 +2080,8 @@ AppWindow {
                                     Notifs.chime(modelData[0])
                                 }
                             }
+                            KeyArea { gap: 0; name: "Sonido " + modelData[1]; role: Accessible.RadioButton; checked: parent.on
+                                      onActivated: { Prefs.set("sound", modelData[0]); Notifs.chime(modelData[0]) } }
                         }
                     }
                 }
@@ -2256,6 +2282,7 @@ AppWindow {
                                    themeName: "go-down-symbolic"; size: 14; rotation: gRow.isOpen ? 180 : 0
                                    Behavior on rotation { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } } }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: juegos.toggle(gRow.modelData.id) }
+                            KeyArea { gap: 0; radius: Theme.radiusMd; name: "Ajustes de " + gRow.modelData.nombre; onActivated: juegos.toggle(gRow.modelData.id) }
                         }
                         Column {
                             id: det
@@ -2383,7 +2410,7 @@ AppWindow {
                             anchors.centerIn: parent; size: 26; color: parent.parent.tone
                             themeName: docProc.running ? "view-refresh-symbolic" : salud.nErr || salud.nWarn ? "dialog-warning-symbolic" : "object-select-symbolic"
                             // girando solo mientras revisa
-                            RotationAnimation on rotation { running: docProc.running && win.visible; from: 0; to: 360; duration: 1100; loops: Animation.Infinite }
+                            RotationAnimation on rotation { running: docProc.running && win.visible; from: 0; to: 360; duration: Motion.spin; loops: Animation.Infinite }
                             Binding on rotation { when: !docProc.running; value: 0 }
                         }
                     }
@@ -2460,6 +2487,7 @@ AppWindow {
                                rotation: salud.showOk ? 180 : 0; Behavior on rotation { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } } }
                     }
                     MouseArea { id: okArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: salud.showOk = !salud.showOk }
+                    KeyArea { gap: 0; name: salud.showOk ? "Ocultar lo que está bien" : "Ver lo que está bien"; onActivated: salud.showOk = !salud.showOk }
                 }
 
                 Label { text: "Reparar" }
@@ -2658,6 +2686,7 @@ AppWindow {
                             Txt { id: sp; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "Guardar mi preset"; color: "white"; font.weight: Font.DemiBold }
                         }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.exportPreset() }
+                        KeyArea { gap: 0; name: sp.text; onActivated: win.exportPreset() }
                     }
                 }
                 Row {

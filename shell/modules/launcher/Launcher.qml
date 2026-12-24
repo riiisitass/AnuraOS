@@ -415,6 +415,8 @@ OverlayWindow {
                 font.family: Theme.fontUi
                 font.pixelSize: Theme.bodySize + 2
                 clip: true
+                Accessible.name: "Buscar apps y ajustes"
+                Accessible.description: win.results[grid.currentIndex]?.name ?? ""
                 Txt {
                     anchors.fill: parent
                     visible: search.text === ""
@@ -428,7 +430,8 @@ OverlayWindow {
                     else win.submit()
                 }
                 Keys.onEnterPressed: win.submit()
-                Keys.onDownPressed: grid.moveCurrentIndexDown()
+                // en Grupos no hay una app elegida: ↓ pasa a los íconos y ahí se sigue con las flechas o Tab
+                Keys.onDownPressed: win.groupView ? groupFlow.nextItemInFocusChain(true).forceActiveFocus() : grid.moveCurrentIndexDown()
                 Keys.onUpPressed: grid.moveCurrentIndexUp()
                 Keys.onRightPressed: event => { if (cursorPosition === text.length) grid.moveCurrentIndexRight(); else event.accepted = false }
                 Keys.onLeftPressed: event => { if (cursorPosition === text.length && grid.currentIndex > 0) grid.moveCurrentIndexLeft(); else event.accepted = false }
@@ -502,6 +505,10 @@ OverlayWindow {
                     }
                     HoverHandler { id: pillHover; cursorShape: Qt.PointingHandCursor }
                     TapHandler { onTapped: { win.category = pill.index; search.forceActiveFocus() } }
+                    // Tab en el buscador ya recorre las categorías: aquí solo el nombre
+                    Accessible.role: Accessible.PageTab; Accessible.name: pill.modelData.label
+                    Accessible.checkable: true; Accessible.checked: pill.active
+                    Accessible.onPressAction: win.category = pill.index
                 }
             }
         }
@@ -555,8 +562,8 @@ OverlayWindow {
                             running: true
                             PauseAnimation { duration: Math.min(box.index, 8) * 35 }
                             ParallelAnimation {
-                                NumberAnimation { target: box; property: "opacity"; to: 1; duration: 200; easing.type: Easing.OutCubic }
-                                NumberAnimation { target: box; property: "scale"; to: 1; duration: 320; easing.type: Easing.OutBack; easing.overshoot: 1.2 }
+                                NumberAnimation { target: box; property: "opacity"; to: 1; duration: Motion.release; easing.type: Easing.OutCubic }
+                                NumberAnimation { target: box; property: "scale"; to: 1; duration: Motion.ambient; easing.type: Easing.OutBack; easing.overshoot: 1.2 }
                             }
                         }
                         // cajas de un tercio, o de dos tercios si el grupo es grande
@@ -591,6 +598,16 @@ OverlayWindow {
                                         }
                                         HoverHandler { id: giHover; cursorShape: Qt.PointingHandCursor }
                                         TapHandler { id: giTap; onTapped: win.launch(gi.modelData, giIcon) }
+                                        KeyArea {
+                                            id: giKey
+                                            name: gi.modelData.name
+                                            onActivated: win.launch(gi.modelData, giIcon)
+                                            Keys.onRightPressed: nextItemInFocusChain(true).forceActiveFocus()
+                                            Keys.onLeftPressed: nextItemInFocusChain(false).forceActiveFocus()
+                                            Keys.onDownPressed: nextItemInFocusChain(true).forceActiveFocus()
+                                            Keys.onUpPressed: search.forceActiveFocus()
+                                            onActiveFocusChanged: box.hov = activeFocus ? gi.modelData.name : ""
+                                        }
                                         // al pasar el puntero, el título de la caja muestra el nombre de la app
                                         Connections { target: giHover; function onHoveredChanged() { box.hov = giHover.hovered ? gi.modelData.name : "" } }
                                     }
@@ -645,8 +662,8 @@ OverlayWindow {
                 }
                 SequentialAnimation {
                     id: cascade
-                    PauseAnimation { duration: 60 + Math.min(cell.index, 17) * 18 }
-                    NumberAnimation { target: cell; property: "enter"; to: 1; duration: 320; easing.type: Easing.OutBack; easing.overshoot: 1.3 }
+                    PauseAnimation { duration: Motion.shake + Math.min(cell.index, 17) * 18 }
+                    NumberAnimation { target: cell; property: "enter"; to: 1; duration: Motion.ambient; easing.type: Easing.OutBack; easing.overshoot: 1.3 }
                 }
                 transform: Translate { y: (1 - cell.enter) * 18 }
                 opacity: Math.min(cell.enter, Math.max(0, Math.min(1, (grid.height - _top - height * 0.35) / _fade, (_top + height * 0.65) / _fade)))
@@ -702,6 +719,9 @@ OverlayWindow {
                 }
                 HoverHandler { id: cellHover; cursorShape: Qt.PointingHandCursor }
                 TapHandler { id: cellTap; onTapped: win.launch(cell.modelData, appIcon) }
+                Accessible.role: Accessible.Button; Accessible.name: cell.modelData.name
+                Accessible.selectable: true; Accessible.selected: cell.sel
+                Accessible.onPressAction: win.launch(cell.modelData, appIcon)
                 // clic derecho: abrir, fijar en el dock o desinstalar
                 TapHandler {
                     acceptedButtons: Qt.RightButton

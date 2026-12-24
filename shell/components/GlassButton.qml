@@ -19,7 +19,7 @@ Item {
     property bool onCard: false       // sobre una tarjeta blanca: de día, tinta suave en vez de blanco sobre blanco
     property color iconTint: "transparent"   // color propio del ícono (p. ej. el punto rojo de grabar)
     property bool iconPulse: false           // el ícono late suave (grabando)
-    property bool focused: false      // resaltado de teclado
+    property string label: ""        // nombre para el lector de pantalla si el botón es solo un ícono
     property real radius: Theme.radiusFull
     property int horizontalPadding: Theme.space4
 
@@ -39,16 +39,6 @@ Item {
              : Theme.surfaceHigh
         Behavior on color { ColorAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
     }
-    Rectangle {     // anillo de foco de teclado (lo único con línea)
-        anchors.fill: parent
-        anchors.margins: -3
-        radius: Math.min(root.radius, height / 2) + 3
-        color: "transparent"
-        border.width: 2
-        border.color: Qt.alpha(Theme.accentSolid, 0.7)
-        visible: root.focused
-    }
-
     Row {
         id: row
         anchors.centerIn: parent
@@ -67,8 +57,8 @@ Item {
             SequentialAnimation on opacity {
                 running: root.iconPulse; loops: Animation.Infinite
                 onRunningChanged: if (!running) parent.opacity = 1
-                NumberAnimation { to: 0.35; duration: 700; easing.type: Easing.InOutSine }
-                NumberAnimation { to: 1; duration: 700; easing.type: Easing.InOutSine }
+                NumberAnimation { to: 0.35; duration: Motion.pulse; easing.type: Easing.InOutSine }
+                NumberAnimation { to: 1; duration: Motion.pulse; easing.type: Easing.InOutSine }
             }
         }
         Txt {
@@ -83,4 +73,5 @@ Item {
 
     HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
     TapHandler { id: tap; onTapped: root.clicked() }
+    KeyArea { name: root.text || root.label; radius: root.radius; onActivated: root.clicked() }
 }

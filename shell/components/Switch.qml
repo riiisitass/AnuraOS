@@ -5,19 +5,20 @@ import "../theme"
 Rectangle {
     id: root
     property bool checked: false
+    property string label: ""        // qué enciende, para el lector de pantalla
     signal toggled(bool on)
     width: 44; height: 26; radius: 13
     // apagado en modo claro: surfaceHighest es casi el blanco de las tarjetas y solo se veía la perilla;
     // un gris pizarra translúcido deja ver la cápsula sobre cualquier tarjeta clara
-    color: checked ? Theme.accentSolid : (Theme.isDark ? Theme.surfaceHighest : Qt.rgba(0.06, 0.09, 0.16, 0.16))
+    color: checked ? Theme.accentSolid : (Theme.isDark ? Theme.surfaceHighest : Theme.inkA(0.16))
     Behavior on color { ColorAnimation { duration: Motion.fast } }
     // perilla con forma según el estado: chica apagada, grande encendida, más grande al presionar
     property real stretch: 0
     onCheckedChanged: squash.restart()
     SequentialAnimation {
         id: squash
-        NumberAnimation { target: root; property: "stretch"; to: 8; duration: 60; easing.type: Easing.OutQuad }
-        NumberAnimation { target: root; property: "stretch"; to: 0; duration: 120; easing.type: Easing.OutBack }
+        NumberAnimation { target: root; property: "stretch"; to: 8; duration: Motion.shake; easing.type: Easing.OutQuad }
+        NumberAnimation { target: root; property: "stretch"; to: 0; duration: Motion.press; easing.type: Easing.OutBack }
     }
     Rectangle {
         property real d: ma.pressed ? 22 : root.checked ? 20 : 14
@@ -30,4 +31,5 @@ Rectangle {
         Behavior on color { ColorAnimation { duration: Motion.fast } }
     }
     MouseArea { id: ma; anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: root.toggled(!root.checked) }
+    KeyArea { name: root.label; role: Accessible.CheckBox; checked: root.checked; onActivated: root.toggled(!root.checked) }
 }

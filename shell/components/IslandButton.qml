@@ -12,6 +12,7 @@ Item {
     property real padding: Theme.space2
     property real radius: Theme.radiusFull
     property bool hovered: hover.hovered
+    property string label: ""        // nombre para el lector de pantalla
     default property alias content: inner.data
 
     implicitWidth: Math.max(Theme.hitSize, inner.childrenRect.width + padding * 2)
@@ -39,4 +40,5 @@ Item {
 
     HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
     TapHandler { id: tap; onTapped: root.clicked() }
+    KeyArea { name: root.label; radius: root.radius; onActivated: root.clicked() }
 }

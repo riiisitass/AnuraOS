@@ -8,12 +8,35 @@ Item {
 
     property real value: 0
     property bool enabled_: true
+    property string label: ""        // qué ajusta, para el lector de pantalla
     signal moved(real v)
 
     implicitHeight: 28
     implicitWidth: 200
 
     readonly property real _v: Math.max(0, Math.min(1, value))
+
+    // con Tab llega el foco; las flechas lo mueven de a 5 %
+    activeFocusOnTab: true
+    readonly property bool keyArea: true
+    readonly property int minimumValue: 0
+    readonly property int maximumValue: 1
+    readonly property real stepSize: 0.05
+    function nudge(d) { root.moved(Math.max(0, Math.min(1, root._v + d))) }
+    Accessible.role: Accessible.Slider
+    Accessible.name: label
+    Accessible.focusable: true
+    Accessible.focused: activeFocus
+    Accessible.onIncreaseAction: nudge(stepSize)
+    Accessible.onDecreaseAction: nudge(-stepSize)
+    Keys.onRightPressed: nudge(stepSize)
+    Keys.onLeftPressed: nudge(-stepSize)
+    Rectangle {
+        anchors { fill: parent; margins: -3 }
+        radius: height / 2; color: "transparent"
+        border.width: 2; border.color: Qt.alpha(Theme.accentSolid, 0.8)
+        visible: root.activeFocus
+    }
 
     Rectangle {
         id: track

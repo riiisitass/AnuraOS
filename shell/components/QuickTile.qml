@@ -51,4 +51,5 @@ Rectangle {
     }
     HoverHandler { id: hover; cursorShape: root.available ? Qt.PointingHandCursor : Qt.ArrowCursor }
     TapHandler { id: tap; enabled: root.available; onTapped: root.clicked() }
+    KeyArea { enabled: root.available; name: root.text; role: Accessible.CheckBox; checked: root.checked; onActivated: root.clicked() }
 }

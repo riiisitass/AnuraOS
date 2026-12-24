@@ -67,7 +67,7 @@ PopoverCard {
                 Txt { width: parent.width; text: modelData.s; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
             }
             Switch {
-                id: sw
+                id: sw; label: modelData.t
                 anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                 checked: modelData.on()
                 onToggled: on => modelData.set(on)
