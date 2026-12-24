@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import Quickshell.Wayland
 import "../../theme"
 import "../../components"
@@ -9,13 +8,13 @@ import "../../services"
 // Papelera del escritorio (Figma Frame 6): arriba a la izquierda, bajo la barra.
 // Doble clic la abre en Thunar (desde ahí se vacía).
 PanelWindow {
-    visible: Prefs.deskTrash && Desk.zenFade > 0.01
+    visible: Desk.zenFade > 0.01
     contentItem.opacity: Desk.zenFade
     id: win
     required property var screenRef
     screen: screenRef
 
-    readonly property bool full: Desk.trashFull
+    readonly property bool full: Desk.trashFull      // la lee y vigila DesktopIcons
 
     WlrLayershell.namespace: "anura-desktop"
     WlrLayershell.layer: WlrLayer.Bottom
@@ -27,14 +26,6 @@ PanelWindow {
     implicitWidth: 96
     implicitHeight: 96
     color: "transparent"
-
-    // estado de la papelera: lo vigila DesktopIcons con inotify; aquí solo lectura inicial
-    Component.onCompleted: check.running = true
-    Process {
-        id: check
-        command: ["sh", "-c", 'ls -A "${XDG_DATA_HOME:-$HOME/.local/share}/Trash/files" 2>/dev/null | grep -q .']
-        onExited: code => Desk.trashFull = code === 0
-    }
 
     Rectangle {
         anchors.fill: parent

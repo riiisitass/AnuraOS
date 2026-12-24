@@ -78,8 +78,8 @@ ShellRoot {
     }
 
     // Fundido del cambio de modo oscuro ↔ claro (ThemeFade): la foto de cada monitor, encima de todo,
-    // sin recibir clics; solo existe durante el medio segundo del fundido
-    Variants {
+    // sin recibir clics; solo existe durante el medio segundo del fundido (se crea mientras se toma la foto)
+    LazyWindow { wanted: ThemeFade.busy; Variants {
         model: Quickshell.screens
         PanelWindow {
             id: fadeWin
@@ -101,7 +101,7 @@ ShellRoot {
                 opacity: ThemeFade.fade
             }
         }
-    }
+    } }
 
     // Cortina de bloqueo (una sola, en el primer monitor)
     LockCurtain { screen: Quickshell.screens[0] }
@@ -220,7 +220,7 @@ ShellRoot {
 
     // Escritorio: papelera y widgets en la pantalla principal
     DeskGrid { screenRef: Quickshell.screens[0] }
-    TrashIcon { screenRef: Quickshell.screens[0] }
+    LazyLoader { active: Prefs.deskTrash; TrashIcon { screenRef: Quickshell.screens[0] } }
     DesktopIcons { screenRef: Quickshell.screens[0] }
     // tema de las apps GTK al día con el modo claro u oscuro
     readonly property var gtkSync: GtkSync
@@ -273,7 +273,7 @@ ShellRoot {
     LazyOverlay { name: "ribbit-welcome"; RibbitWelcome {} }
     LazyOverlay { name: "clipboard"; ClipboardPopover {} }
     LazyOverlay { name: "emoji"; EmojiPicker {} }
-    Osd { id: osd }
+    LazyWindow { wanted: OsdState.pill; Osd {} }
     Toast {}
     ResizeChip {}
     StatusChip { id: statusChip }
@@ -445,8 +445,8 @@ ShellRoot {
 
     IpcHandler {
         target: "osd"
-        function brightness(): void { osd.showBrightness() }
-        function volume(): void { osd.show("volume", SystemStatus.volume, SystemStatus.muted) }
+        function brightness(): void { OsdState.showBrightness() }
+        function volume(): void { OsdState.show("volume", SystemStatus.volume, SystemStatus.muted) }
         function caps(): void { statusChip.check() }
         function chip(text: string, icon: string, on: bool): void { statusChip.show(text, "", icon, on) }
         function slow(): void { SystemStatus.readSlow() }

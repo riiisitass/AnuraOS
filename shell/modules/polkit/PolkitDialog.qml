@@ -8,8 +8,18 @@ import "../../services"
 // Autenticación requerida (Figma Frame 22): el shell es el agente de Polkit.
 // Candado con gradiente, mensaje de la app, la cuenta, campo de contraseña con
 // ojo para mostrarla, Cancelar y Autenticar. Si la contraseña falla, avisa y
-// deja reintentar.
-OverlayWindow {
+// deja reintentar. El agente vive siempre; el cuadro se crea al pedir la contraseña y se suelta después.
+Scope {
+    id: root
+    PolkitAgent {
+        id: agent
+        onAuthenticationRequestStarted: Overlays.open("polkit")
+    }
+    readonly property bool open: Overlays.active === "polkit"
+    // Esc / clic fuera (o abrir otra cosa encima) también cancelan la solicitud
+    onOpenChanged: if (!open && agent.flow && !agent.flow.isCompleted) agent.flow.cancelAuthenticationRequest()
+
+    LazyOverlay { name: "polkit"; OverlayWindow {
     id: win
     name: "polkit"
     fullScreen: true
@@ -21,9 +31,9 @@ OverlayWindow {
     property bool reveal: false
     property bool wrong: false           // la última clave no era: PAM no siempre lo dice y el campo solo se vaciaba
 
-    PolkitAgent {
-        id: agent
-        onAuthenticationRequestStarted: { win.reveal = false; win.wrong = false; pass.text = ""; Overlays.open("polkit") }
+    Connections {
+        target: agent
+        function onAuthenticationRequestStarted() { win.reveal = false; win.wrong = false; pass.text = "" }
     }
     Connections {
         target: win.flow
@@ -33,8 +43,6 @@ OverlayWindow {
         function onAuthenticationFailed() { pass.text = ""; win.wrong = true; shake.restart() }
         function onIsResponseRequiredChanged() { if (win.flow && win.flow.isResponseRequired) pass.forceActiveFocus() }
     }
-    // Esc / clic fuera también cancelan la solicitud
-    onOpenChanged: if (!open && flow && !flow.isCompleted) flow.cancelAuthenticationRequest()
 
     function submit() { if (flow && pass.text !== "") { flow.submit(pass.text) } }
 
@@ -169,4 +177,5 @@ OverlayWindow {
             }
         }
     }
+} }
 }
