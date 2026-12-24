@@ -11,11 +11,11 @@ _update_check_nvidia() {
         modulo="$pkg-nvidia-open"
         # Sin el módulo instalado no puede haber desajuste.
         pacman "${PACCONF[@]}" -Q "$modulo" &>/dev/null || continue
-        ver_mod=$(LC_ALL=C pacman "${PACCONF[@]}" -Si "$modulo" 2>/dev/null | awk -F' : ' '/^Version/{print $2; exit}')
+        ver_mod=$(LC_ALL=C pacman "${PACCONF[@]}" --dbpath "$RIBBIT_LISTAS" -Si "$modulo" 2>/dev/null | awk -F' : ' '/^Version/{print $2; exit}')
         if [[ $ver_mod != "$nueva" ]]; then
             ribbit_paso_die "El módulo NVIDIA para el kernel $nueva aún no está publicado. Hoy no se actualiza nada; prueba mañana."
         fi
-    done < <(pacman "${PACCONF[@]}" -Qu 2>/dev/null)
+    done < <(pacman "${PACCONF[@]}" --dbpath "$RIBBIT_LISTAS" -Qu 2>/dev/null)
 }
 
 # Paquetes de la gráfica de este equipo, para volver a instalarlos (--drivers). Los de NVIDIA salen de [cachyos], igual
@@ -77,9 +77,6 @@ _update_vigilar_padre() {
     disown 2>/dev/null || true
 }
 
-# Tiempo máximo para leer la lista de paquetes (pacman -Sy): con una red que no responde nunca se queda colgado.
-RIBBIT_SYNC_TIMEOUT=${RIBBIT_SYNC_TIMEOUT:-120}
-
 cmd_update() {
     local from='' drivers=()
     while (($#)); do
@@ -125,13 +122,19 @@ cmd_update() {
 
     ribbit_paso buscar "Buscando actualizaciones…"
     local rc=0
-    ribbit_run timeout -k 10 "$RIBBIT_SYNC_TIMEOUT" pacman "${PACCONF[@]}" -Sy || rc=$?
+    ribbit_leer_listas || rc=$?
     if ((rc == 124 || rc == 137)); then
         ribbit_paso_die "Los servidores no respondieron a tiempo. Revisa tu conexión a internet e inténtalo de nuevo."
     elif ((rc != 0)); then
         ribbit_paso_die "No se pudo leer la lista de paquetes."
     fi
     _update_check_nvidia
+
+    # con --drivers, además vuelve a instalar los de la gráfica. Va junto a la actualización: solos quedarían de otra
+    # versión que el kernel, que es justo lo que los rompe
+    ribbit_paso paquetes "Descargando actualizaciones…"
+    ribbit_bajar_todo "${drivers[@]}" ||
+        ribbit_paso_die "No se pudieron descargar las actualizaciones. Tu sistema quedó como estaba; inténtalo de nuevo."
 
     if ribbit_is_live; then
         # El live no tiene configuración de snapper: la crea el instalador en el sistema instalado.
@@ -143,10 +146,8 @@ cmd_update() {
             ribbit_paso_die "No se pudo crear la instantánea. No se actualiza nada."
     fi
 
-    ribbit_paso paquetes "Actualizando paquetes…"
-    # con --drivers, además vuelve a instalar los de la gráfica. Va junto a la actualización: solos quedarían de otra
-    # versión que el kernel, que es justo lo que los rompe
-    ribbit_run pacman "${PACCONF[@]}" -Su --noconfirm "${drivers[@]}" || ribbit_paso_die "pacman falló. Puedes volver atrás con: ribbit rollback"
+    ribbit_paso paquetes "Preparando la instalación…"
+    ribbit_poner_todo "${drivers[@]}" || ribbit_paso_die "pacman falló. Puedes volver atrás con: ribbit rollback"
     if ((${#drivers[@]})); then
         ribbit_paso arranque "Preparando el arranque…"
         ribbit_run mkinitcpio -P || ribbit_aviso "mkinitcpio terminó con avisos."
