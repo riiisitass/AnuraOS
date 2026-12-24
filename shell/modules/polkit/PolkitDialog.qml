@@ -19,17 +19,18 @@ OverlayWindow {
     // hay nada que pedir, y el cuadro se quedaba en pantalla con la contraseña escrita
     onFlowChanged: if (!flow) { pass.text = ""; if (Overlays.active === "polkit") Overlays.close() }
     property bool reveal: false
+    property bool wrong: false           // la última clave no era: PAM no siempre lo dice y el campo solo se vaciaba
 
     PolkitAgent {
         id: agent
-        onAuthenticationRequestStarted: { win.reveal = false; pass.text = ""; Overlays.open("polkit") }
+        onAuthenticationRequestStarted: { win.reveal = false; win.wrong = false; pass.text = ""; Overlays.open("polkit") }
     }
     Connections {
         target: win.flow
         ignoreUnknownSignals: true
         function onAuthenticationSucceeded() { if (Overlays.active === "polkit") Overlays.close() }
         function onAuthenticationRequestCancelled() { if (Overlays.active === "polkit") Overlays.close() }
-        function onAuthenticationFailed() { pass.text = ""; shake.restart() }
+        function onAuthenticationFailed() { pass.text = ""; win.wrong = true; shake.restart() }
         function onIsResponseRequiredChanged() { if (win.flow && win.flow.isResponseRequired) pass.forceActiveFocus() }
     }
     // Esc / clic fuera también cancelan la solicitud
@@ -119,7 +120,7 @@ OverlayWindow {
                 radius: Theme.radiusMd
                 color: Qt.alpha(Theme.accentPurple, 0.1)
                 border.width: 1.5
-                border.color: win.flow?.supplementaryIsError ? Theme.error : Qt.alpha(Theme.accentPurple, pass.activeFocus ? 0.85 : 0.45)
+                border.color: win.wrong || win.flow?.supplementaryIsError ? Theme.error : Qt.alpha(Theme.accentPurple, pass.activeFocus ? 0.85 : 0.45)
                 Icon { id: lk; x: Theme.space4; anchors.verticalCenter: parent.verticalCenter; themeName: "system-lock-screen-symbolic"; size: 14; color: Theme.textSecondary }
                 TextInput {
                     id: pass
@@ -133,6 +134,7 @@ OverlayWindow {
                     clip: true
                     focus: win.open
                     onAccepted: win.submit()
+                    onTextEdited: win.wrong = false
                     Txt {
                         anchors.fill: parent
                         visible: pass.text === ""
@@ -153,8 +155,8 @@ OverlayWindow {
                 width: parent.width
                 visible: text !== ""
                 horizontalAlignment: Text.AlignHCenter
-                text: win.flow?.supplementaryMessage ?? ""
-                color: win.flow?.supplementaryIsError ? Theme.error : Theme.textSecondary
+                text: win.flow?.supplementaryMessage || (win.wrong ? "Contraseña incorrecta. Inténtalo de nuevo." : "")
+                color: win.wrong || win.flow?.supplementaryIsError ? Theme.error : Theme.textSecondary
                 font.pixelSize: Theme.labelSize + 1
             }
 
