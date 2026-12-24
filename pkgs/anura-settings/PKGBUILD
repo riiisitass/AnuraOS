@@ -6,9 +6,6 @@ pkgdesc='Configuración base de AnuraOS: zram, scx, ntsync, ufw, snapper, GPU y 
 arch=('any')
 url='https://web.anuraos.workers.dev'
 license=('GPL-3.0-or-later')
-provides=('ranitax-settings')
-conflicts=('ranitax-settings')
-replaces=('ranitax-settings')
 depends=(
   zram-generator scx-scheds scx-tools ananicy-cpp cachyos-ananicy-rules cachyos-settings
   snapper snap-pac grub-btrfs inotify-tools ufw sudo plymouth

@@ -8,9 +8,6 @@ pkgdesc='AnuraOS: rompe la sesión gráfica para probar ribbit rollback (no inst
 arch=('any')
 url='https://web.anuraos.workers.dev'
 license=('GPL-3.0-or-later')
-provides=('ranitax-break')
-conflicts=('ranitax-break')
-replaces=('ranitax-break')
 depends=('sddm')
 
 package() {

@@ -15,9 +15,6 @@ pkgdesc='Barras de título con botones para todas las ventanas (plugin hyprbars 
 arch=('x86_64')
 url='https://github.com/hyprwm/hyprland-plugins'
 license=('BSD-3-Clause')
-provides=('ranitax-hyprbars')
-conflicts=('ranitax-hyprbars')
-replaces=('ranitax-hyprbars')
 # gcc, make, pkgconf y curl: si Arch actualiza hyprland antes que este paquete, anura-hyprbars-local recompila
 # el plugin en el equipo (lo lanza ventanas.lua) para que las ventanas no se queden sin botones.
 depends=('hyprland' 'gcc' 'make' 'patch' 'pkgconf' 'curl' 'python')
