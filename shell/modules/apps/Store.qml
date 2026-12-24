@@ -17,7 +17,7 @@ AppWindow {
     property string cat: "inicio"
     property string source: "todos"          // todos | flatpak | repo
     property string query: ""
-    property var installed: ({})             // id/pkg → true
+    property var installed: ({})             // id/pkg → "repo" | "flatpak"
     property int total: 0
     property var results: []                 // búsqueda real
     readonly property var updates: Updates.list
@@ -93,20 +93,17 @@ AppWindow {
     // instalada si está su id o alguno de sus paquetes alternativos (p. ej. Heroic del repo en vez de Flathub)
     // también cuenta la versión del otro gestor (Steam nativo o de Flathub: es la misma app) y, para los
     // resultados de búsqueda, el mismo nombre en el otro gestor (com.valvesoftware.Steam ↔ steam)
-    function isInstalled(a) {
-        return !!installed[a.id] || (a.alt ?? []).some(x => !!installed[x]) || (!!a.other && !!installed[a.other.id])
-            || (!a.other && !!installedNames[shortName(a)])
+    function isInstalled(a) { return !!installedAs(a) }
+    // el paquete que está de verdad: { src, id } o null. Quitar y abrir usan este, no el de la ficha (Heroic viene
+    // del repositorio como heroic-games-launcher-bin, y «Quitar» buscaba el de Flathub, que no estaba)
+    function installedAs(a) {
+        for (const x of [a.id].concat(a.alt ?? [], a.other ? [a.other.id] : [])) if (installed[x]) return { src: installed[x], id: x }
+        return a.other ? null : installedNames[shortName(a)] ?? null
     }
     function shortName(a) { return (a.src === "flatpak" ? a.id.split(".").pop() : a.id).toLowerCase() }
     // con qué gestor está instalada ("Repo", "Flatpak" o "")
-    function installedFrom(a) {
-        const has = x => !!installed[x]
-        if (has(a.id)) return a.src === "repo" ? "Repo" : "Flatpak"
-        if ((a.alt ?? []).some(has)) return "Repo"
-        if (a.other && has(a.other.id)) return a.other.src === "repo" ? "Repo" : "Flatpak"
-        return installedNames[shortName(a)] ?? ""
-    }
-    property var installedNames: ({})        // nombre corto → "Repo" | "Flatpak"
+    function installedFrom(a) { const r = installedAs(a); return !r ? "" : r.src === "repo" ? "Repo" : "Flatpak" }
+    property var installedNames: ({})        // nombre corto → { src, id }
     // una instalación o desinstalación a la vez; al terminar se vuelve a leer qué está instalado (sin sondeo)
     // sin base de paquetes descargada (live o recién instalado), la tienda busca en una copia propia
     // del usuario (fakeroot, como checkupdates): buscar no pide contraseña ni actualiza el sistema a medias
@@ -119,8 +116,9 @@ AppWindow {
     // contraseña con el cuadro del sistema
     function run(a, verb) {
         const act = verb === "Quitar" ? "desinstalar" : "instalar"
+        const t = verb === "Quitar" ? installedAs(a) ?? a : a
         StoreTask.start(a.id, verb === "Quitar" ? "La desinstalación" : "La instalación", a.n,
-                        (a.src === "flatpak" ? [] : ["pkexec"]).concat(["/usr/bin/ribbit", "tienda", act, a.src, a.id, "--progreso"]))
+                        (t.src === "flatpak" ? [] : ["pkexec"]).concat(["/usr/bin/ribbit", "tienda", act, t.src, t.id, "--progreso"]))
     }
     function updateOne(a) {
         if (a.src === "repo") { Updates.updateAll(); return }      // un paquete suelto dejaría el sistema a medias
@@ -137,11 +135,12 @@ AppWindow {
     function uninstall(a) { run(a, "Quitar") }
     function launch(a) {
         const e = DesktopEntries.heuristicLookup(a.icon) ?? DesktopEntries.heuristicLookup(a.id) ?? DesktopEntries.heuristicLookup(a.n)
+        const t = installedAs(a) ?? a
         if (e) AppProc.launch(e)
-        else if (a.src === "flatpak") Quickshell.execDetached(["flatpak", "run", a.id])
+        else if (t.src === "flatpak") Quickshell.execDetached(["flatpak", "run", t.id])
         // recién instalada o con un .desktop de otro nombre (mousepad → org.xfce.mousepad): se busca el lanzador
         // cuyo Exec es el programa y se abre con gio, sin terminal. Solo los programas de consola van a kitty.
-        else Quickshell.execDetached(["sh", "-c", 'for d in "$HOME/.local/share/applications" /usr/share/applications /var/lib/flatpak/exports/share/applications; do for f in "$d"/*.desktop; do [ -f "$f" ] || continue; grep -qi "^NoDisplay=true" "$f" && continue; e=$(grep -m1 "^Exec=" "$f"); case "$e" in "Exec=$1"|"Exec=$1 %"*|"Exec=/usr/bin/$1"|"Exec=/usr/bin/$1 %"*) exec gio launch "$f" ;; esac; done; done; command -v "$1" >/dev/null && exec kitty --hold "$1"; notify-send -a AnuraOS "No encontré «$1»" "Búscalo en el lanzador."', "abrir", a.id])
+        else Quickshell.execDetached(["sh", "-c", 'for d in "$HOME/.local/share/applications" /usr/share/applications /var/lib/flatpak/exports/share/applications; do for f in "$d"/*.desktop; do [ -f "$f" ] || continue; grep -qi "^NoDisplay=true" "$f" && continue; e=$(grep -m1 "^Exec=" "$f"); case "$e" in "Exec=$1"|"Exec=$1 %"*|"Exec=/usr/bin/$1"|"Exec=/usr/bin/$1 %"*) exec gio launch "$f" ;; esac; done; done; command -v "$1" >/dev/null && exec kitty --hold "$1"; notify-send -a AnuraOS "No encontré «$1»" "Búscalo en el lanzador."', "abrir", t.id])
     }
 
     Process {
@@ -151,9 +150,10 @@ AppWindow {
             const o = {}, n = {}
             text.split("\n").forEach(l => {
                 const p = l.trim().split(" "); if (p.length < 2) return
-                o[p[1]] = true
+                const src = p[0] === "F" ? "flatpak" : "repo"
+                o[p[1]] = src
                 const k = (p[0] === "F" ? p[1].split(".").pop() : p[1]).toLowerCase()
-                if (!n[k]) n[k] = p[0] === "F" ? "Flatpak" : "Repo"
+                if (!n[k]) n[k] = { src: src, id: p[1] }
             })
             win.installed = o; win.installedNames = n
         } }
@@ -633,8 +633,7 @@ AppWindow {
                         TapHandler { onTapped: {
                             if (!quitBtn.confirm) { quitBtn.confirm = true; return }
                             quitBtn.confirm = false
-                            const d = parent.parent.parent.modelData; const f = win.installedFrom(d)
-                            win.uninstall(d.other && (f === "Flatpak") !== (d.src === "flatpak") ? Object.assign({}, d, { src: d.other.src, id: d.other.id }) : d) } }
+                            win.uninstall(parent.parent.parent.modelData) } }
                     }
                 }
             }
