@@ -355,23 +355,8 @@ OverlayWindow {
         Quickshell.execDetached(["sh", "-c", 'cd "$1" 2>/dev/null; shift; exec "$@"', "juego", e.workingDirectory || Quickshell.env("HOME")].concat(wrap, e.command))
         Overlays.close()
     }
-    // Desinstala en Kitty: el usuario ve qué paquete se quita y confirma ahí (pacman o flatpak preguntan).
-    function uninstall(e) {
-        if (!e) return
-        Overlays.close()
-        Quickshell.execDetached(["anura-tarea", "--titulo", "Desinstalar " + e.name, "--", "sh", "-c", `
-id="$1"; f=""
-for d in "$HOME/.local/share/applications" "$HOME/.local/share/flatpak/exports/share/applications" /var/lib/flatpak/exports/share/applications /usr/share/applications; do
-    [ -f "$d/$id.desktop" ] && { f="$d/$id.desktop"; break; }
-done
-case "$f" in
-    "") echo "No encontré el archivo de la app $id." ;;
-    *flatpak*) echo "Se desinstalará $2 (Flatpak: $id)."; case "$f" in "$HOME"*) flatpak uninstall --user "$id" ;; *) flatpak uninstall --system "$id" ;; esac ;;
-    *) p=$(pacman -Qqo "$f" 2>/dev/null)
-       if [ -z "$p" ]; then echo "$2 no viene de un paquete; se borra su acceso."; rm -i "$f"
-       else echo "Se desinstalará $2 (paquete $p) y lo que ya no use."; sudo pacman -Rns "$p"; fi ;;
-esac`, "desinstalar", e.id, e.name])
-    }
+    // sin terminal: el avance se ve en el ícono de la Tienda y avisa al terminar (services/StoreTask.qml)
+    function uninstall(e) { if (e) { Overlays.close(); StoreTask.uninstall(e.id, e.name) } }
     function askRibbit() {
         Ribbit.draft = search.text.replace(/^\?\s*/, "")
         Overlays.open("ribbit-capsule")
@@ -769,6 +754,8 @@ esac`, "desinstalar", e.id, e.name])
         Rectangle {
             id: appMenu
             property var entry: null
+            property bool sure: false        // «Desinstalar…» pide un segundo toque
+            onVisibleChanged: sure = false
             visible: false
             z: 50
             width: 250
@@ -787,7 +774,7 @@ esac`, "desinstalar", e.id, e.name])
                         { t: "Abrir en gamescope", i: "input-gaming-symbolic", a: () => win.launchWith(appMenu.entry, ["gamescope", "-f", "-F", "fsr", "--"]), game: true },
                         { t: appMenu.entry && Pins.has(appMenu.entry.id) ? "Quitar del dock" : "Fijar en el dock", i: "view-pin-symbolic", a: () => Pins.toggle(appMenu.entry.id) },
                         { t: "Ocultar del lanzador", i: "view-conceal-symbolic", a: () => { const e = appMenu.entry; Prefs.set("hiddenApps", Prefs.hiddenApps.concat([e.id])); Notifs.toast("Oculta del lanzador", e.name + " · se vuelve a mostrar en Personalizar › Menú Inicio", "view-conceal-symbolic") } },
-                        { t: "Desinstalar…", i: "user-trash-symbolic", a: () => win.uninstall(appMenu.entry), danger: true }
+                        { t: "Desinstalar…", i: "user-trash-symbolic", a: () => win.uninstall(appMenu.entry), danger: true, ask: "¿Desinstalar? Toca otra vez" }
                     ].filter(m => !m.game || win.isGame(appMenu.entry))
                     Rectangle {
                         required property var modelData
@@ -797,12 +784,12 @@ esac`, "desinstalar", e.id, e.name])
                         Row {
                             x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; spacing: Theme.space3
                             Icon { anchors.verticalCenter: parent.verticalCenter; themeName: modelData.i; size: 16; color: modelData.danger ? Theme.error : Theme.textPrimary }
-                            Txt { anchors.verticalCenter: parent.verticalCenter; width: 190; text: modelData.t; elide: Text.ElideRight; color: modelData.danger ? Theme.error : Theme.textPrimary }
+                            Txt { anchors.verticalCenter: parent.verticalCenter; width: 190; text: modelData.ask && appMenu.sure ? modelData.ask : modelData.t; elide: Text.ElideRight; color: modelData.danger ? Theme.error : Theme.textPrimary }
                         }
                         HoverHandler { id: amh; cursorShape: Qt.PointingHandCursor }
                         // MouseArea y no TapHandler: el clic tiene que quedarse en el menú (con TapHandler
                         // lo tomaba el ícono de debajo y se abría esa app en vez de la opción elegida)
-                        MouseArea { anchors.fill: parent; onClicked: { appMenu.visible = false; modelData.a() } }
+                        MouseArea { anchors.fill: parent; onClicked: { if (modelData.ask && !appMenu.sure) { appMenu.sure = true; return } appMenu.visible = false; modelData.a() } }
                     }
                 }
             }

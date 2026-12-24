@@ -1179,6 +1179,11 @@ AppWindow {
                 ToggleRow { title: "Vaciar la papelera sola"; sub: "Borra lo que lleva más de 30 días en la papelera"; checked: Prefs.trashAutoClean; onToggled: on => { Prefs.set("trashAutoClean", on); if (on) Avisos.cleanTrash() } }
                 ToggleRow { title: "Papelera en el escritorio"; sub: Prefs.dockTrash ? "Ahora está en el dock; al activarla vuelve aquí" : "Doble clic la abre; arrastra archivos encima para borrarlos"; checked: Prefs.deskTrash; onToggled: on => { if (on) Prefs.set("dockTrash", false); Prefs.set("showTrash", on) } }
                 ToggleRow { title: "Papelera en el dock"; sub: "Al final del dock, como en macOS; reemplaza a la del escritorio"; checked: Prefs.dockTrash; onToggled: on => Prefs.set("dockTrash", on) }
+                Row {
+                    visible: Pins.custom
+                    spacing: Theme.space2
+                    GlassButton { themeIcon: "edit-undo-symbolic"; text: "Restaurar el orden y las apps del dock"; onClicked: Pins.reset() }
+                }
                 ToggleRow { title: "Archivos en el escritorio"; sub: "Muestra lo que hay en tu carpeta Escritorio"; checked: Prefs.showDesktopFiles; onToggled: on => Prefs.set("showDesktopFiles", on) }
                 ToggleRow { title: "Acomodar widgets a la grilla"; sub: "Al soltar un widget se pega a la celda más cercana"; checked: Prefs.snapGrid; onToggled: on => Prefs.set("snapGrid", on) }
 
@@ -1573,7 +1578,9 @@ AppWindow {
                 spacing: Theme.space3
                 SectionTitle { title: "Notificaciones"; sub: "Avisos bajo la barra y en el Centro de Control." }
                 ToggleRow { title: "No molestar"; sub: "Silencia los avisos emergentes"; checked: Notifs.doNotDisturb; onToggled: on => Notifs.doNotDisturb = on }
-                ToggleRow { title: "Silencio de noche"; sub: "De 22:00 a 7:00 las notificaciones esperan en el Centro de Control"; checked: Prefs.quietNights; onToggled: on => Prefs.set("quietNights", on) }
+                ToggleRow { title: "Silencio de noche"; sub: "De " + Prefs.quietFrom + ":00 a " + Prefs.quietTo + ":00 las notificaciones esperan en el Centro de Control"; checked: Prefs.quietNights; onToggled: on => Prefs.set("quietNights", on) }
+                SliderRow { visible: Prefs.quietNights; title: "Desde las"; value: Prefs.quietFrom; from: 0; to: 23; suffix: ":00"; onMoved: v => Prefs.set("quietFrom", Math.round(v)) }
+                SliderRow { visible: Prefs.quietNights; title: "Hasta las"; value: Prefs.quietTo; from: 0; to: 23; suffix: ":00"; onMoved: v => Prefs.set("quietTo", Math.round(v)) }
                 Txt { width: parent.width; visible: Notifs.seenApps.length > 0 || Prefs.mutedApps.length > 0; text: "Avisos por app"; font.weight: Font.DemiBold; topPadding: Theme.space2 }
                 Repeater {
                     model: Notifs.seenApps.concat(Prefs.mutedApps.filter(a => Notifs.seenApps.indexOf(a) < 0))
@@ -1599,27 +1606,25 @@ AppWindow {
                     id: phoneSet
                     width: parent.width; height: phoneTog.height
                     property bool installed: false
-                    property bool installing: false
+                    readonly property bool installing: StoreTask.busyId === "kdeconnect" || StoreTask.isQueued("kdeconnect")
                     function check() { phoneCheck.running = true }
                     Component.onCompleted: check()
-                    Process { id: phoneCheck; command: ["anura-celular", "instalado"]; onExited: code => { phoneSet.installed = code === 0; if (phoneSet.installed && phoneSet.installing) { phoneSet.installing = false; Prefs.set("phone", true) } } }
-                    // mientras se instala en la terminal, se mira cada 3 s si ya terminó (solo en ese momento)
-                    Timer { interval: 3000; repeat: true; running: phoneSet.installing && win.visible; onTriggered: phoneSet.check() }
+                    Connections { target: StoreTask; function onFinished() { phoneSet.check() } }
+                    Process { id: phoneCheck; command: ["anura-celular", "instalado"]; onExited: code => phoneSet.installed = code === 0 }
                     ToggleRow {
                         id: phoneTog
                         width: parent.width
                         icon: "phone-symbolic"
                         title: "Tu celular"
-                        sub: phoneSet.installing ? "Instalando KDE Connect en la terminal…"
+                        sub: StoreTask.busyId === "kdeconnect" ? "Instalando KDE Connect · " + Math.round(StoreTask.progress * 100) + " %"
+                           : phoneSet.installing ? "KDE Connect espera su turno en la Tienda"
                            : Prefs.phone ? "Notificaciones y batería del teléfono, y enviarle archivos. En el celular instala KDE Connect y empareja"
                            : phoneSet.installed ? "Apagado: no usa memoria ni red" : "Apagado. Al activarlo se instala KDE Connect (unos 26 MB)"
                         checked: Prefs.phone
                         onToggled: on => {
                             if (!on) { Prefs.set("phone", false); return }
                             if (phoneSet.installed) { Prefs.set("phone", true); return }
-                            phoneSet.installing = true
-                            Quickshell.execDetached(["anura-tarea", "--titulo", "Tu celular", "--", "sh", "-c",
-                                'anura-instalar kdeconnect && sudo /usr/lib/anura/ufw-celular'])
+                            StoreTask.installPhone()
                         }
                     }
                 }
@@ -2436,9 +2441,9 @@ AppWindow {
                 Label { text: "Reparar" }
                 Repeater {
                     model: [
-                        { i: "user-trash-full-symbolic", t: "Liberar espacio", d: "Paquetes viejos, huérfanos, registros e instantáneas antiguas", b: "Limpiar", c: "ribbit clean" },
-                        { i: "document-revert-symbolic", t: "Volver a un punto anterior", d: "Si una actualización rompió algo: el sistema vuelve a una instantánea; tus archivos no se tocan", b: "Elegir punto", c: "ribbit rollback" },
-                        { i: "system-reboot-symbolic", t: "Reparar el arranque", d: "Si Windows se puso primero y AnuraOS ya no arranca solo", b: "Reparar", c: "ribbit boot-repair" }
+                        { i: "user-trash-full-symbolic", t: "Liberar espacio", d: "Paquetes viejos, huérfanos, registros e instantáneas antiguas", b: "Limpiar", id: "tarea:limpiar", a: () => StoreTask.cleanup() },
+                        { i: "document-revert-symbolic", t: "Volver a un punto anterior", d: "Si una actualización rompió algo: el sistema vuelve a una instantánea; tus archivos no se tocan", b: "Elegir punto", id: "", a: () => salud.inTerminal("ribbit rollback") },
+                        { i: "system-reboot-symbolic", t: "Reparar el arranque", d: "Si Windows se puso primero y AnuraOS ya no arranca solo", b: "Reparar", id: "tarea:arranque", a: () => StoreTask.repairBoot() }
                     ]
                     Rectangle {
                         required property var modelData
@@ -2459,13 +2464,14 @@ AppWindow {
                         GlassButton {
                             id: rBtn
                             anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
-                            text: modelData.b
-                            onClicked: salud.inTerminal(modelData.c)
+                            readonly property bool busy: modelData.id !== "" && StoreTask.busyId === modelData.id
+                            text: busy ? Math.round(StoreTask.progress * 100) + " %" : modelData.id !== "" && StoreTask.isQueued(modelData.id) ? "En cola" : modelData.b
+                            onClicked: if (!busy) modelData.a()
                         }
                     }
                 }
                 Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 2
-                      text: "Las reparaciones se abren en una terminal y piden tu contraseña: ahí ves cada paso y puedes cancelar." }
+                      text: "Piden tu contraseña y avisan al terminar. «Elegir punto» se abre en una terminal, donde se muestran las instantáneas." }
 
                 // respaldo del entorno: ajustes, dock, fondo y lista de apps en un archivo
                 Process {

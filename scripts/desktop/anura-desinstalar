@@ -1,0 +1,23 @@
+#!/bin/bash
+# Desinstala una app del menú de inicio a partir de su .desktop, sin terminal (la corre services/StoreTask.qml).
+#   anura-desinstalar <id del .desktop>
+id=${1:?Uso: anura-desinstalar <id>}
+D=${XDG_DATA_HOME:-$HOME/.local/share}; propio=$D/applications/$id.desktop; f=
+di() { printf 'fin\t%s\t%s\n' "$1" "$2"; [ "$1" = ok ]; exit; }
+# un acceso propio puede ser solo una copia editada del de un paquete: manda el del paquete
+for d in "$D/flatpak/exports/share/applications" /var/lib/flatpak/exports/share/applications /usr/share/applications "$D/applications"; do
+    [ -f "$d/$id.desktop" ] && { f=$d/$id.desktop; break; }
+done
+case $f in
+    '') di err "No se encontró esa app: puede que ya no esté instalada." ;;
+    */flatpak/*) ribbit tienda desinstalar flatpak "$id" --progreso; r=$? ;;
+    *)  if p=$(pacman -Qqo "$f" 2>/dev/null); then
+            pkexec /usr/bin/ribbit tienda desinstalar repo "$p" --progreso; r=$?
+        elif [ "$f" = "$propio" ]; then      # AppImage integrada, app web…: no hay paquete que quitar
+            gio trash -- "$f" && di ok "Se quitó su acceso; se puede recuperar desde la Papelera."
+            di err "No se pudo quitar su acceso."
+        else di err "Esa app no se instaló desde la Tienda: hay que quitarla a mano."; fi ;;
+esac
+# si la app ya no está, la copia editada quedaría como un acceso fantasma en el menú
+[ "$r" = 0 ] && [ -f "$propio" ] && gio trash -- "$propio"
+exit "$r"

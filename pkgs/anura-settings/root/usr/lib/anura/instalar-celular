@@ -1,0 +1,5 @@
+#!/bin/sh
+# AnuraOS: instala KDE Connect y le abre el firewall en la red local, con una sola contraseña.
+# Lo lanza Personalizar › Notificaciones con pkexec al activar «Tu celular».
+/usr/bin/ribbit tienda instalar repo kdeconnect --progreso || exit
+exec /usr/lib/anura/ufw-celular

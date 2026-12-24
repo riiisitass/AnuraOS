@@ -12,13 +12,14 @@ LOG = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.ca
 ANSI = re.compile(rb"\x1b(\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(\x07|\x1b\\)|[@-Z\\-_])")
 # tramo de la barra que ocupa cada paso de ribbit
 TRAMOS = {"preparar": (0, 3), "listas": (3, 8), "descargar": (8, 85), "instalar": (85, 100),
-          "buscar": (0, 6), "instantanea": (6, 8), "paquetes": (8, 85), "flatpak": (85, 97), "firmware": (97, 99)}
+          "buscar": (0, 6), "instantanea": (6, 8), "paquetes": (8, 85), "flatpak": (85, 97), "firmware": (97, 99),
+          "cache": (0, 30), "huerfanos": (30, 50), "registros": (50, 60), "sinuso": (60, 80), "viejas": (80, 98)}
 
 
 class Tarea:
     def __init__(self):
         self.tramo = (0, 100); self.pct = -1; self.copiando = False; self.cancelable = True
-        self.fin = None; self.cancelado = False; self.ultimo_error = ""
+        self.fin = None; self.cancelado = False; self.ultimo_error = ""; self.ultima = ""
 
     def di(self, *campos):
         try:
@@ -49,6 +50,7 @@ class Tarea:
             self.fin = (c[1], c[2]); return
         if c[0] in ("aviso", "log"):
             return
+        self.ultima = re.sub(r"^\W+", "", t).strip()      # para los programas que no mandan «fin»
         if re.match(r"\s*error: ", t):
             self.ultimo_error = t.strip()[7:]
         if "Processing package changes" in t:
@@ -133,11 +135,11 @@ def main():
     _, estado = os.waitpid(pid, 0)
     r = os.waitstatus_to_exitcode(estado)
     if t.fin and t.fin[0] == "ok" or (r == 0 and not t.fin):
-        t.di("pct", 100); t.di("fin", "ok", t.fin[1] if t.fin else "")
+        t.di("pct", 100); t.di("fin", "ok", t.fin[1] if t.fin else t.ultima)
         return 0
     if t.cancelado or r in (126, 130, -signal.SIGINT):           # 126: se cerró el cuadro de la contraseña
         t.di("fin", "cancelado", ""); return 1
-    t.di("fin", "err", (t.fin[1] if t.fin else "") or t.ultimo_error or f"Terminó con el código {r}")
+    t.di("fin", "err", (t.fin[1] if t.fin else "") or t.ultimo_error or t.ultima or f"Terminó con el código {r}")
     return 1
 
 

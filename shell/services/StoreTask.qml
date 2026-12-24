@@ -18,19 +18,39 @@ Singleton {
     signal finished()
     property var _end: []
 
-    // una a la vez; false si ya hay otra en marcha
-    function start(id, verb, name, command) {
+    // Una a la vez; las demás esperan en la cola. false si esa ya está en marcha o esperando.
+    // opts: { ok: [título, texto] del aviso final (sin texto, el que dé la tarea), started: texto al empezar, done: función(salió bien) }
+    property var queue: []
+    property var _opts: ({})
+    function isQueued(id) { return queue.some(t => t.id === id) }
+    function unqueue(id) { queue = queue.filter(t => t.id !== id) }
+    function start(id, verb, name, command, opts) {
+        if (busyId === id || isQueued(id)) return false
         if (busyId !== "") {
-            Notifs.toast("Anura Store", "Espera a que termine " + busyVerb.charAt(0).toLowerCase() + busyVerb.slice(1) + " de " + root.name, "dialog-information-symbolic")
-            return false
+            queue = queue.concat([{ id: id, verb: verb, name: name, command: command, opts: opts }])
+            Notifs.toast(name + " espera su turno", "Empieza cuando termine: " + root.name, "document-open-recent-symbolic")
+            return true
         }
         busyVerb = verb; root.name = name; phase = "Preparando"; progress = 0; cancelable = true; _end = []
-        busyId = id
+        busyId = id; _opts = opts || {}
+        if (_opts.started) Notifs.toast(name, _opts.started, "emblem-system-symbolic")
         proc.command = ["anura-progreso"].concat(command)
         proc.running = true
         return true
     }
     function cancel() { if (proc.running && cancelable) proc.write("cancelar\n") }
+
+    Timer {
+        id: next; interval: 300
+        onTriggered: if (root.busyId === "" && root.queue.length) { const t = root.queue[0]; root.queue = root.queue.slice(1); root.start(t.id, t.verb, t.name, t.command, t.opts) }
+    }
+    // ── Tareas que no son de la Tienda, también sin terminal ──
+    function repo(id, name, opts) { return start(id, "La instalación", name, ["pkexec", "/usr/bin/ribbit", "tienda", "instalar", "repo", id, "--progreso"], opts) }
+    function cleanup() { return start("tarea:limpiar", "La limpieza", "Liberar espacio", ["pkexec", "/usr/bin/ribbit", "clean", "--progreso"], { ok: ["Limpieza terminada", ""], started: "Paquetes viejos, registros e instantáneas antiguas" }) }
+    function repairBoot() { return start("tarea:arranque", "La reparación", "Reparar el arranque", ["pkexec", "/usr/bin/ribbit", "boot-repair"], { ok: ["Arranque revisado", ""] }) }
+    function installPhone() { return start("kdeconnect", "La instalación", "Tu celular", ["pkexec", "/usr/lib/anura/instalar-celular"],
+        { ok: ["Tu celular está listo", "En el teléfono instala KDE Connect y empareja"], started: "Instalando KDE Connect (unos 26 MB)", done: ok => { if (ok) Prefs.set("phone", true) } }) }
+    function uninstall(id, name) { return start(id, "La desinstalación", name, ["anura-desinstalar", id], { started: "Desinstalando…" }) }
 
     Process {
         id: proc
@@ -45,13 +65,16 @@ Singleton {
             }
         }
         onExited: {
-            const r = root._end[0] || "err", n = root.name, id = root.busyId
+            const r = root._end[0] || "err", n = root.name, id = root.busyId, o = root._opts
             const done = ({ "La instalación": "instalada", "La desinstalación": "desinstalada" })[root.busyVerb] || "actualizada"
             root.busyId = ""
-            if (r === "ok") Notifs.toast(id === "*" ? "Sistema actualizado" : n + " " + done, id === "*" ? "Todo quedó al día" : done === "instalada" ? "Lista para usar" : "", "emblem-ok-symbolic")
+            if (r === "ok" && o.ok) Notifs.toast(o.ok[0], o.ok[1] || root._end[1] || "", "emblem-ok-symbolic")
+            else if (r === "ok") Notifs.toast(id === "*" ? "Sistema actualizado" : n + " " + done, id === "*" ? "Todo quedó al día" : done === "instalada" ? "Lista para usar" : "", "emblem-ok-symbolic")
             else if (r === "err") Notifs.toast("No se pudo completar: " + n, root._end[1] || "", "dialog-warning-symbolic",
                 { actions: [{ t: "Ver detalles", a: () => Quickshell.execDetached(["sh", "-c", 'xdg-open "${XDG_CACHE_HOME:-$HOME/.cache}/anura/tienda.log"']) }] })
             root.finished()
+            if (o.done) o.done(r === "ok")
+            next.restart()
         }
     }
 }
