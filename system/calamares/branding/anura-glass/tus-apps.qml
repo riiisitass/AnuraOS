@@ -24,10 +24,10 @@ Rectangle {
         { t: "Oficina", h: "Documentos, hojas de cálculo y presentaciones (abren archivos de Office).", single: true, apps: [
             { id: "org.libreoffice.LibreOffice", n: "LibreOffice", d: "La suite libre más completa" },
             { id: "org.onlyoffice.desktopeditors", n: "OnlyOffice", d: "Se ve como Microsoft Office" } ] },
-        { t: "Juegos", h: "Steam ya viene incluido. Suma otras tiendas y lanzadores.", single: false, apps: [
+        { t: "Juegos", h: "Steam, Heroic y Lutris ya vienen incluidos. Suma otros lanzadores.", single: false, apps: [
             { id: "com.valvesoftware.Steam", n: "Steam", d: "Ya incluido", fixed: true },
-            { id: "com.heroicgameslauncher.hgl", n: "Heroic", d: "Epic, GOG y Amazon" },
-            { id: "net.lutris.Lutris", n: "Lutris", d: "Battle.net, EA y más" },
+            { id: "com.heroicgameslauncher.hgl", n: "Heroic", d: "Ya incluido", fixed: true },
+            { id: "net.lutris.Lutris", n: "Lutris", d: "Ya incluido", fixed: true },
             { id: "net.davidotek.pupgui2", n: "ProtonUp-Qt", d: "Más versiones de Proton" },
             { id: "org.prismlauncher.PrismLauncher", n: "Prism Launcher", d: "Minecraft (Java)" } ] },
         { t: "Chat y música", h: "Habla con tus amigos y escucha música.", single: false, apps: [
