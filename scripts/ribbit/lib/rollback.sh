@@ -11,7 +11,7 @@ _rollback_booted_snapshot() {
 }
 
 _rollback_exists() {
-    snapper -c root --csvout list --columns number,date,description | cut -d, -f1 | grep -qx "$1"
+    grep -qx "$1" <<<"$(snapper -c root --csvout list --columns number,date,description | cut -d, -f1)"      # sin tubería: con pipefail, grep -q la corta y fallaba
 }
 
 _rollback_do() {  # <id> (vacío = la instantánea arrancada)

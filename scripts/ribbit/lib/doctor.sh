@@ -215,7 +215,7 @@ cmd_doctor() {
     if ribbit_is_live; then _doc warn "Entrada EFI" "no aplica (sesión en vivo: se crea al instalar)"
     elif [[ ! -d $RIBBIT_ROOT/sys/firmware/efi ]]; then
         _doc warn "Entrada EFI" "el equipo no arrancó en modo UEFI"
-    elif efibootmgr 2>/dev/null | grep -Eq '^Boot[0-9A-Fa-f]{4}\*? AnuraOS([[:space:]]|$)'; then
+    elif grep -Eq '^Boot[0-9A-Fa-f]{4}\*? AnuraOS([[:space:]]|$)' <<<"$(efibootmgr 2>/dev/null)"; then
         _doc ok "Entrada EFI" "AnuraOS está en el firmware"
     else
         _doc err "Entrada EFI" "el firmware perdió la entrada de AnuraOS: usa «Reparar el arranque» o ribbit boot-repair"
