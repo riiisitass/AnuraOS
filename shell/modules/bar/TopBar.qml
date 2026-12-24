@@ -177,9 +177,8 @@ PanelWindow {
                                 onClicked: Hyprland.dispatch("hl.dsp.focus({ workspace = " + (index + 1) + " })") }
                 }
             }
-            WheelHandler {
-                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                onWheel: e => Hyprland.dispatch("hl.dsp.focus({ workspace = '" + (e.angleDelta.y < 0 ? "r+1" : "r-1") + "' })")
+            StepWheel {
+                onStep: dir => Hyprland.dispatch("hl.dsp.focus({ workspace = '" + (dir < 0 ? "r+1" : "r-1") + "' })")
             }
         }
 
@@ -712,10 +711,7 @@ PanelWindow {
             IslandButton {
                 onClicked: bar.popoverRequested("audio")
                 // rueda: sube o baja el volumen de a 5 % (muestra el OSD); clic del medio: silencia
-                WheelHandler {
-                    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                    onWheel: e => SystemStatus.setVolume(Math.max(0, Math.min(1, SystemStatus.volume + (e.angleDelta.y > 0 ? 0.05 : -0.05))))
-                }
+                StepWheel { onStep: dir => SystemStatus.setVolume(Math.max(0, Math.min(1, SystemStatus.volume + dir * 0.05))) }
                 TapHandler { acceptedButtons: Qt.MiddleButton; onTapped: SystemStatus.toggleMute() }
                 Icon {
                     name: SystemStatus.muted || SystemStatus.volume === 0 ? "volume-off"
