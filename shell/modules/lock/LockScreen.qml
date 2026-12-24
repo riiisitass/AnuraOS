@@ -92,7 +92,7 @@ Item {
         }
         onCompleted: r => {
             if (r === PamResult.Success) { gate._typed = ""; gate.message = ""; gate.accepted(); gate.leaving = true; open.start() }
-            else gate.fail(note || (r === PamResult.MaxTries ? "Demasiados intentos: espera un momento" : "Contraseña incorrecta"))
+            else gate.fail(Overlays.authNote(note) || (r === PamResult.MaxTries ? "Demasiados intentos: espera un momento" : "Contraseña incorrecta"))
         }
         onError: gate.fail("No se pudo comprobar la contraseña")
     }

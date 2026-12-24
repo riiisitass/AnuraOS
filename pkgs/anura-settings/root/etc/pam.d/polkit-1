@@ -1,0 +1,15 @@
+#%PAM-1.0
+# Como system-auth, con una diferencia: cancelar el cuadro de contraseña no cuenta como intento fallido.
+# Contaba, y al tercero la cuenta quedaba cerrada diez minutos. Una contraseña errada (auth_err) sigue contando.
+
+auth       required                               pam_faillock.so      preauth
+-auth      [success=2 default=ignore]             pam_systemd_home.so
+auth       [success=1 auth_err=bad default=die]   pam_unix.so          try_first_pass nullok
+auth       [default=die]                          pam_faillock.so      authfail
+auth       optional                               pam_permit.so
+auth       required                               pam_env.so
+auth       required                               pam_faillock.so      authsucc
+
+account    include      system-auth
+password   include      system-auth
+session    include      system-auth
