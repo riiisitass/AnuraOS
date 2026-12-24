@@ -38,12 +38,12 @@ PopoverCard {
         return groups[tab - 1]?.e ?? []
     }
 
-    FileView { path: Qt.resolvedUrl("../../assets/emoji.json"); onLoaded: { try { pop.groups = JSON.parse(text()) } catch (e) {} } }
+    FileView { path: Qt.resolvedUrl("../../assets/emoji.json"); onLoaded: { try { pop.groups = JSON.parse(text()) } catch (e) { /* sin la lista quedan los recientes */ } } }
     FileView {
         id: recentFile
         path: pop.recentPath
         printErrors: false
-        onLoaded: { try { pop.recent = JSON.parse(text()) } catch (e) {} if (pop.recent.length === 0) pop.tab = 1 }
+        onLoaded: { try { pop.recent = JSON.parse(text()) } catch (e) { /* sin recientes: abre la primera categoría */ } if (pop.recent.length === 0) pop.tab = 1 }
         onLoadFailed: pop.tab = 1
     }
 

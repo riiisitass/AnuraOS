@@ -60,7 +60,7 @@ Singleton {
         onLoaded: {
             if (root.list.length) return
             // los que vencieron con el equipo apagado hace más de una hora ya no interesan
-            try { root.list = JSON.parse(text()).filter(t => t.end > Date.now() - 3600000) } catch (e) {}
+            try { root.list = JSON.parse(text()).filter(t => t.end > Date.now() - 3600000) } catch (e) { /* dañado: se empieza sin temporizadores */ }
         }
     }
 }

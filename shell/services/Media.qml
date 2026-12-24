@@ -163,7 +163,7 @@ Singleton {
             onStreamFinished: {
                 if (lrc.key !== root.trackKey) return
                 let j = null
-                try { j = JSON.parse(text) } catch (e) {}
+                try { j = JSON.parse(text) } catch (e) { /* sin letra: se muestra «ninguna» */ }
                 if (Array.isArray(j)) {
                     // la versión con duración más parecida, y mejor si viene sincronizada
                     const len = root.length, far = x => len > 0 && x.duration > 0 ? Math.abs(x.duration - len) : 0

@@ -77,7 +77,7 @@ Item {
     Process {
         id: capsProc
         command: ["hyprctl", "devices", "-j"]
-        stdout: StdioCollector { onStreamFinished: { try { gate.caps = (JSON.parse(text).keyboards || []).some(k => k.main && k.capsLock) } catch (e) {} } }
+        stdout: StdioCollector { onStreamFinished: { try { gate.caps = (JSON.parse(text).keyboards || []).some(k => k.main && k.capsLock) } catch (e) { /* sin el dato solo falta el aviso de Mayúsculas */ } } }
     }
 
     PamContext {

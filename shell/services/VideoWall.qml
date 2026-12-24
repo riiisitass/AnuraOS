@@ -143,6 +143,6 @@ Singleton {
         id: file
         path: Quickshell.env("HOME") + "/.local/state/anura/fondo-video.json"
         printErrors: false
-        onLoaded: { try { root.video = JSON.parse(text()).video || "" } catch (e) {} }
+        onLoaded: { try { root.video = JSON.parse(text()).video || "" } catch (e) { /* dañado: queda la imagen */ } }
     }
 }

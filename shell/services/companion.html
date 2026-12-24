@@ -781,7 +781,7 @@ footer {
 const $ = id => document.getElementById(id), base = location.pathname;
 const NS = "http://www.w3.org/2000/svg";
 let token = "", activo = false, fallos = 0, tocando = 0, reloj = 0, ultimoVol = 50;
-try { token = sessionStorage.getItem(base) || "" } catch (e) {}
+try { token = sessionStorage.getItem(base) || "" } catch (e) { /* navegación privada: se vuelve a pedir permiso */ }
 
 const PLAY = "M7 4.8v14.4c0 .8.9 1.3 1.6.9l11.4-7.2a1 1 0 0 0 0-1.7L8.6 3.9C7.9 3.5 7 4 7 4.8z";
 const PAUSA = "M6.5 4.5h3.8v15H6.5zM13.7 4.5h3.8v15h-3.8z";
@@ -863,7 +863,7 @@ async function hola() {
     const r = await pedir("hola", "");
     if (r.codigo !== 200) return cartel("No se pudo conectar", "", r.d.error || "Vuelve a escanear el código.", true);
     token = r.d.token;
-    try { sessionStorage.setItem(base, token) } catch (e) {}
+    try { sessionStorage.setItem(base, token) } catch (e) { /* igual: solo vale para esta carga */ }
     cartel("Acepta en tu equipo", r.d.num, "Comprueba que en la pantalla aparezca este mismo número y toca «Permitir».", false);
     mirar();
   } catch (e) {
@@ -907,7 +907,7 @@ async function mirar() {
     if (r.d.estado === "si") pintar(r.d);
     else if (r.codigo === 403 || r.d.estado === "no") {
       token = "";
-      try { sessionStorage.removeItem(base) } catch (e) {}
+      try { sessionStorage.removeItem(base) } catch (e) { /* no había nada guardado */ }
       return cartel("No se dio permiso", "", "Si fue sin querer, vuelve a pedirlo.", true);
     }
   } catch (e) {
@@ -967,7 +967,7 @@ function subir() {
   };
   r.onload = () => {
     let m = "No se pudo";
-    try { m = JSON.parse(r.responseText).error || m } catch (e) {}
+    try { m = JSON.parse(r.responseText).error || m } catch (e) { /* queda «No se pudo» */ }
     r.status === 200 ? fin("Enviado", "bien") : fin(m, "mal");
   };
   r.onerror = r.onabort = () => fin("Se cortó", "mal");
@@ -981,7 +981,7 @@ $("mandar").onclick = async () => {
   $("mandar").disabled = true;
   clearTimeout(avisoTimer);
   let bien = false;
-  try { bien = (await pedir("texto", JSON.stringify({ t: $("texto").value }))).codigo === 200 } catch (e) {}
+  try { bien = (await pedir("texto", JSON.stringify({ t: $("texto").value }))).codigo === 200 } catch (e) { /* bien sigue en false: «No se pudo enviar» */ }
   if (bien) $("texto").value = "";
   $("aviso").textContent = bien ? "Enviado" : "No se pudo enviar";
   $("aviso").className = bien ? "bien" : "mal";

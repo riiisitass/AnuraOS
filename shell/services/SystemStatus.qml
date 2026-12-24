@@ -659,7 +659,7 @@ echo "$t|$g|$gt|$ps"`, "extra", root._askGpu ? "1" : "0"]
         if (!powerProfile) return
         if (!_keptRead) {
             _keptRead = true
-            try { const j = JSON.parse(kept.text()); _beforeSaver = j.saver || ""; _beforeGame = j.game || "" } catch (e) {}
+            try { const j = JSON.parse(kept.text()); _beforeSaver = j.saver || ""; _beforeGame = j.game || "" } catch (e) { /* sin perfil guardado no hay nada que devolver */ }
         }
         if (_beforeGame && !gameMode) {            // el escritorio se cayó en pleno juego
             const g = _beforeGame
