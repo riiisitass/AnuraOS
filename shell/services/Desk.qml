@@ -110,21 +110,55 @@ Singleton {
         return dockTrash.width > 0 && gx >= dockTrash.x && gx <= dockTrash.x + dockTrash.width
             && gy >= dockTrash.y && gy <= dockTrash.y + dockTrash.height
     }
-    // Pegar en el escritorio los archivos copiados (Thunar o Ctrl+C en el escritorio: text/uri-list)
-    // pega en el escritorio los archivos copiados (Ctrl+C en Archivos); sin ninguno, lo avisa
-    // en vez de no hacer nada
-    function paste() {
-        pasteProc.running = false
-        pasteProc.running = true
+    // ── Archivos hacia el escritorio (scripts/desktop/anura-pegar) ──
+    property string filesDir: ""            // la carpeta del escritorio (la informa DesktopIcons)
+    // lo cortado con Ctrl+X se ve tenue mientras siga en el portapapeles
+    property var cutPaths: []
+    function toClipboard(paths, cut) {
+        if (!paths.length) return
+        if (cut) { cutPaths = paths; cutter.createObject(root, { paths: paths, command: ["anura-pegar", "al-portapapeles", "cortar"].concat(paths) }).running = true }
+        else Quickshell.execDetached(["anura-pegar", "al-portapapeles", "copiar"].concat(paths))
+        Notifs.toast(cut ? "Cortado" : "Copiado", paths.length === 1 ? paths[0].split("/").pop() : paths.length + " elementos",
+                     cut ? "edit-cut-symbolic" : "edit-copy-symbolic")
+    }
+    // termina cuando otra cosa ocupa el portapapeles o cuando se pega
+    Component { id: cutter; Process { property var paths: []; onExited: { if (root.cutPaths === paths) root.cutPaths = []; destroy() } } }
+    // pega lo copiado o cortado aquí o en Archivos; sin ningún archivo, lo avisa en vez de no hacer nada
+    function paste() { if (!bring.running && filesDir) { bring.at = null; bring.pasting = true; bring.command = ["anura-pegar", "pegar", filesDir]; bring.running = true } }
+    // soltado en el escritorio, en el punto (x, y) de la pantalla; `into`: una carpeta del escritorio
+    signal placed(var names, real x, real y)
+    // arrastre que viene de una ventana: por dónde va (null si no hay) y qué se soltó; DesktopIcons decide dónde queda
+    property var extDrag: null
+    signal dropped(var urls, real x, real y)
+    function urlsOf(d) { return (d.urls || []).map(u => String(u)).filter(u => u.startsWith("file://")) }
+    // siempre se acepta como copia: el archivo lo mueve el escritorio, y así la app de origen no lo borra por su cuenta
+    function dragOver(d, x, y) { if (!d.hasUrls) { d.accepted = false; return } d.accept(Qt.CopyAction); extDrag = Qt.point(x, y) }
+    function dropIn(d, x, y) {
+        extDrag = null
+        const u = urlsOf(d)
+        if (!u.length) { d.accepted = false; return }
+        d.accept(Qt.CopyAction); dropped(u, x, y)
+    }
+    function bringIn(urls, x, y, into) {
+        if (!urls.length || !filesDir || bring.running) return
+        bring.at = into ? null : { x: x, y: y }; bring.pasting = false
+        bring.command = ["anura-pegar", "soltar", into || filesDir].concat(urls); bring.running = true
     }
     Process {
-        id: pasteProc
-        command: ["sh", "-c", 'd=$(xdg-user-dir DESKTOP 2>/dev/null); [ -d "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Escritorio"; n=0; for u in $(wl-paste -t text/uri-list 2>/dev/null | tr -d "\\r"); do case "$u" in file://*) p=$(python3 -c "import sys,urllib.parse;print(urllib.parse.unquote(sys.argv[1][7:]))" "$u"); [ -e "$p" ] || continue; b=${p##*/}; t=$b; i=2; while [ -e "$d/$t" ]; do case "$b" in ?*.*) [ -d "$p" ] && t="$b ($i)" || t="${b%.*} ($i).${b##*.}";; *) t="$b ($i)";; esac; i=$((i+1)); done; cp -r -- "$p" "$d/$t" && n=$((n+1)) || f=1;; esac; done; echo "$n ${f:-0}"']
+        id: bring
+        property var at: null
+        property bool pasting: false
         stdout: StdioCollector {
             onStreamFinished: {
-                const r = text.trim().split(" ")
-                if (r[1] === "1") Notifs.toast("No se pudo pegar todo", "Revisa el espacio libre y los permisos de los archivos", "dialog-warning-symbolic")
-                else if (r[0] === "0") Notifs.toast("No hay archivos para pegar", "Copia un archivo en Archivos con Ctrl+C y pégalo aquí", "edit-paste-symbolic")
+                const l = text.split("\n").filter(x => x).map(x => x.split("\t")), fin = l.find(x => x[0] === "fin") || ["fin", "0", "0"]
+                const done = l.filter(x => x[0] !== "fin"), moved = done.filter(x => x[0] === "movido"), dir = bring.command[2]
+                if (done.length && bring.at) root.placed(done.map(x => x[1]), bring.at.x, bring.at.y)
+                if (parseInt(fin[2]) > 0) Notifs.toast(bring.pasting ? "No se pudo pegar todo" : "No se pudo traer todo", "Revisa el espacio libre y los permisos de los archivos", "dialog-warning-symbolic")
+                else if (bring.pasting && !done.length) Notifs.toast("No hay archivos para pegar", "Copia un archivo en Archivos con Ctrl+C y pégalo aquí", "edit-paste-symbolic")
+                else if (!bring.pasting && moved.length)
+                    Notifs.toast(dir === root.filesDir ? "Movido al escritorio" : "Movido a " + dir.split("/").pop(), moved.length === 1 ? moved[0][1] : moved.length + " elementos", "user-desktop-symbolic",
+                        { actions: [{ t: "Deshacer", a: () => Notifs.run(["anura-pegar", "devolver"].concat(...moved.map(m => [dir + "/" + m[1], m[2]])),
+                            ["Devuelto", moved.length === 1 ? moved[0][1] : moved.length + " elementos", "edit-undo-symbolic"], ["No se pudo devolver todo", "Puede haber otro archivo con ese nombre donde estaba"]) }] })
             }
         }
     }

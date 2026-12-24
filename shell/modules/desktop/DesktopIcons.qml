@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import Quickshell.Hyprland
 import "../../theme"
 import "../../components"
 import "../../services"
@@ -47,6 +48,55 @@ PanelWindow {
         }
     }
     Item { id: full; anchors.fill: parent }
+    DropArea {
+        anchors.fill: parent
+        onEntered: d => Desk.dragOver(d, d.x, d.y)
+        onPositionChanged: d => Desk.dragOver(d, d.x, d.y)
+        onExited: Desk.extDrag = null
+        onDropped: d => Desk.dropIn(d, d.x, d.y)
+    }
+    // lo soltado desde una ventana: sobre una carpeta entra en ella; lo que ya era del escritorio solo cambia de casilla
+    property var pendingPlace: null
+    Connections {
+        target: Desk
+        enabled: win.onMain
+        function onDropped(urls, x, y) {
+            const own = urls.map(u => { try { return decodeURIComponent(u.slice(7)) } catch (e) { return u } })
+                .filter(p => p.startsWith(win.dir + "/") && p.indexOf("/", win.dir.length + 1) < 0).map(p => p.slice(win.dir.length + 1))
+            const t = win.hitAt(x, y), f = win.files.find(z => z.name === t), cl = win.cellAt(x, y)
+            if (f && f.dir && own.indexOf(t) < 0) { Desk.bringIn(urls, x, y, win.path(t)); win.folderDropped(t); return }
+            if (own.length === urls.length) { if (cl) win.placeAt(own, cl.c, cl.r) }
+            else { win.placeAt([], 0, 0); Desk.bringIn(urls, x, y) }     // los que ya están se quedan donde se ven
+        }
+        // recién llegados: a la casilla donde se soltaron, cuando ya estén en la lista
+        function onPlaced(names, x, y) { const cl = win.cellAt(x, y); win.pendingPlace = cl ? { names: names, c: cl.c, r: cl.r } : null; refresh.restart() }
+    }
+    // ── Llevar íconos a una ventana: sobre el escritorio el arrastre es interno (casillas, papelera, carpetas); al
+    // pasar por encima de una ventana sigue como arrastre del sistema, que cualquier app puede recibir ──
+    property var winRects: []
+    property bool handed: false          // ya va por cuenta del sistema: hasta soltar, el ratón no empieza otro arrastre
+    function readWindows() {
+        const ws = Hyprland.focusedWorkspace, ox = screenRef.x, oy = screenRef.y
+        winRects = Hyprland.toplevels.values.filter(h => h.workspace && ws && h.workspace.id === ws.id).map(h => h.lastIpcObject)
+            .filter(o => o && o.at && o.size && !o.hidden).map(o => Qt.rect(o.at[0] - ox, o.at[1] - oy, o.size[0], o.size[1]))
+    }
+    function overWindow(g) { return winRects.some(r => g.x >= r.x && g.x <= r.x + r.width && g.y >= r.y && g.y <= r.y + r.height) }
+    function handOver() {
+        const names = sel.indexOf(dragName) >= 0 ? sel.slice() : [dragName], f = files.find(x => x.name === names[0])
+        handed = true; dragging = false; dragD = Qt.point(0, 0)
+        out.Drag.mimeData = { "text/uri-list": names.map(n => String(Paths.url(path(n)))).join("\r\n") + "\r\n" }
+        out.Drag.imageSource = f ? Quickshell.iconPath(iconFor(f), true) : ""
+        Qt.callLater(() => out.Drag.active = true)
+    }
+    Item {
+        id: out
+        Drag.dragType: Drag.Automatic      // al activarse arranca el arrastre del sistema
+        Drag.supportedActions: Qt.CopyAction | Qt.MoveAction
+        Drag.proposedAction: Qt.MoveAction
+        Drag.imageSourceSize: Qt.size(48, 48)
+        Drag.hotSpot: Qt.point(24, 24)
+        Drag.onDragFinished: { Drag.active = false; refresh.restart() }
+    }
 
     readonly property int cell: 104
     // hasta dónde llegan las columnas de íconos: los widgets se acomodan a la derecha de esto
@@ -212,11 +262,8 @@ PanelWindow {
         lastTrashed = []
         refresh.restart()
     }
-    // Ctrl+C: copia los archivos (text/uri-list) para pegarlos en Thunar o en otra carpeta
-    function copySel() {
-        Quickshell.execDetached(["sh", "-c", 'for p in "$@"; do printf "file://%s\\r\\n" "$(python3 -c "import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))" "$p")"; done | wl-copy -t text/uri-list', "copiar"].concat(sel.map(path)))
-        Notifs.toast("Copiado", sel.length === 1 ? sel[0] : sel.length + " elementos", "edit-copy-symbolic")
-    }
+    // Ctrl+C y Ctrl+X: para pegarlos en Archivos, en otra carpeta o de vuelta aquí
+    function copySel(cut) { Desk.toClipboard(sel.map(path), cut === true) }
     // confirma el renombrado en curso con lo que haya escrito el usuario
     signal commitRename()
     function rename(oldN, newN) {
@@ -282,11 +329,14 @@ PanelWindow {
             onStreamFinished: {
                 const l = text.split("\n").filter(x => x)
                 win.dir = l.shift() || ""
+                Desk.filesDir = win.dir
                 // carpetas primero y después por nombre, sin importar mayúsculas
                 const nf = l.map(x => ({ name: x.slice(2), dir: x[0] === "d" }))
                     .sort((a, b) => win.rank(a) - win.rank(b) || (b.dir - a.dir) || a.name.localeCompare(b.name, "es", { sensitivity: "base" }))
                 if (JSON.stringify(nf) !== JSON.stringify(win.files)) win.files = nf
                 win.sel = win.sel.filter(n => nf.some(f => f.name === n))
+                const pp = win.pendingPlace
+                if (pp && pp.names.some(n => nf.some(f => f.name === n))) { win.pendingPlace = null; win.placeAt(pp.names, pp.c, pp.r); win.sel = pp.names }
                 // carpeta recién creada desde el menú del escritorio: se renombra en el acto
                 if (Desk.pendingRename !== "" && nf.some(f => f.name === Desk.pendingRename)) {
                     win.sel = [Desk.pendingRename]; win.renaming = Desk.pendingRename; Desk.pendingRename = ""
@@ -306,6 +356,7 @@ PanelWindow {
         if (key === Qt.Key_Delete) { trash(sel); return true }
         if (key === Qt.Key_Z && (mods & Qt.ControlModifier)) { undoTrash(); return true }
         if (key === Qt.Key_C && (mods & Qt.ControlModifier) && sel.length) { copySel(); return true }
+        if (key === Qt.Key_X && (mods & Qt.ControlModifier) && sel.length) { copySel(true); return true }
         if (key === Qt.Key_V && (mods & Qt.ControlModifier)) { Desk.paste(); refresh.restart(); return true }
         if (key === Qt.Key_F5) { refresh.restart(); return true }
         if (key === Qt.Key_F2 && sel.length === 1) { renaming = sel[0]; return true }
@@ -326,13 +377,14 @@ PanelWindow {
 
     // marca de «aquí va a quedar» al arrastrar íconos, la misma que con los widgets
     // (no aparece sobre una carpeta: ahí la carpeta se ilumina para recibirlos)
-    readonly property point dropPt: Qt.point(dragD.x + pressAt.x, dragD.y + pressAt.y)
+    readonly property point dropPt: (dragging || !Desk.extDrag ? Qt.point(dragD.x + pressAt.x, dragD.y + pressAt.y) : Desk.extDrag)
+    readonly property bool incoming: dragging || (Desk.extDrag !== null && onMain)
     readonly property bool overFolder: {
-        if (!dragging) return false
+        if (!incoming) return false
         const t = hitAt(dropPt.x, dropPt.y), f = files.find(x => x.name === t)
-        return !!(f && f.dir && sel.indexOf(t) < 0 && t !== dragName)
+        return !!(f && f.dir && (!dragging || (sel.indexOf(t) < 0 && t !== dragName)))
     }
-    readonly property var dropCell: dragging ? cellAt(dropPt.x, dropPt.y) : null
+    readonly property var dropCell: incoming ? cellAt(dropPt.x, dropPt.y) : null
     readonly property int dropSlot: dropCell ? dropCell.c * rows + dropCell.r : -1
     // al arrastrar: casillas de vidrio alrededor del destino (más tenues cuanto más lejos).
     // Van en una capa aparte que Hyprland desenfoca, bajo los íconos y sobre el fondo.
@@ -346,7 +398,7 @@ PanelWindow {
         anchors { top: true; left: true; right: true; bottom: true }
         color: "transparent"
         mask: Region {}
-        readonly property bool on: win.dragging && win.dropSlot >= 0 && !win.overFolder
+        readonly property bool on: win.incoming && win.dropSlot >= 0 && !win.overFolder
         visible: win.visible && (on || cellsBox.opacity > 0.01)
         Item {
             id: cellsBox
@@ -417,11 +469,11 @@ PanelWindow {
             required property int index
             readonly property bool on: win.isSel(modelData.name)
             readonly property bool moving: win.dragging && on && (win.sel.indexOf(win.dragName) >= 0) || (win.dragging && win.dragName === modelData.name)
-            readonly property bool target: win.dragging && !on && modelData.dir && win.hitAt(win.dragD.x + win.pressAt.x, win.dragD.y + win.pressAt.y) === modelData.name
+            readonly property bool target: win.incoming && !(win.dragging && on) && modelData.dir && win.hitAt(win.dropPt.x, win.dropPt.y) === modelData.name
             x: (win.place[index]?.c ?? 0) * 96 + (moving ? win.dragD.x : 0)
             y: (win.place[index]?.r ?? 0) * win.cell + (moving ? win.dragD.y : 0)
             z: moving ? 10 : 0
-            opacity: moving ? 0.88 : 1
+            opacity: moving ? 0.88 : Desk.cutPaths.length && Desk.cutPaths.indexOf(win.path(modelData.name)) >= 0 ? 0.5 : 1
             // al arrastrar se eleva; la carpeta destino se infla para recibir; al soltar, pulso corto
             property real bump: 1
             scale: (moving ? 1.08 : target ? 1.10 : 1) * bump
@@ -518,16 +570,18 @@ PanelWindow {
                 cursorShape: win.dragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
                 // Coordenadas de la ventana (fija), no del ícono: el ícono se mueve con el puntero y
                 // medir contra sí mismo hacía que temblara y saltara («caótico»).
-                onPressed: m => { win.pressAt = mapToItem(full, m.x, m.y) }
+                onPressed: m => { win.handed = false; win.pressAt = mapToItem(full, m.x, m.y); Hyprland.refreshToplevels() }
                 onPositionChanged: m => {
-                    if (!(m.buttons & Qt.LeftButton) || win.renaming !== "") return
+                    if (!(m.buttons & Qt.LeftButton) || win.renaming !== "" || win.handed) return
                     const g = mapToItem(full, m.x, m.y)
                     const d = Qt.point(g.x - win.pressAt.x, g.y - win.pressAt.y)
                     if (!win.dragging && Math.abs(d.x) + Math.abs(d.y) > 8) {
                         if (!it.on) win.select(it.modelData.name, false)
-                        win.dragName = it.modelData.name; win.dragging = true
+                        win.dragName = it.modelData.name; win.dragging = true; win.readWindows()
                     }
-                    if (win.dragging) win.dragD = d
+                    if (!win.dragging) return
+                    if (win.overWindow(g)) { win.handOver(); return }
+                    win.dragD = d
                 }
                 onReleased: m => {
                     if (!win.dragging) return
@@ -593,6 +647,7 @@ PanelWindow {
                               null, ["No se pudo duplicar", "Revisa el espacio libre y los permisos"]) },
                         { t: "Renombrar", i: "document-edit-symbolic", a: () => { if (win.sel.length === 1) win.renaming = win.sel[0] } },
                         { t: "Mostrar en Archivos", i: "folder-open-symbolic", a: () => Quickshell.execDetached(["thunar", win.dir]) },
+                        { t: "Cortar", i: "edit-cut-symbolic", a: () => win.copySel(true) },
                         { t: "Copiar", i: "edit-copy-symbolic", a: () => win.copySel() },
                         { t: "Comprimir en .zip", i: "package-x-generic-symbolic", a: () => win.zipSel() },
                         { t: "Copiar ruta", i: "edit-copy-symbolic", a: () => Quickshell.execDetached(["sh", "-c", 'printf %s "$1" | wl-copy', "copiar", win.sel.map(win.path).join("\n")]) },

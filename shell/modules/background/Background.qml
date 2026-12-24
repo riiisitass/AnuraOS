@@ -71,6 +71,15 @@ PanelWindow {
         function onStatusChanged() { if (imgA.status === Image.Ready && imgA.source == bg.source) bg._a = true }
     }
 
+    // archivos arrastrados desde Archivos u otra ventana (sobre los íconos los recibe DesktopIcons)
+    DropArea {
+        anchors.fill: parent
+        onEntered: d => Desk.dragOver(d, d.x, d.y)
+        onPositionChanged: d => Desk.dragOver(d, d.x, d.y)
+        onExited: Desk.extDrag = null
+        onDropped: d => Desk.dropIn(d, d.x, d.y)
+    }
+
     // Clic derecho en el escritorio libre: menú contextual (Frame 7) donde se hizo clic
     // Izquierdo sin mover: deselecciona los íconos. Izquierdo arrastrando: recuadro de selección.
     MouseArea {
