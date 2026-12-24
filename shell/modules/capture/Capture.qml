@@ -17,7 +17,8 @@ OverlayWindow {
     property string mode: "region"            // region | window | screen
     property rect sel: Qt.rect(0, 0, 0, 0)
     property var clients: []                   // ventanas de Hyprland (para el modo Ventana)
-    readonly property string frozen: "/tmp/anura-captura.png"
+    // en la carpeta privada de la sesión: en /tmp, la foto que dejaba una cuenta impedía capturar a las demás
+    readonly property string frozen: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/anura-captura.png"
     property bool ready: false
     readonly property bool hasSel: sel.width > 4 && sel.height > 4
     property real mx: -1; property real my: -1   // mouse (lupa)
@@ -41,7 +42,7 @@ OverlayWindow {
         id: freeze
         command: ["grim", win.frozen]
         onExited: code => {
-            if (code !== 0) { Notifs.toast("No se pudo capturar", "Falta grim", "dialog-warning-symbolic"); return }
+            if (code !== 0) { Notifs.toast("No se pudo capturar", "Vuelve a intentarlo", "dialog-warning-symbolic"); return }
             shot.source = ""; shot.source = "file://" + win.frozen; win.ready = true
             Overlays.open("capture")
         }
@@ -56,7 +57,7 @@ OverlayWindow {
 
     // Recorta la imagen congelada con Qt (sin depender de ImageMagick) y luego
     // copia, guarda o la pasa por zbarimg / tesseract si están instalados.
-    readonly property string cutPath: "/tmp/anura-recorte.png"
+    readonly property string cutPath: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/anura-recorte.png"
     // «Fijar»: el recorte queda flotando sobre las ventanas, en el mismo lugar (PinLayer.qml)
     function pin() {
         const s = sel, path = Stickies.nextPath(), scr = win.screen
