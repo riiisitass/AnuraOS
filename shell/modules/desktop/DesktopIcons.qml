@@ -366,13 +366,22 @@ PanelWindow {
         if (key === Qt.Key_Escape && sel.length) { sel = []; return true }
         if (key === Qt.Key_A && (mods & Qt.ControlModifier)) { sel = files.map(f => f.name); return true }
         // flechas: mover la selección por la grilla
-        const arrows = { [Qt.Key_Up]: -1, [Qt.Key_Down]: 1, [Qt.Key_Left]: -rows, [Qt.Key_Right]: rows }
+        const arrows = { [Qt.Key_Up]: [0, -1], [Qt.Key_Down]: [0, 1], [Qt.Key_Left]: [-1, 0], [Qt.Key_Right]: [1, 0] }
         if (arrows[key] !== undefined && files.length) {
             const cur = sel.length ? files.findIndex(f => f.name === sel[sel.length - 1]) : -1
-            const n = Math.max(0, Math.min(files.length - 1, cur < 0 ? 0 : cur + arrows[key]))
-            sel = [files[n].name]; return true
+            sel = [files[cur < 0 ? 0 : neighbor(cur, arrows[key][0], arrows[key][1])].name]; return true
         }
         return false
+    }
+    // el ícono más cercano hacia ese lado, según dónde se ve cada uno (se pueden acomodar en cualquier casilla)
+    function neighbor(cur, dx, dy) {
+        const o = place[cur]
+        let best = cur, score = Infinity
+        place.forEach((p, i) => {
+            const ahead = (p.c - o.c) * dx + (p.r - o.r) * dy, side = Math.abs((p.c - o.c) * dy) + Math.abs((p.r - o.r) * dx)
+            if (ahead > 0 && ahead + side * 2 < score) { best = i; score = ahead + side * 2 }
+        })
+        return best
     }
 
     // marca de «aquí va a quedar» al arrastrar íconos, la misma que con los widgets
