@@ -6,13 +6,19 @@
 #   aplicar   si hay un perfil para lo conectado, lo aplica (sin recargar Hyprland)
 #   lista     JSON: [{clave, monitores, actual}]
 #   borrar <clave>
+#   jugar     Modo Juego: baja a unos 60 Hz los monitores donde no está el juego (Prefs.gameOtherHz, apagado de fábrica)
+#   soltar    los devuelve a como estaban
 #   escala <x>  «Tamaño de todo» de Personalizar: la misma escala en todos los monitores del perfil
 # monitors.conf es el formato de nwg-displays («Ordenar monitores»); hyprland.lua lo lee al iniciar.
-import hashlib, json, os, subprocess, sys
+import hashlib, json, os, re, subprocess, sys
 
 HOME = os.path.expanduser("~")
 CFG = os.environ.get("XDG_CONFIG_HOME", f"{HOME}/.config")
 DIR = os.path.join(CFG, "anura", "monitores")
+# Mientras exista, hay monitores con los Hz bajados a propósito: aquí está cómo eran, y «guardar» no toca nada (si no,
+# una recarga de Hyprland en plena partida dejaría los Hz bajos como la configuración de siempre). Vive en la memoria de
+# la sesión: si el shell se cae, al volver los restaura; si se apaga el equipo, monitors.conf nunca cambió.
+JUGANDO = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/tmp", "anura-monitores-jugando")
 MONCONF = os.path.join(CFG, "hypr", "monitors.conf")
 
 
@@ -77,6 +83,54 @@ def aplicar_linea(l):
     subprocess.run(["hyprctl", "dispatch", f"function() {lua} end"], capture_output=True)
 
 
+def modo_lento(m):
+    """el modo de la misma resolución más cercano a 60 Hz, o None si ya va a esa velocidad."""
+    if m["refreshRate"] < 75:
+        return None
+    hz = []
+    for s in m.get("availableModes") or []:
+        r = re.match(r"(\d+)x(\d+)@([\d.]+)Hz$", s)
+        if r and int(r[1]) == m["width"] and int(r[2]) == m["height"]:
+            hz.append(float(r[3]))
+    mejor = min(hz, key=lambda x: abs(x - 60), default=None)
+    return f"{m['width']}x{m['height']}@{mejor:.2f}" if mejor and mejor < 75 else None
+
+
+def jugar(ms):
+    if os.path.exists(JUGANDO):
+        return
+    vivos = [m for m in ms if not m.get("disabled")]
+    copiados = {str(m.get("mirrorOf", "none")) for m in vivos}
+    antes, nuevas = [], []
+    for m in vivos:
+        if m.get("focused") or str(m.get("mirrorOf", "none")) != "none" or str(m.get("id")) in copiados:
+            continue
+        lento = modo_lento(m)
+        if lento:
+            l = lineas([m])[0]
+            antes.append(l)
+            v = l[len("monitor=" + ident(m)):].split(",")       # la descripción puede llevar comas
+            nuevas.append(f"monitor={ident(m)}," + ",".join([lento] + v[2:]))
+    if not nuevas or not any(m.get("focused") for m in vivos):
+        return
+    with open(JUGANDO, "w", encoding="utf-8") as f:              # primero se anota, después se cambia
+        f.write("\n".join(antes) + "\n")
+    for l in nuevas:
+        aplicar_linea(l)
+
+
+def soltar(ms):
+    antes = leer_lineas(JUGANDO)
+    puestos = {ident(m) for m in ms}
+    for l in antes:
+        if any(l.startswith(f"monitor={p},") for p in puestos):   # los que se desconectaron, no
+            aplicar_linea(l)
+    try:
+        os.remove(JUGANDO)
+    except OSError:
+        pass
+
+
 def escribir(path, ls, ids):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
@@ -92,7 +146,13 @@ def main():
         sys.exit(0)
     k, ids = clave(ms)
     perfil = os.path.join(DIR, k + ".conf")
-    if cmd == "guardar":
+    if cmd == "jugar":
+        jugar(ms)
+    elif cmd == "soltar":
+        soltar(ms)
+    elif cmd == "guardar":
+        if os.path.exists(JUGANDO):
+            return
         # lo que hay en pantalla ahora (incluye lo que acaba de aplicar nwg-displays)
         ls = lineas(ms)
         escribir(perfil, ls, ids)
