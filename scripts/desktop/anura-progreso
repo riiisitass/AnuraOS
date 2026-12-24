@@ -12,7 +12,7 @@ LOG = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.ca
 ANSI = re.compile(rb"\x1b(\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(\x07|\x1b\\)|[@-Z\\-_])")
 # tramo de la barra que ocupa cada paso de ribbit
 TRAMOS = {"preparar": (0, 3), "listas": (3, 8), "descargar": (8, 85), "instalar": (85, 100),
-          "buscar": (0, 6), "instantanea": (6, 8), "paquetes": (8, 85), "flatpak": (85, 97), "firmware": (97, 99),
+          "buscar": (0, 6), "instantanea": (6, 8), "paquetes": (8, 85), "flatpak": (85, 97), "firmware": (97, 99), "arranque": (85, 99),
           "cache": (0, 30), "huerfanos": (30, 50), "registros": (50, 60), "sinuso": (60, 80), "viejas": (80, 98)}
 
 
@@ -44,7 +44,8 @@ class Tarea:
             if c[2].startswith("Desinstalando"):
                 self.tramo = (3, 100)
             self.di("paso", c[2]); self.avanza(0)
-            self.puede(not c[2].startswith("Desinstalando"))
+            # escribiendo el arranque tampoco se corta: a medias, el equipo podría no encender
+            self.puede(c[1] != "arranque" and not c[2].startswith("Desinstalando"))
             return
         if c[0] == "fin" and len(c) > 2:
             self.fin = (c[1], c[2]); return
