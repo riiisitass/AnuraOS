@@ -35,7 +35,15 @@ Singleton {
         command: ["sh", "-c", "l=$(checkupdates 2>/dev/null); r=$?; printf '%s\\n' \"$l\" | awk 'NF {print \"R\\t\"$1\"\\t\"$2\" → \"$4}'; "
             + "n=$(printf '%s\\n' \"$l\" | awk 'NF {print $1}'); [ -n \"$n\" ] && pacman -Ql $n 2>/dev/null | awk '$2 ~ /^\\/usr\\/share\\/applications\\/[^\\/]*[.]desktop$/' | while read -r p f; do "
             + "grep -q '^NoDisplay=true' \"$f\" || printf 'I\\t%s\\t%s\\n' \"$p\" \"$(sed -n 's/^Icon=//p' \"$f\" | head -1)\"; done; flatpak remote-ls --updates --columns=name,application,version 2>/dev/null | sed 's/^/F\\t/'; [ $r = 0 ] || [ $r = 2 ]"]
-        onExited: code => { root.failed = code !== 0; root.checked = true; root.loud = false }
+        // el código de salida y el texto llegan por separado y en cualquier orden: el resultado se muestra con los dos
+        property int code: -1
+        property var rows: null
+        function settle() {
+            if (code < 0 || rows === null) return
+            root.list = rows; root.failed = code !== 0; root.checked = true; root.loud = false
+        }
+        onStarted: { code = -1; rows = null }
+        onExited: c => { code = c; settle() }
         stdout: StdioCollector {
             onStreamFinished: {
                 const rows = text.split("\n").filter(l => l).map(l => l.split("\t")), icons = {}
@@ -44,7 +52,8 @@ Singleton {
                     ? { n: p[1], id: p[2], d: p[3] ?? "", src: "flatpak", icon: p[2], update: true, app: true }
                     : { n: p[1], id: p[1], d: p[2], src: "repo", icon: icons[p[1]] || "package-x-generic", update: true, app: !!icons[p[1]] })
                 // primero las apps, con su logo; después las piezas del sistema
-                root.list = all.filter(a => a.app).concat(all.filter(a => !a.app))
+                proc.rows = all.filter(a => a.app).concat(all.filter(a => !a.app))
+                proc.settle()
             }
         }
     }

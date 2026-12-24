@@ -38,6 +38,23 @@ Singleton {
         proc.running = true
         return true
     }
+    // Quickshell se recarga al cambiar sus archivos. Si pasa en plena actualización se pierde de vista la tarea, y con la
+    // pantalla bloqueada la abriría: mientras tanto no los mira, y al terminar se recarga una sola vez si cambiaron.
+    property bool locked: false          // lo pone modules/lock/LockScreen.qml
+    readonly property bool hold: locked || active || queue.length > 0
+    property real _since: 0
+    onHoldChanged: {
+        if (!hold) { settle.restart(); return }
+        settle.stop()
+        if (Quickshell.watchFiles) { _since = Math.floor(Date.now() / 1000); Quickshell.watchFiles = false }
+    }
+    Timer { id: settle; interval: 8000; onTriggered: stale.running = true }      // da tiempo a ver el resultado
+    Process {
+        id: stale
+        command: ["find", "-L", Quickshell.shellDir, "-name", "*.qml", "-newerct", "@" + root._since, "-print", "-quit"]
+        stdout: StdioCollector { onStreamFinished: { if (root.hold) return; Quickshell.watchFiles = true; if (text.trim()) Quickshell.reload(false) } }
+    }
+
     function cancel() { if (proc.running && cancelable) proc.write("cancelar\n") }
 
     Timer {
@@ -47,7 +64,7 @@ Singleton {
     // ── Tareas que no son de la Tienda, también sin terminal ──
     function repo(id, name, opts) { return start(id, "La instalación", name, ["pkexec", "/usr/bin/ribbit", "tienda", "instalar", "repo", id, "--progreso"], opts) }
     function cleanup() { return start("tarea:limpiar", "La limpieza", "Liberar espacio", ["pkexec", "/usr/bin/ribbit", "clean", "--progreso"], { ok: ["Limpieza terminada", ""], started: "Paquetes viejos, registros e instantáneas antiguas" }) }
-    function repairBoot() { return start("tarea:arranque", "La reparación", "Reparar el arranque", ["pkexec", "/usr/bin/ribbit", "boot-repair"], { ok: ["Arranque revisado", ""] }) }
+    function repairBoot() { return start("tarea:arranque", "La reparación", "Reparar el arranque", ["pkexec", "/usr/bin/ribbit", "boot-repair", "--progreso"], { ok: ["Arranque revisado", ""] }) }
     function installPhone() { return start("kdeconnect", "La instalación", "Tu celular", ["pkexec", "/usr/lib/anura/instalar-celular"],
         { ok: ["Tu celular está listo", "En el teléfono instala KDE Connect y empareja"], started: "Instalando KDE Connect (unos 26 MB)", done: ok => { if (ok) Prefs.set("phone", true) } }) }
     function uninstall(id, name) { return start(id, "La desinstalación", name, ["anura-desinstalar", id], { started: "Desinstalando…" }) }
