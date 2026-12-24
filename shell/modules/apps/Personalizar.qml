@@ -60,7 +60,7 @@ AppWindow {
         property int before: 100     // si no se aplica, el botón vuelve a lo que había
         onExited: code => {
             if (code === 0) Notifs.toast("Batería", "Cargará hasta el " + Prefs.chargeLimit + " %", "battery-good-charging-symbolic")
-            else { Prefs.set("chargeLimit", before); Notifs.toast("Batería", "Este equipo no permite limitar la carga", "dialog-warning-symbolic") }
+            else { Prefs.set("chargeLimit", before); Notifs.toast("Batería", code === 126 ? "No se cambió: cancelaste la contraseña" : "Este equipo no permite limitar la carga", "dialog-warning-symbolic") }
         }
     }
 
@@ -123,7 +123,7 @@ AppWindow {
     Connections { target: win; function onVisibleChanged() { if (!win.visible) win.query = "" } }
     readonly property var index: [
         ["Color de acento", "fondo", "color acento azul tema"], ["Modo oscuro", "fondo", "oscuro claro noche dia tema"], ["Fondo de pantalla", "fondo", "wallpaper imagen foto video animado"],
-        ["Animación al desbloquear", "fondo", "onda fusion bloqueo"], ["Brisa en el agua en el bloqueo", "fondo", "agua lago"],
+        ["Animación al desbloquear", "fondo", "onda fusion bloqueo"], ["Efecto agua en el bloqueo", "fondo", "brisa agua lago"],
         ["Desenfoque por superficie", "estilos", "blur cristal vidrio transparencia"], ["Modo Ligero", "estilos", "rendimiento lento ram gpu blur"], ["Distribución de widgets", "estilos", "widgets"],
         ["Nombre para mostrar", "perfil", "usuario nombre foto avatar"], ["Perfil de uso", "perfil", "trabajo juegos estudio"],
         ["Redondeo de esquinas", "ventanas", "bordes redondas"], ["Botones a la derecha", "ventanas", "cerrar minimizar maximizar izquierda mac"], ["Ventanas en mosaico", "ventanas", "tiling cuadricula"], ["Cerrar la terminal al terminar", "ventanas", "terminal comandos"],
@@ -1300,7 +1300,7 @@ AppWindow {
                                 anchors.fill: parent; anchors.leftMargin: Theme.space3; anchors.rightMargin: Theme.space3
                                 verticalAlignment: TextInput.AlignVCenter; clip: true; maximumLength: 30
                                 color: Theme.textPrimary; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize
-                                onAccepted: saveAct.clicked()
+                                onAccepted: if (saveAct.enabled) saveAct.clicked()
                                 Txt { anchors.fill: parent; verticalAlignment: Text.AlignVCenter; visible: actName.text === "" && !actName.activeFocus
                                       text: "Nombre (por ejemplo: Diseño)"; color: Theme.textSecondary; opacity: 0.7 }
                             }
@@ -1631,7 +1631,7 @@ AppWindow {
                 Row {
                     spacing: Theme.space2
                     GlassButton { themeIcon: "edit-clear-all-symbolic"; enabled: Notifs.count > 0; opacity: enabled ? 1 : 0.45
-                        text: Notifs.count > 0 ? "Borrar las " + Notifs.count + " notificaciones" : "No hay notificaciones guardadas"; onClicked: { Notifs.clearAll(); Notifs.toast("Notificaciones borradas", "El Centro de Control quedó vacío", "edit-clear-all-symbolic") } }
+                        text: Notifs.count === 1 ? "Borrar la notificación" : Notifs.count > 0 ? "Borrar las " + Notifs.count + " notificaciones" : "No hay notificaciones guardadas"; onClicked: { Notifs.clearAll(); Notifs.toast("Notificaciones borradas", "El Centro de Control quedó vacío", "edit-clear-all-symbolic") } }
                     GlassButton { themeIcon: "preferences-system-notifications-symbolic"; text: "Probar un aviso"; onClicked: Notifs.toast("Así se ven los avisos", "Tonal Translúcido bajo la barra superior", "preferences-system-notifications-symbolic") }
                 }
 
@@ -2216,7 +2216,9 @@ AppWindow {
                     try { juegos.cfg = JSON.parse(text); juegos.cfgReady = true }
                     catch (e) { if (text !== "") Notifs.toast("No se pudieron leer los ajustes del juego", "Cierra y vuelve a abrir el juego en la lista", "dialog-warning-symbolic") }
                 } } }
-                Process { id: diagProc; stdout: StdioCollector { onStreamFinished: { try { juegos.diag = JSON.parse(text) } catch (e) { juegos.diag = ({}) } } } }
+                // cortada al abrir otro juego (15) llega vacía: no es una respuesta, y se leía «sin reportes» y «sin antitrampas»
+                Process { id: diagProc; stdout: StdioCollector { onStreamFinished: { try { juegos.diag = JSON.parse(text) } catch (e) { if (text !== "") juegos.diag = ({}) } } }
+                          onExited: code => { if (code !== 0 && code !== 15) juegos.diag = ({}) } }
                 Process {
                     id: fixProc
                     property string what: ""
@@ -2838,7 +2840,7 @@ AppWindow {
     ]
     property var _before: null
     function applyPreset(p, keep) {
-        if (!keep && !_before) _before = { video: VideoWall.video, wall: Wallpaper.current, accent: Theme.accentPurple, dark: Theme.isDark, glass: Prefs.glass }
+        if (!keep && !_before) _before = { video: VideoWall.video, wall: Wallpaper.current, accent: Wallpaper.accent, auto: Wallpaper.accentFromWallpaper, dark: Theme.isDark, glass: Prefs.glass }
         Wallpaper.set(Wallpaper.assetsDir + "/" + p.wall)
         Wallpaper.setAccent(p.accent)
         Theme.isDark = p.dark
@@ -2847,7 +2849,9 @@ AppWindow {
         else Notifs.toast("Probando " + p.name, "Se revierte al cerrar Personalizar si no lo instalas", "view-reveal-symbolic")
     }
     onVisibleChanged: if (!visible && _before) {
-        Wallpaper.set(_before.wall); Wallpaper.setAccent(_before.accent); Theme.isDark = _before.dark; Prefs.set("glass", _before.glass)
+        Wallpaper.set(_before.wall); Wallpaper.setAccent(_before.accent)
+        if (_before.auto) Wallpaper.setAccentFromWallpaper(true)      // probar uno apagaba «Colores del fondo»
+        Theme.isDark = _before.dark; Prefs.set("glass", _before.glass)
         if (_before.video) VideoWall.use(_before.video)      // probar un estilo quitaba el fondo animado para siempre
         _before = null
     }
