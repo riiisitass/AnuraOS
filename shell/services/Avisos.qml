@@ -33,7 +33,7 @@ Singleton {
         if (pct <= 7 && warned > 7) {
             warned = 7
             Notifs.toast("Batería crítica: " + pct + " %", "Conecta el cargador ahora: el equipo se suspenderá pronto", "battery-empty-symbolic",
-                         { actions: [{ t: "Ahorrar energía", a: () => SystemStatus.setPowerProfile("power-saver") }] })
+                         { urgent: true, actions: [{ t: "Ahorrar energía", a: () => SystemStatus.setPowerProfile("power-saver") }] })
         } else if (pct <= 20 && warned > 20) {
             warned = 20
             Notifs.toast("Batería baja: " + pct + " %", "Conecta el cargador o activa el ahorro de energía", "battery-caution-symbolic",

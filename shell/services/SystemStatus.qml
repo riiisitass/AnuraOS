@@ -598,7 +598,7 @@ Singleton {
         if (!root._hotSince) root._hotSince = Date.now()
         if (Date.now() - root._hotSince >= 40000 && Date.now() - root._hotWarned > 600000) {
             root._hotWarned = Date.now()
-            Notifs.toast("El equipo está muy caliente", t + " °C hace más de 30 s. Revisa que las rejillas no estén tapadas o limpia el polvo", "temperature-symbolic")
+            Notifs.toast("El equipo está muy caliente", t + " °C hace más de 30 s. Revisa que las rejillas no estén tapadas o limpia el polvo", "temperature-symbolic", { urgent: true })
         }
     }
     Process {
