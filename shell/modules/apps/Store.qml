@@ -20,16 +20,15 @@ AppWindow {
     property var installed: ({})             // id/pkg → true
     property int total: 0
     property var results: []                 // búsqueda real
-    property var updates: []
-    property bool updFailed: false
+    readonly property var updates: Updates.list
     // «Desde Windows»: las apps que tenías en Windows (anura-windows lee la partición en solo lectura)
     property var fromWindows: []
     property bool _winScanned: false
 
     // cada vez que se abre: búsqueda limpia y foco en el buscador
-    function show(text) { query = text || ""; if (q) q.text = query; open(); refresh(); focusLater.restart() }
+    function show(text) { if (text === "actualizaciones") { cat = text; text = ""; q.text = "" } query = text || ""; if (q) q.text = query; open(); refresh(); focusLater.restart() }
     Timer { id: focusLater; interval: 120; onTriggered: q.forceActiveFocus() }
-    function refresh() { inst.running = true; count.running = true; upd.running = true; updateCatalog(1440)
+    function refresh() { inst.running = true; count.running = true; Updates.check(); updateCatalog(1440)
                          SystemStatus.checkMetered()
                          if (!_winScanned) { _winScanned = true; winScan.running = true } }
     Process {
@@ -123,12 +122,8 @@ AppWindow {
         StoreTask.start(a.id, verb === "Quitar" ? "La desinstalación" : "La instalación", a.n,
                         (a.src === "flatpak" ? [] : ["pkexec"]).concat(["/usr/bin/ribbit", "tienda", act, a.src, a.id, "--progreso"]))
     }
-    // todo el sistema de una vez, por el camino de siempre: instantánea antes, módulo NVIDIA comprobado y Flatpak
-    // al final. Un paquete suelto no se actualiza solo: «pacman -S» no hacía nada con la lista vieja, y con la nueva
-    // dejaba el sistema a medias
-    function updateAll() { StoreTask.start("*", "La actualización", "todo el sistema", ["pkexec", "/usr/bin/ribbit", "update", "--progreso"]) }
     function updateOne(a) {
-        if (a.src === "repo") { updateAll(); return }
+        if (a.src === "repo") { Updates.updateAll(); return }      // un paquete suelto dejaría el sistema a medias
         StoreTask.start(a.id, "La actualización", a.n, ["flatpak", "update", "-y", a.id])
     }
     function install(a, anyway) {
@@ -179,7 +174,7 @@ AppWindow {
             + 'if viejo "$db/sync/extra.db" "$1" && viejo /var/lib/pacman/sync/extra.db "$1"; then mkdir -p "$db"; ln -sfn /var/lib/pacman/local "$db/local"; '
             + 'flock "$db/../lock" sh -c "rm -f \\"\\$1/db.lck\\"; exec fakeroot -- pacman -Sy --dbpath \\"\\$1\\" --logfile /dev/null" sh "$db" >/dev/null 2>&1 && { touch "$db/sync/extra.db"; n=0; }; fi; '
             + 'if viejo /var/lib/flatpak/appstream/flathub/x86_64/.timestamp "$1" || [ ! -e /var/lib/flatpak/appstream/flathub/x86_64/active ]; then flatpak update --system --appstream >/dev/null 2>&1 && n=0; fi; exit $n', "catalogo", String(catalogUp.mins)]
-        onExited: code => { if (code === 0) { logosDir.running = true; count.running = true; upd.running = true; if (win.query.trim().length > 1) win.startSearch() } }
+        onExited: code => { if (code === 0) { logosDir.running = true; count.running = true; Updates.check(); if (win.query.trim().length > 1) win.startSearch() } }
     }
     Process {
         id: search
@@ -214,20 +209,10 @@ AppWindow {
     }
     Timer { id: debounce; interval: 350; onTriggered: win.startSearch() }
     onQueryChanged: { results = query.trim().length > 1 ? matches(query.trim()) : []; if (query.trim().length > 1) debounce.restart(); else debounce.stop() }
-    Process {
-        id: upd
-        // checkupdates: 0 = hay, 2 = al día, otro = no pudo mirar (sin internet): eso no es «Todo está al día»
-        command: ["sh", "-c", "l=$(checkupdates 2>/dev/null); r=$?; printf '%s\\n' \"$l\" | awk 'NF {print \"R\\t\"$1\"\\t\"$2\" → \"$4}'; flatpak remote-ls --updates --columns=name,application,version 2>/dev/null | sed 's/^/F\\t/'; [ $r = 0 ] || [ $r = 2 ]"]
-        onExited: code => win.updFailed = code !== 0
-        stdout: StdioCollector {
-            onStreamFinished: win.updates = text.split("\n").filter(l => l).map(l => {
-                const p = l.split("\t")
-                return p[0] === "F" ? { n: p[1], id: p[2], d: p[3] ?? "", src: "flatpak", icon: p[2], update: true } : { n: p[1], id: p[1], d: p[2], src: "repo", icon: p[1], update: true }
-            })
-        }
-    }
+    // al encontrar actualizaciones, la lista entra suave bajo la tarjeta
+    Connections { target: Updates; function onStateChanged() { if (Updates.state === "found" && win.cat === "actualizaciones") catIn.restart() } }
     // cambio de categoría: el contenido entra suave (opacidad + 10 px), como las secciones de Personalizar
-    onCatChanged: { if (cat === "actualizaciones") upd.running = true; grid.positionViewAtBeginning(); catIn.restart() }
+    onCatChanged: { if (cat === "actualizaciones") Updates.check(); grid.positionViewAtBeginning(); catIn.restart() }
     ParallelAnimation {
         id: catIn
         NumberAnimation { targets: [hero, secTitle, grid]; property: "opacity"; from: 0; to: 1; duration: Motion.ambient; easing.type: Motion.fastEasing }
@@ -500,10 +485,10 @@ AppWindow {
         // título de la sección sobre la grilla
         Txt {
             id: secTitle
-            y: hero.y + hero.height + Theme.space6
+            y: hero.y + (updCard.visible ? updCard.height : hero.height) + Theme.space6
             width: parent.width
             text: win.query.trim().length > 1 ? "Resultados" : ({ inicio: "Populares", juegos: "Juegos", internet: "Internet", multimedia: "Multimedia", trabajo: "Trabajo",
-                    sistema: "Sistema", windows: "Lo que usabas en Windows", instaladas: "Instaladas", actualizaciones: "Actualizaciones" })[win.cat] || ""
+                    sistema: "Sistema", windows: "Lo que usabas en Windows", instaladas: "Instaladas", actualizaciones: win.updates.length ? "Pendientes" : "" })[win.cat] || ""
             // cuántas hay en la sección, en gris junto al título
             Txt {
                 x: parent.contentWidth + Theme.space2
@@ -516,14 +501,12 @@ AppWindow {
             font.pixelSize: Theme.bodySize + 4; font.weight: Font.Bold
             elide: Text.ElideRight
         }
-        // en Actualizaciones: todo de una vez (sistema completo y Flatpak), en una terminal como el resto
-        GlassButton {
-            visible: win.cat === "actualizaciones" && win.query.trim().length < 2 && win.updates.length > 0
-            anchors { right: parent.right; rightMargin: Theme.space4; verticalCenter: secTitle.verticalCenter }
-            height: 36; accent: true
-            themeIcon: "software-update-available-symbolic"
-            text: win.busyId === "*" ? "Actualizando · " + Math.round(StoreTask.progress * 100) + " %" : "Actualizar todo (" + win.updates.length + ")"
-            onClicked: if (win.busyId !== "*") win.updateAll()
+        // en Actualizaciones, la tarjeta animada toma el lugar del destacado
+        UpdateCard {
+            id: updCard
+            visible: win.cat === "actualizaciones" && win.query.trim().length < 2
+            y: hero.y; width: parent.width
+            shown: win.visible
         }
         // grilla
         GridView {
@@ -637,24 +620,23 @@ AppWindow {
         }
         // estado vacío: ícono, mensaje y, si era una búsqueda, un botón para limpiarla
         Column {
-            visible: grid.count === 0
+            visible: grid.count === 0 && !updCard.visible     // ahí ya lo dice la tarjeta
             anchors.centerIn: grid
             spacing: Theme.space3
             readonly property bool noHits: win.query.trim().length > 1 && !win.searching
-            readonly property bool upToDate: win.cat === "actualizaciones" && win.query.trim().length < 2 && !upd.running && !win.updFailed
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: 64; height: 64; radius: 32
                 color: Theme.cardFill; border.width: 1; border.color: Theme.innerBorder
                 Icon { anchors.centerIn: parent; size: 28; visible: !parent.parent.noHits
-                       themeName: parent.parent.upToDate ? "emblem-ok-symbolic" : "system-search-symbolic" }
+                       themeName: "system-search-symbolic" }
                 // sin resultados: el símbolo de AnuraOS en vez de una lupa
                 AnuraLogo { anchors.centerIn: parent; visible: parent.parent.noHits; size: 36; opacity: 0.85 }
             }
             Txt {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: Math.min(implicitWidth, grid.width - Theme.space6 * 2); elide: Text.ElideRight
-                text: win.cat === "actualizaciones" && win.query.trim().length < 2 ? (upd.running ? "Buscando actualizaciones…" : win.updFailed ? "No se pudo buscar: revisa tu conexión a internet" : "Todo está al día") : win.query.trim().length > 1 && win.searching ? "Buscando…" : count.running ? "Descargando la lista de apps…" : win.query.trim().length > 1 ? "Sin resultados para «" + win.query.trim() + "»" : "No hay apps para mostrar"
+                text: win.query.trim().length > 1 && win.searching ? "Buscando…" : count.running ? "Descargando la lista de apps…" : win.query.trim().length > 1 ? "Sin resultados para «" + win.query.trim() + "»" : "No hay apps para mostrar"
                 font.pixelSize: Theme.bodySize + 2; font.weight: Font.Medium
             }
             Txt {

@@ -2576,6 +2576,11 @@ AppWindow {
                         Txt { id: vl; anchors.centerIn: parent; width: implicitWidth; text: "v2.0"; color: Theme.accentPurple; font.weight: Font.DemiBold }
                     }
                     Item { width: 1; height: Theme.space3 }
+                    UpdateCard {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: 560; openStore: true
+                        shown: win.visible && win.page === "acerca"
+                    }
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: 560; height: info.height + Theme.space2 * 2; radius: Theme.radiusMd
@@ -2604,18 +2609,6 @@ AppWindow {
                         }
                     }
                     Item { width: 1; height: Theme.space4 }
-                    Rectangle {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: ul.implicitWidth + 64; height: 48; radius: Theme.radiusMd
-                        gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Theme.accentPurple } }
-                        Row {
-                            anchors.centerIn: parent; spacing: Theme.space2
-                            Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "folder-download-symbolic"; size: 16; color: "white" }
-                            Txt { id: ul; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: upd.running ? "Buscando…" : "Buscar actualizaciones"; color: "white"; font.weight: Font.DemiBold }
-                        }
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: if (!upd.running) upd.running = true }
-                    }
-                    Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: sysinfo.updates; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
                     // la ficha del equipo en texto, para pedir ayuda o comparar
                     GlassButton {
                         anchors.horizontalCenter: parent.horizontalCenter
@@ -2635,7 +2628,6 @@ AppWindow {
                     property string gpu: "…"
                     property string ram: "…"
                     property string disk: "…"
-                    property string updates: "Toca para buscar actualizaciones."
                 }
                 Process {
                     running: win.visible && win.page === "acerca"
@@ -2656,16 +2648,6 @@ AppWindow {
                             sysinfo.ram = kb ? Math.round(kb / 1048576) + " GB" : "?"
                             const d = (l[7] || "").trim().split(/\s+/).map(Number)
                             sysinfo.disk = d.length === 2 && d[0] ? Math.round(d[1] / 1e9) + " GB libres de " + Math.round(d[0] / 1e9) + " GB" : "?"
-                        }
-                    }
-                }
-                Process {
-                    id: upd
-                    command: ["sh", "-c", "a=$(checkupdates 2>/dev/null); r=$?; [ $r = 0 ] || [ $r = 2 ] || { echo x; exit; }; { printf '%s\\n' \"$a\"; flatpak remote-ls --updates 2>/dev/null; } | grep -c ."]
-                    stdout: StdioCollector {
-                        onStreamFinished: {
-                            const n = parseInt(text.trim()) || 0
-                            sysinfo.updates = text.trim() === "x" ? "No se pudo buscar: revisa tu conexión a internet." : n === 0 ? "Tu sistema está actualizado." : n + (n === 1 ? " actualización disponible: ábrela en Anura Store." : " actualizaciones disponibles: ábrelas en Anura Store.")
                         }
                     }
                 }
