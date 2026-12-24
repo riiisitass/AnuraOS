@@ -159,6 +159,7 @@ OverlayWindow {
                 sourceSize.width: 1600
                 asynchronous: true
                 fillMode: Image.PreserveAspectFit
+                onStatusChanged: if (status === Image.Error) win.kind = "other"      // formato que no se puede mostrar: ficha simple
                 opacity: status === Image.Ready ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
             }
