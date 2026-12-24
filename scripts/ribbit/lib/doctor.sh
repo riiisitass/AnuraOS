@@ -218,7 +218,7 @@ cmd_doctor() {
     elif efibootmgr 2>/dev/null | grep -Eq '^Boot[0-9A-Fa-f]{4}\*? AnuraOS([[:space:]]|$)'; then
         _doc ok "Entrada EFI" "AnuraOS está en el firmware"
     else
-        _doc err "Entrada EFI" "no hay entrada de AnuraOS («AnuraOS») (reinstala GRUB con grub-install)"
+        _doc err "Entrada EFI" "el firmware perdió la entrada de AnuraOS: usa «Reparar el arranque» o ribbit boot-repair"
     fi
 
     # Seguridad de arranque (informativo: nunca bloquea ni devuelve error).

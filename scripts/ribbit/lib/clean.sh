@@ -40,14 +40,15 @@ cmd_clean() {
     fi
 
     # cachés de shaders de Steam de juegos que ya no están instalados
-    local home steam lib id d libs=() quedan=() libre=0 kb
+    local home steam lib id d libs=() quedan=() libre=0 kb ausente=0
     home=$(getent passwd "${SUDO_USER:-${PKEXEC_UID:-$(id -u)}}" | cut -d: -f6)
     steam=$home/.local/share/Steam/steamapps
     if [[ -d $steam/shadercache ]]; then
         libs=("$steam")
-        [[ -f $steam/libraryfolders.vdf ]] && while read -r lib; do libs+=("$lib/steamapps"); done < <(sed -n 's/^[[:space:]]*"path"[[:space:]]*"\(.*\)"/\1/p' "$steam/libraryfolders.vdf")
+        [[ -f $steam/libraryfolders.vdf ]] && while read -r lib; do libs+=("$lib/steamapps"); [[ -d $lib/steamapps ]] || ausente=1; done < <(sed -n 's/^[[:space:]]*"path"[[:space:]]*"\(.*\)"/\1/p' "$steam/libraryfolders.vdf")
         for lib in "${libs[@]}"; do for f in "$lib"/appmanifest_*.acf; do [[ -e $f ]] && quedan+=("$(basename "$f" .acf | cut -d_ -f2)"); done; done
-        for d in "$steam"/shadercache/*/; do
+        # con una biblioteca en un disco sin conectar no se sabe qué juegos quedan: no se borra nada
+        ((ausente)) || for d in "$steam"/shadercache/*/; do
             id=$(basename "$d")
             [[ $id =~ ^[0-9]+$ ]] || continue
             printf '%s\n' "${quedan[@]}" | grep -qx "$id" && continue
