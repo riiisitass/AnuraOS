@@ -59,7 +59,7 @@ PopoverCard {
     }
     function remove(e) {
         if (e.pinned) { togglePin(e); return }
-        Quickshell.execDetached(["sh", "-c", 'printf "%s\\t%s\\n" "$1" "$2" | cliphist delete', "sh", e.id, e.text])
+        Quickshell.execDetached(["sh", "-c", 'printf "%s\\t%s\\n" "$1" "$2" | cliphist delete; rm -f -- "$3/$1.png"', "sh", e.id, e.text, thumbDir])
         entries = entries.filter(x => x.id !== e.id)
     }
     function togglePin(e) {
@@ -82,7 +82,8 @@ PopoverCard {
         }
     }
     function clearAll() {
-        Quickshell.execDetached(["cliphist", "wipe"])
+        // con sus miniaturas: las imágenes borradas seguían en la carpeta de la sesión
+        Quickshell.execDetached(["sh", "-c", 'cliphist wipe; rm -rf -- "$1"', "vaciar", thumbDir])
         entries = []
     }
 
