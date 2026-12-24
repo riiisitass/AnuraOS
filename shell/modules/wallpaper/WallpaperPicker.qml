@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Widgets
 import "../../theme"
 import "../../components"
 import "../../services"
@@ -14,16 +15,22 @@ OverlayWindow {
 
     property int current: 0
     property int tab: 0
-    readonly property var items: Wallpaper.list
+    readonly property var items: tab === 0 ? Wallpaper.list : VideoWall.list
+    readonly property int cw: 640
+    readonly property int ch: 360
+    function inUse(w) { return w.thumb !== undefined ? VideoWall.video === w.path : VideoWall.video === "" && w.path === Wallpaper.source }
+    // la lista cambió (una foto nueva) o se pasó a videos: al que está en uso
+    function toCurrent() { const i = items.findIndex(inUse); current = i >= 0 ? i : 0 }
+    onItemsChanged: toCurrent()
     readonly property int n: items.length
 
     onOpenChanged: if (open) {
-        Wallpaper.rescan()
-        const i = items.findIndex(w => w.path === Wallpaper.source)
-        current = i >= 0 ? i : 0
+        Wallpaper.rescan(); VideoWall.rescan()
+        tab = VideoWall.video !== "" ? 1 : 0
+        toCurrent()
     }
     function move(step) { if (n) current = (current + step + n) % n }
-    function apply() { if (n) Wallpaper.set(items[current].path) }
+    function apply() { if (n) { const w = items[current]; if (w.thumb !== undefined) VideoWall.use(w.path); else Wallpaper.set(w.path) } }
 
     onKeyPressed: event => {
         if (event.key === Qt.Key_Tab || event.key === Qt.Key_Right) { move(1); event.accepted = true }
@@ -93,7 +100,7 @@ OverlayWindow {
 
         // ── Carrusel ──
         Repeater {
-            model: win.tab === 0 ? win.items : []
+            model: win.items
             Item {
                 id: card
                 required property var modelData
@@ -107,11 +114,11 @@ OverlayWindow {
                 readonly property bool front: rel === 0
                 visible: Math.abs(rel) <= 3
                 z: 10 - Math.abs(rel)
-                width: 520; height: 330
-                x: stage.width / 2 - width / 2 + (front ? 0 : Math.sign(rel) * (300 + (Math.abs(rel) - 1) * 170))
+                width: win.cw; height: win.ch
+                x: stage.width / 2 - width / 2 + (front ? 0 : Math.sign(rel) * (400 + (Math.abs(rel) - 1) * 180))
                 y: stage.cy - height / 2 - (front ? 0 : 20 + (Math.abs(rel) - 1) * 26)
                 scale: front ? 1 : 0.68 - (Math.abs(rel) - 1) * 0.08
-                opacity: front ? 1 : 0.92 - (Math.abs(rel) - 1) * 0.18
+                opacity: front ? 1 : 0.95 - (Math.abs(rel) - 1) * 0.2
                 Behavior on x { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.5 } }
                 Behavior on y { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.5 } }
                 Behavior on scale { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: Motion.qtEpsilon } }
@@ -125,38 +132,30 @@ OverlayWindow {
                 // halo del elegido
                 Rectangle {
                     visible: card.front
-                    anchors.fill: parent; anchors.margins: -6
-                    radius: Theme.radiusLg + 6
+                    anchors.fill: parent; anchors.margins: -7
+                    radius: Theme.radiusLg + 7
                     color: "transparent"
-                    border.width: 6
-                    border.color: Qt.alpha(Theme.accentPurple, 0.35)
+                    border.width: 3
+                    border.color: Theme.accentPurple
                 }
-                Rectangle {
+                ClippingRectangle {
                     anchors.fill: parent
                     radius: Theme.radiusLg
                     color: (Theme.isDark ? Qt.rgba(0, 0, 0, 0.4) : Theme.surfaceHigh)
-                    border.width: card.front ? 2 : 1
-                    border.color: card.front ? Theme.accentPurple : Theme.borderSpecular
-                    clip: true
                     Image {
-                        anchors.fill: parent; anchors.margins: parent.border.width
-                        source: Paths.url(card.modelData.path)
-                        sourceSize: Qt.size(520, 330)
+                        anchors.fill: parent
+                        // solo se cargan las que se ven
+                        source: card.visible ? Paths.url(card.modelData.thumb ?? card.modelData.path) : ""
+                        sourceSize.width: win.cw * Screen.devicePixelRatio
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
                     }
                     // profundidad: las tarjetas laterales se oscurecen según la distancia al centro
                     Rectangle {
-                        anchors.fill: parent; radius: parent.radius
+                        anchors.fill: parent
                         color: "black"
                         opacity: card.front ? 0 : Math.min(0.55, 0.22 + (Math.abs(card.rel) - 1) * 0.12)
                         Behavior on opacity { NumberAnimation { duration: Motion.fast } }
-                    }
-                    // brillo de vidrio arriba
-                    Rectangle {
-                        anchors { left: parent.left; right: parent.right; top: parent.top; margins: parent.border.width }
-                        height: parent.height * 0.35; radius: parent.radius
-                        gradient: Gradient { GradientStop { position: 0; color: Qt.alpha("white", 0.12) } GradientStop { position: 1; color: "transparent" } }
                     }
                     // al pasar el mouse, un reflejo de luz cruza la tarjeta en diagonal
                     Rectangle {
@@ -178,7 +177,7 @@ OverlayWindow {
                     }
                     // «En uso» en el fondo actual
                     Rectangle {
-                        visible: Wallpaper.baseName(card.modelData.path) === Wallpaper.baseName(Wallpaper.source)
+                        visible: win.inUse(card.modelData)
                         anchors { top: parent.top; right: parent.right; margins: Theme.space3 }
                         width: inUse.implicitWidth + Theme.space3 * 2; height: 26; radius: 13
                         color: Qt.alpha("black", 0.45); border.width: 1; border.color: Qt.alpha("white", 0.3)
@@ -194,21 +193,26 @@ OverlayWindow {
                 HoverHandler { onHoveredChanged: if (hovered) sweep.restart() }
             }
         }
-        // Videos: aún sin soporte
         Column {
-            visible: win.tab === 1
-            anchors.centerIn: parent
-            spacing: Theme.space2
-            Icon { anchors.horizontalCenter: parent.horizontalCenter; themeName: "video-x-generic-symbolic"; size: 48; color: Theme.textSecondary }
-            Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: "Fondos animados, muy pronto"; font.pixelSize: Theme.bodySize + 3; font.weight: Font.DemiBold }
-            Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: "Por ahora solo imágenes"; color: Theme.textSecondary }
+            visible: win.n === 0
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: stage.cy - height / 2
+            spacing: Theme.space3
+            Icon { anchors.horizontalCenter: parent.horizontalCenter; themeName: "video-x-generic-symbolic"; size: 48; color: "white" }
+            Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; color: "white"; text: VideoWall.scanning ? "Buscando videos…" : "Todavía no tienes fondos animados"; font.pixelSize: Theme.bodySize + 3; font.weight: Font.DemiBold }
+        }
+        // la rueda pasa de uno en uno
+        WheelHandler {
+            property double last: 0
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            onWheel: e => { const d = e.angleDelta.y || -e.angleDelta.x; if (Date.now() - last < 140 || d === 0) return; last = Date.now(); win.move(d < 0 ? 1 : -1) }
         }
 
         // nombre del fondo elegido
         Rectangle {
-            visible: win.tab === 0 && win.n > 0
+            visible: win.n > 0
             anchors.horizontalCenter: parent.horizontalCenter
-            y: stage.cy + 330 / 2 - height / 2
+            y: stage.cy + win.ch / 2 - height / 2
             z: 20
             width: wnRow.implicitWidth + Theme.space6 * 2
             Behavior on width { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
@@ -218,7 +222,7 @@ OverlayWindow {
             // nombre y en qué lugar de la colección va
             Row {
                 id: wnRow; anchors.centerIn: parent; spacing: Theme.space2
-                Txt { id: wn; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: win.n ? win.items[win.current].name : ""; font.weight: Font.DemiBold }
+                Txt { id: wn; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: win.items[win.current]?.name ?? ""; font.weight: Font.DemiBold }
                 Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 14; color: Theme.separator }
                 Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: (win.current + 1) + " de " + win.n; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
             }
@@ -230,7 +234,7 @@ OverlayWindow {
             blockInput: true
             radius: Theme.radiusLg
             anchors.horizontalCenter: parent.horizontalCenter
-            y: stage.cy + 330 / 2 + 36
+            y: stage.cy + win.ch / 2 + 36
             width: optRow.implicitWidth + Theme.space4 * 2
             height: 52
             Row {
@@ -277,6 +281,12 @@ OverlayWindow {
                     }
                     Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "Colores del fondo"; font.weight: Font.Medium }
                 }
+                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 28; color: Theme.separator }
+                GlassButton {
+                    anchors.verticalCenter: parent.verticalCenter
+                    themeIcon: "list-add-symbolic"; text: win.tab === 0 ? "Agregar foto…" : "Agregar video…"
+                    onClicked: { Overlays.close(); Wallpaper.choose(win.tab === 1) }
+                }
             }
         }
 
@@ -292,7 +302,7 @@ OverlayWindow {
                 id: legend
                 anchors.centerIn: parent
                 width: implicitWidth
-                text: "Tab siguiente  ·  Shift+Tab anterior  ·  Enter aplicar  ·  Esc salir"
+                text: "Flechas o rueda para pasar  ·  Enter o clic para usar  ·  Esc para salir"
                 color: Theme.textSecondary
                 font.pixelSize: Theme.labelSize + 1
             }

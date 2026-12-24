@@ -15,6 +15,7 @@ depends=(
   networkmanager pipewire wireplumber pipewire-pulse
   gnome-keyring libsecret xdg-user-dirs flatpak
   linux-firmware amd-ucode sof-firmware fwupd efibootmgr polkit cachyos-rate-mirrors
+  python-gobject  # «Establecer como fondo» de las apps (portal-fondo)
 )
 backup=(
   etc/locale.conf
@@ -50,6 +51,7 @@ package() {
   chmod 0755 "$pkgdir/usr/lib/anura/ufw-celular"
   chmod 0755 "$pkgdir/usr/lib/anura/ahorro-pcie"
   chmod 0755 "$pkgdir/usr/lib/anura/espejos"
+  chmod 0755 "$pkgdir/usr/lib/anura/portal-fondo"
   chmod 0755 "$pkgdir/usr/lib/anura/juegos-nocow"
   chmod 0755 "$pkgdir/usr/share/libalpm/scripts/anura-locale"
 }
