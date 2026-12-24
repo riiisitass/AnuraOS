@@ -116,11 +116,14 @@ _ribbit_admin() { if ((EUID)) && [[ ${RIBBIT_NO_ROOT:-0} != 1 ]]; then sudo "$@"
 
 # ribbit_leer_listas: baja las listas nuevas a RIBBIT_LISTAS. Sale 124 o 137 si los servidores no responden.
 ribbit_leer_listas() {
-    local real=$RIBBIT_ROOT/var/lib/pacman
+    local real=$RIBBIT_ROOT/var/lib/pacman lista
     _ribbit_admin rm -rf -- "$RIBBIT_LISTAS"
     _ribbit_admin install -d -m755 "$RIBBIT_LISTAS/sync" && _ribbit_admin ln -s "$real/local" "$RIBBIT_LISTAS/local" || return 1
-    # las que ya hay se copian: pacman solo vuelve a bajar las que cambiaron
-    _ribbit_admin cp -p "$real"/sync/*.db* "$RIBBIT_LISTAS/sync/" 2>/dev/null
+    # las que ya hay se copian: pacman solo vuelve a bajar las que cambiaron. Las firmadas no: si el servidor tiene una
+    # más vieja (tras actualizar desde un USB, o un espejo atrasado) baja solo su firma y la da por inválida
+    for lista in "$real"/sync/*.db; do
+        [[ ! -f $lista || -e $lista.sig ]] || _ribbit_admin cp -p "$lista" "$RIBBIT_LISTAS/sync/"
+    done
     # --foreground: sin él, Ctrl+C no llegaba a pacman y cancelar esperaba a que terminara
     ribbit_run _ribbit_admin timeout --foreground -k 10 "${RIBBIT_SYNC_TIMEOUT:-120}" \
         pacman "${PACCONF[@]}" --dbpath "$RIBBIT_LISTAS" -Sy
