@@ -7,6 +7,7 @@ singleton ThemeFade 1.0 ThemeFade.qml
 singleton Notifs 1.0 Notifs.qml
 singleton Paths 1.0 Paths.qml
 singleton Pins 1.0 Pins.qml
+singleton Updates 1.0 Updates.qml
 singleton Media 1.0 Media.qml
 singleton Weather 1.0 Weather.qml
 singleton Focus 1.0 Focus.qml
