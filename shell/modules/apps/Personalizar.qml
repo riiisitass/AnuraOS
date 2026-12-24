@@ -2083,6 +2083,8 @@ AppWindow {
                     prefixArmed = false
                     if (open === id) { open = ""; return }
                     open = id; cfg = ({}); diag = null
+                    // se corta la lectura del juego anterior: si llegaba tarde, sus ajustes se guardaban en este
+                    cfgProc.running = false; diagProc.running = false
                     cfgProc.command = ["anura-juegos", "ajustes", id]; cfgProc.running = true
                     diagProc.command = ["anura-juegos", "diagnostico", id]; diagProc.running = true
                 }
@@ -2693,7 +2695,7 @@ AppWindow {
     ]
     property var _before: null
     function applyPreset(p, keep) {
-        if (!keep && !_before) _before = { wall: Wallpaper.current, accent: Theme.accentPurple, dark: Theme.isDark, glass: Prefs.glass }
+        if (!keep && !_before) _before = { video: VideoWall.video, wall: Wallpaper.current, accent: Theme.accentPurple, dark: Theme.isDark, glass: Prefs.glass }
         Wallpaper.set(Wallpaper.assetsDir + "/" + p.wall)
         Wallpaper.setAccent(p.accent)
         Theme.isDark = p.dark
@@ -2702,7 +2704,9 @@ AppWindow {
         else Notifs.toast("Probando " + p.name, "Se revierte al cerrar Personalizar si no lo instalas", "view-reveal-symbolic")
     }
     onVisibleChanged: if (!visible && _before) {
-        Wallpaper.set(_before.wall); Wallpaper.setAccent(_before.accent); Theme.isDark = _before.dark; Prefs.set("glass", _before.glass); _before = null
+        Wallpaper.set(_before.wall); Wallpaper.setAccent(_before.accent); Theme.isDark = _before.dark; Prefs.set("glass", _before.glass)
+        if (_before.video) VideoWall.use(_before.video)      // probar un estilo quitaba el fondo animado para siempre
+        _before = null
     }
     function exportPreset() {
         const o = { name: "Mi preset", wallpaper: Wallpaper.source, accent: Theme.accentPurple.toString(), dark: Theme.isDark, glass: Prefs.glass }
