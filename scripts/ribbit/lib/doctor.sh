@@ -90,7 +90,12 @@ cmd_doctor() {
     if command -v gamemoded >/dev/null; then _doc ok "gamemode" "instalado"
     else _doc err "gamemode" "no está instalado (sudo pacman -S gamemode lib32-gamemode)"; fi
 
-    _doc_activo scx_loader.service "scx_loader"
+    # el servicio sigue «activo» aunque el planificador no haya podido entrar: manda lo que dice el kernel
+    if [[ $(cat "$RIBBIT_ROOT/sys/kernel/sched_ext/state" 2>/dev/null) == enabled ]]; then
+        _doc ok "Planificador de juegos" "$(cut -d_ -f1 "$RIBBIT_ROOT/sys/kernel/sched_ext/root/ops" 2>/dev/null) en marcha"
+    elif [[ ! -d $RIBBIT_ROOT/sys/devices/system/cpu/cpu0/cache ]]; then
+        _doc ok "Planificador de juegos" "se usa el del kernel (esta máquina virtual no informa la caché del procesador)"
+    else _doc warn "Planificador de juegos" "no arrancó: se usa el del kernel (journalctl -b -u scx_loader)"; fi
 
     if grep -q '^/dev/zram' "$RIBBIT_ROOT/proc/swaps" 2>/dev/null; then _doc ok "zram + swap" "swap en zram activo"
     else _doc err "zram + swap" "no hay swap en zram (revisa /etc/systemd/zram-generator.conf)"; fi
