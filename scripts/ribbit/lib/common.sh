@@ -23,6 +23,17 @@ ribbit_say() {
     fi
 }
 
+# ribbit_marca <ok|warn|err>: «✓», «!» o «✗», con color solo en una terminal; sin salto de línea.
+ribbit_marca() {
+    local m c
+    case $1 in
+        ok) m='✓' c='132;185;142' ;;
+        warn) m='!' c='224;175;104' ;;
+        *) m='✗' c='247;118;142' ;;
+    esac
+    if [[ -t 1 && -z ${NO_COLOR:-} ]]; then printf '\e[1;38;2;%sm%s\e[0m' "$c" "$m"; else printf '%s' "$m"; fi
+}
+
 ribbit_die() { ribbit_say err "$1"; exit "${2:-1}"; }
 
 # ribbit_need_root "$@": si no es root, se vuelve a ejecutar con sudo (conservando la sesión de Hyprland).
