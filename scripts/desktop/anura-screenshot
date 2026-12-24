@@ -29,27 +29,36 @@ avisar() {
         carpeta) thunar "$archivo" ;;
      esac) 9>&- >/dev/null 2>&1 &
 }
+# guarda y copia; si no se pudo (disco lleno, por ejemplo) lo dice y no deja una imagen a medias
+guardar() {
+    if ! grim "$@" "$archivo"; then
+        rm -f -- "$archivo"
+        notify-send -a AnuraOS -i dialog-error "No se pudo guardar la captura" "Revisa que quede espacio en el disco"
+        exit 1
+    fi
+    wl-copy --type image/png < "$archivo" 9>&-
+}
 case ${1:-zona} in
     zona)
         # también queda guardada en Capturas, con Abrir / Editar / Mostrar en carpeta
         zona=$(slurp) || exit 0
-        grim -g "$zona" "$archivo" && wl-copy --type image/png < "$archivo" 9>&- &&
+        guardar -g "$zona" &&
             avisar 'Captura copiada' "Pégala con Ctrl+V · guardada en Imágenes › Capturas" ;;
     espera)
         # pantalla completa tras unos segundos (para abrir un menú antes): anura-screenshot espera 5
         n=${2:-5}
         notify-send -a AnuraOS -t $((n * 1000 - 300)) -h string:x-canonical-private-synchronous:captura "Captura en $n segundos" "Prepara la pantalla"
         sleep "$n"
-        grim "$archivo" && wl-copy --type image/png < "$archivo" 9>&- &&
+        guardar &&
             avisar 'Captura guardada' "Imágenes › Capturas · también copiada" ;;
     completa)
-        grim "$archivo" && wl-copy --type image/png < "$archivo" 9>&- &&
+        guardar &&
             avisar 'Captura guardada' "Imágenes › Capturas · también copiada" ;;
     ventana)
         # Alt+Impr Pant: la ventana activa, con su barra
         g=$(anura-ventana marco) || exit 1
         [ -n "$g" ] || exit 0
-        grim -g "$g" "$archivo" && wl-copy --type image/png < "$archivo" 9>&- &&
+        guardar -g "$g" &&
             avisar 'Captura de la ventana' "Guardada en Imágenes › Capturas y copiada" ;;
     editar)
         zona=$(slurp) || exit 0
