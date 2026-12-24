@@ -26,7 +26,7 @@ AppWindow {
     property bool _winScanned: false
 
     // cada vez que se abre: búsqueda limpia y foco en el buscador
-    function show(text) { if (text === "actualizaciones") { cat = text; text = ""; q.text = "" } query = text || ""; if (q) q.text = query; open(); refresh(); focusLater.restart() }
+    function show(text) { if (text === "actualizaciones") { _searched = true; cat = text; text = ""; q.text = "" } query = text || ""; if (q) q.text = query; open(); refresh(); focusLater.restart() }
     Timer { id: focusLater; interval: 120; onTriggered: q.forceActiveFocus() }
     function refresh() { inst.running = true; count.running = true; Updates.check(); updateCatalog(1440)
                          SystemStatus.checkMetered()
@@ -209,10 +209,11 @@ AppWindow {
     }
     Timer { id: debounce; interval: 350; onTriggered: win.startSearch() }
     onQueryChanged: { results = query.trim().length > 1 ? matches(query.trim()) : []; if (query.trim().length > 1) debounce.restart(); else debounce.stop() }
-    // al encontrar actualizaciones, la lista entra suave bajo la tarjeta
-    Connections { target: Updates; function onStateChanged() { if (Updates.state === "found" && win.cat === "actualizaciones") catIn.restart() } }
+    property real reveal: 1
+    NumberAnimation { id: reveal; target: win; property: "reveal"; from: 0; to: 1; duration: 1000 }
+    property bool _searched: false       // la primera visita de cada apertura busca a la vista; después, con el botón
     // cambio de categoría: el contenido entra suave (opacidad + 10 px), como las secciones de Personalizar
-    onCatChanged: { if (cat === "actualizaciones") Updates.check(); grid.positionViewAtBeginning(); catIn.restart() }
+    onCatChanged: { if (cat === "actualizaciones" && !_searched && !Updates.updating) { _searched = true; Updates.check(true) } grid.positionViewAtBeginning(); catIn.restart() }
     ParallelAnimation {
         id: catIn
         NumberAnimation { targets: [hero, secTitle, grid]; property: "opacity"; from: 0; to: 1; duration: Motion.ambient; easing.type: Motion.fastEasing }
@@ -258,7 +259,7 @@ AppWindow {
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
             spacing: Theme.space3
             Rectangle {
-                visible: StoreTask.active
+                visible: StoreTask.active && !(scene.here && Updates.updating)     // ahí ya lo muestra la escena
                 width: parent.width; height: 92; radius: Theme.radiusMd
                 color: Theme.cardFill
                 Column {
@@ -485,34 +486,48 @@ AppWindow {
         // título de la sección sobre la grilla
         Txt {
             id: secTitle
-            y: hero.y + (updCard.visible ? updCard.height : hero.height) + Theme.space6
+            y: hero.y + hero.height + (scene.here ? Theme.space3 : Theme.space6)
+            visible: !scene.here || scene.landed
             width: parent.width
             text: win.query.trim().length > 1 ? "Resultados" : ({ inicio: "Populares", juegos: "Juegos", internet: "Internet", multimedia: "Multimedia", trabajo: "Trabajo",
-                    sistema: "Sistema", windows: "Lo que usabas en Windows", instaladas: "Instaladas", actualizaciones: win.updates.length ? "Pendientes" : "" })[win.cat] || ""
+                    sistema: "Sistema", windows: "Lo que usabas en Windows", instaladas: "Instaladas", actualizaciones: win.updates.length === 1 ? "1 actualización" : win.updates.length + " actualizaciones" })[win.cat] || ""
             // cuántas hay en la sección, en gris junto al título
             Txt {
                 x: parent.contentWidth + Theme.space2
                 anchors.baseline: parent.baseline
                 width: implicitWidth
-                visible: grid.count > 0 && win.cat !== "inicio" || (grid.count > 0 && win.query.trim().length > 1)
+                visible: grid.count > 0 && win.cat !== "inicio" && !scene.here || (grid.count > 0 && win.query.trim().length > 1)
                 text: grid.count
                 color: Theme.textSecondary; font.pixelSize: Theme.bodySize + 1
             }
             font.pixelSize: Theme.bodySize + 4; font.weight: Font.Bold
             elide: Text.ElideRight
         }
-        // en Actualizaciones, la tarjeta animada toma el lugar del destacado
-        UpdateCard {
-            id: updCard
-            visible: win.cat === "actualizaciones" && win.query.trim().length < 2
-            y: hero.y; width: parent.width
+        // en Actualizaciones, la escena ocupa todo el recuadro hasta que los logos vuelan a la lista
+        UpdateStage {
+            id: scene
+            readonly property bool here: win.cat === "actualizaciones" && win.query.trim().length < 2
+            visible: here && land < 1
+            z: 2
+            y: top.height + Theme.space6; width: parent.width; height: parent.height - y
             shown: win.visible
+            landing: i => Qt.point(i % 3 * grid.cellWidth + Theme.space4, grid.y - scene.y + Math.floor(i / 3) * grid.cellHeight + Theme.space4)
+            onLandedChanged: if (landed && here) reveal.restart()
+        }
+        Row {
+            visible: scene.here && scene.landed
+            anchors { right: parent.right; verticalCenter: secTitle.verticalCenter }
+            spacing: Theme.space2
+            opacity: win.reveal
+            GlassButton { height: 40; themeIcon: "view-refresh-symbolic"; text: "Buscar de nuevo"; onClicked: Updates.check(true) }
+            GlassButton { height: 40; primary: true; themeIcon: "folder-download-symbolic"; text: "Actualizar todo"; onClicked: Updates.updateAll() }
         }
         // grilla
         GridView {
             id: grid
             transform: Translate { id: gridShift }
-            y: secTitle.y + secTitle.height + Theme.space3
+            y: secTitle.y + secTitle.height + (scene.here ? Theme.space6 : Theme.space3)
+            visible: !scene.here || scene.landed
             // cada celda trae su separación a la derecha: con ese margen de más, la última tarjeta termina donde el banner
             width: parent.width + Theme.space6; height: parent.height - y
             cellWidth: width / 3; cellHeight: 152
@@ -522,6 +537,11 @@ AppWindow {
             reuseItems: true
             delegate: Item {
                 required property var modelData
+                required property int index
+                // la lista de actualizaciones entra en cascada, detrás de los logos que vuelan hacia ella
+                readonly property real inK: scene.here ? stagger(win.reveal, Math.min(index, 11)) : 1
+                function stagger(v, i) { const x = Math.max(0, Math.min(1, v * 2 - i * 0.09)); return 1 - Math.pow(1 - x, 3) }
+                opacity: inK
                 // tarjeta reciclada para otra app: vuelve a su origen de fábrica (Nativa o Flatpak)
                 onModelDataChanged: pick = modelData.src
                 width: grid.cellWidth; height: grid.cellHeight
@@ -535,12 +555,13 @@ AppWindow {
                 Rectangle {
                     anchors.fill: parent; anchors.rightMargin: Theme.space6; anchors.bottomMargin: Theme.space6
                     radius: Theme.radiusLg
+                    transform: Translate { y: (1 - inK) * 28 }
                     color: ch.hovered ? Qt.tint(Theme.cardFill, Theme.hoverTint) : Theme.cardFill
                     Behavior on color { ColorAnimation { duration: Motion.fast } }
                     border.width: 1; border.color: "transparent"
                     Behavior on border.color { ColorAnimation { duration: Motion.fast } }
                     HoverHandler { id: ch }
-                    AppIcon { id: ic; app: modelData; x: Theme.space4; y: Theme.space4 }
+                    AppIcon { id: ic; app: modelData; opacity: scene.here && scene.land < 1 && index < scene.inRow ? 0 : 1; x: Theme.space4; y: Theme.space4 }
                     Column {
                         anchors { left: ic.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space4; top: ic.top }
                         Txt { width: parent.width; text: modelData.n; font.weight: Font.Bold; font.pixelSize: Theme.bodySize + 3; elide: Text.ElideRight }
@@ -620,7 +641,7 @@ AppWindow {
         }
         // estado vacío: ícono, mensaje y, si era una búsqueda, un botón para limpiarla
         Column {
-            visible: grid.count === 0 && !updCard.visible     // ahí ya lo dice la tarjeta
+            visible: grid.count === 0 && !scene.here     // ahí ya lo dice la escena
             anchors.centerIn: grid
             spacing: Theme.space3
             readonly property bool noHits: win.query.trim().length > 1 && !win.searching

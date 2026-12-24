@@ -2529,56 +2529,19 @@ AppWindow {
                     width: parent.width
                     topPadding: 110
                     spacing: Theme.space3
-                    Rectangle {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: 120; height: 120; radius: 28
-                        color: Theme.accentSolid
-                        // halo suave que respira detrás del ícono (anillos concéntricos, sin efectos caros)
-                        Repeater {
-                            model: 4
-                            Rectangle {
-                                required property int index
-                                z: -1
-                                anchors.centerIn: parent
-                                width: parent.width + (index + 1) * 18 * haloPulse.k; height: width; radius: 28 + (index + 1) * 9 * haloPulse.k
-                                color: Qt.alpha(Theme.accentPurple, 0.10 - index * 0.022)
-                            }
-                        }
-                        QtObject {
-                            id: haloPulse
-                            property real k: 1
-                            SequentialAnimation on k {
-                                running: win.visible && win.page === "acerca" && !SystemStatus.gameMode; loops: Animation.Infinite
-                                NumberAnimation { to: 1.25; duration: 2200; easing.type: Easing.InOutSine }
-                                NumberAnimation { to: 1; duration: 2200; easing.type: Easing.InOutSine }
-                            }
-                        }
-                        AnuraLogoAnimated {
-                            id: aboutLogo
-                            anchors.centerIn: parent
-                            size: 84
-                            onAccent: true
-                            idlePulse: true
-                            active: win.visible && win.page === "acerca"
-                            Connections {
-                                target: win
-                                function onPageChanged() { if (win.page === "acerca") aboutLogo.replay() }
-                                function onVisibleChanged() { if (win.visible && win.page === "acerca") aboutLogo.replay() }
-                            }
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: aboutLogo.replay() }
+                    Row {
+                        anchors.horizontalCenter: parent.horizontalCenter; spacing: Theme.space3
+                        Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "AnuraOS"; font.pixelSize: 30; font.weight: Font.Bold }
+                        Rectangle {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: vl.implicitWidth + Theme.space6; height: 30; radius: Theme.radiusXs + 2
+                            color: Theme.cardFill; border.width: 1; border.color: Theme.innerBorder
+                            Txt { id: vl; anchors.centerIn: parent; width: implicitWidth; text: "v2.0"; color: Theme.accentPurple; font.weight: Font.DemiBold }
                         }
                     }
-                    Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: "AnuraOS"; font.pixelSize: 30; font.weight: Font.Bold }
-                    Rectangle {
+                    // el chip del centro es el logo de esta página: animado solo mientras busca o actualiza
+                    UpdateSystem {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        width: vl.implicitWidth + Theme.space6; height: 30; radius: Theme.radiusXs + 2
-                        color: Theme.cardFill; border.width: 1; border.color: Theme.innerBorder
-                        Txt { id: vl; anchors.centerIn: parent; width: implicitWidth; text: "v2.0"; color: Theme.accentPurple; font.weight: Font.DemiBold }
-                    }
-                    Item { width: 1; height: Theme.space3 }
-                    UpdateCard {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: 560; openStore: true
                         shown: win.visible && win.page === "acerca"
                     }
                     Rectangle {
