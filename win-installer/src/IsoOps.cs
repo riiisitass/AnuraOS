@@ -736,6 +736,9 @@ namespace AnuraInstaller
                 throw new ShrinkSpaceException(maxMb, CDriveFreeMb());
             if (onStep != null) onStep("Reduciendo C: y creando partición temporal FAT32…");
 
+            // desde aquí y hasta tener la partición no se corta a medias: cancelar entre los dos pasos dejaba C: más chico
+            // y sin devolver el espacio. La cancelación se atiende al copiar, que sí sabe deshacer.
+            ct.ThrowIfCancellationRequested();
             ulong beforeTotal;
             bool hasBefore = NativeWin32.TryGetCDriveTotalBytes(out beforeTotal);
 
@@ -749,7 +752,7 @@ namespace AnuraInstaller
 
             try
             {
-                ProcResult shrinkRes = await RunProcessWithTimeoutAsync(SystemExe("diskpart.exe"), "/s \"" + shrinkScript + "\"", 180000, onLog, ct);
+                ProcResult shrinkRes = await RunProcessWithTimeoutAsync(SystemExe("diskpart.exe"), "/s \"" + shrinkScript + "\"", 180000, onLog, CancellationToken.None);
                 if (shrinkRes.TimedOut || shrinkRes.ExitCode != 0)
                 {
                     throw new InvalidOperationException(
@@ -793,7 +796,7 @@ namespace AnuraInstaller
 
             try
             {
-                ProcResult dpRes = await RunProcessWithTimeoutAsync(SystemExe("diskpart.exe"), "/s \"" + dpScript + "\"", 90000, onLog, ct);
+                ProcResult dpRes = await RunProcessWithTimeoutAsync(SystemExe("diskpart.exe"), "/s \"" + dpScript + "\"", 90000, onLog, CancellationToken.None);
                 if (dpRes.TimedOut || dpRes.ExitCode != 0 || !Directory.Exists(letter + ":\\"))
                 {
                     if (!Directory.Exists(letter + ":\\"))
