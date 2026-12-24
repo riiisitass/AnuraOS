@@ -21,7 +21,7 @@ appimage)
     f=$2
     d="$HOME/Aplicaciones"
     mkdir -p "$d"
-    destino="$d/${f##*/}"
+    n=${f##*/}; destino="$d/${n//[%\"\$\`\\]/_}"      # «App%201.AppImage»: con esos signos el acceso del menú no abre
     [ "$f" -ef "$destino" ] || mv -f -- "$f" "$destino" || { avisar dialog-error "No se pudo mover la AppImage" "${f##*/}"; exit 1; }
     chmod +x "$destino"
     # nombre legible: «Krita-5.2.6-x86_64.AppImage» → «Krita»
