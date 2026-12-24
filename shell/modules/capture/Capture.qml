@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import "../../theme"
 import "../../components"
 import "../../services"
@@ -13,7 +14,11 @@ OverlayWindow {
     id: win
     name: "capture"
     fullScreen: true
+    working: picker.running || act.running      // elegir un color o leer un texto largo puede pasar de los 8 s
 
+    // la pantalla en uso al pedir la captura: con varias, la foto salía con todas juntas y aplastadas en una
+    property var scr: null
+    screen: scr ?? Quickshell.screens[0]
     property string mode: "region"            // region | window | screen
     property rect sel: Qt.rect(0, 0, 0, 0)
     property var clients: []                   // ventanas de Hyprland (para el modo Ventana)
@@ -29,6 +34,9 @@ OverlayWindow {
     function start() {
         if (open || freeze.running) return
         ready = false; mode = "region"; sel = Qt.rect(0, 0, 0, 0); hoverClient = null; mx = -1
+        const m = Hyprland.focusedMonitor
+        scr = Quickshell.screens.find(s => m && s.name === m.name) ?? Quickshell.screens[0]
+        clientsProc.ws = m?.activeWorkspace?.id ?? 0
         clientsProc.running = true
         freeze.running = true
     }
@@ -40,7 +48,7 @@ OverlayWindow {
     // la pantalla, congelada antes de mostrar el overlay
     Process {
         id: freeze
-        command: ["grim", win.frozen]
+        command: ["grim", "-o", win.scr?.name ?? "", win.frozen]
         onExited: code => {
             if (code !== 0) { Notifs.toast("No se pudo capturar", "Vuelve a intentarlo", "dialog-warning-symbolic"); return }
             shot.source = ""; shot.source = "file://" + win.frozen; win.ready = true
@@ -49,9 +57,14 @@ OverlayWindow {
     }
     Process {
         id: clientsProc
+        property int ws: 0
         command: ["hyprctl", "clients", "-j"]
         stdout: StdioCollector {
-            onStreamFinished: { try { win.clients = JSON.parse(text).filter(c => c.mapped && !c.hidden) } catch (e) { win.clients = [] } }
+            onStreamFinished: { try {
+                // solo las que se ven: las de otros escritorios y las minimizadas también vienen en la lista
+                win.clients = JSON.parse(text).filter(c => c.mapped && !c.hidden && c.workspace.id === clientsProc.ws)
+                                  .map(c => Object.assign(c, { at: [c.at[0] - win.scr.x, c.at[1] - win.scr.y] }))
+            } catch (e) { win.clients = [] } }
         }
     }
 
