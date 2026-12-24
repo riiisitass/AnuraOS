@@ -595,8 +595,8 @@ AppWindow {
                             }
                             Rectangle {
                                 anchors { left: parent.left; bottom: parent.bottom; margins: Theme.space2 }
-                                width: wn.implicitWidth + Theme.space3; height: 22; radius: 11; color: Qt.rgba(0, 0, 0, 0.5)
-                                Txt { id: wn; anchors.centerIn: parent; width: implicitWidth; text: modelData.name; color: "white"; font.pixelSize: Theme.labelSize }
+                                width: wn.width + Theme.space3; height: 22; radius: 11; color: Qt.rgba(0, 0, 0, 0.5)
+                                Txt { id: wn; anchors.centerIn: parent; width: Math.min(implicitWidth, parent.parent.width - Theme.space2 * 2 - Theme.space3); elide: Text.ElideRight; text: modelData.name; color: "white"; font.pixelSize: Theme.labelSize }
                             }
                             Rectangle {
                                 visible: wpTile.video
