@@ -842,7 +842,6 @@ OverlayWindow {
                 AnuraLogo {
                     anchors.centerIn: parent
                     size: 22
-                    onAccent: true
                 }
             }
             Column {
