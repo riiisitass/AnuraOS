@@ -183,7 +183,7 @@ AppWindow {
     Process {
         id: search
         property string q: ""
-        command: ["sh", "-c", win.dbSh + 'pacman --dbpath "$db" -Ss "$1" 2>/dev/null | paste - - | head -30 | sed "s/^[^/]*\\/\\([^ ]*\\) [^\\t]*\\t */R\\t\\1\\t/"; flatpak search --system --columns=name,application,description "$1" 2>/dev/null | head -30 | sed "s/^/F\\t/"', "sh", search.q]
+        command: ["sh", "-c", win.dbSh + 'pacman --dbpath "$db" -Ss -- "$1" 2>/dev/null | paste - - | head -30 | sed "s/^[^/]*\\/\\([^ ]*\\) [^\\t]*\\t */R\\t\\1\\t/"; flatpak search --system --columns=name,application,description -- "$1" 2>/dev/null | head -30 | sed "s/^/F\\t/"', "sh", search.q]
         stdout: StdioCollector {
             onStreamFinished: {
                 if (search.q !== win.query.trim()) return       // ya se escribió otra cosa
