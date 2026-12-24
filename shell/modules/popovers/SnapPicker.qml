@@ -17,6 +17,8 @@ OverlayWindow {
     // ventana activa y área libre de su monitor (sin barra ni dock), en píxeles lógicos del monitor
     property var info: ({})
     readonly property bool ready: !!info.addr
+    // el ícono de la app sale de su .desktop, como en Alt + Tab: muchas no lo llaman igual que su ventana
+    readonly property string appIcon: !info.clase ? "" : DesktopEntries.heuristicLookup(info.clase)?.icon || info.clase.toLowerCase()
     // zona bajo el puntero: [fx, fy, fw, fh] o null
     property var hot: null
     property int sel: 0                  // diseño elegido con el teclado
@@ -96,7 +98,7 @@ OverlayWindow {
         Icon {
             anchors.centerIn: parent
             size: Math.min(64, parent.height * 0.3)
-            themeName: (win.info.clase || "").toLowerCase()
+            themeName: win.appIcon
             visible: parent.width > 120 && themeName !== ""
             opacity: 0.85
         }
@@ -124,7 +126,7 @@ OverlayWindow {
             x: 20; y: 20
             width: grid.width; height: 40
             Icon { id: hIc; anchors.verticalCenter: parent.verticalCenter; size: 28
-                   themeName: (win.info.clase || "").toLowerCase(); visible: win.ready }
+                   themeName: win.appIcon; visible: win.ready }
             Column {
                 anchors { left: hIc.visible ? hIc.right : parent.left; leftMargin: hIc.visible ? Theme.space3 : 0; right: parent.right; verticalCenter: parent.verticalCenter }
                 Txt { width: parent.width; font.weight: Font.DemiBold; elide: Text.ElideRight
