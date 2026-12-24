@@ -148,7 +148,7 @@ OverlayWindow {
             Rectangle {
                 anchors.fill: parent
                 radius: Theme.radiusMd
-                color: Theme.isDark ? Qt.rgba(0, 0, 0, 0.28) : Theme.surfaceHigh
+                color: Theme.sunken(0.28)
                 visible: win.kind !== "image" && win.kind !== "pdf"
             }
             Image {

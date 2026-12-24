@@ -213,7 +213,7 @@ PopoverCard {
                 anchors { left: kindBadge.right; leftMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                 width: Math.min(txt.implicitWidth + Theme.space3 * 2, actions.x - x - Theme.space2)
                 height: 28; radius: Theme.radiusXs
-                color: (Theme.isDark ? Qt.rgba(0, 0, 0, 0.35) : Theme.surfaceHigh)
+                color: Theme.sunken(0.35)
             }
             Image {
                 id: thumb

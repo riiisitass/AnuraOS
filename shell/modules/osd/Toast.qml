@@ -157,7 +157,7 @@ Scope {
                     Rectangle {
                         visible: !!win.current && !!win.current.image && prev.status === Image.Ready
                         width: parent.width; height: Math.min(170, width * prev.implicitHeight / Math.max(1, prev.implicitWidth))
-                        radius: Theme.radiusMd; color: (Theme.isDark ? Qt.rgba(0, 0, 0, 0.3) : Theme.surfaceHigh); clip: true
+                        radius: Theme.radiusMd; color: Theme.sunken(0.3); clip: true
                         Image {
                             id: prev
                             anchors.fill: parent

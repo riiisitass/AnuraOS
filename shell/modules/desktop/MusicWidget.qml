@@ -30,7 +30,7 @@ Item {
         color: main ? (Theme.isDark ? Theme.textPrimary : Theme.accentSolid) : rh.hovered ? Theme.hoverTint : "transparent"
         Behavior on color { ColorAnimation { duration: Motion.fast } }
         Icon { anchors.centerIn: parent; themeName: rb.icon; size: rb.glyph; tinted: rb.lit
-               color: rb.main ? (Theme.isDark ? "#11151E" : "white") : rb.lit ? Theme.accentPurple : Theme.textPrimary }
+               color: rb.main ? (Theme.isDark ? Theme.ink : "white") : rb.lit ? Theme.accentPurple : Theme.textPrimary }
         HoverHandler { id: rh; cursorShape: Qt.PointingHandCursor }
         TapHandler { onTapped: rb.tapped() }
     }
@@ -116,8 +116,8 @@ Item {
                         height: 14 - index % 3 * 4
                         SequentialAnimation on height {
                             running: root.cover && root.win.onTop && Media.playing && !SystemStatus.gameMode && !Fusion.lowPower; loops: Animation.Infinite
-                            NumberAnimation { to: 16 - index * 2; duration: 260 + index * 70; easing.type: Easing.InOutQuad }
-                            NumberAnimation { to: 5; duration: 260 + index * 70; easing.type: Easing.InOutQuad }
+                            NumberAnimation { to: 16 - index * 2; duration: Motion.release + index * 70; easing.type: Easing.InOutQuad }
+                            NumberAnimation { to: 5; duration: Motion.release + index * 70; easing.type: Easing.InOutQuad }
                         }
                     }
                 }

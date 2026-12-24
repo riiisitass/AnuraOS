@@ -9,7 +9,7 @@ QtObject {
     property bool isDark: true
 
     // ── Acentos ─────────────────────────────────────────────
-    // Acento principal: morado por defecto; el selector de fondos puede cambiarlo
+    // Acento principal: Azul Zafiro por defecto; el selector de fondos puede cambiarlo
     // por otro de la paleta aprobada (accents) o por el del fondo actual.
     readonly property var accents: ["#3B82F6", "#06B6D4", "#10B981", "#F59E0B", "#EF4444", "#94A3B8"]
     property color accentPurple: "#3B82F6"
@@ -117,7 +117,20 @@ QtObject {
     readonly property color success: "#10B981"
     readonly property color warning: "#F59E0B"
     readonly property color error:   "#EF4444"
+    // relleno rojo con texto blanco encima (detener, borrar, contraseña incorrecta): «error» es para texto e íconos
+    readonly property color errorFill: "#B3261E"
     readonly property color textMono: "#B2F2D9"   // código en tarjetas oscuras
+
+    // ── Velos y sombras ─────────────────────────────────────
+    // color de la pantalla antes de que haya fondo: el mismo del arranque, para que no parpadee
+    readonly property color bootBlack: "#0B0B10"
+    readonly property color bootBase: isDark ? "#0B1220" : "#CFE0F5"
+    // sombra azulada bajo texto suelto sobre la foto (reloj, nombre en el bloqueo)
+    readonly property color photoShadow: "#0A1830"
+    // velo que tapa el escritorio detrás de una pregunta (contraseña, bóveda)
+    readonly property color modalVeil: isDark ? Qt.rgba(0, 0, 0, 0.45) : Qt.rgba(234/255, 239/255, 247/255, 0.55)
+    // hueco dentro de un panel (campos, miniaturas): negro translúcido de noche, tarjeta clara de día
+    function sunken(a) { return isDark ? Qt.rgba(0, 0, 0, a) : surfaceHigh }
 
     // ── Radios ──────────────────────────────────────────────
     readonly property int radiusXs:   10

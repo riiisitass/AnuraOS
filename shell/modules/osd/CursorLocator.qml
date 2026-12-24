@@ -60,7 +60,7 @@ Scope {
                 }
                 NumberAnimation on k {
                     from: 0; to: 1
-                    duration: 850
+                    duration: Motion.reveal
                     easing.type: Easing.OutCubic
                     running: true
                     onFinished: root.active = false

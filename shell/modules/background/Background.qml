@@ -25,7 +25,7 @@ PanelWindow {
     anchors { top: true; bottom: true; left: true; right: true }
     // el mismo tono que GRUB, Plymouth y el inicio de sesión: al entrar, el fondo aparece con fundido sobre él
     // con fondo animado (services/VideoWall.qml) queda transparente: el video de mpvpaper está debajo
-    color: VideoWall.playing ? "transparent" : "#0B0B10"
+    color: VideoWall.playing ? "transparent" : Theme.bootBlack
     // mpvpaper se crea después que esta ventana y en la misma capa, así que quedaría encima y se llevaría
     // los clics del escritorio: al empezar el video esta ventana se vuelve a mostrar para quedar arriba
     property bool remapping: false

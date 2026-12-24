@@ -85,7 +85,7 @@ OverlayWindow {
 
     // entrada escalonada de la portada: logo → título → subtítulo → píldoras → botones (un solo reloj: introT)
     property real introT: 1
-    NumberAnimation { id: intro; target: win; property: "introT"; from: 0; to: 1; duration: 1500; easing.type: Easing.Linear }
+    NumberAnimation { id: intro; target: win; property: "introT"; from: 0; to: 1; duration: Motion.setupIntro; easing.type: Easing.Linear }
     function playIntro() { intro.restart(); heroLogo.replay() }
     // progreso propio de cada pieza: arranca a los `d` ms y dura 520 ms (OutCubic)
     function stagger(d) { const q = Math.max(0, Math.min(1, (introT * 1500 - d) / 520)); return 1 - Math.pow(1 - q, 3) }
@@ -112,7 +112,7 @@ OverlayWindow {
             cache: false
             opacity: 0
             visible: opacity > 0
-            NumberAnimation on opacity { id: bgFade; running: false; from: 1; to: 0; duration: 520; easing.type: Easing.InOutQuad }
+            NumberAnimation on opacity { id: bgFade; running: false; from: 1; to: 0; duration: Motion.enter; easing.type: Easing.InOutQuad }
             onOpacityChanged: if (opacity === 0) source = ""
         }
         Connections {
@@ -127,7 +127,7 @@ OverlayWindow {
         Rectangle {
             anchors.fill: parent
             color: Theme.isDark ? Qt.rgba(12/255, 15/255, 24/255, 0.44) : Qt.rgba(248/255, 250/255, 253/255, 0.54)
-            Behavior on color { ColorAnimation { duration: 420; easing.type: Easing.InOutQuad } }
+            Behavior on color { ColorAnimation { duration: Motion.settle; easing.type: Easing.InOutQuad } }
         }
     }
 
@@ -137,8 +137,8 @@ OverlayWindow {
         anchors.fill: parent
         opacity: win.leaving ? 0 : 1
         scale: win.leaving ? 1.03 : 1
-        Behavior on opacity { NumberAnimation { duration: 340; easing.type: Easing.OutCubic } }
-        Behavior on scale { NumberAnimation { duration: 340; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Motion.ambient; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: Motion.ambient; easing.type: Easing.OutCubic } }
 
     component Next: Rectangle {
         id: nx
@@ -183,8 +183,8 @@ OverlayWindow {
                     SequentialAnimation on scale {
                         running: win.shown && win.step === 0 && !win.leaving && !SystemStatus.gameMode
                         loops: Animation.Infinite
-                        NumberAnimation { from: 0.96; to: 1.04; duration: 2400 + index * 400; easing.type: Easing.InOutSine }
-                        NumberAnimation { from: 1.04; to: 0.96; duration: 2400 + index * 400; easing.type: Easing.InOutSine }
+                        NumberAnimation { from: 0.96; to: 1.04; duration: Motion.drift + index * 400; easing.type: Easing.InOutSine }
+                        NumberAnimation { from: 1.04; to: 0.96; duration: Motion.drift + index * 400; easing.type: Easing.InOutSine }
                     }
                 }
             }
@@ -686,8 +686,8 @@ OverlayWindow {
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { win.pick("sound", sc.modelData[0]); win.preview(sc.modelData[0]); beat.restart() } }
                                 SequentialAnimation {
                                     id: beat
-                                    NumberAnimation { target: play; property: "scale"; to: 1.18; duration: 120; easing.type: Easing.OutQuad }
-                                    NumberAnimation { target: play; property: "scale"; to: 1; duration: 360; easing.type: Easing.OutBack }
+                                    NumberAnimation { target: play; property: "scale"; to: 1.18; duration: Motion.press; easing.type: Easing.OutQuad }
+                                    NumberAnimation { target: play; property: "scale"; to: 1; duration: Motion.ambient; easing.type: Easing.OutBack }
                                 }
                             }
                             Column {

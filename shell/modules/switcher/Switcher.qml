@@ -168,7 +168,7 @@ OverlayWindow {
                         id: preview
                         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; top: parent.top; margins: Theme.space3; topMargin: 40 }
                         radius: Theme.radiusMd
-                        color: (Theme.isDark ? Qt.rgba(0, 0, 0, 0.35) : Theme.surfaceHigh)
+                        color: Theme.sunken(0.35)
                         clip: true
                         ScreencopyView {
                             id: shot

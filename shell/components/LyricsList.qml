@@ -27,7 +27,7 @@ ListView {
         if (!it) { slide.stop(); positionViewAtIndex(i, ListView.Beginning); return }
         slide.to = it.y; slide.restart()
     }
-    NumberAnimation { id: slide; target: root; property: "contentY"; duration: 220; easing.type: Easing.OutCubic }
+    NumberAnimation { id: slide; target: root; property: "contentY"; duration: Motion.release; easing.type: Easing.OutCubic }
     Timer { id: peek; interval: 4000; onTriggered: if (root.synced) root.follow() }
     WheelHandler {
         enabled: root.count > 0

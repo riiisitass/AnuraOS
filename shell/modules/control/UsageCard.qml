@@ -40,7 +40,7 @@ Column {
             visible: ur.action !== ""
             anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
             width: bt.implicitWidth + 28; height: 32; radius: 16
-            color: ur.danger ? (bh.hovered ? Qt.darker("#DC2626", 1.12) : "#DC2626") : bh.hovered ? Theme.surfaceHighest : Theme.hoverTint
+            color: ur.danger ? (bh.hovered ? Qt.darker(Theme.errorFill, 1.12) : Theme.errorFill) : bh.hovered ? Theme.surfaceHighest : Theme.hoverTint
             Behavior on color { ColorAnimation { duration: Motion.fast } }
             Txt { id: bt; anchors.centerIn: parent; width: implicitWidth; text: ur.action; color: ur.danger ? "white" : Theme.textPrimary; font.weight: Font.DemiBold; font.pixelSize: Theme.labelSize + 1 }
             HoverHandler { id: bh; cursorShape: Qt.PointingHandCursor }

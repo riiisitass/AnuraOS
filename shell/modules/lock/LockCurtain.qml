@@ -185,8 +185,8 @@ PanelWindow {
     // baja: rápido al principio, se asienta suave; la curva se aplana al llegar
     ParallelAnimation {
         id: down
-        NumberAnimation { target: curtain; property: "y"; to: 0; duration: 480; easing.type: Easing.OutCubic }
-        NumberAnimation { target: curtain; property: "edge"; to: 0; duration: 480; easing.type: Easing.InQuad }
+        NumberAnimation { target: curtain; property: "y"; to: 0; duration: Motion.enter; easing.type: Easing.OutCubic }
+        NumberAnimation { target: curtain; property: "edge"; to: 0; duration: Motion.enter; easing.type: Easing.InQuad }
         onFinished: {
             // tapados por la cortina: la barra y el dock esperan fuera de la pantalla para entrar tras la onda
             if (Prefs.unlockAnim && surf.ok) Fusion.chrome = 0
@@ -195,7 +195,7 @@ PanelWindow {
         }
     }
     // en el live la cortina es el bloqueo: toma el aspecto «Brisa de Lago» (zoom, desenfoque y velo)
-    NumberAnimation { id: lookIn; target: surf; property: "look"; from: 0; to: 1; duration: 700; easing.type: Easing.OutCubic }
+    NumberAnimation { id: lookIn; target: surf; property: "look"; from: 0; to: 1; duration: Motion.pulse; easing.type: Easing.OutCubic }
     // «Gota de Cristal»: el anillo abre la cortina desde el centro; la barra y el dock entran entre el 30 y el 96 %
     // Avanza con los cuadros que de verdad salen a la pantalla (tope de 200 ms por cuadro): justo al abrir, el
     // primero puede tardar, y con un reloj normal la onda se perdía entera en un equipo lento
@@ -207,7 +207,7 @@ PanelWindow {
         function step() {
             const now = Date.now(), dt = last ? Math.min(200, now - last) : 16
             last = now
-            win.lin = Math.min(1, win.lin + dt / 1250)
+            win.lin = Math.min(1, win.lin + dt / Motion.fusionWave)
             if (win.lin >= 1) finish()
         }
         function finish() { running = false; guard.stop(); Fusion.chrome = 1; win.active = false; win.lin = 0 }
@@ -219,10 +219,10 @@ PanelWindow {
     // sube y descubre el escritorio
     SequentialAnimation {
         id: up
-        PauseAnimation { duration: 80 }
+        PauseAnimation { duration: Motion.nudge }
         ParallelAnimation {
-            NumberAnimation { target: curtain; property: "y"; to: -win.sh; duration: 520; easing.type: Easing.InOutCubic }
-            NumberAnimation { target: curtain; property: "edge"; to: 64; duration: 260; easing.type: Easing.OutQuad }
+            NumberAnimation { target: curtain; property: "y"; to: -win.sh; duration: Motion.enter; easing.type: Easing.InOutCubic }
+            NumberAnimation { target: curtain; property: "edge"; to: 64; duration: Motion.release; easing.type: Easing.OutQuad }
         }
         onFinished: win.active = false
     }

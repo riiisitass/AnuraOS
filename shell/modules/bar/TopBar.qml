@@ -135,8 +135,8 @@ PanelWindow {
                     Behavior on rotation { SpringAnimation { spring: 5; damping: 0.3; epsilon: 0.1 } }
                     SequentialAnimation {
                         id: brandPop
-                        NumberAnimation { target: brandLogo; property: "pop"; to: 1.22; duration: 110; easing.type: Easing.OutQuad }
-                        NumberAnimation { target: brandLogo; property: "pop"; to: 1; duration: 320; easing.type: Easing.OutBack }
+                        NumberAnimation { target: brandLogo; property: "pop"; to: 1.22; duration: Motion.press; easing.type: Easing.OutQuad }
+                        NumberAnimation { target: brandLogo; property: "pop"; to: 1; duration: Motion.ambient; easing.type: Easing.OutBack }
                     }
                     Connections {
                         target: Overlays
@@ -451,8 +451,8 @@ PanelWindow {
                             SequentialAnimation on height {
                                 running: centerIsland.music && !SystemStatus.gameMode && !Fusion.lowPower   // jugando, o sin gráfica 3D: barras quietas
                                 loops: Animation.Infinite
-                                NumberAnimation { to: 16 - index * 2; duration: 260 + index * 70; easing.type: Easing.InOutSine }
-                                NumberAnimation { to: 5; duration: 260 + index * 70; easing.type: Easing.InOutSine }
+                                NumberAnimation { to: 16 - index * 2; duration: Motion.release + index * 70; easing.type: Easing.InOutSine }
+                                NumberAnimation { to: 5; duration: Motion.release + index * 70; easing.type: Easing.InOutSine }
                             }
                         }
                     }
@@ -564,7 +564,7 @@ PanelWindow {
                 height: 30; radius: 15
                 width: on ? (expanded ? privTxt.implicitWidth + privDots.width + Theme.space3 * 3 : privDots.width + Theme.space3 * 2) : 0
                 Behavior on width { SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: Motion.qtEpsilon } }
-                color: Qt.alpha(Privacy.mic ? "#F59E0B" : Privacy.camera ? Theme.success : Theme.accentPurple, expanded ? 0.22 : 0.14)
+                color: Qt.alpha(Privacy.mic ? Theme.warning : Privacy.camera ? Theme.success : Theme.accentPurple, expanded ? 0.22 : 0.14)
                 Behavior on color { ColorAnimation { duration: Motion.fast } }
                 clip: true
                 Row {
@@ -572,7 +572,7 @@ PanelWindow {
                     x: Theme.space3; anchors.verticalCenter: parent.verticalCenter
                     spacing: 5
                     Repeater {
-                        model: [{ on: Privacy.mic, c: "#F59E0B" }, { on: Privacy.camera, c: Theme.success }, { on: Privacy.screen, c: "#3B82F6" }]
+                        model: [{ on: Privacy.mic, c: Theme.warning }, { on: Privacy.camera, c: Theme.success }, { on: Privacy.screen, c: Theme.accents[0] }]
                         Rectangle {
                             required property var modelData
                             anchors.verticalCenter: parent.verticalCenter
@@ -636,7 +636,7 @@ PanelWindow {
                         width: 8; height: 8; radius: 4; color: Theme.error
                         SequentialAnimation on opacity {
                             running: SystemStatus.recording && !SystemStatus.gameMode; loops: Animation.Infinite
-                            NumberAnimation { to: 0.3; duration: 700 } NumberAnimation { to: 1; duration: 700 }
+                            NumberAnimation { to: 0.3; duration: Motion.pulse } NumberAnimation { to: 1; duration: Motion.pulse }
                         }
                     }
                     Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth

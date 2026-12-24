@@ -28,7 +28,7 @@ PanelWindow {
     Rectangle {
         anchors.fill: parent
         visible: !play.running && !win.finished
-        color: Theme.isDark ? "#0B1220" : "#CFE0F5"
+        color: Theme.bootBase
     }
     property bool finished: false
 
@@ -60,9 +60,9 @@ PanelWindow {
     function finish() { finished = true; Fusion.chrome = 1; done() }
     SequentialAnimation {
         id: play
-        NumberAnimation { target: win; property: "bootLin"; from: 0; to: 1; duration: 1300; easing.type: Easing.Linear }
-        PauseAnimation { duration: 120 }
-        NumberAnimation { target: win; property: "lin"; from: 0; to: 1; duration: 1250; easing.type: Easing.Linear }
+        NumberAnimation { target: win; property: "bootLin"; from: 0; to: 1; duration: Motion.fusionBoot; easing.type: Easing.Linear }
+        PauseAnimation { duration: Motion.press }
+        NumberAnimation { target: win; property: "lin"; from: 0; to: 1; duration: Motion.fusionWave; easing.type: Easing.Linear }
         ScriptAction { script: win.finish() }
     }
     onLinChanged: if (lin > 0) Fusion.chrome = Fusion.outCubic((lin - 0.30) / 0.66)

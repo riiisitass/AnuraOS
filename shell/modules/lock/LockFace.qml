@@ -30,7 +30,7 @@ Item {
         width: root.width; height: hour.y + hour.height * 1.35
         // la sombra se calcula solo cuando cambia el texto
         layer.enabled: true
-        layer.effect: MultiEffect { shadowEnabled: true; shadowColor: "#0A1830"; shadowOpacity: 0.45; shadowBlur: 0.9; blurMax: 32; shadowVerticalOffset: 2 }
+        layer.effect: MultiEffect { shadowEnabled: true; shadowColor: Theme.photoShadow; shadowOpacity: 0.45; shadowBlur: 0.9; blurMax: 32; shadowVerticalOffset: 2 }
         Txt {
             id: day
             anchors.horizontalCenter: parent.horizontalCenter

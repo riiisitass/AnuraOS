@@ -775,10 +775,10 @@ PanelWindow {
                         id: markAnim
                         ScriptAction { script: tk.marking = true }
                         ParallelAnimation {
-                            NumberAnimation { target: strike; property: "width"; from: 0; to: Math.min(tkText.contentWidth, tkText.width); duration: 220; easing.type: Easing.OutCubic }
+                            NumberAnimation { target: strike; property: "width"; from: 0; to: Math.min(tkText.contentWidth, tkText.width); duration: Motion.release; easing.type: Easing.OutCubic }
                             SequentialAnimation {
-                                NumberAnimation { target: box; property: "scale"; to: 1.25; duration: 110; easing.type: Easing.OutQuad }
-                                NumberAnimation { target: box; property: "scale"; to: 1; duration: 160; easing.type: Easing.OutBack }
+                                NumberAnimation { target: box; property: "scale"; to: 1.25; duration: Motion.press; easing.type: Easing.OutQuad }
+                                NumberAnimation { target: box; property: "scale"; to: 1; duration: Motion.fast; easing.type: Easing.OutBack }
                             }
                         }
                         ScriptAction { script: Desk.toggleTask(tk.index) }

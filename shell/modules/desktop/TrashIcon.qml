@@ -48,8 +48,8 @@ PanelWindow {
         Behavior on scale { SpringAnimation { spring: 4.2; damping: 0.32; epsilon: 0.005 } }
         SequentialAnimation {
             id: gulp
-            NumberAnimation { target: can; property: "bump"; to: 0.86; duration: 120; easing.type: Easing.OutQuad }
-            NumberAnimation { target: can; property: "bump"; to: 1; duration: 320; easing.type: Easing.OutBack }
+            NumberAnimation { target: can; property: "bump"; to: 0.86; duration: Motion.press; easing.type: Easing.OutQuad }
+            NumberAnimation { target: can; property: "bump"; to: 1; duration: Motion.ambient; easing.type: Easing.OutBack }
         }
         Connections { target: Desk; function onTrashDropped() { gulp.restart() } }
     }

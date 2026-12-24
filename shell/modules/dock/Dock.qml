@@ -449,9 +449,9 @@ PanelWindow {
                             running: dock.launching === slot.modelData.id
                             loops: Animation.Infinite
                             alwaysRunToEnd: true
-                            NumberAnimation { to: -14; duration: 260; easing.type: Easing.OutQuad }
-                            NumberAnimation { to: 0; duration: 320; easing.type: Easing.OutBounce }
-                            PauseAnimation { duration: 120 }
+                            NumberAnimation { to: -14; duration: Motion.release; easing.type: Easing.OutQuad }
+                            NumberAnimation { to: 0; duration: Motion.ambient; easing.type: Easing.OutBounce }
+                            PauseAnimation { duration: Motion.press }
                         }
                         // al soltar: se comprime un instante y vuelve con el resorte de grow
                         Timer { id: gulp; interval: 140 }
@@ -483,8 +483,8 @@ PanelWindow {
                             scale: pop
                             SequentialAnimation {
                                 id: startPop
-                                NumberAnimation { target: startLogo; property: "pop"; to: 1.2; duration: 110; easing.type: Easing.OutQuad }
-                                NumberAnimation { target: startLogo; property: "pop"; to: 1; duration: 340; easing.type: Easing.OutBack }
+                                NumberAnimation { target: startLogo; property: "pop"; to: 1.2; duration: Motion.press; easing.type: Easing.OutQuad }
+                                NumberAnimation { target: startLogo; property: "pop"; to: 1; duration: Motion.ambient; easing.type: Easing.OutBack }
                             }
                             Connections {
                                 target: Overlays

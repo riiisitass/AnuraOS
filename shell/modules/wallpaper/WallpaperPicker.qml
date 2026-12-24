@@ -141,7 +141,7 @@ OverlayWindow {
                 ClippingRectangle {
                     anchors.fill: parent
                     radius: Theme.radiusLg
-                    color: (Theme.isDark ? Qt.rgba(0, 0, 0, 0.4) : Theme.surfaceHigh)
+                    color: Theme.sunken(0.4)
                     Image {
                         anchors.fill: parent
                         // solo se cargan las que se ven
@@ -172,7 +172,7 @@ OverlayWindow {
                         NumberAnimation on x {
                             id: sweep; running: false
                             from: -shine.width * 1.5; to: shine.parent.width + shine.width
-                            duration: 650; easing.type: Easing.OutCubic
+                            duration: Motion.pulse; easing.type: Easing.OutCubic
                         }
                     }
                     // «En uso» en el fondo actual

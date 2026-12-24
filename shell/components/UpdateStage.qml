@@ -58,18 +58,18 @@ Item {
     property real land: 0                     // 0 → 1: de la fila a la lista (en cascada)
     property real check: 0
     property real p: working ? StoreTask.progress : 0
-    Behavior on p { enabled: stage.working; NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }
-    NumberAnimation on turn { running: stage.live && (stage.st === "searching" || stage.working); loops: Animation.Infinite; from: 0; to: Math.PI * 2; duration: 11000 }
+    Behavior on p { enabled: stage.working; NumberAnimation { duration: Motion.pulse; easing.type: Easing.OutCubic } }
+    NumberAnimation on turn { running: stage.live && (stage.st === "searching" || stage.working); loops: Animation.Infinite; from: 0; to: Math.PI * 2; duration: Motion.orbit }
     NumberAnimation { id: orbitTo; target: stage; property: "orbit"; function go(v, ms, e) { to = v; duration = ms; easing.type = e; restart() } }
-    NumberAnimation { id: tick; target: stage; property: "check"; from: 0; to: 1; duration: 620; easing.type: Easing.InOutCubic }
+    NumberAnimation { id: tick; target: stage; property: "check"; from: 0; to: 1; duration: Motion.pulse; easing.type: Easing.InOutCubic }
     SequentialAnimation {
         id: foundSeq
-        NumberAnimation { target: stage; property: "orbit"; to: 0; duration: 520; easing.type: Easing.InBack; easing.overshoot: 1.2 }
+        NumberAnimation { target: stage; property: "orbit"; to: 0; duration: Motion.enter; easing.type: Easing.InBack; easing.overshoot: 1.2 }
         ScriptAction { script: { wave.restart(); stage.say("found") } }
-        NumberAnimation { target: stage; property: "row"; from: 0; to: 1; duration: 950 }
-        PauseAnimation { duration: 1100 }
+        NumberAnimation { target: stage; property: "row"; from: 0; to: 1; duration: Motion.reveal }
+        PauseAnimation { duration: Motion.spin }
         ScriptAction { script: if (stage.landing) stage.landed = true; else foundSeq.stop() }
-        NumberAnimation { target: stage; property: "land"; from: 0; to: 1; duration: 850 }
+        NumberAnimation { target: stage; property: "land"; from: 0; to: 1; duration: Motion.reveal }
     }
     function part(v, i, n) { const w = 0.55; return Math.max(0, Math.min(1, (v - (n > 1 ? i / (n - 1) : 0) * (1 - w)) / w)) }     // turno de cada uno en la cascada
     function outBack(x) { const c = 1.5; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2) }
@@ -135,7 +135,7 @@ Item {
         // onda única al encontrar o terminar
         Rectangle {
             property real k: 1
-            NumberAnimation on k { id: wave; running: false; from: 0; to: 1; duration: 900; easing.type: Easing.OutCubic }
+            NumberAnimation on k { id: wave; running: false; from: 0; to: 1; duration: Motion.reveal; easing.type: Easing.OutCubic }
             visible: k < 1
             width: stage.disc * (0.6 + k * 5); height: width; radius: width / 2
             x: stage.cx - width / 2; y: stage.cy - height / 2
@@ -209,19 +209,19 @@ Item {
             property real beat: 0                 // late suave mientras busca
             SequentialAnimation on beat {
                 running: stage.live && stage.st === "searching"; loops: Animation.Infinite
-                NumberAnimation { to: 1; duration: 900; easing.type: Easing.InOutSine }
-                NumberAnimation { to: 0; duration: 900; easing.type: Easing.InOutSine }
+                NumberAnimation { to: 1; duration: Motion.reveal; easing.type: Easing.InOutSine }
+                NumberAnimation { to: 0; duration: Motion.reveal; easing.type: Easing.InOutSine }
             }
             // al encontrar se hincha con lo que absorbió y se abre en los logos
             scale: stage.st === "found" ? Math.max(0, stage.row > 0 ? 1.12 * (1 - Math.min(1, stage.row * 3.2)) : 1 + 0.12 * (1 - stage.orbit)) : 1 + 0.04 * beat
-            Behavior on scale { enabled: stage.st !== "found" && stage.st !== "searching"; NumberAnimation { duration: 420; easing.type: Easing.OutBack } }
+            Behavior on scale { enabled: stage.st !== "found" && stage.st !== "searching"; NumberAnimation { duration: Motion.settle; easing.type: Easing.OutBack } }
             visible: scale > 0.01 && stage.land === 0
             SequentialAnimation {
                 id: shake
                 loops: 2
-                NumberAnimation { target: core; property: "nudge"; to: 7; duration: 60 }
-                NumberAnimation { target: core; property: "nudge"; to: -7; duration: 90 }
-                NumberAnimation { target: core; property: "nudge"; to: 0; duration: 60 }
+                NumberAnimation { target: core; property: "nudge"; to: 7; duration: Motion.shake }
+                NumberAnimation { target: core; property: "nudge"; to: -7; duration: Motion.nudge }
+                NumberAnimation { target: core; property: "nudge"; to: 0; duration: Motion.shake }
             }
             // resplandor: tres discos, sin desenfoque
             Repeater {
@@ -233,7 +233,7 @@ Item {
                     color: Qt.alpha(stage.tint, 0.13 - index * 0.035)
                 }
             }
-            Rectangle { anchors.fill: parent; radius: width / 2; color: stage.working ? Theme.surfaceHighest : stage.tint; Behavior on color { ColorAnimation { duration: 420 } } }
+            Rectangle { anchors.fill: parent; radius: width / 2; color: stage.working ? Theme.surfaceHighest : stage.tint; Behavior on color { ColorAnimation { duration: Motion.settle } } }
             AnuraLogo { anchors.centerIn: parent; size: stage.disc * 0.5; onAccent: true; visible: opacity > 0; opacity: stage.st === "searching" || stage.st === "idle" || stage.st === "found" ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 240 } } }
             // aro de avance con el porcentaje; al instalar, un arco corto lo recorre
             Item {
@@ -303,8 +303,8 @@ Item {
         }
         ParallelAnimation {
             id: textIn
-            NumberAnimation { target: texts; property: "fade"; from: 0; to: 1; duration: 380; easing.type: Easing.OutCubic }
-            NumberAnimation { target: texts; property: "lift"; from: 14; to: 0; duration: 480; easing.type: Easing.OutCubic }
+            NumberAnimation { target: texts; property: "fade"; from: 0; to: 1; duration: Motion.settle; easing.type: Easing.OutCubic }
+            NumberAnimation { target: texts; property: "lift"; from: 14; to: 0; duration: Motion.enter; easing.type: Easing.OutCubic }
         }
     }
 }
