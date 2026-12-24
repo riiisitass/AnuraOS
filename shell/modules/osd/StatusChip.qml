@@ -12,22 +12,10 @@ import "../../services"
 // Bloq Mayús, micrófono silenciado, distribución del teclado, cargador (Avisos) y dispositivos
 // Bluetooth al conectarse, con su batería. Nada corre mientras no
 // cambia algo: Bloq Mayús llega por IPC (atajo de Hyprland sin consumir la tecla), el
-// micrófono por PipeWire y la distribución por el evento «activelayout» de Hyprland.
-PanelWindow {
+// micrófono por PipeWire y la distribución por el evento «activelayout» de Hyprland. La ventana
+// existe solo mientras se ve.
+Scope {
     id: win
-    WlrLayershell.namespace: "anura-overlay"
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-    exclusionMode: ExclusionMode.Ignore
-    anchors { top: true }
-    margins.top: Theme.barMargin + Theme.barHeight + Theme.space3
-    // ancho final (no el animado de la cápsula): si no, la ventana recorta el contenido mientras crece
-    implicitWidth: row.implicitWidth + Theme.space4 * 2 + Theme.space6
-    implicitHeight: chip.height + Theme.space4
-    color: "transparent"
-    mask: Region {}
-    visible: chip.opacity > 0.01
-
     property string label: ""
     property string glyph: ""        // letra dentro de la tecla (Bloq Mayús)
     property string icon: ""         // o un ícono
@@ -107,40 +95,61 @@ PanelWindow {
     }
     Timer { id: hide; interval: 1400 }
 
-    Rectangle {
-        id: chip
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: Theme.space1
-        width: row.implicitWidth + Theme.space4 * 2; height: 36; radius: 18
-        color: Theme.menuSmoke
-        border.width: 1; border.color: Theme.borderSpecular
-        // entra con resorte; sale con un fundido rápido
-        opacity: hide.running ? 1 : 0
-        property real s: hide.running ? 1 : 0.9
-        scale: s
-        Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
-        Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: Motion.qtEpsilon } }
-        Behavior on width { enabled: chip.opacity > 0.5; NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
-        Row {
-            id: row
-            anchors.centerIn: parent
-            spacing: Theme.space2
-            // tecla dibujada: letra o ícono, encendida en el acento
+    LazyWindow {
+        wanted: hide.running
+        PanelWindow {
+            id: view
+            property bool shown: false      // falso al crearse: entra con resorte
+            Component.onCompleted: Qt.callLater(() => view.shown = Qt.binding(() => hide.running))
+            WlrLayershell.namespace: "anura-overlay"
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+            exclusionMode: ExclusionMode.Ignore
+            anchors { top: true }
+            margins.top: Theme.barMargin + Theme.barHeight + Theme.space3
+            // ancho final (no el animado de la cápsula): si no, la ventana recorta el contenido mientras crece
+            implicitWidth: row.implicitWidth + Theme.space4 * 2 + Theme.space6
+            implicitHeight: chip.height + Theme.space4
+            color: "transparent"
+            mask: Region {}
+            visible: chip.opacity > 0.01
+
             Rectangle {
-                anchors.verticalCenter: parent.verticalCenter
-                width: 22; height: 22; radius: 6
-                color: win.on ? Qt.alpha(Theme.accentPurple, 0.22) : Theme.pressTint
-                Behavior on color { ColorAnimation { duration: Motion.fast } }
-                Txt { visible: win.glyph !== ""; anchors.centerIn: parent; width: implicitWidth; text: win.glyph
-                      font.pixelSize: Theme.labelSize; font.weight: Font.Bold
-                      color: win.on ? Theme.accentPurple : Theme.textSecondary }
-                Icon { visible: win.icon !== ""; anchors.centerIn: parent; themeName: win.icon; size: 14
-                       color: win.on ? Qt.lighter(Theme.accentPurple, 1.45) : Theme.textSecondary; tinted: true }
-            }
-            Txt {
-                anchors.verticalCenter: parent.verticalCenter; width: implicitWidth
-                text: win.label
-                font.pixelSize: Theme.labelSize + 1; font.weight: Font.Medium
+                id: chip
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: Theme.space1
+                width: row.implicitWidth + Theme.space4 * 2; height: 36; radius: 18
+                color: Theme.menuSmoke
+                border.width: 1; border.color: Theme.borderSpecular
+                // entra con resorte; sale con un fundido rápido
+                opacity: view.shown ? 1 : 0
+                property real s: view.shown ? 1 : 0.9
+                scale: s
+                Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+                Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: Motion.qtEpsilon } }
+                Behavior on width { enabled: chip.opacity > 0.5; NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+                Row {
+                    id: row
+                    anchors.centerIn: parent
+                    spacing: Theme.space2
+                    // tecla dibujada: letra o ícono, encendida en el acento
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 22; height: 22; radius: 6
+                        color: win.on ? Qt.alpha(Theme.accentPurple, 0.22) : Theme.pressTint
+                        Behavior on color { ColorAnimation { duration: Motion.fast } }
+                        Txt { visible: win.glyph !== ""; anchors.centerIn: parent; width: implicitWidth; text: win.glyph
+                              font.pixelSize: Theme.labelSize; font.weight: Font.Bold
+                              color: win.on ? Theme.accentPurple : Theme.textSecondary }
+                        Icon { visible: win.icon !== ""; anchors.centerIn: parent; themeName: win.icon; size: 14
+                               color: win.on ? Qt.lighter(Theme.accentPurple, 1.45) : Theme.textSecondary; tinted: true }
+                    }
+                    Txt {
+                        anchors.verticalCenter: parent.verticalCenter; width: implicitWidth
+                        text: win.label
+                        font.pixelSize: Theme.labelSize + 1; font.weight: Font.Medium
+                    }
+                }
             }
         }
     }

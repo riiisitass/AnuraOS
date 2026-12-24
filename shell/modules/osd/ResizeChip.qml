@@ -10,16 +10,9 @@ import "../../services"
 // («1200 × 720») bajo la esquina inferior derecha. Hyprland no emite un
 // evento de redimensionado: mientras la ventana activa flota se consulta su
 // tamaño por el socket (sin procesos nuevos) y la etiqueta se muestra al cambiar.
-PanelWindow {
+// La ventana se crea al primer cambio de tamaño y se suelta después.
+Scope {
     id: win
-    WlrLayershell.namespace: "anura-overlay"
-    WlrLayershell.layer: WlrLayer.Overlay
-    exclusionMode: ExclusionMode.Ignore
-    anchors { top: true; bottom: true; left: true; right: true }
-    color: "transparent"
-    mask: Region {}
-    visible: chip.opacity > 0.01
-
     readonly property var top: Hyprland.activeToplevel
     property var geo: null          // [x, y, w, h]
     property string key: ""
@@ -41,33 +34,49 @@ PanelWindow {
     }
     Timer { id: hide; interval: 1200 }
 
-    // contorno de la ventana mientras cambia de tamaño
-    Rectangle {
-        visible: chip.opacity > 0.01 && win.geo !== null
-        opacity: chip.opacity * 0.9
-        x: win.geo ? win.geo[0] - 2 : 0; y: win.geo ? win.geo[1] - 2 : 0
-        width: win.geo ? win.geo[2] + 4 : 0; height: win.geo ? win.geo[3] + 4 : 0
-        radius: Theme.radiusMd + 2
-        color: "transparent"
-        border.width: 2; border.color: Qt.alpha(Theme.accentPurple, 0.8)
-    }
-    Rectangle {
-        id: chip
-        opacity: hide.running ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
-        // bajo la esquina inferior derecha; si no cabe (ventana hasta abajo), dentro de la ventana
-        x: win.geo ? Math.max(Theme.space2, Math.min(win.width - width - Theme.space2, win.geo[0] + win.geo[2] - width)) : 0
-        y: !win.geo ? 0 : win.geo[1] + win.geo[3] + Theme.space3 + height <= win.height - Theme.space2
-               ? win.geo[1] + win.geo[3] + Theme.space3 : win.geo[1] + win.geo[3] - height - Theme.space3
-        width: row.implicitWidth + Theme.space4 * 2; height: 28; radius: 14
-        color: Theme.menuSmoke
-        border.width: 1; border.color: Theme.borderSpecular
-        Row {
-            id: row
-            anchors.centerIn: parent
-            spacing: Theme.space2
-            Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "view-fullscreen-symbolic"; size: 14; color: Theme.textSecondary }
-            Txt { id: dims; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: win.geo ? win.geo[2] + " × " + win.geo[3] : ""; font.pixelSize: Theme.labelSize; font.weight: Font.Medium; font.features: { "tnum": 1 } }
+    LazyWindow {
+        wanted: hide.running
+        PanelWindow {
+            id: view
+            property bool on: false      // falso al crearse: entra con fundido
+            Component.onCompleted: Qt.callLater(() => view.on = Qt.binding(() => hide.running))
+            WlrLayershell.namespace: "anura-overlay"
+            WlrLayershell.layer: WlrLayer.Overlay
+            exclusionMode: ExclusionMode.Ignore
+            anchors { top: true; bottom: true; left: true; right: true }
+            color: "transparent"
+            mask: Region {}
+            visible: chip.opacity > 0.01
+
+            // contorno de la ventana mientras cambia de tamaño
+            Rectangle {
+                visible: chip.opacity > 0.01 && win.geo !== null
+                opacity: chip.opacity * 0.9
+                x: win.geo ? win.geo[0] - 2 : 0; y: win.geo ? win.geo[1] - 2 : 0
+                width: win.geo ? win.geo[2] + 4 : 0; height: win.geo ? win.geo[3] + 4 : 0
+                radius: Theme.radiusMd + 2
+                color: "transparent"
+                border.width: 2; border.color: Qt.alpha(Theme.accentPurple, 0.8)
+            }
+            Rectangle {
+                id: chip
+                opacity: view.on ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+                // bajo la esquina inferior derecha; si no cabe (ventana hasta abajo), dentro de la ventana
+                x: win.geo ? Math.max(Theme.space2, Math.min(view.width - width - Theme.space2, win.geo[0] + win.geo[2] - width)) : 0
+                y: !win.geo ? 0 : win.geo[1] + win.geo[3] + Theme.space3 + height <= view.height - Theme.space2
+                       ? win.geo[1] + win.geo[3] + Theme.space3 : win.geo[1] + win.geo[3] - height - Theme.space3
+                width: row.implicitWidth + Theme.space4 * 2; height: 28; radius: 14
+                color: Theme.menuSmoke
+                border.width: 1; border.color: Theme.borderSpecular
+                Row {
+                    id: row
+                    anchors.centerIn: parent
+                    spacing: Theme.space2
+                    Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "view-fullscreen-symbolic"; size: 14; color: Theme.textSecondary }
+                    Txt { id: dims; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: win.geo ? win.geo[2] + " × " + win.geo[3] : ""; font.pixelSize: Theme.labelSize; font.weight: Font.Medium; font.features: { "tnum": 1 } }
+                }
+            }
         }
     }
 }

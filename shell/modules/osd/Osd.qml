@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import Quickshell.Wayland
 import "../../theme"
 import "../../components"
@@ -9,24 +8,18 @@ import "../../services"
 // OSD (Figma Frame 22): píldora vertical al borde derecho para volumen y brillo.
 // Barra con el gradiente firma, porcentaje arriba e ícono abajo; se oculta sola
 // tras 1,8 s. No recibe clics ni teclado (mask vacía).
+// La ventana solo existe mientras hace falta (shell.qml); qué se muestra y cuándo lo decide services/OsdState.qml.
 //   Volumen: reacciona solo a los cambios de PipeWire.
 //   Brillo:  qs -p … ipc call osd brightness   (lo llaman los atajos tras brightnessctl)
 PanelWindow {
     id: osd
 
-    property string kind: "volume"          // "volume" | "brightness"
-    property real value: 0
-    property bool muted: false
+    readonly property string kind: OsdState.kind
+    readonly property real value: OsdState.value
+    readonly property bool muted: OsdState.muted
+    // falso un instante al crearse: así también entra animada la primera vez
     property bool showing: false
-    property bool _ready: false             // ignora los valores del arranque
-
-    function show(k, v, m) {
-        kind = k; value = Math.max(0, Math.min(1, v)); muted = !!m
-        showing = !OsdState.islandAvailable   // con la isla central visible, el OSD va en la isla
-        OsdState.kind = k; OsdState.value = value; OsdState.muted = muted; OsdState.showing = true
-        hideTimer.restart()
-    }
-    function showBrightness() { brightnessProc.running = true }
+    Component.onCompleted: Qt.callLater(() => osd.showing = Qt.binding(() => OsdState.pill))
 
     WlrLayershell.namespace: "anura-overlay"
     WlrLayershell.layer: WlrLayer.Overlay
@@ -39,26 +32,6 @@ PanelWindow {
     color: "transparent"
     visible: showing || pill.opacity > 0.01
     mask: Region {}
-
-    Connections {
-        target: SystemStatus
-        function onVolumeChanged() { if (osd._ready) osd.show("volume", SystemStatus.volume, SystemStatus.muted) }
-        function onMutedChanged() { if (osd._ready) osd.show("volume", SystemStatus.volume, SystemStatus.muted) }
-    }
-    Timer { interval: 2000; running: true; onTriggered: osd._ready = true }
-    Timer { id: hideTimer; interval: 1800; onTriggered: { osd.showing = false; OsdState.showing = false } }
-
-    // brightnessctl -m → "dispositivo,clase,actual,porcentaje%,máximo"
-    Process {
-        id: brightnessProc
-        command: ["brightnessctl", "-m"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const f = text.trim().split(",")
-                if (f.length >= 4) osd.show("brightness", parseInt(f[3]) / 100, false)
-            }
-        }
-    }
 
     GlassPanel {
         // cristal ahumado como el resto del escritorio

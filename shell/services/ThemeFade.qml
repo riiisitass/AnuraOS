@@ -13,6 +13,7 @@ Singleton {
     readonly property string dir: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
     function shotOf(output) { return "file://" + dir + "/anura-tema-" + output + ".png?" + stamp }
     property bool showing: false        // la foto está encima
+    readonly property bool busy: showing || grab.running
     property real fade: 1               // opacidad de la foto
     property int stamp: 0               // cambia la URL para que Image no use la caché
     property bool _target: true
