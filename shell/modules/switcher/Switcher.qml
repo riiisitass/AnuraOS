@@ -24,7 +24,8 @@ OverlayWindow {
     property int current: 0
 
     function next(step) {
-        if (!open) { current = windows.length > 1 ? 1 : 0; Overlays.open("switcher"); return }
+        // recién abierto: Alt+Tab va a la ventana anterior y Alt+Mayús+Tab a la última
+        if (!open) { current = windows.length > 1 ? (step < 0 ? windows.length - 1 : 1) : 0; Overlays.open("switcher"); return }
         if (windows.length) current = (current + step + windows.length) % windows.length
     }
     function hyprOf(t) { return Hyprland.toplevels.values.find(h => h.wayland === t) ?? null }
