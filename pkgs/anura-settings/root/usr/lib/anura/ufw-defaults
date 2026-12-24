@@ -4,7 +4,10 @@
 set -e
 ufw default deny incoming
 ufw default allow outgoing
-ufw allow Steam-RemotePlay
-ufw allow LocalSend
-/usr/lib/anura/ufw-compartir
+# un permiso que falle no puede dejar el cortafuegos apagado: se activa igual y el fallo se informa al final
+mal=0
+ufw allow Steam-RemotePlay || mal=1
+ufw allow LocalSend || mal=1
+/usr/lib/anura/ufw-compartir || mal=1
 sed -i 's/^ENABLED=no$/ENABLED=yes/' /etc/ufw/ufw.conf
+exit "$mal"

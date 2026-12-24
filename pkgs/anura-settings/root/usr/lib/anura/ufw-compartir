@@ -1,6 +1,10 @@
 #!/bin/sh
 # AnuraOS: «Compartir por QR» escucha en 53319/tcp solo mientras se comparte un archivo.
-# Se abre únicamente para redes locales (no desde internet). Seguro de repetir.
+# Se abre únicamente para redes locales (no desde internet). Seguro de repetir. Sale 1 si alguna regla falló:
+# así anura-settings lo vuelve a intentar en la próxima actualización en vez de darlo por hecho.
+mal=0
 for red in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16; do
-    ufw allow from "$red" to any app AnuraCompartir >/dev/null
+    ufw allow from "$red" to any app AnuraCompartir >/dev/null || mal=1
 done
+[ "$mal" = 0 ] || echo "error: el cortafuegos no se abrió para compartir en todas las redes locales" >&2
+exit "$mal"
