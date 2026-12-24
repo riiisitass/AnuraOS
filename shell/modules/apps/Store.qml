@@ -212,7 +212,7 @@ AppWindow {
     Timer { id: debounce; interval: 350; onTriggered: win.startSearch() }
     onQueryChanged: { results = query.trim().length > 1 ? matches(query.trim()) : []; if (query.trim().length > 1) debounce.restart(); else debounce.stop() }
     property real reveal: 1
-    NumberAnimation { id: reveal; target: win; property: "reveal"; from: 0; to: 1; duration: 1000 }
+    NumberAnimation { id: reveal; target: win; property: "reveal"; from: 0; to: 1; duration: Motion.reveal }
     property bool _searched: false       // la primera visita de cada apertura busca a la vista; después, con el botón
     // cambio de categoría: el contenido entra suave (opacidad + 10 px), como las secciones de Personalizar
     onCatChanged: { if (cat === "actualizaciones" && !_searched && !Updates.updating) { _searched = true; Updates.check(true) } grid.positionViewAtBeginning(); catIn.restart() }
@@ -253,6 +253,7 @@ AppWindow {
                         Txt { id: uc; anchors.centerIn: parent; width: implicitWidth; text: win.updates.length > 99 ? "99+" : win.updates.length; color: parent.parent.on ? Theme.inkOnTonal : "white"; font.pixelSize: Theme.labelSize - 1; font.weight: Font.DemiBold }
                     }
                     MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { win.cat = modelData[0]; win.query = ""; q.text = "" } }
+                    KeyArea { name: modelData[1]; role: Accessible.PageTab; checked: parent.on; onActivated: { win.cat = modelData[0]; win.query = ""; q.text = "" } }
                 }
             }
         }
@@ -307,10 +308,12 @@ AppWindow {
         }
         Timer { running: tb.ask; interval: 4000; onTriggered: tb.ask = false }
         HoverHandler { id: tbH; cursorShape: StoreTask.cancelable ? Qt.PointingHandCursor : Qt.ArrowCursor }
-        TapHandler { onTapped: {
+        function tap() {
             if (!StoreTask.cancelable) return
             if (tb.ask) { tb.ask = false; StoreTask.cancel() } else tb.ask = true
-        } }
+        }
+        TapHandler { onTapped: tb.tap() }
+        KeyArea { enabled: StoreTask.cancelable; name: tb.ask ? "Confirmar: cancelar la descarga" : "Cancelar la descarga"; onActivated: tb.tap() }
     }
 
     component Chip: Rectangle {
@@ -358,10 +361,10 @@ AppWindow {
                     // la lupa se mueve mientras busca
                     SequentialAnimation on rotation {
                         running: win.visible && win.searching && win.query.trim().length > 1; loops: Animation.Infinite; alwaysRunToEnd: true
-                        NumberAnimation { to: 16; duration: 90; easing.type: Easing.InOutSine }
-                        NumberAnimation { to: -16; duration: 180; easing.type: Easing.InOutSine }
-                        NumberAnimation { to: 0; duration: 90; easing.type: Easing.InOutSine }
-                        PauseAnimation { duration: 140 }
+                        NumberAnimation { to: 16; duration: Motion.nudge; easing.type: Easing.InOutSine }
+                        NumberAnimation { to: -16; duration: Motion.fast; easing.type: Easing.InOutSine }
+                        NumberAnimation { to: 0; duration: Motion.nudge; easing.type: Easing.InOutSine }
+                        PauseAnimation { duration: Motion.press }
                     }
                 }
                 // toda la caja recibe el clic, no solo la línea del texto
@@ -371,6 +374,7 @@ AppWindow {
                     anchors { left: si.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
                     color: Theme.textPrimary; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize + 1
                     onTextChanged: win.query = text
+                    activeFocusOnTab: true; Accessible.name: "Buscar aplicaciones"
                     // Enter busca sin esperar; Esc borra la búsqueda (con el campo vacío, cierra la tienda)
                     Keys.onReturnPressed: win.startSearch()
                     Keys.onEnterPressed: Keys.onReturnPressed(event)
@@ -404,6 +408,7 @@ AppWindow {
                         border.width: on ? 0 : 1; border.color: Theme.innerBorder
                         Txt { id: fl; anchors.centerIn: parent; width: implicitWidth; text: modelData[1]; color: parent.on ? Theme.inkOnTonal : Theme.textPrimary; font.weight: Font.DemiBold }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.source = modelData[0] }
+                        KeyArea { name: "Origen: " + modelData[1]; role: Accessible.RadioButton; checked: parent.on; onActivated: win.source = modelData[0] }
                     }
                 }
               }
@@ -438,7 +443,7 @@ AppWindow {
             Item {
                 id: heroText
                 anchors.fill: parent
-                Behavior on opacity { NumberAnimation { duration: 180 } }
+                Behavior on opacity { NumberAnimation { duration: Motion.fast } }
                 AppIcon {
                     id: heroIcon
                     app: hero.cur
@@ -464,7 +469,9 @@ AppWindow {
                     Txt { anchors.centerIn: parent; width: implicitWidth; text: heroBtn.queued ? "En cola" : heroBtn.isIn ? "Abrir" : "Instalar"; color: Qt.darker(Theme.accentSolid, 1.35); font.weight: Font.DemiBold }
                     TaskButton { visible: heroBtn.busy; anchors.fill: parent; radius: parent.radius; color: Theme.isDark ? "#1B2433" : "#DCE6FA" }
                     MouseArea { id: hb; enabled: !heroBtn.busy; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                onClicked: if (heroBtn.queued) StoreTask.unqueue(hero.cur.id); else if (hero.cur && !heroBtn.busy) heroBtn.isIn ? win.launch(hero.cur) : win.install(hero.cur) }
+                                onClicked: go()
+                                function go() { if (heroBtn.queued) StoreTask.unqueue(hero.cur.id); else if (hero.cur && !heroBtn.busy) heroBtn.isIn ? win.launch(hero.cur) : win.install(hero.cur) } }
+                    KeyArea { enabled: !heroBtn.busy; name: (heroBtn.queued ? "Quitar de la cola " : heroBtn.isIn ? "Abrir " : "Instalar ") + (hero.cur?.n ?? ""); onActivated: hb.go() }
                 }
             }
             // puntos: en cuál va (clic para saltar)
@@ -590,6 +597,7 @@ AppWindow {
                                 Txt { id: pkT; anchors.centerIn: parent; width: implicitWidth; text: pk.modelData === "flatpak" ? "Flatpak" : "Nativa"; font.pixelSize: Theme.labelSize; verticalAlignment: Text.AlignVCenter }
                                 HoverHandler { cursorShape: Qt.PointingHandCursor }
                                 TapHandler { onTapped: pk.card.pick = pk.modelData }
+                                KeyArea { name: pkT.text; role: Accessible.RadioButton; checked: pk.card.pick === pk.modelData; onActivated: pk.card.pick = pk.modelData }
                             }
                         }
                         Chip { visible: parent.parent.parent.isIn && grid.cellWidth >= 432; green: true; label: "Instalada · " + (win.installedFrom(modelData) || "Repo") }
@@ -610,8 +618,8 @@ AppWindow {
                         }
                         SequentialAnimation {
                             id: done
-                            NumberAnimation { target: mainBtn; property: "scale"; to: 1.08; duration: 120; easing.type: Easing.OutQuad }
-                            NumberAnimation { target: mainBtn; property: "scale"; to: 1; duration: 260; easing.type: Easing.OutBack }
+                            NumberAnimation { target: mainBtn; property: "scale"; to: 1.08; duration: Motion.press; easing.type: Easing.OutQuad }
+                            NumberAnimation { target: mainBtn; property: "scale"; to: 1; duration: Motion.release; easing.type: Easing.OutBack }
                         }
                     }
                     // quitar una app instalada desde la tienda
@@ -634,10 +642,13 @@ AppWindow {
                         Timer { running: quitBtn.confirm; interval: 4000; onTriggered: quitBtn.confirm = false }
                         HoverHandler { id: qh; cursorShape: Qt.PointingHandCursor }
                         // quita la versión que está instalada (la nativa o la de Flathub)
-                        TapHandler { onTapped: {
-                            if (!quitBtn.confirm) { quitBtn.confirm = true; return }
-                            quitBtn.confirm = false
-                            win.uninstall(parent.parent.parent.modelData) } }
+                        function tap() {
+                            if (!confirm) { confirm = true; return }
+                            confirm = false
+                            win.uninstall(parent.parent.modelData)
+                        }
+                        TapHandler { onTapped: quitBtn.tap() }
+                        KeyArea { radius: 6; name: (quitBtn.confirm ? "Confirmar: quitar " : "Quitar ") + quitBtn.parent.parent.modelData.n; onActivated: quitBtn.tap() }
                     }
                 }
             }

@@ -61,6 +61,22 @@ FloatingWindow {
             onPressedChanged: if (pressed && !focusFix.Window.active) Hyprland.dispatch("hl.dsp.focus({ window = 'title:^(" + win.heading + ")$' })")
         }
     }
+    // al avanzar con Tab, la página baja (o sube) hasta lo que tiene el foco
+    Connections {
+        target: focusFix.Window.window
+        function onActiveFocusItemChanged() {
+            const f = focusFix.Window.activeFocusItem
+            if (f && f.keyArea === true) reveal(f, f.parent)
+        }
+        // v: el contenedor desplazable más cercano que envuelve a f
+        function reveal(f, v) {
+            if (!v) return
+            if (v.contentY === undefined) { reveal(f, v.parent); return }
+            const y = f.mapToItem(v.contentItem, 0, 0).y, room = Theme.space6
+            if (y - room < v.contentY) v.contentY = Math.max(0, y - room)
+            else if (y + f.height + room > v.contentY + v.height) v.contentY = Math.min(Math.max(0, v.contentHeight - v.height), y + f.height + room - v.height)
+        }
+    }
     GlassPanel {
         anchors.fill: parent
         elevated: true
@@ -132,13 +148,15 @@ FloatingWindow {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: {
+                            onClicked: go()
+                            function go() {
                                 if (parent.modelData.act === "max") Hyprland.dispatch("hl.dsp.window.fullscreen({ mode = 'maximized' })")
                                 // minimizar la esconde como a cualquier otra: sigue en el dock y vuelve con un clic
                                 else if (parent.modelData.act === "min") Hyprland.dispatch("hl.dsp.window.move({ workspace = 'special:minimizadas', follow = false, window = 'title:^(" + win.heading + ")$' })")
                                 else win.visible = false
                             }
                         }
+                        KeyArea { name: ({ min: "Minimizar", max: "Maximizar", close: "Cerrar" })[parent.modelData.act]; onActivated: btnMa.go() }
                     }
                 }
             }

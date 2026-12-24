@@ -84,7 +84,7 @@ OverlayWindow {
         openProc.write(f1.text + "\n")
     }
 
-    Rectangle { anchors.fill: parent; color: (Theme.isDark ? Qt.rgba(0, 0, 0, 0.45) : Qt.rgba(234 / 255, 239 / 255, 247 / 255, 0.55)) }
+    Rectangle { anchors.fill: parent; color: Theme.modalVeil }
 
     GlassPanel {
         id: card
@@ -105,9 +105,9 @@ OverlayWindow {
         SequentialAnimation {
             id: shake
             loops: 2
-            NumberAnimation { target: tr; property: "x"; to: -10; duration: 50 }
-            NumberAnimation { target: tr; property: "x"; to: 10; duration: 80 }
-            NumberAnimation { target: tr; property: "x"; to: 0; duration: 50 }
+            NumberAnimation { target: tr; property: "x"; to: -10; duration: Motion.shake }
+            NumberAnimation { target: tr; property: "x"; to: 10; duration: Motion.nudge }
+            NumberAnimation { target: tr; property: "x"; to: 0; duration: Motion.shake }
         }
 
         Column {
@@ -213,7 +213,7 @@ OverlayWindow {
             font.pixelSize: Theme.bodySize + 2
             font.letterSpacing: win.reveal ? 0 : 2
             clip: true
-            activeFocusOnTab: true
+            activeFocusOnTab: true; Accessible.name: pf.hint; Accessible.passwordEdit: true
             onTextChanged: if (text !== "") win.err = ""
             onAccepted: pf.accepted()
             Txt { anchors.fill: parent; visible: ti.text === ""; text: pf.hint; color: Theme.textSecondary; font.letterSpacing: 0 }
@@ -221,6 +221,7 @@ OverlayWindow {
         IslandButton {
             visible: pf.eye
             anchors { right: parent.right; rightMargin: Theme.space1; verticalCenter: parent.verticalCenter }
+            label: win.reveal ? "Ocultar la contraseña" : "Mostrar la contraseña"
             onClicked: win.reveal = !win.reveal
             Icon { themeName: win.reveal ? "view-conceal-symbolic" : "view-reveal-symbolic"; size: 14; color: Theme.textSecondary }
         }

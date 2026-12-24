@@ -29,7 +29,7 @@ Item {
         dim: Theme.isDark ? 0.1 : 0
         look: 0
         breathing: true
-        NumberAnimation on look { running: !root.preview && !root.leaving; from: 0; to: 1; duration: 700; easing.type: Easing.OutCubic }
+        NumberAnimation on look { running: !root.preview && !root.leaving; from: 0; to: 1; duration: Motion.pulse; easing.type: Easing.OutCubic }
     }
     // sin el shader: la imagen plana de siempre
     Image {
@@ -43,7 +43,7 @@ Item {
     ArtHalo {
         anchors.fill: parent; radius: 0
         opacity: root.albumOn && !root.leaving ? 0.86 : 0
-        Behavior on opacity { NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Motion.settle; easing.type: Easing.OutCubic } }
         Rectangle { anchors.fill: parent; color: Theme.isDark ? Qt.rgba(0, 0, 0, 0.35) : Qt.rgba(1, 1, 1, 0.35) }
     }
     LockFace {
@@ -62,12 +62,14 @@ Item {
     }
 
     // sombra suave para el texto suelto sobre el fondo
-    component Soft: MultiEffect { shadowEnabled: true; shadowColor: "#0A1830"; shadowOpacity: 0.6; shadowBlur: 0.6; blurMax: 24; shadowVerticalOffset: 1 }
+    component Soft: MultiEffect { shadowEnabled: true; shadowColor: Theme.photoShadow; shadowOpacity: 0.6; shadowBlur: 0.6; blurMax: 24; shadowVerticalOffset: 1 }
     component Glass: Rectangle {
         color: Theme.isDark ? Qt.rgba(0.04, 0.06, 0.1, 0.62) : Qt.rgba(1, 1, 1, 0.72)
         border.width: 1; border.color: Theme.innerBorder
         radius: Theme.radiusLg
     }
+    readonly property var iconNames: ({ "media-skip-backward-symbolic": "Anterior", "media-skip-forward-symbolic": "Siguiente", "media-playback-pause-symbolic": "Pausar",
+        "media-playback-start-symbolic": "Reproducir", "media-playlist-shuffle-symbolic": "Aleatorio", "media-playlist-repeat-symbolic": "Repetir" })
     component Round: Rectangle {
         id: rb
         property string icon
@@ -78,9 +80,10 @@ Item {
         color: main ? (Theme.isDark ? Theme.textPrimary : Theme.accentSolid) : rh.hovered ? Theme.hoverTint : "transparent"
         Behavior on color { ColorAnimation { duration: Motion.fast } }
         Icon { anchors.centerIn: parent; themeName: rb.icon; size: rb.width * 0.5; tinted: rb.lit
-               color: rb.main ? (Theme.isDark ? "#11151E" : "white") : rb.lit ? Theme.accentPurple : Theme.textPrimary }
+               color: rb.main ? (Theme.isDark ? Theme.ink : "white") : rb.lit ? Theme.accentPurple : Theme.textPrimary }
         HoverHandler { id: rh; cursorShape: Qt.PointingHandCursor }
         TapHandler { onTapped: rb.tapped() }
+        KeyArea { enabled: !root.preview; name: root.iconNames[rb.icon] ?? ""; onActivated: rb.tapped() }
     }
     component Chip: Rectangle {
         id: chip
@@ -93,13 +96,19 @@ Item {
         Txt { id: ct; anchors.centerIn: parent; width: implicitWidth; text: chip.text; font.pixelSize: Theme.labelSize; font.weight: Font.Medium; color: chip.on ? Theme.inkOnTonal : Theme.textPrimary }
         HoverHandler { id: chh; cursorShape: Qt.PointingHandCursor }
         TapHandler { onTapped: chip.tapped() }
+        KeyArea { enabled: !root.preview; name: chip.text; checked: chip.on; onActivated: chip.tapped() }
     }
 
     Item {
         id: ui
         anchors.fill: parent
+        // con el foco en otro control (Tab), escribir vuelve a la contraseña sin perder la letra
+        Keys.onPressed: e => {
+            if (root.preview || pwIn.activeFocus || pwIn.readOnly || e.text < " " || e.text === "\x7f" || (e.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) return
+            pwIn.forceActiveFocus(); pwIn.insert(pwIn.length, e.text); root.auth.edited(); e.accepted = true
+        }
         opacity: root.leaving ? 0 : 1
-        Behavior on opacity { NumberAnimation { duration: 160 } }
+        Behavior on opacity { NumberAnimation { duration: Motion.fast } }
 
         // ── Esquina: temperatura y batería ──
         Row {
@@ -174,8 +183,8 @@ Item {
             clip: true
             // un clic en la tarjeta es para la música: sin esto llegaba a la cortina y desbloqueaba
             MouseArea { anchors.fill: parent }
-            Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on height { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+            Behavior on width { NumberAnimation { duration: Motion.ambient; easing.type: Easing.OutCubic } }
+            Behavior on height { NumberAnimation { duration: Motion.ambient; easing.type: Easing.OutCubic } }
 
             // compacta
             Item {
@@ -272,7 +281,7 @@ Item {
             Rectangle {
                 visible: who.note !== ""
                 anchors.centerIn: parent; width: nl.implicitWidth + 24; height: 26; radius: 13
-                color: root.auth?.failed ? "#B3261E" : Theme.menuSmoke
+                color: root.auth?.failed ? Theme.errorFill : Theme.menuSmoke
                 Txt { id: nl; anchors.centerIn: parent; width: implicitWidth; text: who.note; font.pixelSize: Theme.labelSize + 1; font.weight: Font.Medium
                       color: root.auth?.failed ? "white" : Theme.textPrimary }
             }
@@ -294,6 +303,7 @@ Item {
                 echoMode: TextInput.Password; passwordCharacter: "●"; passwordMaskDelay: 0
                 inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
                 clip: true; maximumLength: 512
+                activeFocusOnTab: true; Accessible.name: "Contraseña"; Accessible.passwordEdit: true
                 color: Theme.textPrimary; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize; font.letterSpacing: text ? 3 : 0
                 onTextEdited: root.auth.edited()
                 onAccepted: root.auth.submit(text)
@@ -310,13 +320,14 @@ Item {
                 Icon { anchors.centerIn: parent; themeName: root.auth?.checking ? "content-loading-symbolic" : "go-next-symbolic"; size: 15; tinted: pwIn.text !== ""; color: pwIn.text ? "white" : Theme.textSecondary }
                 HoverHandler { cursorShape: Qt.PointingHandCursor }
                 TapHandler { enabled: !root.preview; onTapped: root.auth.submit(pwIn.text) }
+                KeyArea { enabled: !root.preview; name: "Desbloquear"; onActivated: root.auth.submit(pwIn.text) }
             }
             SequentialAnimation {
                 id: shake
-                NumberAnimation { target: pill; property: "nudge"; to: -12; duration: 50 }
-                NumberAnimation { target: pill; property: "nudge"; to: 10; duration: 70 }
-                NumberAnimation { target: pill; property: "nudge"; to: -6; duration: 60 }
-                NumberAnimation { target: pill; property: "nudge"; to: 0; duration: 60 }
+                NumberAnimation { target: pill; property: "nudge"; to: -12; duration: Motion.shake }
+                NumberAnimation { target: pill; property: "nudge"; to: 10; duration: Motion.nudge }
+                NumberAnimation { target: pill; property: "nudge"; to: -6; duration: Motion.shake }
+                NumberAnimation { target: pill; property: "nudge"; to: 0; duration: Motion.shake }
             }
             Connections { target: root.auth; ignoreUnknownSignals: true
                 function onRejected() { pwIn.text = ""; shake.restart(); pwIn.forceActiveFocus() }

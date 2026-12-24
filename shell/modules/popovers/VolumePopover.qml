@@ -289,7 +289,7 @@ PopoverCard {
             Txt { width: parent.width; text: "Quita ventilador, teclado y eco en llamadas"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
         }
         Switch {
-            id: nsSwitch
+            id: nsSwitch; label: "Micrófono sin ruido"
             anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
             checked: SystemStatus.noiseSuppress
             onToggled: on => SystemStatus.setNoiseSuppress(on)
