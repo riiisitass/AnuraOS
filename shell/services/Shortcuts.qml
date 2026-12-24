@@ -105,9 +105,10 @@ Singleton {
     }
     // quién usa ya esta combinación (para avisar antes de pisar otro atajo)
     function usedBy(combo, exceptCombo) {
-        const c = norm(combo)
-        for (const d of defaults) if (d.combo !== exceptCombo && comboOf(d) === c) return d.label
-        for (const k of custom) if (k.combo !== exceptCombo && k.combo === c) return "«" + k.cmd + "»"
+        // «ALT + SUPER + X» y «SUPER + ALT + x» son la misma, se marquen en el orden que se marquen
+        const same = x => x.split("+").map(p => p.trim().toLowerCase()).filter(p => p).sort().join("+"), c = same(combo)
+        for (const d of defaults) if (d.combo !== exceptCombo && same(comboOf(d)) === c) return d.label
+        for (const k of custom) if (k.combo !== exceptCombo && same(k.combo) === c) return "«" + k.cmd + "»"
         return ""
     }
 
