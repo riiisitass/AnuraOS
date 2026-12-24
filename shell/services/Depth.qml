@@ -21,7 +21,7 @@ Singleton {
         : VideoWall.video !== "" ? "No funciona con fondos en video"
         : busy ? "Recortando al personaje…"
         : failed ? "No se pudo analizar este fondo"
-        : ready ? "Activo con este fondo"
+        : ready ? "Activo con este fondo" + (Prefs.depthAlways ? "" : ", mientras la hora se pueda leer")
         : info ? "Este fondo no tiene un personaje: la hora queda normal" : "La hora queda detrás del personaje de tu fondo"
     property bool failed: false
 
@@ -44,7 +44,7 @@ Singleton {
         return sum / (n * m * 9)
     }
     // con más de 55 % tapado la hora no se lee; con casi nada no hay efecto que mostrar
-    function fits(x, y, w, h, sw, sh, zoom) { const c = cover(x, y, w, h, sw, sh, zoom); return c > 0.01 && c <= 0.55 }
+    function fits(x, y, w, h, sw, sh, zoom) { const c = cover(x, y, w, h, sw, sh, zoom); return c > 0.01 && (c <= 0.55 || Prefs.depthAlways) }
 
     // al cambiar de fondo (o encender el efecto) espera un momento: pasar rápido por varios no los recorta todos,
     // y mientras se juega no se toca el procesador

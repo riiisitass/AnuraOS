@@ -12,6 +12,7 @@ Item {
     id: root
     property var auth: null
     property bool preview: false
+    property bool noPass: false            // sesión en vivo: no hay contraseña que pedir
     property var behind: null              // en la vista previa, el fondo lo dibuja la cortina
     property bool leaving: false           // contraseña correcta: las tarjetas se van antes de abrir
     // compacta sobre la contraseña | portada | letras
@@ -49,6 +50,7 @@ Item {
         id: face
         anchors.fill: parent
         fondo: root.preview ? root.behind : surf
+        edit: root.preview && !root.noPass
         visible: opacity > 0
         // en pantallas bajas la tarjeta grande taparía la hora
         opacity: root.big && card.y < face.bottomEdge + 16 ? 0 : 1
@@ -170,6 +172,8 @@ Item {
             height: root.music === "compacta" ? 64 : root.music === "letras" ? 392 : 520
             radius: root.music === "compacta" ? 32 : Theme.radiusLg
             clip: true
+            // un clic en la tarjeta es para la música: sin esto llegaba a la cortina y desbloqueaba
+            MouseArea { anchors.fill: parent }
             Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on height { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
 
@@ -277,6 +281,7 @@ Item {
             id: pill
             anchors { horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: nudge; bottom: parent.bottom; bottomMargin: 60 }
             property real nudge: 0
+            visible: !root.noPass
             width: 460; height: 48; radius: 24
             border.color: root.auth?.failed ? Theme.error : pwIn.activeFocus ? Theme.accentPurple : Theme.innerBorder
             Icon { x: 18; anchors.verticalCenter: parent.verticalCenter; themeName: "system-lock-screen-symbolic"; size: 16; color: Theme.textSecondary }

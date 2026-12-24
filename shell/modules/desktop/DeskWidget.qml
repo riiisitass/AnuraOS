@@ -20,7 +20,7 @@ PanelWindow {
     readonly property var pos: Desk.widgets.find(w => w.id === wid) ?? { x: 100, y: 120 }
     // opciones propias del widget (clic derecho › opciones)
     function o(k, d) { return Desk.opt(wid, k, d) }
-    readonly property real sz: ({ chico: 0.85, normal: 1, grande: 1.2 })[o("size", "normal")] ?? 1
+    readonly property real sz: { Desk.opts; return Desk.scaleOf(wid) }
     // la música en estilo «Portada» es una tarjeta alta con la carátula grande
     readonly property bool cover: wid === "music" && o("style", "letras") === "portada"
     // «Letras»: la canción con su letra sincronizada (línea actual y la siguiente)
@@ -40,6 +40,8 @@ PanelWindow {
     readonly property bool capsule: wid === "ribbit" && o("style", "capsula") === "capsula"
     readonly property real pad: wid === "ribbit" ? 0 : Theme.space6
     readonly property bool noBg: Desk.bgOf(wid) === "ninguno"
+    // el personaje del fondo pasa por delante (services/Depth.qml): el reloj sin tarjeta, o el que se elija
+    readonly property bool deep: Prefs.clockDepth && o("depth", wid === "clock" && noBg)
 
     // el reloj «Grande» va suelto sobre el fondo: Hyprland desenfocaba lo que quedaba bajo la sombra de la hora
     // como si fuera vidrio. Usa el nombre de los íconos del escritorio, que no lleva desenfoque; el nombre
@@ -57,6 +59,8 @@ PanelWindow {
     // compositor estiraba el último cuadro y la tarjeta se veía enorme y deforme). Lo que sigue al
     // puntero es una foto nítida de la tarjeta en su propia capa; al soltar, el widget aparece ahí.
     property bool dragging: false
+    property real rf: 1                  // cuánto se agranda mientras se tira de una esquina
+    property bool resizing: false
     property real dx: 0
     property real dy: 0
     readonly property real minY: Theme.barMargin + Theme.barHeight + Theme.space2
@@ -92,10 +96,10 @@ PanelWindow {
             Image {
                 id: pic
                 x: win.px; y: win.py
-                width: win.cw; height: win.ch
+                width: win.cw * win.rf; height: win.ch * win.rf
                 source: win.shot
                 cache: false; smooth: true
-                scale: win.dragging && lifted ? 1.03 : 1
+                scale: win.dragging && lifted && !win.resizing ? 1.03 : 1
                 property bool lifted: false
                 Component.onCompleted: lifted = true
                 Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
@@ -169,16 +173,20 @@ PanelWindow {
                 if (!win.dragging) win.startDrag()
                 win.dx = p.x - start.x; win.dy = p.y - start.y
                 Desk.drag = { id: win.wid, x: win.px, y: win.py, w: card.width, h: card.height, ox: 0, oy: 0 }
-                Desk.stackHot = Desk.stackTarget(win.wid, win.px, win.py, card.width, card.height)
+                Desk.stackHot = win.noBg ? "" : Desk.stackTarget(win.wid, win.px, win.py, card.width, card.height)
             }
-            onReleased: {
+            // si algo le quita el puntero a mitad de camino, el widget queda donde iba: antes volvía a su sitio
+            onReleased: drop()
+            onCanceled: drop()
+            function drop() {
                 if (win.dragging && Desk.stackHot !== "") {
                     // soltado encima de otro: comparten el hueco
                     Desk.join(win.wid, Desk.stackHot)
                     dropHold.restart()
                 } else if (win.dragging) {
                     let p = Prefs.snapGrid ? Desk.snap(win.px, win.py) : Desk.alignTo(win.wid, win.px, win.py)
-                    p = Desk.freeSpot(win.wid, p.x, p.y, card.width, card.height, win.sw, win.sh)
+                    if (win.noBg) p = Qt.point(Math.round(win.px), Math.round(win.py))
+                    else p = Desk.freeSpot(win.wid, p.x, p.y, card.width, card.height, win.sw, win.sh)
                     Desk.move(win.wid, p.x, p.y)
                     dropHold.restart()
                 }
@@ -186,7 +194,6 @@ PanelWindow {
                 win.dragging = false
                 Desk.drag = null; Desk.stackHot = ""
             }
-            onCanceled: { Desk.stackHot = ""; win.dx = 0; win.dy = 0; win.dragging = false; Desk.drag = null }
             onClicked: m => { if (m.button === Qt.RightButton) { wmenu.at = Qt.point(m.x, m.y); wmenu.visible = true } }
         }
 
@@ -230,16 +237,65 @@ PanelWindow {
                                 battery: batteryW, games: gamesW, photo: photoW, ribbit: ribbitW })[win.wid] ?? null
         }
 
-        // efecto profundidad: el personaje del fondo tapa la hora. Solo se carga el pedazo que queda bajo el
-        // widget, así calza con el fondo donde sea que esté el reloj
+        // efecto profundidad: el personaje del fondo pasa por delante. Solo se carga el pedazo que queda bajo el
+        // widget, así calza con el fondo donde sea que esté
         Loader {
-            active: Desk.bigClock(win.wid)
+            active: win.deep
             sourceComponent: DepthCut {
                 live: win.onTop && !win.dragging && card.visible
+                free: true
                 width: win.cw; height: win.ch
                 sw: win.sw; sh: win.sh
                 view: Qt.rect(win.margins.left, win.margins.top, win.cw, win.ch)
-                clock: Qt.rect(win.px + win.cw * 0.16, win.py + win.ch * 0.33, win.cw * 0.68, win.ch * 0.43)
+                clock: Qt.rect(win.px, win.py, win.cw, win.ch)
+            }
+        }
+
+        // esquinas: tirar de cualquiera cambia el tamaño (la opuesta no se mueve)
+        Repeater {
+            model: [[0, 0], [1, 0], [0, 1], [1, 1]]
+            MouseArea {
+                id: grip
+                required property var modelData
+                readonly property int sx: modelData[0]
+                readonly property int sy: modelData[1]
+                z: 5
+                width: 22; height: 22
+                x: sx * (card.width - width); y: sy * (card.height - height)
+                hoverEnabled: true; preventStealing: true
+                cursorShape: sx === sy ? Qt.SizeFDiagCursor : Qt.SizeBDiagCursor
+                property point start
+                function g(m) { return Qt.point(x + m.x + win.margins.left, y + m.y + win.margins.top) }
+                onPressed: m => { if (dropHold.running) { m.accepted = false; return } start = g(m) }
+                onPositionChanged: m => {
+                    if (!pressed) return
+                    const p = g(m), ddx = (p.x - start.x) * (sx ? 1 : -1), ddy = (p.y - start.y) * (sy ? 1 : -1)
+                    if (!win.resizing) { if (Math.hypot(ddx, ddy) < 4) return; win.resizing = true; win.startDrag() }
+                    // el lado que más avanzó manda; ni más grande que la pantalla ni fuera de los límites
+                    let f = Math.max((win.cw + ddx) / win.cw, (win.ch + ddy) / win.ch)
+                    f = Math.min(f, (sx ? win.sw - win.edge - win.holdX : win.holdX + win.cw - win.edge) / win.cw,
+                                    (sy ? win.sh - win.edge - win.holdY : win.holdY + win.ch - win.minY) / win.ch)
+                    f = Math.max(Desk.minScale / win.sz, Math.min(Desk.maxScale / win.sz, f))
+                    win.rf = f
+                    win.dx = sx ? 0 : win.cw * (1 - f); win.dy = sy ? 0 : win.ch * (1 - f)
+                }
+                function drop() {
+                    if (!win.resizing) return
+                    const f = win.rf, nx = win.holdX + win.dx, ny = win.holdY + win.dy
+                    win.rf = 1; win.dx = 0; win.dy = 0
+                    Desk.resize(win.wid, win.sz * f, nx, ny)
+                    dropHold.restart()
+                    win.dragging = false; win.resizing = false
+                }
+                onReleased: drop()
+                onCanceled: drop()
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: 10; height: 10; radius: 5
+                    color: "white"; border.width: 2; border.color: Theme.accentPurple
+                    opacity: grip.containsMouse || grip.pressed ? 1 : cardHover.hovered ? 0.55 : 0
+                    Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+                }
             }
         }
     }
@@ -254,6 +310,9 @@ PanelWindow {
             h12: win.o("h12", Prefs.clock12h)
             secs: win.o("seconds", false)
             showDate: win.o("date", true)
+            showBar: win.o("bar", true)
+            tone: win.o("tone", ""); edge: win.o("edge", ""); glass: win.o("mat", "solido") === "cristal"
+            res: win.sz
             showWeather: win.o("weather", !Desk.widgets.some(w => w.id === "weather"))
         }
     }
@@ -756,7 +815,10 @@ PanelWindow {
         const yn = [[true, "Sí"], [false, "No"]]
         const per = {
             clock: [{ k: "h12", t: "Formato", c: [[false, "24 h"], [true, "12 h"]], d: Prefs.clock12h }, { k: "seconds", t: "Segundos", c: yn, d: false },
-                    { k: "date", t: "Fecha", c: yn, d: true }, { k: "weather", t: "Clima", c: yn, d: !Desk.widgets.some(w => w.id === "weather") }],
+                    { k: "date", t: "Fecha", c: yn, d: true }, { k: "weather", t: "Clima", c: yn, d: !Desk.widgets.some(w => w.id === "weather") },
+                    { k: "bar", t: "Barra del día", c: yn, d: true },
+                    { k: "mat", t: "Números", c: [["solido", "Sólidos"], ["cristal", "Cristal"]], d: "solido" },
+                    { k: "tone", t: "Color", c: Desk.tones, d: "" }, { k: "edge", t: "Borde", c: Desk.edges, d: "" }],
             weather: [{ k: "place", t: "Ciudad", c: yn, d: true }, { k: "range", t: "Máx. y mín.", c: yn, d: true }, { k: "days", t: "Próximos días", c: yn, d: false }, { k: "hours", t: "Por horas", c: yn, d: false }, { k: "feels", t: "Sensación y sol", c: yn, d: true }],
             perf: [{ k: "cpu", t: "CPU", c: yn, d: true }, { k: "ram", t: "RAM", c: yn, d: true }, { k: "gpu", t: "GPU", c: yn, d: false }, { k: "disco", t: "Disco", c: yn, d: true },
                    { k: "graficas", t: "Gráficas", c: yn, d: true }, { k: "temp", t: "Temperatura", c: yn, d: false }, { k: "uptime", t: "Encendido", c: yn, d: true }],
@@ -774,8 +836,8 @@ PanelWindow {
         const wide = [["normal", "Normal"], ["ancho", "Ancho"]], tall = wide.concat([["alto", "Alto"]])
         const shape = ({ weather: wide, perf: wide, calendar: wide, battery: wide, ribbit: wide, notes: tall, tasks: tall, photo: tall })[wid]
         return (per[wid] || []).concat(shape ? [{ k: "shape", t: "Forma", c: shape, d: "normal" }] : []).concat([
-            { k: "size", t: "Tamaño", c: [["chico", "Chico"], ["normal", "Normal"], ["grande", "Grande"]], d: "normal" },
-            { k: "bg", t: "Fondo", c: [["vidrio", "Vidrio"], ["color", "Color"], ["oscuro", "Oscuro"], ["sutil", "Sutil"], ["ninguno", "Ninguno"]], d: "vidrio" }])
+            { k: "bg", t: "Fondo", c: [["vidrio", "Vidrio"], ["color", "Color"], ["oscuro", "Oscuro"], ["sutil", "Sutil"], ["ninguno", "Ninguno"]], d: "vidrio" }],
+            Prefs.clockDepth ? [{ k: "depth", t: "Profundidad", c: [[true, "Tras el personaje"], [false, "No"]], d: wid === "clock" && noBg }] : [])
     }
     PopupWindow {
         id: wmenu
@@ -854,10 +916,12 @@ PanelWindow {
                                 Rectangle {
                                     required property var modelData
                                     readonly property bool on: optRow.cur === modelData[0]
-                                    width: Math.max(52, cl.implicitWidth + Theme.space3 * 2); height: 28; radius: 14
-                                    color: on ? Theme.tonalContainer : ch.hovered ? Theme.hoverTint : "transparent"
-                                    border.width: on ? 0 : 1; border.color: Theme.innerBorder
-                                    Txt { id: cl; anchors.centerIn: parent; width: implicitWidth; text: parent.modelData[1]; font.pixelSize: Theme.labelSize + 1; color: parent.on ? Theme.inkOnTonal : Theme.textPrimary }
+                                    // colores: un círculo en vez del nombre
+                                    readonly property bool dot: modelData.length > 2
+                                    width: dot ? 28 : Math.max(52, cl.implicitWidth + Theme.space3 * 2); height: 28; radius: 14
+                                    color: dot ? modelData[2] : on ? Theme.tonalContainer : ch.hovered ? Theme.hoverTint : "transparent"
+                                    border.width: dot ? (on ? 3 : 1) : on ? 0 : 1; border.color: dot && on ? Theme.accentPurple : Theme.innerBorder
+                                    Txt { id: cl; visible: !parent.dot; anchors.centerIn: parent; width: implicitWidth; text: parent.modelData[1]; font.pixelSize: Theme.labelSize + 1; color: parent.on ? Theme.inkOnTonal : Theme.textPrimary }
                                     HoverHandler { id: ch; cursorShape: Qt.PointingHandCursor }
                                     TapHandler { onTapped: { if (optRow.modelData.k === "bg") Desk.setOpt(win.wid, "alpha", -1); Desk.setOpt(win.wid, optRow.modelData.k, parent.modelData[0]); if (optRow.modelData.then) optRow.modelData.then(parent.modelData[0]) } }
                                 }

@@ -143,19 +143,21 @@ PanelWindow {
                 id: face
                 anchors.fill: parent
                 opacity: 1 - Math.min(1, win.lin / 0.3)
-                LockFace { anchors.fill: parent; visible: !win.preview || !win.waiting; live: win.active; fondo: surf }
+                LockFace { anchors.fill: parent; visible: !win.waiting; live: win.active; fondo: surf }
             }
-            // vista previa desde Personalizar: el bloqueo completo, sin bloquear nada
+            // clic fuera de la música o la hora: abrir. Va debajo del bloqueo, que se queda con sus propios clics
+            MouseArea { anchors.fill: parent; enabled: win.waiting; cursorShape: Qt.PointingHandCursor; onClicked: win.unlockLive() }
+            // vista previa y sesión en vivo: el bloqueo completo, sin contraseña
             Loader {
                 anchors.fill: parent
-                active: win.preview && win.waiting
-                sourceComponent: LockView { preview: true; behind: surf }
+                active: win.waiting
+                sourceComponent: LockView { preview: true; noPass: !win.preview; behind: surf }
             }
             // en cápsula de vidrio: suelta, sobre el agua de «Horizonte día» casi no se leía
             Rectangle {
                 visible: win.waiting
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: win.preview ? 24 : parent.height - 120 - Theme.space2
+                y: win.preview ? 24 : parent.height - 60 - height
                 width: hint.implicitWidth + Theme.space6 * 2
                 height: hint.implicitHeight + Theme.space3 * 2
                 radius: height / 2
@@ -165,12 +167,11 @@ PanelWindow {
                     id: hint
                     anchors.centerIn: parent
                     width: implicitWidth
-                    text: win.preview ? "Vista previa · haz clic o pulsa una tecla para volver" : "Sesión en vivo · haz clic o pulsa una tecla para volver"
+                    text: win.preview ? "Vista previa · arrastra la hora para moverla · clic en el fondo para volver" : "Haz clic o pulsa una tecla para entrar"
                     color: Theme.textPrimary
                     font.pixelSize: Theme.bodySize + 2
                 }
             }
-            MouseArea { anchors.fill: parent; enabled: win.waiting; cursorShape: Qt.PointingHandCursor; onClicked: win.unlockLive() }
             Item { anchors.fill: parent; focus: win.waiting; Keys.onReleased: e => { if (!e.isAutoRepeat) win.unlockLive() } }
             // brillo de vidrio en el canto curvo
             Rectangle {
