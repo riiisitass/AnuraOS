@@ -43,6 +43,9 @@ _resp_exportar() {
         [[ -f $HOME/.config/hypr/$f ]] && cp "$HOME/.config/hypr/$f" "$tmp/hypr/"
     done
 
+    # actividades («Trabajo», «Juegos»…): viven fuera de la carpeta de preferencias
+    [[ -f $HOME/.config/anura/actividades.json ]] && cp "$HOME/.config/anura/actividades.json" "$tmp/"
+
     ribbit_say info "Anotando tus apps…"
     pacman -Qqe > "$tmp/apps-pacman.txt"
     if command -v flatpak >/dev/null; then
@@ -58,7 +61,7 @@ _resp_exportar() {
 
 _resp_restaurar() {
     ((EUID == 0)) && ribbit_die "Ejecútalo como tu usuario, sin sudo: pide la contraseña solo para instalar apps."
-    local archivo=${1:-} tmp estado viejo f faltan=() flats=() fondos
+    local archivo=${1:-} tmp estado viejo f faltan=() flats=() fondos nuevo
     [[ -n $archivo ]] || ribbit_die "Uso: ribbit respaldo restaurar <archivo>"
     [[ -f $archivo ]] || ribbit_die "No encuentro $archivo."
     tmp=$(mktemp -d)
@@ -75,7 +78,8 @@ _resp_restaurar() {
     for f in "$tmp"/fondos/*; do
         [[ -f $f ]] || continue
         mkdir -p "$fondos" && cp "$f" "$fondos/"
-        sed -i "s|\"current\" *: *\"[^\"]*\"|\"current\":\"$fondos/$(basename "$f")\"|" "$tmp/estado/wallpaper.json" 2>/dev/null
+        nuevo=$(sed 's/[&|\\]/\\&/g' <<<"$fondos/$(basename "$f")")     # un «&» en el nombre rompía la ruta
+        sed -i "s|\"current\" *: *\"[^\"]*\"|\"current\":\"$nuevo\"|" "$tmp/estado/wallpaper.json" 2>/dev/null
     done
 
     ribbit_say info "Restaurando preferencias, dock y escritorio…"
@@ -85,6 +89,7 @@ _resp_restaurar() {
         [[ -n $viejo && $viejo != "$HOME" ]] && sed -i "s|$viejo/|$HOME/|g" "$f"
         cp "$f" "$estado/"
     done
+    [[ -f $tmp/actividades.json ]] && mkdir -p "$HOME/.config/anura" && cp "$tmp/actividades.json" "$HOME/.config/anura/"
     for f in "$tmp"/hypr/*; do
         [[ -f $f ]] && cp "$f" "$HOME/.config/hypr/"
     done

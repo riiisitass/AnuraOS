@@ -123,7 +123,11 @@ cmd_update() {
         if command -v flatpak >/dev/null; then
             ribbit_paso flatpak "Actualizando Flatpak…"
             local callado=(--noninteractive); [[ -t 1 ]] && callado=()
-            ribbit_run flatpak update -y "${callado[@]}" || ribbit_aviso "Flatpak no pudo actualizar."
+            ribbit_run flatpak update --system -y "${callado[@]}" || ribbit_aviso "Flatpak no pudo actualizar."
+            # las de tu cuenta (un .flatpakref, Ludusavi): como root no se veían y quedaban pendientes para siempre
+            if [[ -n $(ribbit_as_user flatpak list --user --columns=application 2>/dev/null) ]]; then
+                ribbit_run ribbit_as_user flatpak update --user -y "${callado[@]}" || ribbit_aviso "Flatpak no pudo actualizar las apps de tu cuenta."
+            fi
         fi
         if command -v fwupdmgr >/dev/null; then
             ribbit_paso firmware "Consultando el firmware…"

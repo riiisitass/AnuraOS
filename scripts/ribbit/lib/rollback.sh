@@ -47,7 +47,7 @@ cmd_snapshots() {
 
 cmd_rollback() {
     local id=${1:-}
-    if [[ -n $id && ! $id =~ ^[0-9]+$ ]]; then
+    if [[ -n $id && ! $id =~ ^[1-9][0-9]*$ ]]; then
         ribbit_say err "El id de la instantánea debe ser un número: ribbit rollback [<id>]"
         exit 2
     fi
@@ -72,7 +72,7 @@ cmd_rollback() {
         read -r id || true
         echo
         [[ -n $id ]] || ribbit_die "No elegiste ninguna instantánea. No se hizo nada."
-        [[ $id =~ ^[0-9]+$ ]] || ribbit_die "«$id» no es un número. No se hizo nada."
+        [[ $id =~ ^[1-9][0-9]*$ ]] || ribbit_die "«$id» no es una instantánea. No se hizo nada."
     fi
 
     _rollback_exists "$id" || ribbit_die "No existe la instantánea $id. No se hizo nada."
