@@ -14,7 +14,7 @@ case $op in
     abrir) ;;
     "$menu")
         anura-integrar appimage "$f" || exit
-        [[ -f $f ]] || f="$HOME/Aplicaciones/$(basename -- "$f")" ;;
+        n=${f##*/}; [[ -f $f ]] || f="$HOME/Aplicaciones/${n//[%\"\$\`\\]/_}" ;;      # el mismo nombre que le da anura-integrar
     *) exit 0 ;;
 esac
 chmod u+x -- "$f" || { notify-send -a AnuraOS -i dialog-error "No se pudo abrir" "No hay permiso para cambiar el archivo."; exit 1; }
