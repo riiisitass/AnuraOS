@@ -37,7 +37,7 @@ def clave(ms):
 
 
 def lineas(ms):
-    out = []
+    out, por_id = [], {str(m.get("id")): m for m in ms}
     for m in ms:
         if m.get("disabled"):
             out.append(f"monitor={ident(m)},disable")
@@ -46,6 +46,9 @@ def lineas(ms):
         l = f"monitor={ident(m)},{modo},{m['x']}x{m['y']},{m['scale']:g}"
         if m.get("transform"):
             l += f",transform,{m['transform']}"
+        fuente = por_id.get(str(m.get("mirrorOf", "none")))      # Hyprland da el número del monitor copiado
+        if fuente and fuente is not m:
+            l += f",mirror,{ident(fuente)}"
         out.append(l)
     return out
 
@@ -67,6 +70,7 @@ def aplicar_linea(l):
         extra = ""
         if "transform" in v[4:]:
             extra = f", transform = {v[v.index('transform') + 1]}"
+        extra += f", mirror = '{v[v.index('mirror') + 1] if 'mirror' in v[4:] else ''}'"      # vacío: deja de ser espejo
         lua = f"hl.monitor({{ output = '{v[0]}', mode = '{v[1]}', position = '{v[2]}', scale = {v[3]}{extra} }})"
     else:
         return

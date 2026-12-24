@@ -87,13 +87,20 @@ def guardar(e):
         json.dump(e, f)
 
 
+def tamano(mon):
+    """Ancho y alto como se ven: Hyprland da los de la pantalla sin girar."""
+    s = mon.get("scale", 1) or 1
+    w, h = mon["width"] / s, mon["height"] / s
+    return (h, w) if mon.get("transform", 0) % 2 else (w, h)
+
+
 def area(win):
     """Rectángulo libre del monitor de la ventana (sin barra ni dock)."""
     mon = next((m for m in j("monitors") if m["id"] == win.get("monitor")), None) or j("monitors")[0]
-    s = mon.get("scale", 1) or 1
+    ancho, alto = tamano(mon)
     l, t, r, b = mon.get("reserved", [0, 0, 0, 0])
     x, y = mon["x"] + l + HUECO, mon["y"] + t + HUECO
-    w, h = mon["width"] / s - l - r - 2 * HUECO, mon["height"] / s - t - b - 2 * HUECO
+    w, h = ancho - l - r - 2 * HUECO, alto - t - b - 2 * HUECO
     return x, y, w, h
 
 
@@ -170,14 +177,11 @@ def marco():
     if not w or not w.get("address"):
         return
     mon = next((m for m in j("monitors") if m["id"] == w.get("monitor")), None) or j("monitors")[0]
-    s = mon.get("scale", 1) or 1
-    ancho, alto = mon["width"], mon["height"]
-    if mon.get("transform", 0) % 2:
-        ancho, alto = alto, ancho
+    ancho, alto = tamano(mon)
     b = 0 if w.get("fullscreen") == 2 else alto_barra(w)
     x1, y1 = max(w["at"][0], mon["x"]), max(w["at"][1] - b, mon["y"])
-    x2 = min(w["at"][0] + w["size"][0], mon["x"] + ancho / s)
-    y2 = min(w["at"][1] + w["size"][1], mon["y"] + alto / s)
+    x2 = min(w["at"][0] + w["size"][0], mon["x"] + ancho)
+    y2 = min(w["at"][1] + w["size"][1], mon["y"] + alto)
     if x2 > x1 and y2 > y1:
         print(f"{int(x1)},{int(y1)} {int(x2 - x1)}x{int(y2 - y1)}")
 
