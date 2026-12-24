@@ -1,3 +1,0 @@
-# AnuraOS: planificador scx_lavd en modo Gaming al arrancar.
-default_sched = "scx_lavd"
-default_mode = "Gaming"
