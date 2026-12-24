@@ -740,7 +740,7 @@ AppWindow {
                     }
                     Column {
                         anchors.verticalCenter: parent.verticalCenter
-                        Txt { width: implicitWidth; text: Prefs.shownName; font.pixelSize: Theme.titleSize; font.weight: Font.Bold }
+                        Txt { width: Math.min(implicitWidth, 420); text: Prefs.shownName; font.pixelSize: Theme.titleSize; font.weight: Font.Bold }
                         Txt { width: implicitWidth; text: "AnuraOS · Arch Linux"; color: Theme.textSecondary }
                     }
                 }

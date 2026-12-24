@@ -222,7 +222,7 @@ OverlayWindow {
             // nombre y en qué lugar de la colección va
             Row {
                 id: wnRow; anchors.centerIn: parent; spacing: Theme.space2
-                Txt { id: wn; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: win.items[win.current]?.name ?? ""; font.weight: Font.DemiBold }
+                Txt { id: wn; anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, win.cw * 0.6); text: win.items[win.current]?.name ?? ""; font.weight: Font.DemiBold }
                 Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 14; color: Theme.separator }
                 Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: (win.current + 1) + " de " + win.n; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
             }

@@ -263,7 +263,7 @@ Item {
             width: 400; height: 24
             Txt {
                 visible: who.note === ""
-                anchors.centerIn: parent; width: implicitWidth
+                anchors.centerIn: parent; width: Math.min(implicitWidth, 400)
                 text: Prefs.shownName
                 color: "white"; font.pixelSize: Theme.bodySize + 3; font.weight: Font.DemiBold
                 layer.enabled: visible

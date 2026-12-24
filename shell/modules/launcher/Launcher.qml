@@ -789,7 +789,7 @@ OverlayWindow {
                         HoverHandler { id: amh; cursorShape: Qt.PointingHandCursor }
                         // MouseArea y no TapHandler: el clic tiene que quedarse en el menú (con TapHandler
                         // lo tomaba el ícono de debajo y se abría esa app en vez de la opción elegida)
-                        MouseArea { anchors.fill: parent; onClicked: { if (modelData.ask && !appMenu.sure) { appMenu.sure = true; return } appMenu.visible = false; modelData.a() } }
+                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { if (modelData.ask && !appMenu.sure) { appMenu.sure = true; return } appMenu.visible = false; modelData.a() } }
                     }
                 }
             }
