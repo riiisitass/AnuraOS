@@ -152,6 +152,7 @@ cmd_ia() {
             local reexec=(instalar)
             ((progreso)) && reexec+=(--progreso)
             ribbit_need_root "${reexec[@]}"
+            # shellcheck disable=SC2034  # la leen ribbit_paso y compañía (common.sh)
             RIBBIT_PROGRESO=$progreso
             local paquete inst
             paquete=$(_ia_paquete "$gpu")
