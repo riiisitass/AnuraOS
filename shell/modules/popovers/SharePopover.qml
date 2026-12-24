@@ -24,11 +24,12 @@ OverlayWindow {
 
     // el servidor vive mientras la tarjeta está abierta
     onOpenChanged: {
-        if (open && path) { url = ""; error = ""; downloads = 0; left = minutes * 60; qrImg.source = ""; server.running = true }
+        if (open && path) { url = ""; error = ""; downloads = 0; left = minutes * 60; qrImg.source = ""; if (server.running) server.again = true; else server.running = true }
         else if (!open && server.running) server.signal(15)
     }
     Process {
         id: server
+        property bool again: false      // se pidió otro archivo mientras el anterior se cerraba
         command: ["python3", Qt.resolvedUrl("../../services/compartir.py").toString().replace(/^file:\/\//, ""), win.path, String(win.minutes)]
         stdout: SplitParser {
             onRead: l => {
@@ -37,7 +38,7 @@ OverlayWindow {
                 else if (l.startsWith("error ")) win.error = l.slice(6)
             }
         }
-        onExited: if (win.open && !win.error) win.error = win.left <= 1 ? "Se acabó el tiempo: vuelve a compartirlo si hace falta" : "Se dejó de compartir"
+        onExited: if (again) { again = false; if (win.open) running = true } else if (win.open && !win.error) win.error = win.left <= 1 ? "Se acabó el tiempo: vuelve a compartirlo si hace falta" : "Se dejó de compartir"
     }
     Process {
         id: qr
