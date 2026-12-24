@@ -544,6 +544,43 @@ namespace AnuraInstaller
             return null;
         }
 
+        // «Acceso controlado a carpetas» de Windows (antiransomware) impide que un programa que no conoce escriba en
+        // un disco, aunque sea administrador. Valores: 1 = bloquea, 3 = bloquea solo la escritura directa en discos.
+        private static bool ControlledFolderAccessBlocks()
+        {
+            string[] keys = {
+                @"SOFTWARE\Policies\Microsoft\Windows Defender\Windows Defender Exploit Guard\Controlled Folder Access",
+                @"SOFTWARE\Microsoft\Windows Defender\Windows Defender Exploit Guard\Controlled Folder Access" };
+            foreach (string key in keys)
+            {
+                try
+                {
+                    using (RegistryKey k = Registry.LocalMachine.OpenSubKey(key))
+                    {
+                        object v = k == null ? null : k.GetValue("EnableControlledFolderAccess");
+                        if (v is int) return (int)v == 1 || (int)v == 3;
+                    }
+                }
+                catch { }
+            }
+            return false;
+        }
+
+        private static Exception UsbAccessDenied(long written, Exception inner, Action<string> onLog)
+        {
+            string state = written == 0 ? " No se grabó nada." : " El pendrive quedó incompleto.";
+            if (!ControlledFolderAccessBlocks())
+                return new InvalidOperationException("Windows no dejó escribir en el pendrive. Cierra los programas que lo usen, revisa tu antivirus y vuelve a intentarlo." + state, inner);
+            if (onLog != null)
+            {
+                onLog("El «Acceso controlado a carpetas» de Windows bloqueó la grabación. Para permitir solo este programa:");
+                onLog("  1. Abre Seguridad de Windows › Protección antivirus y contra amenazas › Historial de protección.");
+                onLog("  2. Abre el aviso de Instalar-AnuraOS.exe y pulsa «Permitir en dispositivo».");
+                onLog("  3. Desconecta y vuelve a conectar el pendrive, y graba otra vez.");
+            }
+            return new InvalidOperationException("Seguridad de Windows bloqueó la escritura en el pendrive. Permite este programa y vuelve a intentarlo: los pasos están en el registro." + state, inner);
+        }
+
         public static Task WriteIsoToUsbAsync(
             string isoPath,
             UsbDriveInfo usb,
@@ -593,7 +630,11 @@ namespace AnuraInstaller
                     using (SafeFileHandle diskHandle = NativeWin32.OpenPhysicalDiskForWrite(usb.DiskNumber))
                     {
                         if (diskHandle.IsInvalid)
-                            throw new Win32Exception(Marshal.GetLastWin32Error(), "No se pudo abrir el dispositivo USB para escritura.");
+                        {
+                            int openErr = Marshal.GetLastWin32Error();
+                            if (openErr == 5) throw UsbAccessDenied(0, null, onLog);
+                            throw new Win32Exception(openErr, "No se pudo abrir el dispositivo USB para escritura.");
+                        }
 
                         const int chunkSize = 1024 * 1024;
                         byte[] buf = new byte[chunkSize];
@@ -615,7 +656,8 @@ namespace AnuraInstaller
                                     Array.Clear(buf, toWrite, padded - toWrite);
                                     toWrite = padded;
                                 }
-                                dst.Write(buf, 0, toWrite);
+                                try { dst.Write(buf, 0, toWrite); }
+                                catch (UnauthorizedAccessException ex) { throw UsbAccessDenied(written, ex, onLog); }
                                 written += read;
                                 if (onProgress != null && total > 0)
                                 {
