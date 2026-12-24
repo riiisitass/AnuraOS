@@ -72,7 +72,7 @@
 	<name>Extraer aquí</name>
 	<submenu></submenu>
 	<unique-id>anura-extraer</unique-id>
-	<command>bash -c 'cd "$(dirname "$1")" &amp;&amp; for f; do bsdtar -xf "$f" || notify-send -a Archivos -i dialog-error "No se pudo extraer" "${f##*/}"; done' extraer %F</command>
+	<command>anura-extraer %F</command>
 	<description>Saca el contenido en esta carpeta</description>
 	<range></range>
 	<patterns>*.zip;*.tar;*.tar.gz;*.tgz;*.tar.xz;*.tar.zst;*.tar.bz2;*.7z;*.rar;*.iso</patterns>

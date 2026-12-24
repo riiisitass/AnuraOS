@@ -639,7 +639,7 @@ PanelWindow {
                         if (["png", "jpg", "jpeg", "jfif", "webp", "avif", "bmp"].includes(ext))
                             extra.push({ t: "Usar como fondo de pantalla", i: "preferences-desktop-wallpaper-symbolic", a: () => Wallpaper.pick(win.path(one)) })
                         if (["zip", "tar", "gz", "xz", "7z", "rar", "zst"].includes(ext) || one.endsWith(".tar.gz"))
-                            extra.push({ t: "Extraer aquí", i: "package-x-generic-symbolic", a: () => Quickshell.execDetached(["sh", "-c", 'cd "$(dirname "$1")" && bsdtar -xf "$1" && notify-send -a AnuraOS "Extraído" "$(basename "$1")" || notify-send -a AnuraOS "No se pudo extraer" "$(basename "$1")"', "extraer", win.path(one)]) })
+                            extra.push({ t: "Extraer aquí", i: "package-x-generic-symbolic", a: () => Quickshell.execDetached(["anura-extraer", win.path(one)]) })
                         return [
                         { t: "Abrir", i: "document-open-symbolic", a: () => win.sel.forEach(win.open) },
                         ].concat(extra, [

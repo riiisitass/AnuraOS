@@ -1,0 +1,50 @@
+#!/bin/bash
+# AnuraOS · «Extraer aquí» (escritorio y Archivos): deja el contenido junto al archivo comprimido y nunca pisa nada.
+#   anura-extraer <archivo…>
+# Si trae una sola cosa, queda suelta; si trae varias, en una carpeta con el nombre del archivo. Con el nombre
+# ocupado se agrega un número. Antes, un «notas.txt» dentro del .zip reemplazaba al tuyo sin avisar.
+[ $# -gt 0 ] || { echo "Uso: anura-extraer <archivo…>" >&2; exit 2; }
+
+# nombre sin usar en la carpeta: «fotos», «fotos 2»… (con su extensión si es un archivo)
+libre() {
+    local d=$1 n=$2 e="" i=2 t
+    if [ "$3" = archivo ]; then case $n in ?*.*) e=.${n##*.}; n=${n%.*} ;; esac; fi
+    t=$n$e
+    while [ -e "$d/$t" ] || [ -L "$d/$t" ]; do t="$n $i$e"; i=$((i + 1)); done
+    printf '%s' "$d/$t"
+}
+
+tmp=""; trap '[ -z "$tmp" ] || { chmod -R u+rwX -- "$tmp"; rm -rf -- "$tmp"; } 2>/dev/null' EXIT
+trap 'exit 1' INT TERM
+shopt -s nullglob dotglob
+mal=0
+for f; do
+    f=$(realpath -- "$f") && d=${f%/*} && [ -n "$d" ] || { mal=1; continue; }
+    nombre=${f##*/}
+    if ! tmp=$(mktemp -d "$d/.anura-extraer-XXXXXX" 2>/dev/null); then
+        notify-send -a AnuraOS -i dialog-error "No se pudo extraer" "No tienes permiso para escribir en esta carpeta"; mal=1; continue
+    fi
+    if ! error=$(bsdtar -xf "$f" -C "$tmp" 2>&1 </dev/null); then
+        case $error in
+            *assphrase*|*ncrypt*) m="$nombre tiene contraseña: ábrelo con doble clic" ;;
+            *"o space left"*) m="No queda espacio en el disco" ;;
+            *) m="$nombre está dañado o no es un archivo comprimido" ;;
+        esac
+        notify-send -a AnuraOS -i dialog-error "No se pudo extraer" "$m"; mal=1
+    else
+        cosas=("$tmp"/*)
+        base=$(sed -E 's/\.(tar\.[a-z0-9]+|[A-Za-z0-9]{1,5})$//' <<<"$nombre")
+        if [ ${#cosas[@]} = 1 ]; then
+            clase=carpeta; [ -d "${cosas[0]}" ] && [ ! -L "${cosas[0]}" ] || clase=archivo
+            fin=$(libre "$d" "${cosas[0]##*/}" $clase)
+            mv -nT -- "${cosas[0]}" "$fin"
+        else
+            fin=$(libre "$d" "$base" carpeta)
+            mv -nT -- "$tmp" "$fin" && chmod 755 -- "$fin"
+        fi || { mal=1; notify-send -a AnuraOS -i dialog-error "No se pudo extraer" "$nombre"; }
+        [ -e "$fin" ] && notify-send -a AnuraOS -i package-x-generic "Extraído" "${fin##*/}"
+    fi
+    [ ! -d "$tmp" ] || { chmod -R u+rwX -- "$tmp"; rm -rf -- "$tmp"; }
+    tmp=""
+done
+exit $mal
