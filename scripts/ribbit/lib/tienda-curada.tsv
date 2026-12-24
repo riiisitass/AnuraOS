@@ -111,6 +111,7 @@ flatpak	io.github.giantpinkrobots.varia	0	internet	Varia	Gestor de descargas	io.
 flatpak	org.duckstation.DuckStation	0	juegos	DuckStation	Emulador de PlayStation 1	org.duckstation.DuckStation	org.duckstation.DuckStation
 flatpak	net.pcsx2.PCSX2	0	juegos	PCSX2	Emulador de PlayStation 2	net.pcsx2.PCSX2	net.pcsx2.PCSX2
 flatpak	io.github.ryubing.Ryujinx	0	juegos	Ryujinx	Emulador de Nintendo Switch	io.github.ryubing.Ryujinx	io.github.ryubing.Ryujinx
+flatpak	org.vinegarhq.Sober	0	juegos	Sober	Roblox en Linux	org.vinegarhq.Sober	org.vinegarhq.Sober
 ocultar	calamares
 ocultar	gpsd
 ocultar	hwloc

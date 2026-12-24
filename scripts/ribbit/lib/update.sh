@@ -84,7 +84,7 @@ cmd_update() {
     elif ! ribbit_has_network; then
         ribbit_paso_die "No hay internet. Conéctate a una red para buscar actualizaciones."
     fi
-    ((RIBBIT_PROGRESO)) && _update_vigilar_padre
+    ((RIBBIT_PROGRESO)) && { _update_vigilar_padre; trap 'rm -f "${_UPDATE_TMPCONF:-}"; exit 130' INT; }
 
     # (con --progreso su aviso iría a la salida de datos: se manda a stderr)
     ribbit_soltar_pacman >&2 || ribbit_paso_die "Hay otra instalación o actualización en curso. Espera a que termine e inténtalo de nuevo."
@@ -122,12 +122,13 @@ cmd_update() {
         fi
         if command -v flatpak >/dev/null; then
             ribbit_paso flatpak "Actualizando Flatpak…"
-            ribbit_run flatpak update -y --noninteractive || ribbit_aviso "Flatpak no pudo actualizar."
+            local callado=(--noninteractive); [[ -t 1 ]] && callado=()
+            ribbit_run flatpak update -y "${callado[@]}" || ribbit_aviso "Flatpak no pudo actualizar."
         fi
         if command -v fwupdmgr >/dev/null; then
             ribbit_paso firmware "Consultando el firmware…"
             fwupdmgr refresh >/dev/null 2>&1
-            ribbit_run fwupdmgr get-updates
+            ribbit_run fwupdmgr get-updates </dev/null
             case $? in 0 | 2) ;; *) ribbit_aviso "No se pudo consultar el firmware (fwupd)." ;; esac
             systemctl stop fwupd.service 2>/dev/null     # si no, quedaba 2 horas en memoria (~50 MB) sin hacer nada
         fi

@@ -7,7 +7,7 @@ import "../../services"
 
 // Anura Store (Figma Frame 13): buscador, filtros Todos/Flatpak/Repo,
 // destacados, grilla de apps con su origen y estado. Busca de verdad en
-// pacman y Flathub; instalar abre Kitty con el comando (pide contraseña ahí).
+// pacman y Flathub; instalar muestra el avance en el botón y deja cancelar.
 // Abrir: qs … ipc call app store
 AppWindow {
     id: win
@@ -29,7 +29,8 @@ AppWindow {
     // cada vez que se abre: búsqueda limpia y foco en el buscador
     function show(text) { query = text || ""; if (q) q.text = query; open(); refresh(); focusLater.restart() }
     Timer { id: focusLater; interval: 120; onTriggered: q.forceActiveFocus() }
-    function refresh() { inst.running = true; count.running = true; upd.running = true; SystemStatus.checkMetered()
+    function refresh() { inst.running = true; count.running = true; upd.running = true; updateCatalog(1440)
+                         SystemStatus.checkMetered()
                          if (!_winScanned) { _winScanned = true; winScan.running = true } }
     Process {
         id: winScan
@@ -107,8 +108,7 @@ AppWindow {
         return installedNames[shortName(a)] ?? ""
     }
     property var installedNames: ({})        // nombre corto → "Repo" | "Flatpak"
-    // una instalación o desinstalación a la vez, en Kitty (ahí se pide la contraseña);
-    // al cerrarse Kitty se vuelve a leer qué está instalado (sin sondeo)
+    // una instalación o desinstalación a la vez; al terminar se vuelve a leer qué está instalado (sin sondeo)
     // sin base de paquetes descargada (live o recién instalado), la tienda busca en una copia propia
     // del usuario (fakeroot, como checkupdates): buscar no pide contraseña ni actualiza el sistema a medias
     readonly property string dbSh: 'db=/var/lib/pacman; u="${XDG_CACHE_HOME:-$HOME/.cache}/anura-store/db"; if [ ! -s /var/lib/pacman/sync/core.db ] || [ ! -s /var/lib/pacman/sync/extra.db ] || [ "$u/sync/extra.db" -nt /var/lib/pacman/sync/extra.db ]; then db="$u"; mkdir -p "$db"; ln -sfn /var/lib/pacman/local "$db/local"; flock "$db/../lock" sh -c "[ -s \\"\\$1/sync/extra.db\\" ] || { rm -f \\"\\$1/db.lck\\"; fakeroot -- pacman -Sy --dbpath \\"\\$1\\" --logfile /dev/null >/dev/null 2>&1; }" sh "$db"; fi; '
@@ -116,25 +116,20 @@ AppWindow {
     readonly property string busyId: StoreTask.busyId
     readonly property string busyVerb: StoreTask.busyVerb
     Connections { target: StoreTask; function onFinished() { win.refresh() } }
+    // sin terminal: el avance se ve en el botón (services/StoreTask.qml); los paquetes del repositorio piden la
+    // contraseña con el cuadro del sistema
     function run(a, verb) {
-        const f = a.src === "flatpak"
-        const cmd = verb === "Quitar"
-            ? (f ? 'i=--system; flatpak info --system "$1" >/dev/null 2>&1 || i=--user; flatpak uninstall "$i" -y "$1"' : 'sudo pacman -Rns "$1"')
-            : (f ? 'flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo 2>/dev/null; flatpak install --system -y flathub "$1"'
-                 : 'anura-instalar "$1"')
-        StoreTask.start(a.id, verb === "Quitar" ? "La desinstalación" : "La instalación", ["anura-tarea", "--titulo", "Anura Store · " + a.n, "--", "sh", "-c",
-            'echo "' + (verb === "Quitar" ? "Quitando" : "Instalando") + ' $2…"; echo; ' + cmd,
-            "tienda", a.id, a.n])
+        const act = verb === "Quitar" ? "desinstalar" : "instalar"
+        StoreTask.start(a.id, verb === "Quitar" ? "La desinstalación" : "La instalación", a.n,
+                        (a.src === "flatpak" ? [] : ["pkexec"]).concat(["/usr/bin/ribbit", "tienda", act, a.src, a.id, "--progreso"]))
     }
     // todo el sistema de una vez, por el camino de siempre: instantánea antes, módulo NVIDIA comprobado y Flatpak
     // al final. Un paquete suelto no se actualiza solo: «pacman -S» no hacía nada con la lista vieja, y con la nueva
     // dejaba el sistema a medias
-    function updateAll() {
-        StoreTask.start("*", "La actualización", ["anura-tarea", "--titulo", "Anura Store · actualizar todo", "--", "ribbit", "update"])
-    }
+    function updateAll() { StoreTask.start("*", "La actualización", "todo el sistema", ["pkexec", "/usr/bin/ribbit", "update", "--progreso"]) }
     function updateOne(a) {
         if (a.src === "repo") { updateAll(); return }
-        StoreTask.start(a.id, "La actualización", ["anura-tarea", "--titulo", "Anura Store · " + a.n, "--", "flatpak", "update", "-y", a.id])
+        StoreTask.start(a.id, "La actualización", a.n, ["flatpak", "update", "-y", a.id])
     }
     function install(a, anyway) {
         if (SystemStatus.metered && !anyway) {
@@ -173,10 +168,23 @@ AppWindow {
         command: ["sh", "-c", win.dbSh + "a=$(pacman --dbpath \"$db\" -Slq 2>/dev/null | wc -l); b=$(flatpak remote-ls --system --app flathub 2>/dev/null | wc -l); echo $((a+b))"]
         stdout: StdioCollector { onStreamFinished: { win.total = parseInt(text.trim()) || 0; if (win.query.trim().length > 1) debounce.restart() } }  // con la lista ya bajada, repetir la búsqueda
     }
+    // catálogo al día sin pedirlo: si las listas tienen más de `mins` minutos (o no están), se bajan en segundo plano.
+    // Las de pacman van a la copia propia: leer las del sistema sin actualizarlo lo dejaría a medias
+    function updateCatalog(mins) { if (!catalogUp.running && !SystemStatus.metered) { catalogUp.mins = mins; catalogUp.running = true } }
+    Process {
+        id: catalogUp
+        property int mins: 1440
+        command: ["sh", "-c", 'viejo() { [ ! -s "$1" ] || [ "$2" = 0 ] || [ -n "$(find -L "$1" -mmin +"$2" 2>/dev/null)" ]; }; '
+            + 'db="${XDG_CACHE_HOME:-$HOME/.cache}/anura-store/db"; n=1; '
+            + 'if viejo "$db/sync/extra.db" "$1" && viejo /var/lib/pacman/sync/extra.db "$1"; then mkdir -p "$db"; ln -sfn /var/lib/pacman/local "$db/local"; '
+            + 'flock "$db/../lock" sh -c "rm -f \\"\\$1/db.lck\\"; exec fakeroot -- pacman -Sy --dbpath \\"\\$1\\" --logfile /dev/null" sh "$db" >/dev/null 2>&1 && { touch "$db/sync/extra.db"; n=0; }; fi; '
+            + 'if viejo /var/lib/flatpak/appstream/flathub/x86_64/.timestamp "$1" || [ ! -e /var/lib/flatpak/appstream/flathub/x86_64/active ]; then flatpak update --system --appstream >/dev/null 2>&1 && n=0; fi; exit $n', "catalogo", String(catalogUp.mins)]
+        onExited: code => { if (code === 0) { logosDir.running = true; count.running = true; upd.running = true; if (win.query.trim().length > 1) win.startSearch() } }
+    }
     Process {
         id: search
         property string q: ""
-        command: ["sh", "-c", win.dbSh + 'pacman --dbpath "$db" -Ss "$1" 2>/dev/null | paste - - | head -30 | sed "s/^[^/]*\\/\\([^ ]*\\) [^\\t]*\\t */R\\t\\1\\t/"; flatpak search --columns=name,application,description "$1" 2>/dev/null | head -30 | sed "s/^/F\\t/"', "sh", search.q]
+        command: ["sh", "-c", win.dbSh + 'pacman --dbpath "$db" -Ss "$1" 2>/dev/null | paste - - | head -30 | sed "s/^[^/]*\\/\\([^ ]*\\) [^\\t]*\\t */R\\t\\1\\t/"; flatpak search --system --columns=name,application,description "$1" 2>/dev/null | head -30 | sed "s/^/F\\t/"', "sh", search.q]
         stdout: StdioCollector {
             onStreamFinished: {
                 if (search.q !== win.query.trim()) return       // ya se escribió otra cosa
@@ -260,15 +268,61 @@ AppWindow {
                 }
             }
         }
-        GlassButton {
-            anchors.bottom: parent.bottom
-            width: parent.width; height: 48; radius: Theme.radiusMd
-            text: count.running || win.busyId === "catalogo" ? "Actualizando…" : "Actualizar catálogo"
-            // en la copia propia de las listas: leer las del sistema sin actualizarlo lo dejaría a medias
-            onClicked: if (win.busyId !== "catalogo") StoreTask.start("catalogo", "La actualización del catálogo", ["anura-tarea", "--titulo", "Anura Store · catálogo", "--", "sh", "-c",
-                'db="${XDG_CACHE_HOME:-$HOME/.cache}/anura-store/db"; mkdir -p "$db"; ln -sfn /var/lib/pacman/local "$db/local"; echo "Leyendo la lista de los repositorios…"; '
-                + 'flock "$db/../lock" sh -c "rm -f \\"\\$1/db.lck\\"; exec fakeroot -- pacman -Sy --dbpath \\"\\$1\\" --logfile /dev/null" sh "$db"; r=$?; flatpak update --system --appstream; exit $r'])
+        // lo que se está instalando o actualizando, a la vista desde cualquier categoría
+        Column {
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+            spacing: Theme.space3
+            Rectangle {
+                visible: StoreTask.active
+                width: parent.width; height: 92; radius: Theme.radiusMd
+                color: Theme.cardFill
+                Column {
+                    anchors { fill: parent; margins: Theme.space3 }
+                    spacing: Theme.space1
+                    Txt { width: parent.width; text: StoreTask.busyId === "*" ? "Actualizando el sistema" : StoreTask.name; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                    Txt { width: parent.width; text: StoreTask.phase + " · " + Math.round(StoreTask.progress * 100) + " %"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; font.features: { "tnum": 1 } elide: Text.ElideRight }
+                    TaskButton { width: parent.width; height: 28; radius: 14 }
+                }
+            }
+            // el catálogo se pone al día solo; el botón es solo para forzarlo
+            Item {
+                width: parent.width; height: 32
+                Txt { anchors { left: parent.left; leftMargin: Theme.space2; right: catBtn.left; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
+                      text: catalogUp.running || count.running ? "Actualizando el catálogo…" : "Catálogo al día"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
+                GlassButton { id: catBtn; anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                              height: 32; themeIcon: "view-refresh-symbolic"; horizontalPadding: Theme.space3; opacity: catalogUp.running ? 0.5 : 1
+                              onClicked: win.updateCatalog(0) }
+            }
         }
+    }
+
+    // botón de la tarea en marcha: se llena de color según el avance y al pasar el puntero ofrece cancelar.
+    // Dos pasos: el primer clic avisa y el segundo (dentro de 4 s) corta la descarga.
+    component TaskButton: Rectangle {
+        id: tb
+        property bool ask: false
+        color: Theme.isDark ? Theme.surfaceHigh : Theme.inkA(0.08)
+        clip: true
+        Rectangle {
+            width: Math.max(parent.height, parent.width * StoreTask.progress); height: parent.height; radius: parent.radius
+            color: tb.ask ? Theme.error : Theme.accentSolid
+            Behavior on width { NumberAnimation { duration: Motion.ambient; easing.type: Easing.OutCubic } }
+            Behavior on color { ColorAnimation { duration: Motion.fast } }
+        }
+        Txt {
+            id: tbT
+            anchors.centerIn: parent; width: Math.min(implicitWidth, parent.width - Theme.space3); elide: Text.ElideRight
+            readonly property bool over: tbH.hovered && StoreTask.cancelable
+            text: tb.ask ? "¿Cancelar?" : over ? "Cancelar" : Math.round(StoreTask.progress * 100) + " %"
+            color: Theme.isDark || StoreTask.progress > 0.55 ? "white" : Theme.textPrimary
+            font.weight: Font.DemiBold; font.features: { "tnum": 1 }
+        }
+        Timer { running: tb.ask; interval: 4000; onTriggered: tb.ask = false }
+        HoverHandler { id: tbH; cursorShape: StoreTask.cancelable ? Qt.PointingHandCursor : Qt.ArrowCursor }
+        TapHandler { onTapped: {
+            if (!StoreTask.cancelable) return
+            if (tb.ask) { tb.ask = false; StoreTask.cancel() } else tb.ask = true
+        } }
     }
 
     component Chip: Rectangle {
@@ -311,7 +365,19 @@ AppWindow {
             Rectangle {
                 width: parent.width - filters.width - countL.width - Theme.space3 * 2; height: 48; radius: Theme.radiusMd
                 color: Theme.cardFill; border.width: 1; border.color: q.activeFocus ? Theme.accentPurple : Theme.innerBorder
-                Icon { id: si; x: Theme.space4; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 16; color: Theme.textSecondary }
+                Icon {
+                    id: si; x: Theme.space4; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 16; color: Theme.textSecondary
+                    // la lupa se mueve mientras busca
+                    SequentialAnimation on rotation {
+                        running: win.visible && win.searching && win.query.trim().length > 1; loops: Animation.Infinite; alwaysRunToEnd: true
+                        NumberAnimation { to: 16; duration: 90; easing.type: Easing.InOutSine }
+                        NumberAnimation { to: -16; duration: 180; easing.type: Easing.InOutSine }
+                        NumberAnimation { to: 0; duration: 90; easing.type: Easing.InOutSine }
+                        PauseAnimation { duration: 140 }
+                    }
+                }
+                // toda la caja recibe el clic, no solo la línea del texto
+                MouseArea { anchors.fill: parent; cursorShape: Qt.IBeamCursor; onPressed: q.forceActiveFocus() }
                 TextInput {
                     id: q
                     anchors { left: si.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
@@ -406,8 +472,9 @@ AppWindow {
                     anchors { right: parent.right; rightMargin: Theme.space6 + Theme.space2; verticalCenter: parent.verticalCenter }
                     width: 132; height: 44; radius: 22
                     color: hb.pressed ? Qt.darker("white", 1.12) : hb.containsMouse ? "white" : Qt.alpha("white", 0.92)
-                    Txt { anchors.centerIn: parent; width: implicitWidth; text: heroBtn.busy ? "Instalando…" : heroBtn.isIn ? "Abrir" : "Instalar"; color: Qt.darker(Theme.accentSolid, 1.35); font.weight: Font.DemiBold }
-                    MouseArea { id: hb; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    Txt { anchors.centerIn: parent; width: implicitWidth; text: heroBtn.isIn ? "Abrir" : "Instalar"; color: Qt.darker(Theme.accentSolid, 1.35); font.weight: Font.DemiBold }
+                    TaskButton { visible: heroBtn.busy; anchors.fill: parent; radius: parent.radius; color: Theme.isDark ? "#1B2433" : "#DCE6FA" }
+                    MouseArea { id: hb; enabled: !heroBtn.busy; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                 onClicked: if (hero.cur && !heroBtn.busy) heroBtn.isIn ? win.launch(hero.cur) : win.install(hero.cur) }
                 }
             }
@@ -454,8 +521,8 @@ AppWindow {
             anchors { right: parent.right; rightMargin: Theme.space4; verticalCenter: secTitle.verticalCenter }
             height: 36; accent: true
             themeIcon: "software-update-available-symbolic"
-            text: win.busyId === "*" ? "Actualizando…" : "Actualizar todo (" + win.updates.length + ")"
-            onClicked: win.updateAll()
+            text: win.busyId === "*" ? "Actualizando · " + Math.round(StoreTask.progress * 100) + " %" : "Actualizar todo (" + win.updates.length + ")"
+            onClicked: if (win.busyId !== "*") win.updateAll()
         }
         // grilla
         GridView {
@@ -492,7 +559,9 @@ AppWindow {
                     Column {
                         anchors { left: ic.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space4; top: ic.top }
                         Txt { width: parent.width; text: modelData.n; font.weight: Font.Bold; font.pixelSize: Theme.bodySize + 3; elide: Text.ElideRight }
-                        Txt { width: parent.width; text: modelData.d; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
+                        // mientras se instala, en qué va; con «¿Cancelar?» a la vista, qué pasa si se acepta
+                        Txt { width: parent.width; color: cardTask.ask ? (Theme.isDark ? Qt.lighter(Theme.error, 1.35) : Theme.error) : Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight; font.features: { "tnum": 1 }
+                              text: cardTask.ask ? "Esto cancelará la descarga, ¿quieres continuar?" : cardTask.visible ? StoreTask.phase + "…" : modelData.d }
                     }
                     Row {
                         anchors { left: ic.right; leftMargin: Theme.space3; bottom: parent.bottom; bottomMargin: Theme.space4 }
@@ -519,26 +588,10 @@ AppWindow {
                         id: mainBtn
                         anchors { right: parent.right; rightMargin: Theme.space4; bottom: parent.bottom; bottomMargin: Theme.space3 }
                         width: 110; height: 36; radius: Theme.radiusXs + 2; onCard: true
-                        accent: !parent.parent.isIn && !parent.parent.busy
-                        opacity: parent.parent.busy ? 0.6 : 1
-                        text: parent.parent.busy ? (win.busyVerb === "La desinstalación" ? "Quitando…" : win.busyVerb === "La actualización" ? "Actualizando…" : "Instalando…") : modelData.update ? "Actualizar" : parent.parent.isIn ? "Abrir" : "Instalar"
+                        accent: !parent.parent.isIn
+                        TaskButton { id: cardTask; visible: mainBtn.parent.parent.busy; anchors.fill: parent; radius: mainBtn.radius; onVisibleChanged: ask = false }
+                        text: parent.parent.busy ? "" : modelData.update ? "Actualizar" : parent.parent.isIn ? "Abrir" : "Instalar"
                         onClicked: if (!parent.parent.busy) modelData.update ? win.updateOne(modelData) : parent.parent.isIn ? win.launch(modelData) : win.install(parent.parent.chosen)
-                        // progreso dentro del botón: una franja de luz lo recorre mientras se trabaja (pacman y
-                        // flatpak no dan un porcentaje fiable a la ventana, así que es indeterminado)
-                        Item {
-                            anchors.fill: parent; anchors.margins: 1
-                            visible: parent.parent.parent.busy
-                            clip: true
-                            Rectangle {
-                                id: sweep
-                                width: parent.width * 0.45; height: parent.height
-                                gradient: Gradient { orientation: Gradient.Horizontal
-                                    GradientStop { position: 0; color: "transparent" }
-                                    GradientStop { position: 0.5; color: Qt.alpha(Theme.accentPurple, 0.45) }
-                                    GradientStop { position: 1; color: "transparent" } }
-                                NumberAnimation on x { running: sweep.visible; loops: Animation.Infinite; from: -sweep.width; to: sweep.parent.width; duration: 1100; easing.type: Easing.InOutSine }
-                            }
-                        }
                         // al terminar, el botón da un pequeño salto al pasar a «Abrir»
                         property bool wasBusy: false
                         Connections {
