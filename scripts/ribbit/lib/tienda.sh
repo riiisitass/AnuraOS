@@ -138,6 +138,10 @@ _tienda_accion() {  # instalar|desinstalar <origen> <id> [--progreso]
     if (($# == 3)); then [[ $3 == --progreso ]] || _tienda_uso; RIBBIT_PROGRESO=1; fi
     _tienda_validar "$1" "$2"
     local origen=$1 id=$2
+    # cancelado desde la Tienda (Ctrl+C): se sale ahí mismo, sin intentar el camino de respaldo
+    trap 'exit 130' INT
+    # flatpak solo muestra el porcentaje en una terminal y sin este modo
+    local callado=(--noninteractive); [[ -t 1 ]] && callado=()
     if [[ $origen == repo ]]; then
         local reexec=("$accion" "$origen" "$id")
         ((RIBBIT_PROGRESO)) && reexec+=(--progreso)
@@ -152,11 +156,13 @@ _tienda_accion() {  # instalar|desinstalar <origen> <id> [--progreso]
     if [[ $origen == flatpak ]]; then
         command -v flatpak >/dev/null || ribbit_paso_die "Flatpak no está instalado."
         if [[ $accion == instalar ]]; then
+            flatpak remotes --system --columns=name 2>/dev/null | grep -qx flathub ||
+                flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo >&2
             ribbit_paso descargar "Descargando $id"
-            ribbit_run flatpak install --system -y --noninteractive --no-deploy flathub "$id" ||
+            ribbit_run flatpak install --system -y "${callado[@]}" --no-deploy flathub "$id" ||
                 ribbit_paso_die "No se pudo descargar $id de Flathub."
             ribbit_paso instalar "Instalando $id"
-            ribbit_run flatpak install --system -y --noninteractive flathub "$id" ||
+            ribbit_run flatpak install --system -y "${callado[@]}" flathub "$id" ||
                 ribbit_paso_die "No se pudo instalar $id."
             _tienda_post_install_flatpak "$id"
         else
@@ -164,7 +170,7 @@ _tienda_accion() {  # instalar|desinstalar <origen> <id> [--progreso]
             # la instalación donde está (sistema o tu cuenta): con Flathub en las dos, sin elegir flatpak se niega
             local inst=--system
             flatpak info --user "$id" >/dev/null 2>&1 && ! flatpak info --system "$id" >/dev/null 2>&1 && inst=--user
-            ribbit_run flatpak uninstall "$inst" -y --noninteractive "$id" || ribbit_paso_die "No se pudo desinstalar $id."
+            ribbit_run flatpak uninstall "$inst" -y "${callado[@]}" "$id" || ribbit_paso_die "No se pudo desinstalar $id."
         fi
     elif [[ $accion == instalar ]]; then
         # el live no trae listas de paquetes (archiso las borra al armar la ISO): se leen antes. No se actualiza

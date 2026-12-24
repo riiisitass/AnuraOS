@@ -24,16 +24,22 @@ PanelWindow {
         { id: "files",    label: "Archivos",      theme: "anura-archivos",             cmd: ["thunar"],        match: "thunar|nautilus|dolphin" },
         { id: "terminal", label: "Terminal",      theme: "anura-terminal",          cmd: ["kitty"],         match: "kitty" },
         { id: "games",    label: "Juegos",        theme: "steam",                     cmd: ["steam"],         match: "steam" },
-        { id: "store",    label: "Anura Store", theme: "anura-tienda",            cmd: [],              match: "anura-store" }
+        { id: "store",    label: "Anura Store", theme: "anura-tienda",            cmd: [],              match: "", title: "Anura Store", app: "store" }
     ]
 
     // En la sesión live (Figma Frame 18) el dock suma «Instalar AnuraOS»
     readonly property bool live: Quickshell.env("USER") === "liveuser" || Quickshell.env("ANURA_LIVE") === "1"
     readonly property var liveApps: live ? [{ id: "installer", label: "Instalar AnuraOS", theme: "anura-instalar", cmd: ["sh", "-c", "pkexec calamares || sudo -E calamares"], match: "calamares" }] : []
 
+    // clases con que puede venir su ventana: el id completo y, en los de Flatpak, su última parte («org.vinegarhq.Sober»
+    // abre ventanas «sober» y «sober_services»)
+    function classesOf(id) {
+        const low = id.replace(/\.desktop$/, "").toLowerCase(), last = low.split(".").pop(), esc = t => t.replace(/[.+*?()|[\]\\^$]/g, "\\$&")
+        return last !== low && last.length > 3 ? [esc(low), esc(last) + "(_.*)?"] : [esc(low)]
+    }
     function entryApp(e, id) {
         return { id: id, label: e.name, theme: e.icon || "application-x-executable", entry: e,
-                 match: "^" + id.replace(/\.desktop$/, "").toLowerCase().replace(/[.]/g, "\\.") + "$" }
+                 match: "^(" + classesOf(id).concat(classesOf(e.id)).join("|") + ")$" }
     }
     // Fijas + las que el usuario fijó desde el lanzador (Pins)
     readonly property var pinnedApps: fixedApps.concat(liveApps).concat(Pins.ids.map(id => {
@@ -50,16 +56,26 @@ PanelWindow {
             if (pinnedApps.some(a => a.match && new RegExp(a.match).test(low))) continue
             seen[low] = true
             const e = lookup(id)
+            // otra ventana de una app que ya está (Sober: «sober» y «sober_services»): un solo ícono para las dos
+            const same = e ? out.find(a => a.entry === e) : null
+            if (same) { same.match = same.match + "|^" + low.replace(/[.]/g, "\\.") + "$"; continue }
             out.push(e ? Object.assign(entryApp(e, id), { running: true })
                        : { id: id, label: t.title || id, theme: id, running: true, match: "^" + low.replace(/[.]/g, "\\.") + "$" })
         }
+        for (const a of shellApps) if (windowsOf(a).length) out.push(a)
         return out
     }
+    // ventanas del propio shell: todas comparten la clase org.quickshell y se distinguen por el título
+    readonly property var shellApps: [
+        { id: "anura-personalizar", label: "Personalizar", theme: "preferences-system", match: "", title: "Personalizar", app: "personalizar", running: true },
+        { id: "anura-clips", label: "Clips", theme: "video-x-generic", match: "", title: "Clips", app: "clips", running: true }]
     // la clase de la ventana no siempre es el nombre del .desktop («sober» → org.vinegarhq.Sober)
     function lookup(id) {
         const low = id.toLowerCase(), all = DesktopEntries.applications.values
         return DesktopEntries.heuristicLookup(id) ?? all.find(x => x.id.toLowerCase() === low)
-            ?? all.find(x => x.id.toLowerCase().split(".").pop() === low.split(".").pop()) ?? null
+            ?? all.find(x => x.id.toLowerCase().split(".").pop() === low.split(".").pop())
+            // ventana auxiliar con apellido: «sober_services» → org.vinegarhq.Sober
+            ?? all.find(x => { const n = x.id.toLowerCase().split(".").pop(); return n.length > 3 && low.startsWith(n + "_") }) ?? null
     }
     // papelera opcional al final (como en macOS): clic la abre, se llena de ícono cuando tiene algo
     readonly property var trashApp: Prefs.dockTrash ? [{ id: "trash", label: "Papelera", theme: Desk.trashFull ? "user-trash-full" : "user-trash", match: "" }] : []
@@ -67,6 +83,7 @@ PanelWindow {
 
     // ventanas abiertas de una app
     function windowsOf(app) {
+        if (app.title) return ToplevelManager.toplevels.values.filter(t => t.appId === "org.quickshell" && t.title === app.title)
         if (!app.match) return []
         const re = new RegExp(app.match)
         return ToplevelManager.toplevels.values.filter(t => re.test((t.appId || "").toLowerCase()))
@@ -78,7 +95,6 @@ PanelWindow {
     function activate(app, src) {
         if (app.id === "ribbit") { dock.ribbitRequested(); return }
         if (app.id === "start") { dock.launcherRequested(); return }
-        if (app.id === "store") { Overlays.app("store"); return }
         // con el lanzador abierto el dock queda encima de su velo: abrir una app desde aquí lo cierra
         if (Overlays.active === "launcher") Overlays.close()
         if (app.id === "trash") { Quickshell.execDetached(["thunar", "trash:///"]); return }
@@ -117,6 +133,7 @@ PanelWindow {
         // mientras la app todavía está abriendo, más clics no abren otra copia
         // (antes, varios clics seguidos abrían una ventana por clic y trababan el equipo)
         if (launching === app.id) return
+        if (app.app) { Overlays.app(app.app); return }
         launching = app.id; launchEnd.restart()
         if (app.entry) { AppProc.launch(app.entry); return }
         console.log("[dock] abrir:", app.label, app.cmd.join(" "))
@@ -500,6 +517,15 @@ PanelWindow {
                             themeName: slot.modelData.theme
                             size: Theme.dockTile
                         }
+                    }
+
+                    // avance de lo que la Tienda está instalando, aunque su ventana esté cerrada
+                    Rectangle {
+                        visible: slot.modelData.id === "store" && StoreTask.active
+                        x: 6; y: tile.height - 9; z: 4; width: Theme.dockTile - 12; height: 5; radius: 2.5
+                        color: Qt.rgba(0, 0, 0, 0.45)
+                        Rectangle { width: Math.max(height, parent.width * StoreTask.progress); height: parent.height; radius: 2.5; color: "white"
+                                    Behavior on width { NumberAnimation { duration: Motion.ambient; easing.type: Easing.OutCubic } } }
                     }
 
                     // Puntos de app abierta: uno por ventana (hasta 3); la app al frente, alargado

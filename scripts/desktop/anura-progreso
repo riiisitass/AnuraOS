@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+# AnuraOS: corre una tarea de Anura Store sin terminal y va contando cómo va (la lanza shell/services/StoreTask.qml).
+#   anura-progreso programa [argumentos…]
+# pacman y flatpak solo dan el porcentaje a una terminal: se les pone una propia (pty) y se lee de ahí.
+# Salida, una línea por novedad, separada por tabuladores:
+#   paso <texto> · pct <0-100> · cancelable <0|1> · fin <ok|err|cancelado> <mensaje>
+# Entrada: «cancelar» la corta (Ctrl+C en su terminal, que también vale para lo que corre como administrador).
+# Mientras pacman ya está copiando archivos al sistema no se corta: quedaría una app a medias.
+import errno, fcntl, os, pty, re, select, signal, struct, sys, termios, time
+
+LOG = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "anura", "tienda.log")
+ANSI = re.compile(rb"\x1b(\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(\x07|\x1b\\)|[@-Z\\-_])")
+# tramo de la barra que ocupa cada paso de ribbit
+TRAMOS = {"preparar": (0, 3), "listas": (3, 8), "descargar": (8, 85), "instalar": (85, 100),
+          "buscar": (0, 6), "instantanea": (6, 8), "paquetes": (8, 85), "flatpak": (85, 97), "firmware": (97, 99)}
+
+
+class Tarea:
+    def __init__(self):
+        self.tramo = (0, 100); self.pct = -1; self.copiando = False; self.cancelable = True
+        self.fin = None; self.cancelado = False; self.ultimo_error = ""
+
+    def di(self, *campos):
+        try:
+            sys.stdout.write("\t".join(str(c) for c in campos) + "\n"); sys.stdout.flush()
+        except OSError:
+            pass                            # el escritorio se reinició: la instalación sigue igual
+
+    def puede(self, si):
+        if si != self.cancelable:
+            self.cancelable = si; self.di("cancelable", int(si))
+
+    def avanza(self, fraccion):
+        a, b = self.tramo
+        n = int(a + (b - a) * max(0.0, min(1.0, fraccion)))
+        if n > self.pct:                    # nunca retrocede
+            self.pct = n; self.di("pct", n)
+
+    def linea(self, t):
+        c = t.split("\t")
+        if c[0] == "paso" and len(c) > 2:
+            self.tramo = TRAMOS.get(c[1], self.tramo); self.copiando = False
+            if c[2].startswith("Desinstalando"):
+                self.tramo = (3, 100)
+            self.di("paso", c[2]); self.avanza(0)
+            self.puede(not c[2].startswith("Desinstalando"))
+            return
+        if c[0] == "fin" and len(c) > 2:
+            self.fin = (c[1], c[2]); return
+        if c[0] in ("aviso", "log"):
+            return
+        if re.match(r"\s*error: ", t):
+            self.ultimo_error = t.strip()[7:]
+        if "Processing package changes" in t:
+            self.copiando = True; self.puede(False); self.di("paso", "Instalando"); return
+        p = re.search(r"(\d{1,3})%", t)
+        # pacman copiando: «(3/10) installing foo [####] 45%»
+        m = re.match(r"\s*\((\d+)/(\d+)\)", t)
+        if m and self.copiando:
+            i, n = int(m[1]), max(1, int(m[2]))
+            f = (i - 1 + (int(p[1]) / 100 if p else 1)) / n
+            self.avanza(0.8 + 0.2 * f if self.tramo[1] - self.tramo[0] > 20 else f); return
+        if not p:
+            return
+        v = int(p[1]) / 100
+        m = re.search(r"(\d+)/(\d+)", t)
+        if t.lstrip().startswith("Total"):  # pacman bajando varios: la línea del total
+            self.avanza(0.8 * v)
+        elif re.match(r"\s*(Installing|Updating|Uninstalling)", t):     # flatpak: «Installing 2/3… ███ 45%»
+            self.avanza((int(m[1]) - 1 + v) / max(1, int(m[2])) if m else v)
+        elif not m and "[" in t and not self.varios:
+            self.avanza(0.8 * v)
+
+    varios = False
+
+
+def main():
+    if len(sys.argv) < 2:
+        sys.exit("Uso: anura-progreso programa [argumentos…]")
+    t = Tarea()
+    os.makedirs(os.path.dirname(LOG), exist_ok=True)
+    pid, fd = pty.fork()
+    if pid == 0:
+        os.environ.update(LC_ALL="C.UTF-8", LANGUAGE="C", TERM="xterm")   # mensajes en un solo idioma para leerlos
+        try:
+            os.execvp(sys.argv[1], sys.argv[1:])
+        except OSError as e:
+            print(f"fin\terr\tNo se pudo abrir {sys.argv[1]}: {e.strerror}"); os._exit(127)
+    fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", 40, 140, 0, 0))
+
+    def cortar(*_):
+        if t.cancelable and not t.cancelado:
+            t.cancelado = True
+            t.di("paso", "Cancelando"); os.write(fd, b"\x03")
+    signal.signal(signal.SIGTERM, cortar)
+    signal.signal(signal.SIGPIPE, signal.SIG_IGN)
+    oye = [fd, 0]; resto = b""; entrada = b""; desde = 0
+    with open(LOG, "wb") as log:
+        while True:
+            try:
+                listos, _, _ = select.select(oye, [], [], 1)
+            except InterruptedError:
+                continue
+            if t.cancelado:
+                desde = desde or time.monotonic()
+                if time.monotonic() - desde > 5:                 # no hizo caso: otra vez
+                    desde = time.monotonic(); os.write(fd, b"\x03")
+            if 0 in listos:
+                d = os.read(0, 4096)
+                if not d:
+                    oye.remove(0)
+                entrada += d
+                if b"cancelar\n" in entrada:
+                    entrada = b""; cortar()
+            if fd not in listos:
+                continue
+            try:
+                d = os.read(fd, 65536)
+            except OSError as e:
+                if e.errno != errno.EIO:
+                    raise
+                d = b""
+            if not d:
+                break
+            log.write(d); log.flush()
+            *lineas, resto = re.split(rb"[\r\n]+", ANSI.sub(b"", resto + d))
+            if any(l.lstrip().startswith(b"Total") for l in lineas):
+                t.varios = True
+            # las barras se repintan sin salto de línea al final: lo que queda también se lee
+            for l in lineas + ([resto] if b"%" in resto else []):
+                if l.strip():
+                    t.linea(l.decode(errors="replace"))
+    _, estado = os.waitpid(pid, 0)
+    r = os.waitstatus_to_exitcode(estado)
+    if t.fin and t.fin[0] == "ok" or (r == 0 and not t.fin):
+        t.di("pct", 100); t.di("fin", "ok", t.fin[1] if t.fin else "")
+        return 0
+    if t.cancelado or r in (126, 130, -signal.SIGINT):           # 126: se cerró el cuadro de la contraseña
+        t.di("fin", "cancelado", ""); return 1
+    t.di("fin", "err", (t.fin[1] if t.fin else "") or t.ultimo_error or f"Terminó con el código {r}")
+    return 1
+
+
+sys.exit(main())

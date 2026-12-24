@@ -26,6 +26,10 @@ FloatingWindow {
     // si ya estaba abierta (por ejemplo detrás de Personalizar), abrirla otra vez la trae al frente
     function open() {
         if (visible && heading !== "") {
+            // minimizada: vuelve al escritorio actual
+            const h = Hyprland.toplevels.values.find(t => t.title === heading && t.workspace && t.workspace.name.indexOf("special:minimizadas") === 0)
+            if (h && Hyprland.focusedWorkspace)
+                Hyprland.dispatch("hl.dsp.window.move({ workspace = '" + Hyprland.focusedWorkspace.id + "', follow = false, window = 'address:0x" + h.address + "' })")
             // enfocar una ventana flotante no la sube: además se trae arriba de la pila
             Hyprland.dispatch("hl.dsp.focus({ window = 'title:^(" + heading + ")$' })")
             Hyprland.dispatch("hl.dsp.window.bring_to_top()")
@@ -47,6 +51,16 @@ FloatingWindow {
         }
     }
 
+    // al cerrar un panel del shell (lanzador, menú) Hyprland a veces daba por enfocada la ventana sin devolverle el
+    // teclado: el mouse andaba y no se podía escribir hasta reabrirla. Un clic sin foco lo pide de nuevo.
+    Item {
+        id: focusFix
+        anchors.fill: parent
+        TapHandler {
+            acceptedButtons: Qt.LeftButton; gesturePolicy: TapHandler.DragThreshold
+            onPressedChanged: if (pressed && !focusFix.Window.active) Hyprland.dispatch("hl.dsp.focus({ window = 'title:^(" + win.heading + ")$' })")
+        }
+    }
     GlassPanel {
         anchors.fill: parent
         elevated: true
@@ -120,6 +134,8 @@ FloatingWindow {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
                                 if (parent.modelData.act === "max") Hyprland.dispatch("hl.dsp.window.fullscreen({ mode = 'maximized' })")
+                                // minimizar la esconde como a cualquier otra: sigue en el dock y vuelve con un clic
+                                else if (parent.modelData.act === "min") Hyprland.dispatch("hl.dsp.window.move({ workspace = 'special:minimizadas', follow = false, window = 'title:^(" + win.heading + ")$' })")
                                 else win.visible = false
                             }
                         }

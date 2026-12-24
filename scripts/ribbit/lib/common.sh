@@ -54,9 +54,10 @@ ribbit_paso_die() {
     ribbit_die "$1"
 }
 
-# Ejecuta un comando; con --progreso cada línea de su salida sale como «log».
+# Ejecuta un comando; con --progreso cada línea de su salida sale como «log». Si la interfaz le puso una terminal
+# propia (anura-progreso), va directo: así pacman y flatpak muestran su porcentaje.
 ribbit_run() {
-    if ((RIBBIT_PROGRESO)); then
+    if ((RIBBIT_PROGRESO)) && ! [[ -t 1 ]]; then
         "$@" 2>&1 | while IFS= read -r linea; do ribbit_tsv log "${linea//$'	'/ }"; done
         return "${PIPESTATUS[0]}"
     fi
