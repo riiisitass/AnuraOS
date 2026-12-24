@@ -2075,6 +2075,8 @@ AppWindow {
                 property bool loaded: false
                 property string open: ""         // appid desplegado
                 property var cfg: ({})           // ajustes del juego desplegado
+                property bool cfgReady: false    // ya se leyeron: antes, un clic guardaba solo ese ajuste y borraba los demás
+                property bool hybrid: false      // portátil con NVIDIA aparte: sin elegir nada, el juego la usa
                 property var diag: null          // diagnóstico del juego desplegado
                 property bool prefixArmed: false
                 Timer { id: prefixDisarm; interval: 6000; onTriggered: juegos.prefixArmed = false }
@@ -2082,16 +2084,32 @@ AppWindow {
                 function toggle(id) {
                     prefixArmed = false
                     if (open === id) { open = ""; return }
-                    open = id; cfg = ({}); diag = null
+                    open = id; cfg = ({}); cfgReady = false; diag = null
                     // se corta la lectura del juego anterior: si llegaba tarde, sus ajustes se guardaban en este
                     cfgProc.running = false; diagProc.running = false
                     cfgProc.command = ["anura-juegos", "ajustes", id]; cfgProc.running = true
                     diagProc.command = ["anura-juegos", "diagnostico", id]; diagProc.running = true
                 }
                 function set(k, v) {
+                    if (!cfgReady) return
                     const c = Object.assign({}, cfg); c[k] = v; cfg = c
-                    Quickshell.execDetached(["anura-juegos", "ajustes", open, JSON.stringify(c)])
+                    saveProc.todo = saveProc.todo.filter(t => t[0] !== open).concat([[open, JSON.stringify(c)]])
+                    saveProc.next()
                 }
+                // de a uno y en orden: con dos clics seguidos, el primero podía terminar después y dejar lo viejo
+                Process {
+                    id: saveProc
+                    property var todo: []
+                    function next() {
+                        if (running || !todo.length) return
+                        command = ["anura-juegos", "ajustes"].concat(todo[0]); todo = todo.slice(1); running = true
+                    }
+                    onExited: code => {
+                        if (code !== 0) Notifs.toast("No se guardó el ajuste del juego", "Revisa el espacio en disco y vuelve a intentarlo", "dialog-warning-symbolic")
+                        Qt.callLater(next)
+                    }
+                }
+                Process { running: win.page === "juegos"; command: ["test", "-e", "/dev/dri/anura-dgpu"]; onExited: code => juegos.hybrid = code === 0 }
                 Connections {
                     target: win
                     function onPageChanged() { if (win.page === "juegos" && !juegos.loaded) listProc.running = true }
@@ -2101,7 +2119,10 @@ AppWindow {
                     command: ["anura-juegos", "lista"]
                     stdout: StdioCollector { onStreamFinished: { try { juegos.games = JSON.parse(text) } catch (e) { juegos.games = [] } juegos.loaded = true } }
                 }
-                Process { id: cfgProc; stdout: StdioCollector { onStreamFinished: { try { juegos.cfg = JSON.parse(text) } catch (e) {} } } }
+                Process { id: cfgProc; stdout: StdioCollector { onStreamFinished: {
+                    try { juegos.cfg = JSON.parse(text); juegos.cfgReady = true }
+                    catch (e) { if (text !== "") Notifs.toast("No se pudieron leer los ajustes del juego", "Cierra y vuelve a abrir el juego en la lista", "dialog-warning-symbolic") }
+                } } }
                 Process { id: diagProc; stdout: StdioCollector { onStreamFinished: { try { juegos.diag = JSON.parse(text) } catch (e) { juegos.diag = ({}) } } } }
                 Process {
                     id: fixProc
@@ -2241,7 +2262,8 @@ AppWindow {
                             visible: gRow.isOpen
                             x: Theme.space4; y: 56; width: parent.width - Theme.space4 * 2
                             spacing: Theme.space2
-                            ToggleRow { icon: "video-display-symbolic"; title: "Gráfica dedicada"; sub: "En portátiles con dos gráficas: el juego usa la potente"; checked: !!juegos.cfg.gpu; onToggled: on => juegos.set("gpu", on) }
+                            enabled: juegos.cfgReady
+                            ToggleRow { icon: "video-display-symbolic"; title: "Gráfica dedicada"; sub: "En portátiles con dos gráficas: el juego usa la potente"; checked: juegos.cfg.gpu ?? juegos.hybrid; onToggled: on => juegos.set("gpu", on) }
                             ToggleRow { icon: "utilities-system-monitor-symbolic"; title: "FPS en pantalla"; sub: "MangoHud: FPS, temperaturas y uso de la gráfica"; checked: !!juegos.cfg.mangohud; onToggled: on => juegos.set("mangohud", on) }
                             ToggleRow { icon: "preferences-desktop-display-symbolic"; title: "Proton con Wayland"; sub: "Menos latencia; si el juego falla, apágalo"; checked: !!juegos.cfg.wayland; onToggled: on => juegos.set("wayland", on) }
                             ToggleRow { icon: "zoom-in-symbolic"; title: "FSR de Proton"; sub: "Juega a menor resolución en pantalla completa y escala con FSR"; checked: !!juegos.cfg.fsr; onToggled: on => juegos.set("fsr", on) }

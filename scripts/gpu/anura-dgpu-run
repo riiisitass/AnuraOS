@@ -2,10 +2,11 @@
 # anura-dgpu-run: ejecuta un programa en la NVIDIA (prime-run) si hay una utilizable; si no, tal cual.
 # Utilizable = existe /dev/dri/anura-dgpu (regla udev de anura-settings) y el módulo está cargado.
 # No usa nvidia-smi: despertaría la RTX y anularía RTD3.
+# ANURA_DGPU=0 la desactiva (anura-juego la pone cuando apagas «Gráfica dedicada» en un juego).
 # Uso: anura-dgpu-run <programa> [args]   (en Steam: anura-dgpu-run %command%)
 r=${RIBBIT_ROOT:-}
 r=${r%/}
-if [[ -e $r/dev/dri/anura-dgpu && -r $r/proc/driver/nvidia/version ]] && command -v prime-run >/dev/null; then
+if [[ ${ANURA_DGPU:-1} != 0 && -e $r/dev/dri/anura-dgpu && -r $r/proc/driver/nvidia/version ]] && command -v prime-run >/dev/null; then
     exec prime-run "$@"
 fi
 exec "$@"

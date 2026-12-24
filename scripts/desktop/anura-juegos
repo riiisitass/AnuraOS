@@ -192,19 +192,28 @@ def reiniciar_prefijo(appid):
 def ajustes(appid="", nuevo=""):
     try:
         todo = json.load(open(AJUSTES, encoding="utf-8"))
-    except (OSError, ValueError):
+        if not isinstance(todo, dict):
+            raise ValueError
+    except OSError:
         todo = {}
+    except ValueError:
+        # archivo dañado: se aparta en vez de pisarlo, porque tiene los ajustes de todos los juegos
+        todo = {}
+        if nuevo:
+            os.replace(AJUSTES, AJUSTES + ".roto")
     if not nuevo:
         print(json.dumps(todo.get(appid, {}) if appid else todo, ensure_ascii=False))
         return
     datos = json.loads(nuevo)
-    if any(datos.values()):
+    # «gpu: false» se guarda: es «no uses la NVIDIA», distinto de no haberlo tocado (automático)
+    if any(datos.values()) or datos.get("gpu") is False:
         todo[appid] = datos
     else:
         todo.pop(appid, None)
     os.makedirs(os.path.dirname(AJUSTES), exist_ok=True)
     tmp = AJUSTES + ".tmp"
-    json.dump(todo, open(tmp, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(todo, f, ensure_ascii=False, indent=1)
     os.replace(tmp, AJUSTES)
     print("ok")
 
