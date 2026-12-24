@@ -139,7 +139,7 @@ OverlayWindow {
                             width: 7; height: 7; radius: 3.5
                             color: Theme.accentPurple
                             SequentialAnimation on opacity {
-                                running: Ribbit.busy
+                                running: Ribbit.busy && !Ribbit.streaming && win.shown     // con la respuesta ya saliendo no se ven
                                 loops: Animation.Infinite
                                 PauseAnimation { duration: index * 140 }
                                 NumberAnimation { to: 0.25; duration: Motion.ambient }
