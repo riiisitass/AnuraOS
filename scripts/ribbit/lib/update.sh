@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# ribbit update [--from <carpeta>] [--progreso]
+# ribbit update [--from <carpeta>] [--drivers] [--progreso]
 # --progreso: stdout solo con líneas TSV para la interfaz (paso, log, aviso y fin al final).
 
 # Comprueba que cada kernel CachyOS que sube tenga su módulo NVIDIA con la misma versión en los repos.
@@ -16,6 +16,31 @@ _update_check_nvidia() {
             ribbit_paso_die "El módulo NVIDIA para el kernel $nueva aún no está publicado. Hoy no se actualiza nada; prueba mañana."
         fi
     done < <(pacman "${PACCONF[@]}" -Qu 2>/dev/null)
+}
+
+# Paquetes de la gráfica de este equipo, para volver a instalarlos (--drivers). Los de NVIDIA salen de [cachyos], igual
+# que sus módulos del kernel (iso/profile/packages.x86_64): mezclados con los de Arch, pacman no resuelve.
+_update_drivers() {
+    local d id k repo='' nuevas=0
+    grep -q '^\[cachyos\]' "$RIBBIT_ROOT/etc/pacman.conf" && repo=cachyos/
+    local -A p=([mesa]=1 [lib32-mesa]=1 [linux-firmware]=1)
+    for d in "$RIBBIT_ROOT"/sys/bus/pci/devices/*; do
+        [[ $(cat "$d/class" 2>/dev/null) == 0x03* ]] || continue
+        case $(cat "$d/vendor" 2>/dev/null) in
+            0x1002) p[vulkan-radeon]=1; p[lib32-vulkan-radeon]=1 ;;
+            0x8086) p[vulkan-intel]=1; p[lib32-vulkan-intel]=1 ;;
+            0x10de)     # nvidia-open solo sirve de Turing (0x1e00) en adelante; las anteriores usan nouveau
+                id=$(cat "$d/device" 2>/dev/null)
+                [[ $id =~ ^0x[0-9a-fA-F]+$ ]] && ((id >= 0x1e00)) && nuevas=1 ;;
+        esac
+    done
+    if ((nuevas)); then
+        p[${repo}nvidia-utils]=1; p[${repo}lib32-nvidia-utils]=1
+        for k in linux-cachyos linux-cachyos-lts; do
+            pacman -Q "$k" &>/dev/null && p[${repo}$k-nvidia-open]=1
+        done
+    fi
+    printf '%s\n' "${!p[@]}" | sort
 }
 
 # pacman.conf temporal con solo [options] del sistema y [anura] apuntando a la carpeta del USB.
@@ -56,18 +81,24 @@ _update_vigilar_padre() {
 RIBBIT_SYNC_TIMEOUT=${RIBBIT_SYNC_TIMEOUT:-120}
 
 cmd_update() {
-    local from=''
+    local from='' drivers=()
     while (($#)); do
         case $1 in
             --from)
                 [[ -n ${2:-} ]] || { ribbit_say err "Falta la carpeta: ribbit update --from <carpeta>"; exit 2; }
                 from=$(readlink -f "$2"); shift 2 ;;
             --progreso) RIBBIT_PROGRESO=1; shift ;;
+            --drivers) mapfile -t drivers < <(_update_drivers); shift ;;
             *) ribbit_say err "Opción desconocida: $1"; exit 2 ;;
         esac
     done
+    if ((${#drivers[@]})); then
+        [[ -z $from ]] || { ribbit_say err "--drivers y --from no van juntos."; exit 2; }
+        ribbit_is_live && ribbit_paso_die "Los drivers se reparan en el sistema instalado, no en la sesión en vivo."
+    fi
     local reexec=()
-    [[ -n $from ]] && reexec=(--from "$from")
+    ((${#drivers[@]})) && reexec+=(--drivers)
+    [[ -n $from ]] && reexec+=(--from "$from")
     ((RIBBIT_PROGRESO)) && reexec+=(--progreso)
     ribbit_need_root "${reexec[@]}"
 
@@ -110,7 +141,16 @@ cmd_update() {
     fi
 
     ribbit_paso paquetes "Actualizando paquetes…"
-    ribbit_run pacman "${PACCONF[@]}" -Su --noconfirm || ribbit_paso_die "pacman falló. Puedes volver atrás con: ribbit rollback"
+    # con --drivers, además vuelve a instalar los de la gráfica. Va junto a la actualización: solos quedarían de otra
+    # versión que el kernel, que es justo lo que los rompe
+    ribbit_run pacman "${PACCONF[@]}" -Su --noconfirm "${drivers[@]}" || ribbit_paso_die "pacman falló. Puedes volver atrás con: ribbit rollback"
+    if ((${#drivers[@]})); then
+        ribbit_paso firmware "Preparando el arranque…"
+        ribbit_run mkinitcpio -P || ribbit_aviso "mkinitcpio terminó con avisos."
+        if ((RIBBIT_PROGRESO)); then ribbit_tsv fin ok "Reinicia el equipo para usarlos."
+        else ribbit_say ok "Drivers reinstalados. Reinicia el equipo para usarlos."; fi
+        return
+    fi
 
     if [[ -z $from ]]; then
         if command -v paru >/dev/null; then
