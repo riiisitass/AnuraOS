@@ -19,12 +19,16 @@ Singleton {
     property bool _target: true
 
     function set(dark) {
+        // el cambio anterior todavía no se aplicó: solo cambia a dónde va. Comparar con Theme.isDark aquí perdía el
+        // segundo de dos toques seguidos
+        if (_pending) { _target = dark; return }
         if (dark === Theme.isDark) return
-        if (showing || grab.running || SystemStatus.gameMode) { Theme.isDark = dark; return }
+        if (showing || SystemStatus.gameMode) { Theme.isDark = dark; return }
         _target = dark
         grab.running = true
     }
-    function toggle() { set(!Theme.isDark) }
+    readonly property bool _pending: grab.running || swap.running
+    function toggle() { set(!(_pending ? _target : Theme.isDark)) }
     function cleanup() {
         Quickshell.execDetached(["sh", "-c", 'rm -f -- "$1"/anura-tema-*.png', "limpiar", root.dir])
         gc()
