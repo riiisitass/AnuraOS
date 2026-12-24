@@ -47,7 +47,7 @@ cmd_caja() {
             local nombre="anura-$que" imagen
             imagen=$(_caja_imagen "$que")
             _caja_herramientas
-            if ! distrobox list --no-color 2>/dev/null | awk -F'|' '{gsub(/ /, "", $2); print $2}' | grep -qx "$nombre"; then
+            if ! grep -qx "$nombre" <<<"$(distrobox list --no-color 2>/dev/null | awk -F'|' '{gsub(/ /, "", $2); print $2}')"; then
                 ribbit_say info "Creando la caja $nombre ($imagen); la primera vez descarga unos 30-80 MB…"
                 distrobox create --yes --name "$nombre" --image "$imagen" || ribbit_die "No se pudo crear la caja."
             fi
