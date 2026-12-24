@@ -23,6 +23,9 @@ AppWindow {
     function gameEnv(file, line) {
         Quickshell.execDetached(["sh", "-c", 'd="${XDG_CONFIG_HOME:-$HOME/.config}/environment.d"; mkdir -p "$d"; if [ -n "$2" ]; then printf "%s\\n" "$2" > "$d/$1"; else rm -f "$d/$1"; fi', "juegos", file, line])
     }
+    // con uno de estos en marcha, cerrar la ventana no la libera: al liberarla se cortaba y nunca avisaba cómo terminó
+    readonly property bool working: mitigRun.running || dnsRun.running || batRun.running || gpuRun.running || actRun.running
+                                    || saveProc.running || fixProc.running || respProc.running
     property bool mitigOff: false
     property string gpuMode: "none"   // hybrid | integrated | none (sin dos gráficas no se muestra)
     property bool gpuArmed: false

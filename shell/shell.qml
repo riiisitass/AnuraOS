@@ -187,7 +187,7 @@ ShellRoot {
         onActiveChanged: if (!active) Qt.callLater(gc)
         Personalizar { onVisibleChanged: if (!visible) persOff.restart() }
     }
-    Timer { id: persOff; interval: 8000; onTriggered: if (persL.item && !persL.item.visible) persL.active = false }
+    Timer { id: persOff; interval: 8000; onTriggered: if (persL.item && !persL.item.visible) { if (persL.item.working) restart(); else persL.active = false } }
     LazyLoader {
         id: storeL
         onActiveChanged: if (!active) Qt.callLater(gc)
