@@ -148,7 +148,7 @@ cmd_update() {
     # versión que el kernel, que es justo lo que los rompe
     ribbit_run pacman "${PACCONF[@]}" -Su --noconfirm "${drivers[@]}" || ribbit_paso_die "pacman falló. Puedes volver atrás con: ribbit rollback"
     if ((${#drivers[@]})); then
-        ribbit_paso firmware "Preparando el arranque…"
+        ribbit_paso arranque "Preparando el arranque…"
         ribbit_run mkinitcpio -P || ribbit_aviso "mkinitcpio terminó con avisos."
         if ((RIBBIT_PROGRESO)); then ribbit_tsv fin ok "Reinicia el equipo para usarlos."
         else ribbit_say ok "Drivers reinstalados. Reinicia el equipo para usarlos."; fi
