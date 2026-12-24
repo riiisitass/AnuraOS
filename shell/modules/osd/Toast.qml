@@ -34,13 +34,34 @@ PanelWindow {
         function onToastRequested(t) {
             // Con el centro de notificaciones abierto no hace falta el toast
             if (Overlays.active === "control" || Notifs.doNotDisturb) return
-            win.current = t
-            win.showing = true
-            life.restart()
+            if (!win.showing && !nextLater.running) { win.present(t); return }
+            // el mismo aviso otra vez (un porcentaje, un mensaje repetido): se pone al día en su lugar
+            const same = x => x && x.summary === t.summary && x.appName === t.appName
+            if (same(win.current) && win.showing) { win.present(t); return }
+            const i = win.queue.findIndex(same)
+            win.queue = i >= 0 ? win.queue.map((x, k) => k === i ? t : x) : win.queue.concat([t]).slice(-8)
+            win.hurry()
         }
     }
-
-    function isPath(s) { return s && (s.startsWith("/") || s.startsWith("file:") || s.startsWith("image:")) }
+    // en fila: el que espera no borra al que se está leyendo. Si hay otro esperando, uno sin botones cede a los 2 s;
+    // uno con botones se queda su tiempo completo
+    property var queue: []
+    property double shownAt: 0
+    function present(t) { current = t; showing = true; shownAt = Date.now(); life.restart(); hurry() }
+    function hurry() {
+        if (!queue.length || !showing || (current.actions || []).length) { giveWay.stop(); return }
+        giveWay.interval = Math.max(1, 2000 - (Date.now() - shownAt)); giveWay.restart()
+    }
+    Timer { id: giveWay; onTriggered: if (hover.hovered) { interval = 500; restart() } else win.showing = false }
+    onShowingChanged: if (!showing) { giveWay.stop(); if (queue.length) nextLater.restart() }
+    Timer {
+        id: nextLater; interval: Motion.fast + 60
+        onTriggered: {
+            if (Overlays.active === "control" || Notifs.doNotDisturb) win.queue = []
+            if (!win.queue.length) return
+            const t = win.queue[0]; win.queue = win.queue.slice(1); win.present(t)
+        }
+    }
 
     GlassPanel {
         // cristal ahumado como el resto del escritorio
@@ -59,29 +80,11 @@ PanelWindow {
         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
         Behavior on dy { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.1 } }
 
-        Rectangle {
+        NotifBadge {
             id: badge
             x: Theme.space3; y: Theme.space3
-            width: 40; height: 40; radius: 11
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: Theme.accentPurple }
-                GradientStop { position: 1.0; color: Theme.accentPurple }
-            }
-            Image {
-                anchors.centerIn: parent
-                visible: win.current && win.isPath(win.current.icon)
-                width: 28; height: 28
-                source: visible ? (win.current.icon.startsWith("/") ? Paths.url(win.current.icon) : win.current.icon) : ""
-                sourceSize: Qt.size(56, 56)
-                fillMode: Image.PreserveAspectFit
-            }
-            Icon {
-                anchors.centerIn: parent
-                visible: !(win.current && win.isPath(win.current.icon))
-                themeName: win.current && win.current.icon ? win.current.icon : "preferences-system-notifications-symbolic"
-                size: 22
-            }
+            icon: win.current ? win.current.icon : ""
+            photo: win.current ? win.current.photo || "" : ""
         }
 
         Column {
@@ -95,7 +98,7 @@ PanelWindow {
                     text: win.current ? win.current.summary : ""
                     font.weight: Font.DemiBold
                 }
-                Txt { id: when; width: implicitWidth; text: (win.current && win.current.appName && win.current.appName !== "notify-send" ? win.current.appName + " · " : "") + "ahora"; font.pixelSize: Theme.labelSize; color: Theme.textSecondary }
+                Txt { id: when; width: implicitWidth; text: (win.current && win.current.appName && win.current.appName !== "notify-send" ? win.current.appName + " · " : "") + (win.queue.length ? "+" + win.queue.length : "ahora"); font.pixelSize: Theme.labelSize; color: Theme.textSecondary }
             }
             Txt {
                 width: parent.width
