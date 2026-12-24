@@ -628,13 +628,17 @@ echo "$t|$g|$gt|$ps"`, "extra", root._askGpu ? "1" : "0"]
     }
     // batería bajo 15 % y sin cargador: pasa sola a Ahorro de energía; al enchufar vuelve al perfil de antes
     property string _beforeSaver: ""
-    readonly property bool _lowBat: _bat !== null && hasBattery && battery > 0 && battery <= 0.15 && !charging
-    on_LowBatChanged: {
+    // (manda el cargador, no el estado «cargando»: ese puede tardar o no llegar nunca y el ahorro se quedaba puesto)
+    readonly property bool _lowBat: hasBattery && battery > 0 && battery <= 0.15 && UPower.onBattery
+    on_LowBatChanged: _saver()
+    Connections { target: UPower; function onOnBatteryChanged() { root._saver() } }
+    function _saver() {
         if (_lowBat && powerProfile && powerProfile !== "power-saver") {
             _beforeSaver = powerProfile; setPowerProfile("power-saver")
             Avisos.chip("Ahorro de energía activado", "battery-caution-symbolic", true)     // el aviso de batería baja ya salió al 20 %
-        } else if (!_lowBat && charging && _beforeSaver) {
-            setPowerProfile(_beforeSaver); _beforeSaver = ""
+        } else if (!UPower.onBattery && _beforeSaver) {
+            if (powerProfile === "power-saver") setPowerProfile(_beforeSaver)      // si elegiste otro a mano, se respeta
+            _beforeSaver = ""
         }
     }
     function setPowerProfile(p) {
