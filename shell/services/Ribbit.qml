@@ -94,8 +94,8 @@ Singleton {
     // Cerrar Ribbit de verdad: corta la respuesta en curso y le pide a Ollama que saque el modelo
     // de la memoria ahora (keep_alive 0), en vez de dejarlo cargado ocupando RAM
     function unload() {
-        if (_xhr) { try { _xhr.abort() } catch (e) {} }
-        busy = false; streaming = false
+        stop(); _retryText = ""      // sin stop() el corte se tomaba por un fallo y decía que faltaba instalar el motor
+        if (!doctor.running) { busy = false; streaming = false }
         if (!model) return
         const x = new XMLHttpRequest()
         x.open("POST", endpoint.replace(/\/api\/chat$/, "") + "/api/generate")
@@ -150,6 +150,35 @@ Singleton {
         // y «no actives el modo juego» tampoco lo activa
         if ((/^(como|por ?que|para que|que (es|hace|hago|pasa|significa)|cuando|donde|mi|el|la|se)\s/.test(q) || /^no (?!molestar|se )/.test(q))
             && /(brillo|volumen|sonido|pantalla completa|mosaico|modo (oscuro|noche|claro|dia|juego)|wi-?fi|bluetooth|cafeina|activo|papelera|graba|no molestar|luz nocturna|se apague)/.test(q)) return ""
+        // lo que se anota o se recuerda va primero: «agrega tarea bajar el brillo» bajaba el brillo
+        // recordatorios y temporizador: «recuérdame en 10 minutos sacar la ropa», «temporizador de 5 min»
+        if ((m = q.match(/^(?:recuerdame|avisame)\s+en\s+(\d{1,4})\s*(min|minutos?|h|horas?|seg|segundos?)\s*(?:que\s+|de\s+|a\s+)?(.*)$/))) {
+            const n = +m[1], u = m[2][0], ms = n * (u === "h" ? 3600000 : u === "s" ? 1000 : 60000)
+            const what = t.replace(/^.*?\d+\s*\S+\s*(?:que\s+|de\s+|a\s+)?/i, "").trim() || "Tu recordatorio"
+            addReminder(Date.now() + ms, what)
+            return "Listo, te aviso en " + n + " " + (u === "h" ? "h" : u === "s" ? "s" : "min") + ": «" + what + "»."
+        }
+        if ((m = q.match(/^(?:pon(?: un)?|inicia(?: un)?)?\s*temporizador(?: de)?\s+(\d{1,4})\s*(min|minutos?|seg|segundos?)?/))) {
+            const n = +m[1], secs = /^s/.test(m[2] || "")
+            Timers.add(n * (secs ? 1000 : 60000), "")
+            return "Temporizador de " + n + (secs ? " segundos" : " minutos") + " en marcha."
+        }
+        if (/^(que recordatorios|mis recordatorios)/.test(q)) {
+            if (!reminders.length) return "No tienes recordatorios pendientes."
+            return "Pendientes: " + reminders.map(r => "«" + r.text + "» a las " + Qt.formatTime(new Date(r.at), "HH:mm")).join(", ") + "."
+        }
+        // notas y tareas del escritorio
+        if ((m = t.match(/^\s*(?:anota|apunta|nota:?)\s+(.+)$/i))) {
+            Desk.setNotes((Desk.notes ? Desk.notes + "\n" : "") + m[1].trim())
+            return "Lo anoté en tus notas."
+        }
+        if ((m = t.match(/^\s*(?:agrega(?:r)? (?:la )?tarea|nueva tarea|tarea:?)\s+(.+)$/i))) {
+            Desk.addTask(m[1].trim())
+            return "Agregué la tarea «" + m[1].trim() + "»."
+        }
+        // buscar en internet dicho con todas sus letras: «busca modo oscuro en internet» no cambia el modo
+        const find = q.match(/^(?:busca|buscar)\s+(?:en (?:internet|la web|el navegador|google)\s+(.+)|(.+?)\s+en (?:internet|la web|el navegador|google))$/) || q.match(/^googlea\s+(.+)$/)
+        if (find) return webSearch(find[1] || find[2])
         // páginas web: «abre youtube», «ve a wikipedia.org», «abrirlo tú» después de que dio una dirección
         const site = { "youtube": "youtube.com", "youtube music": "music.youtube.com", "gmail": "mail.google.com", "google": "google.com", "whatsapp web": "web.whatsapp.com", "netflix": "netflix.com",
                        "github": "github.com", "wikipedia": "es.wikipedia.org", "instagram": "instagram.com", "facebook": "facebook.com", "twitch": "twitch.tv", "reddit": "reddit.com", "chatgpt": "chatgpt.com", "google drive": "drive.google.com" }
@@ -195,7 +224,7 @@ Singleton {
             }
         }
         // ventanas
-        if (/pantalla completa/.test(q)) { Hyprland.dispatch("hl.dsp.window.fullscreen()"); return "Listo, alterné la pantalla completa." }
+        if (/pantalla completa/.test(q) && !/(captura|pantallazo|screenshot|graba)/.test(q)) { Hyprland.dispatch("hl.dsp.window.fullscreen()"); return "Listo, alterné la pantalla completa." }
         if (/(modo )?mosaico/.test(q)) { const on = !/(desactiva|quita|apaga)/.test(q); Prefs.set("tiling", on); return on ? "Las ventanas nuevas se acomodarán en mosaico." : "Las ventanas nuevas vuelven a flotar." }
         if ((m = q.match(/^(?:abre|abrir|abreme|inicia|iniciar|lanza|ejecuta|open)\s+(?:el |la |los |las )?(.+)$/)) && !/^(ajustes|configuracion|opciones|personalizar)\b/.test(m[1])) {
             const want = m[1].trim()
@@ -206,31 +235,6 @@ Singleton {
             if (!hit) return "No encontré una app llamada «" + m[1] + "». Puedes buscarla en la Anura Store."
             AppProc.launch(hit)
             return "Listo, abrí " + hit.name + "."
-        }
-        // recordatorios y temporizador: «recuérdame en 10 minutos sacar la ropa», «temporizador de 5 min»
-        if ((m = q.match(/^(?:recuerdame|avisame)\s+en\s+(\d{1,4})\s*(min|minutos?|h|horas?|seg|segundos?)\s*(?:que\s+|de\s+|a\s+)?(.*)$/))) {
-            const n = +m[1], u = m[2][0], ms = n * (u === "h" ? 3600000 : u === "s" ? 1000 : 60000)
-            const what = t.replace(/^.*?\d+\s*\S+\s*(?:que\s+|de\s+|a\s+)?/i, "").trim() || "Tu recordatorio"
-            addReminder(Date.now() + ms, what)
-            return "Listo, te aviso en " + n + " " + (u === "h" ? "h" : u === "s" ? "s" : "min") + ": «" + what + "»."
-        }
-        if ((m = q.match(/^(?:pon(?: un)?|inicia(?: un)?)?\s*temporizador(?: de)?\s+(\d{1,4})\s*(min|minutos?|seg|segundos?)?/))) {
-            const n = +m[1], secs = /^s/.test(m[2] || "")
-            Timers.add(n * (secs ? 1000 : 60000), "")
-            return "Temporizador de " + n + (secs ? " segundos" : " minutos") + " en marcha."
-        }
-        if (/^(que recordatorios|mis recordatorios)/.test(q)) {
-            if (!reminders.length) return "No tienes recordatorios pendientes."
-            return "Pendientes: " + reminders.map(r => "«" + r.text + "» a las " + Qt.formatTime(new Date(r.at), "HH:mm")).join(", ") + "."
-        }
-        // notas y tareas del escritorio
-        if ((m = t.match(/^\s*(?:anota|apunta|nota:?)\s+(.+)$/i))) {
-            Desk.setNotes((Desk.notes ? Desk.notes + "\n" : "") + m[1].trim())
-            return "Lo anoté en tus notas."
-        }
-        if ((m = t.match(/^\s*(?:agrega(?:r)? (?:la )?tarea|nueva tarea|tarea:?)\s+(.+)$/i))) {
-            Desk.addTask(m[1].trim())
-            return "Agregué la tarea «" + m[1].trim() + "»."
         }
         // música
         if (/^(pausa|pausar|deten la musica|para la musica)/.test(q) && Media.playing) { Media.toggle(); return "Pausé la música." }
@@ -275,8 +279,7 @@ Singleton {
         if (/(deten|detener|para|parar) (la )?grabacion/.test(q)) { if (SystemStatus.recording) SystemStatus.toggleRecord(); return "Detuve la grabación; el video quedó en Vídeos." }
         if (/(busca|buscar|googlea) (en (internet|la web|el navegador|google) )?(.+)/.test(q) && /^(busca|buscar|googlea)/.test(q)) {
             const what = q.replace(/^(busca|buscar|googlea)\s+(en (internet|la web|el navegador|google)\s+)?/, "").replace(/\s+en (internet|la web|el navegador|google)$/, "")
-            Quickshell.execDetached(["xdg-open", "https://duckduckgo.com/?q=" + encodeURIComponent(what)])
-            return "Busqué «" + what + "» en el navegador."
+            return webSearch(what)
         }
         if ((m = q.match(/volumen (?:al |a |en )?(\d{1,3})/))) { SystemStatus.setVolume(Math.min(100, +m[1]) / 100); return "Volumen al " + Math.min(100, +m[1]) + " %." }
         if (/(sube|subir|mas) (el )?volumen/.test(q)) { SystemStatus.setVolume(Math.min(1, SystemStatus.volume + 0.1)); return "Subí el volumen al " + Math.round(SystemStatus.volume * 100) + " %." }
@@ -302,6 +305,10 @@ Singleton {
         }
         if (/(personalizar|ajustes|configuracion)/.test(q) && q.split(" ").length <= 3) { Overlays.app("personalizar", ""); return "Te abro Personalizar." }
         return ""
+    }
+    function webSearch(what) {
+        Quickshell.execDetached(["xdg-open", "https://duckduckgo.com/?q=" + encodeURIComponent(what)])
+        return "Busqué «" + what + "» en el navegador."
     }
     function openUrl(u) { Quickshell.execDetached(["xdg-open", /^https?:/.test(u) ? u : "https://" + u]) }
     // caras y carácter
