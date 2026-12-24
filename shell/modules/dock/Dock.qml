@@ -161,8 +161,7 @@ PanelWindow {
         if (app.app) { Overlays.app(app.app); return }
         launching = app.id; launchEnd.restart()
         if (app.entry) { AppProc.launch(app.entry); return }
-        console.log("[dock] abrir:", app.label, app.cmd.join(" "))
-        // Si el programa no está instalado, solo queda el aviso en el log.
+        // si el programa ya no está, se avisa: antes el clic no hacía nada
         if (app.id === "installer") { Quickshell.execDetached(app.cmd); return }
         // en la sesión de prueba todo vive en RAM: Steam baja más de 4 GB al abrirse y llena el sistema
         if (app.id === "games" && live && !steamOk) {
@@ -171,7 +170,7 @@ PanelWindow {
                          "dialog-warning-symbolic", { actions: [{ t: "Abrir igual", a: () => { dock.steamOk = true; dock.launch(app, src) } }] })
             return
         }
-        Quickshell.execDetached(["sh", "-c", 'command -v "$1" >/dev/null && exec "$@" || echo "[dock] no instalado: $1" >&2', "dock"].concat(app.cmd))
+        Quickshell.execDetached(["sh", "-c", 'command -v "$1" >/dev/null && exec "$@" || notify-send -a AnuraOS -i dialog-warning "Ya no está instalado" "$0 se quitó del equipo: quítalo del dock con clic derecho"', app.label].concat(app.cmd))
     }
 
     // ── Capa ────────────────────────────────────────────────
