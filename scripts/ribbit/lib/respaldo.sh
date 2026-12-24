@@ -20,8 +20,9 @@ _resp_exportar() {
     ((EUID == 0)) && ribbit_die "Ejecútalo como tu usuario, sin sudo: el respaldo es de tu sesión."
     local destino=${1:-$HOME/anura-respaldo-$(date +%F).tar.gz} tmp estado f fondo
     estado=$(_resp_estado)
-    tmp=$(mktemp -d)
-    trap "rm -rf '$tmp'" EXIT
+    tmp=$(mktemp -d) || ribbit_die "No se pudo crear una carpeta temporal: revisa el espacio en disco."
+    _RESP_TMP=$tmp        # la función ya terminó cuando corre el trap: «tmp» no existiría
+    trap 'rm -rf "$_RESP_TMP"' EXIT
     mkdir -p "$tmp/estado" "$tmp/hypr" "$tmp/fondos"
 
     ribbit_say info "Guardando preferencias, dock y escritorio…"
@@ -64,8 +65,9 @@ _resp_restaurar() {
     local archivo=${1:-} tmp estado viejo f faltan=() flats=() fondos nuevo
     [[ -n $archivo ]] || ribbit_die "Uso: ribbit respaldo restaurar <archivo>"
     [[ -f $archivo ]] || ribbit_die "No encuentro $archivo."
-    tmp=$(mktemp -d)
-    trap "rm -rf '$tmp'" EXIT
+    tmp=$(mktemp -d) || ribbit_die "No se pudo crear una carpeta temporal: revisa el espacio en disco."
+    _RESP_TMP=$tmp        # la función ya terminó cuando corre el trap: «tmp» no existiría
+    trap 'rm -rf "$_RESP_TMP"' EXIT
     tar -xzf "$archivo" -C "$tmp" 2>/dev/null && grep -q '^AnuraOS respaldo' "$tmp/VERSION" 2>/dev/null \
         || ribbit_die "$archivo no es un respaldo de AnuraOS."
 
