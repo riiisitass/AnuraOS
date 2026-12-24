@@ -14,6 +14,8 @@ cmd_theme() {
     copia="$conf.ribbit-backup-$(date +%Y%m%d-%H%M%S)"
 
     while IFS= read -r -d '' f; do
+        # los escribe Personalizar (tiempos de suspensión y reloj del bloqueo): de fábrica no coincidían con lo elegido
+        case $f in hypr/hypridle.conf | hypr/hyprlock-reloj.conf) [[ -e $conf/$f ]] && continue ;; esac
         cmp -s "$skel/$f" "$conf/$f" && continue
         # primero la copia: si no se puede guardar, ese archivo no se cambia
         if [[ -e $conf/$f ]]; then
