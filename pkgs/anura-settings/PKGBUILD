@@ -15,7 +15,7 @@ depends=(
   networkmanager pipewire wireplumber pipewire-pulse
   gnome-keyring libsecret xdg-user-dirs flatpak
   linux-firmware amd-ucode sof-firmware fwupd efibootmgr polkit cachyos-rate-mirrors
-  python-gobject  # «Establecer como fondo» de las apps (portal-fondo)
+  python python-gobject  # «Establecer como fondo» de las apps (portal-fondo)
 )
 backup=(
   etc/locale.conf
