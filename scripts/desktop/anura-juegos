@@ -127,11 +127,16 @@ def descargar(url, cache, horas):
     """JSON de internet con caché en disco (la lista de antitrampas pesa ~1 MB y cambia poco)."""
     ruta = os.path.join(CACHE, cache)
     if os.path.isfile(ruta) and time.time() - os.path.getmtime(ruta) < horas * 3600:
-        return json.load(open(ruta, encoding="utf-8"))
+        try:
+            return json.load(open(ruta, encoding="utf-8"))
+        except ValueError:
+            pass          # quedó a medias (se cortó la luz): se baja de nuevo en vez de fallar hasta que venza
     req = urllib.request.Request(url, headers={"User-Agent": "AnuraOS"})
     datos = json.loads(urllib.request.urlopen(req, timeout=12).read().decode("utf-8"))
     os.makedirs(CACHE, exist_ok=True)
-    json.dump(datos, open(ruta, "w", encoding="utf-8"))
+    with open(ruta + ".nuevo", "w", encoding="utf-8") as f:
+        json.dump(datos, f)
+    os.replace(ruta + ".nuevo", ruta)
     return datos
 
 
