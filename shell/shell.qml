@@ -477,6 +477,10 @@ ShellRoot {
         function store(): void { Overlays.app("store") }
         function search(text: string): void { Overlays.app("store", text) }     // la Tienda con algo ya buscado
         function clips(path: string): void { Overlays.app("clips", path) }
+        // un .flatpakref abierto desde Archivos (anura-integrar)
+        function flatpakref(path: string, name: string): void {
+            StoreTask.start("ref:" + path, "La instalación", name, ["flatpak", "install", "--user", "-y", "--from", path], { started: "Instalando…" })
+        }
     }
     IpcHandler {
         target: "anr"

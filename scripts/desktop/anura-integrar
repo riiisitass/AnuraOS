@@ -58,13 +58,14 @@ appimage)
 flatpak)
     f=$2
     nombre=$(sed -n 's/^Title=//p; s/^Name=//p' "$f" | head -1)
-    exec kitty --title "Instalar ${nombre:-Flatpak}" sh -c '
-        flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo 2>/dev/null
-        if flatpak install --user -y --from "$1"; then
-            notify-send -a AnuraOS -i system-software-install "${2:-La app} quedó instalada" "Búscala en el menú de apps"
-        else
-            echo; printf "No se pudo instalar. Pulsa Enter para cerrar. "; read _
-        fi' instalar "$f" "$nombre" ;;
+    # puede venir de cualquier sitio y ahora se abre con doble clic: se pregunta antes, diciendo de dónde sale
+    origen=$(sed -n 's/^Url=//p' "$f" | head -1 | sed -E 's|^[a-z]+://||; s|[/:].*||')
+    zenity --question --no-markup --title "Instalar app" --ok-label Instalar --cancel-label Cancelar --width 380 \
+        --text "¿Instalar ${nombre:-esta app}?"$'\n\n'"Viene de ${origen:-un origen desconocido}. Instálala solo si confías en ese sitio." || exit 0
+    flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo 2>/dev/null
+    # la instala el escritorio, sin terminal y con su progreso en la isla (services/StoreTask.qml)
+    qs -p "${XDG_CONFIG_HOME:-$HOME/.config}/anura/shell/shell.qml" ipc call app flatpakref "$(realpath -- "$f")" "${nombre:-La app}" >/dev/null \
+        || avisar dialog-warning "No se pudo instalar" "El escritorio no respondió" ;;
 limpiar)
     # al entrar a la sesión: quita del menú las AppImage cuyo archivo ya se borró
     d="${XDG_DATA_HOME:-$HOME/.local/share}"
