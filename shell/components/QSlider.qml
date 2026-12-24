@@ -59,6 +59,7 @@ Item {
             }
         }
         color: "white"
+        border.width: Theme.isDark ? 0 : 1; border.color: Qt.alpha(Theme.textPrimary, 0.28)   // en claro se perdía sobre la tarjeta blanca
         scale: drag.pressed || hh.hovered ? 1.15 : 1
         Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
     }

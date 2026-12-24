@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Widgets
 import "../../theme"
 import "../../components"
 import "../../services"
@@ -59,19 +60,29 @@ AppWindow {
         notificaciones: "preferences-system-notifications-symbolic", modos: "weather-clear-night-symbolic", sonidos: "audio-volume-high-symbolic",
         raton: "input-mouse-symbolic", atajos: "input-keyboard-symbolic", pantalla: "video-display-symbolic", juegos: "applications-games-symbolic", windows: "computer-symbolic", salud: "security-high-symbolic", acerca: "help-about-symbolic", presets: "emblem-favorite-symbolic"
     })
+    // Menú lateral corto: lo que va junto comparte entrada y se elige con pestañas arriba de la página
+    readonly property var groups: [
+        { t: "Resumen", i: "resumen", p: ["resumen", "perfil"] },
+        { t: "Apariencia", i: "fondo", p: ["fondo", "estilos", "ventanas", "presets"] },
+        { t: "Barra e inicio", i: "barra", p: ["barra", "inicio"] },
+        { t: "Escritorio", i: "escritorio", p: ["escritorio", "widgets"] },
+        { t: "Bloqueo", i: "bloqueo", p: ["bloqueo"] },
+        { t: "Avisos y sonido", i: "notificaciones", p: ["notificaciones", "sonidos"] },
+        { t: "Pantalla", i: "pantalla", p: ["pantalla"] },
+        { t: "Mouse y teclado", i: "raton", p: ["raton", "atajos"] },
+        { t: "Modos y juegos", i: "juegos", p: ["modos", "juegos"] },
+        { t: "Desde Windows", i: "windows", p: ["windows"] },
+        { t: "Sistema", i: "salud", p: ["salud", "acerca"] }
+    ]
+    readonly property var group: groups.find(g => g.p.includes(page)) ?? groups[0]
     readonly property var sections: [
-        { id: "resumen", t: "Resumen" },
-        { h: "APARIENCIA" },
-        { id: "perfil", t: "Perfil" }, { id: "estilos", t: "Estilos" }, { id: "fondo", t: "Fondo y colores" },
-        { id: "ventanas", t: "Ventanas" }, { id: "bloqueo", t: "Bloqueo" },
-        { h: "ESCRITORIO" },
-        { id: "barra", t: "Barra de tareas" }, { id: "inicio", t: "Menú Inicio" }, { id: "escritorio", t: "Escritorio" },
-        { id: "widgets", t: "Widgets" }, { id: "notificaciones", t: "Notificaciones" }, { id: "modos", t: "Modos" }, { id: "sonidos", t: "Sonidos" }, { id: "raton", t: "Mouse y teclado" }, { id: "atajos", t: "Atajos" }, { id: "pantalla", t: "Pantalla" },
-        { h: "SISTEMA" },
-        { id: "juegos", t: "Juegos" }, { id: "windows", t: "Desde Windows" }, { id: "salud", t: "Salud" },
-        { id: "acerca", t: "Acerca de" },
-        { h: "COMUNIDAD" },
-        { id: "presets", t: "Presets" }
+        { id: "resumen", t: "Resumen" }, { id: "perfil", t: "Perfil" },
+        { id: "fondo", t: "Fondo y colores" }, { id: "estilos", t: "Estilos" }, { id: "ventanas", t: "Ventanas" }, { id: "presets", t: "Presets" },
+        { id: "barra", t: "Barra de tareas" }, { id: "inicio", t: "Menú Inicio" },
+        { id: "escritorio", t: "Escritorio" }, { id: "widgets", t: "Widgets" }, { id: "bloqueo", t: "Bloqueo" },
+        { id: "notificaciones", t: "Notificaciones" }, { id: "sonidos", t: "Sonidos" }, { id: "pantalla", t: "Pantalla" },
+        { id: "raton", t: "Mouse y teclado" }, { id: "atajos", t: "Atajos" }, { id: "modos", t: "Modos" }, { id: "juegos", t: "Juegos" },
+        { id: "windows", t: "Desde Windows" }, { id: "salud", t: "Salud" }, { id: "acerca", t: "Acerca de" }
     ]
 
     // cambio de sección: la página vuelve arriba y entra suave (opacidad + 10 px; barato en llvmpipe)
@@ -179,7 +190,7 @@ AppWindow {
             if (bottom > sideFlick.contentY + sideFlick.height)
                 sideFlick.contentY = Math.min(sideFlick.contentHeight - sideFlick.height, bottom - sideFlick.height)
         })
-        width: parent.width; height: 34
+        width: parent.width; height: 36
         y: target ? target.y : 0
         visible: target !== null && win.query === ""
         radius: height / 2
@@ -223,30 +234,22 @@ AppWindow {
         width: parent.width
         spacing: 2
         Repeater {
-            model: win.sections
+            model: win.groups
             Item {
                 required property var modelData
-                width: parent.width
-                height: modelData.h ? 24 : 34
-                Txt {
-                    visible: !!modelData.h
-                    anchors.bottom: parent.bottom; anchors.bottomMargin: 4
-                    x: Theme.space3; width: parent.width - x
-                    text: modelData.h ?? ""; color: Theme.textSecondary; font.pixelSize: Theme.labelSize - 1; font.weight: Font.DemiBold; font.letterSpacing: 0.6
-                }
+                width: parent.width; height: 36
                 Rectangle {
-                    visible: !modelData.h
                     anchors.fill: parent
                     radius: Theme.radiusXs + 2
-                    readonly property bool on: win.page === modelData.id
+                    readonly property bool on: win.group.t === modelData.t
                     color: on ? "transparent" : ma.containsMouse ? Theme.hoverTint : "transparent"
                     Behavior on color { ColorAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
                     onOnChanged: if (on) navSlider.target = parent
                     Component.onCompleted: if (on) navSlider.target = parent
-                    Icon { id: navIcon; anchors.verticalCenter: parent.verticalCenter; x: Theme.space3; size: 16; themeName: win.sectionIcons[modelData.id] ?? ""
+                    Icon { id: navIcon; anchors.verticalCenter: parent.verticalCenter; x: Theme.space3; size: 16; themeName: win.sectionIcons[modelData.i] ?? ""
                            color: parent.on ? Theme.inkOnTonal : Theme.textSecondary }
                     Txt { anchors.verticalCenter: parent.verticalCenter; x: navIcon.x + 16 + Theme.space2 + 2; width: parent.width - x - Theme.space3; elide: Text.ElideRight; text: modelData.t ?? ""; color: parent.on ? Theme.inkOnTonal : Theme.textPrimary; font.weight: parent.on ? Font.DemiBold : Font.Normal }
-                    MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.page = modelData.id }
+                    MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (!parent.on) win.page = modelData.p[0] }
                 }
             }
         }
@@ -288,7 +291,6 @@ AppWindow {
         width: parent.width; height: sub ? 56 : 48
         radius: Theme.radiusMd
         color: Theme.cardFill
-        border.width: 1; border.color: Theme.innerBorder
         Rectangle {
             id: trIcon
             visible: tr.icon !== ""
@@ -299,7 +301,7 @@ AppWindow {
             Icon { anchors.centerIn: parent; themeName: tr.icon; size: 16 }
         }
         Column {
-            anchors { left: trIcon.right; leftMargin: tr.icon !== "" ? Theme.space3 : Theme.space4; right: sw.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+            anchors { left: trIcon.right; leftMargin: tr.icon !== "" ? Theme.space3 : Theme.space4 - Theme.space3; right: sw.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
             Txt { width: parent.width; text: tr.title; font.weight: Font.DemiBold }
             Txt { visible: tr.sub !== ""; width: parent.width; text: tr.sub; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
         }
@@ -316,15 +318,17 @@ AppWindow {
         property string minLabel: ""       // rótulos opcionales en los extremos de la barra
         property string maxLabel: ""
         signal moved(real v)
-        width: parent.width; height: minLabel !== "" ? 78 : 64
+        width: parent.width; height: 48
         radius: Theme.radiusMd
         color: Theme.cardFill
-        border.width: 1; border.color: Theme.innerBorder
-        Txt { x: Theme.space4; y: Theme.space2 + 2; width: parent.width / 2; text: sr.title; font.weight: Font.DemiBold }
-        Txt { anchors.right: parent.right; anchors.rightMargin: Theme.space4; y: Theme.space2 + 2; width: implicitWidth; text: sr.shown !== "" ? sr.shown : Math.round(sr.value) + sr.suffix; color: Theme.textSecondary }
-        QSlider { x: Theme.space4; y: 36; width: parent.width - Theme.space4 * 2; value: (sr.value - sr.from) / (sr.to - sr.from); onMoved: v => sr.moved(sr.from + v * (sr.to - sr.from)) }
-        Txt { visible: sr.minLabel !== ""; x: Theme.space4; y: 56; width: parent.width / 3; text: sr.minLabel; color: Theme.textSecondary; font.pixelSize: Theme.labelSize - 1; elide: Text.ElideRight }
-        Txt { visible: sr.maxLabel !== ""; anchors.right: parent.right; anchors.rightMargin: Theme.space4; y: 56; width: parent.width / 3; horizontalAlignment: Text.AlignRight; text: sr.maxLabel; color: Theme.textSecondary; font.pixelSize: Theme.labelSize - 1; elide: Text.ElideRight }
+        // todo en una línea: nombre, barra y valor (los rótulos de los extremos van junto a la barra)
+        Txt { id: srT; x: Theme.space4; anchors.verticalCenter: parent.verticalCenter; width: parent.width * 0.36; text: sr.title; font.weight: Font.DemiBold; elide: Text.ElideRight }
+        Txt { id: srV; anchors { right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter } width: sr.minLabel !== "" && sr.shown === "" ? 0 : 92
+              visible: width > 0; horizontalAlignment: Text.AlignRight; elide: Text.ElideRight; text: sr.shown !== "" ? sr.shown : Math.round(sr.value) + sr.suffix; color: Theme.textSecondary; font.features: { "tnum": 1 } }
+        Txt { id: srMin; anchors { left: srT.right; verticalCenter: parent.verticalCenter } width: visible ? 46 : 0; visible: sr.minLabel !== ""; text: sr.minLabel; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+        Txt { id: srMax; anchors { right: srV.left; verticalCenter: parent.verticalCenter } width: visible ? 50 : 0; visible: sr.maxLabel !== ""; horizontalAlignment: Text.AlignRight; text: sr.maxLabel; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+        QSlider { anchors { left: srMin.right; right: srMax.left; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
+                  value: (sr.value - sr.from) / (sr.to - sr.from); onMoved: v => sr.moved(sr.from + v * (sr.to - sr.from)) }
     }
     component Option: Rectangle {
         id: op
@@ -348,10 +352,32 @@ AppWindow {
     }
     component Bar: Rectangle { radius: 4; color: Qt.alpha(Theme.glassBase, 0.6); border.width: 1; border.color: Qt.alpha("white", 0.35) }
 
+    Row {
+        id: tabs
+        x: Theme.space6 + Theme.space2; y: Theme.space3
+        visible: win.group.p.length > 1
+        spacing: Theme.space2
+        Repeater {
+            model: win.group.p
+            Rectangle {
+                id: tab
+                required property string modelData
+                readonly property bool on: win.page === modelData
+                width: tabT.implicitWidth + Theme.space4 * 2; height: 32; radius: 16
+                color: on ? Theme.tonalContainer : tabM.containsMouse ? Theme.pressTint : Theme.hoverTint
+                Behavior on color { ColorAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+                Txt { id: tabT; anchors.centerIn: parent; width: implicitWidth; text: win.sections.find(s => s.id === tab.modelData)?.t ?? ""
+                      color: tab.on ? Theme.inkOnTonal : Theme.textPrimary; font.weight: tab.on ? Font.DemiBold : Font.Normal }
+                MouseArea { id: tabM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.page = tab.modelData }
+            }
+        }
+    }
+
     Flickable {
         id: pageFlick
         anchors.fill: parent
         anchors.margins: Theme.space6 + Theme.space2
+        anchors.topMargin: tabs.visible ? tabs.y + tabs.height + Theme.space4 : Theme.space6 + Theme.space2
         contentHeight: pages.height
         focus: true
         Keys.onUpPressed: win.stepPage(-1)
@@ -526,6 +552,8 @@ AppWindow {
                     property string kind: "todos"
                     Connections { target: win; function onPageChanged() { if (win.page === "fondo") VideoWall.rescan() } }
                     Component.onCompleted: if (win.page === "fondo") VideoWall.rescan()
+                    // fotos nuevas en la carpeta: aparecen solas mientras se mira esta página
+                    Timer { interval: 3000; repeat: true; triggeredOnStart: true; running: win.visible && win.page === "fondo"; onTriggered: Wallpaper.rescan() }
                     Repeater {
                         model: [["todos", "Todos"], ["imagenes", "Imágenes"], ["animados", "Animados"]]
                         GlassButton { required property var modelData; text: modelData[1]; accent: wpTabs.kind === modelData[0]; onClicked: wpTabs.kind = modelData[0] }
@@ -545,19 +573,20 @@ AppWindow {
                     width: parent.width; spacing: Theme.space3
                     Repeater {
                         model: (wpTabs.kind === "animados" ? [] : Wallpaper.list).concat(wpTabs.kind === "imagenes" ? [] : VideoWall.list)
-                        Rectangle {
+                        ClippingRectangle {
+                            id: wpTile
                             required property var modelData
                             readonly property bool video: modelData.thumb !== undefined
                             readonly property bool on: video ? VideoWall.video === modelData.path : VideoWall.video === "" && Wallpaper.source === modelData.path
-                            width: (parent.width - Theme.space3 * 3) / 4; height: width * 0.58; radius: Theme.radiusMd; clip: true
+                            width: (parent.width - Theme.space3 * 3) / 4; height: width * 0.58; radius: Theme.radiusMd
                             color: "transparent"; border.width: on ? 3 : 1; border.color: on ? Theme.accentPurple : Theme.innerBorder
-                            Image { anchors.fill: parent; anchors.margins: parent.border.width; source: Paths.url(parent.video ? modelData.thumb : modelData.path); sourceSize.width: 400; fillMode: Image.PreserveAspectCrop; asynchronous: true
+                            Image { anchors.fill: parent; anchors.margins: wpTile.border.width; source: Paths.url(wpTile.video ? modelData.thumb : modelData.path); sourceSize.width: 400; fillMode: Image.PreserveAspectCrop; asynchronous: true
                                     // acercamiento suave al pasar el puntero
                                     scale: wpMa.containsMouse ? 1.06 : 1
                                     Behavior on scale { NumberAnimation { duration: Motion.ambient; easing.type: Easing.OutCubic } } }
                             // el fondo en uso lleva una ficha «En uso»
                             Rectangle {
-                                visible: parent.on
+                                visible: wpTile.on
                                 anchors { right: parent.right; top: parent.top; margins: Theme.space2 }
                                 width: euRow.implicitWidth + 14; height: 22; radius: 11; color: Theme.accentPurple
                                 Row { id: euRow; anchors.centerIn: parent; spacing: 4
@@ -570,12 +599,20 @@ AppWindow {
                                 Txt { id: wn; anchors.centerIn: parent; width: implicitWidth; text: modelData.name; color: "white"; font.pixelSize: Theme.labelSize }
                             }
                             Rectangle {
-                                visible: parent.video
+                                visible: wpTile.video
                                 anchors { left: parent.left; top: parent.top; margins: Theme.space2 }
                                 width: 26; height: 22; radius: 11; color: Qt.rgba(0, 0, 0, 0.5)
                                 Icon { anchors.centerIn: parent; themeName: "media-playback-start-symbolic"; size: 11; color: "white" }
                             }
-                            MouseArea { id: wpMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: parent.video ? VideoWall.use(modelData.path) : Wallpaper.set(modelData.path) }
+                            MouseArea { id: wpMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: wpTile.video ? VideoWall.use(modelData.path) : Wallpaper.set(modelData.path) }
+                            // tus fotos se pueden sacar de la lista (el archivo original no se toca)
+                            Rectangle {
+                                visible: wpTile.modelData.own === true && (wpMa.containsMouse || wpDel.containsMouse)
+                                anchors { right: parent.right; bottom: parent.bottom; margins: Theme.space2 }
+                                width: 26; height: 26; radius: 13; color: wpDel.containsMouse ? "#B3261E" : Qt.rgba(0, 0, 0, 0.55)
+                                Icon { anchors.centerIn: parent; name: "close"; size: 10; color: "white"; tinted: true }
+                                MouseArea { id: wpDel; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Wallpaper.forget(modelData.path) }
+                            }
                         }
                     }
                 }
