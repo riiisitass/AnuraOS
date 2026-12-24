@@ -156,6 +156,16 @@ Singleton {
 
     // ── Bluetooth: encender/apagar ──
     function setBluetooth(on) { if (_adapter) _adapter.enabled = on }
+    // apaga y enciende la radio: basta para la mayoría de las trabas, y no pide contraseña (rfkill es de la sesión)
+    property bool btRestarting: false
+    function restartBluetooth() {
+        if (btRestarting) return
+        btRestarting = true
+        Notifs.run(["sh", "-c", "rfkill block bluetooth && sleep 2 && rfkill unblock bluetooth && sleep 2"], null,
+            ["No se pudo reiniciar el Bluetooth", "Reinicia el equipo si sigue sin responder", "bluetooth-disabled-symbolic"],
+            ok => { btRestarting = false; setBluetooth(true)
+                    if (ok) Notifs.toast("Bluetooth reiniciado", "Tus dispositivos se conectan solos o con un toque", "bluetooth-active-symbolic") })
+    }
 
     // ── Modo avión: corta todas las radios (Wi-Fi, Bluetooth, celular) con rfkill; al salir vuelven ──
     // /dev/rfkill es del usuario de la sesión (uaccess): no pide contraseña. Bluetooth queda sin radio
@@ -468,6 +478,7 @@ Singleton {
             if (!onBattery) _latency(true)
             // Ryzen X3D de dos CCD: los juegos van al CCD con la caché 3D (el servicio no hace nada en otros)
             Quickshell.execDetached(["systemctl", "--no-ask-password", "start", "anura-x3d.service"])
+            if (Prefs.gameOtherHz) otherHz.go("jugar")
             // los avisos emergentes callan mientras dure (Notifs mira gameMode; los urgentes sí pasan)
         } else {
             Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.config({ animations = { enabled = true }, input = { accel_profile = 'adaptive' } }) end"])
@@ -478,7 +489,22 @@ Singleton {
             _latency(false)
             Quickshell.execDetached(["systemctl", "--no-ask-password", "stop", "anura-x3d.service"])
             _resumeSync()
+            otherHz.go("soltar")
         }
+    }
+    // los monitores donde no está el juego, a 60 Hz mientras dura; de a uno y en orden, para que no se crucen.
+    // «soltar» al arrancar arregla el caso de un shell que se cayó en plena partida
+    Process {
+        id: otherHz
+        property string next: ""
+        function go(what) { next = what; if (!running) launch() }
+        function launch() {
+            if (!next) return
+            command = next === "soltar" ? ["sh", "-c", '[ ! -e "$XDG_RUNTIME_DIR/anura-monitores-jugando" ] || exec anura-monitores soltar'] : ["anura-monitores", next]
+            next = ""; running = true
+        }
+        onExited: Qt.callLater(launch)
+        Component.onCompleted: go("soltar")
     }
     // mientras se juega, la pantalla no se apaga ni el equipo se suspende aunque solo se use el mando
     Process {
