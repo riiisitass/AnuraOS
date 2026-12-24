@@ -52,20 +52,28 @@ CONF
 cmd_mitigaciones() {
     local modo=${1:-} g=$RIBBIT_ROOT/etc/default/grub
     if [[ -z $modo ]]; then
-        if grep -qw 'mitigations=off' "$RIBBIT_ROOT/proc/cmdline" 2>/dev/null; then echo off; else echo on; fi
+        # lo guardado para el próximo arranque: con /proc/cmdline, el cambio parecía perdido hasta reiniciar
+        if grep -qE '^GRUB_CMDLINE_LINUX(_DEFAULT)?=.*mitigations=off' "$g" 2>/dev/null; then echo off; else echo on; fi
         return
     fi
     [[ $modo == on || $modo == off ]] || { ribbit_say err "Uso: ribbit mitigaciones [on|off]"; exit 2; }
     ribbit_is_live && ribbit_die "No disponible en la sesión en vivo: instala AnuraOS para usarlo."
     [[ -f $g ]] || ribbit_die "No encuentro $g."
     ribbit_need_root "$modo"
-    sed -i -E 's/ ?mitigations=off//g' "$g"
+    local antes; antes=$(mktemp) || ribbit_die "No se pudo guardar una copia de $g."
+    cp -- "$g" "$antes"
+    sed -i -E 's/mitigations=off ?//g' "$g"
     if [[ $modo == off ]]; then
         sed -i -E "s/^(GRUB_CMDLINE_LINUX_DEFAULT=[\"'])/\\1mitigations=off /" "$g"
     fi
     if [[ ${RIBBIT_NO_ROOT:-0} != 1 ]]; then
-        grub-mkconfig -o "$RIBBIT_ROOT/boot/grub/grub.cfg" >/dev/null 2>&1 || ribbit_die "grub-mkconfig falló; el cambio no quedó aplicado."
+        # si falla se deshace: el archivo cambiado se habría aplicado solo con la próxima actualización del kernel
+        if ! grub-mkconfig -o "$RIBBIT_ROOT/boot/grub/grub.cfg" >/dev/null 2>&1; then
+            cat -- "$antes" > "$g"; rm -f -- "$antes"
+            ribbit_die "grub-mkconfig falló; el cambio no quedó aplicado."
+        fi
     fi
+    rm -f -- "$antes"
     if [[ $modo == off ]]; then ribbit_say ok "Rendimiento extremo listo: se aplica al reiniciar (protecciones del procesador apagadas)."
     else ribbit_say ok "Protecciones del procesador activas otra vez al reiniciar."; fi
 }
