@@ -1,44 +1,47 @@
 # shellcheck shell=bash
-# ribbit clean
+# ribbit clean [--progreso]
 
 cmd_clean() {
-    (($#)) && { ribbit_say err "ribbit clean no lleva argumentos."; exit 2; }
-    ribbit_need_root
+    if [[ $# == 1 && $1 == --progreso ]]; then RIBBIT_PROGRESO=1
+    elif (($#)); then ribbit_say err "Uso: ribbit clean [--progreso]"; exit 2; fi
+    ribbit_need_root "$@"
+    local antes despues
+    antes=$(df --output=avail -k / | tail -1)
 
-    ribbit_soltar_pacman || ribbit_die "Hay una instalación o actualización en curso. Espera a que termine."
-    ribbit_say info "Borrando versiones viejas de la caché de paquetes (se guardan 2)…"
-    paccache -rk2 || ribbit_say warn "paccache falló."
+    ribbit_soltar_pacman || ribbit_paso_die "Hay una instalación o actualización en curso. Espera a que termine."
+    ribbit_paso cache "Borrando versiones viejas de la caché de paquetes (se guardan 2)…"
+    paccache -rk2 || ribbit_aviso "paccache falló."
 
     local orphans=()
     mapfile -t orphans < <(pacman -Qdtq 2>/dev/null)
     if ((${#orphans[@]})); then
-        ribbit_say info "Quitando paquetes huérfanos: ${orphans[*]}"
-        pacman -Rns --noconfirm "${orphans[@]}" || ribbit_say warn "No se pudieron quitar los huérfanos."
+        ribbit_paso huerfanos "Quitando paquetes huérfanos: ${orphans[*]}"
+        pacman -Rns --noconfirm "${orphans[@]}" || ribbit_aviso "No se pudieron quitar los huérfanos."
     else
-        ribbit_say info "No hay paquetes huérfanos."
+        ((RIBBIT_PROGRESO)) || ribbit_say info "No hay paquetes huérfanos."
     fi
 
-    ribbit_say info "Recortando los registros del sistema a 2 semanas…"
-    journalctl --vacuum-time=2weeks >/dev/null || ribbit_say warn "journalctl falló."
+    ribbit_paso registros "Recortando los registros del sistema a 2 semanas…"
+    journalctl --vacuum-time=2weeks >/dev/null || ribbit_aviso "journalctl falló."
 
     # Flatpak: runtimes que ya ninguna app usa (GNOME y KDE viejos pesan cientos de MB cada uno)
     if command -v flatpak >/dev/null; then
-        ribbit_say info "Quitando runtimes de Flatpak que ya no se usan…"
-        flatpak uninstall --system --unused -y --noninteractive >/dev/null 2>&1 || ribbit_say warn "Flatpak no pudo limpiar sus runtimes."
+        ribbit_paso sinuso "Quitando runtimes de Flatpak que ya no se usan…"
+        flatpak uninstall --system --unused -y --noninteractive >/dev/null 2>&1 || ribbit_aviso "Flatpak no pudo limpiar sus runtimes."
         ribbit_as_user flatpak uninstall --user --unused -y --noninteractive >/dev/null 2>&1 || true
     fi
 
-    ribbit_say info "Borrando instantáneas antiguas (se guardan las últimas 10)…"
+    ribbit_paso viejas "Borrando instantáneas antiguas (se guardan las últimas 10)…"
     # sin configuración «root» (sesión en vivo, o instalado sin btrfs) no hay instantáneas que borrar
     if [[ -e /etc/snapper/configs/root ]]; then
-        snapper -c root cleanup number || ribbit_say warn "snapper cleanup falló."
+        snapper -c root cleanup number || ribbit_aviso "snapper cleanup falló."
     else
-        ribbit_say info "No hay instantáneas configuradas: nada que borrar."
+        ((RIBBIT_PROGRESO)) || ribbit_say info "No hay instantáneas configuradas: nada que borrar."
     fi
 
     # cachés de shaders de Steam de juegos que ya no están instalados
     local home steam lib id d libs=() quedan=() libre=0 kb
-    home=$(getent passwd "${SUDO_USER:-$(id -un)}" | cut -d: -f6)
+    home=$(getent passwd "${SUDO_USER:-${PKEXEC_UID:-$(id -u)}}" | cut -d: -f6)
     steam=$home/.local/share/Steam/steamapps
     if [[ -d $steam/shadercache ]]; then
         libs=("$steam")
@@ -51,9 +54,12 @@ cmd_clean() {
             kb=$(du -sk "$d" | cut -f1); libre=$((libre + kb))
             rm -rf "$d"
         done
-        if ((libre > 0)); then ribbit_say info "Cachés de shaders de juegos desinstalados: $((libre / 1024)) MB liberados."
-        else ribbit_say info "No hay cachés de shaders de juegos desinstalados."; fi
+        if ((libre > 0)); then ((RIBBIT_PROGRESO)) || ribbit_say info "Cachés de shaders de juegos desinstalados: $((libre / 1024)) MB liberados."
+        else ((RIBBIT_PROGRESO)) || ribbit_say info "No hay cachés de shaders de juegos desinstalados."; fi
     fi
 
-    ribbit_say ok "Limpieza terminada."
+    despues=$(df --output=avail -k / | tail -1)
+    local mb=$(((despues - antes) / 1024)) texto="No había nada que sobrara."
+    ((mb > 0)) && texto="Se liberaron $mb MB."
+    if ((RIBBIT_PROGRESO)); then ribbit_tsv fin ok "$texto"; else ribbit_say ok "Limpieza terminada. $texto"; fi
 }

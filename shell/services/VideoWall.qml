@@ -54,7 +54,7 @@ Singleton {
         prep.running = false              // otro video todavía preparándose: ya no se quiere
         const poster = posterBase + "-" + Date.now() + ".jpg"
         prep.command = ["sh", "-c",
-            'command -v mpvpaper >/dev/null || anura-tarea --titulo "Fondo animado" -- anura-instalar mpvpaper >/dev/null 2>&1; command -v mpvpaper >/dev/null || { echo falta; exit; }; '
+            'command -v mpvpaper >/dev/null || { echo falta; exit; }; '
             + 'mkdir -p "$(dirname "$2")"; ffmpeg -y -loglevel error -ss 1 -i "$1" -frames:v 1 -vf "scale=1920:-2" "$2" 2>/dev/null '
             + '|| ffmpeg -y -loglevel error -i "$1" -frames:v 1 -vf "scale=1920:-2" "$2" 2>/dev/null; [ -s "$2" ] && echo listo || echo sincuadro',
             "sh", path, poster]
@@ -71,7 +71,13 @@ Singleton {
             onStreamFinished: {
                 const r = this.text.trim()
                 if (r === "") return          // cancelado: se eligió otro video
-                if (r === "falta") { root.status = "No se pudo instalar mpvpaper (¿sin internet?)"; return }
+                if (r === "falta") {
+                    const v = prep.pending
+                    root.status = "Instalando lo que falta para los fondos animados…"
+                    if (!StoreTask.repo("mpvpaper", "Fondos animados", { ok: ["Fondos animados listos", "Poniendo tu video"],
+                        done: ok => { if (ok) root.use(v); else root.status = "No se pudo instalar mpvpaper (¿sin internet?)" } })) root.status = "Ya se está instalando lo que falta"
+                    return
+                }
                 root.video = prep.pending
                 root.status = ""
                 if (r === "listo") {

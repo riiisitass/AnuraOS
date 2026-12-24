@@ -279,7 +279,7 @@ AppWindow {
                 Column {
                     anchors { fill: parent; margins: Theme.space3 }
                     spacing: Theme.space1
-                    Txt { width: parent.width; text: StoreTask.busyId === "*" ? "Actualizando el sistema" : StoreTask.name; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                    Txt { width: parent.width; text: StoreTask.busyId === "*" ? "Actualizando el sistema" : StoreTask.name + (StoreTask.queue.length ? "  ·  " + StoreTask.queue.length + " en cola" : ""); font.weight: Font.DemiBold; elide: Text.ElideRight }
                     Txt { width: parent.width; text: StoreTask.phase + " · " + Math.round(StoreTask.progress * 100) + " %"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; font.features: { "tnum": 1 } elide: Text.ElideRight }
                     TaskButton { width: parent.width; height: 28; radius: 14 }
                 }
@@ -469,13 +469,14 @@ AppWindow {
                     id: heroBtn
                     readonly property bool isIn: !!hero.cur && win.isInstalled(hero.cur)
                     readonly property bool busy: !!hero.cur && win.busyId === hero.cur.id
+                    readonly property bool queued: !!hero.cur && StoreTask.isQueued(hero.cur.id)
                     anchors { right: parent.right; rightMargin: Theme.space6 + Theme.space2; verticalCenter: parent.verticalCenter }
                     width: 132; height: 44; radius: 22
                     color: hb.pressed ? Qt.darker("white", 1.12) : hb.containsMouse ? "white" : Qt.alpha("white", 0.92)
-                    Txt { anchors.centerIn: parent; width: implicitWidth; text: heroBtn.isIn ? "Abrir" : "Instalar"; color: Qt.darker(Theme.accentSolid, 1.35); font.weight: Font.DemiBold }
+                    Txt { anchors.centerIn: parent; width: implicitWidth; text: heroBtn.queued ? "En cola" : heroBtn.isIn ? "Abrir" : "Instalar"; color: Qt.darker(Theme.accentSolid, 1.35); font.weight: Font.DemiBold }
                     TaskButton { visible: heroBtn.busy; anchors.fill: parent; radius: parent.radius; color: Theme.isDark ? "#1B2433" : "#DCE6FA" }
                     MouseArea { id: hb; enabled: !heroBtn.busy; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                onClicked: if (hero.cur && !heroBtn.busy) heroBtn.isIn ? win.launch(hero.cur) : win.install(hero.cur) }
+                                onClicked: if (heroBtn.queued) StoreTask.unqueue(hero.cur.id); else if (hero.cur && !heroBtn.busy) heroBtn.isIn ? win.launch(hero.cur) : win.install(hero.cur) }
                 }
             }
             // puntos: en cuál va (clic para saltar)
@@ -543,6 +544,7 @@ AppWindow {
                 width: grid.cellWidth; height: grid.cellHeight
                 readonly property bool isIn: win.isInstalled(modelData) && !modelData.update
                 readonly property bool busy: win.busyId === modelData.id || (!!modelData.other && win.busyId === modelData.other.id)
+                readonly property string queued: StoreTask.isQueued(modelData.id) ? modelData.id : modelData.other && StoreTask.isQueued(modelData.other.id) ? modelData.other.id : ""
                 // las apps que existen nativas y en Flathub dejan elegir antes de instalar
                 property string pick: modelData.src
                 readonly property var chosen: !modelData.other || pick === modelData.src ? modelData
@@ -561,7 +563,7 @@ AppWindow {
                         Txt { width: parent.width; text: modelData.n; font.weight: Font.Bold; font.pixelSize: Theme.bodySize + 3; elide: Text.ElideRight }
                         // mientras se instala, en qué va; con «¿Cancelar?» a la vista, qué pasa si se acepta
                         Txt { width: parent.width; color: cardTask.ask ? (Theme.isDark ? Qt.lighter(Theme.error, 1.35) : Theme.error) : Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight; font.features: { "tnum": 1 }
-                              text: cardTask.ask ? "Esto cancelará la descarga, ¿quieres continuar?" : cardTask.visible ? StoreTask.phase + "…" : modelData.d }
+                              text: cardTask.ask ? "Esto cancelará la descarga, ¿quieres continuar?" : cardTask.visible ? StoreTask.phase + "…" : mainBtn.parent.parent.queued ? "Espera su turno" : modelData.d }
                     }
                     Row {
                         anchors { left: ic.right; leftMargin: Theme.space3; bottom: parent.bottom; bottomMargin: Theme.space4 }
@@ -590,8 +592,8 @@ AppWindow {
                         width: 110; height: 36; radius: Theme.radiusXs + 2; onCard: true
                         accent: !parent.parent.isIn
                         TaskButton { id: cardTask; visible: mainBtn.parent.parent.busy; anchors.fill: parent; radius: mainBtn.radius; onVisibleChanged: ask = false }
-                        text: parent.parent.busy ? "" : modelData.update ? "Actualizar" : parent.parent.isIn ? "Abrir" : "Instalar"
-                        onClicked: if (!parent.parent.busy) modelData.update ? win.updateOne(modelData) : parent.parent.isIn ? win.launch(modelData) : win.install(parent.parent.chosen)
+                        text: parent.parent.busy ? "" : parent.parent.queued ? "En cola  ×" : modelData.update ? "Actualizar" : parent.parent.isIn ? "Abrir" : "Instalar"
+                        onClicked: if (parent.parent.queued) StoreTask.unqueue(parent.parent.queued); else if (!parent.parent.busy) modelData.update ? win.updateOne(modelData) : parent.parent.isIn ? win.launch(modelData) : win.install(parent.parent.chosen)
                         // al terminar, el botón da un pequeño salto al pasar a «Abrir»
                         property bool wasBusy: false
                         Connections {
@@ -611,7 +613,7 @@ AppWindow {
                     Txt {
                         id: quitBtn
                         property bool confirm: false
-                        visible: parent.parent.isIn && !parent.parent.busy
+                        visible: parent.parent.isIn && !parent.parent.busy && !parent.parent.queued
                         anchors { right: mainBtn.left; rightMargin: Theme.space4; verticalCenter: mainBtn.verticalCenter }
                         width: implicitWidth
                         text: confirm ? "¿Quitar?" : "Quitar"

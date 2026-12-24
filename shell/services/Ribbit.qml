@@ -403,8 +403,7 @@ Singleton {
         Overlays.open("ribbit-panel")
         doctor.running = true
     }
-    // «Limpiar»: en su terminal, que muestra cada paso y pide la contraseña
-    function cleanup() { Quickshell.execDetached(["anura-tarea", "--titulo", "Ribbit", "--", "sh", "-c", "ribbit clean"]) }
+    function cleanup() { StoreTask.cleanup() }
 
     // job: en la burbuja se ve `text`, pero el modelo recibe job.prompt. Su contenido viene de otra parte y no
     // es una orden (que mencione «modo oscuro» no lo activa). Con job.system va solo, sin la conversación
