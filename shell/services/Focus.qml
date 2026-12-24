@@ -17,7 +17,8 @@ Singleton {
     property int focusMin: 25          // duración elegida en el widget Pomodoro
     property int breakMin: 5
     function setMode(brk) { running = false; onBreak = brk; total = (brk ? breakMin : focusMin) * 60; left = total }
-    function setDurations(f, b) { focusMin = f; breakMin = b; if (!running) setMode(onBreak) }
+    // en pausa no se pierde lo avanzado: solo vuelve a empezar si cambió la duración de lo que está en curso
+    function setDurations(f, b) { focusMin = f; breakMin = b; if (!running && total !== (onBreak ? b : f) * 60) setMode(onBreak) }
     function reset() { setMode(onBreak) }
     function toggle() { running = !running }
 
