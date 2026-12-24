@@ -1,14 +1,14 @@
 -- AnuraOS v2 · animaciones (mismas curvas que shell/theme/Motion.qml)
 -- En hyprlang esto era:  bezier = anura, 0.16, 1, 0.3, 1
--- speed se mide en décimas de segundo: 4 = 400 ms (Motion.hyprDuration)
+-- speed se mide en décimas de segundo: 4 = 400 ms
 
 hl.config({ animations = { enabled = true } })
 
 hl.curve("anura", { type = "bezier", points = { {0.16, 1}, {0.3, 1} } })
-hl.curve("ambient", { type = "bezier", points = { {0.45, 0}, {0.55, 1} } }) -- ≈ InOutQuad (320 ms)
+hl.curve("ambient", { type = "bezier", points = { {0.45, 0}, {0.55, 1} } }) -- ≈ InOutQuad
 -- «líquido»: pasa suave y se asienta como el resorte de iOS 26
 hl.curve("liquido", { type = "bezier", points = { {0.34, 1.18}, {0.5, 1} } })
-hl.curve("micro",   { type = "bezier", points = { {0.22, 1}, {0.36, 1} } }) -- ≈ OutCubic (150 ms)
+hl.curve("micro",   { type = "bezier", points = { {0.22, 1}, {0.36, 1} } }) -- ≈ OutCubic
 
 hl.animation({ leaf = "windowsIn",        enabled = true, speed = 4.0, bezier = "liquido", style = "popin 88%" })
 -- cerrar es más corto que abrir: la ventana se va sin hacer esperar
