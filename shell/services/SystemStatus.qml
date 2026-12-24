@@ -282,8 +282,10 @@ Singleton {
                 const scale = /^monitor=/m.test(monConf.text() || "") ? (o.scale || 1) : Prefs.validScale(Prefs.scale)
                 if (mode === "" || (Math.abs(parseFloat(mode.split("@")[1]) - (o.refreshRate || 0)) < 0.5
                                     && Math.abs((o.scale || 1) - scale) < 0.01)) continue
+                const src = Hyprland.monitors.values.find(x => String(x.id) === String(o.mirrorOf) && x.id !== o.id)      // girada o en espejo: sigue así
                 Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.monitor({ output = '" + o.name + "', mode = '" + mode
-                    + "', position = '" + (o.x || 0) + "x" + (o.y || 0) + "', scale = " + scale + " }) end"])
+                    + "', position = '" + (o.x || 0) + "x" + (o.y || 0) + "', scale = " + scale
+                    + (o.transform ? ", transform = " + o.transform : "") + (src ? ", mirror = '" + src.name + "'" : "") + " }) end"])
             }
         }
     }
@@ -315,14 +317,15 @@ Singleton {
     property bool recording: rec.running
     property double recStart: 0
     property string recFile: ""
+    property string _recOn: ""        // la pantalla donde estás: con dos, sin decirle cuál, wf-recorder lo pregunta y no graba
     function toggleRecord() {
         if (rec.running) { Quickshell.execDetached(["pkill", "-INT", "-x", "wf-recorder"]); return }
-        recStart = Date.now()
+        recStart = Date.now(); _recOn = Hyprland.focusedMonitor?.name ?? ""
         rec.running = true
     }
     Process {
         id: rec
-        command: ["sh", "-c", 'command -v wf-recorder >/dev/null || { echo falta; exit 9; }; d=$(xdg-user-dir VIDEOS 2>/dev/null); [ -d "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Vídeos"; d="$d/Grabaciones"; mkdir -p "$d"; f="$d/Grabación $(date "+%Y-%m-%d a las %H.%M.%S").mp4"; echo "$f"; exec wf-recorder -f "$f" >/dev/null 2>&1']
+        command: ["sh", "-c", 'command -v wf-recorder >/dev/null || { echo falta; exit 9; }; d=$(xdg-user-dir VIDEOS 2>/dev/null); [ -d "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Vídeos"; d="$d/Grabaciones"; mkdir -p "$d"; f="$d/Grabación $(date "+%Y-%m-%d a las %H.%M.%S").mp4"; echo "$f"; exec wf-recorder ${1:+-o "$1"} -f "$f" >/dev/null 2>&1', "grabar", root._recOn]
         stdout: SplitParser { onRead: l => { if (l !== "falta") root.recFile = l } }
         onExited: code => {
             if (code === 9) { Notifs.toast("Falta wf-recorder", "Instálalo para grabar la pantalla", "dialog-warning-symbolic"); return }
@@ -410,7 +413,6 @@ Singleton {
     }
 
     property bool gameMode: false
-    property string _beforeGame: ""
     // si el shell se reinició con Modo Juego puesto, Hyprland quedaba sin animaciones, con el mouse
     // sin aceleración y PipeWire en baja latencia: se devuelve todo (desenfoque y sombras, en Prefs.apply)
     Component.onCompleted: {
@@ -418,6 +420,7 @@ Singleton {
         hzLater.restart()   // arrancar con batería también baja a 60 Hz
         _replaySync()
         _resumeSync()
+        readSlow()
         Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.config({ animations = { enabled = true }, input = { accel_profile = 'adaptive' } }) end"])
         Quickshell.execDetached(["pw-metadata", "-n", "settings", "0", "clock.force-quantum", "0"])
         _latency(false)
@@ -459,7 +462,7 @@ Singleton {
             Quickshell.execDetached(["sh", "-c", 'f="$XDG_RUNTIME_DIR/anura-sync-pausadas"; : > "$f"; for u in syncthing.service rclone.service nextcloud.service insync.service; do systemctl --user is-active -q "$u" && systemctl --user stop "$u" && echo "$u" >> "$f"; done; for p in nextcloud megasync dropbox; do pkill -STOP -x "$p" && echo "proc:$p" >> "$f"; done; true'])
             // procesador en perfil Rendimiento (EPP «performance»): sube de frecuencia sin titubear.
             // Solo enchufado: con batería se respeta el perfil elegido
-            if (powerProfile && powerProfile !== "performance" && !onBattery) { _beforeGame = powerProfile; setPowerProfile("performance") }
+            _askPerf = !onBattery; readSlow()
             // audio de baja latencia: PipeWire trabaja en bloques de 128 muestras (≈2,7 ms a 48 kHz)
             Quickshell.execDetached(["pw-metadata", "-n", "settings", "0", "clock.force-quantum", "128"])
             if (!onBattery) _latency(true)
@@ -470,7 +473,8 @@ Singleton {
             Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.config({ animations = { enabled = true }, input = { accel_profile = 'adaptive' } }) end"])
             Prefs.apply()        // desenfoque y sombras según las preferencias (Modo Ligero incluido)
             Quickshell.execDetached(["pw-metadata", "-n", "settings", "0", "clock.force-quantum", "0"])   // PipeWire decide otra vez
-            if (_beforeGame) { setPowerProfile(_beforeGame); _beforeGame = "" }
+            _askPerf = false
+            if (_beforeGame) { setPowerProfile(_beforeGame); _keep("game", "") }
             _latency(false)
             Quickshell.execDetached(["systemctl", "--no-ask-password", "stop", "anura-x3d.service"])
             _resumeSync()
@@ -623,22 +627,54 @@ echo "$t|$g|$gt|$ps"`, "extra", root._askGpu ? "1" : "0"]
                 const l = text.split("\n"), d = l[0].trim().split(/\s+/).map(Number)
                 root.diskUsedGb = (d[0] || 0) / 1e9; root.diskTotalGb = (d[1] || 0) / 1e9
                 root.powerProfile = (l[1] || "").replace(/^s |"/g, "").trim()   // busctl: «s "balanced"»
+                root._profileRead()
             }
         }
     }
-    // batería bajo 15 % y sin cargador: pasa sola a Ahorro de energía; al enchufar vuelve al perfil de antes
+    // ── Perfil de energía automático ──
+    // Batería bajo 15 % y sin cargador: pasa sola a Ahorro; al enchufar vuelve al perfil de antes. En Modo Juego
+    // con cargador, Rendimiento. El de antes se anota en disco: el sistema recuerda el perfil al apagar, y si el
+    // equipo se apagaba con poca batería quedaba en ahorro para siempre. Siempre se decide con el perfil recién
+    // leído (readSlow): el conocido puede ser viejo, o ninguno si nada lo muestra.
     property string _beforeSaver: ""
+    property string _beforeGame: ""
+    property bool _askPerf: false
+    property bool _askSaver: false
+    FileView { id: kept; path: Quickshell.env("HOME") + "/.local/state/anura/perfil-anterior.json"; blockLoading: true; printErrors: false }
+    function _keep(k, v) {
+        if (k === "game") _beforeGame = v; else _beforeSaver = v
+        kept.setText(JSON.stringify({ saver: _beforeSaver, game: _beforeGame }))
+    }
+    property bool _keptRead: false
     // (manda el cargador, no el estado «cargando»: ese puede tardar o no llegar nunca y el ahorro se quedaba puesto)
     readonly property bool _lowBat: hasBattery && battery > 0 && battery <= 0.15 && UPower.onBattery
-    on_LowBatChanged: _saver()
-    Connections { target: UPower; function onOnBatteryChanged() { root._saver() } }
-    function _saver() {
-        if (_lowBat && powerProfile && powerProfile !== "power-saver") {
-            _beforeSaver = powerProfile; setPowerProfile("power-saver")
-            Avisos.chip("Ahorro de energía activado", "battery-caution-symbolic", true)     // el aviso de batería baja ya salió al 20 %
-        } else if (!UPower.onBattery && _beforeSaver) {
-            if (powerProfile === "power-saver") setPowerProfile(_beforeSaver)      // si elegiste otro a mano, se respeta
-            _beforeSaver = ""
+    on_LowBatChanged: { _askSaver = _lowBat; readSlow() }
+    Connections { target: UPower; function onOnBatteryChanged() { root.readSlow() } }
+    function _profileRead() {
+        if (!powerProfile) return
+        if (!_keptRead) {
+            _keptRead = true
+            try { const j = JSON.parse(kept.text()); _beforeSaver = j.saver || ""; _beforeGame = j.game || "" } catch (e) {}
+        }
+        if (_beforeGame && !gameMode) {            // el escritorio se cayó en pleno juego
+            const g = _beforeGame
+            _keep("game", "")
+            if (powerProfile === "performance") setPowerProfile(g)
+        }
+        if (_askPerf && gameMode) {
+            _askPerf = false
+            if (powerProfile !== "performance") { _keep("game", powerProfile); setPowerProfile("performance") }
+        }
+        if (_askSaver && _lowBat) {
+            _askSaver = false
+            if (powerProfile !== "power-saver") {
+                _keep("saver", powerProfile); setPowerProfile("power-saver")
+                Avisos.chip("Ahorro de energía activado", "battery-caution-symbolic", true)     // el aviso de batería baja ya salió al 20 %
+            }
+        } else if (_beforeSaver && !UPower.onBattery) {
+            const b = _beforeSaver
+            _keep("saver", "")
+            if (powerProfile === "power-saver") setPowerProfile(b)      // si elegiste otro a mano, se respeta
         }
     }
     function setPowerProfile(p) {
