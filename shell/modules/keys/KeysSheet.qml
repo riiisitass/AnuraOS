@@ -59,8 +59,9 @@ OverlayWindow {
         elevated: true
         blockInput: true
         radius: Theme.radiusLg + 4
-        width: 1120
-        height: body.implicitHeight + 48 * 2
+        // en pantallas chicas la lista se desplaza: antes el título y el buscador quedaban fuera
+        width: Math.min(1120, win.width - Theme.space6 * 2)
+        height: Math.min(head.height + body.spacing + cols.implicitHeight + 48 * 2, win.height - win.topZone - win.bottomZone - Theme.space4 * 2)
         anchors.centerIn: parent
         opacity: win.shown ? 1 : 0
         property real s: win.shown ? 1 : 0.95
@@ -92,12 +93,22 @@ OverlayWindow {
             spacing: Theme.space6
 
             Column {
+                id: head
                 width: parent.width
                 Txt { width: parent.width; text: "Atajos de teclado"; font.pixelSize: Theme.titleSize + 8; font.weight: Font.DemiBold }
                 Txt { width: parent.width; text: "Super + /  ·  o escribe «atajos» en el lanzador"; color: Theme.textSecondary }
             }
 
+            Flickable {
+                width: parent.width
+                height: Math.min(cols.implicitHeight, card.height - 96 - head.height - body.spacing)
+                implicitHeight: cols.implicitHeight
+                contentHeight: cols.implicitHeight
+                interactive: contentHeight > height + 1
+                clip: interactive
+                boundsBehavior: Flickable.StopAtBounds
             Row {
+                id: cols
                 width: parent.width
                 spacing: Theme.space6
                 Repeater {
@@ -141,6 +152,7 @@ OverlayWindow {
                         }
                     }
                 }
+            }
             }
         }
     }

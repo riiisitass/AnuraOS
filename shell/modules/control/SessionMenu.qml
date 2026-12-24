@@ -15,7 +15,8 @@ OverlayWindow {
     fullScreen: true
 
     readonly property string userName: Prefs.shownName
-    readonly property real ring: 300
+    // en pantallas bajas el anillo se achica: «Bloquear» quedaba cortado por arriba
+    readonly property real ring: Math.max(240, Math.min(300, height / 2 - 88))
     // acción bajo el puntero: el centro explica qué va a pasar
     property string hint: ""
     // ¿hay un Windows en el menú del firmware? (equipos con arranque dual)

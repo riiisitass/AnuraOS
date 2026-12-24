@@ -134,8 +134,15 @@ OverlayWindow {
             veil: Prefs.blurIslands
             radius: Theme.radiusXl
             width: parent.width
-            height: col.implicitHeight + Theme.space4 * 2
+            // si no cabe (pantallas chicas o la lista de Wi-Fi abierta) se desplaza y deja lugar a los avisos
+            height: Math.min(col.implicitHeight + Theme.space4 * 2, stack.height - (Notifs.count > 0 ? 140 : 0))
 
+            Flickable {
+            anchors.fill: parent
+            contentHeight: col.implicitHeight + Theme.space4 * 2
+            interactive: contentHeight > height + 1
+            clip: interactive
+            boundsBehavior: Flickable.StopAtBounds
             Column {
                 id: col
                 x: Theme.space4; y: Theme.space4
@@ -412,11 +419,15 @@ OverlayWindow {
                     }
                 }
             }
+            }
         }
 
         // ── Notificaciones ──
         Item {
             id: notifHead
+            // sin avisos y sin lugar, la tarjeta «Todo al día» no se muestra a medias
+            readonly property bool fits: y + height + Theme.space3 + 72 <= stack.height
+            visible: fits || Notifs.count > 0
             anchors.top: card.bottom
             anchors.topMargin: Theme.space4
             width: parent.width
@@ -458,7 +469,7 @@ OverlayWindow {
 
         // sin notificaciones: tarjeta de vidrio con campana, en vez de texto suelto sobre el fondo
         GlassPanel {
-            visible: Notifs.count === 0
+            visible: Notifs.count === 0 && notifHead.fits
             anchors { top: notifHead.bottom; topMargin: Theme.space3 }
             width: parent.width; height: 72
             implicitWidth: 0; implicitHeight: 0

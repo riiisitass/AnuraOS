@@ -12,7 +12,7 @@ import "../../services"
 AppWindow {
     id: win
     heading: "Anura Store"
-    sidebarWidth: 300
+    sidebarWidth: width < 1150 ? 228 : 300
 
     property string cat: "inicio"
     property string source: "todos"          // todos | flatpak | repo
@@ -511,7 +511,7 @@ AppWindow {
             z: 2
             y: top.height + Theme.space6; width: parent.width; height: parent.height - y
             shown: win.visible
-            landing: i => Qt.point(i % 3 * grid.cellWidth + Theme.space4, grid.y - scene.y + Math.floor(i / 3) * grid.cellHeight + Theme.space4)
+            landing: i => Qt.point(i % grid.cols * grid.cellWidth + Theme.space4, grid.y - scene.y + Math.floor(i / grid.cols) * grid.cellHeight + Theme.space4)
             onLandedChanged: if (landed && here) reveal.restart()
         }
         Row {
@@ -530,7 +530,9 @@ AppWindow {
             visible: !scene.here || scene.landed
             // cada celda trae su separación a la derecha: con ese margen de más, la última tarjeta termina donde el banner
             width: parent.width + Theme.space6; height: parent.height - y
-            cellWidth: width / 3; cellHeight: 152
+            // en pantallas chicas, menos columnas: con tres, los botones se encimaban con las etiquetas
+            readonly property int cols: Math.max(1, Math.min(3, Math.floor(width / 380)))
+            cellWidth: width / cols; cellHeight: 152
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             model: win.shown
@@ -588,7 +590,7 @@ AppWindow {
                                 TapHandler { onTapped: pk.card.pick = pk.modelData }
                             }
                         }
-                        Chip { visible: parent.parent.parent.isIn; green: true; label: "Instalada · " + (win.installedFrom(modelData) || "Repo") }
+                        Chip { visible: parent.parent.parent.isIn && grid.cellWidth >= 432; green: true; label: "Instalada · " + (win.installedFrom(modelData) || "Repo") }
                     }
                     GlassButton {
                         id: mainBtn
