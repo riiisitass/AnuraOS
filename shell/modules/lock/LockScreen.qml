@@ -22,7 +22,7 @@ Item {
 
     function engage() {
         // una actualización cambia los archivos del shell y lo recarga: con la pantalla bloqueada eso la abriría
-        Quickshell.watchFiles = false
+        StoreTask.locked = true
         gate.message = ""; gate.failed = false; gate.leaving = false
         Quickshell.execDetached(["touch", flag])
         // con la pantalla bloqueada nadie te escucha: el micrófono vuelve como estaba al entrar
@@ -38,7 +38,7 @@ Item {
         confirm.stop()
         Quickshell.execDetached(["rm", "-f", flag])
         if (_micWas && SystemStatus.micMuted) SystemStatus.toggleMic()
-        Quickshell.watchFiles = true
+        StoreTask.locked = false
     }
     // Hyprland confirma el bloqueo (secure) apenas cubre todas las pantallas
     Timer { id: confirm; interval: 3000; onTriggered: if (!lock.locked) { root._done(); root.unavailable() } }
