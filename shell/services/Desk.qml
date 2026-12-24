@@ -397,31 +397,44 @@ Singleton {
     }
     // Distribución de widgets (Personalizar › Estilos): reacomoda los actuales
     // en columna a la izquierda, a la derecha, en grilla, o los deja como están.
+    // Con el tamaño real de cada uno (estilo, forma y escala): con el de catálogo, los agrandados se montaban
     function arrange(mode) {
         if (mode === "clean" || widgets.length === 0) return
         const W = Quickshell.screens[0]?.width ?? 1920
         const H = Quickshell.screens[0]?.height ?? 1080
-        // desde origin: la columna de la izquierda es de la Papelera y los archivos del escritorio
-        let y = origin.y, col = 0
-        const done = {}
-        let n = 0
-        widgets = widgets.map(w => {
-            // los de una pila van juntos
-            if (w.stack && done[w.stack]) return Object.assign({}, w, done[w.stack])
-            const i = n++
-            const c = info(w.id) ?? { w: 300, h: 200 }
-            let p
-            if (mode === "dashboard") {
-                p = { x: origin.x + (i % 3) * (360 + 24), y: origin.y + Math.floor(i / 3) * (380 + 24) }
-            } else {
-                if (y + c.h > H - 100) { y = origin.y; col++ }
-                const px = mode === "izquierda" ? origin.x + col * 380 : W - 40 - c.w - col * 380
-                p = { x: px, y: y }
-                y += c.h + 24
-            }
-            if (w.stack) done[w.stack] = p
-            return Object.assign({}, w, p)
+        const done = {}, heads = widgets.filter(w => !w.stack || widgets.find(x => x.stack === w.stack) === w)
+        const boxes = heads.map(w => {
+            const all = mates(w.id).map(m => sizeOf(m, true))      // los de una pila van juntos
+            return { id: w.id, w: Math.max(...all.map(a => a.w)), h: Math.max(...all.map(a => a.h)) }
         })
+        const at = {}
+        if (mode === "dashboard") {
+            let x = leftLimit, y = origin.y, row = 0
+            for (const b of boxes) {
+                if (x > leftLimit && x + b.w > W - 40) { x = leftLimit; y += row + 24; row = 0 }
+                at[b.id] = { x: x, y: y }
+                x += b.w + 24; row = Math.max(row, b.h)
+            }
+        } else {
+            // columnas desde el borde elegido; sin pisar la Papelera ni los archivos
+            let used = 0, y = origin.y, col = []
+            const flush = () => {
+                const cw = Math.max(0, ...col.map(b => b.w))
+                for (const b of col) at[b.id].x = mode === "izquierda" ? leftLimit + used : W - 40 - used - b.w
+                used += cw + 24; col = []; y = origin.y
+            }
+            for (const b of boxes) {
+                if (col.length && y + b.h > H - 100) flush()
+                at[b.id] = { x: 0, y: y }; col.push(b); y += b.h + 24
+            }
+            flush()
+        }
+        for (const w of heads) if (w.stack) done[w.stack] = at[w.id]
+        widgets = widgets.map(w => {
+            const p = w.stack ? done[w.stack] : at[w.id]
+            return Object.assign({}, w, { x: Math.round(p.x), y: Math.round(p.y) })
+        })
+        widgets.forEach(w => refit(w.id))      // si no cabían todos, al hueco libre más cercano
         save()
     }
     function move(id, x, y) {
