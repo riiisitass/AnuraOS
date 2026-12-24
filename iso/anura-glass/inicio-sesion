@@ -6,4 +6,6 @@ opcion() { sed -n "s/^[[:space:]]*Option[[:space:]]*\"$1\"[[:space:]]*\"\([^\"]*
 XKB_DEFAULT_LAYOUT=$(opcion XkbLayout); XKB_DEFAULT_VARIANT=$(opcion XkbVariant); XKB_DEFAULT_OPTIONS=$(opcion XkbOptions)
 [ -n "$XKB_DEFAULT_LAYOUT" ] || { XKB_DEFAULT_LAYOUT=latam; XKB_DEFAULT_VARIANT=; }
 export XKB_DEFAULT_LAYOUT XKB_DEFAULT_VARIANT XKB_DEFAULT_OPTIONS WLR_RENDERER=pixman
+# el mismo cursor que el escritorio (cage lo lee de aquí)
+export XCURSOR_THEME=Bibata-Modern-Classic XCURSOR_SIZE=24
 exec cage -s -- "$@"
