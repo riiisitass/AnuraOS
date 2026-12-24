@@ -165,6 +165,9 @@ load("keybinds.lua")
 pcall(dofile, dir .. "atajos.lua")
 
 hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
+-- tres dedos hacia arriba: todas las ventanas a la vista (otra vez, o hacia abajo, las cierra)
+hl.gesture({ fingers = 3, direction = "up", action = function() hl.exec_cmd("qs -p ~/.config/anura/shell/shell.qml ipc call overlay toggle overview") end })
+hl.gesture({ fingers = 3, direction = "down", action = function() hl.exec_cmd("qs -p ~/.config/anura/shell/shell.qml ipc call overlay shut overview") end })
 
 -- Juegos: «tearing» permitido para que el cuadro llegue apenas está listo (menos retraso de entrada).
 -- Solo en juegos a pantalla completa; el resto del escritorio sigue sin cortes.

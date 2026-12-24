@@ -32,6 +32,7 @@ depends=(
   # AnuraOS
   'ribbit'
   'hunspell-es_any'  # corrector en español de LibreWolf
+  'hunspell-en_us'   # y en inglés: sin él marcaba como error todo lo escrito en ese idioma
   'ffmpeg' 'python' 'python-pillow' 'libheif' 'qrencode' 'xdg-user-dirs'  # convertir archivos y conectar el celular
   'zenity'  # elegir una foto o un video de fondo
   'cage'  # SDDM en Wayland: el greeter corre dentro de cage
