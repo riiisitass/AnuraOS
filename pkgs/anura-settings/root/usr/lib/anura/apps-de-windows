@@ -20,6 +20,7 @@ listar() {
 }
 for dev in $(lsblk -rnpo PATH,FSTYPE | awk '$2 == "ntfs" { print $1 }'); do
     mp=$(findmnt -rnfo TARGET -S "$dev" 2>/dev/null | head -n1)
+    [ -n "$mp" ] && mp=$(printf '%b' "$mp")      # findmnt escribe los espacios como \x20
     tmp=""
     if [ -z "$mp" ]; then
         tmp=$(mktemp -d /run/anura-windows.XXXXXX) || continue
