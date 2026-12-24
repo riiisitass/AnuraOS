@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import "../theme"
 
 // Apps GTK (Thunar, calculadora, editor…) con el mismo modo que el shell: tema adw-gtk3 claro u oscuro,
@@ -10,9 +11,13 @@ import "../theme"
 // ya abiertas toman los colores nuevos al volver a abrirse.
 Singleton {
     id: root
+    // de a uno: con dos cambios seguidos de modo, los dos procesos corrían a la vez y podía quedar el viejo
+    property bool _again: false
+    Process { id: sync; onExited: if (root._again) { root._again = false; Qt.callLater(root.apply) } }
     function apply() {
+        if (sync.running) { _again = true; return }
         const dark = Theme.isDark
-        Quickshell.execDetached(["sh", "-c", `
+        sync.command = ["sh", "-c", `
 dark="$1"; lay="$2"
 if [ "$dark" = 1 ]; then gtk=adw-gtk3-dark; esq=prefer-dark; ico=WhiteSur-dark; else gtk=adw-gtk3; esq=prefer-light; ico=WhiteSur-light; fi
 if command -v gsettings >/dev/null; then
@@ -114,7 +119,8 @@ PY
 # las apps de KDE abiertas cambian al momento
 gdbus emit --session --object-path /KGlobalSettings --signal org.kde.KGlobalSettings.notifyChange 0 0 2>/dev/null
 `, "gtk", dark ? "1" : "0", Prefs.windowButtons === "derecha" ? "appmenu:minimize,maximize,close" : "close,minimize,maximize:",
-   Theme.accentPurple.toString().slice(1, 7)])   // sin «#»: la paleta Qt lo quiere en #AARRGGBB
+   Theme.accentPurple.toString().slice(1, 7)]    // sin «#»: la paleta Qt lo quiere en #AARRGGBB
+        sync.running = true
     }
     property bool _dark: Theme.isDark
     on_DarkChanged: apply()
