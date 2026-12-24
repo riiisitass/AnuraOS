@@ -185,6 +185,9 @@ def main():
         # sin perfil no hay nada que hacer: la regla general de Hyprland ya lleva la escala
         if not leer_lineas(perfil) and not leer_lineas(MONCONF):
             return
+        if os.path.exists(JUGANDO):          # en plena partida: primero los Hz de siempre, o se guardarían los bajos
+            soltar(ms)
+            ms = monitores()
         x = float(sys.argv[2])
         for m in ms:
             m["scale"] = x
