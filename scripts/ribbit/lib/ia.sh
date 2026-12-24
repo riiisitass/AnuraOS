@@ -194,7 +194,7 @@ cmd_ia() {
                 # instalado con listas viejas (el paquete ya no está en los espejos): se pone al día todo junto,
                 # nunca solo la lista (actualización parcial)
                 ribbit_paso instalar "Poniendo al día el sistema e instalando $paquete…"
-                pacman -Syu --needed --noconfirm "$paquete" >&2 ||
+                ribbit_al_dia "$paquete" >&2 ||
                     ribbit_paso_die "pacman no pudo instalar $paquete. Prueba con: ribbit update"
             fi
             # sin servicio de sistema: anura-ia lo levanta como usuario solo mientras se usa

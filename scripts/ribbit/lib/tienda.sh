@@ -126,7 +126,7 @@ _tienda_post_install_flatpak() {
 _tienda_instalar_al_dia() {  # <id> <mensaje>
     ribbit_is_live && ribbit_paso_die "$2"
     ribbit_paso instalar "Poniendo al día el sistema e instalando $1"
-    ribbit_run pacman -Syu --noconfirm --needed "$1" || ribbit_paso_die "$2"
+    ribbit_al_dia "$1" || ribbit_paso_die "$2"
     if ((RIBBIT_PROGRESO)); then ribbit_tsv fin ok "$1 instalado"
     else ribbit_say ok "$1 instalado."; fi
     exit 0

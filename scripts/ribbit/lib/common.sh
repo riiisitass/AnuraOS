@@ -3,6 +3,7 @@
 
 RIBBIT_ROOT=${RIBBIT_ROOT:-/}
 RIBBIT_ROOT=${RIBBIT_ROOT%/}
+PACCONF=()      # opciones de pacman (ribbit update --from usa otra configuración)
 
 # ribbit_say <ok|warn|err|info> <mensaje>: con colores de la paleta solo si la salida es una terminal.
 ribbit_say() {
@@ -105,6 +106,54 @@ ribbit_soltar_pacman() {
     if [[ $EUID -eq 0 ]]; then rm -f "$lck"; else sudo rm -f "$lck"; fi
 }
 
+# ── Poner al día el sistema sin dejarlo a medias ──
+# Con «pacman -Syu» las listas nuevas quedan puestas antes de bajar los programas: si se cancela o se corta la conexión,
+# lo siguiente que se instale pide versiones que el sistema todavía no tiene. Aquí las listas y los paquetes se bajan
+# aparte (como checkupdates) y las listas solo se ponen con todo ya descargado. Si pacman no llega a cambiar nada,
+# vuelven las de antes.
+RIBBIT_LISTAS=$RIBBIT_ROOT/var/lib/anura-actualizar
+_ribbit_admin() { if ((EUID)) && [[ ${RIBBIT_NO_ROOT:-0} != 1 ]]; then sudo "$@"; else "$@"; fi; }
+
+# ribbit_leer_listas: baja las listas nuevas a RIBBIT_LISTAS. Sale 124 o 137 si los servidores no responden.
+ribbit_leer_listas() {
+    local real=$RIBBIT_ROOT/var/lib/pacman
+    _ribbit_admin rm -rf -- "$RIBBIT_LISTAS"
+    _ribbit_admin install -d -m755 "$RIBBIT_LISTAS/sync" && _ribbit_admin ln -s "$real/local" "$RIBBIT_LISTAS/local" || return 1
+    # las que ya hay se copian: pacman solo vuelve a bajar las que cambiaron
+    _ribbit_admin cp -p "$real"/sync/*.db* "$RIBBIT_LISTAS/sync/" 2>/dev/null
+    # --foreground: sin él, Ctrl+C no llegaba a pacman y cancelar esperaba a que terminara
+    ribbit_run _ribbit_admin timeout --foreground -k 10 "${RIBBIT_SYNC_TIMEOUT:-120}" \
+        pacman "${PACCONF[@]}" --dbpath "$RIBBIT_LISTAS" -Sy
+}
+
+# ribbit_bajar_todo [paquete…]: deja en la caché todo lo que se va a instalar.
+ribbit_bajar_todo() { ribbit_run _ribbit_admin pacman "${PACCONF[@]}" --dbpath "$RIBBIT_LISTAS" -Suw --noconfirm "$@"; }
+
+# ribbit_poner_todo [paquete…]: pone las listas nuevas y actualiza con lo descargado.
+ribbit_poner_todo() (
+    real=$RIBBIT_ROOT/var/lib/pacman
+    antes=$(pacman -Q | sha256sum)
+    _ribbit_admin install -d "$RIBBIT_LISTAS/antes" || exit 1
+    _ribbit_admin cp -p "$real"/sync/*.db* "$RIBBIT_LISTAS/antes/" 2>/dev/null
+    terminar() {
+        local rc=$?
+        trap '' INT TERM
+        if ((rc)) && [[ $(pacman -Q | sha256sum) == "$antes" ]]; then
+            _ribbit_admin rm -f "$real"/sync/*.db*
+            _ribbit_admin cp -p "$RIBBIT_LISTAS"/antes/*.db* "$real/sync/" 2>/dev/null
+        fi
+        _ribbit_admin rm -rf -- "$RIBBIT_LISTAS"
+    }
+    trap terminar EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    _ribbit_admin install -d -m755 "$real/sync" && _ribbit_admin cp -p "$RIBBIT_LISTAS"/sync/*.db* "$real/sync/" || exit 1
+    ribbit_run _ribbit_admin pacman "${PACCONF[@]}" -Su --noconfirm "$@"
+)
+
+# ribbit_al_dia <paquete…>: actualiza todo e instala esos paquetes en la misma operación.
+ribbit_al_dia() { ribbit_leer_listas && ribbit_bajar_todo --needed "$@" && ribbit_poner_todo --needed "$@"; }
+
 # ribbit_instalar <paquete…>: con listas viejas o sin ellas se pone al día todo junto, nunca solo la lista
 # (actualización parcial). En el live solo se leen las listas: lo demás iría a la memoria.
 ribbit_instalar() {
@@ -116,7 +165,7 @@ ribbit_instalar() {
     fi
     ribbit_hay_listas && sudo pacman -S --needed --noconfirm "$@" && return 0
     ribbit_say info "Poniendo al día el sistema para instalar sin dejarlo a medias…"
-    sudo pacman -Syu --needed --noconfirm "$@"
+    ribbit_al_dia "$@"
 }
 
 ribbit_has_network() {
