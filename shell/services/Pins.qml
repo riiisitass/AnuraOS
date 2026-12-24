@@ -10,6 +10,18 @@ Singleton {
 
     readonly property string dir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/anura"
     property var ids: []
+    // orden de todas las apps del dock (de fábrica y fijadas) y las de fábrica que el usuario quitó
+    property var order: []
+    property var hidden: []
+    function setOrder(list) { order = list; save() }
+    function hide(id) { if (hidden.indexOf(id) < 0) { hidden = hidden.concat([id]); save() } }
+    readonly property bool custom: order.length > 0 || hidden.length > 0
+    function reset() { order = []; hidden = []; save() }
+    // las que no están en el orden guardado (recién fijadas) van al final
+    function arrange(apps) {
+        const at = a => { const i = order.indexOf(a.id); return i < 0 ? 1000 : i }
+        return apps.filter(a => hidden.indexOf(a.id) < 0).map((a, i) => ({ a: a, i: i })).sort((x, y) => at(x.a) - at(y.a) || x.i - y.i).map(x => x.a)
+    }
 
     function has(id) { return ids.indexOf(id) >= 0 }
     function pin(id) { if (!has(id)) { ids = ids.concat([id]); save() } }
@@ -27,16 +39,10 @@ Singleton {
         const next = ids.filter(x => out.indexOf(x) < 0)
         ids = next.concat(add.filter(x => next.indexOf(x) < 0)); save()
     }
-    // cambiar el orden en el dock: d = -1 (izquierda) o 1 (derecha)
-    function shift(id, d) {
-        const i = ids.indexOf(id), j = i + d
-        if (i < 0 || j < 0 || j >= ids.length) return
-        const a = ids.slice(); a[i] = a[j]; a[j] = id; ids = a; save()
-    }
 
     function save() {
         Quickshell.execDetached(["mkdir", "-p", dir])
-        file.setText(JSON.stringify({ pinned: ids }, null, 2) + "\n")
+        file.setText(JSON.stringify({ pinned: ids, order: order, hidden: hidden }, null, 2) + "\n")
     }
 
     FileView {
@@ -44,7 +50,7 @@ Singleton {
         path: root.dir + "/dock.json"
         printErrors: false
         onLoaded: {
-            try { root.ids = JSON.parse(text()).pinned || [] } catch (e) { root.ids = [] }
+            try { const j = JSON.parse(text()); root.ids = j.pinned || []; root.order = j.order || []; root.hidden = j.hidden || [] } catch (e) { root.ids = [] }
         }
     }
 }
