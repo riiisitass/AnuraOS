@@ -133,10 +133,11 @@ def soltar(ms):
 
 def escribir(path, ls, ids):
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
+    with open(path + ".nuevo", "w", encoding="utf-8") as f:
         f.write("# Lo escribe AnuraOS (perfiles de monitores) o nwg-displays\n")
         f.write("# Monitores: " + " + ".join(ids) + "\n")
         f.write("\n".join(ls) + "\n")
+    os.replace(path + ".nuevo", path)
 
 
 def main():
