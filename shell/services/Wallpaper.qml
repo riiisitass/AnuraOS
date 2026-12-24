@@ -25,7 +25,7 @@ Singleton {
     readonly property var tones: ({ "lago-noche": "#3B82F6", "lago-dia": "#2563EB", "ondas-noche": "#3B82F6", "ondas-dia": "#2563EB", "horizonte-noche": "#3B82F6", "horizonte-dia": "#60A5FA" })
     function baseName(p) { return p.replace(/^.*\//, "").replace(/\.[^.]+$/, "") }
     // «horizonte-dia» → «Horizonte día» (los nombres de archivo van sin tildes)
-    function prettyName(p) { const b = baseName(p).replace(/[-_]+/g, " ").replace(/\bdia\b/g, "día"); return b.charAt(0).toUpperCase() + b.slice(1) }
+    function prettyName(p) { const b = baseName(p).replace(/-?[0-9a-f]{12}$/, "").replace(/[-_]+/g, " ").replace(/\bdia\b/g, "día"); return b ? b.charAt(0).toUpperCase() + b.slice(1) : "Tu foto" }
 
     // hyprlock lee este enlace como fondo (hypr/hyprlock.conf)
     function link() {
@@ -53,19 +53,19 @@ Singleton {
     // Una foto elegida por el usuario (Archivos, «Elegir imagen…», escritorio) se copia a
     // ~/.local/share/anura/fondos: así sigue aunque se borre de Descargas o se saque el USB. Las que Qt no puede
     // mostrar tal cual (girada por el celular, enorme, otro formato que el de su extensión) se convierten.
-    // Las de la carpeta Fondos se usan donde están. Quedan las 5 últimas. Si no se puede leer, se avisa.
-    readonly property string pickScript: "import sys,os,hashlib,shutil,glob\n"
+    // Las de la carpeta Fondos se usan donde están. Quedan las 40 últimas y aparecen en la lista de fondos. Si no se puede leer, se avisa.
+    readonly property string pickScript: "import sys,os,re,hashlib,shutil,glob\n"
         + "from PIL import Image,ImageOps\n"
         + "Image.MAX_IMAGE_PIXELS=None\n"
         + "p=os.path.abspath(sys.argv[1]); im=Image.open(p); w,h=im.size\n"
         + "ok=im.format in ('JPEG','PNG','WEBP') and im.getexif().get(274,1)==1 and w*h<4e7\n"
         + "d=os.path.join(os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share'),'anura/fondos'); os.makedirs(d,exist_ok=True)\n"
         + "if ok and not set('#?%')&set(p) and (os.path.dirname(p)==d or os.path.basename(os.path.dirname(p)) in ('Fondos','Wallpapers','wallpapers')): im.load(); print(p); sys.exit()\n"
-        + "o=os.path.join(d,hashlib.md5((p+str(os.path.getmtime(p))).encode()).hexdigest()[:12]+'.'+({'JPEG':'jpg','PNG':'png','WEBP':'webp'}[im.format] if ok else 'jpg'))\n"
+        + "o=os.path.join(d,re.sub(r'[^\\w-]+','-',os.path.splitext(os.path.basename(p))[0])[:40].strip('-')+'-'+hashlib.md5((p+str(os.path.getmtime(p))).encode()).hexdigest()[:12]+'.'+({'JPEG':'jpg','PNG':'png','WEBP':'webp'}[im.format] if ok else 'jpg'))\n"
         + "if ok: im.load(); shutil.copyfile(p,o)\n"
         + "else: im=ImageOps.exif_transpose(im).convert('RGB'); im.thumbnail((5120,5120)); im.save(o,quality=93)\n"
         + "os.utime(o)\n"
-        + "for x in sorted(glob.glob(d+'/*'),key=os.path.getmtime)[:-5]: os.remove(x)\n"
+        + "for x in sorted(glob.glob(d+'/*'),key=os.path.getmtime)[:-40]: os.remove(x)\n"
         + "print(o)\n"
     function pick(p) { pickProc.running = false; pickProc.command = ["python3", "-c", pickScript, p]; pickProc.running = true }
     Process {
@@ -73,7 +73,7 @@ Singleton {
         stdout: StdioCollector { id: pickOut }
         onExited: code => {
             const p = pickOut.text.trim()
-            if (code === 0 && p) { root.set(p); Notifs.toast("Fondo cambiado", root.baseName(pickProc.command[3]), "preferences-desktop-wallpaper-symbolic") }
+            if (code === 0 && p) { root.set(p); root.rescan(); Notifs.toast("Fondo cambiado", root.prettyName(pickProc.command[3]), "preferences-desktop-wallpaper-symbolic") }
             else if (code > 0) Notifs.toast("No se pudo usar la foto", "El archivo está dañado o no es una foto compatible", "dialog-warning-symbolic")
         }
     }
@@ -195,6 +195,14 @@ Singleton {
     }
 
     function rescan() { scan.running = true }
+    // copias de las fotos que elegiste (pickScript); se pueden sacar de la lista, la foto original no se toca
+    readonly property string ownDir: (Quickshell.env("XDG_DATA_HOME") || (Quickshell.env("HOME") + "/.local/share")) + "/anura/fondos"
+    function forget(p) {
+        if (!p.startsWith(ownDir + "/")) return
+        if (p === source) set(fallback, true)
+        rm.command = ["rm", "-f", "--", p]; rm.running = true
+    }
+    Process { id: rm; onExited: root.rescan() }
     // presentación: pasa al siguiente fondo de la lista cada Prefs.wallRotate minutos
     function next() {
         if (list.length < 2) return
@@ -210,9 +218,12 @@ Singleton {
     Component.onCompleted: { rescan(); linkLockLogo() }
     Process {
         id: scan
-        command: ["sh", "-c", 'for d in "$1" "$HOME/Imágenes/Fondos" "$HOME/Pictures/Wallpapers"; do ls -1 "$d" 2>/dev/null | grep -iE "\\.(jpe?g|png|webp)$" | sed "s|^|$d/|"; done', "sh", root.assetsDir]
+        // primero las tuyas (la más nueva adelante), después las de AnuraOS
+        command: ["sh", "-c", 'for d in "$2" "$HOME/Imágenes/Fondos" "$HOME/Pictures/Wallpapers" "$1"; do ls -1t "$d" 2>/dev/null | grep -iE "\\.(jpe?g|png|webp)$" | sed "s|^|$d/|"; done', "sh", root.assetsDir, root.ownDir]
         stdout: StdioCollector {
-            onStreamFinished: root.list = text.split("\n").filter(l => l).map(p => ({ path: p, name: root.prettyName(p) }))
+            property string last: "-"
+            // solo si cambió algo: rehacer la lista vuelve a cargar todas las miniaturas
+            onStreamFinished: { if (text === last) return; last = text; root.list = text.split("\n").filter(l => l).map(p => ({ path: p, name: root.prettyName(p), own: p.startsWith(root.ownDir + "/") })) }
         }
     }
 
