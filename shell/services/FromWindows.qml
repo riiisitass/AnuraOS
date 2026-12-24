@@ -24,6 +24,7 @@ Singleton {
     property var result: null
     property bool watched: false      // la página está a la vista: no hace falta avisar aparte
     readonly property bool busy: phase === "copying"
+    onBusyChanged: SystemStatus.importing = busy
     readonly property var current: users[user] || null
     readonly property real size: current ? current.carpetas.reduce((a, c) => a + (picked[c.k] ? c.b : 0), 0) : 0
     readonly property bool any: !!current && (current.carpetas.some(c => picked[c.k]) || current.navegadores.some(c => picked[c.k]))
