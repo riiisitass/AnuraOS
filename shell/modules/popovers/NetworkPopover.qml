@@ -542,6 +542,9 @@ PopoverCard {
         GlassButton { themeIcon: "view-refresh-symbolic"; text: "Buscar"
             enabled: pop.tab === 0 ? SystemStatus.hasWifi : SystemStatus.btEnabled && !pop.btSearching; opacity: enabled ? 1 : 0.4
             onClicked: pop.tab === 0 ? pop.rescan() : pop.btSearch() }
+        GlassButton { visible: pop.tab === 1 && SystemStatus.btAvailable && !SystemStatus.airplane; themeIcon: "system-reboot-symbolic"
+            text: SystemStatus.btRestarting ? "Reiniciando…" : "Reiniciar"; label: "Reiniciar el Bluetooth"
+            enabled: !SystemStatus.btRestarting; opacity: enabled ? 1 : 0.4; onClicked: SystemStatus.restartBluetooth() }
         GlassButton { visible: pop.tab === 0; themeIcon: "preferences-system-symbolic"; text: "Configuración"
             onClicked: { Overlays.close(); Quickshell.execDetached(["sh", "-c", "command -v nm-connection-editor >/dev/null && exec nm-connection-editor || exec kitty nmtui"]) } }
     }

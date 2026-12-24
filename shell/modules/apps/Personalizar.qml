@@ -24,6 +24,8 @@ AppWindow {
         Quickshell.execDetached(["sh", "-c", 'd="${XDG_CONFIG_HOME:-$HOME/.config}/environment.d"; mkdir -p "$d"; if [ -n "$2" ]; then printf "%s\\n" "$2" > "$d/$1"; else rm -f "$d/$1"; fi', "juegos", file, line])
     }
     property bool mitigOff: false
+    property string gpuMode: "none"   // hybrid | integrated | none (sin dos gráficas no se muestra)
+    property bool gpuArmed: false
     property bool mitigArmed: false          // el primer toque solo avisa; el segundo apaga las protecciones
     property string dns: "auto"
     Timer { id: mitigDisarm; interval: 6000; onTriggered: win.mitigArmed = false }
@@ -1687,6 +1689,13 @@ AppWindow {
                     onToggled: on => Prefs.set("gameFocus", on)
                 }
                 ToggleRow {
+                    visible: Quickshell.screens.length > 1 || Prefs.gameOtherHz
+                    icon: "video-display-symbolic"
+                    title: "Otros monitores a 60 Hz al jugar"; sub: "Menos trabajo para la gráfica. Parpadean un momento al empezar y al terminar"
+                    checked: Prefs.gameOtherHz
+                    onToggled: on => Prefs.set("gameOtherHz", on)
+                }
+                ToggleRow {
                     icon: "utilities-system-monitor-symbolic"
                     title: "FPS en los juegos"; sub: "MangoHud sobre juegos Vulkan y OpenGL · se aplica al volver a entrar a la sesión"
                     checked: Prefs.mangohud
@@ -1735,6 +1744,46 @@ AppWindow {
                         mitigRun.command = ["pkexec", "/usr/bin/ribbit", "mitigaciones", on ? "off" : "on"]; mitigRun.running = true
                     }
                 }
+
+                // ── Dos gráficas (integrada + NVIDIA): «ribbit gpu» con botones ──
+                Process {
+                    id: gpuRead
+                    running: win.page === "modos"
+                    command: ["ribbit", "gpu", "--tsv"]
+                    stdout: StdioCollector { onStreamFinished: win.gpuMode = text.trim() || "none" }
+                }
+                Process {
+                    id: gpuRun
+                    property string to: ""
+                    command: ["pkexec", "/usr/bin/ribbit", "gpu", to]
+                    onExited: code => {
+                        if (code === 0) { win.gpuMode = to; Notifs.toast(to === "hybrid" ? "Gráfica híbrida" : "Solo la integrada", "Cierra sesión para aplicarlo", "video-display-symbolic") }
+                        else if (code !== 126) Notifs.toast("No se cambió la gráfica", "Reinicia el equipo e inténtalo de nuevo", "dialog-warning-symbolic")   // 126: cancelaste la contraseña
+                    }
+                }
+                Label { visible: gpuRow.visible; text: "Gráfica" }
+                Row {
+                    id: gpuRow
+                    visible: win.gpuMode === "hybrid" || win.gpuMode === "integrated"
+                    spacing: Theme.space2
+                    Repeater {
+                        model: [["hybrid", "Híbrida"], ["integrated", "Solo la integrada"]]
+                        GlassButton {
+                            required property var modelData
+                            text: modelData[0] === "integrated" && win.gpuArmed ? "Toca otra vez para confirmar" : modelData[1]
+                            accent: win.gpuMode === modelData[0]
+                            enabled: !gpuRun.running; opacity: enabled ? 1 : 0.5
+                            onClicked: {
+                                if (win.gpuMode === modelData[0]) return
+                                if (modelData[0] === "integrated" && !win.gpuArmed) { win.gpuArmed = true; gpuDisarm.restart(); return }
+                                win.gpuArmed = false; gpuRun.to = modelData[0]; gpuRun.running = true
+                            }
+                        }
+                    }
+                    Timer { id: gpuDisarm; interval: 6000; onTriggered: win.gpuArmed = false }
+                }
+                Txt { visible: gpuRow.visible; width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 3
+                      text: "Híbrida: el escritorio usa la integrada y los juegos la NVIDIA, que se apaga sola cuando no hace falta. Solo la integrada: la batería dura más, pero los juegos van lentos y el HDMI puede quedar sin imagen. Se aplica al cerrar sesión." }
 
                 // ── Red: DNS del sistema (systemd-resolved con caché y DNS sobre TLS) ──
                 Label { text: "DNS" }
@@ -2098,6 +2147,7 @@ AppWindow {
                 width: parent.width * 0.7; height: visible ? implicitHeight : 0
                 spacing: Theme.space3
                 property var games: []           // [{ id, nombre, tamano }]
+                property var others: []          // de Heroic y Lutris: [{ nombre, portada, abrir, tienda }]
                 property bool loaded: false
                 property string open: ""         // appid desplegado
                 property var cfg: ({})           // ajustes del juego desplegado
@@ -2138,12 +2188,17 @@ AppWindow {
                 Process { running: win.page === "juegos"; command: ["test", "-e", "/dev/dri/anura-dgpu"]; onExited: code => juegos.hybrid = code === 0 }
                 Connections {
                     target: win
-                    function onPageChanged() { if (win.page === "juegos" && !juegos.loaded) listProc.running = true }
+                    function onPageChanged() { if (win.page === "juegos" && !juegos.loaded) { listProc.running = true; otherProc.running = true } }
                 }
                 Process {
                     id: listProc
                     command: ["anura-juegos", "lista"]
                     stdout: StdioCollector { onStreamFinished: { try { juegos.games = JSON.parse(text) } catch (e) { juegos.games = [] } juegos.loaded = true } }
+                }
+                Process {
+                    id: otherProc
+                    command: ["anura-juegos", "otros"]
+                    stdout: StdioCollector { onStreamFinished: { try { juegos.others = JSON.parse(text) } catch (e) { juegos.others = [] } } }
                 }
                 Process { id: cfgProc; stdout: StdioCollector { onStreamFinished: {
                     try { juegos.cfg = JSON.parse(text); juegos.cfgReady = true }
@@ -2247,7 +2302,7 @@ AppWindow {
 
                 // sin juegos
                 Column {
-                    visible: juegos.loaded && juegos.games.length === 0
+                    visible: juegos.loaded && juegos.games.length === 0 && juegos.others.length === 0
                     width: parent.width; spacing: Theme.space2; topPadding: Theme.space6
                     Icon { anchors.horizontalCenter: parent.horizontalCenter; themeName: "applications-games-symbolic"; size: 40; color: Theme.textSecondary }
                     Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; font.weight: Font.DemiBold; text: "No hay juegos de Steam instalados" }
@@ -2350,6 +2405,30 @@ AppWindow {
                             }
                             Txt { visible: !!juegos.diag && juegos.diag.prefijo; width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; wrapMode: Text.WordWrap
                                   text: "Empezar de cero aparta la carpeta de Proton del juego (no la borra): Steam crea una nueva al abrirlo. Las partidas en la nube vuelven solas." }
+                        }
+                    }
+                }
+
+                // Heroic y Lutris: cada uno guarda sus propios ajustes por juego; aquí se ven y se abren
+                Label { visible: juegos.others.length > 0; text: "De Heroic y Lutris" }
+                Txt { visible: juegos.others.length > 0; width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 2
+                      text: "En equipos con dos gráficas ya usan la potente. Sus demás ajustes se cambian en Heroic o Lutris, en la configuración de cada juego." }
+                Repeater {
+                    model: juegos.others
+                    Rectangle {
+                        required property var modelData
+                        width: juegos.width; height: 56; radius: Theme.radiusMd
+                        color: Theme.cardFill; border.width: 1; border.color: Theme.innerBorder
+                        Column {
+                            anchors { left: parent.left; leftMargin: Theme.space4; right: oBtn.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                            Txt { width: parent.width; text: modelData.nombre; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                            Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; text: modelData.tienda }
+                        }
+                        GlassButton {
+                            id: oBtn
+                            anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                            text: "Jugar"; label: "Jugar a " + modelData.nombre
+                            onClicked: Quickshell.execDetached(["xdg-open", modelData.abrir])
                         }
                     }
                 }
@@ -2495,7 +2574,8 @@ AppWindow {
                     model: [
                         { i: "user-trash-full-symbolic", t: "Liberar espacio", d: "Paquetes viejos, huérfanos, registros e instantáneas antiguas", b: "Limpiar", id: "tarea:limpiar", a: () => StoreTask.cleanup() },
                         { i: "document-revert-symbolic", t: "Volver a un punto anterior", d: "Si una actualización rompió algo: el sistema vuelve a una instantánea; tus archivos no se tocan", b: "Elegir punto", id: "", a: () => salud.inTerminal("ribbit rollback") },
-                        { i: "system-reboot-symbolic", t: "Reparar el arranque", d: "Si Windows se puso primero y AnuraOS ya no arranca solo", b: "Reparar", id: "tarea:arranque", a: () => StoreTask.repairBoot() }
+                        { i: "system-reboot-symbolic", t: "Reparar el arranque", d: "Si Windows se puso primero y AnuraOS ya no arranca solo", b: "Reparar", id: "tarea:arranque", a: () => StoreTask.repairBoot() },
+                        { i: "video-display-symbolic", t: "Reparar los drivers", d: "Si la pantalla, el HDMI o los juegos fallan: actualiza el sistema y reinstala los de tu gráfica", b: "Reparar", id: "tarea:drivers", a: () => StoreTask.repairDrivers() }
                     ]
                     Rectangle {
                         required property var modelData

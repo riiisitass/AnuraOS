@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # AnuraOS · juegos de Steam para Personalizar › Juegos
 #   lista                       JSON con los juegos instalados (de todas las bibliotecas, también Flatpak)
+#   otros                       JSON con los de Heroic y Lutris: [{nombre, portada, abrir, tienda}]
 #   recientes                   JSON con los últimos jugados de Steam, Heroic y Lutris (widget Juegos)
 #   diagnostico <appid>         JSON: ProtonDB, antitrampas, caché de shaders y prefijo de Proton
 #   limpiar-shaders <appid>     borra la caché de shaders del juego (Steam la vuelve a armar)
@@ -79,6 +80,13 @@ def recientes():
                     portada = hay[0]
                     break
             out.append({"nombre": nombre, "portada": portada, "abrir": f"steam://rungameid/{appid}", "cuando": int(d.get("LastPlayed", "0") or 0)})
+    out += de_otros()
+    out.sort(key=lambda j: (-j["cuando"], j["nombre"].lower()))
+    print(json.dumps(out[:8], ensure_ascii=False))
+
+
+def de_otros():
+    out = []
     # Heroic (Epic, GOG, Amazon): fechas ISO en hora UTC en timestamp.json; las portadas, por el sha256 de su dirección
     for base in (f"{HOME}/.config/heroic", f"{HOME}/.var/app/com.heroicgameslauncher.hgl/config/heroic"):
         marcas = leer_json(f"{base}/store/timestamp.json") or {}
@@ -98,7 +106,7 @@ def recientes():
                     if p and os.path.isfile(p):
                         portada = p
                         break
-                out.append({"nombre": g["title"], "portada": portada, "abrir": f"heroic://launch/{tienda}/{g['app_name']}", "cuando": cuando})
+                out.append({"nombre": g["title"], "portada": portada, "abrir": f"heroic://launch/{tienda}/{g['app_name']}", "cuando": cuando, "tienda": "Heroic"})
     # Lutris: su base de datos, abierta solo para leer
     for base in (f"{HOME}/.local/share/lutris", f"{HOME}/.var/app/net.lutris.Lutris/data/lutris"):
         if not os.path.isfile(f"{base}/pga.db"):
@@ -111,9 +119,8 @@ def recientes():
             continue
         for i, nombre, slug, cuando in filas:
             hay = [p for p in (f"{base}/coverart/{slug}.jpg", f"{HOME}/.cache/lutris/coverart/{slug}.jpg") if os.path.isfile(p)]
-            out.append({"nombre": nombre or slug, "portada": hay[0] if hay else "", "abrir": f"lutris:rungameid/{i}", "cuando": int(cuando or 0)})
-    out.sort(key=lambda j: (-j["cuando"], j["nombre"].lower()))
-    print(json.dumps(out[:8], ensure_ascii=False))
+            out.append({"nombre": nombre or slug, "portada": hay[0] if hay else "", "abrir": f"lutris:rungameid/{i}", "cuando": int(cuando or 0), "tienda": "Lutris"})
+    return out
 
 
 def descargar(url, cache, horas):
@@ -219,10 +226,11 @@ def ajustes(appid="", nuevo=""):
 
 
 a = sys.argv[1:] or [""]
-ordenes = {"lista": lambda: lista(), "recientes": lambda: recientes(), "diagnostico": lambda: diagnostico(a[1]), "limpiar-shaders": lambda: limpiar_shaders(a[1]),
+ordenes = {"lista": lambda: lista(), "otros": lambda: print(json.dumps(sorted(de_otros(), key=lambda j: j["nombre"].lower()), ensure_ascii=False)),
+           "recientes": lambda: recientes(), "diagnostico": lambda: diagnostico(a[1]), "limpiar-shaders": lambda: limpiar_shaders(a[1]),
            "reiniciar-prefijo": lambda: reiniciar_prefijo(a[1]), "ajustes": lambda: ajustes(*a[1:3])}
 if a[0] not in ordenes or (a[0] in ("diagnostico", "limpiar-shaders", "reiniciar-prefijo") and len(a) < 2):
-    print(__doc__ or "uso: anura-juegos lista|recientes|diagnostico|limpiar-shaders|reiniciar-prefijo|ajustes", file=sys.stderr)
+    print(__doc__ or "uso: anura-juegos lista|otros|recientes|diagnostico|limpiar-shaders|reiniciar-prefijo|ajustes", file=sys.stderr)
     sys.exit(2)
 if len(a) > 1 and not re.fullmatch(r"\d+", a[1]):
     print("appid inválido", file=sys.stderr)
