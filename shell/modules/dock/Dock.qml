@@ -31,10 +31,12 @@ PanelWindow {
     readonly property bool live: Quickshell.env("USER") === "liveuser" || Quickshell.env("ANURA_LIVE") === "1"
     readonly property var liveApps: live ? [{ id: "installer", label: "Instalar AnuraOS", theme: "anura-instalar", cmd: ["sh", "-c", "pkexec calamares || sudo -E calamares"], match: "calamares" }] : []
 
+    // el nombre tal cual dentro de una expresión: con «notepad++.exe» abierta la expresión no era válida y el dock se vaciaba
+    function esc(t) { return t.replace(/[.+*?()|[\]\\^${}]/g, "\\$&") }
     // clases con que puede venir su ventana: el id completo y, en los de Flatpak, su última parte («org.vinegarhq.Sober»
     // abre ventanas «sober» y «sober_services»)
     function classesOf(id) {
-        const low = id.replace(/\.desktop$/, "").toLowerCase(), last = low.split(".").pop(), esc = t => t.replace(/[.+*?()|[\]\\^$]/g, "\\$&")
+        const low = id.replace(/\.desktop$/, "").toLowerCase(), last = low.split(".").pop()
         return last !== low && last.length > 3 ? [esc(low), esc(last) + "(_.*)?"] : [esc(low)]
     }
     function entryApp(e, id) {
@@ -59,9 +61,9 @@ PanelWindow {
             const e = lookup(id)
             // otra ventana de una app que ya está (Sober: «sober» y «sober_services»): un solo ícono para las dos
             const same = e ? out.find(a => a.entry === e) : null
-            if (same) { same.match = same.match + "|^" + low.replace(/[.]/g, "\\.") + "$"; continue }
+            if (same) { same.match = same.match + "|^" + esc(low) + "$"; continue }
             out.push(e ? Object.assign(entryApp(e, id), { running: true })
-                       : { id: id, label: t.title || id, theme: id, running: true, match: "^" + low.replace(/[.]/g, "\\.") + "$" })
+                       : { id: id, label: t.title || id, theme: id, running: true, match: "^" + esc(low) + "$" })
         }
         const store = Pins.hidden.indexOf("store") >= 0 ? fixedApps.filter(a => a.id === "store") : []
         for (const a of shellApps.concat(store)) if (windowsOf(a).length) out.push(a)
@@ -154,10 +156,12 @@ PanelWindow {
     property string launching: ""          // id que rebota hasta que abre su ventana
     Timer { id: launchEnd; interval: 4000; onTriggered: dock.launching = "" }
     property bool steamOk: false
+    // una ventana sin lanzador conocido (un .exe suelto, un juego) no se puede volver a abrir desde el dock
+    function canLaunch(app) { return !!app.entry || !!app.app || (app.cmd || []).length > 0 }
     function launch(app, src) {
         // mientras la app todavía está abriendo, más clics no abren otra copia
         // (antes, varios clics seguidos abrían una ventana por clic y trababan el equipo)
-        if (launching === app.id) return
+        if (launching === app.id || !canLaunch(app)) return
         if (app.app) { Overlays.app(app.app); return }
         launching = app.id; launchEnd.restart()
         if (app.entry) { AppProc.launch(app.entry); return }
@@ -238,7 +242,7 @@ PanelWindow {
         function build() { return !app ? [] : dock.windowsOf(app).map(t => (
             { t: (t.title || app.label) + (dock.minimized(t) ? "  (minimizada)" : ""), i: t.activated ? "object-select-symbolic" : "window-symbolic",
               a: () => dock.focusWin(t) })).concat([
-            { t: menu.wins ? "Nueva ventana" : "Abrir", i: "window-new-symbolic", a: () => dock.launch(menu.app) },
+            { t: menu.wins ? "Nueva ventana" : "Abrir", i: "window-new-symbolic", show: dock.canLaunch(menu.app), a: () => dock.launch(menu.app) },
             { t: menu.wins > 1 ? "Cerrar " + menu.wins + " ventanas" : "Cerrar", i: "window-close-symbolic", show: menu.wins > 0,
               a: () => dock.windowsOf(menu.app).forEach(t => t.close()) },
             { t: "Salir de " + menu.app.label, i: "application-exit-symbolic", show: menu.running && (AppProc.binOf(menu.app) !== "" || dock.windowsOf(menu.app).length > 0),
@@ -604,13 +608,12 @@ PanelWindow {
                         onTapped: dock.activate(slot.modelData, slot)
                     }
                     // rueda sobre el ícono: pasa por sus ventanas abiertas
-                    WheelHandler {
-                        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                        onWheel: e => {
+                    StepWheel {
+                        onStep: dir => {
                             const w = dock.windowsOf(slot.modelData)
                             if (!w.length) return
                             const i = w.findIndex(t => t.activated)
-                            dock.focusWin(w[(i + (e.angleDelta.y < 0 ? 1 : w.length - 1)) % w.length])
+                            dock.focusWin(w[(i + (dir < 0 ? 1 : w.length - 1)) % w.length])
                         }
                     }
                     // clic del medio: otra ventana; clic derecho: menú
