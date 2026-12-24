@@ -2,7 +2,8 @@
 # AnuraOS · ajustes por juego. En Steam: Propiedades › Opciones de lanzamiento:  anura-juego %command%
 # Lee los ajustes del juego (Personalizar › Juegos, ~/.local/state/anura/games.json, por SteamAppId) y
 # arranca el juego con ellos:
-#   gpu       gráfica dedicada (prime-run con NVIDIA, DRI_PRIME=1 con AMD)
+#   gpu       gráfica dedicada (prime-run con NVIDIA, DRI_PRIME=1 con AMD). Sin elegir nada, en un portátil con
+#             NVIDIA se usa la NVIDIA; apagada a propósito (false), el juego se queda en la integrada
 #   mangohud  FPS y temperaturas en pantalla
 #   wayland   Proton sobre Wayland (sin XWayland: menos latencia, HDR)
 #   fsr       FSR 1 de Proton en pantalla completa (más FPS a menor resolución)
@@ -28,11 +29,20 @@ if a.get("wayland"):
 if a.get("fsr"):
     env["WINE_FULLSCREEN_FSR"] = "1"
 gs = str(a.get("gamescope") or "")
-if a.get("gpu"):
+gpu = a.get("gpu")
+if gpu:
     if shutil.which("prime-run") and os.path.exists("/proc/driver/nvidia"):
         pre.append("prime-run")
     else:
         env["DRI_PRIME"] = "1"
+elif gpu is None:
+    if shutil.which("anura-dgpu-run"):       # no hace nada si no hay una NVIDIA aparte
+        pre.append("anura-dgpu-run")
+else:
+    # Steam lleva anura-dgpu-run en las opciones de lanzamiento (ribbit steam dgpu): se le pide que no actúe
+    env["ANURA_DGPU"] = "0"
+    for v in ("__NV_PRIME_RENDER_OFFLOAD", "__VK_LAYER_NV_optimus", "__GLX_VENDOR_LIBRARY_NAME", "DRI_PRIME"):
+        env.pop(v, None)
 if a.get("mangohud") and not gs and shutil.which("mangohud"):
     pre.append("mangohud")
 
