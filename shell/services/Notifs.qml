@@ -28,11 +28,11 @@ Singleton {
         if (!doNotDisturb) dndUntil = 0
         if (Prefs.doNotDisturb !== doNotDisturb) Prefs.set("doNotDisturb", doNotDisturb)   // se recuerda al reiniciar
     }
-    // extra (opcional): { image: ruta de una vista previa, actions: [{ t, a }], tap: función al hacer clic }
+    // extra (opcional): { image: ruta de una vista previa, actions: [{ t, a }], tap: función al hacer clic, urgent: sale aunque esté «No molestar» }
     function toast(summary, body, icon, extra) {
         const x = extra || {}
         toastRequested({ summary: summary, body: body || "", icon: icon || "", photo: "", appName: "AnuraOS",
-                         image: x.image || "", actions: x.actions || [], tap: x.tap || null })
+                         image: x.image || "", actions: x.actions || [], tap: x.tap || null, urgent: !!x.urgent })
     }
 
     function dismiss(n) { n.dismiss() }
@@ -126,7 +126,7 @@ Singleton {
                 root.chime("")
                 root.toastRequested({ summary: n.summary, body: n.body, icon: n.appIcon || "", photo: n.image || "", appName: n.appName,
                                       // los botones de la notificación (p. ej. «Responder», «Abrir») también en el aviso
-                                      actions: root.buttons(n), tap: root.defaultAction(n) })
+                                      actions: root.buttons(n), tap: root.defaultAction(n), urgent: urgent })
             }
         }
     }

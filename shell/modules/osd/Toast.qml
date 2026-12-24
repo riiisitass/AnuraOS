@@ -22,7 +22,7 @@ Scope {
         target: Notifs
         function onToastRequested(t) {
             // Con el centro de notificaciones abierto no hace falta el toast
-            if (Overlays.active === "control" || Notifs.doNotDisturb) return
+            if (Overlays.active === "control" || (Notifs.doNotDisturb && !t.urgent)) return
             if (!win.showing && !nextLater.running) { win.present(t); return }
             // el mismo aviso otra vez (un porcentaje, un mensaje repetido): se pone al día en su lugar
             const same = x => x && x.summary === t.summary && x.appName === t.appName
@@ -46,7 +46,8 @@ Scope {
     Timer {
         id: nextLater; interval: Motion.fast + 60
         onTriggered: {
-            if (Overlays.active === "control" || Notifs.doNotDisturb) win.queue = []
+            if (Overlays.active === "control") win.queue = []
+            else if (Notifs.doNotDisturb) win.queue = win.queue.filter(x => x.urgent)
             if (!win.queue.length) return
             const t = win.queue[0]; win.queue = win.queue.slice(1); win.present(t)
         }
