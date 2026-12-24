@@ -16,7 +16,9 @@ OverlayWindow {
         const q = filter.trim().toLowerCase()
         return !q || it.t.toLowerCase().includes(q) || it.k.some(k => k.toLowerCase() === q || k.toLowerCase().includes(q))
     }
-    readonly property var columns: [
+    // con los cambios de Personalizar › Atajos: antes seguía mostrando la combinación de fábrica
+    readonly property var columns: factory.map(c => ({ title: c.title, items: c.items.map(x => ({ k: Shortcuts.shown(x.k), t: x.t })).filter(x => x.k) }))
+    readonly property var factory: [
         { title: "SISTEMA", items: [
             { k: ["Super"], t: "Abrir lanzador" },
             { k: ["Super", "E"], t: "Archivos" },

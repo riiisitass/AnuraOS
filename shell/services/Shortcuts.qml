@@ -94,6 +94,15 @@ Singleton {
     }
 
     function comboOf(d) { return d.combo in overrides ? overrides[d.combo] : d.combo }
+    // teclas para mostrar un atajo de fábrica (["Super", "E"]) con lo que el usuario cambió; null si lo desactivó
+    readonly property var keyNames: ({ "Super": "SUPER", "Ctrl": "CTRL", "Alt": "ALT", "Mayús": "SHIFT", "Esc": "Escape", "Impr Pant": "Print", "Espacio": "Space", "Enter": "Return",
+                                       "/": "slash", ".": "period", "↑": "up", "↓": "down", "←": "left", "→": "right" })
+    function shown(keys) {
+        const orig = keys.map(k => keyNames[k] ?? k).join(" + ")
+        if (!(orig in overrides)) return keys
+        if (!overrides[orig]) return null
+        return overrides[orig].split(" + ").map(k => Object.keys(keyNames).find(n => keyNames[n].toLowerCase() === k.toLowerCase()) ?? k)
+    }
     // quién usa ya esta combinación (para avisar antes de pisar otro atajo)
     function usedBy(combo, exceptCombo) {
         const c = norm(combo)

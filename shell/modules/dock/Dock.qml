@@ -525,7 +525,7 @@ PanelWindow {
                             readonly property int n: {
                                 const a = slot.modelData, lab = (a.label || "").toLowerCase(), id = (a.id || "").toLowerCase().replace(/\.desktop$/, "")
                                 if (!lab || a.id === "ribbit" || a.id === "start") return 0
-                                return Notifs.list.filter(x => { const k = (x.appName || "").toLowerCase(); return k && k !== "anuraos" && k !== "anuraos" && (k === lab || k === id || id.endsWith("." + k)) }).length
+                                return Notifs.list.filter(x => { const k = (x.appName || "").toLowerCase(); return k && k !== "anuraos" && (k === lab || k === id || id.endsWith("." + k)) }).length
                             }
                             visible: n > 0
                             z: 3
@@ -635,11 +635,11 @@ PanelWindow {
         property string text: ""
         property string keys: ""
         // atajos reales de hypr/keybinds.lua para las apps fijas que tienen uno
-        readonly property var shortcuts: ({ start: "Super+Espacio", ribbit: "Super+A", files: "Super+E", terminal: "Super+Enter" })
+        readonly property var shortcuts: ({ start: ["Super", "Espacio"], ribbit: ["Super", "A"], files: ["Super", "E"], terminal: ["Super", "Enter"] })
         // con ventanas abiertas el tooltip se vuelve una lista: ir directo a una o cerrarla
         readonly property var wins: owner ? dock.windowsOf(owner.modelData) : []
         readonly property bool list: wins.length > 0 && owner && owner.modelData.id !== "trash"
-        function show(s) { hideDelay.stop(); owner = s; text = s.modelData.label; keys = shortcuts[s.modelData.id] ?? "" }
+        function show(s) { hideDelay.stop(); owner = s; text = s.modelData.label; keys = (Shortcuts.shown(shortcuts[s.modelData.id] ?? []) ?? []).join("+") }
         // al salir del ícono hay un instante para llegar a la lista sin que se cierre
         function leave() { hideDelay.restart() }
         Timer { id: hideDelay; interval: 350; onTriggered: if (!tipHover.hovered) tip.owner = null }
