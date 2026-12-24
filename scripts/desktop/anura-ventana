@@ -117,6 +117,11 @@ def mitad(lado):
         return
     e = leer()
     clave = w["address"]
+    # solo cuenta como acoplada si sigue donde se dejó: movida a mano (o si es otra ventana con la misma
+    # dirección), el atajo la acopla de nuevo en vez de devolverla a un tamaño viejo
+    ahora, puesto = w["at"] + w["size"], e.get(clave, {}).get("puesto")
+    if clave in e and (not puesto or any(abs(a - b) > 6 for a, b in zip(ahora, puesto))):
+        e.pop(clave)
     if w.get("fullscreen"):
         dispatch("hl.dsp.window.fullscreen({ mode = 'maximized' })")
     if e.get(clave, {}).get("lado") == lado:            # segunda vez: vuelve a como estaba
@@ -131,15 +136,18 @@ def mitad(lado):
     x, y, ancho, alto = area(w)
     half = (ancho - HUECO) / 2
     halfv = (alto - HUECO) / 2
+    b = alto_barra(w)
     if lado in ("arriba", "abajo"):
         # pegada a un lado → esquina de ese lado; si no, mitad de arriba o de abajo a todo el ancho
         lx, lw = (x, half) if previo.startswith("izquierda") else (x + half + HUECO, half) if previo.startswith("derecha") else (x, ancho)
         ly = y if lado == "arriba" else y + halfv + HUECO
         e[clave]["lado"] = (previo.split("-")[0] + "-" if previo.split("-")[0] in ("izquierda", "derecha") else "") + lado
-        colocar(clave, lx, ly, lw, halfv, alto_barra(w))
+        sitio = (lx, ly, lw, halfv)
     else:
         e[clave]["lado"] = lado
-        colocar(clave, x if lado == "izquierda" else x + half + HUECO, y, half, alto, alto_barra(w))
+        sitio = (x if lado == "izquierda" else x + half + HUECO, y, half, alto)
+    colocar(clave, *sitio, b)
+    e[clave]["puesto"] = [int(sitio[0]), int(sitio[1] + b), int(sitio[2]), int(sitio[3] - b)]
     guardar(e)
 
 
