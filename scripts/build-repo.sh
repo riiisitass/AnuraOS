@@ -60,6 +60,8 @@ if [[ ! -d $CHROOT/root ]]; then
 fi
 # chroot-pacman.conf incluye la lista de espejos de CachyOS: se copia la del sistema WSL.
 sudo install -m644 /etc/pacman.d/cachyos-mirrorlist "$CHROOT/root/etc/pacman.d/cachyos-mirrorlist"
+# y la configuración se repone siempre: un chroot antiguo seguía apuntando a un repositorio que ya no existe.
+sudo install -m644 "$CONF" "$CHROOT/root/etc/pacman.conf"
 
 NOMBRES=()      # paquetes con PKGBUILD en el repositorio (ver retirar_viejos)
 build_dir() {  # <carpeta> <dir-repo> <nombre-repo>
