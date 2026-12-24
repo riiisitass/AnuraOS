@@ -15,9 +15,10 @@ ribbit: mantenimiento de AnuraOS
 
 Uso: ribbit <subcomando> [opciones]
 
-  update [--from <carpeta>] [--progreso]
+  update [--from <carpeta>] [--drivers] [--progreso]
                               Crea una instantánea y actualiza todo (pacman, AUR, Flatpak, firmware).
                               Con --from, instala el repositorio [anura] copiado en un USB, sin internet.
+                              Con --drivers, además reinstala los de la gráfica (cuando un juego o el HDMI falla).
   clean                       Borra paquetes viejos de la caché, huérfanos, registros y instantáneas antiguas.
   rollback [<id>]             Vuelve a una instantánea anterior (si arrancaste desde una, a esa).
   snapshots [--tsv]           Lista las instantáneas (id, fecha, tipo, descripción).

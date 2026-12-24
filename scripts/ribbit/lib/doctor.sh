@@ -68,7 +68,7 @@ cmd_doctor() {
         _doc warn "GPU con PRIME" "no aplica (no hay NVIDIA)"
     else
         if [[ -r $RIBBIT_ROOT/proc/driver/nvidia/version ]]; then _doc ok "Módulo NVIDIA" "cargado"
-        else _doc err "Módulo NVIDIA" "no está cargado (¿kernel y módulo de distinta versión? ejecuta ribbit update)"
+        else _doc err "Módulo NVIDIA" "no está cargado (¿kernel y módulo de distinta versión? ejecuta ribbit update --drivers)"
         fi
         # La prueba con prime-run despierta la NVIDIA: solo con --completo.
         if ((!completo)); then
