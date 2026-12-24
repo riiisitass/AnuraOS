@@ -27,7 +27,8 @@ cmd_partidas() {
     _partidas_ludusavi
     mkdir -p "$dir" || ribbit_die "No se pudo crear $dir."
     # Ludusavi en Flatpak ve la carpeta personal; la de destino puede estar en otro disco (USB)
-    local antes="${dir%/} antes de restaurar $(date +%F-%H%M)"      # con fecha: restaurar dos veces no la pisa
+    local antes
+    antes="${dir%/} antes de restaurar $(date +%F-%H%M)"      # con fecha: restaurar dos veces no la pisa
     local run=(flatpak run --filesystem="$dir" --filesystem="$antes" --filesystem=home "$_LUDUSAVI")
     if [[ $orden == respaldar ]]; then
         ribbit_say info "Buscando partidas de tus juegos…"
