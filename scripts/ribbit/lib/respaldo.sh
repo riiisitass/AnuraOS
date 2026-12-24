@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # ribbit respaldo [exportar [<archivo>] | restaurar <archivo>]
 # Lleva tu AnuraOS a otro equipo: preferencias de Personalizar, dock, escritorio, fondo propio,
-# portapapeles fijado, ajustes de Hyprland propios y la lista de apps (pacman y Flatpak).
+# portapapeles fijado, atajos y ajustes de Hyprland propios, variables de juegos y la lista de apps (pacman y Flatpak).
 # No guarda contraseñas, claves, historial del portapapeles ni tus documentos.
 
 _resp_estado() { printf '%s/anura' "${XDG_STATE_HOME:-$HOME/.local/state}"; }
@@ -40,8 +40,14 @@ _resp_exportar() {
         cp "$fondo" "$tmp/fondos/" && ribbit_say info "Fondo propio: $(basename "$fondo")"
     fi
 
-    for f in user.lua hypridle.conf; do
+    # atajos.lua: los de Personalizar › Atajos
+    for f in user.lua atajos.lua hypridle.conf hyprlock-reloj.conf; do
         [[ -f $HOME/.config/hypr/$f ]] && cp "$HOME/.config/hypr/$f" "$tmp/hypr/"
+    done
+    # interruptores de juegos (MangoHud, FSR, Proton en Wayland): sin sus archivos salían encendidos sin hacer nada
+    mkdir -p "$tmp/env"
+    for f in "${XDG_CONFIG_HOME:-$HOME/.config}"/environment.d/90-anura-*.conf; do
+        [[ -f $f && $f != */90-anura-resumen.conf ]] && cp "$f" "$tmp/env/"
     done
 
     # actividades («Trabajo», «Juegos»…): viven fuera de la carpeta de preferencias
@@ -58,6 +64,18 @@ _resp_exportar() {
     tar -czf "$destino" -C "$tmp" . || ribbit_die "No se pudo escribir $destino."
     ribbit_say ok "Respaldo listo: $destino ($(du -h "$destino" | cut -f1))"
     ribbit_say info "En el otro equipo: ribbit respaldo restaurar $(basename "$destino")"
+}
+
+# Copia los ajustes a su lugar. Se llama dos veces: al empezar y justo antes de reiniciar el escritorio, que mientras
+# se instalan las apps sigue abierto y al tocar cualquier ajuste guarda los suyos encima.
+_resp_copiar() {  # <carpeta del respaldo> <carpeta de estado>
+    local f cfg=${XDG_CONFIG_HOME:-$HOME/.config}
+    mkdir -p "$2" "$HOME/.config/hypr"
+    for f in "$1"/estado/*.json; do [[ -f $f ]] && cp "$f" "$2/"; done
+    [[ -f $1/actividades.json ]] && mkdir -p "$HOME/.config/anura" && cp "$1/actividades.json" "$HOME/.config/anura/"
+    for f in "$1"/hypr/*; do [[ -f $f ]] && cp "$f" "$HOME/.config/hypr/"; done
+    for f in "$1"/env/90-anura-*.conf; do [[ -f $f ]] && mkdir -p "$cfg/environment.d" && cp "$f" "$cfg/environment.d/"; done
+    return 0
 }
 
 _resp_restaurar() {
@@ -89,12 +107,12 @@ _resp_restaurar() {
         [[ -f $f ]] || continue
         # rutas del otro equipo (otro usuario) pasan a las de este
         [[ -n $viejo && $viejo != "$HOME" ]] && sed -i "s|$viejo/|$HOME/|g" "$f"
-        cp "$f" "$estado/"
     done
-    [[ -f $tmp/actividades.json ]] && mkdir -p "$HOME/.config/anura" && cp "$tmp/actividades.json" "$HOME/.config/anura/"
-    for f in "$tmp"/hypr/*; do
-        [[ -f $f ]] && cp "$f" "$HOME/.config/hypr/"
-    done
+    # del otro equipo, no de tus gustos: su energía de antes de jugar, y un video de fondo que aquí no está
+    rm -f "$tmp/estado/perfil-anterior.json"
+    f=$(sed -n 's/.*"video" *: *"\([^"]*\)".*/\1/p' "$tmp/estado/fondo-video.json" 2>/dev/null)
+    [[ -f $f ]] || rm -f "$tmp/estado/fondo-video.json"
+    _resp_copiar "$tmp" "$estado"
 
     # apps de los repositorios que aún no están (las del AUR o de otros repos se avisan)
     if [[ -s $tmp/apps-pacman.txt ]]; then
@@ -128,6 +146,7 @@ _resp_restaurar() {
         fi
     fi
 
+    _resp_copiar "$tmp" "$estado"
     # el escritorio vuelve a leer todo: se cierra y se abre otra vez (anura-shell no repite un cierre pedido)
     hyprctl reload >/dev/null 2>&1 || true
     if pgrep -x qs >/dev/null && [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
