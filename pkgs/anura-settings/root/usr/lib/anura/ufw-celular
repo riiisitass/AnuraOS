@@ -1,8 +1,11 @@
 #!/bin/sh
 # AnuraOS: KDE Connect («Tu celular») usa los puertos 1714-1764 tcp/udp. Se abren solo para redes
 # locales (no desde internet), y solo cuando activas «Tu celular» en Personalizar. Seguro de repetir.
-# El perfil «KDEConnect» de ufw lo trae el propio paquete kdeconnect.
+# El perfil «KDEConnect» de ufw lo trae el propio paquete kdeconnect. Sale 1 si alguna regla no se pudo poner.
 command -v ufw >/dev/null || exit 0
+mal=0
 for red in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16; do
-    ufw allow from "$red" to any app KDEConnect >/dev/null
+    ufw allow from "$red" to any app KDEConnect >/dev/null || mal=1
 done
+[ "$mal" = 0 ] || echo "error: el cortafuegos no se abrió para el celular en todas las redes locales" >&2
+exit "$mal"
