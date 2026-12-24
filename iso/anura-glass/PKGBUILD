@@ -8,9 +8,6 @@ pkgdesc="Escritorio Tonal Translúcido de AnuraOS v2 (Quickshell + Hyprland)"
 arch=('any')
 url="https://web.anuraos.workers.dev"
 license=('GPL-3.0-or-later')
-provides=('ranitax-glass' 'ranitax-desktop' 'ranitax-branding')
-conflicts=('ranitax-glass' 'ranitax-desktop' 'ranitax-interfaz' 'ranitax-sddm-theme' 'ranitax-branding')
-replaces=('ranitax-glass' 'ranitax-desktop' 'ranitax-interfaz' 'ranitax-sddm-theme' 'ranitax-branding')
 depends=(
   # Escritorio y shell
   'hyprland' 'anura-hyprbars' 'anura-depth' 'hypridle' 'hyprlock' 'hyprsunset' 'hyprpicker'

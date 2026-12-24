@@ -342,7 +342,7 @@ mkdir -p "$ISO_OUT"
 if ((TEST)); then
     rm -f "$ISO_OUT"/anuraos-*-test-x86_64.iso*
 else
-    find "$ISO_OUT" -maxdepth 1 \( -name 'anuraos-*-x86_64.iso*' -o -name 'ranitaxos-*-x86_64.iso*' \) ! -name '*-test-*' -delete
+    find "$ISO_OUT" -maxdepth 1 -name 'anuraos-*-x86_64.iso*' ! -name '*-test-*' -delete
 fi
 name=$(basename "$iso")
 sudo mv "$iso" "$ISO_OUT/$name"

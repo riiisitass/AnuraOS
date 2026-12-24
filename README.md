@@ -24,7 +24,7 @@ FAST=1 bash scripts/build-iso.sh     # → out/anuraos-<fecha>-x86_64.iso (+ .sh
 ```
 
 `iso/profile` es el perfil de archiso; `iso/anura-glass` el paquete que lleva el shell, Hyprland, las configs,
-los temas y la identidad del sistema (os-release). Los paquetes `anura-*` reemplazan a los `ranitax-*` de la v1.
+los temas y la identidad del sistema (os-release).
 
 ## Probar
 
