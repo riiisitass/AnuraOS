@@ -17,7 +17,7 @@ ANURA = {
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })
 
 -- Disposición de los monitores (nwg-displays o los perfiles de AnuraOS, scripts/desktop/anura-monitores):
--- monitors.conf usa el formato clásico «monitor=SALIDA,MODO,POSICIÓN,ESCALA[,transform,N]», que la
+-- monitors.conf usa el formato clásico «monitor=SALIDA,MODO,POSICIÓN,ESCALA[,transform,N][,mirror,SALIDA]», que la
 -- configuración en Lua ya no lee sola. Los que no aparecen siguen con la regla de arriba.
 do
     local f = io.open(dir .. "monitors.conf")
@@ -33,6 +33,7 @@ do
                     local spec = { output = p[1], mode = p[2], position = p[3], scale = tonumber(p[4]) or 1 }
                     for i = 5, #p - 1 do
                         if p[i] == "transform" then spec.transform = tonumber(p[i + 1]) end
+                        if p[i] == "mirror" then spec.mirror = p[i + 1] end
                     end
                     pcall(hl.monitor, spec)
                 end
