@@ -19,10 +19,7 @@ OverlayWindow {
     function appName(n) { const e = DesktopEntries.heuristicLookup(n); return e && e.name ? e.name : n }
     property int armedPid: -1  // app con «¿Cerrar…?» esperando confirmación
     readonly property var tabs: ["Inicio", "Rendimiento", "Widgets"]
-    readonly property string userName: {
-        const u = Quickshell.env("USER") || "liveuser"
-        return u.charAt(0).toUpperCase() + u.slice(1)
-    }
+    readonly property string userName: Prefs.shownName      // el nombre elegido en Personalizar › Perfil
     readonly property string greeting: {
         const h = Clock.now.getHours()
         return h < 6 ? "Buenas noches" : h < 12 ? "Buenos días" : h < 20 ? "Buenas tardes" : "Buenas noches"
