@@ -68,7 +68,10 @@ OverlayWindow {
     onShownChanged: if (shown) { leaving = false; playIntro() }
 
     function finish(skip) {
+        if (leaving) return          // un segundo Enter durante la salida
         if (!skip) apply()
+        // saltado al repetirlo: nada se aplicó, así que tampoco se anota
+        if (skip && !fresh) { leaving = true; bye.restart(); return }
         const o = { layout, profile, material, sound, done: true }
         Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && printf %s "$2" > "$1/setup.json"', "sh", stateDir, JSON.stringify(o)])
         leaving = true
