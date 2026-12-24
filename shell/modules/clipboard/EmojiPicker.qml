@@ -78,7 +78,9 @@ PopoverCard {
             Keys.onDownPressed: grid.moveCurrentIndexDown()
             Keys.onUpPressed: grid.moveCurrentIndexUp()
             Keys.onTabPressed: event => { if (event.modifiers & Qt.ControlModifier) { Overlays.open("clipboard"); return } pop.tab = (pop.tab + 1) % (pop.groups.length + 1); grid.currentIndex = 0 }
-            Keys.onReturnPressed: event => { if (pop.shown.length) { pop.onlyCopy = !!(event.modifiers & Qt.ShiftModifier); pop.pick(pop.shown[grid.currentIndex][0]) } }
+            function use(event) { if (pop.shown.length) { pop.onlyCopy = !!(event.modifiers & Qt.ShiftModifier); pop.pick(pop.shown[grid.currentIndex][0]) } }
+            Keys.onReturnPressed: event => use(event)
+            Keys.onEnterPressed: event => use(event)      // el del teclado numérico
             Txt { anchors.fill: parent; verticalAlignment: Text.AlignVCenter; visible: search.text === ""; text: "Buscar: corazón, risa, gato, fiesta…"; color: Theme.textSecondary; elide: Text.ElideRight }
         }
     }
