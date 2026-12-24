@@ -21,15 +21,19 @@ OverlayWindow {
     function inUse(w) { return w.thumb !== undefined ? VideoWall.video === w.path : VideoWall.video === "" && w.path === Wallpaper.source }
     // la lista cambió (una foto nueva) o se pasó a videos: al que está en uso
     function toCurrent() { const i = items.findIndex(inUse); current = i >= 0 ? i : 0 }
-    onItemsChanged: toCurrent()
+    // la búsqueda de fotos termina con el selector ya abierto: si ya pasaste a otra, se queda en esa
+    property string at: ""
+    function go(i) { current = i; at = items[i]?.path ?? "" }
+    onItemsChanged: { const i = at !== "" ? items.findIndex(w => w.path === at) : -1; if (i >= 0) current = i; else toCurrent() }
     readonly property int n: items.length
 
     onOpenChanged: if (open) {
+        at = ""
         Wallpaper.rescan(); VideoWall.rescan()
         tab = VideoWall.video !== "" ? 1 : 0
         toCurrent()
     }
-    function move(step) { if (n) current = (current + step + n) % n }
+    function move(step) { if (n) go((current + step + n) % n) }
     function apply() { if (n) { const w = items[current]; if (w.thumb !== undefined) VideoWall.use(w.path); else Wallpaper.set(w.path) } }
 
     onKeyPressed: event => {
@@ -189,7 +193,7 @@ OverlayWindow {
                         }
                     }
                 }
-                TapHandler { onTapped: card.front ? win.apply() : (win.current = card.index) }
+                TapHandler { onTapped: card.front ? win.apply() : win.go(card.index) }
                 HoverHandler { onHoveredChanged: if (hovered) sweep.restart() }
             }
         }
