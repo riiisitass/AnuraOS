@@ -64,8 +64,16 @@ Item {
         anchors.leftMargin: root.height      // el ícono tiene su propio clic (silenciar)
         cursorShape: Qt.PointingHandCursor
         function set(mx) { root.moved(Math.max(0, Math.min(1, (mx + root.height) / root.width))) }
-        onPressed: m => set(m.x)
+        onPressed: m => { armed = true; set(m.x) }
         onPositionChanged: m => { if (pressed) set(m.x) }
-        onWheel: w => root.moved(Math.max(0, Math.min(1, root._v + (w.angleDelta.y > 0 ? 0.05 : -0.05))))
+        // la rueda solo lo mueve después de un clic, y hasta que el puntero sale: al bajar por una página, pasar
+        // por encima cambiaba el valor y cortaba el desplazamiento
+        property bool armed: false
+        hoverEnabled: true
+        onExited: armed = false
+        onWheel: w => {
+            if (!armed) { w.accepted = false; return }
+            root.moved(Math.max(0, Math.min(1, root._v + (w.angleDelta.y > 0 ? 0.05 : -0.05))))
+        }
     }
 }

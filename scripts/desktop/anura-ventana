@@ -9,6 +9,7 @@
 #   area                  JSON con la ventana activa y el área libre de su monitor (para el selector)
 #   escritorio            esconde todas las ventanas del escritorio actual y las vuelve a mostrar (Super+D)
 #   restaurar-todas       trae de vuelta todas las minimizadas
+#   a-la-vista 0xdir      si su barra quedó tapada o fuera de la pantalla, la baja (o sube) lo justo
 #   vigilar               (al iniciar sesión) mete en pantalla las ventanas flotantes que abren
 #                         detrás de la barra o fuera del monitor (p. ej. LibreWolf al abrirse grande)
 import json, os, re, socket, subprocess, sys
@@ -237,6 +238,21 @@ def encajar(addr):
     colocar(addr, x + (ancho - w) / 2, y + (alto - h) / 2, w, h, b)
 
 
+def a_la_vista(addr, todas=None):
+    """Arrastrada muy arriba, la barra con − □ × quedaba tapada y no había cómo cerrarla: se baja lo justo."""
+    c = next((c for c in (todas or j("clients")) if c.get("address") == addr), None)
+    if not c or not c.get("floating") or c.get("fullscreen") or c.get("pinned") or not c.get("class"):
+        return
+    x, y, ancho, alto = area(c)
+    b = alto_barra(c) or 38
+    arriba, cw = c["at"][1] - alto_barra(c), c["size"][0]
+    ny = min(max(arriba, y - HUECO), y + alto + HUECO - b)
+    nx = min(max(c["at"][0], x - cw + 160), x + ancho - 120)      # a los lados puede salirse, pero no del todo
+    if abs(ny - arriba) < 1 and abs(nx - c["at"][0]) < 1:
+        return
+    dispatch(f"hl.dsp.window.move({{ x = {int(nx)}, y = {int(ny + alto_barra(c))}, relative = false, window = 'address:{addr}' }})")
+
+
 def enfocar(addr):
     """Ventana nueva sin teclado (p. ej. si el escritorio o un widget lo tenía): se lo da."""
     if not j("activewindow").get("address"):
@@ -308,12 +324,19 @@ def recordar_tamanos():
         mem = json.load(open(TAMANOS))
     except Exception:
         mem = {}
+    antes = {}
     while True:
         time.sleep(3)
         cambio = False
         try:
             todas = j("clients")
             revisar_respuesta(todas)
+            # las apps con barra propia se arrastran sin pasar por hyprbars: aquí se revisan cuando ya están quietas
+            sitios = {c["address"]: c["at"] for c in todas if not c.get("workspace", {}).get("name", "").startswith("special")}
+            for addr, at in sitios.items():
+                if antes.get(addr) == at:
+                    a_la_vista(addr, todas)
+            antes = sitios
             for c in todas:
                 if not c.get("floating") or c.get("fullscreen") or not c.get("class"):
                     continue
@@ -380,4 +403,5 @@ orden = sys.argv[1] if len(sys.argv) > 1 else ""
 {"izquierda": lambda: mitad("izquierda"), "derecha": lambda: mitad("derecha"),
  "arriba": lambda: mitad("arriba"), "abajo": lambda: mitad("abajo"), "centrar": centrar, "marco": marco,
  "escritorio": escritorio, "restaurar-todas": restaurar_todas, "vigilar": vigilar, "area": area_json,
+ "a-la-vista": lambda: a_la_vista(sys.argv[2]),
  "zona": lambda: zona(*[float(v) for v in sys.argv[2:6]], *(sys.argv[6:7]))}.get(orden, lambda: print(__doc__ or "uso: anura-ventana izquierda|derecha|centrar|escritorio|restaurar-todas"))()

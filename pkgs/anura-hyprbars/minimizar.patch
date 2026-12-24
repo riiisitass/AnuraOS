@@ -27,6 +27,45 @@ diff -ru a/hyprbars/barDeco.cpp b/hyprbars/barDeco.cpp
      Animation::mgr()->createAnimation(configColor(g_pGlobalState->config.barColor->value()), m_cRealBarColor, Config::animationTree()->getAnimationPropertyConfig("border"),
                                        pWindow, AVARDAMAGE_NONE);
      m_cRealBarColor->setUpdateCallback([&](auto) { damageEntire(); });
+@@ -128,14 +140,18 @@
+ }
+ 
+ void CHyprBar::onMouseButton(Event::SCallbackInfo& info, IPointer::SButtonEvent e) {
+-    if (!inputIsValid())
+-        return;
+-
++    // AnuraOS: el soltar es de la barra que recibió el clic, esté donde esté el puntero. Si se soltaba fuera de ella
++    // (al minimizar, o al arrastrarla bajo la barra superior) la barra seguía esperando, se tragaba el soltar de un
++    // clic posterior y la app quedaba con el botón «apretado».
+     if (e.state != WL_POINTER_BUTTON_STATE_PRESSED) {
+-        handleUpEvent(info);
++        if (m_bCancelledDown || m_bDraggingThis || m_bDragPending)
++            handleUpEvent(info);
+         return;
+     }
+ 
++    if (!inputIsValid())
++        return;
++
+     handleDownEvent(info, std::nullopt);
+ }
+ 
+@@ -318,6 +334,15 @@
+             (void)Config::Actions::floatWindow(Config::Actions::eTogglableAction::TOGGLE_ACTION_DISABLE);
+ 
+         LOG(Log::DEBUG, "[hyprbars] Dragging ended on {:x}", (uintptr_t)m_pWindow.lock().get());
++
++        // AnuraOS: soltada con su barra tapada por la del escritorio o fuera de la pantalla, vuelve a la vista
++        // (si no, sus botones quedaban donde no se puede hacer clic)
++        if (const auto WINDOW = m_pWindow.lock(); WINDOW && validMapped(m_pWindow) && WINDOW->isFloating()) {
++            const auto MONITOR = WINDOW->m_monitor.lock();
++            const auto TOP     = assignedBoxGlobal().y;
++            if (MONITOR && (TOP < MONITOR->m_position.y + 62 || TOP > MONITOR->m_position.y + MONITOR->m_size.y - 90))
++                Config::Supplementary::executor()->spawn(std::format("anura-ventana a-la-vista 0x{:x}", (uintptr_t)WINDOW.get()));
++        }
+     }
+ 
+     m_bDragPending = false;
 diff -ru a/hyprbars/barDeco.hpp b/hyprbars/barDeco.hpp
 --- a/hyprbars/barDeco.hpp
 +++ b/hyprbars/barDeco.hpp

@@ -1,5 +1,6 @@
 # AnuraOS: barras de título con botones (cerrar, minimizar, maximizar) para todas las ventanas.
 # minimizar.patch: el botón «minimizar» de las apps con barra propia (Discord, Steam, GTK) también minimiza.
+#   También: soltar el botón fuera de la barra ya no deja clics trabados, y una ventana soltada con la barra tapada vuelve.
 # Es el plugin oficial hyprbars (hyprwm/hyprland-plugins), compilado para la versión exacta de Hyprland del
 # repositorio: un plugin solo carga en el Hyprland con el que se compiló. hyprland.lua lo carga solo si la versión
 # coincide (/usr/share/anura/hyprbars-hyprland). Si Arch actualiza hyprland antes que este paquete, ventanas.lua lo
@@ -9,7 +10,7 @@ pkgname=anura-hyprbars
 _hypr=0.57.2
 _commit=2e03a09a92ba8b0adcd2840a69d84ffc2174b886   # hyprpm.toml: pin para Hyprland 0.57.2 (11cbc6c)
 pkgver=0.57.2
-pkgrel=9
+pkgrel=10
 pkgdesc='Barras de título con botones para todas las ventanas (plugin hyprbars para AnuraOS)'
 arch=('x86_64')
 url='https://github.com/hyprwm/hyprland-plugins'
@@ -25,7 +26,7 @@ options=('!debug')
 source=("hyprland-plugins::git+$url.git#commit=$_commit"
         'minimizar.patch')
 sha256sums=('SKIP'
-            'fc0b6753b46a80caaced63175f8d46a1907b4e4f09691e337dca3725bb33a032')
+            'ed9f961bdc93c0ed42ddbf875768bee308061729e55237e4639f6f26edd66d68')
 
 prepare() {
   cd hyprland-plugins
