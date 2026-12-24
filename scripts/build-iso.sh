@@ -151,6 +151,39 @@ Terminal=false
 NoDisplay=true
 MimeType=application/vnd.appimage;application/x-iso9660-appimage;
 APP
+# doble clic en un .flatpakref y en una fuente: sin esto no los abría ningún programa
+install -Dm644 /dev/stdin "$R/usr/share/applications/anura-flatpakref.desktop" <<'REF'
+[Desktop Entry]
+Type=Application
+Name=Instalar app de Flatpak
+Exec=anura-integrar flatpak %f
+Icon=system-software-install
+Terminal=false
+NoDisplay=true
+MimeType=application/vnd.flatpak.ref;
+REF
+install -Dm644 /dev/stdin "$R/usr/share/applications/anura-fuente.desktop" <<'FUE'
+[Desktop Entry]
+Type=Application
+Name=Instalar fuente
+Exec=anura-integrar fuente %F
+Icon=font-x-generic
+Terminal=false
+NoDisplay=true
+MimeType=font/ttf;font/otf;font/collection;
+FUE
+# el ajuste avanzado de pantallas se llama «Displays Settings» y no trae español
+install -Dm644 /dev/stdin "$R/etc/skel/.local/share/applications/nwg-displays.desktop" <<'PAN'
+[Desktop Entry]
+Type=Application
+Name=Pantallas (avanzado)
+Comment=Posición, resolución y escala de cada monitor
+Exec=nwg-displays
+Icon=nwg-displays
+Terminal=false
+Categories=Settings;HardwareSettings;
+Keywords=pantalla;monitor;resolucion;escala;
+PAN
 # doble clic en un programa de Windows: antes de Wine, ofrece la app equivalente (anura-exe)
 install -Dm644 /dev/stdin "$R/usr/share/applications/anura-exe.desktop" <<'EXE'
 [Desktop Entry]
