@@ -73,7 +73,7 @@ OverlayWindow {
                         x: Theme.space2; y: Theme.space2
                         width: parent.width - Theme.space2 * 2; height: 90
                         radius: Theme.radiusXs + 2
-                        color: (Theme.isDark ? Qt.rgba(0, 0, 0, 0.28) : Theme.surfaceHigh)
+                        color: Theme.sunken(0.28)
                         Loader {
                             anchors.centerIn: parent
                             asynchronous: true

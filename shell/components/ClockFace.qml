@@ -33,7 +33,7 @@ Column {
         width: parent.width; height: face.showDate ? 222 : 190
         // la foto que sigue al puntero al arrastrar no incluye las capas con efecto: ahí va sin sombra
         layer.enabled: visible && !face.plain
-        layer.effect: MultiEffect { shadowEnabled: true; shadowColor: "#0A1830"; shadowOpacity: 0.45; shadowBlur: 0.9; blurMax: 32; shadowVerticalOffset: 2 }
+        layer.effect: MultiEffect { shadowEnabled: true; shadowColor: Theme.photoShadow; shadowOpacity: 0.45; shadowBlur: 0.9; blurMax: 32; shadowVerticalOffset: 2 }
         Txt { id: bigDay; visible: face.showDate; anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: Clock.longDate
               font.family: face.fontFamily; font.pixelSize: 26; font.weight: Font.DemiBold; color: Qt.rgba(1, 1, 1, 0.92) }
         GlassText { anchors.horizontalCenter: parent.horizontalCenter; y: face.showDate ? bigDay.height - 6 : -10; width: implicitWidth

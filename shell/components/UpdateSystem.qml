@@ -45,10 +45,10 @@ Rectangle {
     property real reveal: 1                   // 0 → 1: piezas encendidas en cascada
     property real check: 1
     property real p: working ? StoreTask.progress : 0
-    Behavior on p { enabled: sys.working; NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }
-    NumberAnimation on flow { running: sys.live && sys.moving; loops: Animation.Infinite; from: 0; to: 1; duration: 2400 }
-    NumberAnimation { id: show; target: sys; property: "reveal"; from: 0; to: 1; duration: 900 }
-    NumberAnimation { id: tick; target: sys; property: "check"; from: 0; to: 1; duration: 620; easing.type: Easing.InOutCubic }
+    Behavior on p { enabled: sys.working; NumberAnimation { duration: Motion.pulse; easing.type: Easing.OutCubic } }
+    NumberAnimation on flow { running: sys.live && sys.moving; loops: Animation.Infinite; from: 0; to: 1; duration: Motion.drift }
+    NumberAnimation { id: show; target: sys; property: "reveal"; from: 0; to: 1; duration: Motion.reveal }
+    NumberAnimation { id: tick; target: sys; property: "check"; from: 0; to: 1; duration: Motion.pulse; easing.type: Easing.InOutCubic }
     function step(v, i) { const x = Math.max(0, Math.min(1, v * 1.9 - i * 0.128)); return 1 - Math.pow(1 - x, 3) }
 
     // ── las piezas: cada paquete pendiente cae en la primera que lo reconoce; el resto es la base ──
@@ -162,15 +162,15 @@ Rectangle {
         width: sys.chip; height: width; x: sys.cx - width / 2 + nudge; y: sys.cy - height / 2
         SequentialAnimation {
             id: shake; loops: 2
-            NumberAnimation { target: core; property: "nudge"; to: 7; duration: 60 }
-            NumberAnimation { target: core; property: "nudge"; to: -7; duration: 90 }
-            NumberAnimation { target: core; property: "nudge"; to: 0; duration: 60 }
+            NumberAnimation { target: core; property: "nudge"; to: 7; duration: Motion.shake }
+            NumberAnimation { target: core; property: "nudge"; to: -7; duration: Motion.nudge }
+            NumberAnimation { target: core; property: "nudge"; to: 0; duration: Motion.shake }
         }
         Repeater {
             model: 2
             Rectangle { required property int index; anchors.centerIn: parent; width: sys.chip + (index + 1) * 14; height: width; radius: 26 + (index + 1) * 7; color: Qt.alpha(sys.tint, 0.13 - index * 0.05) }
         }
-        Rectangle { anchors.fill: parent; radius: 26; color: sys.working ? (Theme.isDark ? Theme.surfaceHighest : Theme.surfaceLowest) : sys.tint; border.width: sys.working ? 2 : 0; border.color: Theme.accentSolid; Behavior on color { ColorAnimation { duration: 420 } } }
+        Rectangle { anchors.fill: parent; radius: 26; color: sys.working ? (Theme.isDark ? Theme.surfaceHighest : Theme.surfaceLowest) : sys.tint; border.width: sys.working ? 2 : 0; border.color: Theme.accentSolid; Behavior on color { ColorAnimation { duration: Motion.settle } } }
         AnuraLogo { anchors.centerIn: parent; size: 54; onAccent: true; visible: opacity > 0; opacity: sys.st === "searching" || sys.st === "idle" || sys.st === "found" ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 240 } } }
         Column {
             anchors.centerIn: parent; spacing: Theme.space2; visible: sys.working
@@ -226,8 +226,8 @@ Rectangle {
         }
         ParallelAnimation {
             id: textIn
-            NumberAnimation { target: texts; property: "opacity"; from: 0; to: 1; duration: 380; easing.type: Easing.OutCubic }
-            NumberAnimation { target: texts; property: "lift"; from: 12; to: 0; duration: 480; easing.type: Easing.OutCubic }
+            NumberAnimation { target: texts; property: "opacity"; from: 0; to: 1; duration: Motion.settle; easing.type: Easing.OutCubic }
+            NumberAnimation { target: texts; property: "lift"; from: 12; to: 0; duration: Motion.enter; easing.type: Easing.OutCubic }
         }
     }
 }

@@ -480,8 +480,8 @@ PanelWindow {
             Behavior on scale { SpringAnimation { spring: 4.2; damping: 0.32; epsilon: 0.005 } }
             SequentialAnimation {
                 id: pulse
-                NumberAnimation { target: it; property: "bump"; to: 1.14; duration: 110; easing.type: Easing.OutQuad }
-                NumberAnimation { target: it; property: "bump"; to: 1; duration: 260; easing.type: Easing.OutBack }
+                NumberAnimation { target: it; property: "bump"; to: 1.14; duration: Motion.press; easing.type: Easing.OutQuad }
+                NumberAnimation { target: it; property: "bump"; to: 1; duration: Motion.release; easing.type: Easing.OutBack }
             }
             Connections { target: win; function onFolderDropped(name) { if (name === it.modelData.name) pulse.restart() } }
             // al soltar o reacomodar, el ícono vuela a su lugar en vez de aparecer de golpe

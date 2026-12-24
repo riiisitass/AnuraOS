@@ -133,7 +133,7 @@ OverlayWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         width: chipRow.implicitWidth + Theme.space4 * 2
                         height: 32; radius: 16
-                        color: (Theme.isDark ? Qt.rgba(0, 0, 0, 0.3) : Theme.surfaceHigh)
+                        color: Theme.sunken(0.3)
                         border.width: 1; border.color: Theme.innerBorder
                         Row {
                             id: chipRow

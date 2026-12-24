@@ -55,7 +55,7 @@ PanelWindow {
                 spacing: Theme.space2
                 Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: 4; color: Theme.warning
                     SequentialAnimation on opacity { running: win.shown; loops: Animation.Infinite
-                        NumberAnimation { to: 0.3; duration: 700 } NumberAnimation { to: 1; duration: 700 } } }
+                        NumberAnimation { to: 0.3; duration: Motion.pulse } NumberAnimation { to: 1; duration: Motion.pulse } } }
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter; width: implicitWidth
                     text: "Sin respuesta desde hace " + (win.secs < 60 ? win.secs + " s" : Math.floor(win.secs / 60) + " min " + (win.secs % 60) + " s")

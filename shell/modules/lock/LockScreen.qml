@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Pam
+import "../../theme"
 import "../../services"
 
 // Bloqueo de verdad: protocolo ext-session-lock (Hyprland no muestra ni deja usar nada más) y la
@@ -48,7 +49,7 @@ Item {
     WlSessionLock {
         id: lock
         WlSessionLockSurface {
-            color: "#0B0B10"
+            color: Theme.bootBlack
             LockView { anchors.fill: parent; auth: gate; leaving: gate.leaving }
         }
     }

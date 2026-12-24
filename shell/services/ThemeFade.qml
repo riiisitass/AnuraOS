@@ -48,7 +48,7 @@ Singleton {
     SequentialAnimation {
         id: out
         PauseAnimation { duration: 40 }
-        NumberAnimation { target: root; property: "fade"; to: 0; duration: 420; easing.type: Easing.InOutQuad }
+        NumberAnimation { target: root; property: "fade"; to: 0; duration: Motion.settle; easing.type: Easing.InOutQuad }
         // la imagen se suelta (source "" y sin caché, en shell.qml) y las fotos se borran: viven en
         // XDG_RUNTIME_DIR, que es RAM (~8 MB por monitor 1080p en PNG sin comprimir)
         ScriptAction { script: { root.showing = false; Qt.callLater(root.cleanup) } }

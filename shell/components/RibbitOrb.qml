@@ -110,8 +110,8 @@ Item {
             running: root._thinking && halo.visible
             loops: Animation.Infinite
             alwaysRunToEnd: true
-            NumberAnimation { from: 0.9; to: 1.12; duration: 700; easing.type: Easing.InOutSine }
-            NumberAnimation { from: 1.12; to: 0.9; duration: 700; easing.type: Easing.InOutSine }
+            NumberAnimation { from: 0.9; to: 1.12; duration: Motion.pulse; easing.type: Easing.InOutSine }
+            NumberAnimation { from: 1.12; to: 0.9; duration: Motion.pulse; easing.type: Easing.InOutSine }
         }
     }
 
@@ -155,9 +155,9 @@ Item {
             SequentialAnimation on rotation {
                 running: root._thinking
                 loops: Animation.Infinite
-                NumberAnimation { to: 8;  duration: 520; easing.type: Easing.InOutSine }
-                NumberAnimation { to: -8; duration: 1040; easing.type: Easing.InOutSine }
-                NumberAnimation { to: 0;  duration: 520; easing.type: Easing.InOutSine }
+                NumberAnimation { to: 8;  duration: Motion.enter; easing.type: Easing.InOutSine }
+                NumberAnimation { to: -8; duration: Motion.enter * 2; easing.type: Easing.InOutSine }
+                NumberAnimation { to: 0;  duration: Motion.enter; easing.type: Easing.InOutSine }
             }
             Connections {
                 target: root
@@ -198,20 +198,20 @@ Item {
     // asentir (cada tecla), saltar (feliz) y sacudirse (alerta)
     SequentialAnimation {
         id: nod
-        NumberAnimation { target: jolt; property: "y"; to: root.size * 0.05; duration: 70; easing.type: Easing.OutQuad }
-        NumberAnimation { target: jolt; property: "y"; to: 0; duration: 160; easing.type: Easing.OutBack }
+        NumberAnimation { target: jolt; property: "y"; to: root.size * 0.05; duration: Motion.nudge; easing.type: Easing.OutQuad }
+        NumberAnimation { target: jolt; property: "y"; to: 0; duration: Motion.fast; easing.type: Easing.OutBack }
     }
     SequentialAnimation {
         id: hop
-        NumberAnimation { target: jolt; property: "y"; to: -root.size * 0.22; duration: 180; easing.type: Easing.OutQuad }
-        NumberAnimation { target: jolt; property: "y"; to: 0; duration: 420; easing.type: Easing.OutBounce }
+        NumberAnimation { target: jolt; property: "y"; to: -root.size * 0.22; duration: Motion.fast; easing.type: Easing.OutQuad }
+        NumberAnimation { target: jolt; property: "y"; to: 0; duration: Motion.settle; easing.type: Easing.OutBounce }
     }
     SequentialAnimation {
         id: shake
         loops: 2
-        NumberAnimation { target: jolt; property: "x"; to: -root.size * 0.07; duration: 55 }
-        NumberAnimation { target: jolt; property: "x"; to: root.size * 0.07; duration: 110 }
-        NumberAnimation { target: jolt; property: "x"; to: 0; duration: 55 }
+        NumberAnimation { target: jolt; property: "x"; to: -root.size * 0.07; duration: Motion.shake }
+        NumberAnimation { target: jolt; property: "x"; to: root.size * 0.07; duration: Motion.press }
+        NumberAnimation { target: jolt; property: "x"; to: 0; duration: Motion.shake }
     }
 
     MouseArea {

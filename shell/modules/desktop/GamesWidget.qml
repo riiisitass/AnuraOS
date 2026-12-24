@@ -43,7 +43,7 @@ Item {
                             scale: gh.hovered ? 1.05 : 1; Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } } }
                     Icon { visible: pic.status !== Image.Ready; anchors.centerIn: parent; themeName: "applications-games-symbolic"; size: 28; opacity: 0.6 }
                     Rectangle { anchors.centerIn: parent; visible: gh.hovered; width: 36; height: 36; radius: 18; color: "white"
-                        Icon { anchors.centerIn: parent; themeName: "media-playback-start-symbolic"; size: 16; color: "#11151E" } }
+                        Icon { anchors.centerIn: parent; themeName: "media-playback-start-symbolic"; size: 16; color: Theme.ink } }
                 }
                 Txt { visible: root.names; font.family: root.win.ff; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: g.modelData.nombre; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
                 HoverHandler { id: gh; cursorShape: Qt.PointingHandCursor }

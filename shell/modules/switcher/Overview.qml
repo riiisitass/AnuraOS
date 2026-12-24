@@ -145,7 +145,7 @@ OverlayWindow {
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: (win.cellH - height) / 2
                     radius: Theme.radiusMd
-                    color: Theme.isDark ? Qt.rgba(0, 0, 0, 0.35) : Theme.surfaceHigh
+                    color: Theme.sunken(0.35)
                     clip: true
                     border.width: card.sel || hover.hovered ? 2 : 0
                     border.color: card.sel ? Theme.accentPurple : Qt.alpha(Theme.accentPurple, 0.6)

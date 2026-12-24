@@ -140,7 +140,7 @@ OverlayWindow {
                                             Rectangle {
                                                 width: Math.max(36, kt.implicitWidth + Theme.space4 * 2)
                                                 height: 32; radius: Theme.radiusXs
-                                                color: (Theme.isDark ? Qt.rgba(0, 0, 0, 0.3) : Theme.surfaceHigh)
+                                                color: Theme.sunken(0.3)
                                                 border.width: 1; border.color: Theme.borderSpecular
                                                 Txt { id: kt; anchors.centerIn: parent; width: implicitWidth; text: kr.modelData; font.family: Theme.fontMono; font.pixelSize: Theme.monoSize }
                                             }

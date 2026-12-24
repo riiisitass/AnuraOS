@@ -46,7 +46,7 @@ Item {
     }
     Component.onCompleted: if (playing) replay()
 
-    NumberAnimation { id: intro; target: root; property: "waveT"; from: 0; to: 1; duration: 500; easing.type: Easing.OutCubic }
+    NumberAnimation { id: intro; target: root; property: "waveT"; from: 0; to: 1; duration: Motion.enter; easing.type: Easing.OutCubic }
     Timer { id: dropDelay; interval: 240; onTriggered: { root._spring = true; root.dropT = 1 } }
 
     SequentialAnimation {
@@ -54,9 +54,9 @@ Item {
         loops: Animation.Infinite
         running: root.idlePulse && root.active && root.visible && root._windowShown
                  && !SystemStatus.gameMode && root.waveT >= 1
-        NumberAnimation { target: root; property: "breath"; to: 1; duration: 800; easing.type: Easing.InOutSine }
-        NumberAnimation { target: root; property: "breath"; to: -1; duration: 1600; easing.type: Easing.InOutSine }
-        NumberAnimation { target: root; property: "breath"; to: 0; duration: 800; easing.type: Easing.InOutSine }
+        NumberAnimation { target: root; property: "breath"; to: 1; duration: Motion.breath / 2; easing.type: Easing.InOutSine }
+        NumberAnimation { target: root; property: "breath"; to: -1; duration: Motion.breath; easing.type: Easing.InOutSine }
+        NumberAnimation { target: root; property: "breath"; to: 0; duration: Motion.breath / 2; easing.type: Easing.InOutSine }
         onRunningChanged: if (!running) root.breath = 0
     }
 

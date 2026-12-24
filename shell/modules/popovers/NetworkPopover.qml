@@ -175,7 +175,7 @@ PopoverCard {
             NumberAnimation on d {
                 // solo con el panel abierto: seguía 8 s después de cerrarlo (hasta liberarse)
                 running: pop.open && !SystemStatus.gameMode
-                from: 52; to: 160; duration: 2200; loops: Animation.Infinite; easing.type: Easing.OutCubic
+                from: 52; to: 160; duration: Motion.drift; loops: Animation.Infinite; easing.type: Easing.OutCubic
             }
         }
         // fichas en las cuatro esquinas, del mismo ancho y pegadas a los bordes: simétricas y sin salirse
