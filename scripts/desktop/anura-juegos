@@ -6,7 +6,7 @@
 #   limpiar-shaders <appid>     borra la caché de shaders del juego (Steam la vuelve a armar)
 #   reiniciar-prefijo <appid>   aparta el prefijo de Proton (no lo borra: queda como <appid>.respaldo-FECHA)
 #   ajustes [appid] [json]      lee o guarda los ajustes por juego que usa anura-juego
-import glob, hashlib, json, os, re, shutil, sqlite3, sys, time, urllib.error, urllib.request
+import calendar, glob, hashlib, json, os, re, shutil, sqlite3, sys, time, urllib.error, urllib.request
 
 HOME = os.path.expanduser("~")
 RAICES = [f"{HOME}/.local/share/Steam", f"{HOME}/.steam/steam",
@@ -79,7 +79,7 @@ def recientes():
                     portada = hay[0]
                     break
             out.append({"nombre": nombre, "portada": portada, "abrir": f"steam://rungameid/{appid}", "cuando": int(d.get("LastPlayed", "0") or 0)})
-    # Heroic (Epic, GOG, Amazon): fechas ISO en timestamp.json; las portadas, por el sha256 de su dirección
+    # Heroic (Epic, GOG, Amazon): fechas ISO en hora UTC en timestamp.json; las portadas, por el sha256 de su dirección
     for base in (f"{HOME}/.config/heroic", f"{HOME}/.var/app/com.heroicgameslauncher.hgl/config/heroic"):
         marcas = leer_json(f"{base}/store/timestamp.json") or {}
         for archivo, tienda in (("legendary_library", "legendary"), ("gog_library", "gog"), ("nile_library", "nile")):
@@ -89,7 +89,7 @@ def recientes():
                     continue
                 m, cuando = marcas.get(g.get("app_name"), {}), 0
                 try:
-                    cuando = int(time.mktime(time.strptime(str(m.get("lastPlayed", ""))[:19], "%Y-%m-%dT%H:%M:%S")))
+                    cuando = int(calendar.timegm(time.strptime(str(m.get("lastPlayed", ""))[:19], "%Y-%m-%dT%H:%M:%S")))
                 except ValueError:
                     pass
                 portada = ""
