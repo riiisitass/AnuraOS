@@ -486,6 +486,11 @@ Singleton {
         // termina junto con el shell aunque este se caiga: si no, el equipo no volvía a suspenderse
         command: ["sh", "-c", "exec systemd-inhibit --what=idle:sleep --who=AnuraOS --why='Modo Juego' tail --pid=$PPID -f /dev/null"]
     }
+    // una descarga, copia o conversión larga no se corta porque el equipo se suspenda solo
+    Process {
+        running: !root.gameMode && (StoreTask.active || Convert.busy || FromWindows.busy || root.recording)
+        command: ["sh", "-c", "exec systemd-inhibit --what=idle:sleep --who=AnuraOS --why='Tarea en curso' tail --pid=$PPID -f /dev/null"]
+    }
     Process {
         running: true
         command: ["pgrep", "-x", "hyprsunset"]
