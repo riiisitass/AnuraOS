@@ -240,12 +240,12 @@ ShellRoot {
     }
     // orden MRU del selector de ventanas incluso cuando Switcher está descargado de memoria
     property var switcherMru: []
-    Connections {
-        target: Hyprland
-        function onActiveToplevelChanged() {
-            const t = Hyprland.activeToplevel?.wayland
-            if (t) shellRoot.switcherMru = [t].concat(shellRoot.switcherMru.filter(x => x !== t && ToplevelManager.toplevels.values.includes(x))).slice(0, 50)
-        }
+    // Hyprland avisa de una ventana recién abierta antes de que exista su lado de Wayland: solo con ese aviso quedaba
+    // última y no primera, y Alt+Tab saltaba a la equivocada
+    Connections { target: ToplevelManager; function onActiveToplevelChanged() { shellRoot.used(ToplevelManager.activeToplevel) } }
+    Connections { target: Hyprland; function onActiveToplevelChanged() { shellRoot.used(Hyprland.activeToplevel?.wayland) } }
+    function used(t) {
+        if (t) shellRoot.switcherMru = [t].concat(shellRoot.switcherMru.filter(x => x !== t && ToplevelManager.toplevels.values.includes(x))).slice(0, 50)
     }
     LazyOverlay { name: "keys"; KeysSheet {} }
     LazyOverlay { name: "overview"; Overview {} }
