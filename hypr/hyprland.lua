@@ -125,8 +125,8 @@ hl.config({
     dwindle = { preserve_split = true },
     -- juego a pantalla completa: la imagen va directo al monitor sin pasar por el compositor (menos latencia)
     render = { direct_scanout = 2 },
-    -- el cursor se esconde al escribir y vuelve al mover el mouse
-    cursor = { no_warps = true, hide_on_key_press = true },
+    -- el cursor no se esconde al pulsar teclas (como en Windows): jugando con el teclado desaparecía sobre el juego
+    cursor = { no_warps = true, hide_on_key_press = false },
     ecosystem = {
         no_update_news = true,
         no_donation_nag = true,
