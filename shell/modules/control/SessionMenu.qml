@@ -13,6 +13,7 @@ OverlayWindow {
     id: win
     name: "session"
     fullScreen: true
+    working: toWindows.running      // liberar el menú cortaba el pedido de contraseña a los 8 s
 
     readonly property string userName: Prefs.shownName
     // en pantallas bajas el anillo se achica: «Bloquear» quedaba cortado por arriba
