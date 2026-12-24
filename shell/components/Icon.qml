@@ -98,7 +98,9 @@ Item {
     // La variante sale del brillo del color pedido, no del modo: glifo claro → WhiteSur-dark
     // (trazos blancos), glifo oscuro → WhiteSur-light. Así un ícono blanco sobre un botón
     // de acento sigue blanco en modo claro.
-    readonly property bool _lightGlyph: (0.299 * color.r + 0.587 * color.g + 0.114 * color.b) > 0.5
+    // El rojo de las opciones que borran contaba como «oscuro» y salía gris sobre el menú oscuro: ese se tiñe siempre.
+    readonly property bool _danger: Qt.colorEqual(color, Theme.error)
+    readonly property bool _lightGlyph: _danger || (0.299 * color.r + 0.587 * color.g + 0.114 * color.b) > 0.5
     readonly property string _variant: _lightGlyph ? "WhiteSur-dark" : "WhiteSur-light"
     readonly property string _themePath: {
         if (!themeName) return ""
@@ -155,7 +157,7 @@ Item {
         onStatusChanged: if (status === Image.Error && root._try < 1) root._try++
         // Los simbólicos de WhiteSur vienen en un solo color: el estado apagado se marca con opacidad
         opacity: root._themePath !== "" ? root.color.a : 1
-        layer.enabled: root.tinted && root._themePath !== ""
+        layer.enabled: (root.tinted || root._danger) && root._themePath !== ""
         layer.effect: MultiEffect { colorization: 1.0; colorizationColor: root.color; brightness: 0.35 }
     }
 }
