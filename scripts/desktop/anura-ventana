@@ -104,6 +104,15 @@ def area(win):
     return x, y, w, h
 
 
+def sin_pantalla_completa(w):
+    """La saca de maximizada o de pantalla completa. Hay que pedir el modo en que está: con «maximized»,
+    una en pantalla completa solo pasaba a maximizada y no se dejaba acomodar."""
+    estado = int(w.get("fullscreen") or 0)
+    if estado:
+        modo = "fullscreen" if estado & 2 else "maximized"
+        dispatch(f"hl.dsp.window.fullscreen({{ mode = '{modo}', window = 'address:{w['address']}' }})")
+
+
 def colocar(addr, x, y, w, h, barra):
     ventana = f"address:{addr}"
     dispatch(f"hl.dsp.window.float({{ action = 'enable', window = '{ventana}' }})")
@@ -122,8 +131,7 @@ def mitad(lado):
     ahora, puesto = w["at"] + w["size"], e.get(clave, {}).get("puesto")
     if clave in e and (not puesto or any(abs(a - b) > 6 for a, b in zip(ahora, puesto))):
         e.pop(clave)
-    if w.get("fullscreen"):
-        dispatch("hl.dsp.window.fullscreen({ mode = 'maximized' })")
+    sin_pantalla_completa(w)
     if e.get(clave, {}).get("lado") == lado:            # segunda vez: vuelve a como estaba
         a = e.pop(clave)
         b = alto_barra(w)
@@ -155,8 +163,7 @@ def zona(fx, fy, fw, fh, addr=""):
     w = next((c for c in j("clients") if c.get("address") == addr), None) if addr else j("activewindow")
     if not w or not w.get("address"):
         return
-    if w.get("fullscreen"):
-        dispatch(f"hl.dsp.window.fullscreen({{ mode = 'maximized', window = 'address:{w['address']}' }})")
+    sin_pantalla_completa(w)
     e = leer()
     e.pop(w["address"], None)          # Super+←/→ vuelven a empezar desde esta posición
     guardar(e)
