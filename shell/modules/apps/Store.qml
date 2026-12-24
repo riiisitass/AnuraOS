@@ -379,7 +379,7 @@ AppWindow {
                     activeFocusOnTab: true; Accessible.name: "Buscar aplicaciones"
                     // Enter busca sin esperar; Esc borra la búsqueda (con el campo vacío, cierra la tienda)
                     Keys.onReturnPressed: win.startSearch()
-                    Keys.onEnterPressed: Keys.onReturnPressed(event)
+                    Keys.onEnterPressed: win.startSearch()
                     Keys.onEscapePressed: event => { if (text !== "") text = ""; else event.accepted = false }
                     Txt { anchors.fill: parent; visible: q.text === ""; text: "Buscar aplicaciones"; color: Theme.textSecondary; verticalAlignment: Text.AlignVCenter }
                 }
