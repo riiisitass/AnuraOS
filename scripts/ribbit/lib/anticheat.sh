@@ -16,11 +16,11 @@ cmd_anticheat() {
     python3 - "$tmp" "$*" <<'PY' || exit 1
 import json, sys
 ESTADO = {
-    "Supported": ("🟢", "Funciona (soporte oficial)"),
-    "Running": ("🟢", "Funciona (sin soporte oficial)"),
-    "Planned": ("🟡", "Planeado"),
-    "Broken": ("🔴", "Roto"),
-    "Denied": ("🔴", "Bloqueado por el desarrollador"),
+    "Supported": ("✓", "Funciona (soporte oficial)"),
+    "Running": ("✓", "Funciona (sin soporte oficial)"),
+    "Planned": ("!", "Planeado"),
+    "Broken": ("✗", "Roto"),
+    "Denied": ("✗", "Bloqueado por el desarrollador"),
 }
 juegos = json.load(open(sys.argv[1], encoding="utf-8"))
 q = sys.argv[2].lower()
@@ -29,7 +29,7 @@ if not hallados:
     print(f"No encontré «{sys.argv[2]}» en la lista de juegos con anticheat.", file=sys.stderr)
     sys.exit(1)
 for j in sorted(hallados, key=lambda j: j["name"])[:10]:
-    e, texto = ESTADO.get(j.get("status"), ("🟡", j.get("status", "desconocido")))
+    e, texto = ESTADO.get(j.get("status"), ("!", j.get("status", "desconocido")))
     ac = ", ".join(j.get("anticheats") or []) or "anticheat desconocido"
     print(f"{e} {j['name']}: {texto} ({ac})")
 if len(hallados) > 10:

@@ -11,9 +11,8 @@ _doc() {  # <ok|warn|err> <nombre> <detalle>
         printf '%s\t%s\t%s\n' "$1" "$2" "${3//$'\t'/ }"
         return
     fi
-    local e
-    case $1 in ok) e='🟢' ;; warn) e='🟡' ;; *) e='🔴' ;; esac
-    printf '%s %s: %s\n' "$e" "$2" "$3"
+    ribbit_marca "$1"
+    printf ' %s: %s\n' "$2" "$3"
 }
 
 _doc_renderer() { "$@" glxinfo -B 2>/dev/null | awk -F': ' '/OpenGL renderer string/{print $2; exit}'; }
