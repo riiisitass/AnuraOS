@@ -294,6 +294,7 @@ OverlayWindow {
         Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             y: parent.height - win.bottomZone - Theme.space6 - height
+            visible: y >= stage.cy + win.ch / 2 + 36 + 52 + Theme.space2     // en pantallas bajas no cabe debajo de los controles
             width: legend.implicitWidth + Theme.space6 * 2
             height: 36; radius: 18
             color: Theme.glassElevated
