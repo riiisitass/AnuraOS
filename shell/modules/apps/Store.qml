@@ -18,6 +18,7 @@ AppWindow {
     property string source: "todos"          // todos | flatpak | repo
     property string query: ""
     property var installed: ({})             // id/pkg → "repo" | "flatpak"
+    property bool installedReady: false      // hasta saberlo no hay botones: decían «Instalar» en apps ya instaladas
     property int total: 0
     property var results: []                 // búsqueda real
     readonly property var updates: Updates.list
@@ -159,6 +160,7 @@ AppWindow {
             })
             win.installed = o; win.installedNames = n
         } }
+        onExited: win.installedReady = true
     }
     Process {
         id: count
@@ -465,6 +467,8 @@ AppWindow {
                     readonly property bool queued: !!hero.cur && StoreTask.isQueued(hero.cur.id)
                     anchors { right: parent.right; rightMargin: Theme.space6 + Theme.space2; verticalCenter: parent.verticalCenter }
                     width: 132; height: 44; radius: 22
+                    enabled: win.installedReady; opacity: enabled ? 1 : 0
+                    Behavior on opacity { NumberAnimation { duration: Motion.fast } }
                     color: hb.pressed ? Qt.darker("white", 1.12) : hb.containsMouse ? "white" : Qt.alpha("white", 0.92)
                     Txt { anchors.centerIn: parent; width: implicitWidth; text: heroBtn.queued ? "En cola" : heroBtn.isIn ? "Abrir" : "Instalar"; color: Qt.darker(Theme.accentSolid, 1.35); font.weight: Font.DemiBold }
                     TaskButton { visible: heroBtn.busy; anchors.fill: parent; radius: parent.radius; color: Theme.isDark ? "#1B2433" : "#DCE6FA" }
@@ -583,6 +587,8 @@ AppWindow {
                     Row {
                         anchors { left: ic.right; leftMargin: Theme.space3; bottom: parent.bottom; bottomMargin: Theme.space4 }
                         spacing: Theme.space2
+                        enabled: win.installedReady; opacity: enabled ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: Motion.fast } }
                         Chip { visible: !parent.parent.parent.isIn && !modelData.other; label: modelData.src === "flatpak" ? "Flatpak" : "Repo" }
                         // con dos versiones: elegir cuál instalar (la marcada es la que se instala)
                         Repeater {
@@ -606,6 +612,8 @@ AppWindow {
                         id: mainBtn
                         anchors { right: parent.right; rightMargin: Theme.space4; bottom: parent.bottom; bottomMargin: Theme.space3 }
                         width: 110; height: 36; radius: Theme.radiusXs + 2; onCard: true
+                        enabled: win.installedReady; opacity: enabled ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: Motion.fast } }
                         accent: !parent.parent.isIn
                         TaskButton { id: cardTask; visible: mainBtn.parent.parent.busy; anchors.fill: parent; radius: mainBtn.radius; onVisibleChanged: ask = false }
                         text: parent.parent.busy ? "" : parent.parent.queued ? "En cola  ×" : modelData.update ? "Actualizar" : parent.parent.isIn ? "Abrir" : "Instalar"
