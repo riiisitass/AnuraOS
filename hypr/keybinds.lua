@@ -114,6 +114,26 @@ hl.bind("XF86AudioMicMute",      hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_
 -- bajar se detiene en 2 %: en muchos paneles 0 % apaga la pantalla y no se ve cómo volver
 hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("brightnessctl set 5%+ && " .. qs .. "osd brightness"), { locked = true, repeating = true })
 hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("{ [ $(brightnessctl -m | cut -d, -f4 | tr -d %) -gt 6 ] && brightnessctl set 5%- || brightnessctl set 2%; } && " .. qs .. "osd brightness"), { locked = true, repeating = true })
+-- teclas de portátil: luz del teclado, perfil de ventiladores (Fn+F5 en ASUS) y touchpad. En los equipos que no las
+-- tienen, o donde el propio teclado se encarga, estos atajos no llegan nunca
+hl.bind("XF86KbdBrightnessUp",   hl.dsp.exec_cmd("anura-tecla luz mas"),     { locked = true })
+hl.bind("XF86KbdBrightnessDown", hl.dsp.exec_cmd("anura-tecla luz menos"),   { locked = true })
+hl.bind("XF86KbdLightOnOff",     hl.dsp.exec_cmd("anura-tecla luz cambiar"), { locked = true })
+hl.bind("XF86Launch4",           hl.dsp.exec_cmd("anura-tecla perfil"),      { locked = true })
+do
+    local puesto = true
+    local function touchpad(on)
+        puesto = on
+        for _, d in ipairs(hl.get_devices()) do
+            if d.name and d.name:lower():find("touchpad", 1, true) then hl.device({ name = d.name, enabled = on }) end
+        end
+        hl.exec_cmd(qs .. "osd chip '" .. (on and "Touchpad activado" or "Touchpad desactivado") .. "' "
+            .. (on and "input-touchpad-symbolic true" or "touchpad-disabled-symbolic false"))
+    end
+    hl.bind("XF86TouchpadToggle", function() touchpad(not puesto) end)
+    hl.bind("XF86TouchpadOn",     function() touchpad(true) end)
+    hl.bind("XF86TouchpadOff",    function() touchpad(false) end)
+end
 -- Bloq Mayús: aviso en pantalla; la tecla sigue funcionando (no se consume). Con Mayúsculas
 -- activas la tecla llega con el modificador CAPS, por eso hay dos atajos. La pausa deja que
 -- el teclado cambie de estado antes de leerlo.

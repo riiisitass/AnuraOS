@@ -1,0 +1,36 @@
+#!/bin/bash
+# AnuraOS · teclas especiales de portátil (hypr/keybinds.lua). Avisa en pantalla lo que hizo.
+#   anura-tecla luz mas|menos|cambiar     luz del teclado
+#   anura-tecla perfil                    Silencioso → Equilibrado → Rendimiento (ventiladores y energía)
+chip() { qs -p "${XDG_CONFIG_HOME:-$HOME/.config}/anura/shell/shell.qml" ipc call osd chip "$1" "$2" "$3"; }
+case $1 in
+    luz)
+        for d in /sys/class/leds/*kbd_backlight; do [ -e "$d/brightness" ] && break; done
+        [ -e "$d/brightness" ] || exit 0
+        read -r v < "$d/brightness"; read -r max < "$d/max_brightness"
+        paso=$(((max + 2) / 3))          # tres niveles, también en los teclados que cuentan hasta 100 o 255
+        case $2 in
+            mas) v=$((v + paso)) ;;
+            menos) v=$((v - paso)) ;;
+            *) v=$((v >= max ? 0 : v + paso)) ;;
+        esac
+        ((v < 0)) && v=0; ((v > max)) && v=$max
+        brightnessctl -q -d "${d##*/}" set "$v" || exit
+        if ((v == 0)); then chip "Luz del teclado apagada" keyboard-brightness-symbolic false
+        else chip "Luz del teclado · $((v * 100 / max)) %" keyboard-brightness-symbolic true; fi ;;
+    perfil)
+        hay=$(powerprofilesctl list 2>/dev/null | sed -n 's/^[* ]*\([a-z-]*\):$/\1/p')
+        [ -n "$hay" ] || exit 0
+        ahora=$(powerprofilesctl get)
+        orden=(); for p in power-saver balanced performance; do grep -qx "$p" <<<"$hay" && orden+=("$p"); done
+        for i in "${!orden[@]}"; do [ "${orden[$i]}" = "$ahora" ] && break; done
+        sig=${orden[$(((i + 1) % ${#orden[@]}))]}
+        powerprofilesctl set "$sig" || exit
+        case $sig in
+            power-saver) chip "Silencioso · ahorro de energía" power-profile-power-saver-symbolic false ;;
+            balanced) chip "Equilibrado" power-profile-balanced-symbolic true ;;
+            *) chip "Rendimiento" power-profile-performance-symbolic true ;;
+        esac
+        qs -p "${XDG_CONFIG_HOME:-$HOME/.config}/anura/shell/shell.qml" ipc call osd slow ;;
+    *) echo "Uso: anura-tecla luz mas|menos|cambiar · anura-tecla perfil" >&2; exit 2 ;;
+esac

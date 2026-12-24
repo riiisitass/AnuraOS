@@ -285,6 +285,7 @@ ShellRoot {
         function toggle(name: string): void { Overlays.toggle(name) }
         function open(name: string): void { Overlays.open(name) }
         function close(): void { Overlays.close() }
+        function shut(name: string): void { if (Overlays.active === name) Overlays.close() }
         // tecla Super suelta: abre el lanzador si está permitido en Personalizar
         function superKey(): void { if (Prefs.superLauncher) Overlays.toggle("launcher") }
     }
@@ -447,6 +448,8 @@ ShellRoot {
         function brightness(): void { osd.showBrightness() }
         function volume(): void { osd.show("volume", SystemStatus.volume, SystemStatus.muted) }
         function caps(): void { statusChip.check() }
+        function chip(text: string, icon: string, on: bool): void { statusChip.show(text, "", icon, on) }
+        function slow(): void { SystemStatus.readSlow() }
         function locate(x: int, y: int): void { cursorLocator.locate(x, y) }
     }
     IpcHandler {
