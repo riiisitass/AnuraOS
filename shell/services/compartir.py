@@ -12,6 +12,7 @@ import secrets
 import socket
 import sys
 import threading
+import time
 import urllib.parse
 
 PUERTO = 53319   # abierto en ufw solo para redes locales (AnuraCompartir)
@@ -47,7 +48,11 @@ def main():
     codigo = secrets.token_urlsafe(6)
     camino = "/" + codigo + "/" + urllib.parse.quote(nombre)
 
+    activos = []      # descargas en marcha
+
     class Manejador(http.server.BaseHTTPRequestHandler):
+        timeout = 60      # un celular que se fue de la red no deja la descarga colgada
+
         def log_message(self, *a):
             pass
 
@@ -55,6 +60,7 @@ def main():
             if self.path != camino:
                 self.send_error(404)
                 return
+            activos.append(1)
             try:
                 tam = os.path.getsize(ruta)
                 with open(ruta, "rb") as f:
@@ -72,6 +78,8 @@ def main():
                 print("bajada " + self.client_address[0], flush=True)
             except (OSError, ConnectionError):
                 pass
+            finally:
+                activos.pop()
 
     try:
         srv = http.server.ThreadingHTTPServer((ip, PUERTO), Manejador)
@@ -81,6 +89,10 @@ def main():
     print("url http://%s:%d%s" % (ip, PUERTO, camino), flush=True)
     threading.Timer(minutos * 60, srv.shutdown).start()
     srv.serve_forever()
+    # se acabó el tiempo: no se aceptan descargas nuevas, pero la que va por la mitad termina
+    srv.socket.close()
+    while activos:
+        time.sleep(1)
 
 
 if __name__ == "__main__":
