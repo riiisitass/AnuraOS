@@ -114,7 +114,7 @@ OverlayWindow {
                     }
                 }
                 Item { width: 1; height: Theme.space1 }
-                Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: win.userName; font.pixelSize: Theme.titleSize + 2; font.weight: Font.DemiBold }
+                Txt { anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, 200); text: win.userName; font.pixelSize: Theme.titleSize + 2; font.weight: Font.DemiBold }
                 Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: win.hint !== "" ? win.hint : "AnuraOS · Arch Linux"; color: win.hint !== "" ? Theme.textPrimary : Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
             }
         }
