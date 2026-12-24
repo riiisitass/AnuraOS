@@ -1,7 +1,7 @@
 # Mantenedor: AnuraOS
 pkgname=anura-keyring
 pkgver=2026.12.02
-pkgrel=3
+pkgrel=4
 pkgdesc='Llave GPG del repositorio [anura] de AnuraOS'
 arch=('any')
 url='https://web.anuraos.workers.dev'
