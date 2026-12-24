@@ -136,7 +136,9 @@ PopoverCard {
             Keys.onTabPressed: event => { if (event.modifiers & Qt.ControlModifier) Overlays.open("emoji"); else event.accepted = false }
             Keys.onDownPressed: list.incrementCurrentIndex()
             Keys.onUpPressed: list.decrementCurrentIndex()
-            Keys.onReturnPressed: event => { if (pop.visibleEntries.length) { pop.onlyCopy = !!(event.modifiers & Qt.ShiftModifier); pop.copy(pop.visibleEntries[list.currentIndex]) } }
+            function use(event) { if (pop.visibleEntries.length) { pop.onlyCopy = !!(event.modifiers & Qt.ShiftModifier); pop.copy(pop.visibleEntries[list.currentIndex]) } }
+            Keys.onReturnPressed: event => use(event)
+            Keys.onEnterPressed: event => use(event)      // el del teclado numérico
             Txt {
                 anchors.fill: parent
                 visible: search.text === ""
