@@ -21,11 +21,13 @@ Item {
         property color c: ring.tint
         onVChanged: requestPaint()
         onCChanged: requestPaint()
+        readonly property bool dark: Theme.isDark
+        onDarkChanged: requestPaint()
         onPaint: {
             const ctx = getContext("2d"), r = width / 2 - ring.line / 2 - 0.25
             ctx.reset()
             ctx.lineWidth = ring.line; ctx.lineCap = "round"
-            ctx.strokeStyle = Qt.rgba(1, 1, 1, 0.16)
+            ctx.strokeStyle = Theme.isDark ? Qt.rgba(1, 1, 1, 0.16) : Theme.inkA(0.12)
             ctx.beginPath(); ctx.arc(width / 2, height / 2, r, 0, Math.PI * 2); ctx.stroke()
             if (v > 0.005) {
                 ctx.strokeStyle = c
