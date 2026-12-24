@@ -13,5 +13,5 @@ LazyLoader {
     on_OpenChanged: if (_open) { off.stop(); keep = true } else off.restart()
     onKeepChanged: if (keep && !_open) off.restart()   // cargado por adelantado: se suelta si nunca se abre
     onActiveChanged: if (!active) Qt.callLater(gc)
-    property Timer off: Timer { interval: 8000; onTriggered: root.keep = false }
+    property Timer off: Timer { interval: 8000; onTriggered: if (root.item && root.item.working) restart(); else root.keep = false }
 }
