@@ -6,7 +6,7 @@
 #   devolver <donde está> <donde estaba>…     deshace un «soltar» que movió
 # Nunca pisa nada: si el nombre está ocupado queda «nombre (2)». Salida, una línea por archivo:
 #   copiado|movido <nombre nuevo> <ruta de origen>       y al final:  fin <bien> <mal>
-import os, shutil, subprocess, sys, urllib.parse
+import errno, os, shutil, subprocess, sys, urllib.parse
 
 GNOME = "x-special/gnome-copied-files"      # el formato con que Archivos (Thunar) distingue cortar de copiar
 
@@ -31,7 +31,7 @@ def libre(carpeta, nombre, es_carpeta):
 
 
 def traer(origen, carpeta, mover):
-    """Deja «origen» en «carpeta». Devuelve el nombre con que quedó, o None si ya estaba ahí."""
+    """Deja «origen» en «carpeta». Devuelve (nombre con que quedó, si se movió), o None si ya estaba ahí."""
     origen = origen.rstrip("/")
     carpeta = os.path.realpath(carpeta)
     es_carpeta = os.path.isdir(origen) and not os.path.islink(origen)
@@ -41,19 +41,32 @@ def traer(origen, carpeta, mover):
         raise OSError("una carpeta no cabe dentro de sí misma")
     nombre = libre(carpeta, os.path.basename(origen), es_carpeta)
     destino = os.path.join(carpeta, nombre)
+    if mover:
+        try:
+            os.rename(origen, destino)
+            return nombre, True
+        except OSError as e:
+            if e.errno != errno.EXDEV:
+                raise
     try:
-        if mover:
-            shutil.move(origen, destino)
-        elif es_carpeta:
+        if es_carpeta:
             shutil.copytree(origen, destino, symlinks=True)
         else:
             shutil.copy2(origen, destino, follow_symlinks=False)
     except (OSError, shutil.Error):
-        # una copia a medias no se queda; el origen sigue donde estaba
-        if os.path.lexists(origen) and os.path.lexists(destino):
-            shutil.rmtree(destino, ignore_errors=True) if es_carpeta else os.path.lexists(destino) and os.remove(destino)
+        # una copia a medias no se queda; el origen todavía está entero
+        if os.path.lexists(destino):
+            shutil.rmtree(destino, ignore_errors=True) if es_carpeta else os.remove(destino)
         raise
-    return nombre
+    if not mover:
+        return nombre, False
+    # a otro disco: el original se borra solo con la copia completa, que ya no se toca pase lo que pase
+    try:
+        shutil.rmtree(origen) if es_carpeta else os.remove(origen)
+    except OSError as e:
+        print(f"{origen}: quedó copiado, pero no se pudo borrar el original: {e}", file=sys.stderr)
+        return nombre, False
+    return nombre, True
 
 
 def varios(rutas, carpeta, mover):
@@ -61,12 +74,12 @@ def varios(rutas, carpeta, mover):
     for p in rutas:
         m = mover(p) if callable(mover) else mover
         try:
-            n = traer(p, carpeta, m)
+            r = traer(p, carpeta, m)
         except (OSError, shutil.Error) as e:
             print(f"{p}: {e}", file=sys.stderr); mal += 1
             continue
-        if n is not None:
-            print("movido" if m else "copiado", n, p, sep="\t"); bien += 1
+        if r is not None:
+            print("movido" if r[1] else "copiado", r[0], p, sep="\t"); bien += 1
     print("fin", bien, mal, sep="\t")
     return 1 if mal else 0
 
