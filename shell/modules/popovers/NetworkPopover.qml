@@ -126,9 +126,9 @@ PopoverCard {
                     out.push({ inUse: f[0] === "*", ssid: f[1], signal: parseInt(f[2]) || 0, security: f[3] })
                 }
                 out.sort((a, b) => (b.inUse - a.inUse) || (b.signal - a.signal))
-                // sin cambios no se toca la lista: se perdería la clave a medio escribir
+                // sin cambios no se toca la lista: se perdería la clave a medio escribir; conectando tampoco: se cortaba el intento
                 const key = JSON.stringify(out.map(n => [n.inUse, n.ssid, n.security]))
-                if (key !== pop._netKey && !pop.typing) { pop._netKey = key; pop.networks = out }
+                if (key !== pop._netKey && !pop.typing && !pop.working) { pop._netKey = key; pop.networks = out }
             }
         }
     }
@@ -345,7 +345,8 @@ PopoverCard {
             property bool reveal: false
             property bool busy: false
             onAskingChanged: pop.typing = asking
-            Component.onDestruction: if (asking) pop.typing = false
+            onBusyChanged: pop.working = busy
+            Component.onDestruction: { if (asking) pop.typing = false; if (busy) pop.working = false }
             function tryKey(k) { if (busy) return; busy = true; tryConn.key = k; tryConn.running = true }
             width: pop.cardWidth - Theme.space4 * 2
             height: asking ? 38 + 44 : 38
@@ -403,7 +404,7 @@ PopoverCard {
                 onExited: code => {
                     net.busy = false
                     const n = net.modelData.ssid
-                    if (code === 0) { net.asking = false; pw.text = ""; Notifs.toast("Conectado a " + n, "La red quedó guardada", "network-wireless-symbolic"); Overlays.close(); return }
+                    if (code === 0) { net.asking = false; pw.text = ""; Notifs.toast("Conectado a " + n, "La red quedó guardada", "network-wireless-symbolic"); if (pop.open) Overlays.close(); return }
                     if (code === 10 || code === 11) {
                         net.asking = true; pw.forceActiveFocus()
                         if (code === 10) Notifs.toast("Contraseña incorrecta", "Revisa la clave de " + n, "network-wireless-offline-symbolic")

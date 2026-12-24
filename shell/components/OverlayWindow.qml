@@ -21,6 +21,7 @@ PanelWindow {
     signal keyPressed(var event)      // teclas que el overlay no maneja
     signal keyReleased(var event)
     property bool keyboard: true
+    property bool working: false      // algo suyo sigue en marcha ya cerrada (conectar al Wi-Fi, cuentagotas): no se libera aún
     property bool fullScreen: false   // también tapa barra y dock (captura, sesión)
     // Figma (Frames 8 y 11): el escritorio entero queda desenfocado y en penumbra.
     // Un velo apenas opaco basta: la regla de capa de anura-overlay lo desenfoca.
