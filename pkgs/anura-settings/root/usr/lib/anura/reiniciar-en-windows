@@ -29,4 +29,5 @@ logger -t anura-windows -- "BootNext=$id" 2>/dev/null
 
 if [[ ${1:-} == --probar ]]; then efibootmgr -q -N; echo "Windows: Boot$id"; exit 0; fi
 # -i: una app que «inhibe» el apagado (descargas, reproductores) no lo deja a medias
-systemctl reboot -i || falla "El sistema no pudo reiniciar."
+# si no reinicia, se quita la marca: el próximo encendido, quizá días después, habría abierto Windows
+systemctl reboot -i || { efibootmgr -q -N 2>/dev/null; falla "El sistema no pudo reiniciar."; }
