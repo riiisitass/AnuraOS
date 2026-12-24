@@ -558,16 +558,10 @@ OverlayWindow {
                 // clic: la acción principal de la notificación (abrir el chat, el correo…)
                 TapHandler { onTapped: { const d = Notifs.defaultAction(n.modelData); if (d) { d(); Overlays.close() } } }
 
-                Rectangle {
+                NotifBadge {
                     id: badge
                     x: Theme.space4; anchors.verticalCenter: parent.verticalCenter
-                    width: 40; height: 40; radius: 11
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-                        GradientStop { position: 0.0; color: Theme.accentPurple }
-                        GradientStop { position: 1.0; color: Theme.accentPurple }
-                    }
-                    Icon { anchors.centerIn: parent; size: 20; color: "white"; themeName: n.modelData.appIcon || "preferences-system-notifications-symbolic" }
+                    icon: n.modelData.appIcon || ""; photo: n.modelData.image || ""
                 }
                 HoverHandler { id: nHover }
                 Column {

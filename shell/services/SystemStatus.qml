@@ -632,7 +632,7 @@ echo "$t|$g|$gt|$ps"`, "extra", root._askGpu ? "1" : "0"]
     on_LowBatChanged: {
         if (_lowBat && powerProfile && powerProfile !== "power-saver") {
             _beforeSaver = powerProfile; setPowerProfile("power-saver")
-            Notifs.toast("Batería baja", "Activé Ahorro de energía hasta que conectes el cargador", "battery-caution-symbolic")
+            Avisos.chip("Ahorro de energía activado", "battery-caution-symbolic", true)     // el aviso de batería baja ya salió al 20 %
         } else if (!_lowBat && charging && _beforeSaver) {
             setPowerProfile(_beforeSaver); _beforeSaver = ""
         }

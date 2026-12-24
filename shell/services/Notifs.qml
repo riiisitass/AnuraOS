@@ -14,7 +14,7 @@ Singleton {
     readonly property int count: list.length
 
     // Toasts: el de una notificación nueva o uno interno del shell (Notifs.toast(...))
-    signal toastRequested(var t)     // { summary, body, icon, appName }
+    signal toastRequested(var t)     // { summary, body, icon, photo, appName }
     property bool doNotDisturb: Prefs.doNotDisturb
     // No molestar por un rato: se apaga solo a esa hora (0 = sin límite)
     property double dndUntil: 0
@@ -31,7 +31,7 @@ Singleton {
     // extra (opcional): { image: ruta de una vista previa, actions: [{ t, a }], tap: función al hacer clic }
     function toast(summary, body, icon, extra) {
         const x = extra || {}
-        toastRequested({ summary: summary, body: body || "", icon: icon || "", appName: "AnuraOS",
+        toastRequested({ summary: summary, body: body || "", icon: icon || "", photo: "", appName: "AnuraOS",
                          image: x.image || "", actions: x.actions || [], tap: x.tap || null })
     }
 
@@ -73,8 +73,9 @@ Singleton {
     property var seenApps: []                // apps que mandaron algo en esta sesión (para silenciarlas)
     // en silencio: de noche (si está activado) o mientras corre un enfoque del Pomodoro. Solo calla los
     // avisos de las apps (quedan en el centro de control); los del sistema y del propio Pomodoro sí salen
-    readonly property bool quietNow: (Prefs.quietNights && (Clock.now.getHours() >= 22 || Clock.now.getHours() < 7))
+    readonly property bool quietNow: (Prefs.quietNights && inQuiet(Clock.now.getHours()))
                                      || (Focus.running && !Focus.onBreak)
+    function inQuiet(h) { const a = Prefs.quietFrom, b = Prefs.quietTo; return a === b ? false : a < b ? h >= a && h < b : h >= a || h < b }
     function toggleMute(app) {
         Prefs.set("mutedApps", Prefs.mutedApps.indexOf(app) >= 0 ? Prefs.mutedApps.filter(a => a !== app) : Prefs.mutedApps.concat([app]))
     }
@@ -123,7 +124,7 @@ Singleton {
             const urgent = n.urgency === NotificationUrgency.Critical
             if (urgent || (!root.doNotDisturb && !root.quietNow && !SystemStatus.gameMode && Prefs.mutedApps.indexOf(n.appName) < 0)) {
                 root.chime("")
-                root.toastRequested({ summary: n.summary, body: n.body, icon: n.appIcon || n.image || "", appName: n.appName,
+                root.toastRequested({ summary: n.summary, body: n.body, icon: n.appIcon || "", photo: n.image || "", appName: n.appName,
                                       // los botones de la notificación (p. ej. «Responder», «Abrir») también en el aviso
                                       actions: root.buttons(n), tap: root.defaultAction(n) })
             }
