@@ -13,7 +13,8 @@ Image {
     property rect clock                      // la hora, en coordenadas de la pantalla
     property real zoom: 1                    // acercamiento con que se ve el fondo ahora
     property real fitZoom: 1                 // el que tendrá quieto: con ese se decide si la hora se lee
-    readonly property bool on: live && Depth.fits(clock.x, clock.y, clock.width, clock.height, sw, sh, fitZoom)
+    property bool free: false                // escritorio: basta con que el personaje toque el widget
+    readonly property bool on: live && (free ? Depth.cover(clock.x, clock.y, clock.width, clock.height, sw, sh, fitZoom) > 0.002 : Depth.fits(clock.x, clock.y, clock.width, clock.height, sw, sh, fitZoom))
     readonly property bool part: view.width > 0
     // el fondo llena la pantalla recortándose (PreserveAspectCrop): para un pedazo se hace la misma cuenta a mano
     readonly property real k: on ? Math.max(sw / Depth.info.ancho, sh / Depth.info.alto) : 1

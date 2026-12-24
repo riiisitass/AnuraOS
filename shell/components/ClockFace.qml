@@ -11,6 +11,12 @@ Column {
     property bool h12: false
     property bool secs: false
     property bool showDate: true
+    property bool showBar: true              // línea con lo que va del día
+    property string tone: ""                 // color de los números (vacío = el del tema)
+    property string edge: ""                 // borde de los números
+    property bool glass: false               // números de cristal
+    property real res: 1
+    readonly property color inkOf: tone || Theme.textPrimary
     property bool showWeather: false
     property string fontFamily: Theme.fontUi
     // solo el reloj del escritorio pide segundos al servicio (la vista previa no)
@@ -24,15 +30,16 @@ Column {
     // «Grande»: fecha y hora como en el bloqueo, en blanco con sombra suave, para llevar sin tarjeta
     Item {
         visible: parent.st === "grande"
-        width: parent.width; height: 222
+        width: parent.width; height: face.showDate ? 222 : 190
         // la foto que sigue al puntero al arrastrar no incluye las capas con efecto: ahí va sin sombra
         layer.enabled: visible && !face.plain
         layer.effect: MultiEffect { shadowEnabled: true; shadowColor: "#0A1830"; shadowOpacity: 0.45; shadowBlur: 0.9; blurMax: 32; shadowVerticalOffset: 2 }
         Txt { id: bigDay; visible: face.showDate; anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: Clock.longDate
               font.family: face.fontFamily; font.pixelSize: 26; font.weight: Font.DemiBold; color: Qt.rgba(1, 1, 1, 0.92) }
-        Txt { anchors.horizontalCenter: parent.horizontalCenter; y: bigDay.height - 6; width: implicitWidth
+        GlassText { anchors.horizontalCenter: parent.horizontalCenter; y: face.showDate ? bigDay.height - 6 : -10; width: implicitWidth
               text: { const n = Clock.now, f = face.secs ? ":mm:ss" : ":mm"; return face.h12 ? (n.getHours() % 12 || 12) + Qt.formatTime(n, f) : Qt.formatTime(n, "HH" + f) }
-              font.family: face.fontFamily; font.pixelSize: face.secs ? 128 : 160; font.weight: Font.Bold; color: "white" }
+              font.family: face.fontFamily; font.pixelSize: face.secs ? 128 : 160; font.weight: Font.Bold
+              ink: face.tone || "white"; glass: face.glass; shadow: face.glass; edge: face.edge || "transparent"; plain: face.plain; res: face.res }
     }
     Txt { font.family: face.fontFamily; width: parent.width; visible: parent.st === "clasico" && face.showDate; text: Clock.longDate; color: Theme.textSecondary
           font.pixelSize: Theme.bodySize + 1; font.weight: Font.Medium; elide: Text.ElideRight }
@@ -55,6 +62,8 @@ Column {
         }
         textFormat: Text.StyledText
         wrapMode: Text.WordWrap; maximumLineCount: 3
+        color: face.inkOf
+        style: face.edge ? Text.Outline : Text.Normal; styleColor: face.edge || "transparent"
         font.pixelSize: 34; font.weight: Font.Normal; lineHeight: 0.95
     }
     // «Apilado»: horas sobre minutos, grandes y en bloque
@@ -70,7 +79,8 @@ Column {
                 text: modelData
                 font.family: face.fontFamily
                 font.pixelSize: 68; font.weight: Font.Black; font.features: { "tnum": 1 }
-                color: index === 0 ? Theme.textPrimary : Theme.accentPurple
+                color: face.tone || (index === 0 ? Theme.textPrimary : Theme.accentPurple)
+                style: face.edge ? Text.Outline : Text.Normal; styleColor: face.edge || "transparent"
             }
         }
     }
@@ -122,25 +132,24 @@ Column {
                     Rectangle {
                         required property string modelData
                         width: parent.parent.dot; height: width; radius: width / 2
-                        color: modelData === "1" ? Theme.textPrimary : Qt.alpha(Theme.textPrimary, 0.08)
+                        color: modelData === "1" ? face.inkOf : Qt.alpha(face.inkOf, 0.08)
                     }
                 }
             }
         }
     }
     Item { visible: parent.dots; width: 1; height: Theme.space2 }
-    Txt { font.family: face.fontFamily;
+    GlassText {
         visible: !["grande", "puntos", "apilado", "analogico", "texto"].includes(parent.st)
-        width: parent.width
         text: { const n = Clock.now, f = parent.secs ? ":mm:ss" : ":mm"
                 return parent.h12 ? (n.getHours() % 12 || 12) + Qt.formatTime(n, f) + (n.getHours() < 12 ? " a. m." : " p. m.") : Qt.formatTime(n, "HH" + f) }
+        font.family: face.fontFamily
         font.pixelSize: (parent.secs || parent.h12 ? 52 : 64) + (parent.st === "fino" ? 8 : parent.st === "cristal" ? 12 : 0)
         font.weight: parent.st === "fino" ? Font.Thin : parent.st === "cristal" ? Font.Black : Font.DemiBold; font.features: { "tnum": 1 }
-        // «Cristal»: números de vidrio translúcido con canto claro, se ven bien sobre fondos claros y oscuros
-        color: parent.st === "cristal" ? Qt.alpha(Theme.textPrimary, 0.28) : Theme.textPrimary
-        style: parent.st === "cristal" ? Text.Outline : Text.Normal
-        styleColor: Qt.alpha(Theme.textPrimary, 0.85)
-        elide: Text.ElideRight
+        ink: face.inkOf; edge: face.edge || "transparent"; plain: face.plain; res: face.res
+        // «Cristal»: el interior deja ver el fondo y el canto recibe la luz desde arriba
+        glass: parent.st === "cristal" || face.glass
+        light: Theme.isDark ? "white" : face.inkOf
     }
     Txt { font.family: face.fontFamily; width: parent.width; visible: face.showDate && parent.st !== "clasico" && parent.st !== "grande"; text: Clock.longDate; font.pixelSize: Theme.bodySize + 3; font.weight: Font.Medium; elide: Text.ElideRight }
     Txt { font.family: face.fontFamily;
@@ -152,7 +161,7 @@ Column {
     }
     // cuánto va del día, en una línea fina
     Item {
-        visible: parent.st !== "grande"
+        visible: face.showBar && parent.st !== "grande"
         width: parent.width; height: 3 + Theme.space2
         readonly property real p: (Clock.now.getHours() * 60 + Clock.now.getMinutes()) / 1440
         Rectangle { y: Theme.space2; width: parent.width; height: 3; radius: 1.5; color: Theme.surfaceHigh }

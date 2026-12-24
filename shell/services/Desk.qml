@@ -17,6 +17,10 @@ Singleton {
         ["grande", "Grande", "<b>12:00</b>", Font.Bold], ["fino", "Fino", "12:00", Font.Thin], ["apilado", "Apilado", "12<br>00", Font.Black], ["texto", "Texto", "las<br><b>doce</b>", Font.Normal],
         ["cristal", "Cristal", "12:00", Font.Black],
         ["analogico", "Analógico", "", 0, "preferences-system-time-symbolic"], ["puntos", "Puntos", "", 0, "view-app-grid-symbolic"]]
+    // color y borde de los números del reloj: [valor, nombre, muestra]
+    readonly property var tones: [["", "Auto"], ["#FFFFFF", "Blanco", "#FFFFFF"], ["#11151E", "Negro", "#11151E"], ["#93C5FD", "Zafiro", "#93C5FD"], ["#67E8F9", "Cian", "#67E8F9"],
+        ["#6EE7B7", "Verde", "#6EE7B7"], ["#FCD34D", "Ámbar", "#FCD34D"], ["#FCA5A5", "Coral", "#FCA5A5"], ["#F0ABFC", "Rosa", "#F0ABFC"]]
+    readonly property var edges: [["", "No"], ["#11151E", "Negro", "#11151E"], ["#FFFFFF", "Blanco", "#FFFFFF"], ["#3B82F6", "Zafiro", "#3B82F6"], ["#F59E0B", "Ámbar", "#F59E0B"], ["#EF4444", "Rojo", "#EF4444"]]
     readonly property var fontChoices: [
         ["sistema", "Sistema", Theme.fontUi], ["redonda", "Redonda", Theme.fontRounded], ["geometrica", "Geométrica", Theme.fontGeometric],
         ["clasica", "Clásica", Theme.fontSerif], ["mono", "Mono", Theme.fontMono], ["mano", "A mano", Theme.fontHand]]
@@ -82,7 +86,7 @@ Singleton {
             const q = freeSpot(id, p.x, p.y, c.w, c.h, s ? s.width : 1920, s ? s.height : 1080)
             move(id, q.x, q.y)
         }
-        if (["size", "shape", "style", "days", "hours", "gpu", "graficas", "temp"].includes(k)) refit(id)
+        if (["shape", "date", "weather", "bar", "seconds", "h12", "style", "days", "hours", "gpu", "graficas", "temp"].includes(k)) refit(id)
         save()
     }
     property point menuAt: Qt.point(0, 0)    // dónde se abrió el menú del escritorio
@@ -170,7 +174,7 @@ Singleton {
     function alignTo(id, x, y) { const g = alignLines(id, x, y); return Qt.point(g.x ?? x, g.y ?? y) }
     function freeSpot(id, x, y, w, h, sw, sh) {
         const mine = mates(id)
-        const others = widgets.filter(o => !mine.includes(o.id)).map(o => { const c = sizeOf(o.id, true); return { x: o.x, y: o.y, w: c.w, h: c.h } })
+        const others = widgets.filter(o => !mine.includes(o.id) && !loose(o.id)).map(o => { const c = sizeOf(o.id, true); return { x: o.x, y: o.y, w: c.w, h: c.h } })
         const free = (px, py) => others.every(o => px + w + 8 <= o.x || o.x + o.w + 8 <= px || py + h + 8 <= o.y || o.y + o.h + 8 <= py)
         const inside = (px, py) => px >= leftLimit && py >= origin.y && px + w <= sw - 16 && py + h <= sh - 100
         // antes bastaba con no pisar otro widget: se podía soltar uno encima de los íconos
@@ -198,10 +202,14 @@ Singleton {
     readonly property string _lyr: !Media.active ? "ninguna" : Media.lyricsState
     property bool musicTall: false
     on_LyrChanged: if (_lyr === "ok") musicTall = true; else if (_lyr === "ninguna") musicTall = false
+    // agrandado o achicado desde las esquinas (antes: chico, normal o grande)
+    readonly property real minScale: 0.6
+    readonly property real maxScale: 2.2
+    function scaleOf(id) { return Math.max(minScale, Math.min(maxScale, opt(id, "scale", 0) || (({ chico: 0.85, grande: 1.2 })[opt(id, "size", "normal")] ?? 1))) }
     // reserve: el tamaño más grande que puede tomar (al buscar huecos, para no pisar a otro al crecer)
     function sizeOf(id, reserve) {
         const c = info(id) || { w: 300, h: 200 }
-        const k = ({ chico: 0.85, normal: 1, grande: 1.2 })[opt(id, "size", "normal")] ?? 1
+        const k = scaleOf(id)
         let w = c.w, h = c.h
         if (id === "music") {
             const st = opt(id, "style", "letras")
@@ -213,7 +221,15 @@ Singleton {
             // con los próximos días también a la vista, aire entre las dos filas y bajo la última
             if (opt(id, "hours", false)) h += opt(id, "days", false) ? 90 : 68
         } else if (id === "clock") {
-            if (bigClock(id)) { w = 640; h = 270 } else h = ({ apilado: 250, analogico: 250, texto: 210 })[opt(id, "style", "normal")] ?? h
+            const st = opt(id, "style", "normal"), date = opt(id, "date", true), bar = opt(id, "bar", true)
+            const temp = opt(id, "weather", !has("weather")), long = opt(id, "seconds", false) || opt(id, "h12", Prefs.clock12h)
+            if (bigClock(id)) { w = 640; h = date ? 270 : 238 }
+            else {
+                h = (({ apilado: 250, analogico: 250, texto: 210 })[st] ?? h) - (date ? 0 : 26) - (bar ? 0 : 12)
+                // solo la hora: la tarjeta se ciñe a los números
+                if (!date && !temp && ["normal", "clasico", "fino", "cristal"].includes(st)) { w = long ? 320 : st === "cristal" ? 270 : 236; h = bar ? 142 : 126 }
+                else if (!date && !temp && ["apilado", "analogico"].includes(st)) { w = st === "apilado" ? 150 : 180; h = bar ? 216 : 186 }
+            }
         } else if (id === "perf") {
             // Rendimiento crece con las filas que se muestran (GPU) y sus mini gráficas
             const gpu = opt(id, "gpu", false) && SystemStatus.hasGpu
@@ -318,11 +334,20 @@ Singleton {
     // tras cambiar el tamaño de un widget: si ahora pisa a otro (o se sale), pasa al hueco libre más cercano
     function refit(id) {
         const w = widgets.find(x => x.id === id)
-        if (!w) return
+        if (!w || loose(id)) return
         const all = mates(id).map(m => sizeOf(m, true)), s = Quickshell.screens[0]
         const c = { w: Math.max(...all.map(a => a.w)), h: Math.max(...all.map(a => a.h)) }
         const p = freeSpot(id, w.x, w.y, c.w, c.h, s ? s.width : 1920, s ? s.height : 1080)
         if (p.x !== w.x || p.y !== w.y) move(id, p.x, p.y)
+    }
+    // sin tarjeta (reloj «Grande» o fondo «Ninguno»): se deja justo donde se suelta, también sobre otro widget
+    function loose(id) { return bgOf(id) === "ninguno" }
+    function resize(id, scale, x, y) {
+        const o = Object.assign({}, opts); o[id] = Object.assign({}, o[id] || {}, { scale: Math.round(scale * 100) / 100 })
+        opts = o
+        move(id, Math.round(x), Math.round(y))
+        refit(id)
+        save()
     }
     function has(id) { return widgets.some(w => w.id === id) }
     function info(id) { return catalog.find(c => c.id === id) }

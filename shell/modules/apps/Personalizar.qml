@@ -599,11 +599,11 @@ AppWindow {
                 Label { text: "Animación del fondo" }
                 ToggleRow { title: "Animación al desbloquear"; sub: "Una onda abre el escritorio al desbloquear y al iniciar la sesión"; checked: Prefs.unlockAnim; onToggled: on => Prefs.set("unlockAnim", on) }
                 ToggleRow {
-                    title: "Brisa en el agua en el bloqueo"
+                    title: "Efecto agua en el bloqueo"
                     sub: Fusion.lowPower ? "Sin aceleración gráfica no se anima (máquina virtual o sin controlador)"
-                       : Prefs.lockWater === "auto" ? "Automática en los fondos de lago" : "El agua se mueve con cualquier fondo"
+                       : "La parte baja de tu fondo ondea como el agua mientras está bloqueado"
                     checked: Fusion.water
-                    onToggled: on => Prefs.set("lockWater", on ? (Fusion.lakeWallpaper ? "auto" : "si") : "no")
+                    onToggled: on => Prefs.set("lockWater", on ? "si" : "no")
                 }
             }
 
@@ -822,7 +822,7 @@ AppWindow {
                 Rectangle {
                     width: parent.width; height: width * 0.5; radius: Theme.radiusLg; clip: true; color: "transparent"
                     Image { anchors.fill: parent; source: Paths.url(Wallpaper.source); sourceSize.width: 900; fillMode: Image.PreserveAspectCrop }
-                    LockFace { anchors.fill: parent; k: parent.height / 940 }
+                    LockFace { anchors.fill: parent; k: parent.height / 940; edit: true }
                     // avisos y contraseña, en miniatura
                     Rectangle {
                         visible: Prefs.lockNotifs !== "no"
@@ -844,6 +844,7 @@ AppWindow {
                     GlassButton { themeIcon: "view-reveal-symbolic"; text: "Vista previa"; onClicked: Quickshell.execDetached(["qs", "-p", Quickshell.shellDir + "/shell.qml", "ipc", "call", "lock", "preview"]) }
                     GlassButton { themeIcon: "system-lock-screen-symbolic"; text: "Bloquear ahora"; onClicked: Quickshell.execDetached(["anura-bloquear"]) }
                 }
+                Txt { width: parent.width; text: "Arrastra la hora para ponerla donde quieras; doble clic la vuelve a su lugar."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
                 // tipografía del reloj: cada opción se muestra escrita en su letra
                 Label { text: "Reloj" }
                 Row {
@@ -888,6 +889,7 @@ AppWindow {
                     GlassButton { text: "Cristal"; accent: Prefs.lockGlass; onClicked: Prefs.set("lockGlass", true) }
                 }
                 ToggleRow { title: "Efecto profundidad"; sub: Depth.status; checked: Prefs.clockDepth; onToggled: on => Prefs.set("clockDepth", on) }
+                ToggleRow { visible: Prefs.clockDepth; title: "Aunque tape la hora"; sub: "El personaje pasa siempre por delante, también si cubre los números"; checked: Prefs.depthAlways; onToggled: on => Prefs.set("depthAlways", on) }
                 Row {
                     visible: Prefs.clockDepth
                     spacing: Theme.space3
@@ -899,6 +901,7 @@ AppWindow {
                     Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
                           text: Depth.hasBig ? "Personajes de anime con más detalle" : "Opcional: más detalle en personajes de anime" }
                 }
+                SliderRow { title: "Tamaño"; value: Math.round(Prefs.lockScale * 100); from: 50; to: 160; suffix: " %"; onMoved: v => Prefs.set("lockScale", Math.round(v / 5) / 20) }
                 SliderRow { title: "Grosor"; minLabel: "Fino"; maxLabel: "Grueso"; value: Prefs.lockWeight || Prefs.lockClockStyle.w; from: 100; to: 900; onMoved: v => Prefs.set("lockWeight", Math.round(v / 100) * 100) }
                 SliderRow { title: "Brillo"; value: Math.round(Prefs.lockBright * 100); from: 30; to: 100; suffix: " %"; onMoved: v => Prefs.set("lockBright", Math.round(v) / 100) }
                 ToggleRow { title: "Dígitos altos"; sub: "La hora se estira hacia arriba"; checked: Prefs.lockTall; onToggled: on => Prefs.set("lockTall", on) }
@@ -1419,6 +1422,8 @@ AppWindow {
                             st: dprev.st; fontFamily: dprev.ff
                             h12: Desk.opt("clock", "h12", Prefs.clock12h)
                             showDate: Desk.opt("clock", "date", true)
+                            showBar: Desk.opt("clock", "bar", true)
+                            tone: Desk.opt("clock", "tone", ""); edge: Desk.opt("clock", "edge", ""); glass: Desk.opt("clock", "mat", "solido") === "cristal"
                             showWeather: Desk.opt("clock", "weather", !Desk.has("weather"))
                         }
                         // otros widgets: una muestra de su título y texto con la letra elegida

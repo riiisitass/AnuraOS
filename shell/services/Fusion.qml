@@ -26,9 +26,8 @@ Singleton {
         stdout: StdioCollector { onStreamFinished: root.lowPower = this.text.trim() !== "alto" }
     }
 
-    // agua en el bloqueo: automática en los fondos de lago, o siempre / nunca según Personalizar › Fondo
-    readonly property bool lakeWallpaper: /^lago-/.test(Wallpaper.baseName(Wallpaper.source))
-    readonly property bool water: Prefs.lockWater === "si" || (Prefs.lockWater === "auto" && lakeWallpaper)
+    // agua en el bloqueo, con cualquier fondo; se apaga en Personalizar › Fondo
+    readonly property bool water: Prefs.lockWater !== "no"
 
     // color del destello: el dominante del fondo (lo mide Wallpaper.qml)
     readonly property vector3d tint: Qt.vector3d(Theme.wallTint.r, Theme.wallTint.g, Theme.wallTint.b)
