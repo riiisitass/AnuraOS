@@ -60,15 +60,23 @@ def para_clase(clase, ds):
 def leer():
     try:
         with open(CONF, encoding="utf-8") as f:
-            return json.load(f)
-    except Exception:
+            acts = json.load(f)
+        if not isinstance(acts, list) or not all(isinstance(a, dict) and a.get("nombre") and isinstance(a.get("apps"), list) for a in acts):
+            raise ValueError
+        return acts
+    except OSError:
+        return FABRICA
+    except ValueError:
+        # dañado: se aparta en vez de reemplazarlo con las de fábrica en el próximo cambio
+        os.replace(CONF, CONF + ".roto")
         return FABRICA
 
 
 def escribir(acts):
     os.makedirs(os.path.dirname(CONF), exist_ok=True)
-    with open(CONF, "w", encoding="utf-8") as f:
+    with open(CONF + ".nuevo", "w", encoding="utf-8") as f:
         json.dump(acts, f, ensure_ascii=False, indent=1)
+    os.replace(CONF + ".nuevo", CONF)
 
 
 def main():
