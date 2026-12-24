@@ -149,7 +149,7 @@ Singleton {
         // preguntar por algo no es pedirlo: «¿por qué se apaga el Bluetooth?» lo apagaba y «¿cómo vaciar la papelera?» la vaciaba
         // y «no actives el modo juego» tampoco lo activa
         if ((/^(como|por ?que|para que|que (es|hace|hago|pasa|significa)|cuando|donde|mi|el|la|se)\s/.test(q) || /^no (?!molestar|se )/.test(q))
-            && /(brillo|volumen|sonido|pantalla completa|mosaico|modo (oscuro|noche|claro|dia|juego)|wi-?fi|bluetooth|cafeina|activo|papelera|graba|no molestar|luz nocturna|se apague)/.test(q)) return ""
+            && /(brillo|volumen|sonido|pantalla completa|mosaico|modo (oscuro|noche|claro|dia|juego)|wi-?fi|bluetooth|cafeina|activo|papelera|basura|graba|no molestar|luz nocturna|se apague)/.test(q)) return ""
         // lo que se anota o se recuerda va primero: «agrega tarea bajar el brillo» bajaba el brillo
         // recordatorios y temporizador: «recuérdame en 10 minutos sacar la ropa», «temporizador de 5 min»
         if ((m = q.match(/^(?:recuerdame|avisame)\s+en\s+(\d{1,4})\s*(min|minutos?|h|horas?|seg|segundos?)\s*(?:que\s+|de\s+|a\s+)?(.*)$/))) {
@@ -267,7 +267,7 @@ Singleton {
         if (/modo juego/.test(q)) { SystemStatus.setGameMode(!off); return off ? "Desactivé el Modo Juego." : "Activé el Modo Juego: menos efectos y más rendimiento." }
         if (/cafeina|mant(en|ener|enga) (la pantalla |el (pc|equipo) )?(activ|encendid)|(no|que no) se apague la pantalla/.test(q)) { SystemStatus.setCaffeine(!off); return off ? "Apagué «Mantener activo»." : "Encendí «Mantener activo»: la pantalla no se apagará sola." }
         if ((m = q.match(/brillo (?:al |a |en )?(\d{1,3})/))) { SystemStatus.setBrightness(Math.min(100, +m[1]) / 100); return "Brillo al " + Math.min(100, +m[1]) + " %." }
-        if (/vacia(r)? (la )?papelera/.test(q)) { Notifs.emptyTrash(); return "Vaciando la papelera." }
+        if (/vacia(r)? (la )?(papelera|basura)/.test(q)) { Notifs.emptyTrash(); return "Vaciando la papelera." }
         if (/^(apaga|apagar)( el| la)? (pc|equipo|computador|computadora|sistema)|^(reinicia|reiniciar)|^(cierra|cerrar) (la )?sesion/.test(q)) { Overlays.open("session"); return "Te abro el menú de sesión para que confirmes." }
         if (/^(suspende|suspender)/.test(q)) { Quickshell.execDetached(["systemctl", "suspend"]); return "Suspendiendo el equipo." }
         if (/^(cierra|cerrar) (esta |la )?ventana/.test(q)) { Hyprland.dispatch("hl.dsp.window.close()"); return "Cerré la ventana." }
@@ -275,8 +275,15 @@ Singleton {
         if (/(muestra|mostrar|ver) (el )?escritorio/.test(q)) { Quickshell.execDetached(["anura-ventana", "escritorio"]); return "Listo, te muestro el escritorio." }
         if (/(portapapeles|lo que copie)/.test(q)) { Overlays.open("clipboard"); return "Te abro el portapapeles." }
         if (/atajos/.test(q)) { Overlays.open("keys"); return "Te muestro los atajos de teclado." }
-        if (/(graba|grabar) (la )?pantalla/.test(q)) { SystemStatus.toggleRecord(); return "Empecé a grabar la pantalla. Dime «detén la grabación» o usa el centro de control." }
-        if (/(deten|detener|para|parar) (la )?grabacion/.test(q)) { if (SystemStatus.recording) SystemStatus.toggleRecord(); return "Detuve la grabación; el video quedó en Vídeos." }
+        // antes que «graba la pantalla»: «deja de grabar la pantalla» también lo contiene, y el interruptor hacía lo contrario
+        if (/(deten|detener|para|parar|termina|terminar) (la )?grabacion|^(deja|dejar|para|parar|deten|termina)( de)? grabar/.test(q)) {
+            if (!SystemStatus.recording) return "No estaba grabando la pantalla."
+            SystemStatus.toggleRecord(); return "Detuve la grabación; el video quedó en Vídeos."
+        }
+        if (/(graba|grabar) (la )?pantalla/.test(q)) {
+            if (SystemStatus.recording) return "Ya estoy grabando la pantalla. Dime «detén la grabación» para terminar."
+            SystemStatus.toggleRecord(); return "Empecé a grabar la pantalla. Dime «detén la grabación» o usa el centro de control."
+        }
         if (/(busca|buscar|googlea) (en (internet|la web|el navegador|google) )?(.+)/.test(q) && /^(busca|buscar|googlea)/.test(q)) {
             const what = q.replace(/^(busca|buscar|googlea)\s+(en (internet|la web|el navegador|google)\s+)?/, "").replace(/\s+en (internet|la web|el navegador|google)$/, "")
             return webSearch(what)
@@ -284,6 +291,13 @@ Singleton {
         if ((m = q.match(/volumen (?:al |a |en )?(\d{1,3})/))) { SystemStatus.setVolume(Math.min(100, +m[1]) / 100); return "Volumen al " + Math.min(100, +m[1]) + " %." }
         if (/(sube|subir|mas) (el )?volumen/.test(q)) { SystemStatus.setVolume(Math.min(1, SystemStatus.volume + 0.1)); return "Subí el volumen al " + Math.round(SystemStatus.volume * 100) + " %." }
         if (/(baja|bajar|menos) (el )?volumen/.test(q)) { SystemStatus.setVolume(Math.max(0, SystemStatus.volume - 0.1)); return "Bajé el volumen al " + Math.round(SystemStatus.volume * 100) + " %." }
+        // «silencia las notificaciones (por 1 hora)» es No molestar, no el sonido del equipo
+        if (/^(silencia|silenciar|desactiva|desactivar) (todas )?(las |los |mis )?(notificaciones|avisos)/.test(q)) {
+            const d = q.match(/(\d{1,3})\s*(h|hora|horas|m|min|minutos?)\b/)
+            if (d) { Notifs.dndFor(+d[1] * (d[2][0] === "h" ? 60 : 1)); return "Activé No molestar hasta las " + Qt.formatTime(new Date(Notifs.dndUntil), "HH:mm") + "." }
+            Notifs.doNotDisturb = true
+            return "Activé No molestar: las notificaciones esperan en silencio."
+        }
         if (/^(silencia|silenciar|mute)|quita(r)? el sonido/.test(q)) { if (!SystemStatus.muted) SystemStatus.toggleMute(); return "Silencié el sonido." }
         // «no molestar por 1 hora», «no molestar 30 minutos»
         if ((m = q.match(/no molestar\D*(\d{1,3})\s*(h|hora|horas|m|min|minutos?)\b/)) && !/(desactiva|quita|apaga)/.test(q)) {
@@ -325,7 +339,7 @@ Singleton {
                 setMood(pick(l), 20); return "Ahí va otra cara. También puedes pedirme «ponte feliz» o «ponte enojado»."
             }
         }
-        if (/\b(tont[oa]|inutil|idiota|estupid[oa]|fe[oa]|no sirves|callate|mal[oa] ia|te odio|basura|aweonao|weon|wn)\b/.test(q) && q.split(" ").length <= 8) {
+        if (/\b(tont[oa]|inutil|idiota|estupid[oa]|fe[oa]|no sirves|callate|mal[oa] ia|te odio|(?:eres|que) (?:una |pura )?basura|aweonao|weon|wn)\b/.test(q) && q.split(" ").length <= 8) {
             setMood("alerta", 15)
             return pick(["¡Croac! Eso dolió. Pídeme algo concreto y te demuestro lo contrario.", "Oye, con respeto, que esta rana tiene sentimientos.", "Me enojé. Se me pasa en quince segundos."])
         }
