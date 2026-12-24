@@ -51,7 +51,7 @@ cmd_clean() {
         ((ausente)) || for d in "$steam"/shadercache/*/; do
             id=$(basename "$d")
             [[ $id =~ ^[0-9]+$ ]] || continue
-            printf '%s\n' "${quedan[@]}" | grep -qx "$id" && continue
+            [[ " ${quedan[*]} " == *" $id "* ]] && continue
             kb=$(du -sk "$d" | cut -f1); libre=$((libre + kb))
             rm -rf "$d"
         done
