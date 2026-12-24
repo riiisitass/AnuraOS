@@ -31,6 +31,7 @@ depends=(
   'libldac' 'libfreeaptx' 'thermald'
   # AnuraOS
   'ribbit'
+  'hunspell-es_any'  # corrector en español de LibreWolf
   'ffmpeg' 'python' 'python-pillow' 'libheif' 'qrencode' 'xdg-user-dirs'  # convertir archivos y conectar el celular
   'zenity'  # elegir una foto o un video de fondo
   'cage'  # SDDM en Wayland: el greeter corre dentro de cage
