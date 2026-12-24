@@ -33,10 +33,12 @@ Singleton {
 
     // El nombre va por el entorno y no como argumento: «pgrep -f» y «pkill -f» encontraban a este mismo guion.
     // Por eso «¿sigue abierta?» siempre decía que sí y «Salir» se cerraba a sí mismo antes de terminar la app.
+    // Sin un proceso con su nombre exacto se busca el programa (la palabra entera, tras un «/» o al comienzo): con
+    // el nombre a secas, «Salir de Discord» cerraba también un editor con «notas-discord.txt» abierto.
     readonly property string lib: `
-b="$ANURA_APP"; n=$(basename -- "$b"); n=\${n:0:15}
+b="$ANURA_APP"; n=$(basename -- "$b"); r="(^|/)$(printf %s "$n" | sed 's/[^[:alnum:]_ -]/[&]/g')( |$)"; n=\${n:0:15}
 esFlatpak() { case "$b" in */*) return 1 ;; *.*.*) command -v flatpak >/dev/null ;; *) return 1 ;; esac; }
-alive() { if [ -z "$b" ]; then false; elif esFlatpak; then flatpak ps --columns=application 2>/dev/null | grep -qxF -- "$b"; else pgrep -x -- "$n" >/dev/null || pgrep -f -- "$b" >/dev/null; fi; }
+alive() { if [ -z "$b" ]; then false; elif esFlatpak; then flatpak ps --columns=application 2>/dev/null | grep -qxF -- "$b"; else pgrep -x -- "$n" >/dev/null || pgrep -if -- "$r" >/dev/null; fi; }
 `
 
     // pregunta si corre; cb(true/false)
@@ -71,9 +73,9 @@ espera() { for i in 1 2 3 4 5 6 7 8 9 10; do alive || [ -n "$(ventanas)" ] || re
 if [ "$n" = steam ]; then steam -shutdown >/dev/null 2>&1 &
 elif [ -z "$b" ]; then p=$(ventanas); [ -n "$p" ] && kill -TERM $p
 elif esFlatpak; then p=$(ventanas); [ -n "$p" ] && kill -TERM $p; sleep 1; flatpak kill "$b" 2>/dev/null
-else pkill -TERM -x -- "$n" || pkill -TERM -f -- "$b"; fi
+else pkill -TERM -x -- "$n" || pkill -TERM -if -- "$r"; fi
 espera && exit 0
-if [ -z "$b" ]; then :; elif esFlatpak; then flatpak kill "$b" 2>/dev/null; else pkill -KILL -x -- "$n" || pkill -KILL -f -- "$b"; fi
+if [ -z "$b" ]; then :; elif esFlatpak; then flatpak kill "$b" 2>/dev/null; else pkill -KILL -x -- "$n" || pkill -KILL -if -- "$r"; fi
 p=$(ventanas); [ -n "$p" ] && kill -KILL $p`] })
     }
 }
