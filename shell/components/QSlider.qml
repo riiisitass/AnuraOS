@@ -99,10 +99,8 @@ Item {
         property bool armed: false
         hoverEnabled: true
         onExited: armed = false
-        onWheel: w => {
-            if (!armed) { w.accepted = false; return }
-            root.moved(Math.max(0, Math.min(1, root._v + (w.angleDelta.y > 0 ? 0.05 : -0.05))))
-        }
+        onWheel: w => { if (!armed) w.accepted = false }
+        StepWheel { enabled: drag.armed; onStep: dir => root.moved(Math.max(0, Math.min(1, root._v + dir * 0.05))) }
     }
     HoverHandler { id: hh }
 }

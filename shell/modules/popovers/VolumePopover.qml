@@ -139,7 +139,7 @@ PopoverCard {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
                 onClicked: SystemStatus.toggleMute()
-                onWheel: w => SystemStatus.setVolume(SystemStatus.volume + (w.angleDelta.y > 0 ? 0.05 : -0.05))
+                StepWheel { onStep: dir => SystemStatus.setVolume(Math.max(0, Math.min(1, SystemStatus.volume + dir * 0.05))) }
             }
         }
     }
