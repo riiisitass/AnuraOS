@@ -828,7 +828,7 @@ OverlayWindow {
                 anchors { left: avatar.right; leftMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                 width: 200
                 Txt { width: parent.width; text: win.userName; font.weight: Font.DemiBold }
-                Txt { width: parent.width; text: win.allApps.length + " apps instaladas"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
+                Txt { width: parent.width; text: win.allApps.length + (win.allApps.length === 1 ? " app instalada" : " apps instaladas"); color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
             }
 
             // teclas que de verdad maneja el buscador

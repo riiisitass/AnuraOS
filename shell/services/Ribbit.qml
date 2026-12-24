@@ -248,7 +248,7 @@ Singleton {
         // «captura en 10 segundos»
         if ((m = q.match(/(?:captura|pantallazo|screenshot)\D*?(\d{1,2})\s*(?:s\b|seg)/))) {
             Quickshell.execDetached(["anura-screenshot", "espera", String(Math.min(60, Math.max(1, +m[1])))])
-            return "Hago la captura en " + m[1] + " segundos. Se guarda en Imágenes › Capturas."
+            return "Hago la captura en " + m[1] + (m[1] === "1" ? " segundo" : " segundos") + ". Se guarda en Imágenes › Capturas."
         }
         if (/(captura|pantallazo|screenshot)/.test(q)) { captureLater.restart(); return "Abro la captura: elige la región y pulsa Copiar o Guardar." }
         // ── más acciones al instante ──
