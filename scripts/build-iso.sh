@@ -35,7 +35,7 @@ clean_dir() {  # <carpeta>
     while read -r m; do
         sudo umount -- "$m" 2>/dev/null || sudo umount -l -- "$m"
     done < <(findmnt -rn -o TARGET | grep -F -- "$d/" | sort -r)
-    if findmnt -rn -o TARGET | grep -qF -- "$d/"; then
+    if grep -qF -- "$d/" <<<"$(findmnt -rn -o TARGET)"; then      # sin tubería: con pipefail, grep -q la corta y parecía desmontado
         die "Siguen montados sistemas de archivos dentro de $d; desmóntalos antes de construir."
     fi
     sudo rm -rf --one-file-system -- "$d"
