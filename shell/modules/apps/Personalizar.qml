@@ -28,21 +28,28 @@ AppWindow {
     property bool gpuArmed: false
     property bool mitigArmed: false          // el primer toque solo avisa; el segundo apaga las protecciones
     property string dns: "auto"
+    property bool sysReady: false            // hasta leerlos, los dos de arriba son un supuesto: no se pueden tocar
     Timer { id: mitigDisarm; interval: 6000; onTriggered: win.mitigArmed = false }
     Process {
         running: win.visible && win.page === "modos"
         command: ["sh", "-c", "ribbit mitigaciones 2>/dev/null; ribbit dns 2>/dev/null"]
-        stdout: StdioCollector { onStreamFinished: { const l = text.trim().split("\n"); win.mitigOff = l[0] === "off"; win.dns = l[1] || "auto" } }
+        stdout: StdioCollector { onStreamFinished: {
+            const l = text.trim().split("\n")
+            if (!mitigRun.running) win.mitigOff = l[0] === "off"     // con un cambio en marcha manda lo pedido
+            if (!dnsRun.running) win.dns = l[1] || "auto"
+            win.sysReady = true
+        } }
     }
     Process {
         id: mitigRun
+        property bool before: false
         onExited: code => code === 0
             ? Notifs.toast("Rendimiento extremo", win.mitigOff ? "Listo: se aplica al reiniciar" : "Protecciones activas de nuevo al reiniciar", "system-reboot-symbolic")
-            : (win.mitigOff = !win.mitigOff, Notifs.toast("Rendimiento extremo", "No se aplicó (¿cancelaste la contraseña?)", "dialog-warning-symbolic"))
+            : (win.mitigOff = before, Notifs.toast("Rendimiento extremo", code === 126 ? "No se cambió: cancelaste la contraseña" : "No se pudo aplicar", "dialog-warning-symbolic"))
     }
     Process {
         id: dnsRun
-        onExited: code => { if (code !== 0) { Notifs.toast("DNS", "No se cambió (¿cancelaste la contraseña?)", "dialog-warning-symbolic"); win.dns = before } }
+        onExited: code => { if (code !== 0) { Notifs.toast("DNS", code === 126 ? "No se cambió: cancelaste la contraseña" : "No se pudo cambiar", "dialog-warning-symbolic"); win.dns = before } }
         property string before: "auto"
     }
     Process {
@@ -1736,11 +1743,12 @@ AppWindow {
                     icon: "dialog-warning-symbolic"
                     title: "Rendimiento extremo"; sub: win.mitigOff ? "Protecciones del procesador apagadas · vuelve a encenderlas si no juegas" : "Apaga las protecciones Spectre/Meltdown: +2 a 10 % en CPU antiguas, menos seguridad"
                     checked: win.mitigOff
+                    enabled: win.sysReady && !mitigRun.running
                     onToggled: on => {
                         if (on && !win.mitigArmed) { win.mitigArmed = true; mitigDisarm.restart()
                             Notifs.toast("¿Seguro?", "Sin estas protecciones una página o un programa malicioso podría leer datos de otros. Vuelve a tocar el interruptor para confirmar", "dialog-warning-symbolic"); return }
                         win.mitigArmed = false
-                        win.mitigOff = on
+                        mitigRun.before = win.mitigOff; win.mitigOff = on
                         mitigRun.command = ["pkexec", "/usr/bin/ribbit", "mitigaciones", on ? "off" : "on"]; mitigRun.running = true
                     }
                 }
@@ -1793,7 +1801,8 @@ AppWindow {
                         model: [["auto", "Automático"], ["cloudflare", "Cloudflare"], ["google", "Google"], ["quad9", "Quad9"], ["adguard", "Sin anuncios"]]
                         GlassButton {
                             required property var modelData
-                            text: modelData[1]; accent: win.dns === modelData[0]
+                            text: modelData[1]; accent: win.sysReady && win.dns === modelData[0]
+                            enabled: win.sysReady && !dnsRun.running
                             onClicked: if (win.dns !== modelData[0] && !dnsRun.running) { dnsRun.before = win.dns; win.dns = modelData[0]; dnsRun.command = ["pkexec", "/usr/bin/ribbit", "dns", modelData[0]]; dnsRun.running = true }
                         }
                     }
