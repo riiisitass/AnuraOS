@@ -42,10 +42,11 @@ PanelWindow {
                  match: "^(" + classesOf(id).concat(classesOf(e.id)).join("|") + ")$" }
     }
     // Fijas + las que el usuario fijó desde el lanzador (Pins)
-    readonly property var pinnedApps: fixedApps.concat(liveApps).concat(Pins.ids.map(id => {
+    // Inicio y Ribbit no se mueven; el resto va en el orden que el usuario dejó arrastrando
+    readonly property var pinnedApps: fixedApps.slice(0, 2).concat(Pins.arrange(fixedApps.slice(2).concat(liveApps).concat(Pins.ids.map(id => {
         const e = DesktopEntries.applications.values.find(x => x.id === id)
         return e ? entryApp(e, id) : null
-    }).filter(x => x !== null))
+    }).filter(x => x !== null))))
     // + las apps abiertas que no están fijas (como en macOS); al cerrarlas se van
     readonly property var runningApps: {
         const seen = {}, out = []
@@ -62,7 +63,8 @@ PanelWindow {
             out.push(e ? Object.assign(entryApp(e, id), { running: true })
                        : { id: id, label: t.title || id, theme: id, running: true, match: "^" + low.replace(/[.]/g, "\\.") + "$" })
         }
-        for (const a of shellApps) if (windowsOf(a).length) out.push(a)
+        const store = Pins.hidden.indexOf("store") >= 0 ? fixedApps.filter(a => a.id === "store") : []
+        for (const a of shellApps.concat(store)) if (windowsOf(a).length) out.push(a)
         return out
     }
     // ventanas del propio shell: todas comparten la clase org.quickshell y se distinguen por el título
@@ -87,6 +89,28 @@ PanelWindow {
         if (!app.match) return []
         const re = new RegExp(app.match)
         return ToplevelManager.toplevels.values.filter(t => re.test((t.appId || "").toLowerCase()))
+    }
+    // ── Ordenar arrastrando: mientras se arrastra solo se corren los íconos (rehacer la lista cortaría el arrastre);
+    // al soltar se guarda el orden ──
+    property int dragFrom: -1
+    property int dragTo: -1
+    property real dragX: 0
+    readonly property int lastPinned: pinnedApps.length - 1
+    function canDrag(app, i) { return i >= 2 && app.id !== "trash" && (i <= lastPinned || !!app.entry) }
+    function dragMove(px) {
+        dragX = px
+        const step = Theme.dockTile + Theme.space2
+        dragTo = Math.max(2, Math.min(Math.max(lastPinned, dragFrom), dragFrom + Math.round(px / step)))
+    }
+    function dragEnd() {
+        const from = dragFrom, to = dragTo, app = apps[from]
+        dragFrom = -1; dragTo = -1; dragX = 0
+        if (!app || from === to) return
+        const ids = pinnedApps.slice(2).map(a => a.id)
+        if (from > lastPinned) { if (to > lastPinned) return; ids.splice(to - 2, 0, app.id) }     // abierta sin fijar: queda fijada ahí
+        else { ids.splice(from - 2, 1); ids.splice(to - 2, 0, app.id) }
+        Pins.order = ids
+        if (from > lastPinned) Pins.pin(app.id); else Pins.save()
     }
     function isOpen(app) { return windowsOf(app).length > 0 }
 
@@ -125,6 +149,7 @@ PanelWindow {
         if (h) Hyprland.dispatch("hl.dsp.window.move({ workspace = 'special:minimizadas', follow = false, window = 'address:0x" + h.address + "' })")
     }
     function focusWin(t) { if (minimized(t)) restore(t); else t.activate() }
+    onAppsChanged: hoverIndex = -1          // los íconos se rehacen: el que estaba bajo el puntero ya no existe
     property int hoverIndex: -1             // ícono bajo el puntero: sus vecinos crecen un poco
     property string launching: ""          // id que rebota hasta que abre su ventana
     Timer { id: launchEnd; interval: 4000; onTriggered: dock.launching = "" }
@@ -223,10 +248,10 @@ PanelWindow {
               a: () => dock.windowsOf(menu.app).forEach(dock.minimize) },
             { t: Pins.has(menu.app.id) ? "Quitar del dock" : "Fijar en el dock", i: "view-pin-symbolic", show: !!menu.app.entry,
               a: () => Pins.toggle(menu.app.id) },
-            { t: "Mover a la izquierda", i: "go-previous-symbolic", show: Pins.ids.indexOf(menu.app.id) > 0,
-              a: () => Pins.shift(menu.app.id, -1) },
-            { t: "Mover a la derecha", i: "go-next-symbolic", show: Pins.has(menu.app.id) && Pins.ids.indexOf(menu.app.id) < Pins.ids.length - 1,
-              a: () => Pins.shift(menu.app.id, 1) },
+            // las de fábrica también se pueden quitar; vuelven con «Restaurar» en Personalizar › Barra y dock
+            { t: "Quitar del dock", i: "view-pin-symbolic", show: !menu.app.entry && !menu.app.running && dock.fixedApps.some(f => f.id === menu.app.id),
+              a: () => { const id = menu.app.id, n = menu.app.label; Pins.hide(id)
+                         Notifs.toast(n + " ya no está en el dock", "Sigue en el menú de inicio", "view-pin-symbolic", { actions: [{ t: "Deshacer", a: () => { Pins.hidden = Pins.hidden.filter(x => x !== id); Pins.save() } }] }) } },
             { t: "Acceso en el escritorio", i: "user-desktop-symbolic", show: !!menu.app.entry,
               a: () => Quickshell.execDetached(["sh", "-c", 'd=$(xdg-user-dir DESKTOP 2>/dev/null); [ -d "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Escritorio"; for b in "$HOME/.local/share" "$HOME/.local/share/flatpak/exports/share" /var/lib/flatpak/exports/share /usr/share; do f="$b/applications/$1.desktop"; [ -f "$f" ] && { cp "$f" "$d/" && chmod +x "$d/$1.desktop"; break; }; done', "acceso", menu.app.entry.id]) }
         ]).filter(x => x.show !== false) }
@@ -389,6 +414,13 @@ PanelWindow {
 
                     width: Theme.dockTile + (sepAfter ? Theme.space4 + 2 : 0)
                     height: Theme.dockTile
+                    readonly property bool dragged: dock.dragFrom === index
+                    z: dragged ? 10 : 0
+                    // los demás se corren un lugar para abrir el hueco
+                    property real makeRoom: dock.dragFrom < 0 || dragged ? 0
+                        : (index > dock.dragFrom && index <= dock.dragTo ? -1 : index < dock.dragFrom && index >= dock.dragTo ? 1 : 0) * (Theme.dockTile + Theme.space2)
+                    Behavior on makeRoom { enabled: dock.dragFrom >= 0; NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
+                    transform: Translate { x: slot.dragged ? dock.dragX : slot.makeRoom }
 
                     // mini píldora vertical, centrada en el hueco: marca el grupo sin pesar como un ícono
                     Rectangle {
@@ -407,9 +439,9 @@ PanelWindow {
                         height: parent.height
                         transformOrigin: Item.Bottom
 
-                        property real lift: slot.hovered ? -Theme.dockHoverLift : slot.neighbor ? -Theme.dockHoverLift / 2 : 0
+                        property real lift: dock.dragFrom >= 0 ? (slot.dragged ? -Theme.dockHoverLift : 0) : slot.hovered ? -Theme.dockHoverLift : slot.neighbor ? -Theme.dockHoverLift / 2 : 0
                         // lupa continua con resorte; al clic se comprime (0.88) y suelta con rebote elástico
-                        property real grow: tap.pressed || gulp.running ? 0.88 : slot.dropHover || (slot.isTrash && Desk.dockTrashHot) ? 1.28 : slot.hovered ? Theme.dockHoverScale : slot.neighbor ? 1 + (Theme.dockHoverScale - 1) * 0.4 : 1.0
+                        property real grow: tap.pressed || gulp.running ? 0.88 : slot.dropHover || (slot.isTrash && Desk.dockTrashHot) ? 1.28 : dock.dragFrom >= 0 ? (slot.dragged ? 1.08 : 1) : slot.hovered ? Theme.dockHoverScale : slot.neighbor ? 1 + (Theme.dockHoverScale - 1) * 0.4 : 1.0
                         y: lift + bounce
                         scale: grow
                         // rebote mientras la app abre
@@ -553,8 +585,20 @@ PanelWindow {
                     HoverHandler {
                         id: hh
                         cursorShape: Qt.PointingHandCursor
-                        onHoveredChanged: if (hovered) tip.show(slot)
+                        onHoveredChanged: if (dock.dragFrom >= 0) tip.owner = null
+                                          else if (hovered) tip.show(slot)
                                           else if (tip.owner === slot) tip.leave()
+                    }
+                    DragHandler {
+                        id: reorder
+                        target: null
+                        enabled: dock.canDrag(slot.modelData, slot.index)
+                        yAxis.enabled: false
+                        onActiveChanged: {
+                            if (active) { tip.owner = null; dock.dragFrom = slot.index; dock.dragTo = slot.index; dock.dragX = 0 }
+                            else if (dock.dragFrom === slot.index) dock.dragEnd()
+                        }
+                        onCentroidChanged: if (active) dock.dragMove((centroid.scenePosition.x - centroid.scenePressPosition.x) / pill.scale)
                     }
                     TapHandler {
                         id: tap
