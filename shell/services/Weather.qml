@@ -52,11 +52,17 @@ Singleton {
              : Theme.textPrimary
     }
 
+    // un fallo de red no borra lo último (sirve unas horas) y se reintenta a los 5 min: antes, sin internet en el
+    // momento de actualizar, el clima desaparecía y no volvía hasta abrir otro panel
+    property bool _wanted: false
+    property bool _failed: false
+    property real _good: 0
     function refresh() {
+        _wanted = true
         if (Date.now() - fetched < 30 * 60 * 1000 && temp !== "") return
         if (!proc.running) proc.running = true
     }
-    Timer { interval: 30 * 60 * 1000; repeat: true; running: root.temp !== ""; onTriggered: { root.fetched = 0; root.refresh() } }
+    Timer { interval: (root._failed ? 5 : 30) * 60 * 1000; repeat: true; running: root._wanted; onTriggered: { root.fetched = 0; root.refresh() } }
 
     Process {
         id: proc
@@ -102,11 +108,11 @@ Singleton {
                         if (Prefs.weatherCity !== proc.city) { Prefs.set("weatherCity", proc.city); Prefs.set("sunTimes", "") }
                         root.changing = false
                     }
-                    root.fetched = Date.now()
+                    root.fetched = root._good = Date.now(); root._failed = false
                 } catch (e) {
                     // una ciudad que no existe no borra el clima que ya se veía
                     if (proc.testing) { root.changing = false; root.problem = "No se encontró esa ciudad o no hay conexión. Prueba con «Ciudad, país»" }
-                    else root.temp = ""
+                    else { root._failed = true; if (Date.now() - root._good > 3 * 3600 * 1000) root.temp = "" }
                 }
             }
         }

@@ -109,24 +109,26 @@ Singleton {
 
     function q(s) { return '"' + s.replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"' }
     function luaFor(state) {
-        const L = []
+        // primero se sueltan todas y después se ponen: de a una, al pasar una combinación de un atajo a otro
+        // se borraba el que recién la había tomado
+        const L = [], free = []
         for (const orig in state.overrides) {
             const d = defaults.find(x => x.combo === orig); if (!d) continue
-            L.push("pcall(hl.unbind, " + q(orig) + ")")
+            free.push("pcall(hl.unbind, " + q(orig) + ")")
             if (state.overrides[orig]) L.push("hl.bind(" + q(state.overrides[orig]) + ", " + d.action + (d.opts ? ", " + d.opts : "") + ")")
         }
         for (const k of state.custom) L.push("hl.bind(" + q(k.combo) + ", hl.dsp.exec_cmd(" + q(k.cmd) + "))")
-        return L
+        return free.concat(L)
     }
     function undoFor(state) {
-        const L = []
-        for (const k of state.custom) L.push("pcall(hl.unbind, " + q(k.combo) + ")")
+        const L = [], free = []
+        for (const k of state.custom) free.push("pcall(hl.unbind, " + q(k.combo) + ")")
         for (const orig in state.overrides) {
             const d = defaults.find(x => x.combo === orig); if (!d) continue
-            if (state.overrides[orig]) L.push("pcall(hl.unbind, " + q(state.overrides[orig]) + ")")
+            if (state.overrides[orig]) free.push("pcall(hl.unbind, " + q(state.overrides[orig]) + ")")
             L.push("hl.bind(" + q(orig) + ", " + d.action + (d.opts ? ", " + d.opts : "") + ")")
         }
-        return L
+        return free.concat(L)
     }
     function commit() {
         const now = { overrides: overrides, custom: custom }
