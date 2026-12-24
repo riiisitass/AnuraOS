@@ -1,7 +1,7 @@
 # Mantenedor: AnuraOS
 pkgname=anura-settings
 pkgver=2026.12.03
-pkgrel=26
+pkgrel=27
 pkgdesc='Configuración base de AnuraOS: zram, scx, ntsync, ufw, snapper, GPU y región'
 arch=('any')
 url='https://web.anuraos.workers.dev'
@@ -30,6 +30,7 @@ backup=(
   etc/ufw/applications.d/anura
   etc/systemd/logind.conf.d/10-anura-tapa.conf
   etc/NetworkManager/conf.d/anura-wifi.conf
+  etc/pam.d/polkit-1
 )
 install=anura-settings.install
 

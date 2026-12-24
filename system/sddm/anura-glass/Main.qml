@@ -23,6 +23,7 @@ Rectangle {
     property int userIndex: userModel.lastIndex >= 0 ? userModel.lastIndex : 0
     property int sessionIndex: sessionModel.lastIndex >= 0 ? sessionModel.lastIndex : 0
     property bool failed: false
+    property string locked: ""          // aviso de cuenta cerrada por varios intentos
     property bool checking: false
     readonly property string userLogin: userModel.data(userModel.index(userIndex, 0), Qt.UserRole + 1) || ""
     readonly property string userReal: userModel.data(userModel.index(userIndex, 0), Qt.UserRole + 2) || ""
@@ -30,7 +31,7 @@ Rectangle {
 
     function enter() {
         if (checking) return
-        checking = true
+        checking = true; locked = ""
         sddm.login(userLogin, pass.text, sessionIndex)
     }
     // escribir con un botón enfocado sigue en la contraseña: si no, el Enter del final apagaba el equipo
@@ -40,6 +41,12 @@ Rectangle {
     }
     Connections {
         target: sddm
+        // tras varios errores la cuenta queda cerrada unos minutos y ni la contraseña correcta entra: hay que decirlo
+        function onInformationMessage(message) {
+            if (!/lock|bloquead/i.test(message)) return
+            const min = message.match(/(\d+)\s*min/i)
+            root.locked = "Demasiados intentos. Vuelve a probar en " + (min && +min[1] === 1 ? "1 minuto" : (min ? min[1] : "10") + " minutos")
+        }
         function onLoginFailed() { root.checking = false; root.failed = true; pass.text = ""; shake.restart(); pass.forceActiveFocus() }
         function onLoginSucceeded() { root.failed = false }
     }
@@ -259,7 +266,7 @@ Rectangle {
         }
         // debajo: la ayuda, o lo que haya que avisar en una cápsula
         Item {
-            readonly property string note: root.failed ? "Contraseña incorrecta. Inténtalo de nuevo" : keyboard.capsLock ? "Bloq Mayús está activado" : ""
+            readonly property string note: root.failed ? root.locked || "Contraseña incorrecta. Inténtalo de nuevo" : keyboard.capsLock ? "Bloq Mayús está activado" : ""
             anchors { horizontalCenter: parent.horizontalCenter; top: pill.bottom; topMargin: 10 }
             width: 1; height: 28
             Loose { visible: parent.note === ""; anchors.centerIn: parent; text: root.checking ? "Iniciando sesión…" : "Pulsa Enter para iniciar sesión"; size: 13; alpha: 0.9 }

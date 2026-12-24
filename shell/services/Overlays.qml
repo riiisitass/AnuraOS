@@ -20,6 +20,13 @@ Singleton {
     property string lookPath: ""
     function quickLook(path) { close(); lookPath = path; open("quicklook") }
     // un archivo al celular por QR
+    // la cuenta queda cerrada unos minutos tras varias contraseñas erradas; PAM lo dice en dos partes y se veía
+    // solo «(10 minutes left to unlock)»
+    function authNote(m) {
+        if (!/lock|bloquead|minut/i.test(m)) return m
+        const n = (m.match(/\d+(?=\s*min)/i) ?? ["10"])[0]
+        return "Demasiados intentos. Vuelve a probar en " + n + (n === "1" ? " minuto" : " minutos")
+    }
     property string sharePath: ""
     function share(path) { close(); sharePath = path; open("share") }
     // clic derecho › Convertir o achicar: los archivos elegidos

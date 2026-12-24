@@ -155,7 +155,7 @@ OverlayWindow {
                 width: parent.width
                 visible: text !== ""
                 horizontalAlignment: Text.AlignHCenter
-                text: win.flow?.supplementaryMessage || (win.wrong ? "Contraseña incorrecta. Inténtalo de nuevo." : "")
+                text: Overlays.authNote(win.flow?.supplementaryMessage ?? "") || (win.wrong ? "Contraseña incorrecta. Inténtalo de nuevo." : "")
                 color: win.wrong || win.flow?.supplementaryIsError ? Theme.error : Theme.textSecondary
                 font.pixelSize: Theme.labelSize + 1
             }
