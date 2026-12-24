@@ -77,7 +77,7 @@ PopoverCard {
                         Rectangle { width: 4; height: 16; radius: 2; color: parent.parent.glyph }
                         Rectangle { width: 4; height: 16; radius: 2; color: parent.parent.glyph }
                     }
-                    Txt { visible: !Media.playing; anchors.centerIn: parent; anchors.horizontalCenterOffset: 2; width: implicitWidth; text: "▶"; font.pixelSize: 18; color: parent.glyph }
+                    Icon { visible: !Media.playing; anchors.centerIn: parent; anchors.horizontalCenterOffset: 1; themeName: "media-playback-start-symbolic"; size: 18; color: parent.glyph }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Media.toggle() }
                 }
                 IslandButton { anchors.verticalCenter: parent.verticalCenter; onClicked: Media.next(); Icon { themeName: "media-skip-forward-symbolic"; size: 16 } }
