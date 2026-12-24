@@ -61,6 +61,15 @@ def duracion(f):
         return 0.0
 
 
+def no_animada(f):
+    """Una imagen animada saldría quieta, con el primer cuadro: mejor decirlo que perder la animación."""
+    if ext(f) in (".gif", ".webp", ".png", ".avif"):
+        from PIL import Image
+        with Image.open(f) as im:
+            if getattr(im, "n_frames", 1) > 1:
+                raise Falla("Es una imagen animada: al convertirla quedaría quieta")
+
+
 def abrir_foto(f, tmp):
     from PIL import Image, ImageOps
     if ext(f) in (".heic", ".heif"):      # fotos de iPhone: heif-dec ya las deja derechas
@@ -96,6 +105,7 @@ def guardar_foto(im, p, formato, calidad):
 
 def foto(f, tmp, formato, lado):
     from PIL import Image
+    no_animada(f)
     im = abrir_foto(f, tmp)
     if lado and max(im.size) > lado:
         if im.mode == "P":
@@ -298,6 +308,7 @@ def rastros(f, tmp):
             with open(p, "wb") as h:
                 h.write(d)
         else:       # HEIC, AVIF y otros: se dibuja de nuevo en JPG, sin copiar nada más
+            no_animada(f)
             guardar_foto(abrir_foto(f, tmp), p, "jpg", 93)
         Image.open(p).load()        # que la copia se pueda abrir
     queda = que_trae(p, clase)
