@@ -246,7 +246,7 @@ Singleton {
                 root.accentFromWallpaper = !!j.accentFromWallpaper
                 if (j.dark !== undefined) Theme.isDark = j.dark
                 root.applyAccent()
-            } catch (e) {}
+            } catch (e) { /* dañado: fondo y color de fábrica */ }
             root.measureTint()
             root._loaded = true
         }

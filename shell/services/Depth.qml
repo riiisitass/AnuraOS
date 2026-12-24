@@ -68,7 +68,7 @@ Singleton {
             root.busy = false
             if (target !== root.job) return          // cambió de fondo a mitad de camino: ya viene otro
             let j = null
-            try { if (code === 0) j = JSON.parse(out.text) } catch (e) {}
+            try { if (code === 0) j = JSON.parse(out.text) } catch (e) { /* queda j nulo: failed */ }
             root.failed = !j
             root.info = j
             root.dataFor = j ? target : ""

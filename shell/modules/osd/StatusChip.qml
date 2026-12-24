@@ -51,7 +51,7 @@ PanelWindow {
                     const main = kb.find(k => k.main) || kb[0]
                     if (!main) return
                     win.show(main.capsLock ? "Mayúsculas activadas" : "Mayúsculas desactivadas", "A", "", !!main.capsLock)
-                } catch (e) {}
+                } catch (e) { /* sin el dato no se muestra la pastilla */ }
             }
         }
     }

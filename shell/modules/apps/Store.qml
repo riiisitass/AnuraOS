@@ -37,9 +37,11 @@ AppWindow {
         // si la app ya está en el catálogo, se usa esa ficha (ícono, otra fuente, paquetes alternativos)
         stdout: StdioCollector { onStreamFinished: {
             let l = []
-            try { l = JSON.parse(text) } catch (e) {}
+            try { l = JSON.parse(text) } catch (e) { return }       // lo avisa onExited
             win.fromWindows = l.map(a => { const c = win.catalog.find(x => x.id === a.id); return c ? Object.assign({}, c, { d: a.d, from: a.from, featured: false }) : a })
         } }
+        // antes la sección «Desde Windows» simplemente no aparecía
+        onExited: code => { if (code !== 0) Notifs.toast("No se pudo mirar qué apps tenías en Windows", "La Tienda funciona igual; para reintentar, cierra la sesión y vuelve a entrar", "dialog-information-symbolic") }
     }
 
     // catálogo: la lista de abajo más la curada de ribbit (tienda-curada.tsv), sin repetir apps

@@ -3,7 +3,7 @@
 # solo lectura por /usr/lib/anura/apps-de-windows) y propone su app para AnuraOS: la misma si existe para
 # Linux (Discord, Spotify, Steam…) o la alternativa más cercana (Photoshop → GIMP, Office → LibreOffice).
 #   anura-windows        JSON para la Tienda: [{n, d, src, id, icon, c, from}]
-# Sin partición de Windows, o si no se puede leer, devuelve [].
+# Sin partición de Windows devuelve []. Si no se pudo mirar (permiso negado), también, y sale 1.
 import json, re, subprocess, sys
 
 # (patrón sobre el nombre de la carpeta, nombre en Windows, app)
@@ -60,6 +60,7 @@ def main():
                             "src": src, "id": i, "icon": i, "c": cat, "from": desde})
                 break
     json.dump(out, sys.stdout, ensure_ascii=False)
+    return 1 if r.returncode else 0
 
 
-main()
+sys.exit(main())

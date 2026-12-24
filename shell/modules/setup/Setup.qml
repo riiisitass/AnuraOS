@@ -60,7 +60,7 @@ OverlayWindow {
                 win.layout = win.layouts[o.layout] ? o.layout : win.layout
                 win.profile = Prefs.profile; win.sound = Prefs.sound
                 win.material = ({ liquid: "glass", sutil: "translucido", solido: "solido" })[Prefs.glass] ?? win.material
-            } catch (e) {}
+            } catch (e) { /* dañado: quedan los valores iniciales */ }
         }
         onLoadFailed: { win.fresh = true; first.start() }
     }

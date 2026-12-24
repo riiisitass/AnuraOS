@@ -220,7 +220,7 @@ Singleton {
         if ((m = q.match(/^(?:cuanto es|calcula|calcular)\s+(.+)$/))) {
             let e = m[1].replace(/x/g, "*").replace(/,/g, ".").replace(/(\d+(?:\.\d+)?)\s*% de\s*(\d+(?:\.\d+)?)/, "($1/100*$2)").replace(/ por /g, "*").replace(/ entre | dividido (?:en|por) /g, "/").replace(/ mas /g, "+").replace(/ menos /g, "-")
             if (/^[\d\s.+\-*\/()]+$/.test(e)) {
-                try { const r = Function('"use strict"; return (' + e + ')')(); if (isFinite(r)) return "Da " + String(+r.toFixed(6)).replace(".", ",") + "." } catch (x) {}
+                try { const r = Function('"use strict"; return (' + e + ')')(); if (isFinite(r)) return "Da " + String(+r.toFixed(6)).replace(".", ",") + "." } catch (x) { /* cuenta mal escrita: la contesta el modelo */ }
             }
         }
         // ventanas
@@ -342,7 +342,15 @@ Singleton {
         id: remFile
         path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/anura/recordatorios.json"
         printErrors: false
-        onLoaded: { if (!root.reminders.length) try { root.reminders = JSON.parse(text()).filter(r => r.at > 0 && r.text) } catch (e) {} }
+        onLoaded: {
+            if (root.reminders.length || !text().trim()) return
+            try { root.reminders = JSON.parse(text()).filter(r => r.at > 0 && r.text) }
+            catch (e) {
+                // se aparta: el próximo recordatorio lo pisaba sin que nadie supiera que se perdieron
+                Quickshell.execDetached(["cp", path, path + ".roto"])
+                Notifs.toast("No se pudieron leer tus recordatorios", "Quedó una copia en recordatorios.json.roto; vuelve a crear los que necesites", "dialog-warning-symbolic")
+            }
+        }
     }
     Timer {
         interval: 5000; repeat: true; running: root.reminders.length > 0
@@ -447,7 +455,7 @@ Singleton {
 
         const x = new XMLHttpRequest()
         _xhr = x
-        let seen = 0, acc = ""
+        let seen = 0, acc = "", why = ""
         const take = () => {
             const raw = x.responseText || ""
             const lines = raw.slice(seen).split("\n")
@@ -455,7 +463,8 @@ Singleton {
             seen = raw.length - rest.length
             for (const l of lines) {
                 if (!l.trim()) continue
-                try { const j = JSON.parse(l); if (j.message && j.message.content) acc += j.message.content } catch (e) {}
+                try { const j = JSON.parse(l); if (j.message && j.message.content) acc += j.message.content; if (j.error) why = String(j.error) }
+                catch (e) { /* línea a medias al cortar: se ignora */ }
             }
             if (!acc) return
             if (_slot < 0) { messages.append({ role: "assistant", text: acc, at: Qt.formatTime(new Date(), "HH:mm") }); _slot = messages.count - 1 }
@@ -480,8 +489,9 @@ Singleton {
             } else if (!_stopped) {
                 error = true
                 // Ollama respondió pero el modelo no (tardó o se quedó sin memoria): no culpar al servicio
-                const slow = x.status === 0 && _timedOut || x.status >= 500
+                const slow = x.status === 0 && _timedOut || x.status >= 500 || why !== ""
                 if (!slow) online = false
+                if (why) console.warn("Ollama:", why)
                 messages.append({ role: "assistant", text: slow ? slowReply() : offlineReply(text), at: Qt.formatTime(new Date(), "HH:mm") })
                 errorReset.restart()
             }
