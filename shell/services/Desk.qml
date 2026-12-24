@@ -123,8 +123,13 @@ Singleton {
     }
     // termina cuando otra cosa ocupa el portapapeles o cuando se pega
     Component { id: cutter; Process { property var paths: []; onExited: { if (root.cutPaths === paths) root.cutPaths = []; destroy() } } }
+    // de a una: con una copia grande en marcha, lo pegado o soltado se perdía sin decir nada
+    function _copying() {
+        if (bring.running) Notifs.toast("Todavía se están copiando archivos", "Vuelve a intentarlo cuando termine", "folder-download-symbolic")
+        return bring.running
+    }
     // pega lo copiado o cortado aquí o en Archivos; sin ningún archivo, lo avisa en vez de no hacer nada
-    function paste() { if (!bring.running && filesDir) { bring.at = null; bring.pasting = true; bring.command = ["anura-pegar", "pegar", filesDir]; bring.running = true } }
+    function paste() { if (_copying()) return; if (filesDir) { bring.at = null; bring.pasting = true; bring.command = ["anura-pegar", "pegar", filesDir]; bring.running = true } }
     // soltado en el escritorio, en el punto (x, y) de la pantalla; `into`: una carpeta del escritorio
     signal placed(var names, real x, real y)
     // arrastre que viene de una ventana: por dónde va (null si no hay) y qué se soltó; DesktopIcons decide dónde queda
@@ -140,7 +145,7 @@ Singleton {
         d.accept(Qt.CopyAction); dropped(u, x, y)
     }
     function bringIn(urls, x, y, into) {
-        if (!urls.length || !filesDir || bring.running) return
+        if (!urls.length || !filesDir || _copying()) return
         bring.at = into ? null : { x: x, y: y }; bring.pasting = false
         bring.command = ["anura-pegar", "soltar", into || filesDir].concat(urls); bring.running = true
     }
