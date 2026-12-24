@@ -7,6 +7,7 @@ import Quickshell.Io
 Singleton {
     id: root
     property bool busy: false
+    onBusyChanged: SystemStatus.converting = busy
     property bool cleaning: false     // «Copia sin rastros»
     property int progress: 0
     function start(what, files) {
