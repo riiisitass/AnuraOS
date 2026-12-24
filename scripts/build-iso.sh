@@ -86,6 +86,7 @@ git rev-list --objects HEAD -- hypr config | awk 'NF > 1 { print $1 }' | git cat
     | sort -u > "$R/usr/share/anura-glass/config-base.sha256"
 [[ $(wc -l < "$R/usr/share/anura-glass/config-base.sha256") -gt 50 ]] || die "Faltan versiones anteriores en config-base.sha256 (¿clon sin historial?)"
 install -Dm644 config/librewolf/anura.js "$R/usr/lib/librewolf/defaults/pref/anura.js"
+install -Dm644 config/librewolf/librewolf.overrides.cfg "$R/etc/skel/.config/librewolf/librewolf/librewolf.overrides.cfg"
 install -Dm644 config/autostart/anura-steam-dgpu.desktop "$R/etc/xdg/autostart/anura-steam-dgpu.desktop"
 # identidad del sistema (os-release) y logo
 install -Dm644 iso/anura-glass/os/os-release "$R/usr/share/anura-glass/os-release"

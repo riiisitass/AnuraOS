@@ -83,6 +83,36 @@ style=Fusion
 fixed="JetBrains Mono,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
 general="Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
 FIN
+# apps de KDE (KDE Connect, Kdenlive, Krita…): no miran qt6ct sino los colores de kdeglobals; sin ellos salían
+# siempre en claro. Se cambian solo los grupos de color, el resto del archivo queda como esté.
+python3 - "\${XDG_CONFIG_HOME:-$HOME/.config}/kdeglobals" "$dark" "$acc" "$ico" "$wn" "$bs" "$bt" "$ab" "$tx" "$ph" <<'PY'
+import os, re, sys
+f, dark, acc, ico, wn, bs, bt, ab, tx, ph = sys.argv[1:]
+rgb = lambda h: ",".join(str(int(h[-6:][i:i+2], 16)) for i in (0, 2, 4))
+A = rgb(acc)
+def colores(fondo, alt, texto=tx):
+    return {"BackgroundNormal": rgb(fondo), "BackgroundAlternate": rgb(alt), "ForegroundNormal": rgb(texto), "ForegroundInactive": rgb(ph),
+            "ForegroundActive": A, "ForegroundLink": A, "ForegroundVisited": A, "ForegroundNegative": "239,68,68", "ForegroundNeutral": "245,158,11",
+            "ForegroundPositive": "16,185,129", "DecorationFocus": A, "DecorationHover": A}
+nuevo = {"Colors:Window": colores(wn, ab), "Colors:View": colores(bs, wn), "Colors:Button": colores(bt, ab), "Colors:Tooltip": colores(bt, ab),
+         "Colors:Header": colores(wn, ab), "Colors:Complementary": colores(wn, ab), "Colors:Selection": colores(acc, acc, "ffffff"),
+         "General": {"ColorScheme": "Anura" + ("Oscuro" if dark == "1" else "Claro"), "AccentColor": A}, "Icons": {"Theme": ico}}
+viejo = open(f, encoding="utf-8").read() if os.path.exists(f) else ""
+grupos, g = [["", []]], None
+for l in viejo.splitlines():
+    m = re.match(r"\\[(.+)\\]$", l.strip())
+    if m: grupos.append([m[1], []])
+    elif l.strip(): grupos[-1][1].append(l)
+for n, v in nuevo.items():
+    g = next((x for x in grupos if x[0] == n), None)
+    if not g: g = [n, []]; grupos.append(g)
+    g[1] = [l for l in g[1] if l.split("=")[0] not in v] + [k + "=" + c for k, c in v.items()]
+texto = "\\n\\n".join(("[" + n + "]\\n" if n else "") + "\\n".join(ls) for n, ls in grupos if n or ls) + "\\n"
+if texto != viejo:
+    open(f + ".nuevo", "w", encoding="utf-8").write(texto); os.replace(f + ".nuevo", f)
+PY
+# las apps de KDE abiertas cambian al momento
+gdbus emit --session --object-path /KGlobalSettings --signal org.kde.KGlobalSettings.notifyChange 0 0 2>/dev/null
 `, "gtk", dark ? "1" : "0", Prefs.windowButtons === "derecha" ? "appmenu:minimize,maximize,close" : "close,minimize,maximize:",
    Theme.accentPurple.toString().slice(1, 7)])   // sin «#»: la paleta Qt lo quiere en #AARRGGBB
     }
