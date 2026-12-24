@@ -240,6 +240,13 @@ OverlayWindow {
             for (const x of Timers.list) out.push({ name: "Cancelar " + (x.label || "el temporizador de " + Timers.human(x.total)), icon: "window-close-symbolic", action: true, id: "timer:" + x.id, run: () => Timers.cancel(x.id) })
         return out
     }
+    // catálogo curado de la Tienda: si lo buscado no está instalado, se ofrece instalarlo
+    property var storeApps: []
+    FileView {
+        path: "/usr/lib/ribbit/tienda-curada.tsv"
+        onLoaded: win.storeApps = text().split("\n").map(l => l.split("\t")).filter(p => (p[0] === "repo" || p[0] === "flatpak") && p[4])
+                                        .map(p => ({ name: p[4], icon: Quickshell.iconPath(p[6], true) ? p[6] : "system-software-install-symbolic" }))
+    }
     readonly property var results: {
         if (askMode || calc) return []
         if (query) {
@@ -262,7 +269,13 @@ OverlayWindow {
                 return [{ name: "Ejecutar en la terminal: " + raw.replace(/^>\s*/, ""), icon: "utilities-terminal-symbolic", action: true, id: "cmd",
                           run: () => Quickshell.execDetached(["anura-tarea", "--titulo", "Comando", "--comando", "--", "sh", "-c", raw.replace(/^>\s*/, "")]) }]
             const w = openWindows(q)
-            return timerHits.concat(direct, w.top, apps, w.rest, acts, fileHits, web)
+            // una app que no está instalada: primero la Tienda y después la web
+            const shop = apps.length || q.length < 3 ? [] : storeApps.filter(a => norm(a.name).startsWith(q)).slice(0, 3)
+                .map(a => ({ name: "Instalar " + a.name, where: "Anura Store", icon: a.icon, action: true, id: "tienda:" + a.name, run: () => Overlays.app("store", a.name) }))
+            if (q.length >= 2 && !shop.length && !apps.length && !direct.length && !timerHits.length)
+                web.unshift({ name: "Buscar «" + query + "» en Anura Store", icon: "system-software-install-symbolic", action: true, id: "tienda",
+                              run: () => Overlays.app("store", query.trim()) })
+            return timerHits.concat(direct, w.top, apps, w.rest, shop, acts, fileHits, web)
         }
         return appResults
     }
@@ -510,7 +523,7 @@ esac`, "desinstalar", e.id, e.name])
 
         // ── Sin coincidencias: mensaje centrado bajo la tarjeta de búsqueda web ──
         Column {
-            readonly property bool none: win.query.length >= 2 && win.results.length > 0 && win.results.every(r => r.id === "web")
+            readonly property bool none: win.query.length >= 2 && win.results.length > 0 && win.results.every(r => r.id === "web" || r.id === "tienda")
             visible: none
             anchors.horizontalCenter: grid.horizontalCenter
             y: grid.y + grid.cellHeight + Theme.space6

@@ -15,6 +15,8 @@ OverlayWindow {
 
     property int tab: 0
     property var hogs: []      // apps que más gastan (pestaña Rendimiento)
+    // «librewolf» → «LibreWolf»: el nombre con que se la conoce, si tiene lanzador
+    function appName(n) { const e = DesktopEntries.heuristicLookup(n); return e && e.name ? e.name : n }
     property int armedPid: -1  // app con «¿Cerrar…?» esperando confirmación
     readonly property var tabs: ["Inicio", "Rendimiento", "Widgets"]
     readonly property string userName: {
@@ -427,13 +429,29 @@ OverlayWindow {
                 Txt { width: parent.width; text: "Lo que más está gastando"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; elide: Text.ElideRight }
                 Process {
                     id: topProc
-                    // procesos de la sesión ordenados por CPU; se dejan fuera el escritorio y el sistema
-                    command: ["sh", "-c", "ps -u \"$(id -u)\" -o pid=,pcpu=,rss=,comm= --sort=-pcpu | grep -vE ' (qs|quickshell|Hyprland|hypr[a-z]*|ps|sh|bash|grep|systemd|pipewire[a-z-]*|wireplumber|dbus-[a-z-]*|xdg-[a-z-]*|kworker.*|anura-[a-z-]*|Xwayland|gnome-keyring-d|at-spi[a-z0-9-]*|gvfs[a-z-]*|polkit[a-z-]*|ibus[a-z-]*|fcitx5?|obex[a-z]*|gamemoded|hypridle|swayosd[a-z-]*|uwsm|sddm[a-z-]*|gnome-session[a-z-]*|kded[0-9]*|plasmashell|nm-applet|blueman[a-z-]*|udiskie|mako|dunst|swaync)$' | awk '$2 >= 1 || $3 >= 204800' | head -3"]
+                    // Gasto por app, no por proceso: las pestañas y ayudantes del navegador («Isolated Web Co»…) se suman a su
+                    // app y «Cerrar» la cierra entera. El dueño es el proceso más alto por debajo del escritorio.
+                    command: ["sh", "-c", "ps -u \"$(id -u)\" -o pid=,ppid=,pcpu=,rss=,comm="]
                     stdout: StdioCollector {
-                        onStreamFinished: win.hogs = text.trim().split("\n").filter(l => l.trim() !== "").map(l => {
-                            const f = l.trim().split(/\s+/)
-                            return { pid: parseInt(f[0]), cpu: parseFloat(f[1]), mb: Math.round(parseInt(f[2]) / 1024), name: f.slice(3).join(" ") }
-                        })
+                        onStreamFinished: {
+                            const skip = /^(qs|quickshell|Hyprland|hypr.*|start-hyprland|ps|sh|bash|zsh|fish|grep|sleep|systemd|\(sd-pam\)|pipewire.*|wireplumber|dbus-.*|xdg-.*|anura-.*|Xwayland|gnome-keyring-d|at-spi.*|gvfs.*|polkit.*|ibus.*|fcitx5?|obex.*|gamemoded|swayosd.*|uwsm.*|sddm.*|gnome-session.*|kded\d*|nm-applet|blueman.*|udiskie|wl-paste|wl-copy|ollama|timeout|setsid|env|VBox.*)$/
+                            const all = {}
+                            for (const l of text.split("\n")) {
+                                const f = l.trim().split(/\s+/)
+                                if (f.length > 4) all[f[0]] = { pid: parseInt(f[0]), up: f[1], cpu: parseFloat(f[2]), mb: parseInt(f[3]) / 1024, name: f.slice(4).join(" ") }
+                            }
+                            const apps = {}
+                            for (const k in all) {
+                                const p = all[k]
+                                if (skip.test(p.name)) continue
+                                let top = p
+                                while (all[top.up] && !skip.test(all[top.up].name)) top = all[top.up]
+                                const a = apps[top.pid] ?? (apps[top.pid] = { pid: top.pid, cpu: 0, mb: 0, name: win.appName(top.name) })
+                                a.cpu += p.cpu; a.mb += p.mb
+                            }
+                            win.hogs = Object.values(apps).filter(a => a.cpu >= 1 || a.mb >= 200)
+                                             .sort((a, b) => b.cpu - a.cpu || b.mb - a.mb).slice(0, 3).map(a => ({ pid: a.pid, cpu: a.cpu, mb: Math.round(a.mb), name: a.name }))
+                        }
                     }
                 }
                 // la lista no se refresca mientras un «¿Cerrar…?» espera el segundo clic
