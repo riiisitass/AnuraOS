@@ -34,16 +34,20 @@ Singleton {
         x.open("GET", endpoint.replace(/\/api\/chat$/, "") + "/api/ps"); x.send()
     }
     Timer { interval: 4000; repeat: true; triggeredOnStart: true; running: root.panelOpen && root.online; onTriggered: root.checkRam() }
-    onPanelOpenChanged: if (panelOpen) { unread = false; checkModel() }
+    onPanelOpenChanged: if (panelOpen) {
+        unread = false; checkModel()
+        if (_valentine === 0 && Qt.formatDate(new Date(), "dd-MM") === "14-02") { _valentine = 1; _lovedAt = 0; love(10) }
+    }
+    property int _valentine: 0           // San Valentín: recibe enamorado la primera vez que lo abres
     property var sent: []                // lo que escribió el usuario, para ↑ en la caja
     signal nudge()                       // cada tecla: el orbe asiente
     signal replied()
 
     // La cara de Ribbit, en un solo lugar (components/RibbitOrb.qml la dibuja). Lo que está pasando manda sobre el ánimo:
     // piensa mientras el modelo trabaja, habla al responder, escucha si escribes, se confunde si algo falla.
-    readonly property string glance: Doc.offered || Voice.listening ? "escuchando" : Doc.reading || Voice.transcribing ? "pensando" : busy ? (streaming ? "quieto" : "pensando") : mood !== "" ? mood : error ? "confundido" : happy ? "feliz" : ""
+    readonly property string glance: Doc.offered || Voice.listening ? "escuchando" : flash !== "" ? flash : Doc.reading || Voice.transcribing ? "pensando" : busy ? (streaming ? tone || "quieto" : "pensando") : mood !== "" ? mood : error ? "confundido" : happy ? "feliz" : ""
     readonly property string orbState: glance !== "" ? glance : typing ? "escuchando" : dancing ? "baila" : "quieto"
-    readonly property bool talking: busy && streaming || Voice.speaking
+    readonly property bool talking: busy && streaming
     // suena música: baila. En Modo Juego no, que ahí todo es para el juego
     readonly property bool dancing: Media.playing && !SystemStatus.gameMode && !Prefs.lightMode
     readonly property string busyLabel: stage !== "" ? "Ribbit · " + stage : streaming ? "Ribbit · Escribiendo…" : "Ribbit · Pensando…"
@@ -56,16 +60,78 @@ Singleton {
     function tired() { weak = true; weakEnd.restart() }
     Timer { id: weakEnd; interval: 240000; onTriggered: root.weak = false }
 
-    // los primeros segundos de una canción: el del dock baila solo entonces
-    property bool newSong: false
-    Timer { id: songEnd; interval: 9000; onTriggered: root.newSong = false }
-    onDancingChanged: { newSong = dancing; if (dancing) songEnd.restart() }
-    Connections { target: Media; function onTitleChanged() { if (root.dancing) { root.newSong = true; songEnd.restart() } } }
-
     // ── Ánimo: la cara que pone por un rato (se lo pides, lo molestas o lo tratas bien) ──
     property string mood: ""
     function setMood(m, secs) { mood = m; moodReset.interval = (secs || 8) * 1000; moodReset.restart() }
     Timer { id: moodReset; onTriggered: root.mood = "" }
+    // una reacción a lo que acaba de pasar: se ve un par de segundos aunque ya esté pensando la respuesta
+    property string flash: ""
+    function react(m, secs) { if (SystemStatus.gameMode) return; flash = m; flashEnd.interval = (secs || 2) * 1000; flashEnd.restart() }
+    Timer { id: flashEnd; onTriggered: root.flash = "" }
+    // Enamorado es un premio: como mucho una vez cada diez minutos; entre medio, solo contento
+    property real _lovedAt: 0
+    function love(secs) {
+        const now = Date.now()
+        if (now - _lovedAt < 600000) { setMood("feliz", 6); return false }
+        _lovedAt = now; setMood("enamorado", secs || 8); return true
+    }
+    function celebrate(secs) { if (!SystemStatus.gameMode && !Prefs.lightMode) setMood("baila", secs || 6); else setMood("feliz", 6) }
+    // Se pica con esto, en broma y nunca con el usuario: Windows, el software de relleno y los que espían
+    function touchy(q) { return /\b(windows|microsoft|bloatware|telemetria|cortana|copilot|recall|adware|spyware|onedrive|publicidad|anuncios)\b/.test(plain(q)) }
+
+    // El modelo dice con qué ánimo contesta, en una etiqueta al comienzo («[feliz] Listo…»), que no se muestra
+    property string tone: ""
+    readonly property var tones: ({ feliz: "feliz", alegre: "feliz", contento: "feliz", neutral: "", neutro: "", tranquilo: "", pensativo: "pensando", curioso: "pensando", orgulloso: "orgulloso",
+                                    confundido: "confundido", triste: "puchero", apenado: "puchero", enamorado: "enamorado", frustrado: "enojado", enojado: "enojado", molesto: "enojado" })
+    // { text, tone }: tone es null si no trae etiqueta. A medio llegar («[fel») no se muestra todavía
+    function untag(t) {
+        const m = t.match(/^\s*[\[(*]{1,4}\s*([a-záéíóúñ]{3,12})\s*[\])*]{1,4}[:.]?\s*/i), k = m ? plain(m[1]) : ""
+        if (m && k in tones) return { text: t.slice(m[0].length), tone: tones[k] }
+        if (/^\s*[\[(*]{1,4}\s*[a-záéíóúñ]{0,12}[\])*]{0,3}\s*$/i.test(t)) return { text: "", tone: null }
+        return { text: t.replace(/\s*\[(feliz|neutral|pensativo|orgulloso|confundido|frustrado|enamorado)\]\s*$/i, ""), tone: null }
+    }
+    // sin etiqueta se adivina por cómo contestó
+    function guessTone(t) {
+        const p = plain(t)
+        if (/(^|\W)(no (lo )?se\b|no estoy segur|no entend|no tengo (esa )?informacion|no puedo|no encontre|lo siento)/.test(p.slice(0, 160))) return "confundido"
+        if (/(felicidades|felicitaciones|lo lograste|buen trabajo|excelente trabajo)/.test(p)) return "orgulloso"
+        return ""
+    }
+    // cómo queda la cara al terminar de contestar
+    function settle(m) {
+        if (m === "enamorado") love()
+        else if (m) setMood(m, m === "enojado" ? 4 : 5)
+        else { happy = true; happyReset.restart() }
+    }
+
+    // ── Lo que pasa en el equipo también lo siente ──
+    readonly property real _born: Date.now()
+    Connections {
+        target: StoreTask
+        function onEnded(id, verb, result) {
+            if (result === "err") root.setMood("enojado", 5)
+            else if (result !== "ok") return
+            else if (id === "tarea:drivers" || id === "tarea:arranque") root.love()      // un problema difícil resuelto juntos
+            else if (id.startsWith("tarea:")) root.setMood("orgulloso", 6)
+            else if (verb === "La instalación" || id === "*") root.celebrate(6)
+        }
+    }
+    // se cayó internet (no la apagaste tú): refunfuña, y se alegra cuando vuelve
+    property string _net: SystemStatus.netKind
+    property bool _missed: false
+    Connections {
+        target: SystemStatus
+        function onNetKindChanged() {
+            const k = SystemStatus.netKind
+            if (k === "wired" || k === "wifi") { root._net = k; netCut.stop(); if (root._missed) { root._missed = false; root.setMood("feliz", 4) } }
+            else if ((k === "offline" || root._net === "wired") && Date.now() - root._born > 20000) netCut.restart()
+        }
+    }
+    Timer { id: netCut; interval: 4000; onTriggered: { root._missed = true; root.setMood("enojado", 5) } }
+    Connections { target: FromWindows; function onPhaseChanged() { if (FromWindows.phase === "copying") root.react("enojado", 4); else if (FromWindows.phase === "done") root.setMood("orgulloso", 8) } }
+    // elegiste un color nuevo: a veces le encanta
+    Connections { target: Wallpaper; function onAccentChanged() { if (Date.now() - root._born > 20000 && Math.random() < 0.35) root.love(6) } }
+
     // muchos clics seguidos sobre el orbe: hace un puchero. Con el usuario nunca se enoja
     property int _pokes: 0
     Timer { id: pokeReset; interval: 2500; onTriggered: root._pokes = 0 }
@@ -122,7 +188,18 @@ Singleton {
         x.send(JSON.stringify({ model: model, keep_alive: 0 }))
     }
 
+    // Un modelo de menos de 1 GB se pierde con instrucciones largas («¿qué es una estrella?» respondía recitándolas):
+    // recibe lo mínimo, sin etiqueta de ánimo, y las herramientas solo si se le pregunta por el equipo
+    property bool tiny: false
+    readonly property string tools: "Comandos de aquí: brillo «brightnessctl set 50%»; volumen «wpctl set-volume @DEFAULT_AUDIO_SINK@ 50%»; Wi-Fi «nmcli»; " +
+        "instalar «sudo pacman -S nombre»; actualizar «ribbit update»; limpiar «ribbit clean»; revisar el equipo «ribbit doctor». "
+    function systemFor(q) {
+        if (!tiny) return systemPrompt
+        return "Eres Ribbit, un asistente amable. Responde en español la pregunta, claro y en una a tres frases. Si no sabes algo, dilo. " +
+            (/(comando|terminal|instal|actualiz|limpi|brillo|volumen|wi-?fi|internet|red\b|driver|linux|paquete|programa|sistema|equipo|pc\b|anura)/.test(plain(q)) ? "El equipo usa AnuraOS, basado en Arch Linux. " + tools : "")
+    }
     readonly property string systemPrompt:
+        "Empieza cada respuesta con tu ánimo entre corchetes, uno de estos: [feliz] [neutral] [pensativo] [orgulloso] [confundido] [frustrado]. " +
         "Eres Ribbit, la rana asistente de AnuraOS (Arch Linux con Hyprland en Wayland). Responde en español, en una a tres frases. " +
         "Si no sabes algo, dilo; no inventes comandos ni opciones. " +
         "Solo si hace falta un comando, da uno en un bloque ```bash```. Nunca pongas una dirección web en un bloque de código. " +
@@ -145,7 +222,8 @@ Singleton {
                     const pref = ms.filter(m => /qwen/i.test(m.name)).length ? ms.filter(m => /qwen/i.test(m.name)) : ms
                     const ram = (SystemStatus.ramTotalGb || 8) * 1073741824
                     const fit = pref.filter(m => m.size <= ram * 0.35)
-                    model = (fit.length ? fit[fit.length - 1] : pref[0] || {}).name || ""
+                    const best = fit.length ? fit[fit.length - 1] : pref[0] || {}
+                    model = best.name || ""; tiny = best.size > 0 && best.size < 1e9
                     models = ms.map(m => m.name)
                     online = model !== ""; engine = true
                 } catch (e) { online = false }
@@ -367,7 +445,9 @@ Singleton {
             return pick(["Croac… eso dolió un poquito. ¿Me das otra oportunidad?", "Perdón, quiero hacerlo mejor. ¿Qué necesitabas?", "Ay. Dime qué salió mal y lo intento de nuevo."])
         }
         if (/^(perdon|perdona|disculpa|lo siento)/.test(q)) { setMood("feliz", 8); return "Está todo bien. ¿En qué te ayudo?" }
-        if (/^(gracias|muchas gracias|te quiero|eres (el|la) mejor|buen trabajo)/.test(q)) { setMood("feliz", 8); return pick(["¡De nada!", "Para eso estoy. Croac."]) }
+        // palabras bonitas y nada más: «gracias, y ahora sube el brillo» es un pedido
+        if (/^(?:(?:hola|oye|ay|ribbit|muy|muchas|mil)[ ,]+)*(gracias|te (quiero|amo|adoro)|me encantas|(eres|que) (?:muy |tan |(?:el|la|lo) )?(mejor|genial|increible|bacan|seco|crack|lind[oa]|tiern[oa]|util|buen[oa]|maravillos[oa])|buen trabajo|bien hecho|buena ribbit)(?:[ ,]+(ribbit|rana|amig[oa]|crack|por (todo|la ayuda|tu ayuda|ayudarme)|de verdad|jaja\w*))*$/.test(q))
+            return love() ? pick(["Croac… me puse rojito.", "¡Ay! Tú sí que sabes tratar a una rana.", "Tú también me caes muy bien."]) : pick(["¡De nada!", "Para eso estoy. Croac."])
         return ""
     }
     // recordatorios: se revisan cada 5 s y avisan con un aviso que no se va solo. Se guardan: «avísame en 3 horas»
@@ -477,22 +557,16 @@ Singleton {
     }
 
     // ── Voz: lo que se dijo se pregunta igual que si se hubiera escrito ──
-    property bool _spoken: false          // la pregunta vino hablada: la respuesta también se dice
     function listen() { if (Overlays.active !== "ribbit-panel") Overlays.open("ribbit-capsule"); Voice.toggle() }
     Connections {
         target: Voice
-        function onHeard(t) { if (root.busy) { root.draft = t; return } Overlays.open("ribbit-panel"); root._spoken = true; root.send(t) }
+        function onHeard(t) { if (root.busy) { root.draft = t; return } Overlays.open("ribbit-panel"); root.send(t) }
         function onNeeded() {
             Overlays.open("ribbit-panel")
             root.say(Voice.preparing ? "Todavía estoy instalando mi oído; te aviso apenas pueda escucharte."
                 : "Para oírte necesito un modelo de voz que funciona dentro de tu equipo: son unos 60 MB, una sola vez. Lo que digas no sale de aquí ni queda grabado.", "voz")
         }
     }
-    function answered(t) {
-        if (_spoken && Prefs.ribbitSpeak && Voice.canSpeak) Voice.say(t)
-        _spoken = false
-    }
-
     // «Preguntar a Ribbit» desde una captura o la vista rápida: explica un error o resume un texto
     function explain(text) {
         text = (text || "").trim()
@@ -538,14 +612,15 @@ Singleton {
         if (!text || busy) return
         // con un archivo a la vista, lo que se pregunta es sobre él; las órdenes al equipo siguen funcionando
         if (!job && Doc.ready && !/^(abre|abrir|pon|sube|baja|activa|desactiva|enciende|apaga|cambia|cierra|reproduce|pausa|recuerdame|anota) /.test(plain(text))) { askDoc(text); return }
-        error = false; happy = false
+        error = false; happy = false; flash = ""; mood = ""
         _job = job || null; _last = text
         if (!job) sent = sent.concat([text]).slice(-30)
         messages.append({ role: "user", text: text, prompt: job && !job.system ? job.prompt : "", file: job && job.file || "", at: Qt.formatTime(new Date(), "HH:mm") })
+        if (!job && touchy(text)) react("enojado", 2.4)
         const local = job ? "" : localAction(text)
         if (local) {
-            say(local); answered(local)
-            happy = true; happyReset.restart()
+            say(local)
+            if (mood === "") { happy = true; happyReset.restart() }
             if (!panelOpen) unread = true
             return
         }
@@ -581,7 +656,7 @@ Singleton {
         if (_job && _job.parts) { readParts(0, []); return }
 
         // solo lo último de la conversación: con todo el historial cada respuesta tardaba más que la anterior
-        const history = [{ role: "system", content: solo ? _job.system : systemPrompt }]
+        const history = [{ role: "system", content: solo ? _job.system : systemFor(text) }]
         if (solo) {
             // sobre un archivo se recuerda lo último que se habló; una traducción va sin nada detrás
             const n = messages.count - 1
@@ -591,11 +666,12 @@ Singleton {
             history.push(mine)
         }
         else for (let i = Math.max(0, messages.count - 9); i < messages.count; i++)
-            history.push({ role: messages.get(i).role, content: messages.get(i).prompt || messages.get(i).text })
+            history.push({ role: messages.get(i).role, content: (messages.get(i).tone && !tiny ? "[" + messages.get(i).tone + "] " : "") + (messages.get(i).prompt || messages.get(i).text) })
 
         const x = new XMLHttpRequest()
         _xhr = x
-        let seen = 0, acc = "", why = ""
+        let seen = 0, raw_ = "", acc = "", felt = null, why = ""
+        tone = ""
         const take = () => {
             const raw = x.responseText || ""
             const lines = raw.slice(seen).split("\n")
@@ -603,11 +679,14 @@ Singleton {
             seen = raw.length - rest.length
             for (const l of lines) {
                 if (!l.trim()) continue
-                try { const j = JSON.parse(l); if (j.message && j.message.content) acc += j.message.content; if (j.error) why = String(j.error) }
+                try { const j = JSON.parse(l); if (j.message && j.message.content) raw_ += j.message.content; if (j.error) why = String(j.error) }
                 catch (e) { /* línea a medias al cortar: se ignora */ }
             }
+            const u = untag(raw_)
+            acc = u.text
+            if (u.tone !== null) { felt = u.tone; if (felt !== "enojado" || touchy(text)) tone = felt }
             if (!acc) return
-            if (_slot < 0) { messages.append({ role: "assistant", text: acc, at: Qt.formatTime(new Date(), "HH:mm") }); _slot = messages.count - 1 }
+            if (_slot < 0) { messages.append({ role: "assistant", text: acc, tone: "", at: Qt.formatTime(new Date(), "HH:mm") }); _slot = messages.count - 1 }
             else messages.setProperty(_slot, "text", acc)
             streaming = true
         }
@@ -623,9 +702,12 @@ Singleton {
             if (x.status === 200) take()
             if (acc) {
                 online = true
-                happy = true; happyReset.restart()
+                let m = felt !== null ? felt : guessTone(acc)
+                if (m === "enojado" && !touchy(text)) m = "confundido"      // enojarse, solo con lo de afuera
+                messages.setProperty(_slot, "tone", Object.keys(tones).find(k => tones[k] === m) || "neutral")
+                settle(m)
                 if (!panelOpen) unread = true
-                replied(); answered(acc)
+                replied()
             } else if (!_stopped) {
                 error = true
                 // Ollama respondió pero el modelo no (tardó o se quedó sin memoria): no culpar al servicio

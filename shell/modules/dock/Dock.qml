@@ -529,9 +529,9 @@ PanelWindow {
                             // se compensa para que pese igual que los íconos vecinos
                             size: Theme.dockTile * 1.25
                             glow: false; reactive: false
-                            // discreto en reposo; muestra la cara mientras responde o siente algo, y baila al empezar una canción
-                            still: true; talking: Ribbit.talking
-                            state: Ribbit.glance !== "" && !Ribbit.panelOpen ? Ribbit.glance : Ribbit.newSong ? "baila" : "minimalista"
+                            // quieto como los demás íconos; solo abre los ojos si le arrastras un archivo encima
+                            still: true
+                            state: Doc.offered && !Ribbit.panelOpen ? "escuchando" : "minimalista"
                         }
                         // notificaciones sin leer de esta app (como el globito rojo de macOS)
                         Rectangle {

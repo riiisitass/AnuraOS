@@ -322,7 +322,7 @@ ShellRoot {
         function voice(): void { Ribbit.listen() }
         function screen(): void { Doc.screen("Resume lo que hay aquí") }
         // para las pruebas: qué cara tiene y qué fue lo último que dijo
-        function status(): string { const n = Ribbit.messages.count; return JSON.stringify({ busy: Ribbit.busy || Doc.reading, face: Ribbit.orbState, stage: Ribbit.stage, file: Doc.name, n: n, last: n ? Ribbit.messages.get(n - 1).text : "" }) }
+        function status(): string { const n = Ribbit.messages.count; return JSON.stringify({ busy: Ribbit.busy || Doc.reading, bpm: Math.round(60 / Beat.period), trust: +Beat.trust.toFixed(2), face: Ribbit.orbState, stage: Ribbit.stage, file: Doc.name, n: n, last: n ? Ribbit.messages.get(n - 1).text : "" }) }
     }
 
     // Panel de prueba de RibbitOrb y del cambio oscuro/claro

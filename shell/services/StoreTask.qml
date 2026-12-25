@@ -16,6 +16,7 @@ Singleton {
     property bool cancelable: false
     readonly property bool active: busyId !== ""
     signal finished()
+    signal ended(string id, string verb, string result)      // result: ok · err · cancelado
     property var _end: []
 
     // Una a la vez; las demás esperan en la cola. false si esa ya está en marcha o esperando.
@@ -85,12 +86,13 @@ Singleton {
         onExited: {
             const r = root._end[0] || "err", n = root.name, id = root.busyId, o = root._opts
             const done = ({ "La instalación": "instalada", "La desinstalación": "desinstalada" })[root.busyVerb] || "actualizada"
+            const verb = root.busyVerb
             root.busyId = ""
             if (r === "ok" && o.ok) Notifs.toast(o.ok[0], o.ok[1] || root._end[1] || "", "emblem-ok-symbolic")
             else if (r === "ok") Notifs.toast(id === "*" ? "Sistema actualizado" : n + " " + done, id === "*" ? "Todo quedó al día" : done === "instalada" ? "Lista para usar" : "", "emblem-ok-symbolic")
             else if (r === "err") Notifs.toast("No se pudo completar: " + n, root._end[1] || "", "dialog-warning-symbolic",
                 { actions: [{ t: "Ver detalles", a: () => Quickshell.execDetached(["sh", "-c", 'xdg-open "${XDG_CACHE_HOME:-$HOME/.cache}/anura/tienda.log"']) }] })
-            root.finished()
+            root.finished(); root.ended(id, verb, r)
             if (o.done) o.done(r === "ok")
             next.restart()
         }

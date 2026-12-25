@@ -69,7 +69,10 @@ OverlayWindow {
             anchors.horizontalCenter: parent.horizontalCenter
             y: 20
             size: 116
-            state: "feliz"
+            // recibe bailando un momento y se queda contento
+            state: hello.running ? "baila" : "feliz"
+            Timer { id: hello; interval: 6500; running: false }
+            Connections { target: win; function onShownChanged() { if (win.shown && !Prefs.lightMode) hello.restart() } }
         }
 
         Txt {
@@ -102,7 +105,7 @@ OverlayWindow {
             Repeater {
                 model: [
                     { icon: "computer-symbolic",           title: "100 % Local",         body: "Corre directo en tu equipo sin enviar tus datos a la nube." },
-                    { icon: "preferences-system-symbolic", title: "Control del sistema", body: "Cambia ajustes, resume pantallas o ejecuta comandos en Kitty." },
+                    { icon: "preferences-system-symbolic", title: "Control del sistema", body: "Cambia ajustes, lee tus archivos o háblale por el micrófono." },
                     { icon: "starred-symbolic",            title: "A tu estilo",         body: "Elige entre expresiones animadas o modo cristal abstracto." }
                 ]
                 Rectangle {

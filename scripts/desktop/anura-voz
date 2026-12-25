@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
-# AnuraOS: el oído y la voz de Ribbit. Todo ocurre en este equipo: el audio vive en la memoria y se borra al terminar.
-#   anura-voz estado                 oir <0|1> · hablar <0|1> · modelo <base|precisa|> (separado por tabuladores)
+# AnuraOS: el oído de Ribbit. Todo ocurre en este equipo: el audio vive en la memoria y se borra al terminar.
+#   anura-voz estado                 oir <0|1> · modelo <base|precisa|> (separado por tabuladores)
 #   anura-voz preparar [base|precisa]  instala el motor (whisper.cpp) y baja el modelo, contando el avance
-#   anura-voz preparar-hablar        instala la voz en español (RHVoice)
 #   anura-voz escuchar               graba hasta un silencio y escribe lo que oyó
-#   anura-voz decir                  lee en voz alta lo que llegue por la entrada
 #   anura-voz quitar                 borra los modelos descargados
 # «escuchar» va contando: nivel <0-1> · oyendo · transcribiendo · texto <…> · error <…>. Entrada: «fin» corta la
 # grabación y transcribe; «cancelar» la descarta.
@@ -164,44 +162,23 @@ def escuchar():
     return 0
 
 
-def decir():
-    texto = re.sub(r"```.*?```", " Te dejo el comando en pantalla. ", sys.stdin.read(4000), flags=re.S)
-    texto = re.sub(r"https?://\S+", "un enlace", re.sub(r"[*_`#•|]+", " ", texto)).strip()
-    if not texto:
-        return 0
-    if not shutil.which("RHVoice-test"):
-        return 3
-    p = subprocess.Popen(["RHVoice-test", "-p", "mateo", "-r", "105"], stdin=subprocess.PIPE, stderr=subprocess.DEVNULL)
-    signal.signal(signal.SIGTERM, lambda *_: (p.kill(), sys.exit(0)))
-    p.communicate(texto.encode())
-    return p.returncode
-
-
 def main():
     a = sys.argv[1:] or [""]
     if a[0] == "estado":
         di("oir", int(bool(shutil.which("whisper-cli") and modelo())))
-        di("hablar", int(bool(shutil.which("RHVoice-test"))))
         di("modelo", modelo())
         return 0
     if a[0] == "preparar":
         return preparar(a[1] if len(a) > 1 else "base")
-    if a[0] == "preparar-hablar":
-        if not shutil.which("RHVoice-test"):
-            instala(["hablar"])
-        di("fin", "ok", "Ribbit ya puede leerte sus respuestas")
-        return 0
     if a[0] == "escuchar":
         return escuchar()
-    if a[0] == "decir":
-        return decir()
     if a[0] == "quitar":
         for m in MODELOS:
             for f in (ruta(m), ruta(m) + ".part"):
                 if os.path.exists(f):
                     os.remove(f)
         return 0
-    print("Uso: anura-voz estado|preparar [base|precisa]|preparar-hablar|escuchar|decir|quitar", file=sys.stderr)
+    print("Uso: anura-voz estado|preparar [base|precisa]|escuchar|quitar", file=sys.stderr)
     return 2
 
 
