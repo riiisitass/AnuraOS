@@ -148,7 +148,9 @@ grep -q '^GRUB_CMDLINE_LINUX_DEFAULT=.*vt.global_cursor_default' "$T/etc/default
 [[ -n $(os-prober 2>/dev/null || true) ]] || sed -i -E "s/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=2/" "$T/etc/default/grub"
 # sin «Loading Linux…» entre el menú y Plymouth (el gancho de pacman lo repite en cada actualización de grub)
 [[ -x $T/usr/share/libalpm/scripts/anura-grub-silencio ]] && ANURA_GRUB_SIN_REGENERAR=1 "$T/usr/share/libalpm/scripts/anura-grub-silencio" "$T"
-grub-mkconfig -o "$T/boot/grub/grub.cfg"
+# en el idioma elegido: el instalador corre sin él y el menú quedaba con «Advanced options»
+idioma=$(sed -n 's/^LANG=//p' "$T/etc/locale.conf" 2>/dev/null | tr -d '"' | tail -1 || true)
+env -u LC_ALL -u LC_MESSAGES -u LANGUAGE LANG="${idioma:-C.UTF-8}" grub-mkconfig -o "$T/boot/grub/grub.cfg"
 
 msg "9. Firmando GRUB y los kernels con llaves propias (Secure Boot)"
 # Solo se crean las llaves y se firma: no se enrola nada. El usuario las enrola cuando quiera desde

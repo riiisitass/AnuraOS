@@ -57,6 +57,14 @@ ribbit_paso() {  # <clave> <texto>
     if ((RIBBIT_PROGRESO)); then ribbit_tsv paso "$1" "$2"; else ribbit_say info "$2"; fi
 }
 
+# Regenera el menú de arranque en el idioma del sistema. sudo y pkexec quitan LANG, y la barra de progreso pide los
+# mensajes en inglés para leerlos: sin esto el menú quedaba con «Advanced options» en vez de «Opciones avanzadas».
+ribbit_grub_mkconfig() {
+    local idioma
+    idioma=$(sed -n 's/^LANG=//p' "$RIBBIT_ROOT/etc/locale.conf" 2>/dev/null | tr -d '"' | tail -1)
+    env -u LC_ALL -u LC_MESSAGES -u LANGUAGE LANG="${idioma:-C.UTF-8}" grub-mkconfig -o "$RIBBIT_ROOT/boot/grub/grub.cfg"
+}
+
 ribbit_aviso() {
     if ((RIBBIT_PROGRESO)); then ribbit_tsv aviso "$1"; else ribbit_say warn "$1"; fi
 }
