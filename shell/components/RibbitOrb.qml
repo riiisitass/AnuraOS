@@ -14,7 +14,8 @@ import "../services"
 // un reproductor para Quickshell. Un video por estado pesaría más y no podría mirar al mouse ni seguir la música.
 //
 // Costo: un solo reloj por Ribbit y solo mientras se ve. Con `still` queda quieto y despierta un instante para
-// parpadear o cambiar de cara. En Modo Ligero y en Modo Juego se comporta siempre así.
+// parpadear o cambiar de cara. En Modo Ligero, en Modo Juego y
+// en equipos que no alcanzan a dibujarlo fluido se comporta siempre así.
 Item {
     id: root
 
@@ -39,7 +40,7 @@ Item {
     implicitHeight: size
 
     readonly property string _dir: "../assets/ribbit/avatar/"
-    readonly property bool _calm: still || Prefs.lightMode || SystemStatus.gameMode
+    readonly property bool _calm: still || Ribbit.weak || Prefs.lightMode || SystemStatus.gameMode
     readonly property bool _live: visible && opacity > 0
     readonly property bool _dance: _live && state === "baila"
     // qué cuerpo y qué ojos usa cada estado
@@ -72,7 +73,7 @@ Item {
     property real _wy: 0
     property real _wake: 0               // en reposo: cuánto le queda despierto
 
-    readonly property bool _moves: _live && !_faceless && (!_calm || _wake > 0 || _dance || talking) || _live && _faceless && _wake > 0
+    readonly property bool _moves: _live && !_faceless && (!_calm || _wake > 0 || (_dance || talking) && !Ribbit.weak) || _live && _faceless && _wake > 0
 
     Component.onCompleted: { _eyes = _face; front.face = _face }
     onStateChanged: {
@@ -100,7 +101,15 @@ Item {
         onTriggered: { interval = 3800 + Math.random() * 4200; root._blink = 0; root._wake = 0.32 }
     }
 
-    FrameAnimation { running: root._moves; onTriggered: root._step(Math.min(frameTime, 0.05)) }
+    property real _slow: 0               // segundos seguidos por debajo de 22 cuadros
+    FrameAnimation {
+        running: root._moves
+        onTriggered: {
+            root._step(Math.min(frameTime, 0.05))
+            root._slow = frameTime > 0.045 ? root._slow + Math.min(frameTime, 0.2) : Math.max(0, root._slow - frameTime)
+            if (root._slow > 1.5) { root._slow = 0; Ribbit.tired() }
+        }
+    }
 
     function _step(dt) {
         const s = state, calm = _calm && !_dance

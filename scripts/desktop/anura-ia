@@ -9,9 +9,10 @@ responde() { curl -sf --max-time 2 "$api/api/version" >/dev/null 2>&1; }
 encender() {
     responde && return 0
     command -v ollama >/dev/null || return 3
+    # con menos prioridad que el escritorio: sin gráfica compatible, el modelo ocupa todos los núcleos mientras piensa
     systemctl --user reset-failed anura-ia.service 2>/dev/null
     systemctl --user is-active --quiet anura-ia.service ||
-        systemd-run --user --quiet --collect --unit=anura-ia -E OLLAMA_HOST=127.0.0.1:11434 \
+        systemd-run --user --quiet --collect --unit=anura-ia -p Nice=5 -p CPUWeight=40 -E OLLAMA_HOST=127.0.0.1:11434 \
             -E OLLAMA_MAX_LOADED_MODELS=1 -E OLLAMA_NUM_PARALLEL=1 -E OLLAMA_FLASH_ATTENTION=1 \
             "$(command -v ollama)" serve || return 1
     for _ in $(seq 1 60); do responde && return 0; sleep 0.25; done

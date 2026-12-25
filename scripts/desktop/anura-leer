@@ -1,0 +1,210 @@
+#!/usr/bin/env python3
+# AnuraOS: saca el texto de un archivo para que Ribbit lo lea. Todo pasa en este equipo; no abre conexiones.
+#   anura-leer <archivo>     imprime un JSON: {"nombre", "tipo", "texto", "detalle", "cortado", "imagen"} o {"error"}
+# Texto y código, PDF (con OCR si viene escaneado), Word, PowerPoint, Excel, LibreOffice, EPUB, web e imágenes (OCR).
+import base64, html, io, json, os, re, subprocess, sys, tempfile, zipfile
+import xml.etree.ElementTree as ET
+
+TOPE = 240_000                  # letras que se conservan (unas 80 páginas)
+PESO = 200 * 1024 * 1024
+FOTO = {".png", ".jpg", ".jpeg", ".jfif", ".webp", ".bmp", ".gif", ".tif", ".tiff", ".avif", ".heic", ".heif"}
+
+
+class Falla(Exception):
+    pass
+
+
+def corre(orden, entrada=None, seg=60):
+    try:
+        r = subprocess.run(orden, input=entrada, capture_output=True, timeout=seg)
+    except FileNotFoundError:
+        raise Falla(f"Falta el programa {orden[0]}")
+    except subprocess.TimeoutExpired:
+        raise Falla("Tardó demasiado en leerse")
+    return r.returncode, r.stdout.decode("utf-8", "replace")
+
+
+def ocr(ruta):
+    return corre(["tesseract", ruta, "-", "-l", "spa+eng"])[1].strip()
+
+
+def de_texto(ruta):
+    with open(ruta, "rb") as f:
+        b = f.read(TOPE * 4)
+    if b[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        return b.decode("utf-16", "replace")
+    if b"\0" in b[:8192]:
+        raise Falla("No es un archivo de texto: no sé leerlo")
+    try:
+        return b.decode("utf-8-sig")
+    except UnicodeDecodeError as e:
+        # un corte a mitad de letra al final no cuenta como otra codificación
+        return b[:e.start].decode("utf-8-sig") if e.start > len(b) - 4 else b.decode("cp1252", "replace")
+
+
+def de_pdf(ruta):
+    rc, info = corre(["pdfinfo", "--", ruta])
+    if rc:
+        raise Falla("El PDF está dañado o pide contraseña")
+    n = int((re.search(r"^Pages:\s+(\d+)", info, re.M) or [0, "1"])[1])
+    t = corre(["pdftotext", "-enc", "UTF-8", "-l", "400", "--", ruta, "-"])[1].replace("\f", "\n")
+    paginas = f"{n} página" + ("" if n == 1 else "s")
+    if len(re.sub(r"\s", "", t)) >= 20 * min(n, 5):
+        return t, paginas
+    # escaneado: se leen con OCR las primeras páginas (cada una tarda un par de segundos)
+    k, partes = min(n, 8), []
+    with tempfile.TemporaryDirectory(dir=os.environ.get("XDG_RUNTIME_DIR")) as d:
+        corre(["pdftoppm", "-r", "150", "-gray", "-l", str(k), "-png", "--", ruta, d + "/p"])
+        for f in sorted(os.listdir(d)):
+            partes.append(ocr(os.path.join(d, f)))
+    return "\n\n".join(partes), paginas + (f", escaneado: leí las primeras {k}" if n > k else ", escaneado")
+
+
+def xml(z, nombre):
+    if z.getinfo(nombre).file_size > 60 * 1024 * 1024:
+        raise Falla("El documento es demasiado grande")
+    b = z.read(nombre)
+    if b"<!ENTITY" in b[:4096]:
+        raise Falla("El documento trae contenido que no es seguro abrir")
+    return ET.fromstring(b)
+
+
+def sin_ns(e):
+    return e.tag.rsplit("}", 1)[-1]
+
+
+def parrafos(raiz, parrafo=("p",), hoja=("t",)):
+    """Texto de cada párrafo (Word y PowerPoint)."""
+    r = []
+    for p in raiz.iter():
+        if sin_ns(p) in parrafo:
+            r.append("".join((e.text or "") if sin_ns(e) in hoja else "\t" if sin_ns(e) == "tab" else "\n" if sin_ns(e) == "br" else ""
+                             for e in p.iter()))
+    return "\n".join(r)
+
+
+def numero(n):
+    return int((re.search(r"(\d+)\.\w+$", n) or [0, "0"])[1])
+
+
+def de_excel(z):
+    comunes = []
+    if "xl/sharedStrings.xml" in z.namelist():
+        comunes = ["".join(t.text or "" for t in s.iter() if sin_ns(t) == "t") for s in xml(z, "xl/sharedStrings.xml") if sin_ns(s) == "si"]
+    r = []
+    for h in sorted((n for n in z.namelist() if re.fullmatch(r"xl/worksheets/sheet\d+\.xml", n)), key=numero):
+        r.append(f"Hoja {numero(h)}")
+        for fila in (e for e in xml(z, h).iter() if sin_ns(e) == "row"):
+            celdas = []
+            for c in fila:
+                v = next((x.text or "" for x in c.iter() if sin_ns(x) in ("v", "t")), "")
+                if c.get("t") == "s" and v.isdigit() and int(v) < len(comunes):
+                    v = comunes[int(v)]
+                celdas.append(v)
+            if any(celdas):
+                r.append("\t".join(celdas))
+    return "\n".join(r)
+
+
+def sin_etiquetas(t):
+    t = re.sub(r"(?is)<(script|style|head)\b.*?</\1>", " ", t)
+    t = re.sub(r"(?i)<(br|/p|/div|/li|/h\d|/tr)\b[^>]*>", "\n", t)
+    return html.unescape(re.sub(r"<[^>]+>", " ", t))
+
+
+def de_zip(ruta, ext):
+    try:
+        with zipfile.ZipFile(ruta) as z:
+            if ext == ".docx":
+                return parrafos(xml(z, "word/document.xml")), "documento de Word"
+            if ext == ".pptx":
+                hojas = sorted((n for n in z.namelist() if re.fullmatch(r"ppt/slides/slide\d+\.xml", n)), key=numero)
+                return "\n\n".join(f"Diapositiva {i}\n" + parrafos(xml(z, n)) for i, n in enumerate(hojas, 1)), f"{len(hojas)} diapositivas"
+            if ext == ".xlsx":
+                return de_excel(z), "planilla"
+            if ext == ".epub":
+                t, partes = 0, []
+                for n in sorted(n for n in z.namelist() if n.lower().endswith((".xhtml", ".html", ".htm"))):
+                    if t > TOPE or z.getinfo(n).file_size > 8 * 1024 * 1024:
+                        continue
+                    partes.append(sin_etiquetas(z.read(n).decode("utf-8", "replace")))
+                    t += len(partes[-1])
+                return "\n\n".join(partes), "libro"
+            raiz = xml(z, "content.xml")            # odt, odp, ods
+            return "\n".join("".join(e.itertext()) for e in raiz.iter() if sin_ns(e) in ("p", "h")), "documento de LibreOffice"
+    except (zipfile.BadZipFile, KeyError, ET.ParseError):
+        raise Falla("El documento está dañado o tiene contraseña")
+
+
+def de_foto(ruta):
+    """(texto por OCR, medidas, copia chica en base64 para un modelo que sepa ver)."""
+    from PIL import Image, ImageOps
+    try:
+        import pillow_heif
+        pillow_heif.register_heif_opener()
+    except ImportError:
+        pass
+    try:
+        im = ImageOps.exif_transpose(Image.open(ruta))
+        medidas = f"{im.width} × {im.height}"
+        im = im.convert("RGB")
+    except Exception:
+        raise Falla("No pude abrir la imagen")
+    with tempfile.NamedTemporaryFile(suffix=".png", dir=os.environ.get("XDG_RUNTIME_DIR")) as f:
+        g = im.convert("L")
+        k = 2 if max(g.size) < 1400 else min(1, 3000 / max(g.size))    # tesseract lee mal la letra chica
+        g.resize((max(1, int(g.width * k)), max(1, int(g.height * k)))).save(f.name)
+        texto = ocr(f.name)
+    im.thumbnail((896, 896))
+    b = io.BytesIO()
+    im.save(b, "JPEG", quality=85)
+    return texto, medidas, base64.b64encode(b.getvalue()).decode()
+
+
+def lee(ruta):
+    if os.path.isdir(ruta):
+        raise Falla("Es una carpeta: suéltame los archivos de a uno")
+    if not os.path.isfile(ruta):
+        raise Falla("No encuentro ese archivo")
+    if not os.access(ruta, os.R_OK):
+        raise Falla("No tengo permiso para leerlo")
+    peso = os.path.getsize(ruta)
+    if peso == 0:
+        raise Falla("El archivo está vacío")
+    if peso > PESO:
+        raise Falla("Pesa demasiado para leerlo (más de 200 MB)")
+    ext, imagen = os.path.splitext(ruta)[1].lower(), ""
+    with open(ruta, "rb") as f:
+        cabeza = f.read(8)
+    if ext == ".pdf" or cabeza.startswith(b"%PDF"):
+        tipo, (texto, detalle) = "pdf", de_pdf(ruta)
+    elif ext in FOTO:
+        tipo = "imagen"
+        texto, detalle, imagen = de_foto(ruta)
+    elif ext in (".docx", ".pptx", ".xlsx", ".odt", ".odp", ".ods", ".epub"):
+        tipo, (texto, detalle) = "documento", de_zip(ruta, ext)
+    elif ext in (".doc", ".xls", ".ppt"):
+        raise Falla("Es un formato antiguo de Office: guárdalo como " + ext + "x y vuelve a soltarlo")
+    else:
+        texto, tipo, detalle = de_texto(ruta), "texto", ""
+        if ext in (".html", ".htm"):
+            texto = sin_etiquetas(texto)
+    texto = re.sub(r"\n{3,}", "\n\n", re.sub(r"[ \t]+\n", "\n", texto.replace("\r\n", "\n").replace("\r", "\n"))).strip()
+    if not texto and tipo != "imagen":
+        raise Falla("No encontré texto en el archivo")
+    n = len(texto.split())
+    palabras = f"{n:,} palabra".replace(",", ".") + ("" if n == 1 else "s")
+    return {"nombre": os.path.basename(ruta), "tipo": tipo, "texto": texto[:TOPE], "detalle": " · ".join(x for x in (detalle, palabras if n else "sin texto") if x),
+            "cortado": len(texto) > TOPE, "imagen": imagen}
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        sys.exit("Uso: anura-leer <archivo>")
+    try:
+        r = lee(sys.argv[1])
+    except Falla as e:
+        r = {"error": str(e)}
+    except Exception as e:                      # un archivo raro no debe dejar a Ribbit esperando
+        r = {"error": f"No pude leerlo ({type(e).__name__})"}
+    print(json.dumps(r, ensure_ascii=False))

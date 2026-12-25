@@ -410,6 +410,15 @@ PanelWindow {
                                        ["No se pudo mover a la papelera", "Puede estar en uso o en un disco sin papelera"])
                         }
                     }
+                    // un archivo sobre Ribbit: se lo muestras y abre su panel para leerlo
+                    DropArea {
+                        anchors.fill: parent
+                        enabled: slot.modelData.id === "ribbit"
+                        keys: ["text/uri-list"]
+                        onEntered: d => { slot.dropHover = d.hasUrls; Doc.offered = d.hasUrls; d.accept(Qt.CopyAction) }
+                        onExited: { slot.dropHover = false; Doc.offered = false }
+                        onDropped: d => { slot.dropHover = false; Doc.offered = false; d.accept(Qt.CopyAction); Doc.drop(d.urls, "") }
+                    }
                     // separador entre Inicio/Ribbit y las apps, y otro que aparta solo la papelera: las apps abiertas
                     // sin fijar siguen a las fijas (tras un separador parecían estar en la zona de la papelera)
                     readonly property bool sepAfter: (index === 1 && dock.apps.length > 2)
@@ -522,7 +531,7 @@ PanelWindow {
                             glow: false; reactive: false
                             // discreto en reposo; muestra la cara mientras responde o siente algo, y baila al empezar una canción
                             still: true; talking: Ribbit.talking
-                            state: Ribbit.glance !== "" ? Ribbit.glance : Ribbit.newSong ? "baila" : "minimalista"
+                            state: Ribbit.glance !== "" && !Ribbit.panelOpen ? Ribbit.glance : Ribbit.newSong ? "baila" : "minimalista"
                         }
                         // notificaciones sin leer de esta app (como el globito rojo de macOS)
                         Rectangle {

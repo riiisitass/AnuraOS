@@ -11,6 +11,7 @@ Item {
 
     required property string role
     required property string text
+    property string file: ""        // el archivo del que se preguntaba
     property string at: ""          // hora en que se escribió (HH:mm)
     property real maxWidth: 300
     readonly property bool mine: role === "user"
@@ -27,8 +28,8 @@ Item {
         anchors.right: root.mine ? parent.right : undefined
         anchors.left: root.mine ? undefined : parent.left
         anchors.leftMargin: Theme.space1; anchors.rightMargin: Theme.space1
-        width: implicitWidth
-        text: (root.mine ? "Tú" : "Ribbit") + " · " + root.at
+        width: Math.min(implicitWidth, root.maxWidth); elide: Text.ElideMiddle
+        text: (root.mine ? "Tú" : "Ribbit") + " · " + root.at + (root.file ? " · " + root.file : "")
         color: Theme.textSecondary; font.pixelSize: Theme.labelSize - 1
     }
 
