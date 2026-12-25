@@ -2,7 +2,7 @@
 # AnuraOS: saca el texto de un archivo para que Ribbit lo lea. Todo pasa en este equipo; no abre conexiones.
 #   anura-leer <archivo>     imprime un JSON: {"nombre", "tipo", "texto", "detalle", "cortado", "imagen"} o {"error"}
 # Texto y código, PDF (con OCR si viene escaneado), Word, PowerPoint, Excel, LibreOffice, EPUB, web e imágenes (OCR).
-import base64, html, io, json, os, re, subprocess, sys, tempfile, zipfile
+import base64, html, io, json, os, re, signal, subprocess, sys, tempfile, zipfile
 import xml.etree.ElementTree as ET
 
 TOPE = 240_000                  # letras que se conservan (unas 80 páginas)
@@ -201,6 +201,7 @@ def lee(ruta):
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         sys.exit("Uso: anura-leer <archivo>")
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))      # si se cambia de archivo, borra sus temporales antes de irse
     try:
         r = lee(sys.argv[1])
     except Falla as e:
