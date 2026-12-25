@@ -26,7 +26,7 @@ Singleton {
         [/overlay superKey/, "Abrir el menú Inicio (soltar Super)"], [/overlay\("launcher"\)/, "Abrir el lanzador"],
         [/exec_cmd\(terminal\)/, "Abrir la terminal"], [/exec_cmd\(files\)/, "Abrir Archivos"],
         [/lock-session|anura-bloquear/, "Bloquear la pantalla"], [/overlay\("session"\)/, "Menú de sesión"],
-        [/ribbit-capsule/, "Preguntar a Ribbit"], [/ribbit-panel/, "Abrir la conversación con Ribbit"],
+        [/ribbit-capsule/, "Preguntar a Ribbit"], [/ribbit-panel/, "Abrir la conversación con Ribbit"], [/ribbit voice/, "Hablarle a Ribbit"],
         [/overlay\("keys"\)/, "Ver los atajos"], [/overlay\("dashboard"\)/, "Panel de inicio"],
         [/overlay\("wallpapers"\)/, "Fondos de pantalla"], [/missioncenter/, "Administrador de tareas"],
         [/app personalizar/, "Abrir Personalizar"], [/window\.close/, "Cerrar la ventana"],

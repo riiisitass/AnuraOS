@@ -318,6 +318,8 @@ ShellRoot {
         // un archivo para leer (Archivos › «Preguntar a Ribbit»); con tarea la hace al tiro
         function file(path: string): void { Doc.open(path, "") }
         function summary(path: string): void { Doc.open(path, "Resume este archivo") }
+        // hablarle: abre la cápsula con el micrófono encendido; de nuevo, termina
+        function voice(): void { Ribbit.listen() }
         function screen(): void { Doc.screen("Resume lo que hay aquí") }
         // para las pruebas: qué cara tiene y qué fue lo último que dijo
         function status(): string { const n = Ribbit.messages.count; return JSON.stringify({ busy: Ribbit.busy || Doc.reading, face: Ribbit.orbState, stage: Ribbit.stage, file: Doc.name, n: n, last: n ? Ribbit.messages.get(n - 1).text : "" }) }

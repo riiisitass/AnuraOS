@@ -41,9 +41,9 @@ Singleton {
 
     // La cara de Ribbit, en un solo lugar (components/RibbitOrb.qml la dibuja). Lo que está pasando manda sobre el ánimo:
     // piensa mientras el modelo trabaja, habla al responder, escucha si escribes, se confunde si algo falla.
-    readonly property string glance: Doc.offered ? "escuchando" : Doc.reading ? "pensando" : busy ? (streaming ? "quieto" : "pensando") : mood !== "" ? mood : error ? "confundido" : happy ? "feliz" : ""
+    readonly property string glance: Doc.offered || Voice.listening ? "escuchando" : Doc.reading || Voice.transcribing ? "pensando" : busy ? (streaming ? "quieto" : "pensando") : mood !== "" ? mood : error ? "confundido" : happy ? "feliz" : ""
     readonly property string orbState: glance !== "" ? glance : typing ? "escuchando" : dancing ? "baila" : "quieto"
-    readonly property bool talking: busy && streaming
+    readonly property bool talking: busy && streaming || Voice.speaking
     // suena música: baila. En Modo Juego no, que ahí todo es para el juego
     readonly property bool dancing: Media.playing && !SystemStatus.gameMode && !Prefs.lightMode
     readonly property string busyLabel: stage !== "" ? "Ribbit · " + stage : streaming ? "Ribbit · Escribiendo…" : "Ribbit · Pensando…"
@@ -76,7 +76,8 @@ Singleton {
         if (panelOpen) say(pick(["¡Ya, ya! Que me mareo.", "Croac… me estás apretando la pancita.", "¡Oye! Eso me hace cosquillas."]))
     }
     function pick(l) { return l[Math.floor(Math.random() * l.length)] }
-    function say(t) { messages.append({ role: "assistant", text: t, at: Qt.formatTime(new Date(), "HH:mm") }) }
+    // action: botón que acompaña al mensaje («voz» = instalar el oído)
+    function say(t, action) { messages.append({ role: "assistant", text: t, action: action || "", at: Qt.formatTime(new Date(), "HH:mm") }) }
 
     // ── Motor: si Ollama está instalado pero apagado, se enciende solo ──
     property bool starting: false
@@ -475,6 +476,23 @@ Singleton {
         function onFailed(why) { Overlays.open("ribbit-panel"); root.say(why + (/[.!?]$/.test(why) ? "" : ".")); root.error = true; errorReset.restart() }
     }
 
+    // ── Voz: lo que se dijo se pregunta igual que si se hubiera escrito ──
+    property bool _spoken: false          // la pregunta vino hablada: la respuesta también se dice
+    function listen() { if (Overlays.active !== "ribbit-panel") Overlays.open("ribbit-capsule"); Voice.toggle() }
+    Connections {
+        target: Voice
+        function onHeard(t) { if (root.busy) { root.draft = t; return } Overlays.open("ribbit-panel"); root._spoken = true; root.send(t) }
+        function onNeeded() {
+            Overlays.open("ribbit-panel")
+            root.say(Voice.preparing ? "Todavía estoy instalando mi oído; te aviso apenas pueda escucharte."
+                : "Para oírte necesito un modelo de voz que funciona dentro de tu equipo: son unos 60 MB, una sola vez. Lo que digas no sale de aquí ni queda grabado.", "voz")
+        }
+    }
+    function answered(t) {
+        if (_spoken && Prefs.ribbitSpeak && Voice.canSpeak) Voice.say(t)
+        _spoken = false
+    }
+
     // «Preguntar a Ribbit» desde una captura o la vista rápida: explica un error o resume un texto
     function explain(text) {
         text = (text || "").trim()
@@ -526,7 +544,7 @@ Singleton {
         messages.append({ role: "user", text: text, prompt: job && !job.system ? job.prompt : "", file: job && job.file || "", at: Qt.formatTime(new Date(), "HH:mm") })
         const local = job ? "" : localAction(text)
         if (local) {
-            messages.append({ role: "assistant", text: local, at: Qt.formatTime(new Date(), "HH:mm") })
+            say(local); answered(local)
             happy = true; happyReset.restart()
             if (!panelOpen) unread = true
             return
@@ -607,7 +625,7 @@ Singleton {
                 online = true
                 happy = true; happyReset.restart()
                 if (!panelOpen) unread = true
-                replied()
+                replied(); answered(acc)
             } else if (!_stopped) {
                 error = true
                 // Ollama respondió pero el modelo no (tardó o se quedó sin memoria): no culpar al servicio
