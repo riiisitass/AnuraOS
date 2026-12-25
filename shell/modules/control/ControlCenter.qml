@@ -52,11 +52,14 @@ OverlayWindow {
         property bool secure: false
         stdinEnabled: true
         command: ["anura-wifi", "conectar", ssid]
-        onStarted: write("\n")
+        onStarted: { SystemStatus.joining = ssid; write("\n") }
         // 10 y 11: falta la clave o cambió. Cualquier otro fallo (fuera de alcance…) no toca la red guardada
         onExited: code => {
-            if ((code === 10 || code === 11) && win.open) Overlays.open("network")
-            else if (code === 10 || code === 11) Notifs.toast("Falta la contraseña", "Escríbela en el panel de Red para conectarte a " + ssid, "network-wireless-offline-symbolic")
+            const n = ssid
+            SystemStatus.joining = ""
+            if ((code === 10 || code === 11) && win.open) SystemStatus.typeKey(n)
+            else if (code === 10 || code === 11) Notifs.toast("Falta la contraseña", "Escríbela en el panel de Red para conectarte a " + n, "network-wireless-offline-symbolic",
+                                                              { actions: [{ t: "Escribirla", a: () => SystemStatus.typeKey(n) }], tap: () => SystemStatus.typeKey(n) })
             else if (code !== 0) Notifs.toast("No se pudo conectar", ssid + " no respondió", "network-wireless-offline-symbolic")
             wifiList.running = true
         }

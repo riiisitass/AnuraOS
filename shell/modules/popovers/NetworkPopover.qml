@@ -19,11 +19,24 @@ PopoverCard {
     property var info: ({ ip: "—", speed: "—", signal: "—", security: "", ssid: "" })
     property var networks: []           // [{ ssid, signal, security, inUse }]
     property string _netKey: ""
+    // la red que pide contraseña va arriba aunque su señal sea baja. No es un enlace directo: al cambiar se rehacen
+    // las filas, y eso no puede pasar a mitad de un intento
+    property string first: ""
+    function place() {
+        if (!open || working) return
+        first = SystemStatus.askKey || SystemStatus.badKey
+        if (SystemStatus.askKey !== "") networks = networks.slice()
+    }
+    Connections {
+        target: SystemStatus
+        function onAskKeyChanged() { if (SystemStatus.askKey !== "") pop.place() }
+        function onBadKeyChanged() { if (SystemStatus.badKey !== "" && !pop.typing) pop.place() }
+    }
     property bool typing: false         // hay una clave a medio escribir
 
     onOpenChanged: {
-        if (open) { tab = Overlays.netTab; refresh(); ping = "…"; pinger.running = true; if (tab === 1) btSearch() }
-        else { btStop(); Overlays.netTab = 0; if (pairProc.running) pairProc.running = false }
+        if (open) { tab = Overlays.netTab; place(); refresh(); ping = "…"; pinger.running = true; if (tab === 1) btSearch() }
+        else { btStop(); Overlays.netTab = 0; SystemStatus.askKey = ""; if (pairProc.running) pairProc.running = false }
     }
     Connections { target: Overlays; function onNetTabChanged() { if (pop.open) pop.tab = Overlays.netTab } }
     onTabChanged: if (open) { if (tab === 1) btSearch(); else btStop() }
@@ -337,42 +350,77 @@ PopoverCard {
         onClicked: SystemStatus.restartWifi()
     }
     Repeater {
-        model: pop.tab === 0 && !pop.wifiOff ? pop.networks.filter(n => !n.inUse).slice(0, 5) : []
+        model: pop.tab === 0 && !pop.wifiOff ? pop.networks.filter(n => !n.inUse).sort((a, b) => (b.ssid === pop.first) - (a.ssid === pop.first)).slice(0, 5) : []
         Rectangle {
             id: net
             required property var modelData
             // primero intenta con la clave guardada; si falla y la red es protegida, pide la contraseña aquí mismo
+            readonly property string ssid: modelData.ssid
             property bool asking: false
             property bool reveal: false
             property bool busy: false
-            onAskingChanged: pop.typing = asking
-            onBusyChanged: pop.working = busy
-            Component.onDestruction: { if (asking) pop.typing = false; if (busy) pop.working = false }
-            function tryKey(k) { if (busy) return; busy = true; tryConn.key = k; tryConn.running = true }
+            property bool done: false       // conectada: visto verde un momento y se cierra el panel
+            property string wrong: ""       // qué falló, escrito bajo el campo
+            readonly property bool stale: SystemStatus.badKey === ssid
+            onAskingChanged: { pop.typing = asking; if (asking) Qt.callLater(() => pw.forceActiveFocus()); else wrong = "" }
+            onDoneChanged: pop.working = done
+            onBusyChanged: { pop.working = busy; SystemStatus.joining = busy ? ssid : "" }
+            Component.onDestruction: { if (asking) pop.typing = false; if (busy || done) { pop.working = false; SystemStatus.joining = "" } }
+            function tryKey(k) { if (busy || done) return; wrong = ""; busy = true; tryConn.key = k; tryConn.running = true }
+            // viene del aviso «¿cambió la contraseña?» o del Centro de control: el campo ya abierto
+            function claim() { if (pop.open && SystemStatus.askKey === ssid) { SystemStatus.askKey = ""; asking = true } }
+            Component.onCompleted: claim()
+            readonly property string note: done ? "Conectado" : busy ? (tryConn.typed ? "Comprobando la contraseña…" : "Conectando…")
+                                         : wrong !== "" ? wrong : stale ? (asking ? "La guardada ya no sirve: escribe la nueva" : "La contraseña guardada ya no sirve") : ""
+            readonly property color noteInk: done ? Theme.success : busy ? Theme.accentPurple : Theme.error
             width: pop.cardWidth - Theme.space4 * 2
-            height: asking ? 38 + 44 : 38
+            readonly property int head: note !== "" ? 50 : 38
+            height: head + (asking ? 44 : 0)
             Behavior on height { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
             clip: true
             radius: Theme.radiusXs + 2
-            color: nh.hovered || asking ? Theme.hoverTint : "transparent"
+            color: done ? Qt.alpha(Theme.success, 0.14) : busy ? Qt.alpha(Theme.accentPurple, 0.14) : nh.hovered || asking ? Theme.hoverTint : "transparent"
             Behavior on color { ColorAnimation { duration: Motion.fast } }
             Item {
-                width: parent.width; height: 38
+                width: parent.width; height: net.head
                 Icon { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; size: 16
                     themeName: "network-wireless-signal-" + (net.modelData.signal > 75 ? "excellent" : net.modelData.signal > 50 ? "good" : net.modelData.signal > 25 ? "ok" : "weak") + "-symbolic" }
-                Txt { x: 40; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 80; text: net.busy ? net.modelData.ssid + " · conectando…" : net.modelData.ssid; elide: Text.ElideRight }
+                Column {
+                    x: 40; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 80
+                    Txt { width: parent.width; text: net.ssid; elide: Text.ElideRight; font.weight: net.busy || net.done ? Font.DemiBold : Font.Normal }
+                    Txt { visible: net.note !== ""; width: parent.width; text: net.note; elide: Text.ElideRight; color: net.noteInk; font.pixelSize: Theme.labelSize; font.weight: Font.Medium }
+                }
+                // a la derecha: candado, rueda mientras conecta, visto al lograrlo
+                Spinner { anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter } visible: net.busy }
                 Icon { anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
-                    visible: net.modelData.security !== ""; themeName: "system-lock-screen-symbolic"; size: 12; color: Theme.textSecondary }
+                    visible: net.done; themeName: "object-select-symbolic"; size: 16; tinted: true; color: Theme.success }
+                Icon { anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                    visible: net.modelData.security !== "" && !net.busy && !net.done; themeName: "system-lock-screen-symbolic"; size: 12; color: Theme.textSecondary }
                 HoverHandler { id: nh; cursorShape: Qt.PointingHandCursor }
-                TapHandler { onTapped: net.asking ? net.asking = false : net.tryKey("") }
+                TapHandler { onTapped: { if (net.busy || net.done) return; if (net.asking) net.asking = false; else if (net.stale) net.asking = true; else net.tryKey("") } }
             }
             Rectangle {
-                x: Theme.space2; y: 38; width: parent.width - Theme.space2 * 2 - go.width - Theme.space2; height: 36; radius: Theme.radiusXs + 2
-                color: Theme.glassBase; border.width: 1; border.color: pw.activeFocus ? Qt.alpha(Theme.accentPurple, 0.6) : Theme.borderSpecular
+                id: field
+                x: Theme.space2; y: net.head; width: parent.width - Theme.space2 * 2 - go.width - Theme.space2; height: 36; radius: Theme.radiusXs + 2
+                color: Theme.glassBase; border.width: net.busy || net.wrong !== "" ? 2 : 1
+                border.color: net.done ? Theme.success : net.wrong !== "" ? Theme.error : net.busy ? Theme.accentPurple : pw.activeFocus ? Qt.alpha(Theme.accentPurple, 0.6) : Theme.borderSpecular
+                // «no»: el campo se sacude con la contraseña incorrecta
+                transform: Translate { id: nope }
+                SequentialAnimation {
+                    id: shake
+                    NumberAnimation { target: nope; property: "x"; to: -7; duration: Motion.shake }
+                    NumberAnimation { target: nope; property: "x"; to: 7; duration: Motion.nudge }
+                    NumberAnimation { target: nope; property: "x"; to: -4; duration: Motion.nudge }
+                    NumberAnimation { target: nope; property: "x"; to: 0; duration: Motion.nudge }
+                }
                 TextInput {
                     id: pw
                     anchors { left: parent.left; right: eye.left; top: parent.top; bottom: parent.bottom; leftMargin: Theme.space3; rightMargin: Theme.space1 }
                     verticalAlignment: TextInput.AlignVCenter
+                    readOnly: net.busy || net.done
+                    selectionColor: Theme.accentSolid; selectedTextColor: "white"
+                    opacity: net.busy ? 0.55 : 1
+                    onTextEdited: net.wrong = ""
                     echoMode: net.reveal ? TextInput.Normal : TextInput.Password
                     color: Theme.textPrimary; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize
                     clip: true
@@ -390,25 +438,31 @@ PopoverCard {
             }
             GlassButton {
                 id: go
-                x: parent.width - width - Theme.space2; y: 38
-                accent: true; text: "Conectar"
-                enabled: pw.text.length >= 8; opacity: enabled ? 1 : 0.5
-                onClicked: if (pw.text.length >= 8) net.tryKey(pw.text)
+                x: parent.width - width - Theme.space2; y: net.head
+                accent: !net.busy; primary: net.busy; text: net.done ? "Listo" : net.busy ? "Conectando" : "Conectar"
+                enabled: pw.text.length >= 8 && !net.busy && !net.done; opacity: enabled || net.busy || net.done ? 1 : 0.5
+                onClicked: if (pw.text.length >= 8) net.tryKey(pw.text); else if (pw.text !== "") { net.wrong = "Son 8 caracteres como mínimo"; shake.restart() }
             }
+            Timer { id: goodbye; interval: Motion.reveal; onTriggered: { pw.text = ""; net.asking = false; net.done = false; pop._netKey = ""; if (pop.open) Overlays.close(); Notifs.toast("Conectado a " + net.ssid, "La red quedó guardada", "network-wireless-symbolic") } }
             Process {
                 id: tryConn
                 property string key: ""
+                property bool typed: false
+                property bool saved: false      // ya tenía una contraseña guardada
                 // la clave va por la entrada y no como argumento: no se ve en la lista de procesos
                 stdinEnabled: true
                 command: ["anura-wifi", "conectar", net.modelData.ssid]
-                onStarted: { write(key + "\n"); key = "" }
+                onStarted: { typed = key !== ""; saved = SystemStatus.knows(net.ssid); write(key + "\n"); key = "" }
                 onExited: code => {
                     net.busy = false
-                    const n = net.modelData.ssid
-                    if (code === 0) { net.asking = false; pw.text = ""; Notifs.toast("Conectado a " + n, "La red quedó guardada", "network-wireless-symbolic"); if (pop.open) Overlays.close(); return }
+                    const n = net.ssid
+                    if (code === 0) { net.done = true; if (SystemStatus.badKey === n) SystemStatus.badKey = ""; goodbye.restart(); return }
                     if (code === 10 || code === 11) {
-                        net.asking = true; pw.forceActiveFocus()
-                        if (code === 10) Notifs.toast("Contraseña incorrecta", "Revisa la clave de " + n, "network-wireless-offline-symbolic")
+                        const typed = tryConn.typed
+                        net.asking = true
+                        if (typed) { net.wrong = "Contraseña incorrecta, revísala"; pw.selectAll(); pw.forceActiveFocus(); shake.restart() }
+                        else if (tryConn.saved) SystemStatus.badKey = n
+                        if (typed && !pop.open) Notifs.toast("Contraseña incorrecta", "Revisa la clave de " + n, "network-wireless-offline-symbolic")
                     } else Notifs.toast("No se pudo conectar", n + " no respondió. Acércate al router o prueba de nuevo", "network-wireless-offline-symbolic")
                 }
             }
