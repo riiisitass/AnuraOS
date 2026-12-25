@@ -55,9 +55,10 @@ terminal-height: "36%"
     icon_width = 24
     icon_height = 24
     item_icon_space = 18
-    item_height = 56
-    item_padding = 20
-    item_spacing = 12
+    # el borde de cada entrada (10 px) va por fuera: 30 de espacio dejan 10 entre una y otra
+    item_height = 38
+    item_padding = 32
+    item_spacing = 30
     scrollbar = false
 }
 
