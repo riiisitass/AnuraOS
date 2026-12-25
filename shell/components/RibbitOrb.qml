@@ -242,6 +242,7 @@ Item {
 
         // cada ojo va suelto: parpadea, guiña y se desliza sobre la esfera al mirar
         component Eye: Image {
+            id: eye
             property var at: [0, 0]                 // centro, en radios del orbe
             property real lid: 0
             visible: !root._faceless
@@ -250,7 +251,7 @@ Item {
             y: root.size / 2 - (at[1] + root._ly * 0.26) * root._r - height / 2
             sourceSize: Qt.size(Math.min(144, Math.ceil(width * 2)), Math.min(144, Math.ceil(width * 2)))
             smooth: true; mipmap: true
-            transform: Scale { origin.x: width / 2; origin.y: height / 2; xScale: 1 + 0.12 * lid; yScale: Math.max(0.1, 1 - 0.9 * lid) }
+            transform: Scale { origin.x: eye.width / 2; origin.y: eye.height / 2; xScale: 1 + 0.12 * eye.lid; yScale: Math.max(0.1, 1 - 0.9 * eye.lid) }
         }
         readonly property var spots: ({ quieto: [[-0.362, 0], [0.362, 0]], escuchando: [[-0.368, 0.062], [0.368, 0.062]], pensando: [[-0.352, -0.075], [0.366, 0.112]],
                                         feliz: [[-0.41, 0.06], [0.41, 0.06]], enojado: [[-0.403, 0.008], [0.403, 0.008]], enamorado: [[-0.385, 0.02], [0.385, 0.02]] })
