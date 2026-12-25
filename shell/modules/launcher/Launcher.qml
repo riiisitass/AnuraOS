@@ -214,7 +214,7 @@ OverlayWindow {
         const a = "address:0x" + h.address, ws = Hyprland.focusedWorkspace
         if (ws && h.workspace && h.workspace.name.indexOf("special:minimizadas") === 0)
             Hyprland.dispatch("hl.dsp.window.move({ workspace = '" + ws.id + "', follow = false, window = '" + a + "' })")
-        Hyprland.dispatch("hl.dsp.focus({ window = '" + a + "' })")
+        Overlays.front(a, h.address)
     }
     // { top, rest }: las terminales y Archivos van tras las apps si solo coincide el nombre de la app
     // (al escribir «terminal» casi siempre se quiere una nueva)
