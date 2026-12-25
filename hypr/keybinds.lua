@@ -20,6 +20,7 @@ hl.bind(mod .. " + SHIFT + M", overlay("session"))
 hl.bind(mod .. " + X", overlay("session"))
 hl.bind(mod .. " + A", overlay("ribbit-capsule"))
 hl.bind(mod .. " + SHIFT + A", overlay("ribbit-panel"))
+hl.bind(mod .. " + CTRL + A", hl.dsp.exec_cmd(qs .. "ribbit voice"))   -- hablarle; otra vez, termina
 hl.bind(mod .. " + F1", overlay("keys"))
 hl.bind(mod .. " + slash", overlay("keys"))
 hl.bind(mod .. " + Escape", overlay("session"))

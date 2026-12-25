@@ -11,6 +11,7 @@ Item {
 
     required property string role
     required property string text
+    property string action: ""      // "voz": ofrece instalar el oído de Ribbit
     property string file: ""        // el archivo del que se preguntaba
     property string at: ""          // hora en que se escribió (HH:mm)
     property real maxWidth: 300
@@ -113,6 +114,14 @@ Item {
                         }
                     }
                 }
+            }
+            GlassButton {
+                visible: root.action === "voz" && !Voice.canHear
+                property real naturalW: visible ? implicitWidth : 0
+                height: 32; primary: true
+                enabled: !Voice.preparing
+                text: Voice.preparing ? "Instalando…" : "Instalar"
+                onClicked: Voice.prepare("base")
             }
         }
     }

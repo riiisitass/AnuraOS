@@ -1,0 +1,209 @@
+#!/usr/bin/env python3
+# AnuraOS: el oído y la voz de Ribbit. Todo ocurre en este equipo: el audio vive en la memoria y se borra al terminar.
+#   anura-voz estado                 oir <0|1> · hablar <0|1> · modelo <base|precisa|> (separado por tabuladores)
+#   anura-voz preparar [base|precisa]  instala el motor (whisper.cpp) y baja el modelo, contando el avance
+#   anura-voz preparar-hablar        instala la voz en español (RHVoice)
+#   anura-voz escuchar               graba hasta un silencio y escribe lo que oyó
+#   anura-voz decir                  lee en voz alta lo que llegue por la entrada
+#   anura-voz quitar                 borra los modelos descargados
+# «escuchar» va contando: nivel <0-1> · oyendo · transcribiendo · texto <…> · error <…>. Entrada: «fin» corta la
+# grabación y transcribe; «cancelar» la descarta.
+import array, hashlib, math, os, re, select, shutil, signal, subprocess, sys, tempfile, time, wave
+
+BASE = "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/"
+MODELOS = {     # archivo, bytes, sha256
+    "base": ("ggml-base-q5_1.bin", 59707625, "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898"),
+    "precisa": ("ggml-small-q5_1.bin", 190085487, "ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb"),
+}
+DIR = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "anura", "modelos")
+HZ, TROZO = 16000, 1600         # 0,1 s por trozo
+AYUDANTE = "/usr/lib/anura/instalar-voz"
+
+
+def di(*c):
+    print("\t".join(str(x) for x in c), flush=True)
+
+
+def ruta(m):
+    return os.path.join(DIR, MODELOS[m][0])
+
+
+def modelo():
+    """El más preciso que esté descargado entero."""
+    return next((m for m in ("precisa", "base") if os.path.exists(ruta(m)) and os.path.getsize(ruta(m)) == MODELOS[m][1]), "")
+
+
+def hay_nvidia():
+    try:
+        return any(open(f"/sys/bus/pci/devices/{d}/vendor").read().strip() == "0x10de"
+                   and open(f"/sys/bus/pci/devices/{d}/class").read().startswith("0x03") for d in os.listdir("/sys/bus/pci/devices"))
+    except OSError:
+        return False
+
+
+def instala(que):
+    if subprocess.run(["pkexec", AYUDANTE, *que]).returncode:
+        sys.exit(1)             # el ayudante ya dijo por qué
+
+
+def preparar(m):
+    if m not in MODELOS:
+        sys.exit(2)
+    # con NVIDIA se suma el motor Vulkan (12 MB): transcribe en la gráfica dedicada. El de CUDA hace lo mismo y ocupa 216 MB
+    grafica = hay_nvidia() and not any("vulkan" in f for f in (os.listdir("/usr/lib/ggml") if os.path.isdir("/usr/lib/ggml") else []))
+    if grafica or not shutil.which("whisper-cli"):
+        instala(["oir"] + (["nvidia"] if grafica else []))
+    archivo, total, suma = MODELOS[m]
+    di("paso", "descargar", "Descargando el modelo de voz")
+    destino, parte = ruta(m), ruta(m) + ".part"
+    if modelo() != m:
+        os.makedirs(DIR, exist_ok=True)
+        if shutil.disk_usage(DIR).free < total * 2:
+            di("fin", "err", "No hay espacio suficiente"); return 1
+        p = subprocess.Popen(["curl", "-fsSL", "-C", "-", "--retry", "3", "--connect-timeout", "15", "--speed-time", "30", "--speed-limit", "1000", "-o", parte, BASE + archivo])
+        while p.poll() is None:
+            n = os.path.getsize(parte) if os.path.exists(parte) else 0
+            print(f"[{n // 1048576} MB] {n * 100 // total}%", flush=True)
+            time.sleep(0.5)
+        h = hashlib.sha256()
+        if os.path.exists(parte):
+            with open(parte, "rb") as f:
+                for b in iter(lambda: f.read(1 << 20), b""):
+                    h.update(b)
+        if h.hexdigest() != suma:
+            # completo pero distinto: se borra; a medias se conserva para seguir después
+            entero = os.path.exists(parte) and os.path.getsize(parte) >= total
+            if entero:
+                os.remove(parte)
+            di("fin", "err", "La descarga llegó dañada" if entero else "Se cortó la descarga: vuelve a intentarlo y sigue donde quedó"); return 1
+        os.replace(parte, destino)
+        for otro in MODELOS:                # uno solo: el que se acaba de elegir
+            if otro != m and os.path.exists(ruta(otro)):
+                os.remove(ruta(otro))
+    di("fin", "ok", "Toca el micrófono y habla")
+    return 0
+
+
+def nivel(b):
+    a = array.array("h", b)
+    return math.sqrt(sum(x * x for x in a) / len(a)) / 32768 if a else 0
+
+
+def transcribe(audio):
+    with tempfile.NamedTemporaryFile(suffix=".wav", dir=os.environ.get("XDG_RUNTIME_DIR")) as f:
+        with wave.open(f, "wb") as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(HZ); w.writeframes(audio)
+        f.flush()
+        hilos = str(max(2, min(8, (os.cpu_count() or 4) // 2)))
+        # ggml prefiere sola la gráfica dedicada; si falla, se repite con el procesador
+        for extra in ([], ["-ng"]):
+            try:
+                r = subprocess.run(["whisper-cli", "-m", ruta(modelo()), "-l", "es", "-t", hilos, "-nt", "-np", "-sns", *extra, "-f", f.name],
+                                   capture_output=True, text=True, timeout=90)
+            except subprocess.TimeoutExpired:
+                continue
+            if r.returncode == 0:
+                break
+        else:
+            return None
+    t = re.sub(r"\s+", " ", r.stdout).strip()
+    # con ruido o silencio Whisper inventa subtítulos: «(Música)», «[Aplausos]», «Subtítulos por la comunidad…»
+    t = re.sub(r"[\[(*♪][^\])*♪]*[\])*♪]", "", t).strip()
+    return "" if re.match(r"(?i)^(subt[ií]tulos|¡?suscr[ií]bete|gracias por ver)", t) else t
+
+
+def escuchar():
+    if not shutil.which("whisper-cli") or not modelo():
+        di("error", "falta"); return 3
+    try:
+        g = subprocess.Popen(["pw-record", "--rate", str(HZ), "--channels", "1", "--format", "s16", "--raw", "--latency", "50ms", "-"],
+                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    except FileNotFoundError:
+        di("error", "No encuentro el micrófono"); return 1
+    signal.signal(signal.SIGTERM, lambda *_: (g.kill(), sys.exit(0)))
+    audio, resto, niveles, callado, hablo, t0, cortar = bytearray(), b"", [], 0, 0, time.monotonic(), False
+    di("oyendo")
+    oye = [g.stdout, sys.stdin]
+    while not cortar:
+        listos, _, _ = select.select(oye, [], [], 1)
+        if sys.stdin in listos:
+            l = sys.stdin.readline()
+            if not l:
+                oye.remove(sys.stdin)
+            elif l.strip() == "cancelar":
+                g.kill(); return 0
+            elif l.strip() == "fin":
+                cortar = True
+        if g.stdout in listos:
+            b = os.read(g.stdout.fileno(), 8192)
+            if not b:
+                break
+            resto += b
+        if not audio and not resto and time.monotonic() - t0 > 5:
+            g.kill(); di("error", "El micrófono no responde: revísalo en Sonido"); return 1
+        while len(resto) >= TROZO * 2:
+            trozo, resto = resto[:TROZO * 2], resto[TROZO * 2:]
+            audio += trozo
+            n = nivel(trozo); niveles.append(n)
+            di("nivel", round(min(1, n * 9), 2))
+            # el ruido de la pieza es lo más bajo que se oyó; hablar es pasarlo con claridad
+            fondo = sorted(niveles[-80:])[len(niveles[-80:]) // 6]
+            if n > max(0.007, fondo * 2.6):
+                hablo += 1; callado = 0
+            else:
+                callado += 1
+            s = len(niveles) / 10
+            if (hablo >= 3 and callado >= 14) or (hablo < 3 and s > 8) or s > 90:
+                cortar = True
+    g.kill()
+    if hablo < 3:
+        di("texto", ""); return 0
+    di("transcribiendo")
+    t = transcribe(bytes(audio))
+    di("error", "No pude transcribirlo") if t is None else di("texto", t)
+    return 0
+
+
+def decir():
+    texto = re.sub(r"```.*?```", " Te dejo el comando en pantalla. ", sys.stdin.read(4000), flags=re.S)
+    texto = re.sub(r"https?://\S+", "un enlace", re.sub(r"[*_`#•|]+", " ", texto)).strip()
+    if not texto:
+        return 0
+    if not shutil.which("RHVoice-test"):
+        return 3
+    p = subprocess.Popen(["RHVoice-test", "-p", "mateo", "-r", "105"], stdin=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    signal.signal(signal.SIGTERM, lambda *_: (p.kill(), sys.exit(0)))
+    p.communicate(texto.encode())
+    return p.returncode
+
+
+def main():
+    a = sys.argv[1:] or [""]
+    if a[0] == "estado":
+        di("oir", int(bool(shutil.which("whisper-cli") and modelo())))
+        di("hablar", int(bool(shutil.which("RHVoice-test"))))
+        di("modelo", modelo())
+        return 0
+    if a[0] == "preparar":
+        return preparar(a[1] if len(a) > 1 else "base")
+    if a[0] == "preparar-hablar":
+        if not shutil.which("RHVoice-test"):
+            instala(["hablar"])
+        di("fin", "ok", "Ribbit ya puede leerte sus respuestas")
+        return 0
+    if a[0] == "escuchar":
+        return escuchar()
+    if a[0] == "decir":
+        return decir()
+    if a[0] == "quitar":
+        for m in MODELOS:
+            for f in (ruta(m), ruta(m) + ".part"):
+                if os.path.exists(f):
+                    os.remove(f)
+        return 0
+    print("Uso: anura-voz estado|preparar [base|precisa]|preparar-hablar|escuchar|decir|quitar", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

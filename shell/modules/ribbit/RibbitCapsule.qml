@@ -69,10 +69,12 @@ OverlayWindow {
             color: Theme.textPrimary
             selectionColor: Qt.alpha(Theme.accentPurple, 0.5)
             clip: true
+            opacity: wave.visible ? 0 : 1
+            Keys.onEscapePressed: event => { if (Voice.active) Voice.cancel(); else event.accepted = false }
             property int _len: 0
             onTextChanged: { Ribbit.typing = text.length > 0; if (text.length > _len) Ribbit.nudge(); _len = text.length }
             Keys.onUpPressed: { const s = Ribbit.sent; if (s.length && !text) { text = s[s.length - 1]; cursorPosition = text.length } }
-            Keys.onReturnPressed: win.submit()
+            Keys.onReturnPressed: Voice.listening ? Voice.toggle() : win.submit()
             Keys.onEnterPressed: win.submit()
             Txt {
                 anchors.fill: parent
@@ -82,6 +84,8 @@ OverlayWindow {
                 font.pixelSize: Theme.bodySize + 2
             }
         }
+
+        MicWave { id: wave; anchors { left: orb.right; leftMargin: Theme.space3; right: actions.left; rightMargin: Theme.space3; top: parent.top; bottom: parent.bottom } }
 
         Row {
             id: actions
@@ -93,6 +97,7 @@ OverlayWindow {
                 onClicked: Overlays.open("ribbit-panel")
                 Icon { name: "expand" }
             }
+            MicButton { anchors.verticalCenter: parent.verticalCenter }
             // Enviar: círculo con el gradiente firma
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
@@ -113,5 +118,5 @@ OverlayWindow {
         }
     }
 
-    onVisibleChanged: if (!visible) Ribbit.typing = false
+    onVisibleChanged: if (!visible) { Ribbit.typing = false; if (Overlays.active !== "ribbit-panel") Voice.cancel() }
 }

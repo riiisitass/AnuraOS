@@ -84,7 +84,7 @@ OverlayWindow {
                     label: win.pinned ? "Soltar el panel" : "Dejar el panel fijo a un lado"
                     onClicked: Ribbit.panelPinned = !Ribbit.panelPinned
                     Rectangle { width: 26; height: 26; radius: 13; color: win.pinned ? Theme.accentPurple : "transparent"
-                        Icon { anchors.centerIn: parent; name: "pin"; size: 16; tinted: win.pinned; color: "white" } }
+                        Icon { anchors.centerIn: parent; name: "pin"; size: 16; tinted: true; color: win.pinned ? "white" : Theme.textPrimary } }
                 }
                 // minimizar: se esconde y la conversación queda (vuelve con el botón de Ribbit o Super+A)
                 IslandButton {
@@ -125,7 +125,7 @@ OverlayWindow {
 
             delegate: ChatBubble {
                 required property var model
-                at: model.at ?? ""; file: model.file ?? ""
+                at: model.at ?? ""; file: model.file ?? ""; action: model.action ?? ""
                 width: chat.width
                 maxWidth: chat.width * 0.86
             }
@@ -231,7 +231,8 @@ OverlayWindow {
             }
             TextInput {
                 id: input
-                anchors { left: clip.right; leftMargin: Theme.space1; right: send.left; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
+                anchors { left: clip.right; leftMargin: Theme.space1; right: mic.left; rightMargin: Theme.space1; verticalCenter: parent.verticalCenter }
+                opacity: wave.visible ? 0 : 1
                 font.family: Theme.fontUi
                 font.pixelSize: Theme.bodySize + 1
                 color: Theme.textPrimary
@@ -239,13 +240,15 @@ OverlayWindow {
                 clip: true
                 property int _len: 0
                 onTextChanged: { Ribbit.typing = text.length > 0; if (text.length > _len) Ribbit.nudge(); _len = text.length }
-                Keys.onReturnPressed: win.submit()
+                Keys.onReturnPressed: Voice.listening ? Voice.toggle() : win.submit()
                 Keys.onEnterPressed: win.submit()
                 Keys.onUpPressed: { const s = Ribbit.sent; if (!s.length) return; win.hist = win.hist < 0 ? s.length - 1 : Math.max(0, win.hist - 1); text = s[win.hist]; cursorPosition = text.length }
                 Keys.onDownPressed: { const s = Ribbit.sent; if (win.hist < 0) return; win.hist++; if (win.hist >= s.length) { win.hist = -1; text = "" } else text = s[win.hist]; cursorPosition = text.length }
-                Keys.onEscapePressed: event => { if (Ribbit.busy) Ribbit.stop(); else event.accepted = false }
+                Keys.onEscapePressed: event => { if (Voice.active) Voice.cancel(); else if (Voice.speaking) Voice.hush(); else if (Ribbit.busy) Ribbit.stop(); else event.accepted = false }
                 Txt { anchors.fill: parent; visible: !input.text; text: Ribbit.busy ? "Esc para detener la respuesta" : Doc.ready ? "Pregunta sobre el archivo…" : "Escribe un mensaje…"; color: Theme.textSecondary; font.pixelSize: Theme.bodySize + 1 }
             }
+            MicWave { id: wave; anchors { left: clip.right; leftMargin: Theme.space1; right: mic.left; rightMargin: Theme.space2; top: parent.top; bottom: parent.bottom } }
+            MicButton { id: mic; anchors { right: send.left; rightMargin: 2; verticalCenter: parent.verticalCenter } }
             Rectangle {
                 id: send
                 anchors { right: parent.right; rightMargin: 5; verticalCenter: parent.verticalCenter }
