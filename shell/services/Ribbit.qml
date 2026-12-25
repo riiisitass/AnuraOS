@@ -42,6 +42,7 @@ Singleton {
     property var sent: []                // lo que escribió el usuario, para ↑ en la caja
     signal nudge()                       // cada tecla: el orbe asiente
     signal replied()
+    signal settled()                     // la conversación cambió y ya no está escribiendo: se puede guardar
 
     // La cara de Ribbit, en un solo lugar (components/RibbitOrb.qml la dibuja). Lo que está pasando manda sobre el ánimo:
     // piensa mientras el modelo trabaja, habla al responder, escucha si escribes, se confunde si algo falla.
@@ -49,7 +50,7 @@ Singleton {
     readonly property string orbState: glance !== "" ? glance : typing ? "escuchando" : dancing ? "baila" : "quieto"
     readonly property bool talking: busy && streaming
     // suena música: baila. En Modo Juego no, que ahí todo es para el juego
-    readonly property bool dancing: Media.playing && !SystemStatus.gameMode && !Prefs.lightMode
+    readonly property bool dancing: Media.playing && Prefs.ribbitDance && !SystemStatus.gameMode && !Prefs.lightMode
     readonly property string busyLabel: stage !== "" ? "Ribbit · " + stage : streaming ? "Ribbit · Escribiendo…" : "Ribbit · Pensando…"
     readonly property string statusLabel: online ? "Local · Ollama" : "Sin conexión"
     readonly property string modelLabel: model ? model.replace(/:latest$/, "") : "Qwen 2.5"
@@ -374,6 +375,8 @@ Singleton {
         if (/^(cierra|cerrar) (esta |la )?ventana/.test(q)) { Hyprland.dispatch("hl.dsp.window.close()"); return "Cerré la ventana." }
         if (/^(minimiza|minimizar)( la| esta)? ventana/.test(q)) { Hyprland.dispatch("hl.dsp.window.move({ workspace = 'special:minimizadas', follow = false })"); return "Minimicé la ventana." }
         if (/(muestra|mostrar|ver) (el )?escritorio/.test(q)) { Quickshell.execDetached(["anura-ventana", "escritorio"]); return "Listo, te muestro el escritorio." }
+        // «resume lo que copié», «traduce el portapapeles»
+        if ((m = q.match(/\b(resume|resumir|resumeme|explica|explicame|traduce|traduceme|traducir|corrige|que (?:dice|significa))\b.*\b(portapapeles|lo que (?:acabo de copiar|copie)|lo copiado)/))) { clipRead.what = m[1]; clipRead.running = true; return "Leo lo que copiaste." }
         if (/(portapapeles|lo que copie)/.test(q)) { Overlays.open("clipboard"); return "Te abro el portapapeles." }
         if (/atajos/.test(q)) { Overlays.open("keys"); return "Te muestro los atajos de teclado." }
         // antes que «graba la pantalla»: «deja de grabar la pantalla» también lo contiene, y el interruptor hacía lo contrario
@@ -411,15 +414,30 @@ Singleton {
         if (/(cambia|cambiar|pon|elegir) (el )?fondo|fondo de pantalla/.test(q)) { Overlays.open("wallpapers"); return "Te abro los fondos de pantalla." }
         if (/^(bloquea|bloquear) (la )?(pantalla|sesion|pc|equipo)?/.test(q)) { Quickshell.execDetached(["anura-bloquear"]); return "Bloqueando la sesión." }
         // «abre los ajustes de pantalla», «configuración del mouse», «ajustes de sonido»…
-        if ((m = q.match(/(?:ajustes|configuracion|opciones)\s+(?:de\s+(?:la\s+|los\s+|las\s+)?|del\s+)?(pantalla|escala|mouse|raton|teclado|touchpad|sonidos?|fondo|colores|notificaciones|bloqueo|ventanas|widgets|dock|barra|escritorio|modos|perfil|estilos|cristal)/))) {
+        if ((m = q.match(/(?:ajustes|configuracion|opciones)\s+(?:de\s+(?:la\s+|los\s+|las\s+)?|del\s+)?(pantalla|escala|mouse|raton|teclado|touchpad|sonidos?|fondo|colores|notificaciones|bloqueo|ventanas|widgets|dock|barra|escritorio|modos|perfil|estilos|cristal|ribbit)/))) {
             const pg = { pantalla: "pantalla", escala: "pantalla", mouse: "raton", raton: "raton", teclado: "raton", touchpad: "raton", sonido: "sonidos", sonidos: "sonidos",
                          fondo: "fondo", colores: "fondo", notificaciones: "notificaciones", bloqueo: "bloqueo", ventanas: "ventanas", widgets: "widgets", dock: "barra",
-                         barra: "barra", escritorio: "escritorio", modos: "modos", perfil: "perfil", estilos: "estilos", cristal: "estilos" }[m[1]]
+                         barra: "barra", escritorio: "escritorio", modos: "modos", perfil: "perfil", estilos: "estilos", cristal: "estilos", ribbit: "ribbit" }[m[1]]
             Overlays.app("personalizar", pg)
-            return "Te abro Personalizar › " + m[1] + "."
+            return "Te abro Personalizar › " + (m[1] === "ribbit" ? "Ribbit" : m[1]) + "."
         }
         if (/(personalizar|ajustes|configuracion)/.test(q) && q.split(" ").length <= 3) { Overlays.app("personalizar", ""); return "Te abro Personalizar." }
         return ""
+    }
+    Process {
+        id: clipRead
+        property string what: ""
+        command: ["wl-paste", "--no-newline", "--type", "text/plain"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const t = text.trim()
+                if (!t) { root.say("No hay texto copiado. Copia algo y pídemelo de nuevo."); return }
+                if (/^traduc/.test(clipRead.what)) { root.translate(t); return }
+                if (/^corrige/.test(clipRead.what)) { root.send("Corregir: " + root.quoted(t), { prompt: "Corrige la ortografía y la redacción de este texto sin cambiar lo que dice. Responde solo con el texto corregido:\n\n" + t.slice(0, 4000), system: "Eres un corrector de estilo. Mantienes el idioma del texto." }); return }
+                if (/^resum/.test(clipRead.what)) { root.send("Resumir: " + root.quoted(t), { prompt: "Resume este texto en español en pocas frases:\n\n" + t.slice(0, 7500), system: root.docSystem }); return }
+                root.explain(t)
+            }
+        }
     }
     function webSearch(what) {
         Quickshell.execDetached(["xdg-open", "https://duckduckgo.com/?q=" + encodeURIComponent(what)])
@@ -622,6 +640,7 @@ Singleton {
             say(local)
             if (mood === "") { happy = true; happyReset.restart() }
             if (!panelOpen) unread = true
+            settled()
             return
         }
         // motor instalado pero apagado: se enciende y se contesta al terminar
@@ -720,6 +739,7 @@ Singleton {
             if (acc && _job && _job.note) messages.setProperty(_slot, "text", acc.trim() + _job.note)
             _slot = -1; _xhr = null; _stopped = false
             busy = false; streaming = false; stage = ""
+            settled()
         }
         if (!model) model = "qwen2.5"
         _slot = -1
@@ -751,7 +771,7 @@ Singleton {
                "Mientras tanto sí puedo abrir apps y páginas, cambiar el brillo o el volumen, tomar capturas y poner recordatorios."
     }
 
-    function clear() { stop(); Doc.clear(); messages.clear(); error = false; happy = false }
+    function clear() { stop(); Chats.current = 0; Doc.clear(); messages.clear(); error = false; happy = false }
     // vuelve a preguntar lo último (por si falló o se detuvo)
     function retry() {
         if (!canRetry) return
@@ -765,12 +785,14 @@ Singleton {
     // Divide un texto en trozos de prosa y bloques ```código```
     function segments(text) {
         const out = []
-        const re = /```[a-zA-Z0-9_-]*\n?([\s\S]*?)```/g
+        // un bloque sin cerrar (la respuesta aún llega, o se cortó) también es código
+        const re = /```([a-zA-Z0-9_+-]*)[ \t]*\n?([\s\S]*?)(?:```|$)/g
         let last = 0, m
         while ((m = re.exec(text)) !== null) {
             if (m.index > last) out.push({ code: false, text: text.slice(last, m.index).trim() })
-            out.push({ code: true, text: m[1].replace(/\n$/, "") })
+            out.push({ code: true, lang: m[1].toLowerCase(), text: m[2].replace(/\n$/, "") })
             last = re.lastIndex
+            if (last >= text.length) break
         }
         if (last < text.length) out.push({ code: false, text: text.slice(last).trim() })
         return out.filter(s => s.text.length > 0)

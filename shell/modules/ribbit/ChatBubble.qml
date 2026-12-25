@@ -2,6 +2,7 @@ import QtQuick
 import "../../theme"
 import "../../components"
 import "../../services"
+import "../../services/Format.js" as Format
 
 // Burbuja del chat de Ribbit. Usuario: morado translúcido a la derecha.
 // Ribbit: vidrio oscuro a la izquierda; los bloques ```código``` salen en una
@@ -67,16 +68,19 @@ Item {
                     property real naturalW: modelData.code ? root.maxWidth : Math.min(root.maxWidth - Theme.space3 * 2, measure.advanceWidth + 2)
                     sourceComponent: modelData.code ? codeCard : prose
 
-                    TextMetrics { id: measure; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize + 1; text: part.modelData.text }
+                    TextMetrics { id: measure; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize + 1; text: root.mine ? part.modelData.text : Format.bare(part.modelData.text) }
 
                     Component {
                         id: prose
                         Txt {
-                            text: part.modelData.text
+                            text: root.mine ? part.modelData.text : Format.prose(part.modelData.text)
+                            linkColor: Theme.accentPurple
+                            onLinkActivated: l => { if (/^https?:\/\//.test(l)) Ribbit.openUrl(l) }
+                            HoverHandler { enabled: parent.hoveredLink !== ""; cursorShape: Qt.PointingHandCursor }
                             wrapMode: Text.WordWrap
                             maximumLineCount: 400
                             elide: Text.ElideNone
-                            textFormat: Text.PlainText
+                            textFormat: root.mine ? Text.PlainText : Text.MarkdownText
                             font.pixelSize: Theme.bodySize + 1
                             lineHeight: 1.15
                         }
@@ -94,20 +98,25 @@ Item {
                                 id: code
                                 x: Theme.space3; y: Theme.space3
                                 width: parent.width - Theme.space3 * 2
-                                text: part.modelData.text
-                                textFormat: Text.PlainText
+                                text: Format.code(part.modelData.text, part.modelData.lang || "", { comment: "#7C8AA5", string: "#F2C78A", number: "#C4A7FF", word: "#7DB7FF", call: "#8BE0D0" })
+                                textFormat: Text.RichText
                                 font.family: Theme.fontMono
                                 font.pixelSize: Theme.monoSize
-                                color: Theme.textMono
+                                color: "#E6EDF7"
                                 wrapMode: Text.WrapAnywhere
                                 maximumLineCount: 200
                                 elide: Text.ElideNone
+                            }
+                            Txt {
+                                anchors { left: parent.left; leftMargin: Theme.space3; bottom: parent.bottom; bottomMargin: Theme.space3 + 1 }
+                                visible: !run.visible; width: 90
+                                text: Format.langName(part.modelData.lang || ""); color: "#7C8AA5"; font.pixelSize: Theme.labelSize
                             }
                             Row {
                                 anchors { right: parent.right; rightMargin: Theme.space2; bottom: parent.bottom; bottomMargin: Theme.space2 }
                                 spacing: Theme.space1
                                 GlassButton { height: 28; horizontalPadding: Theme.space2; text: "Copiar"; icon: "copy"; onClicked: Ribbit.copy(part.modelData.text) }
-                                GlassButton { height: 28; horizontalPadding: Theme.space2; readonly property bool link: /^\s*(https?:\/\/|www\.)\S+\s*$/.test(part.modelData.text)
+                                GlassButton { id: run; visible: link || Format.runnable(part.modelData.lang || ""); height: 28; horizontalPadding: Theme.space2; readonly property bool link: /^\s*(https?:\/\/|www\.)\S+\s*$/.test(part.modelData.text)
                                               text: link ? "Abrir en el navegador" : "Ejecutar en Terminal"; icon: link ? "" : "terminal"
                                               onClicked: link ? Ribbit.openUrl(part.modelData.text.trim().replace(/^www\./, "https://www.")) : Ribbit.runInKitty(part.modelData.text) }
                             }

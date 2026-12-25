@@ -3,7 +3,7 @@
 # Plymouth, GRUB y Calamares. Reemplaza a los paquetes de la v1. scripts/build-iso.sh arma root/ antes de makepkg.
 pkgname=anura-glass
 pkgver=2.0
-pkgrel=36
+pkgrel=37
 pkgdesc="Escritorio Tonal Translúcido de AnuraOS v2 (Quickshell + Hyprland)"
 arch=('any')
 url="https://web.anuraos.workers.dev"
@@ -12,7 +12,7 @@ depends=(
   # Escritorio y shell
   'hyprland' 'anura-hyprbars' 'anura-depth' 'hypridle' 'hyprlock' 'hyprsunset' 'hyprpicker'
   'xdg-desktop-portal-hyprland' 'xdg-desktop-portal-gtk' 'xdg-utils'
-  'quickshell' 'qt6-declarative' 'qt6-svg' 'qt6-multimedia' 'qt6-multimedia-ffmpeg'
+  'quickshell' 'qt6-declarative' 'qt6-svg' 'qt6-imageformats' 'qt6-multimedia' 'qt6-multimedia-ffmpeg'
   'networkmanager' 'bluez' 'upower' 'power-profiles-daemon' 'pipewire' 'wireplumber' 'playerctl'
   'libnotify' 'kitty' 'fastfetch' 'thunar'
   'brightnessctl' 'grim' 'slurp' 'wl-clipboard' 'cliphist' 'curl' 'jq' 'pacman-contrib' 'flatpak'
@@ -30,14 +30,15 @@ depends=(
   'ribbit'
   'hunspell-es_any'  # corrector en español de LibreWolf
   'hunspell-en_us'   # y en inglés: sin él marcaba como error todo lo escrito en ese idioma
-  'ffmpeg' 'python' 'python-pillow' 'libheif' 'qrencode' 'xdg-user-dirs'  # convertir archivos y conectar el celular
+  'ffmpeg' 'python' 'python-pillow' 'poppler' 'libheif' 'qrencode' 'xdg-user-dirs'  # convertir archivos y conectar el celular
   'zenity'  # elegir una foto o un video de fondo
   'cage'  # SDDM en Wayland: el greeter corre dentro de cage
 )
 makedepends=('qt6-shadertools')  # qsb: build-iso.sh compila shell/shaders/*.frag
 optdepends=('tesseract: leer texto de una captura (OCR)'
             'zbar: leer códigos QR de una captura'
-            'ollama: Ribbit AI local')
+            'ollama: Ribbit AI local'
+            'whisper-cpp: hablarle a Ribbit (lo instala él al usar el micrófono)')
 
 package() {
   cd "$startdir/root"
