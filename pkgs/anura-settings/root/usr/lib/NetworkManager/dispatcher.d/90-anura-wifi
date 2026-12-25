@@ -1,0 +1,35 @@
+#!/bin/bash
+# AnuraOS: el Wi-Fi figura conectado pero ya no pasa nada («Servidor no encontrado» en el navegador, descargas cortadas).
+# NetworkManager lo descubre con su comprobación de siempre y avisa aquí: no hay nada corriendo mientras todo va bien.
+# Solo actúa si el propio router dejó de contestar, que es la tarjeta o el enlace. Si el router contesta, el corte es
+# del proveedor y reconectar no sirve. Primero reconecta; si sigue igual, recarga el controlador de la tarjeta.
+[[ ${2:-} == connectivity-change && ${CONNECTIVITY_STATE:-} =~ ^(NONE|LIMITED)$ ]] || exit 0
+exec 9>/run/anura-wifi-revision
+flock -n 9 || exit 0
+export LC_ALL=C
+marca=/run/anura-wifi-reconectado
+
+vivo() {        # contesta el router (aunque no responda a ping, ARP lo delata)
+    local gw
+    gw=$(ip -4 route show default dev "$1" | awk '{ print $3; exit }')
+    [[ -n $gw ]] || return 1
+    ping -q -c 3 -i 0.4 -W 2 -I "$1" "$gw" >/dev/null 2>&1 && return 0
+    ip neigh show "$gw" dev "$1" | grep -qE 'REACHABLE|DELAY'
+}
+conectado() { [[ $(nmcli -g GENERAL.STATE dev show "$1" 2>/dev/null) == 100* ]]; }
+
+# si internet sale por cable, el Wi-Fi no es el problema
+d=$(ip -4 route show default | awk '{ for (i = 1; i < NF; i++) if ($i == "dev") { print $(i + 1); exit } }')
+[[ -n $d && -d /sys/class/net/$d/wireless ]] || exit 0
+sleep 3
+conectado "$d" && ! vivo "$d" || exit 0
+# como mucho una vez cada 5 minutos: con mala señal no se queda reconectando sin parar
+[[ -z $(find "$marca" -mmin -5 2>/dev/null) ]] || exit 0
+touch "$marca"
+c=$(nmcli -g GENERAL.CONNECTION dev show "$d")
+logger -t anura-wifi "conectado a la red pero el router no responde: reconectando $d"
+nmcli -w 20 con up "$c" ifname "$d" >/dev/null 2>&1
+sleep 2
+conectado "$d" && vivo "$d" && exit 0
+logger -t anura-wifi "reconectar no bastó: recargando la tarjeta"
+exec setsid -f /usr/lib/anura/reanimar-wifi 9>&- >/dev/null 2>&1

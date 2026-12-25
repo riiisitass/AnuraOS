@@ -44,6 +44,7 @@ package() {
   chmod 0755 "$pkgdir/usr/lib/anura/ufw-compartir"
   chmod 0755 "$pkgdir/usr/lib/anura/reiniciar-en-windows"
   chmod 0755 "$pkgdir/usr/lib/anura/reanimar-wifi"
+  chmod 0755 "$pkgdir/usr/lib/NetworkManager/dispatcher.d/90-anura-wifi"
   chmod 0755 "$pkgdir/usr/lib/anura/apps-de-windows"
   chmod 0755 "$pkgdir/usr/lib/anura/montar-windows"
   chmod 0755 "$pkgdir/usr/lib/anura/ufw-celular"

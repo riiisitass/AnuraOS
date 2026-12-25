@@ -25,6 +25,11 @@ Singleton {
         return s > 1 ? s / 100 : s
     }
     readonly property bool online: wired || wifi !== null
+    // conectado al router pero sin salida a internet (lo comprueba NetworkManager). «Portal»: falta iniciar sesión en la red
+    readonly property bool noInternet: online && (Networking.connectivity === NetworkConnectivity.None || Networking.connectivity === NetworkConnectivity.Limited)
+    // algo falló por la red: que NetworkManager lo compruebe ya, sin esperar su turno. Si el Wi-Fi quedó mudo, lo
+    // reconecta (pkgs/anura-settings: dispatcher.d/90-anura-wifi)
+    function recheckNet() { if (Networking.canCheckConnectivity) Networking.checkConnectivity() }
     // "wired" | "wifi" | "wifi-off" | "offline"
     readonly property string netKind: wired ? "wired" : !wifiEnabled ? "wifi-off" : wifi ? "wifi" : "offline"
     readonly property bool hasWifi: _wifiDev !== null
