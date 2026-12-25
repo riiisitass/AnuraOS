@@ -2,7 +2,7 @@
 # scripts/build-iso.sh copia aquí también scripts/gpu/anura-dgpu-run y scripts/gpu/ribbit-steam-dgpu.py.
 pkgname=ribbit
 pkgver=0.3.0
-pkgrel=118
+pkgrel=119
 pkgdesc='Mantenimiento de AnuraOS: actualizar, limpiar y volver atrás'
 arch=('any')
 url='https://web.anuraos.workers.dev'
