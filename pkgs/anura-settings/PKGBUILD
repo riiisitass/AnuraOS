@@ -52,6 +52,7 @@ package() {
   chmod 0755 "$pkgdir/usr/lib/anura/instalar-voz"
   chmod 0755 "$pkgdir/usr/lib/anura/ahorro-pcie"
   chmod 0755 "$pkgdir/usr/lib/anura/espejos"
+  chmod 0755 "$pkgdir/usr/lib/anura/tty-colores"
   chmod 0755 "$pkgdir/usr/lib/anura/portal-fondo"
   chmod 0755 "$pkgdir/usr/lib/anura/juegos-nocow"
   chmod 0755 "$pkgdir/usr/share/libalpm/scripts/anura-locale"

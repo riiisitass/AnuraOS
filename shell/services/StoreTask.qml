@@ -68,6 +68,7 @@ Singleton {
     function repo(id, name, opts) { return start(id, "La instalación", name, ["pkexec", "/usr/bin/ribbit", "tienda", "instalar", "repo", id, "--progreso"], opts) }
     function cleanup() { return start("tarea:limpiar", "La limpieza", "Liberar espacio", ["pkexec", "/usr/bin/ribbit", "clean", "--progreso"], { ok: ["Limpieza terminada", ""], started: "Paquetes viejos, registros e instantáneas antiguas" }) }
     function repairBoot() { return start("tarea:arranque", "La reparación", "Reparar el arranque", ["pkexec", "/usr/bin/ribbit", "boot-repair", "--progreso"], { ok: ["Arranque revisado", ""] }) }
+    function styleBoot(args) { return start("tarea:aspecto-arranque", "El cambio", "El arranque", ["pkexec", "/usr/bin/ribbit", "arranque", "--progreso"].concat(args), { ok: ["Arranque personalizado", ""] }) }
     function repairDrivers() { return start("tarea:drivers", "La reparación", "Reparar los drivers", ["pkexec", "/usr/bin/ribbit", "update", "--drivers", "--progreso"], { ok: ["Drivers reparados", ""], started: "Actualiza el sistema y reinstala los de tu gráfica" }) }
     function installPhone() { return start("kdeconnect", "La instalación", "Tu celular", ["pkexec", "/usr/lib/anura/instalar-celular"],
         { ok: ["Tu celular está listo", "En el teléfono instala KDE Connect y empareja"], started: "Instalando KDE Connect (unos 26 MB)", done: ok => { if (ok) Prefs.set("phone", true) } }) }

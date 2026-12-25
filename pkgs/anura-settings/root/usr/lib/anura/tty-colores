@@ -1,0 +1,29 @@
+#!/bin/bash
+# tty-colores [ttyN [limpiar]]: paleta y letra de la terminal de texto, elegidas en Personalizar › Arranque.
+# La paleta (/etc/anura/arranque.conf) vale para todas; la letra (FONT en /etc/vconsole.conf), para la indicada.
+if [[ ${1:-} == tty[0-9]* ]]; then
+    letra=$(sed -n 's/^FONT=//p' /etc/vconsole.conf 2>/dev/null | tail -1)
+    # El modo texto se activa recién con la primera escritura (así el arranque no parpadea) y al hacerlo borra la
+    # letra: se escribe un punto (los espacios no cuentan), se borra y se espera a que esté lista, 2 s como mucho.
+    if [[ -n $letra ]] && ! grep -qs 'frame buffer' /sys/class/vtconsole/*/name; then
+        printf '.\r \r' >"/dev/$1"
+        for _ in {1..40}; do grep -qs 'frame buffer' /sys/class/vtconsole/*/name && break; sleep 0.05; done
+        sleep 0.4    # systemd-vconsole-setup, que arranca con ella
+    fi
+    if [[ -n $letra ]]; then setfont -C "/dev/$1" "$letra"; else setfont -C "/dev/$1" -R; fi
+fi 2>/dev/null
+tty=anura
+[[ -r /etc/anura/arranque.conf ]] && tty=$(sed -n 's/^tty=//p' /etc/anura/arranque.conf | tail -1)
+# 16 colores: negro, rojo, verde, amarillo, azul, violeta, cian, blanco, y los mismos en claro
+case ${tty:-anura} in
+    clasico) c=(000000 AA0000 00AA00 AA5500 0000AA AA00AA 00AAAA AAAAAA 555555 FF5555 55FF55 FFFF55 5555FF FF55FF 55FFFF FFFFFF) ;;
+    ambar) c=(140D02 E0701A D9901A FFB000 C98A2B E39A3C F2B04A FFB84D 7A5210 FF8A3D FFC04D FFD27A E8A94A FFB765 FFCB80 FFE0B0) ;;
+    fosforo) c=(04120A C8E06A 3CE07A 9BEA6A 2FBF8A 5FD0A0 4FE0B0 5CF08C 1F6B3C DFF08A 7CFFA8 C4FF9A 5FE0B0 8AF0C4 8CFFD8 D0FFE0) ;;
+    *) c=(0E1118 EF4444 4ADE80 F59E0B 3B82F6 8B5CF6 22D3EE D4D4DC 5A5A6A F87171 86EFAC FCD34D 60A5FA A78BFA 67E8F9 F5F5F7) ;;
+esac
+for i in 0 2 4; do
+    l=(); for h in "${c[@]}"; do l+=($((16#${h:i:2}))); done
+    (IFS=,; echo "${l[*]}")
+done | setvtrgb -C /dev/tty0 -
+# al abrirla, para que el color de fondo cubra toda la pantalla y no solo el texto nuevo
+[[ ${2:-} != limpiar ]] || printf '\033[H\033[2J' >"/dev/$1"

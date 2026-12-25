@@ -1,0 +1,6 @@
+\e[?25h
+  \e[1;34mAnuraOS\e[0m · terminal de texto
+
+  Escribe tu usuario y presiona Enter. La contraseña no se ve mientras la escribes.
+  Para volver al escritorio: Ctrl + Alt + F1, F2 o F3.
+
