@@ -272,23 +272,140 @@
     }
   }
 
-  // ---------- Ribbit acompaña la visita (tips periódicos + easter egg enojado) ----------
+  // ---------- Ribbit: loop transparente con respaldo estático ----------
+  const WEBM_IDLE_SRC = "assets/ribbit-idle.webm";
+  const WEBP_IDLE_SRC = "assets/ribbit-idle.webp";
+  const STATIC_IDLE_SRC = "assets/ribbit-quieto.webp";
+  const moodSrc = (s) => {
+    if (s === "quieto" && useAnimatedWebpFallback) return WEBP_IDLE_SRC;
+    return "assets/ribbit-" + s + ".webp" + (s === "enojado" ? "?v=2" : "");
+  };
+
+  // Safari / WebKit en iOS no decodifica canal alfa en WebM (pinta fondo negro): allí usamos WebP animado transparente.
+  const ua = navigator.userAgent || "";
+  const isAppleWebKit = /AppleWebKit/i.test(ua) && !/Chrome|Chromium|CriOS|Edg|OPR|FxiOS|Firefox/i.test(ua);
+  const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+  const saveData = Boolean(conn && conn.saveData);
+  const slowNet = Boolean(conn && /^(slow-2g|2g)$/i.test(String(conn.effectiveType || "")));
+  let useAnimatedWebpFallback = false;
+
+  const initRibbitLoops = () => {
+    if (reduced || saveData || slowNet) return;
+    const videos = $$("[data-ribbit-video]");
+    if (!videos.length) return;
+
+    const testVid = document.createElement("video");
+    const canPlayVp9 = !isAppleWebKit && Boolean(
+      testVid.canPlayType && (
+        testVid.canPlayType('video/webm; codecs="vp9"') ||
+        testVid.canPlayType("video/webm")
+      )
+    );
+
+    if (!canPlayVp9) {
+      // iOS Safari / navegadores sin WebM alfa: sube las imágenes estáticas al loop WebP RGBA sin bloquear la carga.
+      const probe = new Image();
+      probe.onload = () => {
+        useAnimatedWebpFallback = true;
+        $$(".ribbit-stage").forEach((st) => {
+          if (st.classList.contains("is-mood-override") || st.classList.contains("has-3d")) return;
+          const img = $(".ribbit-media__img", st);
+          if (img) {
+            img.onerror = () => { img.onerror = null; img.src = STATIC_IDLE_SRC; };
+            img.src = WEBP_IDLE_SRC;
+          }
+        });
+      };
+      probe.src = WEBP_IDLE_SRC;
+      return;
+    }
+
+    const playStageVideo = (v) => {
+      const stageEl = v.closest(".ribbit-stage");
+      if (!stageEl || stageEl.classList.contains("has-3d")) return;
+      if (!v.getAttribute("src")) {
+        v.src = WEBM_IDLE_SRC;
+        v.load();
+      }
+      const p = v.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => {
+          stageEl.classList.remove("is-video-on");
+        });
+      }
+    };
+
+    videos.forEach((v) => {
+      const stageEl = v.closest(".ribbit-stage");
+      if (!stageEl) return;
+      v.addEventListener("playing", () => {
+        if (!stageEl.classList.contains("has-3d")) stageEl.classList.add("is-video-on");
+      });
+      v.addEventListener("error", () => {
+        stageEl.classList.remove("is-video-on");
+      });
+    });
+
+    if ("IntersectionObserver" in window) {
+      const vio = new IntersectionObserver((entries) => {
+        entries.forEach((e) => {
+          const v = e.target;
+          const st = v.closest(".ribbit-stage");
+          if (e.isIntersecting && (!st || !st.classList.contains("has-3d"))) {
+            playStageVideo(v);
+          } else if (!v.paused) {
+            v.pause();
+          }
+        });
+      }, { rootMargin: "120px 0px" });
+      videos.forEach((v) => vio.observe(v));
+    } else {
+      videos.forEach(playStageVideo);
+    }
+  };
+
+  if (document.readyState === "complete") {
+    initRibbitLoops();
+  } else {
+    window.addEventListener("load", initRibbitLoops, { once: true });
+  }
+
+  // ---------- Ribbit en la esquina y ánimo por sección ----------
+  const heroSection = $(".hero");
   const buddy = $("#buddy");
   const orb = $("#buddy-orb");
   const say = $("#buddy-say");
   const face = $("#buddy-img");
+  const buddyVideo = $("#buddy-video");
+
+  let ribbit3d = null;
+  let currentSectionMood = "quieto";
+  let heroIsVisible = true;
+  let buddyMoodActive = false;
+
+  const setStageStaticMood = (stageEl, imgEl, mood) => {
+    if (!stageEl || !imgEl) return;
+    if (mood === "quieto") {
+      stageEl.classList.remove("is-mood-override");
+      imgEl.src = moodSrc("quieto");
+    } else {
+      stageEl.classList.add("is-mood-override");
+      imgEl.onerror = () => { imgEl.onerror = null; imgEl.src = STATIC_IDLE_SRC; };
+      imgEl.src = moodSrc(mood);
+    }
+  };
+
   if (buddy && orb && say && face) {
-    const moodSrc = (s) => "assets/ribbit-" + s + ".webp" + (s === "enojado" ? "?v=2" : "");
     ["quieto", "feliz", "escuchando", "pensando", "enojado"].forEach((s) => {
       const p = new Image();
-      p.src = moodSrc(s);
+      p.src = "assets/ribbit-" + s + ".webp" + (s === "enojado" ? "?v=2" : "");
     });
 
     const TIPS = [
       ["feliz", "Pulsa Super + A en AnuraOS para abrirme y preguntarme lo que necesites."],
       ["pensando", "En Personalizar › Juegos puedes revisar ProtonDB, limpiar shaders y respaldar tus partidas."],
       ["escuchando", "Anura Store junta paquetes nativos y Flatpak en una sola ficha, sin duplicados."],
-      ["feliz", "Arrastra el comparador de arriba para ver el modo oscuro y claro sobre el mismo escritorio."],
+      ["feliz", "Arrastra el comparador para ver el modo oscuro y claro sobre el mismo escritorio."],
       ["pensando", "Si alguna actualización falla, vuelves atrás desde una copia Btrfs al encender el PC."],
       ["escuchando", "No necesitas pendrive: el asistente de Windows prepara un arranque temporal seguro."],
       ["feliz", "Activa el DNS con filtro de anuncios en un clic desde Personalizar o con ribbit dns."],
@@ -297,7 +414,6 @@
     const ANGRY_LINES = ["Ya basta!!", "Ya basta!!", "¡Oye, que me mareo!", "¡En serio, ya basta!!"];
 
     let tipIdx = 0;
-    let tipTimer = 0;
     let hideTimer = 0;
     let calmTimer = 0;
     let smileTimer = 0;
@@ -306,14 +422,21 @@
     let clickTimes = [];
 
     const clearAllTimers = () => {
-      window.clearTimeout(tipTimer);
       window.clearTimeout(hideTimer);
       window.clearTimeout(calmTimer);
       window.clearTimeout(smileTimer);
     };
 
+    const setBuddyMoodVisual = (mood) => {
+      buddyMoodActive = mood !== "quieto";
+      if (ribbit3d) {
+        ribbit3d.setState(mood, { hop: mood === "feliz", shake: mood === "enojado" });
+      }
+      setStageStaticMood(orb, face, mood);
+    };
+
     const setBubble = (mood, text) => {
-      face.src = moodSrc(mood);
+      setBuddyMoodVisual(mood);
       say.textContent = text;
       say.hidden = false;
       orb.setAttribute("aria-expanded", "true");
@@ -322,35 +445,28 @@
     const hideBubble = () => {
       say.hidden = true;
       orb.setAttribute("aria-expanded", "false");
-      if (!angry) face.src = moodSrc("quieto");
-    };
-
-    const scheduleNextTip = (delay) => {
-      window.clearTimeout(tipTimer);
-      if (angry || document.hidden || document.body.classList.contains("lb-open")) return;
-      tipTimer = window.setTimeout(showNextTip, delay);
-    };
-
-    const showNextTip = () => {
-      if (angry || document.hidden || document.body.classList.contains("lb-open")) {
-        scheduleNextTip(4500);
-        return;
+      buddyMoodActive = false;
+      if (!angry) {
+        if (ribbit3d) {
+          ribbit3d.setState(currentSectionMood, { react: false });
+        }
+        setStageStaticMood(orb, face, currentSectionMood === "quieto" ? "quieto" : currentSectionMood);
+        if (currentSectionMood === "quieto") orb.classList.remove("is-mood-override");
       }
+    };
+
+    const showTipOnDemand = () => {
       const tip = TIPS[tipIdx % TIPS.length];
       tipIdx += 1;
       buddy.classList.remove("is-angry", "is-calming");
       setBubble(tip[0], tip[1]);
+      if (ribbit3d && tip[0] === "escuchando") ribbit3d.wink();
       window.clearTimeout(hideTimer);
-      hideTimer = window.setTimeout(() => {
-        hideBubble();
-        scheduleNextTip(4500);
-      }, 6500);
+      hideTimer = window.setTimeout(hideBubble, 5200);
     };
 
     const startCalmDown = () => {
-      window.clearTimeout(calmTimer);
-      window.clearTimeout(smileTimer);
-      window.clearTimeout(hideTimer);
+      clearAllTimers();
       calmTimer = window.setTimeout(() => {
         buddy.classList.remove("is-angry");
         buddy.classList.add("is-calming");
@@ -360,10 +476,7 @@
           angryHits = 0;
           buddy.classList.remove("is-calming");
           setBubble("feliz", "Ahora sí. Seguimos viendo AnuraOS.");
-          hideTimer = window.setTimeout(() => {
-            hideBubble();
-            scheduleNextTip(4500);
-          }, 3600);
+          hideTimer = window.setTimeout(hideBubble, 3200);
         }, 2200);
       }, 2600);
     };
@@ -380,6 +493,7 @@
       startCalmDown();
     };
 
+    // Solo muestra globo de texto cuando el usuario hace clic en Ribbit (nunca sale solo a cada rato)
     orb.addEventListener("click", () => {
       const now = Date.now();
       clickTimes = clickTimes.filter((t) => now - t < 2200);
@@ -390,19 +504,160 @@
         return;
       }
 
-      clearAllTimers();
-      showNextTip();
-    });
-
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden) {
-        window.clearTimeout(tipTimer);
-      } else if (!angry && say.hidden) {
-        scheduleNextTip(2500);
+      if (!say.hidden && clickTimes.length <= 2) {
+        clearAllTimers();
+        hideBubble();
+        return;
       }
+
+      clearAllTimers();
+      showTipOnDemand();
     });
 
-    scheduleNextTip(reduced ? 400 : 1800);
+    // Escala levemente mayor mientras está recibiendo en el Hero, más compacto al bajar
+    if (heroSection && "IntersectionObserver" in window) {
+      new IntersectionObserver((entries) => {
+        heroIsVisible = entries[0].isIntersecting;
+        buddy.classList.toggle("is-in-hero", heroIsVisible);
+      }, { threshold: 0.2 }).observe(heroSection);
+    }
+
+    // Cambia el ánimo de Ribbit silenciosamente al pasar por cada sección
+    const SECTION_MOODS = [
+      [".hero", "quieto"],
+      [".news", "escuchando"],
+      ["#escritorio", "escuchando"],
+      [".modes", "feliz"],
+      ["#tienda", "feliz"],
+      [".custom", "pensando"],
+      ["#juegos", "pensando"],
+      ["#instalar", "escuchando"],
+      ["#descarga", "feliz"],
+      ["#preguntas", "pensando"]
+    ];
+    if ("IntersectionObserver" in window) {
+      const moodObserver = new IntersectionObserver((entries) => {
+        entries.forEach((e) => {
+          if (!e.isIntersecting) return;
+          const nextMood = e.target.getAttribute("data-ribbit-mood") || "quieto";
+          if (nextMood === currentSectionMood) return;
+          currentSectionMood = nextMood;
+          if (ribbit3d && !angry) {
+            ribbit3d.setState(nextMood, { hop: nextMood === "feliz" && !heroIsVisible, react: false });
+          } else if (!angry && !buddyMoodActive && say.hidden) {
+            if (nextMood === "quieto") {
+              setStageStaticMood(orb, face, "quieto");
+            } else {
+              setStageStaticMood(orb, face, nextMood);
+              window.setTimeout(() => {
+                if (!angry && !buddyMoodActive && say.hidden) setStageStaticMood(orb, face, "quieto");
+              }, 2000);
+            }
+          }
+        });
+      }, { rootMargin: "-35% 0px -45% 0px" });
+
+      SECTION_MOODS.forEach(([sel, mood]) => {
+        const el = $(sel);
+        if (el) {
+          el.setAttribute("data-ribbit-mood", mood);
+          moodObserver.observe(el);
+        }
+      });
+    }
+  }
+
+  // ---------- Ribbit 3D en escritorio (carga diferida; en celular queda el video) ----------
+  const shouldLazyLoad3D = () => {
+    if (reduced || saveData) return false;
+    if (window.matchMedia("(max-width: 960px)").matches) return false;
+    if (window.matchMedia("(pointer: coarse)").matches && !window.matchMedia("(pointer: fine)").matches) return false;
+    if (conn && /^(slow-2g|2g|3g)$/i.test(String(conn.effectiveType || ""))) return false;
+    return Boolean(orb);
+  };
+
+  if (shouldLazyLoad3D()) {
+    const bootRibbit3D = () => {
+      import("./ribbit3d/ribbit-3d.js?v=4")
+        .then(async (mod) => {
+          if (!mod.canRunRibbit3D()) return;
+          const instance = await mod.createRibbit3D(orb, {
+            glbUrl: "assets/ribbit.glb?v=2",
+            dracoPath: "ribbit3d/draco/",
+            initialState: currentSectionMood,
+            onFallback: () => {
+              orb.classList.remove("has-3d");
+              ribbit3d = null;
+              initRibbitLoops();
+            }
+          });
+          ribbit3d = instance;
+          orb.classList.add("has-3d");
+          if (buddyVideo && !buddyVideo.paused) buddyVideo.pause();
+
+          // Saludo silencioso y continuo con la mano al llegar a la portada (sin salto de escala ni globo)
+          if (heroIsVisible) {
+            window.setTimeout(() => {
+              if (ribbit3d && heroIsVisible) {
+                ribbit3d.setState("feliz", { hop: false, react: false });
+                ribbit3d.wave();
+                window.setTimeout(() => {
+                  if (ribbit3d) ribbit3d.setState(currentSectionMood, { react: false });
+                }, 1650);
+              }
+            }, 400);
+          }
+
+          // Mira el cursor en tiempo real desde la esquina
+          let ptrRaf = 0;
+          let lastClientX = window.innerWidth * 0.5;
+          let lastClientY = window.innerHeight * 0.4;
+          const applyPointer = () => {
+            ptrRaf = 0;
+            if (!ribbit3d || !orb) return;
+            const r = orb.getBoundingClientRect();
+            const cx = r.left + r.width * 0.5;
+            const cy = r.top + r.height * 0.5;
+            const spanX = Math.max(300, window.innerWidth * 0.75);
+            const spanY = Math.max(260, window.innerHeight * 0.75);
+            const nx = Math.max(-1, Math.min(1, (lastClientX - cx) / spanX));
+            const ny = Math.max(-1, Math.min(1, (cy - lastClientY) / spanY));
+            ribbit3d.setPointer(nx, ny);
+          };
+          window.addEventListener("pointermove", (ev) => {
+            lastClientX = ev.clientX;
+            lastClientY = ev.clientY;
+            if (!ptrRaf) ptrRaf = window.requestAnimationFrame(applyPointer);
+          }, { passive: true });
+
+          // Reacciona físicamente al scroll (squash e inercia líquida)
+          let prevScrollY = window.scrollY;
+          window.addEventListener("scroll", () => {
+            const sy = window.scrollY;
+            const dy = sy - prevScrollY;
+            prevScrollY = sy;
+            if (!ribbit3d || Math.abs(dy) < 1) return;
+            ribbit3d.addScrollImpulse(Math.max(-0.9, Math.min(0.9, -dy * 0.012)));
+          }, { passive: true });
+        })
+        .catch(() => {
+          // Fallback silencioso a WebM / WebP estático si falla la red o WebGL
+        });
+    };
+
+    const scheduleIdleBoot = () => {
+      if ("requestIdleCallback" in window) {
+        window.requestIdleCallback(bootRibbit3D, { timeout: 1800 });
+      } else {
+        window.setTimeout(bootRibbit3D, 350);
+      }
+    };
+
+    if (document.readyState === "complete") {
+      scheduleIdleBoot();
+    } else {
+      window.addEventListener("load", scheduleIdleBoot, { once: true });
+    }
   }
 
   // ---------- comparador claro / oscuro ----------
