@@ -78,7 +78,7 @@ Scope {
             anchors { top: true; right: true }
             margins.top: Theme.barMargin + Theme.barHeight + Theme.space3
             margins.right: Theme.barMargin
-            implicitWidth: 340
+            implicitWidth: card.width
             implicitHeight: card.height + Theme.space6
             color: "transparent"
             visible: on || card.opacity > 0.01
@@ -92,8 +92,10 @@ Scope {
                 id: card
                 elevated: true
                 radius: Theme.radiusLg
-                width: 340
-                height: Math.max(68, body.implicitHeight + Theme.space3 * 2 + 4) + extras.height
+                width: 372
+                readonly property int pad: Theme.space4
+                readonly property int textEnd: Math.max(40, body.implicitHeight) + pad * 2     // hasta aquí, sin botones ni vista previa
+                height: textEnd + extras.height
                 opacity: (view.on ? 1 : 0) * (1 - Math.min(1, swipe.dx / width))
                 property real dy: view.on ? 0 : -10
                 y: dy
@@ -103,30 +105,35 @@ Scope {
 
                 NotifBadge {
                     id: badge
-                    x: Theme.space3; y: Theme.space3
+                    x: card.pad; y: card.pad
                     icon: win.current ? win.current.icon : ""
                     photo: win.current ? win.current.photo || "" : ""
                 }
 
                 Column {
                     id: body
-                    anchors { left: badge.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space3; top: parent.top; topMargin: Theme.space3 }
-                    spacing: 2
+                    anchors { left: badge.right; leftMargin: Theme.space3; right: parent.right; rightMargin: card.pad; top: parent.top; topMargin: card.pad + (sub.visible ? 0 : 12) }
+                    spacing: Theme.space1
                     Row {
                         width: parent.width
+                        spacing: Theme.space3
                         Txt {
-                            width: parent.width - when.width
+                            width: parent.width - when.width - parent.spacing
                             text: win.current ? win.current.summary : ""
                             font.weight: Font.DemiBold
                         }
-                        Txt { id: when; width: implicitWidth; text: (win.current && win.current.appName && win.current.appName !== "notify-send" ? win.current.appName + " · " : "") + (win.queue.length ? "+" + win.queue.length : "ahora"); font.pixelSize: Theme.labelSize; color: Theme.textSecondary }
+                        Txt { id: when; anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, 110)
+                              // de quién es: en los del propio sistema sobra
+                              text: (win.current && win.current.appName && !["notify-send", "AnuraOS"].includes(win.current.appName) ? win.current.appName + " · " : "") + (win.queue.length ? "+" + win.queue.length : "ahora"); font.pixelSize: Theme.labelSize; color: Theme.textSecondary }
                     }
                     Txt {
+                        id: sub
                         width: parent.width
                         visible: text !== ""
                         text: win.current ? win.current.body : ""
                         wrapMode: Text.WordWrap
-                        maximumLineCount: 2
+                        maximumLineCount: 3
+                        lineHeight: 1.2
                         textFormat: Text.PlainText
                         color: Theme.textSecondary
                         font.pixelSize: Theme.bodySize - 1
@@ -150,9 +157,9 @@ Scope {
                 Column {
                     id: extras
                     readonly property bool has: !!win.current && (!!win.current.image || (win.current.actions || []).length > 0)
-                    x: Theme.space3; width: card.width - Theme.space6
-                    y: Math.max(68, body.implicitHeight + Theme.space3 * 2 + 4) - Theme.space1
-                    height: has ? implicitHeight + Theme.space3 + 2 : 0       // aire hasta la barra de tiempo
+                    x: card.pad; width: card.width - card.pad * 2
+                    y: card.textEnd - Theme.space1
+                    height: has ? implicitHeight + Theme.space3 : 0       // aire hasta la barra de tiempo
                     visible: has
                     spacing: Theme.space2
                     Rectangle {
@@ -170,13 +177,14 @@ Scope {
                     }
                     Row {
                         id: actionsRow
+                        x: badge.width + Theme.space3        // alineados con el texto
                         spacing: Theme.space2
                         visible: !!win.current && (win.current.actions || []).length > 0
                         Repeater {
                             model: win.current ? win.current.actions || [] : []
                             GlassButton {
                                 required property var modelData
-                                height: 28; radius: 14; horizontalPadding: Theme.space3 + 2
+                                height: 30; radius: 15; horizontalPadding: Theme.space3 + 2
                                 text: modelData.t
                                 onClicked: { win.showing = false; modelData.a() }
                             }
