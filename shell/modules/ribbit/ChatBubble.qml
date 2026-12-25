@@ -136,7 +136,7 @@ Item {
                 property real naturalW: visible ? implicitWidth : 0
                 height: 32; primary: true
                 enabled: !Voice.preparing
-                text: Voice.preparing ? "Instalando…" : "Instalar"
+                text: Voice.preparing ? Voice.progressText : "Instalar"
                 onClicked: Voice.prepare("base")
             }
         }

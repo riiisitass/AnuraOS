@@ -46,6 +46,9 @@ Singleton {
     property bool _again: false
     function cancel() { _again = false; if (ear.running) { ear.write("cancelar\n"); listening = false; transcribing = false; bail.restart() } }
     Timer { id: bail; interval: 1200; onTriggered: if (!root.active) ear.running = false }
+    signal prepared(bool ok)              // terminó de instalarse, bien o mal
+    // para el botón y para contarlo si se le pregunta
+    readonly property string progressText: StoreTask.busyId !== "voz" ? "En espera" : (StoreTask.phase || "Preparando") + " · " + Math.round(StoreTask.progress * 100) + " %"
     signal needed()                       // falta instalar: Ribbit lo cuenta y ofrece hacerlo
 
     Process {
@@ -68,7 +71,7 @@ Singleton {
 
     function prepare(which) {
         StoreTask.start("voz", "La instalación", "El oído de Ribbit", ["anura-voz", "preparar", which || "base"],
-            { ok: ["Ribbit ya puede oírte", "Toca el micrófono y habla"], started: which === "precisa" ? "Descargando unos 190 MB" : "Descargando unos 60 MB", done: () => root.check() })
+            { ok: ["Ribbit ya puede oírte", "Toca el micrófono y habla"], started: which === "precisa" ? "Descargando unos 190 MB" : "Descargando unos 60 MB", done: ok => { root.check(); root.prepared(ok) } })
     }
     Component.onCompleted: check()
 }

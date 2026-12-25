@@ -58,11 +58,23 @@ def preparar(m):
         os.makedirs(DIR, exist_ok=True)
         if shutil.disk_usage(DIR).free < total * 2:
             di("fin", "err", "No hay espacio suficiente"); return 1
-        p = subprocess.Popen(["curl", "-fsSL", "-C", "-", "--retry", "3", "--connect-timeout", "15", "--speed-time", "30", "--speed-limit", "1000", "-o", parte, BASE + archivo])
-        while p.poll() is None:
-            n = os.path.getsize(parte) if os.path.exists(parte) else 0
-            print(f"[{n // 1048576} MB] {n * 100 // total}%", flush=True)
-            time.sleep(0.5)
+        baja = lambda: os.path.getsize(parte) if os.path.exists(parte) else 0
+        fallos = 0
+        while baja() < total and fallos < 6:        # un corte no la pierde: espera a que vuelva la red y sigue
+            antes = baja()
+            p = subprocess.Popen(["curl", "-fsSL", "-C", "-", "--connect-timeout", "15", "--speed-time", "15", "--speed-limit", "1000", "-o", parte, BASE + archivo])
+            while p.poll() is None:
+                print(f"[{baja() // 1048576} MB] {baja() * 100 // total}%", flush=True)
+                time.sleep(0.5)
+            if p.returncode and baja() < total:
+                fallos = 1 if baja() > antes else fallos + 1
+                if fallos == 6:
+                    break
+                di("paso", "descargar", "Sin conexión: reintentando")
+                # si el Wi-Fi quedó mudo, esto hace que el sistema lo note y lo reconecte
+                subprocess.run(["nmcli", "networking", "connectivity", "check"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                time.sleep(4 * fallos)
+                di("paso", "descargar", "Descargando el modelo de voz")
         h = hashlib.sha256()
         if os.path.exists(parte):
             with open(parte, "rb") as f:
@@ -73,7 +85,7 @@ def preparar(m):
             entero = os.path.exists(parte) and os.path.getsize(parte) >= total
             if entero:
                 os.remove(parte)
-            di("fin", "err", "La descarga llegó dañada" if entero else "Se cortó la descarga: vuelve a intentarlo y sigue donde quedó"); return 1
+            di("fin", "err", "La descarga llegó dañada" if entero else "Se cortó la conexión: vuelve a intentarlo y sigue donde quedó"); return 1
         os.replace(parte, destino)
         for otro in MODELOS:                # uno solo: el que se acaba de elegir
             if otro != m and os.path.exists(ruta(otro)):
