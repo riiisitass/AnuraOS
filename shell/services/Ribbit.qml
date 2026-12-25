@@ -38,24 +38,35 @@ Singleton {
     signal nudge()                       // cada tecla: el orbe asiente
     signal replied()
 
-    // "quieto" | "escuchando" | "pensando" | "feliz" | "alerta"
-    readonly property string orbState: busy ? (streaming ? "escuchando" : "pensando") : mood !== "" ? mood : error ? "alerta" : happy ? "feliz" : typing ? "escuchando" : "quieto"
+    // La cara de Ribbit, en un solo lugar (components/RibbitOrb.qml la dibuja). Lo que está pasando manda sobre el ánimo:
+    // piensa mientras el modelo trabaja, habla al responder, escucha si escribes, se confunde si algo falla.
+    readonly property string glance: busy ? (streaming ? "quieto" : "pensando") : mood !== "" ? mood : error ? "confundido" : happy ? "feliz" : ""
+    readonly property string orbState: glance !== "" ? glance : typing ? "escuchando" : dancing ? "baila" : "quieto"
+    readonly property bool talking: busy && streaming
+    // suena música: baila. En Modo Juego no, que ahí todo es para el juego
+    readonly property bool dancing: Media.playing && !SystemStatus.gameMode && !Prefs.lightMode
     readonly property string busyLabel: streaming ? "Ribbit · Escribiendo…" : "Ribbit · Pensando…"
     readonly property string statusLabel: online ? "Local · Ollama" : "Sin conexión"
     readonly property string modelLabel: model ? model.replace(/:latest$/, "") : "Qwen 2.5"
+
+    // los primeros segundos de una canción: el del dock baila solo entonces
+    property bool newSong: false
+    Timer { id: songEnd; interval: 9000; onTriggered: root.newSong = false }
+    onDancingChanged: { newSong = dancing; if (dancing) songEnd.restart() }
+    Connections { target: Media; function onTitleChanged() { if (root.dancing) { root.newSong = true; songEnd.restart() } } }
 
     // ── Ánimo: la cara que pone por un rato (se lo pides, lo molestas o lo tratas bien) ──
     property string mood: ""
     function setMood(m, secs) { mood = m; moodReset.interval = (secs || 8) * 1000; moodReset.restart() }
     Timer { id: moodReset; onTriggered: root.mood = "" }
-    // muchos clics seguidos sobre el orbe: se enoja
+    // muchos clics seguidos sobre el orbe: hace un puchero. Con el usuario nunca se enoja
     property int _pokes: 0
     Timer { id: pokeReset; interval: 2500; onTriggered: root._pokes = 0 }
     function poke() {
         _pokes++; pokeReset.restart()
-        if (_pokes < 6 || mood === "alerta") return
-        _pokes = 0; setMood("alerta", 12)
-        if (panelOpen) say(pick(["¡Ya basta! No soy un botón.", "Croac. Un clic más y me voy al estanque.", "¡Oye! Eso me hace cosquillas… de las malas."]))
+        if (_pokes < 6 || mood === "puchero") return
+        _pokes = 0; setMood("puchero", 8)
+        if (panelOpen) say(pick(["¡Ya, ya! Que me mareo.", "Croac… me estás apretando la pancita.", "¡Oye! Eso me hace cosquillas."]))
     }
     function pick(l) { return l[Math.floor(Math.random() * l.length)] }
     function say(t) { messages.append({ role: "assistant", text: t, at: Qt.formatTime(new Date(), "HH:mm") }) }
@@ -327,7 +338,7 @@ Singleton {
     function openUrl(u) { Quickshell.execDetached(["xdg-open", /^https?:/.test(u) ? u : "https://" + u]) }
     // caras y carácter
     function moodAction(q) {
-        const faces = [[/(enojad|enojat|enojo|enfadad|furios|molest[oa]\b|rabia)/, "alerta", ["Grrr. ¿Así de enojado te gusta?", "Croac. Estoy furioso. Un poquito."]],
+        const faces = [[/(enojad|enojat|enojo|enfadad|furios|molest[oa]\b|rabia)/, "enojado", ["Grrr. ¿Así de enojado te gusta?", "Croac. Estoy furioso. Un poquito."]],
                        [/(feliz|content|alegr|sonrie|sonrei)/, "feliz", ["¡Así me gusta más!", "Croac, croac. Feliz de ayudarte."]],
                        [/(pensativ|pensando)/, "pensando", ["Mmm… déjame pensar."]],
                        [/(normal|tranquil|calmad|calma)/, "quieto", ["Ya estoy en calma."]],
@@ -335,13 +346,13 @@ Singleton {
         if (/^(ponte|pon|haz|quedate|sonrie|sonreir|enojate|enfadate|calma|calmate|muestra|cambia|cambiar|alegrate)/.test(q) && (/(cara|caratula|animo|expresion|ponte|quedate)/.test(q) || q.split(" ").length <= 2)) {
             for (const f of faces) if (f[0].test(q)) { setMood(f[1], 20); return pick(f[2]) }
             if (/(cara|caratula|animo|expresion)/.test(q)) {
-                const l = ["feliz", "alerta", "pensando", "minimalista"].filter(x => x !== mood)
+                const l = ["feliz", "enojado", "pensando", "orgulloso", "confundido", "minimalista"].filter(x => x !== mood)
                 setMood(pick(l), 20); return "Ahí va otra cara. También puedes pedirme «ponte feliz» o «ponte enojado»."
             }
         }
         if (/\b(tont[oa]|inutil|idiota|estupid[oa]|fe[oa]|no sirves|callate|mal[oa] ia|te odio|(?:eres|que) (?:una |pura )?basura|aweonao|weon|wn)\b/.test(q) && q.split(" ").length <= 8) {
-            setMood("alerta", 15)
-            return pick(["¡Croac! Eso dolió. Pídeme algo concreto y te demuestro lo contrario.", "Oye, con respeto, que esta rana tiene sentimientos.", "Me enojé. Se me pasa en quince segundos."])
+            setMood("puchero", 12)
+            return pick(["Croac… eso dolió un poquito. ¿Me das otra oportunidad?", "Perdón, quiero hacerlo mejor. ¿Qué necesitabas?", "Ay. Dime qué salió mal y lo intento de nuevo."])
         }
         if (/^(perdon|perdona|disculpa|lo siento)/.test(q)) { setMood("feliz", 8); return "Está todo bien. ¿En qué te ayudo?" }
         if (/^(gracias|muchas gracias|te quiero|eres (el|la) mejor|buen trabajo)/.test(q)) { setMood("feliz", 8); return pick(["¡De nada!", "Para eso estoy. Croac."]) }

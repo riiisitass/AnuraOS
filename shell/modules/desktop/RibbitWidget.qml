@@ -19,7 +19,9 @@ Item {
     component Face: RibbitOrb {
         // quieto de verdad mientras no piensa: siempre está a la vista, y respirar gastaría todo el día
         still: true; reactive: false
-        state: Ribbit.busy ? "pensando" : Ribbit.mood === "alerta" ? "alerta" : Ribbit.happy ? "feliz" : "quieto"
+        // baila con la música, salvo con batería
+        state: Ribbit.glance !== "" ? Ribbit.glance : Ribbit.dancing && !SystemStatus.onBattery ? "baila" : "quieto"
+        talking: Ribbit.talking
         scale: fh.hovered ? 1.05 : 1
         Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
         HoverHandler { id: fh; cursorShape: Qt.PointingHandCursor }

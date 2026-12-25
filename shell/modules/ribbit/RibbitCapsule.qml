@@ -58,7 +58,7 @@ OverlayWindow {
             id: orb
             anchors { left: parent.left; leftMargin: Theme.space2; verticalCenter: parent.verticalCenter }
             size: Theme.orbCapsule
-            state: Ribbit.orbState
+            state: Ribbit.orbState; talking: Ribbit.talking; interactive: true
         }
 
         TextInput {
