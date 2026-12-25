@@ -1,5 +1,6 @@
-const SF_ISO_PATH = "2026.12.22/anuraos-2026.12.22-x86_64.iso";
-const GH_RELEASE_API = "https://api.github.com/repos/riiisitass/AnuraOS/releases/tags/2026.12.22";
+// versiones publicadas: el contador suma todas (al publicar otra, se agrega aquí)
+const VERSIONS = ["2026.12.22", "2026.12.24"];
+const GH_RELEASES_API = "https://api.github.com/repos/riiisitass/AnuraOS/releases?per_page=100";
 const CACHE_KEY_URL = "https://web.anuraos.workers.dev/api/descargas";
 
 const API_HEADERS = {
@@ -12,32 +13,32 @@ const API_HEADERS = {
 
 async function fetchStats() {
   const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
-  const sfUrl = `https://sourceforge.net/projects/anuraos/files/${SF_ISO_PATH}/stats/json?start_date=2026-12-01&end_date=${tomorrow}`;
+  const sfUrl = (v) => `https://sourceforge.net/projects/anuraos/files/${v}/anuraos-${v}-x86_64.iso/stats/json?start_date=2026-12-01&end_date=${tomorrow}`;
   const reqOpts = { headers: { "User-Agent": "AnuraOS-Web/1.0", Accept: "application/json" } };
 
-  const [sfRes, ghRes] = await Promise.allSettled([
-    fetch(sfUrl, { ...reqOpts, signal: AbortSignal.timeout(6000) }),
-    fetch(GH_RELEASE_API, { ...reqOpts, signal: AbortSignal.timeout(6000) }),
+  const [ghRes, ...sfAll] = await Promise.allSettled([
+    fetch(GH_RELEASES_API, { ...reqOpts, signal: AbortSignal.timeout(6000) }),
+    ...VERSIONS.map((v) => fetch(sfUrl(v), { ...reqOpts, signal: AbortSignal.timeout(6000) })),
   ]);
 
   let iso = 0;
   let exe = 0;
   let sfUpdated = null;
 
-  if (sfRes.status === "fulfilled" && sfRes.value.ok) {
+  for (const sfRes of sfAll) {
+    if (sfRes.status !== "fulfilled" || !sfRes.value.ok) continue;
     try {
       const data = await sfRes.value.json();
-      iso = Number(data?.total) || 0;
-      sfUpdated = typeof data?.stats_updated === "string" ? data.stats_updated : null;
+      iso += Number(data?.total) || 0;
+      if (typeof data?.stats_updated === "string") sfUpdated = data.stats_updated;
     } catch (_) {}
   }
 
   if (ghRes.status === "fulfilled" && ghRes.value.ok) {
     try {
       const data = await ghRes.value.json();
-      const assets = Array.isArray(data?.assets) ? data.assets : [];
-      const exeAsset = assets.find((a) => a?.name === "Instalar-AnuraOS.exe");
-      exe = Number(exeAsset?.download_count) || 0;
+      const assets = (Array.isArray(data) ? data : []).flatMap((rel) => rel?.assets || []);
+      for (const a of assets) if (a?.name === "Instalar-AnuraOS.exe") exe += Number(a.download_count) || 0;
     } catch (_) {}
   }
 
