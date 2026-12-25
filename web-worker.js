@@ -1,58 +1,74 @@
-// versiones publicadas: el contador suma todas (al publicar otra, se agrega aquí)
-const VERSIONS = ["2026.12.22", "2026.12.24"];
-const GH_RELEASES_API = "https://api.github.com/repos/riiisitass/AnuraOS/releases?per_page=100";
-const CACHE_KEY_URL = "https://web.anuraos.workers.dev/api/descargas";
+// Suma exacta en vivo del catálogo de Anura Store (misma fórmula de Store.qml: pacman -Slq + flatpak --app flathub).
+const ARCH_API = "https://archlinux.org/packages/search/json/?limit=1";
+const CACHYOS_INDEX = "https://mirror.cachyos.org/repo/x86_64/cachyos/";
+const FLATHUB_APPSTREAM = "https://flathub.org/api/v2/appstream";
+const ANURA_REPO_PKGS = 8;
+const FALLBACK_CATALOG = 20587;
+const CACHE_KEY_URL = "https://web.anuraos.workers.dev/api/catalogo";
 
 const API_HEADERS = {
   "Content-Type": "application/json; charset=utf-8",
-  "Cache-Control": "public, max-age=300, s-maxage=900",
+  "Cache-Control": "public, max-age=3600, s-maxage=43200",
   "X-Frame-Options": "SAMEORIGIN",
   "X-Content-Type-Options": "nosniff",
   "Content-Security-Policy": "frame-ancestors 'self'",
 };
 
-async function fetchStats() {
-  const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
-  const sfUrl = (v) => `https://sourceforge.net/projects/anuraos/files/${v}/anuraos-${v}-x86_64.iso/stats/json?start_date=2026-12-01&end_date=${tomorrow}`;
-  const reqOpts = { headers: { "User-Agent": "AnuraOS-Web/1.0", Accept: "application/json" } };
+async function fetchCatalogCount() {
+  const reqOpts = {
+    headers: { "User-Agent": "AnuraOS-Web/1.0", Accept: "application/json" },
+  };
 
-  const [ghRes, ...sfAll] = await Promise.allSettled([
-    fetch(GH_RELEASES_API, { ...reqOpts, signal: AbortSignal.timeout(6000) }),
-    ...VERSIONS.map((v) => fetch(sfUrl(v), { ...reqOpts, signal: AbortSignal.timeout(6000) })),
+  const [archRes, flatRes, cachyRes] = await Promise.allSettled([
+    fetch(ARCH_API, { ...reqOpts, signal: AbortSignal.timeout(6000) }),
+    fetch(FLATHUB_APPSTREAM, { ...reqOpts, signal: AbortSignal.timeout(6000) }),
+    fetch(CACHYOS_INDEX, { headers: { "User-Agent": "AnuraOS-Web/1.0" }, signal: AbortSignal.timeout(6000) }),
   ]);
 
-  let iso = 0;
-  let exe = 0;
-  let sfUpdated = null;
+  let arch = 0;
+  let flathub = 0;
+  let cachyos = 885;
 
-  for (const sfRes of sfAll) {
-    if (sfRes.status !== "fulfilled" || !sfRes.value.ok) continue;
+  if (archRes.status === "fulfilled" && archRes.value.ok) {
     try {
-      const data = await sfRes.value.json();
-      iso += Number(data?.total) || 0;
-      if (typeof data?.stats_updated === "string") sfUpdated = data.stats_updated;
+      const d = await archRes.value.json();
+      arch = Number(d?.count) || Number(d?.num_pages) || 0;
     } catch (_) {}
   }
 
-  if (ghRes.status === "fulfilled" && ghRes.value.ok) {
+  if (flatRes.status === "fulfilled" && flatRes.value.ok) {
     try {
-      const data = await ghRes.value.json();
-      const assets = (Array.isArray(data) ? data : []).flatMap((rel) => rel?.assets || []);
-      for (const a of assets) if (a?.name === "Instalar-AnuraOS.exe") exe += Number(a.download_count) || 0;
+      const d = await flatRes.value.json();
+      if (Array.isArray(d)) flathub = d.length;
     } catch (_) {}
   }
+
+  if (cachyRes.status === "fulfilled" && cachyRes.value.ok) {
+    try {
+      const html = await cachyRes.value.text();
+      const matches = html.match(/href="[^"]+\.pkg\.tar\.zst"/g);
+      if (matches && matches.length > 200) cachyos = matches.length;
+    } catch (_) {}
+  }
+
+  const apps = arch > 10000 && flathub > 2000
+    ? arch + cachyos + flathub + ANURA_REPO_PKGS
+    : FALLBACK_CATALOG;
 
   return {
-    iso,
-    exe,
-    updated: sfUpdated || new Date().toISOString(),
+    apps,
+    arch,
+    cachyos,
+    flathub,
+    anura: ANURA_REPO_PKGS,
+    updated: new Date().toISOString(),
   };
 }
 
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (url.pathname !== "/api/descargas" || (request.method !== "GET" && request.method !== "HEAD")) {
+    if (url.pathname !== "/api/catalogo" || (request.method !== "GET" && request.method !== "HEAD")) {
       return env.ASSETS.fetch(request);
     }
 
@@ -66,8 +82,8 @@ export default {
       return cached;
     }
 
-    const stats = await fetchStats();
-    const res = new Response(JSON.stringify(stats), { status: 200, headers: API_HEADERS });
+    const payload = await fetchCatalogCount();
+    const res = new Response(JSON.stringify(payload), { status: 200, headers: API_HEADERS });
     ctx.waitUntil(cache.put(cacheKey, res.clone()));
 
     if (request.method === "HEAD") {

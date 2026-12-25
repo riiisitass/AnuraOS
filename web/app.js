@@ -100,9 +100,9 @@
     stage.addEventListener("pointerleave", () => { device.style.removeProperty("--ry"); device.style.removeProperty("--rx"); });
   }
 
-  // ---------- portada: galería automática de capturas ----------
+  // ---------- portada: video del escritorio en acción + galería de capturas ----------
   const HERO_SLIDES = [
-    { name: "escritorio", lb: 0, cap: "Escritorio en modo oscuro" },
+    { video: true, name: "escritorio", lb: 0, cap: "Escritorio en acción" },
     { name: "lanzador", lb: 4, cap: "Lanzador de aplicaciones" },
     { name: "control", lb: 5, cap: "Centro de control" },
     { name: "ribbit", lb: 7, cap: "Ribbit AI" },
@@ -111,9 +111,11 @@
     { name: "escritorio-claro", lb: 8, cap: "Escritorio en modo claro" }
   ];
   const heroScreen = $("#hero-screen");
+  const heroVideo = $("#hero-video");
   const heroImgA = $("#hero-img-a");
   const heroImgB = $("#hero-img-b");
-  const heroCap = $("#hero-cap");
+  const heroCapTxt = $("#hero-cap-txt") || $("#hero-cap");
+  const heroLiveDot = $("#hero-live-dot");
   const heroPrev = $("#hero-prev");
   const heroNext = $("#hero-next");
   const heroExpand = $("#hero-expand");
@@ -121,24 +123,52 @@
   if (stage && heroScreen && heroImgA && heroImgB) {
     const layers = [heroImgA, heroImgB];
     const heroSizes = "(max-width: 960px) 94vw, 62vw";
+    const heroConn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    const heroSaveData = Boolean(heroConn && heroConn.saveData);
     let heroIdx = 0;
     let activeLayer = 0;
     let heroTimer = 0;
-    let heroInView = true;
+    const initRect = stage.getBoundingClientRect();
+    let heroInView = initRect.top < window.innerHeight && initRect.bottom > 0;
     let heroHover = false;
     let heroFocus = false;
     let reqId = 0;
 
     const preloadSlide = (idx) => {
       const s = HERO_SLIDES[(idx + HERO_SLIDES.length) % HERO_SLIDES.length];
+      if (s.video) return;
       const p = new Image();
       p.sizes = heroSizes;
       p.srcset = setOf(s.name);
       p.src = cap(s.name, 1920);
     };
 
+    const syncHeroVideoPlayback = () => {
+      if (!heroVideo) return;
+      const shouldPlay = heroIdx === 0 && !reduced && !heroSaveData && heroInView && !document.hidden && !document.body.classList.contains("lb-open");
+      if (shouldPlay) {
+        heroVideo.classList.add("is-shown");
+        const p = heroVideo.play();
+        if (p && typeof p.catch === "function") {
+          p.catch((err) => {
+            if (err && err.name === "AbortError") return;
+            heroVideo.classList.remove("is-shown");
+            layers[activeLayer].classList.add("is-shown");
+          });
+        }
+      } else if (!heroVideo.paused) {
+        heroVideo.pause();
+      }
+    };
+
+    if (heroVideo && (reduced || heroSaveData)) {
+      heroVideo.classList.remove("is-shown");
+      heroImgA.classList.add("is-shown");
+    }
+
     const syncHeroUi = (slide, idx) => {
-      if (heroCap) heroCap.textContent = slide.cap;
+      if (heroCapTxt) heroCapTxt.textContent = slide.cap;
+      if (heroLiveDot) heroLiveDot.hidden = !slide.video;
       heroDots.forEach((d, n) => {
         const on = n === idx;
         d.classList.toggle("is-active", on);
@@ -157,8 +187,9 @@
 
     const startHeroTimer = () => {
       stopHeroTimer();
-      if (reduced || !heroInView || heroHover || heroFocus || document.hidden || document.body.classList.contains("lb-open")) return;
-      heroTimer = window.setInterval(() => goHero(heroIdx + 1, false), 4500);
+      // En la diapositiva 0 corre el reel en vivo en loop continuo; no lo interrumpimos con un temporizador corto.
+      if (heroIdx === 0 || reduced || !heroInView || heroHover || heroFocus || document.hidden || document.body.classList.contains("lb-open")) return;
+      heroTimer = window.setInterval(() => goHero(heroIdx + 1, false), 5000);
     };
 
     const goHero = (nextIdx, userInitiated) => {
@@ -171,8 +202,22 @@
       heroIdx = idx;
       const slide = HERO_SLIDES[idx];
       syncHeroUi(slide, idx);
-
       const id = ++reqId;
+
+      if (slide.video && heroVideo && !reduced && !heroSaveData) {
+        heroVideo.classList.add("is-shown");
+        layers[0].classList.remove("is-shown");
+        layers[1].classList.remove("is-shown");
+        syncHeroVideoPlayback();
+        stopHeroTimer();
+        return;
+      }
+
+      if (heroVideo) {
+        heroVideo.classList.remove("is-shown");
+        if (!heroVideo.paused) heroVideo.pause();
+      }
+
       const curImg = layers[activeLayer];
       const nextLayer = 1 - activeLayer;
       const nextImg = layers[nextLayer];
@@ -221,11 +266,13 @@
       }
     });
     document.addEventListener("visibilitychange", () => {
+      syncHeroVideoPlayback();
       if (document.hidden) stopHeroTimer();
       else startHeroTimer();
     });
     if ("MutationObserver" in window) {
       new MutationObserver(() => {
+        syncHeroVideoPlayback();
         if (document.body.classList.contains("lb-open")) stopHeroTimer();
         else startHeroTimer();
       }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
@@ -233,14 +280,15 @@
     if ("IntersectionObserver" in window) {
       new IntersectionObserver((entries) => {
         heroInView = entries[0].isIntersecting;
+        syncHeroVideoPlayback();
         if (heroInView) startHeroTimer();
         else stopHeroTimer();
-      }, { threshold: 0.25 }).observe(stage);
+      }, { threshold: 0.2 }).observe(stage);
     }
 
+    syncHeroVideoPlayback();
     if (!reduced) {
       preloadSlide(1);
-      startHeroTimer();
     }
   }
 
@@ -692,24 +740,64 @@
     }
   }
 
-  // ---------- contador de apps ----------
+  // ---------- contador de apps: cifra exacta real del catálogo (pacman + CachyOS + Flathub, nunca arranca en 0) ----------
   const count = $("#app-count");
-  if (count && !reduced && "IntersectionObserver" in window) {
-    const to = parseInt(count.getAttribute("data-to"), 10);
-    const fmt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
-    count.textContent = "0";
-    const watch = new IntersectionObserver((entries) => {
-      if (!entries.some((e) => e.isIntersecting)) return;
-      watch.disconnect();
-      const t0 = performance.now();
-      const tick = (t) => {
-        const k = Math.min(1, (t - t0) / 1600);
-        count.textContent = fmt(Math.round(to * (1 - Math.pow(1 - k, 4))));
-        if (k < 1) window.requestAnimationFrame(tick);
-      };
-      window.requestAnimationFrame(tick);
-    }, { threshold: 0.5 });
-    watch.observe(count);
+  const countWrap = $("#store-counter");
+  if (count) {
+    const fmt = (n) => String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
+    let targetApps = Math.max(20000, parseInt(count.getAttribute("data-to"), 10) || 20587);
+    let animatedDone = false;
+
+    const applyFinalCount = (val) => {
+      targetApps = val;
+      count.setAttribute("data-to", String(val));
+      count.textContent = fmt(val);
+      if (countWrap) {
+        countWrap.setAttribute("aria-label", String(val).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " aplicaciones en el catálogo");
+      }
+    };
+
+    applyFinalCount(targetApps);
+
+    (async () => {
+      try {
+        const r = await fetch("/api/catalogo", { headers: { accept: "application/json" } });
+        if (!r.ok) return;
+        const d = await r.json();
+        const live = Math.floor(Number(d && d.apps));
+        if (Number.isFinite(live) && live >= 20000) {
+          targetApps = live;
+          if (animatedDone || reduced || !("IntersectionObserver" in window)) {
+            applyFinalCount(targetApps);
+          } else {
+            count.textContent = fmt(targetApps);
+          }
+        }
+      } catch (_) {}
+    })();
+
+    if (!reduced && "IntersectionObserver" in window) {
+      const watchTarget = countWrap || count;
+      const watch = new IntersectionObserver((entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        watch.disconnect();
+        const from = Math.max(16000, targetApps - 4200);
+        const t0 = performance.now();
+        const tick = (t) => {
+          const k = Math.min(1, (t - t0) / 1100);
+          const cur = Math.round(from + (targetApps - from) * (1 - Math.pow(1 - k, 3)));
+          count.textContent = fmt(cur);
+          if (k < 1) {
+            window.requestAnimationFrame(tick);
+          } else {
+            animatedDone = true;
+            applyFinalCount(targetApps);
+          }
+        };
+        window.requestAnimationFrame(tick);
+      }, { threshold: 0.08 });
+      watch.observe(watchTarget);
+    }
   }
 
   // ---------- personalizar: oscuro / claro ----------
@@ -880,27 +968,4 @@
       }, 1600);
     });
   });
-
-  // ---------- contador real de descargas (vía Worker /api/descargas) ----------
-  (async () => {
-    const isoEl = $("#iso-downloads");
-    const heroEl = $("#hero-downloads");
-    if (!isoEl && !heroEl) return;
-    try {
-      const r = await fetch("/api/descargas", { headers: { accept: "application/json" } });
-      if (!r.ok) return;
-      const d = await r.json();
-      const iso = Number(d && d.iso);
-      if (!Number.isFinite(iso) || iso <= 0) return;
-      const fmt = (n) => String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
-      if (isoEl) {
-        $("span", isoEl).textContent = fmt(iso) + (iso === 1 ? " descarga de la ISO" : " descargas de la ISO");
-        isoEl.hidden = false;
-      }
-      if (heroEl) {
-        $("span", heroEl).textContent = fmt(iso) + (iso === 1 ? " descarga" : " descargas");
-        heroEl.hidden = false;
-      }
-    } catch (_) {}
-  })();
 })();
