@@ -46,7 +46,7 @@ OverlayWindow {
     Timer { id: focusLater; interval: 120; onTriggered: {
         // por Hyprland y no con activate(): una ventana recién sacada de las minimizadas quedaba sin foco
         const h = win.pending ? win.hyprOf(win.pending) : null
-        if (h) Hyprland.dispatch("hl.dsp.focus({ window = 'address:0x" + h.address + "' })")
+        if (h) Overlays.front("address:0x" + h.address, h.address)
         else if (win.pending) win.pending.activate()
         win.pending = null
     } }

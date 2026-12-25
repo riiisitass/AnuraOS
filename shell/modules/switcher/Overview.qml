@@ -34,7 +34,7 @@ OverlayWindow {
     }
     property var pending: null
     Timer { id: focusLater; interval: 120; onTriggered: {
-        if (win.pending) Hyprland.dispatch("hl.dsp.focus({ window = 'address:0x" + win.pending.address + "' })")
+        if (win.pending) Overlays.front("address:0x" + win.pending.address, win.pending.address)
         win.pending = null
     } }
     function closeAt(i) {

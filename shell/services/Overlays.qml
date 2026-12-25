@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 
 // Coordinador de overlays: solo uno abierto a la vez.
 //   "" | "launcher" | "ribbit-capsule" | "ribbit-panel" | "ribbit-welcome" | "network" | "volume"
@@ -11,6 +12,28 @@ Singleton {
     property string active: ""
     signal appRequested(string name, string page)   // ventanas Personalizar / Store
     function app(name, page) { close(); appRequested(name, page ?? "") }
+    // Pasa una ventana adelante (selector de Hyprland). Mientras un panel tiene el teclado Hyprland ignora el pedido, y
+    // al cerrarse le devuelve el foco a la ventana de antes: se repite cuando el panel ya lo soltó. Enfocar una
+    // flotante no la sube, así que además se trae arriba, pero solo cuando ya es la activa.
+    property string _front: ""
+    property string _frontKey: ""         // dirección o título, para saber si ya llegó
+    function front(selector, key) {
+        _front = selector; _frontKey = key; again.left = 5
+        Hyprland.dispatch("hl.dsp.focus({ window = '" + selector + "' })")
+        again.restart()
+    }
+    Timer {
+        id: again
+        property int left: 0
+        interval: 90
+        onTriggered: {
+            if (root.active !== "" || left-- <= 0) return
+            const a = Hyprland.activeToplevel
+            if (a && (a.address === root._frontKey || a.title === root._frontKey)) { Hyprland.dispatch("hl.dsp.window.bring_to_top()"); return }
+            Hyprland.dispatch("hl.dsp.focus({ window = '" + root._front + "' })")
+            restart()
+        }
+    }
     signal captureRequested()          // modules/capture congela la pantalla y se abre
     function capture() { close(); captureRequested() }
 

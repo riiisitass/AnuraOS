@@ -30,9 +30,7 @@ FloatingWindow {
             const h = Hyprland.toplevels.values.find(t => t.title === heading && t.workspace && t.workspace.name.indexOf("special:minimizadas") === 0)
             if (h && Hyprland.focusedWorkspace)
                 Hyprland.dispatch("hl.dsp.window.move({ workspace = '" + Hyprland.focusedWorkspace.id + "', follow = false, window = 'address:0x" + h.address + "' })")
-            // enfocar una ventana flotante no la sube: además se trae arriba de la pila
-            Hyprland.dispatch("hl.dsp.focus({ window = 'title:^(" + heading + ")$' })")
-            Hyprland.dispatch("hl.dsp.window.bring_to_top()")
+            Overlays.front("title:^(" + heading + ")$", heading)
         }
         visible = true
     }

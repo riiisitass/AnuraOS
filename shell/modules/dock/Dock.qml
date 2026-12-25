@@ -144,7 +144,7 @@ PanelWindow {
         if (!h || !ws) return
         Hyprland.dispatch("hl.dsp.window.move({ workspace = '" + ws.id + "', follow = false, window = 'address:0x" + h.address + "' })")
         // activate() del toplevel llegaba antes de que la ventana volviera y quedaba sin foco: se pide a Hyprland
-        Hyprland.dispatch("hl.dsp.focus({ window = 'address:0x" + h.address + "' })")
+        Overlays.front("address:0x" + h.address, h.address)
     }
     function minimize(t) {
         const h = hyprOf(t)
