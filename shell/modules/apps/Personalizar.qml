@@ -70,7 +70,7 @@ AppWindow {
         fondo: "preferences-desktop-wallpaper-symbolic", ventanas: "focus-windows-symbolic", bloqueo: "system-lock-screen-symbolic",
         barra: "panel-top-symbolic", inicio: "view-app-grid-symbolic", escritorio: "user-desktop-symbolic", widgets: "view-grid-symbolic",
         notificaciones: "preferences-system-notifications-symbolic", modos: "weather-clear-night-symbolic", sonidos: "audio-volume-high-symbolic",
-        raton: "input-mouse-symbolic", atajos: "input-keyboard-symbolic", pantalla: "video-display-symbolic", juegos: "applications-games-symbolic", windows: "computer-symbolic", salud: "security-high-symbolic", acerca: "help-about-symbolic", presets: "emblem-favorite-symbolic"
+        raton: "input-mouse-symbolic", atajos: "input-keyboard-symbolic", pantalla: "video-display-symbolic", juegos: "applications-games-symbolic", windows: "computer-symbolic", salud: "security-high-symbolic", arranque: "system-reboot-symbolic", acerca: "help-about-symbolic", presets: "emblem-favorite-symbolic"
     })
     // Menú lateral corto: lo que va junto comparte entrada y se elige con pestañas arriba de la página
     readonly property var groups: [
@@ -84,7 +84,7 @@ AppWindow {
         { t: "Mouse y teclado", i: "raton", p: ["raton", "atajos"] },
         { t: "Modos y juegos", i: "juegos", p: ["modos", "juegos"] },
         { t: "Desde Windows", i: "windows", p: ["windows"] },
-        { t: "Sistema", i: "salud", p: ["salud", "acerca"] }
+        { t: "Sistema", i: "salud", p: ["salud", "arranque", "acerca"] }
     ]
     readonly property var group: groups.find(g => g.p.includes(page)) ?? groups[0]
     readonly property var sections: [
@@ -94,7 +94,7 @@ AppWindow {
         { id: "escritorio", t: "Escritorio" }, { id: "widgets", t: "Widgets" }, { id: "bloqueo", t: "Bloqueo" },
         { id: "notificaciones", t: "Notificaciones" }, { id: "sonidos", t: "Sonidos" }, { id: "pantalla", t: "Pantalla" },
         { id: "raton", t: "Mouse y teclado" }, { id: "atajos", t: "Atajos" }, { id: "modos", t: "Modos" }, { id: "juegos", t: "Juegos" },
-        { id: "windows", t: "Desde Windows" }, { id: "salud", t: "Salud" }, { id: "acerca", t: "Acerca de" }
+        { id: "windows", t: "Desde Windows" }, { id: "salud", t: "Salud" }, { id: "arranque", t: "Arranque" }, { id: "acerca", t: "Acerca de" }
     ]
 
     // cambio de sección: la página vuelve arriba y entra suave (opacidad + 10 px; barato en llvmpipe)
@@ -138,6 +138,7 @@ AppWindow {
         ["Atajos de teclado", "atajos", "teclas combinaciones"], ["Según el sol", "modos", "amanecer atardecer automatico oscuro luz nocturna horario"], ["Nuevo atajo", "atajos", "teclas"], ["Pantalla", "pantalla", "escala tamaño brillo resolucion"], ["Luz nocturna", "pantalla", "calida noche"], ["Monitores", "pantalla", "hz resolucion segunda pantalla"],
         ["Juegos", "juegos", "steam proton gamescope"], ["Salud del sistema", "salud", "errores diagnostico"], ["Reparar", "salud", "limpiar espacio arranque restaurar"], ["Llevar tu AnuraOS a otro equipo", "salud", "respaldo exportar backup"],
         ["Desde Windows", "windows", "traer importar copiar archivos carpetas documentos fotos favoritos marcadores chrome edge migrar"],
+        ["Menú de arranque", "arranque", "grub inicio encender fondo color espera segundos windows"], ["Terminal de texto", "arranque", "tty consola colores letra fuente"],
         ["Acerca de", "acerca", "version cpu ram gráfica"], ["Presets", "presets", "comunidad compartir"]
     ]
     function plain(t) { return t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") }
@@ -2702,6 +2703,14 @@ AppWindow {
                 active: win.visible && win.page === "windows"
                 width: parent.width * 0.7; height: visible && item ? item.implicitHeight : 0
                 sourceComponent: WindowsPage {}
+            }
+
+            // ════ Arranque: menú de GRUB y terminal de texto ════
+            Loader {
+                visible: win.page === "arranque"
+                active: win.visible && win.page === "arranque"
+                width: parent.width; height: visible && item ? item.implicitHeight : 0
+                sourceComponent: BootPage {}
             }
 
             // ════ Acerca de (Frame 12) ════
