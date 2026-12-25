@@ -25,6 +25,6 @@ package() {
   install -Dm755 ribbit "$pkgdir/usr/bin/ribbit"
   install -Dm755 anura-dgpu-run "$pkgdir/usr/bin/anura-dgpu-run"
   install -Dm755 anura-grub-install "$pkgdir/usr/bin/anura-grub-install"
-  install -Dm644 -t "$pkgdir/usr/lib/ribbit/" lib/*.sh ribbit-steam-dgpu.py lib/ribbit-tienda.py lib/tienda-curada.tsv
+  install -Dm644 -t "$pkgdir/usr/lib/ribbit/" lib/*.sh ribbit-steam-dgpu.py lib/ribbit-tienda.py lib/arranque.py lib/tienda-curada.tsv
   install -Dm644 org.anura.ribbit.policy "$pkgdir/usr/share/polkit-1/actions/org.anura.ribbit.policy"
 }
