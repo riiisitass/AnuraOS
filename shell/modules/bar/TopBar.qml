@@ -694,8 +694,8 @@ PanelWindow {
                 Icon {
                     name: SystemStatus.netKind
                     // sin conexión: naranja, para notarlo de un vistazo
-                    color: SystemStatus.online ? Theme.textPrimary : Theme.warning
-                    tinted: !SystemStatus.online
+                    color: SystemStatus.online && !SystemStatus.noInternet ? Theme.textPrimary : Theme.warning
+                    tinted: !SystemStatus.online || SystemStatus.noInternet
                 }
             }
             IslandButton {

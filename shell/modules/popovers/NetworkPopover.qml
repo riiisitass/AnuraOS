@@ -292,15 +292,16 @@ PopoverCard {
             x: Theme.space3; anchors.verticalCenter: parent.verticalCenter
             width: parent.width - 50
             text: !SystemStatus.online ? "Sin conexión"
+                : SystemStatus.noInternet ? "Conectado, pero sin internet"
                 : SystemStatus.wired ? "Conectado · Cable Ethernet"
                 : "Conectado · " + (pop.info.security ? "Seguridad " + pop.info.security : "Red abierta")
             font.pixelSize: Theme.labelSize + 1
         }
         Icon {
             anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
-            themeName: SystemStatus.online ? "object-select-symbolic" : "network-offline-symbolic"
+            themeName: SystemStatus.online && !SystemStatus.noInternet ? "object-select-symbolic" : "network-offline-symbolic"
             size: 16
-            color: SystemStatus.online ? Theme.success : Theme.textSecondary
+            color: SystemStatus.noInternet ? Theme.warning : SystemStatus.online ? Theme.success : Theme.textSecondary
         }
     }
 
