@@ -40,9 +40,11 @@ Singleton {
         error = ""
         if (!known) { _then = () => root.toggle(); check(); return }
         if (!canHear) { root.needed(); return }
+        if (ear.running) { _again = true; return }      // recién cancelado: parte apenas suelte el micrófono
         levels = []; listening = true; ear.running = true
     }
-    function cancel() { if (ear.running) { ear.write("cancelar\n"); listening = false; transcribing = false; bail.restart() } }
+    property bool _again: false
+    function cancel() { _again = false; if (ear.running) { ear.write("cancelar\n"); listening = false; transcribing = false; bail.restart() } }
     Timer { id: bail; interval: 1200; onTriggered: if (!root.active) ear.running = false }
     signal needed()                       // falta instalar: Ribbit lo cuenta y ofrece hacerlo
 
@@ -59,7 +61,7 @@ Singleton {
                 else if (f[0] === "error") { root.error = f[1] === "falta" ? "Falta instalar la voz" : f[1]; if (f[1] === "falta") { root.canHear = false; root.needed() } }
             }
         }
-        onExited: { root.listening = false; root.transcribing = false }
+        onExited: { root.listening = false; root.transcribing = false; if (root._again) { root._again = false; Qt.callLater(root.toggle) } }
     }
     onErrorChanged: if (error) forget.restart()
     Timer { id: forget; interval: 5000; onTriggered: root.error = "" }

@@ -12,7 +12,15 @@ OverlayWindow {
     id: win
     name: "ribbit-panel"
 
-    onOpenChanged: { Ribbit.panelOpen = open; if (open) input.forceActiveFocus() }
+    onOpenChanged: {
+        Ribbit.panelOpen = open
+        if (open) { input.forceActiveFocus(); takeDraft(); return }
+        Voice.cancel()                     // cerrado no se sigue oyendo
+        if (input.text.trim()) { Ribbit.draft = input.text; input.text = "" }
+    }
+    // lo que quedó a medio escribir (al cerrar, en la cápsula o dictado mientras respondía)
+    function takeDraft() { if (!Ribbit.draft) return; input.text = Ribbit.draft; Ribbit.draft = ""; input.cursorPosition = input.text.length }
+    Connections { target: Ribbit; function onDraftChanged() { if (win.open) win.takeDraft() } }
     // fijado: el panel se queda a un lado y se puede seguir usando lo demás (y arrastrarle archivos)
     property bool pinned: Ribbit.panelPinned
     dismissable: true
@@ -22,7 +30,7 @@ OverlayWindow {
 
     function submit() {
         const t = input.text.trim()
-        if (!t) return
+        if (!t || Ribbit.busy) return      // mientras responde, lo escrito espera en la caja
         input.text = ""
         hist = -1
         Ribbit.send(t)
@@ -119,9 +127,14 @@ OverlayWindow {
             spacing: Theme.space3
             boundsBehavior: Flickable.StopAtBounds
             model: Ribbit.messages
-            onCountChanged: Qt.callLater(positionViewAtEnd)
+            // si subes a leer algo mientras responde, no te devuelve al final
+            property bool follow: true
+            onMovementStarted: follow = false
+            onMovementEnded: follow = atYEnd
+            onCountChanged: { follow = true; Qt.callLater(positionViewAtEnd) }
             // la respuesta en vivo crece: se sigue el final mientras escribe
-            onContentHeightChanged: if (Ribbit.streaming) Qt.callLater(positionViewAtEnd)
+            onContentHeightChanged: if (follow) Qt.callLater(positionViewAtEnd)
+            onHeightChanged: if (follow) Qt.callLater(positionViewAtEnd)      // aparece la tarjeta del archivo
             // cada mensaje nuevo entra suave (solo opacidad y escala: baratas en llvmpipe)
             add: Transition {
                 NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Motion.ambient; easing.type: Motion.ambientEasing }
@@ -255,7 +268,7 @@ OverlayWindow {
                 property int _len: 0
                 onTextChanged: { Ribbit.typing = text.length > 0; if (text.length > _len) Ribbit.nudge(); _len = text.length }
                 Keys.onReturnPressed: Voice.listening ? Voice.toggle() : win.submit()
-                Keys.onEnterPressed: win.submit()
+                Keys.onEnterPressed: Voice.listening ? Voice.toggle() : win.submit()
                 Keys.onUpPressed: { const s = Ribbit.sent; if (!s.length) return; win.hist = win.hist < 0 ? s.length - 1 : Math.max(0, win.hist - 1); text = s[win.hist]; cursorPosition = text.length }
                 Keys.onDownPressed: { const s = Ribbit.sent; if (win.hist < 0) return; win.hist++; if (win.hist >= s.length) { win.hist = -1; text = "" } else text = s[win.hist]; cursorPosition = text.length }
                 Keys.onEscapePressed: event => { if (Voice.active) Voice.cancel(); else if (Ribbit.busy) Ribbit.stop(); else event.accepted = false }
@@ -312,7 +325,7 @@ OverlayWindow {
         id: chooser
         function pick() { win.working = true; Overlays.close(); running = true }
         command: ["zenity", "--file-selection", "--title=Elige un archivo para Ribbit"]
-        stdout: StdioCollector { onStreamFinished: { const p = text.trim(); if (p) Doc.open(p, ""); else Overlays.open("ribbit-panel") } }
+        stdout: StdioCollector { onStreamFinished: { const p = text.trim(); if (p) Doc.open(p, ""); Overlays.open("ribbit-panel") } }
         onExited: win.working = false
     }
 }
