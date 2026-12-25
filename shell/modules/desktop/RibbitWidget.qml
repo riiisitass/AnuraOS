@@ -104,6 +104,15 @@ Item {
         }
     }
 
+    // un archivo soltado en el widget: lo lee en el panel
+    DropArea {
+        anchors.fill: parent
+        keys: ["text/uri-list"]
+        onEntered: d => { Doc.offered = d.hasUrls; d.accept(Qt.CopyAction) }
+        onExited: Doc.offered = false
+        onDropped: d => { Doc.offered = false; d.accept(Qt.CopyAction); Doc.drop(d.urls, "") }
+    }
+
     // «Listo», o el comienzo de lo último que respondió
     readonly property string status: {
         if (Ribbit.busy) return "Pensando…"

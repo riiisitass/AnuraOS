@@ -18,6 +18,19 @@
 	<video-files/>
 </action>
 <action>
+	<icon>user-available</icon>
+	<name>Preguntar a Ribbit</name>
+	<submenu></submenu>
+	<unique-id>anura-ribbit-leer</unique-id>
+	<command>sh -c 'qs -p "$HOME/.config/anura/shell/shell.qml" ipc call ribbit file "$1"' ribbit %f</command>
+	<description>Ribbit lee el archivo en este equipo: resumen, preguntas y explicaciones</description>
+	<range>1-1</range>
+	<patterns>*</patterns>
+	<image-files/>
+	<other-files/>
+	<text-files/>
+</action>
+<action>
 	<icon>utilities-terminal</icon>
 	<name>Abrir terminal aquí</name>
 	<submenu></submenu>

@@ -1,4 +1,7 @@
 import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Io
 import "../../theme"
 import "../../components"
 import "../../services"
@@ -10,6 +13,11 @@ OverlayWindow {
     name: "ribbit-panel"
 
     onOpenChanged: { Ribbit.panelOpen = open; if (open) input.forceActiveFocus() }
+    // fijado: el panel se queda a un lado y se puede seguir usando lo demás (y arrastrarle archivos)
+    property bool pinned: Ribbit.panelPinned
+    dismissable: true
+    mask: Region { x: win.pinned ? panel.x : 0; y: win.pinned ? panel.y : win.topZone; width: win.pinned ? panel.width : win.width; height: win.pinned ? panel.height : Math.max(0, win.height - win.topZone - win.bottomZone) }
+    WlrLayershell.keyboardFocus: !win.open ? WlrKeyboardFocus.None : win.pinned ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
     property int hist: -1                 // ↑/↓ recorren lo que ya preguntaste
 
     function submit() {
@@ -72,24 +80,21 @@ OverlayWindow {
                 id: closeBtn
                 // a la altura del título: las etiquetas de abajo ocupan todo el ancho
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter; verticalCenterOffset: -12 }
-                // volver a preguntar lo último
                 IslandButton {
-                    visible: Ribbit.canRetry
-                    onClicked: Ribbit.retry()
-                    Icon { themeName: "view-refresh-symbolic"; size: 16 }
-                }
-                IslandButton {
-                    visible: Ribbit.messages.count > 0
-                    onClicked: Ribbit.clear()
-                    Icon { name: "clear"; size: 16 }
+                    label: win.pinned ? "Soltar el panel" : "Dejar el panel fijo a un lado"
+                    onClicked: Ribbit.panelPinned = !Ribbit.panelPinned
+                    Rectangle { width: 26; height: 26; radius: 13; color: win.pinned ? Theme.accentPurple : "transparent"
+                        Icon { anchors.centerIn: parent; name: "pin"; size: 16; tinted: win.pinned; color: "white" } }
                 }
                 // minimizar: se esconde y la conversación queda (vuelve con el botón de Ribbit o Super+A)
                 IslandButton {
+                    label: "Minimizar"
                     onClicked: Overlays.close()
                     Icon { themeName: "window-minimize-symbolic"; size: 16 }
                 }
                 // cerrar: además libera la memoria del modelo
                 IslandButton {
+                    label: "Cerrar y liberar la memoria"
                     onClicked: { Ribbit.unload(); Overlays.close() }
                     Icon { name: "close"; size: 16 }
                 }
@@ -104,7 +109,7 @@ OverlayWindow {
             x: Theme.space4
             y: head.y + head.height + Theme.space3 * 2
             width: parent.width - Theme.space4 * 2
-            height: composer.y - y - Theme.space3
+            height: docCard.y - y - (docCard.on ? Theme.space2 : Theme.space3)
             clip: true
             spacing: Theme.space3
             boundsBehavior: Flickable.StopAtBounds
@@ -120,16 +125,25 @@ OverlayWindow {
 
             delegate: ChatBubble {
                 required property var model
-                at: model.at ?? ""
+                at: model.at ?? ""; file: model.file ?? ""
                 width: chat.width
                 maxWidth: chat.width * 0.86
             }
 
             footer: Item {
                 width: chat.width
-                height: Ribbit.busy && !Ribbit.streaming ? 40 : 0
+                height: Ribbit.busy && !Ribbit.streaming ? 40 : again.visible ? 44 : 0
                 visible: height > 0
+                // después de la última respuesta: repetirla o empezar de nuevo
                 Row {
+                    id: again
+                    visible: !Ribbit.busy && Ribbit.messages.count > 0
+                    y: Theme.space3; spacing: Theme.space1 + 2
+                    GlassButton { visible: Ribbit.canRetry; height: 28; horizontalPadding: Theme.space3; text: "Otra respuesta"; icon: "refresh"; onClicked: Ribbit.retry() }
+                    GlassButton { height: 28; horizontalPadding: Theme.space3; text: "Nueva conversación"; icon: "clear"; onClicked: Ribbit.clear() }
+                }
+                Row {
+                    visible: Ribbit.busy && !Ribbit.streaming
                     anchors { left: parent.left; verticalCenter: parent.verticalCenter }
                     spacing: Theme.space2
                     Repeater {
@@ -148,7 +162,7 @@ OverlayWindow {
                             }
                         }
                     }
-                    Txt { width: implicitWidth; text: "Ribbit está pensando…"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+                    Txt { width: implicitWidth; text: Ribbit.stage !== "" ? Ribbit.stage + "…" : "Ribbit está pensando…"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
                 }
             }
 
@@ -162,7 +176,7 @@ OverlayWindow {
                 Txt {
                     width: parent.width; horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.WordWrap; maximumLineCount: 3
-                    text: "Pregunta lo que quieras sobre tu sistema. Los comandos que sugiera se pueden copiar o ejecutar en Kitty."
+                    text: "Pregunta lo que quieras o suéltame un archivo para leerlo. Todo se queda en este equipo."
                     color: Theme.textSecondary
                 }
                 Item { width: 1; height: Theme.space2 }
@@ -170,7 +184,7 @@ OverlayWindow {
                 Column {
                     width: parent.width; spacing: Theme.space2
                     Repeater {
-                        model: ["¿Cuánto espacio libre tengo?", "Cómo instalo un programa", "Qué hace mi CPU ahora", "Cambia el fondo de pantalla"]
+                        model: ["¿Cuánto espacio libre tengo?", "Cómo instalo un programa", "Resume lo que hay en mi pantalla", "Cambia el fondo de pantalla"]
                         Rectangle {
                             required property string modelData
                             anchors.horizontalCenter: parent.horizontalCenter
@@ -185,6 +199,12 @@ OverlayWindow {
                     }
                 }
             }
+        }
+
+        DocCard {
+            id: docCard
+            x: Theme.space4; width: parent.width - Theme.space4 * 2
+            y: composer.y - height - (on ? Theme.space2 : 0)
         }
 
         // ── Caja de envío ──
@@ -202,9 +222,16 @@ OverlayWindow {
                 border.width: 1
                 border.color: input.activeFocus ? Qt.alpha(Theme.accentPurple, 0.7) : Theme.innerBorder
             }
+            IslandButton {
+                id: clip
+                anchors { left: parent.left; leftMargin: 5; verticalCenter: parent.verticalCenter }
+                label: "Elegir un archivo para que Ribbit lo lea"
+                onClicked: chooser.pick()
+                Icon { themeName: "mail-attachment-symbolic"; size: 17 }
+            }
             TextInput {
                 id: input
-                anchors { left: parent.left; leftMargin: Theme.space4; right: send.left; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
+                anchors { left: clip.right; leftMargin: Theme.space1; right: send.left; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
                 font.family: Theme.fontUi
                 font.pixelSize: Theme.bodySize + 1
                 color: Theme.textPrimary
@@ -217,7 +244,7 @@ OverlayWindow {
                 Keys.onUpPressed: { const s = Ribbit.sent; if (!s.length) return; win.hist = win.hist < 0 ? s.length - 1 : Math.max(0, win.hist - 1); text = s[win.hist]; cursorPosition = text.length }
                 Keys.onDownPressed: { const s = Ribbit.sent; if (win.hist < 0) return; win.hist++; if (win.hist >= s.length) { win.hist = -1; text = "" } else text = s[win.hist]; cursorPosition = text.length }
                 Keys.onEscapePressed: event => { if (Ribbit.busy) Ribbit.stop(); else event.accepted = false }
-                Txt { anchors.fill: parent; visible: !input.text; text: Ribbit.busy ? "Esc para detener la respuesta" : "Escribe un mensaje…"; color: Theme.textSecondary; font.pixelSize: Theme.bodySize + 1 }
+                Txt { anchors.fill: parent; visible: !input.text; text: Ribbit.busy ? "Esc para detener la respuesta" : Doc.ready ? "Pregunta sobre el archivo…" : "Escribe un mensaje…"; color: Theme.textSecondary; font.pixelSize: Theme.bodySize + 1 }
             }
             Rectangle {
                 id: send
@@ -237,5 +264,38 @@ OverlayWindow {
                 TapHandler { id: st; onTapped: Ribbit.busy ? Ribbit.stop() : win.submit() }
             }
         }
+
+        // ── Soltar un archivo en cualquier parte del panel ──
+        DropArea {
+            anchors.fill: parent
+            keys: ["text/uri-list"]
+            onEntered: d => { Doc.offered = d.hasUrls; d.accept(Qt.CopyAction) }
+            onExited: Doc.offered = false
+            onDropped: d => { Doc.offered = false; d.accept(Qt.CopyAction); Doc.drop(d.urls, "") }
+        }
+        Rectangle {
+            anchors { fill: parent; margins: Theme.space2 }
+            visible: opacity > 0
+            opacity: Doc.offered ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+            radius: Theme.radiusLg - Theme.space2
+            color: Qt.alpha(Theme.isDark ? "#0B1220" : "#EAF1FC", 0.985)
+            border.width: 2; border.color: Theme.accentPurple
+            Column {
+                anchors.centerIn: parent; spacing: Theme.space3; width: parent.width - Theme.space6
+                RibbitOrb { anchors.horizontalCenter: parent.horizontalCenter; size: 116; state: "escuchando"; still: !Doc.offered; gazeY: -0.3 }
+                Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Suéltalo aquí"; font.pixelSize: Theme.titleSize - 4; font.weight: Font.DemiBold }
+                Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; maximumLineCount: 2; text: "PDF, Word, texto, código o una foto con letras"; color: Theme.textSecondary }
+            }
+        }
+    }
+
+    // el selector es una ventana normal: el panel se aparta mientras tanto y vuelve al elegir
+    Process {
+        id: chooser
+        function pick() { win.working = true; Overlays.close(); running = true }
+        command: ["zenity", "--file-selection", "--title=Elige un archivo para Ribbit"]
+        stdout: StdioCollector { onStreamFinished: { const p = text.trim(); if (p) Doc.open(p, ""); else Overlays.open("ribbit-panel") } }
+        onExited: win.working = false
     }
 }

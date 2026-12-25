@@ -19,6 +19,7 @@ singleton IconIndex 1.0 IconIndex.qml
 singleton GameWatch 1.0 GameWatch.qml
 singleton Avisos 1.0 Avisos.qml
 singleton Beat 1.0 Beat.qml
+singleton Doc 1.0 Doc.qml
 singleton OsdState 1.0 OsdState.qml
 singleton AppProc 1.0 AppProc.qml
 singleton Shortcuts 1.0 Shortcuts.qml
