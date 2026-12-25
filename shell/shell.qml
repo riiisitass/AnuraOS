@@ -409,7 +409,12 @@ ShellRoot {
                                 { id: "escuchando",  label: "Escuchando",  tint: Theme.accentCyan },
                                 { id: "pensando",    label: "Pensando",    tint: Theme.accentPurple },
                                 { id: "feliz",       label: "Feliz",       tint: Theme.success },
-                                { id: "alerta",      label: "Alerta",      tint: Theme.error },
+                                { id: "enojado",     label: "Enojado",     tint: Theme.error },
+                                { id: "confundido",  label: "Confundido",  tint: Theme.warning },
+                                { id: "enamorado",   label: "Enamorado",   tint: Theme.error },
+                                { id: "baila",       label: "Baila",       tint: Theme.accentCyan },
+                                { id: "orgulloso",   label: "Orgulloso",   tint: Theme.success },
+                                { id: "puchero",     label: "Puchero",     tint: Theme.warning },
                                 { id: "minimalista", label: "Minimalista", tint: Theme.accentCyan }
                             ]
                             delegate: Rectangle {

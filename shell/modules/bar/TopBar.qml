@@ -489,7 +489,7 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     size: Theme.orbIsland
                     glow: false; reactive: false
-                    state: Ribbit.busy ? "pensando" : "feliz"
+                    state: Ribbit.busy ? Ribbit.glance : "feliz"; talking: Ribbit.talking
                 }
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter
