@@ -1,0 +1,15 @@
+#!/bin/bash
+# AnuraOS: abre Hyprland. Lo usa start-hyprland (scripts/anura-hypr-launch), que tras una caída lo pide con --safe-mode:
+# sin la configuración, o sea sin barra, dock ni fondo. Aquí se quita ese modo y vuelve el escritorio de siempre.
+# A la tercera caída en 2 minutos sí se respeta: algo de la configuración lo está tumbando.
+marca="${XDG_RUNTIME_DIR:-/tmp}/anura-hyprland-caidas"
+args=()
+for a; do [[ $a == --safe-mode ]] && seguro=1 || args+=("$a"); done
+if [[ -n ${seguro:-} ]]; then
+    ahora=$(date +%s)
+    echo "$ahora" >> "$marca"
+    n=$(awk -v d=$((ahora - 120)) '$1 > d' "$marca" | wc -l)
+    ((n > 2)) && args+=(--safe-mode)
+    sleep 1         # la gráfica tarda un momento en quedar libre
+fi
+exec Hyprland "${args[@]}"

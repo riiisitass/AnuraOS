@@ -2,7 +2,7 @@
 # AnuraOS: arranca el shell (Quickshell) y lo vuelve a abrir si se cae.
 # Antes, si qs se caía, la sesión quedaba en negro sin barra, widgets ni notificaciones hasta reiniciar.
 # Se reinicia solo si murió por un fallo: un cierre pedido (pkill/TERM, salida normal) no se repite.
-# Más de 5 caídas en un minuto: se detiene y avisa, para no entrar en un bucle.
+# Más de 5 caídas en un minuto: sigue intentando cada 10 s y avisa. Rendirse dejaba la pantalla en negro sin salida.
 # Sin el manejador de caídas de Quickshell: al caerse dejaba el proceso colgado esperando (pantalla en
 # negro para siempre, sin barra ni widgets) en vez de terminar, así que nada lo volvía a abrir.
 export QS_DISABLE_CRASH_HANDLER=1
@@ -22,7 +22,12 @@ falls=0; first=$(date +%s)
 flag="${XDG_RUNTIME_DIR:-/tmp}/anura-bloqueado"
 rm -f "$flag"
 anura-integrar limpiar &      # AppImage borradas: fuera del menú
+# Hyprland se cayó y anura-hyprland abrió otro, que trae su propio escritorio: este se retira (si no, quedaban dos)
+seat="${XDG_RUNTIME_DIR:-/tmp}/hypr/${HYPRLAND_INSTANCE_SIGNATURE:-}/hyprland.lock"
+# recién abierto todavía no escribe ese archivo: sin dato, se da por vivo
+alive() { read -r p 2>/dev/null < "$seat" || return 0; [ -z "$p" ] || kill -0 "$p" 2>/dev/null; }
 while :; do
+    [ ! -r "$seat" ] || alive || exit 0
     qs -p "$HOME/.config/anura/shell/shell.qml" >"$log" 2>&1
     code=$?
     # se fue con la pantalla bloqueada: Hyprland la mantiene cerrada y hyprlock pide la contraseña
@@ -41,8 +46,9 @@ while :; do
     # se guardan solo los 5 registros de caída más recientes
     ls -t "${log%.log}"-caida-*.log 2>/dev/null | tail -n +6 | xargs -r rm -f
     if [ $falls -gt 5 ]; then
-        notify-send -u critical -a AnuraOS "El escritorio se cerró varias veces" "Cierra la sesión y vuelve a entrar. El registro quedó en $log" 2>/dev/null
-        exit 1
+        # el aviso lo dibuja Hyprland: las notificaciones son del propio escritorio que se cayó
+        hyprctl notify 0 9000 0 "El escritorio se cerró varias veces: reintentando. Super + Enter abre una terminal" >/dev/null 2>&1
+        sleep 9
     fi
     sleep 1
 done
