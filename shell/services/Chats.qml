@@ -62,5 +62,6 @@ Singleton {
             root.loaded = true
         }
     }
+    onLoadedChanged: if (loaded && !Ribbit.busy) save()      // lo primero que se dijo, si llegó antes de leer el archivo
     Connections { target: Ribbit; function onSettled() { root.save() } }
 }

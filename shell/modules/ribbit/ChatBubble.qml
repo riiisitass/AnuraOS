@@ -12,7 +12,7 @@ Item {
 
     required property string role
     required property string text
-    property string action: ""      // "voz": ofrece instalar el oído de Ribbit
+    property string action: ""      // "voz" o "motor": ofrece instalar lo que le falta a Ribbit
     property string file: ""        // el archivo del que se preguntaba
     property string at: ""          // hora en que se escribió (HH:mm)
     property real maxWidth: 300
@@ -65,7 +65,7 @@ Item {
                     id: part
                     required property var modelData
                     width: col.width
-                    property real naturalW: modelData.code ? root.maxWidth : Math.min(root.maxWidth - Theme.space3 * 2, measure.advanceWidth + 2)
+                    property real naturalW: modelData.code ? root.maxWidth : Math.min(root.maxWidth - Theme.space3 * 2, measure.advanceWidth * (/\*\*/.test(modelData.text) ? 1.08 : 1) + 2)
                     sourceComponent: modelData.code ? codeCard : prose
 
                     TextMetrics { id: measure; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize + 1; text: root.mine ? part.modelData.text : Format.bare(part.modelData.text) }
@@ -123,6 +123,13 @@ Item {
                         }
                     }
                 }
+            }
+            GlassButton {
+                visible: root.action === "motor" && !Ribbit.online
+                property real naturalW: visible ? implicitWidth : 0
+                height: 32; primary: true
+                text: "Instalar el motor de Ribbit"
+                onClicked: Ribbit.installEngine()
             }
             GlassButton {
                 visible: root.action === "voz" && !Voice.canHear

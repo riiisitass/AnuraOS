@@ -25,7 +25,7 @@ Rectangle {
         delegate: Rectangle {
             id: row
             required property var modelData
-            width: ListView.view.width; height: 48; radius: Theme.radiusXs + 4
+            width: ListView.view.width; height: 48; opacity: Ribbit.busy ? 0.5 : 1; radius: Theme.radiusXs + 4
             color: rh.hovered ? Theme.hoverTint : modelData.id === Chats.current ? Theme.tonalContainer : "transparent"
             Column {
                 anchors { left: parent.left; leftMargin: Theme.space3; right: del.left; verticalCenter: parent.verticalCenter }
@@ -33,7 +33,7 @@ Rectangle {
                 Txt { width: parent.width; text: Chats.when(row.modelData.at); color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
             }
             HoverHandler { id: rh; cursorShape: Qt.PointingHandCursor }
-            TapHandler { onTapped: { Chats.open(row.modelData.id); root.done() } }
+            TapHandler { enabled: !Ribbit.busy; onTapped: { Chats.open(row.modelData.id); root.done() } }
             IslandButton {
                 id: del
                 anchors { right: parent.right; rightMargin: Theme.space1; verticalCenter: parent.verticalCenter }

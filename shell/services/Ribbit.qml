@@ -165,7 +165,7 @@ Singleton {
         const t = _retryText; _retryText = ""
         if (t === "") return
         busy = false
-        if (online) ask(); else { error = true; say(offlineReply(t)); errorReset.restart() }
+        if (online) ask(); else { error = true; say(offlineReply(), "motor"); errorReset.restart(); settled() }
     }
     // deja el modelo cargado mientras escribes: la primera respuesta no espera la carga
     onTypingChanged: if (typing && online && !busy && ramGb === 0) warm()
@@ -195,8 +195,9 @@ Singleton {
     readonly property string tools: "Comandos de aquí: brillo «brightnessctl set 50%»; volumen «wpctl set-volume @DEFAULT_AUDIO_SINK@ 50%»; Wi-Fi «nmcli»; " +
         "instalar «sudo pacman -S nombre»; actualizar «ribbit update»; limpiar «ribbit clean»; revisar el equipo «ribbit doctor». "
     function systemFor(q) {
-        if (!tiny) return systemPrompt
-        return "Eres Ribbit, un asistente amable. Responde en español la pregunta, claro y en una a tres frases. Si no sabes algo, dilo. " +
+        const today = "Hoy es " + Qt.locale("es_ES").toString(new Date(), "dddd d 'de' MMMM 'de' yyyy") + ". "
+        if (!tiny) return systemPrompt + " " + today
+        return "Eres Ribbit, un asistente amable. Responde en español la pregunta, claro y en una a tres frases. Si no sabes algo, dilo. " + today +
             (/(comando|terminal|instal|actualiz|limpi|brillo|volumen|wi-?fi|internet|red\b|driver|linux|paquete|programa|sistema|equipo|pc\b|anura)/.test(plain(q)) ? "El equipo usa AnuraOS, basado en Arch Linux. " + tools : "")
     }
     readonly property string systemPrompt:
@@ -226,13 +227,20 @@ Singleton {
                     const best = fit.length ? fit[fit.length - 1] : pref[0] || {}
                     model = best.name || ""; tiny = best.size > 0 && best.size < 1e9
                     models = ms.map(m => m.name)
-                    online = model !== ""; engine = true
+                    online = model !== ""; engine = true; _noModel = !online
                 } catch (e) { online = false }
             } else { online = false; if (panelOpen && !starting && engine) startEngine() }
             if (x.status === 200) _answerRetry()
         }
         x.send()
     }
+
+    // sin motor o sin modelo y con el panel a la vista: se da cuenta solo cuando termina de instalarse
+    property bool _noModel: false
+    Timer { interval: 5000; repeat: true; running: root.panelOpen && !root.online && !root.starting && (!root.engine || root._noModel); onTriggered: root.checkModel() }
+    onOnlineChanged: if (online && _askedEngine) { _askedEngine = false; say("¡Listo! Ya puedo conversar. ¿Qué necesitas?"); celebrate(5) }
+    property bool _askedEngine: false
+    function installEngine() { _askedEngine = true; Overlays.close(); runInKitty("anura-ia preparar") }
 
     property var models: []              // instalados, del más chico al más grande
     property var _xhr: null
@@ -241,6 +249,8 @@ Singleton {
     // Acciones que Ribbit hace por su cuenta, sin Ollama: responde al instante.
     // Devuelve el texto de la respuesta, o "" si no es una acción conocida.
     function localAction(t) {
+        // «Ribbit, abre YouTube» es lo mismo que «abre YouTube»
+        t = t.replace(/^\s*(?:(?:hola|oye|ey|hey|ribbit|por favor|porfa)[\s,]+)+(?=\S)/i, "")
         const q = t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[¿?¡!]|\.(?=\s|$)/g, "").replace(/,(?=\s)/g, "").trim()
             .replace(/^(?:(?:hola|oye|ey|ribbit|bien|ok|ya|por favor|porfa)\s+)*(?:me )?(?:podrias|puedes|quiero|necesito)\s+(?:que\s+)?/, "")
             .replace(/\s+(?:por favor|porfa)$/, "")
@@ -248,15 +258,17 @@ Singleton {
         const face = moodAction(q); if (face) return face
         // preguntar por algo no es pedirlo: «¿por qué se apaga el Bluetooth?» lo apagaba y «¿cómo vaciar la papelera?» la vaciaba
         // y «no actives el modo juego» tampoco lo activa
-        if ((/^(como|por ?que|para que|que (es|hace|hago|pasa|significa)|cuando|donde|mi|el|la|se)\s/.test(q) || /^no (?!molestar|se )/.test(q))
+        // ni contar un problema: «tengo un problema, el Bluetooth se apaga solo» lo apagaba
+        if ((/^(como|por ?que|para que|que (es|hace|hago|pasa|significa)|cuando|donde|cuant[oa]s?|mi|el|la|se)\s/.test(q) || /^no (?!molestar|se )/.test(q)
+             || /\b(problema|no (funciona|anda|sirve|me deja|puedo)|se me|se (apaga|desactiva|cae|corta|quita|enciende|prende|activa) |se (apaga|desactiva|cae|corta|quita|enciende|prende|activa)$|por ?que|cada vez|historia|beneficios|diferencia)\b/.test(q))
             && /(brillo|volumen|sonido|pantalla completa|mosaico|modo (oscuro|noche|claro|dia|juego)|wi-?fi|bluetooth|cafeina|activo|papelera|basura|graba|no molestar|luz nocturna|se apague)/.test(q)) return ""
         // lo que se anota o se recuerda va primero: «agrega tarea bajar el brillo» bajaba el brillo
-        // recordatorios y temporizador: «recuérdame en 10 minutos sacar la ropa», «temporizador de 5 min»
-        if ((m = q.match(/^(?:recuerdame|avisame)\s+en\s+(\d{1,4})\s*(min|minutos?|h|horas?|seg|segundos?)\s*(?:que\s+|de\s+|a\s+)?(.*)$/))) {
-            const n = +m[1], u = m[2][0], ms = n * (u === "h" ? 3600000 : u === "s" ? 1000 : 60000)
-            const what = t.replace(/^.*?\d+\s*\S+\s*(?:que\s+|de\s+|a\s+)?/i, "").trim() || "Tu recordatorio"
-            addReminder(Date.now() + ms, what)
-            return "Listo, te aviso en " + n + " " + (u === "h" ? "h" : u === "s" ? "s" : "min") + ": «" + what + "»."
+        // recordatorios y temporizador: «recuérdame en 10 minutos sacar la ropa», «avísame mañana a las 9 de la reunión»
+        if (/^(recuerdame|recordarme|avisame|avisarme)\b/.test(q)) return remind(t, q)
+        if (/^(borra|borrar|cancela|cancelar|elimina|eliminar|quita|quitar) (todos )?(el |los |mis |mi )?recordatorios?$/.test(q)) {
+            if (!reminders.length) return "No tienes recordatorios pendientes."
+            const n = reminders.length; putReminders([])
+            return n === 1 ? "Borré tu recordatorio." : "Borré tus " + n + " recordatorios."
         }
         if ((m = q.match(/^(?:pon(?: un)?|inicia(?: un)?)?\s*temporizador(?: de)?\s+(\d{1,4})\s*(min|minutos?|seg|segundos?)?/))) {
             const n = +m[1], secs = /^s/.test(m[2] || "")
@@ -265,7 +277,7 @@ Singleton {
         }
         if (/^(que recordatorios|mis recordatorios)/.test(q)) {
             if (!reminders.length) return "No tienes recordatorios pendientes."
-            return "Pendientes: " + reminders.map(r => "«" + r.text + "» a las " + Qt.formatTime(new Date(r.at), "HH:mm")).join(", ") + "."
+            return "Pendientes: " + reminders.map(r => "«" + r.text + "» " + whenLabel(r.at)).join(", ") + "."
         }
         // notas y tareas del escritorio
         if ((m = t.match(/^\s*(?:anota|apunta|nota:?)\s+(.+)$/i))) {
@@ -314,7 +326,7 @@ Singleton {
         if (/(cuanta|uso de) (memoria|ram)|memoria (libre|usada)/.test(q)) return "La memoria está al " + Math.round(SystemStatus.ram * 100) + " % y el procesador al " + Math.round(SystemStatus.cpu * 100) + " %."
         if (/(cuanto|que) espacio|espacio (libre|en (el )?disco)|disco lleno/.test(q))
             return SystemStatus.diskTotalGb > 0 ? "Usas " + Math.round(SystemStatus.diskUsedGb) + " de " + Math.round(SystemStatus.diskTotalGb) + " GB; quedan " + Math.round(SystemStatus.diskTotalGb - SystemStatus.diskUsedGb) + " GB libres." : "Aún no sé cuánto espacio hay; pregúntame en unos segundos."
-        if (/(que tiempo hace|clima|temperatura afuera|va a llover)/.test(q) && !/(manana|pasado|pronostico)/.test(q))
+        if (/(que tiempo hace|clima|temperatura afuera|va a llover)/.test(q) && !/(manana|pasado|pronostico)/.test(q) && !/\ben (?!mi\b|la (tarde|noche)|casa|este)\S/.test(q))
             return Weather.temp ? "En " + (Weather.place || "tu zona") + " hay " + Weather.temp + ", " + Weather.desc.toLowerCase() + "." : "Todavía no tengo el clima; revisa la conexión a internet."
         // cuentas: «cuanto es 12*7», «calcula 15% de 80»
         if ((m = q.match(/^(?:cuanto es|calcula|calcular)\s+(.+)$/))) {
@@ -325,7 +337,7 @@ Singleton {
         }
         // ventanas
         if (/pantalla completa/.test(q) && !/(captura|pantallazo|screenshot|graba)/.test(q)) { Hyprland.dispatch("hl.dsp.window.fullscreen()"); return "Listo, alterné la pantalla completa." }
-        if (/(modo )?mosaico/.test(q)) { const on = !/(desactiva|quita|apaga)/.test(q); Prefs.set("tiling", on); return on ? "Las ventanas nuevas se acomodarán en mosaico." : "Las ventanas nuevas vuelven a flotar." }
+        if (/^(?:\S+ )?(?:el |las ventanas en )?(?:modo )?mosaico$/.test(q)) { const on = !/(desactiva|quita|apaga)/.test(q); Prefs.set("tiling", on); return on ? "Las ventanas nuevas se acomodarán en mosaico." : "Las ventanas nuevas vuelven a flotar." }
         if ((m = q.match(/^(?:abre|abrir|abreme|inicia|iniciar|lanza|ejecuta|open)\s+(?:el |la |los |las )?(.+)$/)) && !/^(ajustes|configuracion|opciones|personalizar)\b/.test(m[1])) {
             const want = m[1].trim()
             const apps = DesktopEntries.applications.values.filter(a => !a.noDisplay)
@@ -355,7 +367,7 @@ Singleton {
         if (/(captura|pantallazo|screenshot)/.test(q)) { captureLater.restart(); return "Abro la captura: elige la región y pulsa Copiar o Guardar." }
         // ── más acciones al instante ──
         const off = /(desactiva|quita|apaga|apagar|desconecta)/.test(q)
-        if (/^(que hora|hora)/.test(q)) return "Son las " + Qt.formatTime(new Date(), "HH:mm") + "."
+        if (/^(que hora( es| son)?|hora)( ya)?$/.test(q)) return "Son las " + Qt.formatTime(new Date(), "HH:mm") + "."
         // «¿va a llover mañana?», «clima de mañana», «pronóstico»
         if (/(manana|pasado|pronostico)/.test(q) && /(clima|tiempo|llover|lluvia|temperatura|pronostico|frio|calor)/.test(q)) {
             Weather.refresh()
@@ -363,22 +375,22 @@ Singleton {
             const d = Weather.days[/pasado/.test(q) && Weather.days.length > 2 ? 2 : 1]
             return d.day + ": " + d.desc.toLowerCase() + ", máxima " + d.max + "° y mínima " + d.min + "°."
         }
-        if (/(que dia|fecha de hoy|que fecha)/.test(q)) return "Hoy es " + Qt.locale("es_ES").toString(new Date(), "dddd d 'de' MMMM 'de' yyyy") + "."
+        if (/^(que (dia|fecha)( es| estamos)?( hoy)?|(cual es )?la fecha( de hoy)?|fecha( de hoy)?|hoy que (dia|fecha) es)$/.test(q)) return "Hoy es " + Qt.locale("es_ES").toString(new Date(), "dddd d 'de' MMMM 'de' yyyy") + "."
         if (/\bwi-?fi\b/.test(q) && /(activa|enciende|prende|desactiva|apaga|quita)/.test(q)) { SystemStatus.setWifi(!off); return off ? "Apagué el Wi-Fi." : "Encendí el Wi-Fi." }
         if (/bluetooth/.test(q) && /(activa|enciende|prende|desactiva|apaga|quita)/.test(q)) { SystemStatus.setBluetooth(!off); return off ? "Apagué el Bluetooth." : "Encendí el Bluetooth." }
         if (/modo juego/.test(q)) { SystemStatus.setGameMode(!off); return off ? "Desactivé el Modo Juego." : "Activé el Modo Juego: menos efectos y más rendimiento." }
-        if (/cafeina|mant(en|ener|enga) (la pantalla |el (pc|equipo) )?(activ|encendid)|(no|que no) se apague la pantalla/.test(q)) { SystemStatus.setCaffeine(!off); return off ? "Apagué «Mantener activo»." : "Encendí «Mantener activo»: la pantalla no se apagará sola." }
+        if (/^((activa|pon|enciende|prende|desactiva|quita|apaga)r? )?(el )?(modo )?cafeina$|mant(en|ener|enga) (la pantalla |el (pc|equipo) )?(activ|encendid)|(no|que no) se apague la pantalla/.test(q)) { SystemStatus.setCaffeine(!off); return off ? "Apagué «Mantener activo»." : "Encendí «Mantener activo»: la pantalla no se apagará sola." }
         if ((m = q.match(/brillo (?:al |a |en )?(\d{1,3})/))) { SystemStatus.setBrightness(Math.min(100, +m[1]) / 100); return "Brillo al " + Math.min(100, +m[1]) + " %." }
         if (/vacia(r)? (la )?(papelera|basura)/.test(q)) { Notifs.emptyTrash(); return "Vaciando la papelera." }
         if (/^(apaga|apagar)( el| la)? (pc|equipo|computador|computadora|sistema)|^(reinicia|reiniciar)|^(cierra|cerrar) (la )?sesion/.test(q)) { Overlays.open("session"); return "Te abro el menú de sesión para que confirmes." }
-        if (/^(suspende|suspender)/.test(q)) { Quickshell.execDetached(["systemctl", "suspend"]); return "Suspendiendo el equipo." }
+        if (/^(suspende|suspender)( el| la)?( pc| equipo| computador| computadora| sistema| notebook)?$/.test(q)) { Quickshell.execDetached(["systemctl", "suspend"]); return "Suspendiendo el equipo." }
         if (/^(cierra|cerrar) (esta |la )?ventana/.test(q)) { Hyprland.dispatch("hl.dsp.window.close()"); return "Cerré la ventana." }
         if (/^(minimiza|minimizar)( la| esta)? ventana/.test(q)) { Hyprland.dispatch("hl.dsp.window.move({ workspace = 'special:minimizadas', follow = false })"); return "Minimicé la ventana." }
         if (/(muestra|mostrar|ver) (el )?escritorio/.test(q)) { Quickshell.execDetached(["anura-ventana", "escritorio"]); return "Listo, te muestro el escritorio." }
         // «resume lo que copié», «traduce el portapapeles»
         if ((m = q.match(/\b(resume|resumir|resumeme|explica|explicame|traduce|traduceme|traducir|corrige|que (?:dice|significa))\b.*\b(portapapeles|lo que (?:acabo de copiar|copie)|lo copiado)/))) { clipRead.what = m[1]; clipRead.running = true; return "Leo lo que copiaste." }
         if (/(portapapeles|lo que copie)/.test(q)) { Overlays.open("clipboard"); return "Te abro el portapapeles." }
-        if (/atajos/.test(q)) { Overlays.open("keys"); return "Te muestro los atajos de teclado." }
+        if (/atajos/.test(q) && !/atajos (de|en|para) (?!teclado|anura|el sistema|aqui)/.test(q)) { Overlays.open("keys"); return "Te muestro los atajos de teclado." }
         // antes que «graba la pantalla»: «deja de grabar la pantalla» también lo contiene, y el interruptor hacía lo contrario
         if (/(deten|detener|para|parar|termina|terminar) (la )?grabacion|^(deja|dejar|para|parar|deten|termina)( de)? grabar/.test(q)) {
             if (!SystemStatus.recording) return "No estaba grabando la pantalla."
@@ -393,8 +405,8 @@ Singleton {
             return webSearch(what)
         }
         if ((m = q.match(/volumen (?:al |a |en )?(\d{1,3})/))) { SystemStatus.setVolume(Math.min(100, +m[1]) / 100); return "Volumen al " + Math.min(100, +m[1]) + " %." }
-        if (/(sube|subir|mas) (el )?volumen/.test(q)) { SystemStatus.setVolume(Math.min(1, SystemStatus.volume + 0.1)); return "Subí el volumen al " + Math.round(SystemStatus.volume * 100) + " %." }
-        if (/(baja|bajar|menos) (el )?volumen/.test(q)) { SystemStatus.setVolume(Math.max(0, SystemStatus.volume - 0.1)); return "Bajé el volumen al " + Math.round(SystemStatus.volume * 100) + " %." }
+        if (/(sube|subir|mas) (el )?volumen/.test(q)) { const v = Math.min(1, SystemStatus.volume + 0.1); SystemStatus.setVolume(v); return "Subí el volumen al " + Math.round(v * 100) + " %." }
+        if (/(baja|bajar|menos) (el )?volumen/.test(q)) { const v = Math.max(0, SystemStatus.volume - 0.1); SystemStatus.setVolume(v); return "Bajé el volumen al " + Math.round(v * 100) + " %." }
         // «silencia las notificaciones (por 1 hora)» es No molestar, no el sonido del equipo
         if (/^(silencia|silenciar|desactiva|desactivar) (todas )?(las |los |mis )?(notificaciones|avisos)/.test(q)) {
             const d = q.match(/(\d{1,3})\s*(h|hora|horas|m|min|minutos?)\b/)
@@ -412,7 +424,7 @@ Singleton {
         if (/no molestar/.test(q)) { const on = !/(desactiva|quita|apaga)/.test(q); Notifs.doNotDisturb = on; return on ? "Activé No molestar: las notificaciones esperan en silencio." : "Desactivé No molestar." }
         if (/luz nocturna/.test(q)) { const on = !/(desactiva|quita|apaga)/.test(q); SystemStatus.setNightLight(on); return on ? "Encendí la luz nocturna." : "Apagué la luz nocturna." }
         if (/(cambia|cambiar|pon|elegir) (el )?fondo|fondo de pantalla/.test(q)) { Overlays.open("wallpapers"); return "Te abro los fondos de pantalla." }
-        if (/^(bloquea|bloquear) (la )?(pantalla|sesion|pc|equipo)?/.test(q)) { Quickshell.execDetached(["anura-bloquear"]); return "Bloqueando la sesión." }
+        if (/^(bloquea|bloquear)( la| el)?( pantalla| sesion| pc| equipo| computador)?$/.test(q)) { Quickshell.execDetached(["anura-bloquear"]); return "Bloqueando la sesión." }
         // «abre los ajustes de pantalla», «configuración del mouse», «ajustes de sonido»…
         if ((m = q.match(/(?:ajustes|configuracion|opciones)\s+(?:de\s+(?:la\s+|los\s+|las\s+)?|del\s+)?(pantalla|escala|mouse|raton|teclado|touchpad|sonidos?|fondo|colores|notificaciones|bloqueo|ventanas|widgets|dock|barra|escritorio|modos|perfil|estilos|cristal|ribbit)/))) {
             const pg = { pantalla: "pantalla", escala: "pantalla", mouse: "raton", raton: "raton", teclado: "raton", touchpad: "raton", sonido: "sonidos", sonidos: "sonidos",
@@ -458,11 +470,12 @@ Singleton {
                 setMood(pick(l), 20); return "Ahí va otra cara. También puedes pedirme «ponte feliz» o «ponte enojado»."
             }
         }
-        if (/\b(tont[oa]|inutil|idiota|estupid[oa]|fe[oa]|no sirves|callate|mal[oa] ia|te odio|(?:eres|que) (?:una |pura )?basura|aweonao|weon|wn)\b/.test(q) && q.split(" ").length <= 8) {
+        // solo si va para él: «weon, ayúdame con Steam» y «qué feo quedó mi escritorio» son pedidos
+        if (/^(?:(?:ribbit|oye|pucha|ya|que|eres|sos|tu|muy|tan|mas|bien|un|una|pura?|ia|rana|hola)[ ,]+)*(tont[oa]|inutil|idiota|estupid[oa]|fe[oa]|mal[oa]|basura|aweona[od]?[oa]?|weon[a]?|no sirves|callate|te odio|mala ia)(?:[ ,]+(?:ribbit|rana|ia|eres|para nada|de nada|mucho|weon|wn|y|tont[oa]|inutil|fe[oa]))*$/.test(q)) {
             setMood("puchero", 12)
             return pick(["Croac… eso dolió un poquito. ¿Me das otra oportunidad?", "Perdón, quiero hacerlo mejor. ¿Qué necesitabas?", "Ay. Dime qué salió mal y lo intento de nuevo."])
         }
-        if (/^(perdon|perdona|disculpa|lo siento)/.test(q)) { setMood("feliz", 8); return "Está todo bien. ¿En qué te ayudo?" }
+        if (/^(perdon|perdona|perdoname|disculpa|disculpame|lo siento)([ ,]+(ribbit|rana|mucho|de verdad|amig[oa]|no quise\b.*|fue sin querer))*$/.test(q)) { setMood("feliz", 8); return "Está todo bien. ¿En qué te ayudo?" }
         // palabras bonitas y nada más: «gracias, y ahora sube el brillo» es un pedido
         if (/^(?:(?:hola|oye|ay|ribbit|muy|muchas|mil)[ ,]+)*(gracias|te (quiero|amo|adoro)|me encantas|(eres|que) (?:muy |tan |(?:el|la|lo) )?(mejor|genial|increible|bacan|seco|crack|lind[oa]|tiern[oa]|util|buen[oa]|maravillos[oa])|buen trabajo|bien hecho|buena ribbit)(?:[ ,]+(ribbit|rana|amig[oa]|crack|por (todo|la ayuda|tu ayuda|ayudarme)|de verdad|jaja\w*))*$/.test(q))
             return love() ? pick(["Croac… me puse rojito.", "¡Ay! Tú sí que sabes tratar a una rana.", "Tú también me caes muy bien."]) : pick(["¡De nada!", "Para eso estoy. Croac."])
@@ -471,6 +484,38 @@ Singleton {
     // recordatorios: se revisan cada 5 s y avisan con un aviso que no se va solo. Se guardan: «avísame en 3 horas»
     // se perdía al cerrar la sesión o apagar; los que vencieron con el equipo apagado avisan al volver a entrar
     property var reminders: []            // [{ at, text }]
+    function whenLabel(at) {
+        const d = new Date(at), day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), n = Math.round((day(d) - day(new Date())) / 86400000)
+        return (n === 0 ? "hoy" : n === 1 ? "mañana" : "el " + Qt.locale("es_ES").toString(d, "dddd d")) + " a las " + Qt.formatTime(d, "HH:mm")
+    }
+    // «en media hora», «a las 18:30», «mañana a las 9 de la noche». Sin hora no inventa: la pide
+    function remind(t, q) {
+        const now = new Date(), what = t.replace(/^.*?(recu[eé]rdame|recordarme|av[ií]same|avisarme)\s*/i, "")
+        const clean = s => s.replace(/\s+/g, " ").trim().replace(/^[,.]?\s*(que|de|a|para|del)\s+/i, "").replace(/[\s,.]+$/, "") || "Tu recordatorio"
+        let r = q.match(/\ben\s+(\d{1,4}|un|una|media)\s*(min|minutos?|h|horas?|seg|segundos?|dias?)\b/)
+        if (r) {
+            const n = r[1] === "media" ? 0.5 : /^u/.test(r[1]) ? 1 : +r[1], u = r[2][0]
+            const at = Date.now() + n * ({ h: 3600000, s: 1000, d: 86400000 }[u] || 60000)
+            const text = clean(what.replace(/\ben\s+(\d{1,4}|una?|media)\s*(min|minutos?|h|horas?|seg|segundos?|d[ií]as?)(?![a-záéíóúñ])/i, " "))
+            addReminder(at, text)
+            return "Listo, te aviso " + (at - Date.now() < 120000 ? "en " + Math.round((at - Date.now()) / 1000) + " segundos" : whenLabel(at)) + ": «" + text + "»."
+        }
+        r = q.match(/\ba las?\s+(\d{1,2})(?:[:.](\d{2}))?(?:\s+y\s+(media|cuarto))?\s*(am\b|pm\b|de la (?:manana|tarde|noche|madrugada))?/)
+        if (!r || +r[1] > 23 || +(r[2] || 0) > 59) return "¿A qué hora te aviso? Dime, por ejemplo, «recuérdame a las 18:30 sacar la ropa»."
+        let h = +r[1]
+        const min = r[2] ? +r[2] : r[3] === "media" ? 30 : r[3] ? 15 : 0, part = r[4] || "", rest = q.replace(r[0], " ")
+        if (/pm|tarde|noche/.test(part) && h < 12) h += 12
+        else if (/am|manana|madrugada/.test(part) && h === 12) h = 0
+        const days = /pasado manana/.test(rest) ? 2 : /\bmanana\b/.test(rest) ? 1 : 0
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, h, min)
+        if (d <= now) {      // «a las 6» dicho a las 3 de la tarde es a las 18; si ya pasó también, mañana
+            if (!part && h < 12 && d.getTime() + 43200000 > now.getTime()) d.setHours(h + 12)
+            else d.setDate(d.getDate() + 1)
+        }
+        const text = clean(what.replace(/\ba las?\s+\d{1,2}([:.]\d{2})?(\s+y\s+(media|cuarto))?\s*(am\b|pm\b|de la (mañana|manana|tarde|noche|madrugada))?/i, " ").replace(/(^|\s)(pasado )?(mañana|manana|hoy)(?=\s|,|$)/i, " "))
+        addReminder(d.getTime(), text)
+        return "Listo, te aviso " + whenLabel(d.getTime()) + ": «" + text + "»."
+    }
     function putReminders(l) { reminders = l; remFile.setText(JSON.stringify(l)) }
     function addReminder(at, text) { putReminders(reminders.concat([{ at: at, text: text }]).sort((a, b) => a.at - b.at)) }
     FileView {
@@ -530,7 +575,10 @@ Singleton {
         const f = Doc.file, title = "«" + f.nombre + "»", sum = wantsSummary(q)
         const job = { system: docSystem, file: f.nombre, turns: sum ? 0 : 2 }
         if (f.imagen) {
+            busy = true; streaming = false
             findVision(m => {
+                busy = false
+                if (Doc.file !== f) return            // lo quitó mientras tanto
                 if (m) { job.model = m; job.images = [f.imagen]; job.prompt = q + (f.texto ? "\n\nTexto que aparece en la imagen:\n" + f.texto.slice(0, 3000) : "") }
                 else if (f.texto.length < 12) {
                     messages.append({ role: "user", text: q, prompt: "", file: f.nombre, at: Qt.formatTime(new Date(), "HH:mm") })
@@ -627,9 +675,13 @@ Singleton {
     readonly property bool canRetry: _last !== "" && messages.count > 0 && !busy
     function send(text, job) {
         text = (text || "").trim()
-        if (!text || busy) return
+        if (!text) return
+        if (busy) { if (!job) draft = text; return }      // no se pierde: vuelve a la caja
+        if (Prefs.ribbitHistory) Chats.loaded              // despierta el historial antes del primer mensaje
+        const p = plain(text), here = /(pantalla|portapapeles|lo que copie|lo copiado|lo que acabo de copiar)/.test(p)
+        if (!job && Doc.reading && !here) { Doc.ask(text); return }      // todavía lo está leyendo: se contesta al terminar
         // con un archivo a la vista, lo que se pregunta es sobre él; las órdenes al equipo siguen funcionando
-        if (!job && Doc.ready && !/^(abre|abrir|pon|sube|baja|activa|desactiva|enciende|apaga|cambia|cierra|reproduce|pausa|recuerdame|anota) /.test(plain(text))) { askDoc(text); return }
+        if (!job && Doc.ready && !/^(abre|abrir|pon|sube|baja|activa|desactiva|enciende|apaga|cambia|cierra|reproduce|pausa|recuerdame|avisame|anota|busca|silencia|captura|temporizador|gracias|muchas gracias|perdon|ponte|te quiero|que hora)(\s|$)/.test(p) && !here) { askDoc(text); return }
         error = false; happy = false; flash = ""; mood = ""
         _job = job || null; _last = text
         if (!job) sent = sent.concat([text]).slice(-30)
@@ -637,7 +689,7 @@ Singleton {
         if (!job && touchy(text)) react("enojado", 2.4)
         const local = job ? "" : localAction(text)
         if (local) {
-            say(local)
+            say(local); _last = ""          // «Otra respuesta» la ejecutaba de nuevo
             if (mood === "") { happy = true; happyReset.restart() }
             if (!panelOpen) unread = true
             settled()
@@ -663,7 +715,7 @@ Singleton {
             if (x !== _xhr || x.readyState !== XMLHttpRequest.DONE) return
             let t = ""
             try { t = JSON.parse(x.responseText).message.content.trim() } catch (e) { /* esa parte se salta */ }
-            if (x.status !== 200) { _xhr = null; stage = ""; busy = false; error = true; online = x.status !== 0; say(x.status ? slowReply() : offlineReply("")); errorReset.restart(); return }
+            if (x.status !== 200) { _xhr = null; stage = ""; busy = false; error = true; online = x.status !== 0; x.status ? say(slowReply()) : say(offlineReply(), "motor"); errorReset.restart(); return }
             readParts(i + 1, t ? notes.concat(["- " + t.replace(/\s+/g, " ").slice(0, 900)]) : notes)
         }
         x.send(JSON.stringify({ model: model, stream: false, keep_alive: "10m", options: { num_ctx: 4096, num_predict: 160, temperature: 0.1 },
@@ -733,7 +785,7 @@ Singleton {
                 const slow = x.status === 0 && _timedOut || x.status >= 500 || why !== ""
                 if (!slow) online = false
                 if (why) console.warn("Ollama:", why)
-                messages.append({ role: "assistant", text: slow ? slowReply() : offlineReply(text), at: Qt.formatTime(new Date(), "HH:mm") })
+                slow ? say(slowReply()) : say(offlineReply(), "motor")
                 errorReset.restart()
             }
             if (acc && _job && _job.note) messages.setProperty(_slot, "text", acc.trim() + _job.note)
@@ -756,18 +808,22 @@ Singleton {
     }
     // Detener: corta la respuesta y deja lo que alcanzó a escribir
     function stop() {
-        if (!_xhr) return
+        if (!_xhr) {
+            // esperando a que encienda el motor: también se puede arrepentir
+            if (_retryText !== "") { _retryText = ""; busy = false; say("(Detenido antes de responder)"); settled() }
+            return
+        }
         _stopped = true
         const x = _xhr
         if (_slot < 0) messages.append({ role: "assistant", text: "(Detenido antes de responder)", at: Qt.formatTime(new Date(), "HH:mm") })
         x.abort()
         _slot = -1; _xhr = null; _stopped = false
         busy = false; streaming = false; stage = ""
+        settled()
     }
 
-    function offlineReply(text) {
+    function offlineReply() {
         return "Para conversar necesito mi motor de IA, que funciona dentro de tu equipo. Se instala una sola vez y elige el modelo que le va a tu memoria.\n\n" +
-               "```bash\nanura-ia preparar\n```\n" +
                "Mientras tanto sí puedo abrir apps y páginas, cambiar el brillo o el volumen, tomar capturas y poner recordatorios."
     }
 
