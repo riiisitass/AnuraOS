@@ -74,10 +74,8 @@ cmd_arranque() {
         _arr_poner GRUB_THEME "\"$tema/theme.txt\""
         _arr_poner GRUB_TIMEOUT "$espera"
         ribbit_paso grub "Guardando el menú de arranque"
-        # pkexec y sudo quitan el idioma, y GRUB escribiría «Advanced options» en vez de «Opciones avanzadas»
-        local idioma; idioma=$(sed -n 's/^LANG=//p' "$RIBBIT_ROOT/etc/locale.conf" 2>/dev/null | tr -d '"' | tail -1)
         # grub-mkconfig revisa el resultado antes de reemplazar el que hay; si falla, el arranque sigue como estaba
-        if [[ ${RIBBIT_NO_ROOT:-0} != 1 ]] && ! LANG=${idioma:-C.UTF-8} LC_ALL='' grub-mkconfig -o "$RIBBIT_ROOT/boot/grub/grub.cfg" >/dev/null 2>&1; then
+        if [[ ${RIBBIT_NO_ROOT:-0} != 1 ]] && ! ribbit_grub_mkconfig >/dev/null 2>&1; then
             cat -- "$antes" >"$_arr_grub"; rm -f -- "$antes"
             ribbit_paso_die "No se pudo cambiar el menú de arranque. Todo quedó como estaba."
         fi

@@ -68,7 +68,7 @@ cmd_mitigaciones() {
     fi
     if [[ ${RIBBIT_NO_ROOT:-0} != 1 ]]; then
         # si falla se deshace: el archivo cambiado se habría aplicado solo con la próxima actualización del kernel
-        if ! grub-mkconfig -o "$RIBBIT_ROOT/boot/grub/grub.cfg" >/dev/null 2>&1; then
+        if ! ribbit_grub_mkconfig >/dev/null 2>&1; then
             cat -- "$antes" > "$g"; rm -f -- "$antes"
             ribbit_die "grub-mkconfig falló; el cambio no quedó aplicado."
         fi

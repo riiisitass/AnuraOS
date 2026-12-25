@@ -9,6 +9,8 @@ f="$R/etc/grub.d/10_linux"
 grep -q "^	echo	'\$(echo \"\$message\" | grub_quote)'\$" "$f" || exit 0
 sed -i "/^	echo	'\$(echo \"\$message\" | grub_quote)'\$/d" "$f"
 if [ -z "$R" ] && [ -z "${ANURA_GRUB_SIN_REGENERAR:-}" ] && [ -f /boot/grub/grub.cfg ] && command -v grub-mkconfig >/dev/null; then
-    grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 || true
+    # en el idioma del sistema: al actualizar desde la app llega pedido en inglés y el menú quedaba en inglés
+    idioma=$(sed -n 's/^LANG=//p' /etc/locale.conf 2>/dev/null | tr -d '"' | tail -1)
+    env -u LC_ALL -u LC_MESSAGES -u LANGUAGE LANG="${idioma:-C.UTF-8}" grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 || true
 fi
 exit 0

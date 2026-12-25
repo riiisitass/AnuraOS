@@ -21,7 +21,7 @@ _rollback_do() {  # <id> (vacío = la instantánea arrancada)
     else
         snapper -c root --ambit classic rollback || ribbit_die "snapper no pudo hacer la vuelta atrás."
     fi
-    grub-mkconfig -o "$RIBBIT_ROOT/boot/grub/grub.cfg" >/dev/null ||
+    ribbit_grub_mkconfig >/dev/null ||
         ribbit_die "La vuelta atrás está hecha, pero no se pudo regenerar GRUB: ejecuta grub-mkconfig -o /boot/grub/grub.cfg"
 }
 
