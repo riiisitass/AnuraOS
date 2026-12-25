@@ -23,6 +23,8 @@ Singleton {
     signal failed(string why)
     signal opened(string task)
 
+    // lo que se pregunta mientras todavía se lee
+    function ask(q) { _task = q }
     // ruta o file://… ; task: lo que hay que hacer apenas se lea («» = esperar a que el usuario pida algo)
     function open(p, task) {
         p = String(p || "").trim()
@@ -45,20 +47,21 @@ Singleton {
         id: shot; interval: 450
         property string output: ""
         property string task: ""
-        onTriggered: root.run("Tu pantalla", ["sh", "-c", 'f=$(mktemp --suffix=.png -p "$XDG_RUNTIME_DIR") || exit 1; trap \'rm -f "$f"\' EXIT; grim ${1:+-o "$1"} "$f" && anura-leer "$f"', "sh", output], task)
+        onTriggered: root.run("Tu pantalla", ["sh", "-c", 'rm -f "$XDG_RUNTIME_DIR"/ribbit-vista-*; f=$(mktemp -p "$XDG_RUNTIME_DIR" ribbit-vista-XXXXXX.png) || exit 1; trap \'rm -f "$f"\' EXIT; grim ${1:+-o "$1"} "$f" && anura-leer "$f"', "sh", output], task)
     }
     function run(n, cmd, task) {
-        proc.running = false
-        file = null; name = n; _task = task || ""
-        proc.command = cmd; proc.running = true; reading = true
+        file = null; name = n; _task = task || ""; reading = true
+        if (proc.running) { _next = cmd; proc.running = false }       // el nuevo parte cuando el anterior termina de cerrarse
+        else { proc.command = cmd; proc.running = true }
     }
-    function clear() { proc.running = false; reading = false; file = null; name = ""; _task = "" }
+    property var _next: null
+    function clear() { _next = null; proc.running = false; reading = false; file = null; name = ""; _task = "" }
 
     Process {
         id: proc
         stdout: StdioCollector {
             onStreamFinished: {
-                if (!text.trim()) return                      // se cambió por otro archivo o se quitó
+                if (!text.trim() || root._next) return                      // se cambió por otro archivo o se quitó
                 let r = null
                 root.reading = false
                 try { r = JSON.parse(text) } catch (e) { r = { error: "No pude leerlo" } }
@@ -68,7 +71,10 @@ Singleton {
                 root.opened(root._task); root._task = ""
             }
         }
-        onExited: code => { if (code !== 0 && root.reading && !running) { root.reading = false; root.name = ""; root.failed("No pude leerlo") } }
+        onExited: code => {
+            if (root._next) { const c = root._next; root._next = null; Qt.callLater(() => { proc.command = c; proc.running = true }); return }
+            if (code !== 0 && root.reading && !running) { root.reading = false; root.name = ""; root.failed("No pude leerlo") }
+        }
     }
 
     // ── El texto, a la medida del modelo ──
