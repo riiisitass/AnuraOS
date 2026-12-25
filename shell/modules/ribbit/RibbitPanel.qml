@@ -81,6 +81,11 @@ OverlayWindow {
                 // a la altura del título: las etiquetas de abajo ocupan todo el ancho
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter; verticalCenterOffset: -12 }
                 IslandButton {
+                    label: "Conversaciones guardadas"
+                    onClicked: saved.on = !saved.on
+                    Icon { themeName: "view-list-symbolic"; size: 16; tinted: true; color: saved.on ? Theme.accentPurple : Theme.textPrimary }
+                }
+                IslandButton {
                     label: win.pinned ? "Soltar el panel" : "Dejar el panel fijo a un lado"
                     onClicked: Ribbit.panelPinned = !Ribbit.panelPinned
                     Rectangle { width: 26; height: 26; radius: 13; color: win.pinned ? Theme.accentPurple : "transparent"
@@ -199,6 +204,15 @@ OverlayWindow {
                     }
                 }
             }
+        }
+
+        ChatList {
+            id: saved
+            property bool on: false
+            visible: on
+            anchors.fill: chat
+            onDone: { on = false; input.forceActiveFocus() }
+            Connections { target: win; function onShownChanged() { if (!win.shown) saved.on = false } }
         }
 
         DocCard {

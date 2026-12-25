@@ -76,7 +76,7 @@ AppWindow {
     readonly property var groups: [
         { t: "Resumen", i: "resumen", p: ["resumen", "perfil"] },
         { t: "Apariencia", i: "fondo", p: ["fondo", "estilos", "ventanas", "presets"] },
-        { t: "Barra e inicio", i: "barra", p: ["barra", "inicio"] },
+        { t: "Barra e inicio", i: "barra", p: ["barra", "inicio", "ribbit"] },
         { t: "Escritorio", i: "escritorio", p: ["escritorio", "widgets"] },
         { t: "Bloqueo", i: "bloqueo", p: ["bloqueo"] },
         { t: "Avisos y sonido", i: "notificaciones", p: ["notificaciones", "sonidos"] },
@@ -90,7 +90,7 @@ AppWindow {
     readonly property var sections: [
         { id: "resumen", t: "Resumen" }, { id: "perfil", t: "Perfil" },
         { id: "fondo", t: "Fondo y colores" }, { id: "estilos", t: "Estilos" }, { id: "ventanas", t: "Ventanas" }, { id: "presets", t: "Presets" },
-        { id: "barra", t: "Barra de tareas" }, { id: "inicio", t: "Menú Inicio" },
+        { id: "barra", t: "Barra de tareas" }, { id: "inicio", t: "Menú Inicio" }, { id: "ribbit", t: "Ribbit" },
         { id: "escritorio", t: "Escritorio" }, { id: "widgets", t: "Widgets" }, { id: "bloqueo", t: "Bloqueo" },
         { id: "notificaciones", t: "Notificaciones" }, { id: "sonidos", t: "Sonidos" }, { id: "pantalla", t: "Pantalla" },
         { id: "raton", t: "Mouse y teclado" }, { id: "atajos", t: "Atajos" }, { id: "modos", t: "Modos" }, { id: "juegos", t: "Juegos" },
@@ -129,7 +129,7 @@ AppWindow {
         ["Redondeo de esquinas", "ventanas", "bordes redondas"], ["Botones a la derecha", "ventanas", "cerrar minimizar maximizar izquierda mac"], ["Ventanas en mosaico", "ventanas", "tiling cuadricula"], ["Cerrar la terminal al terminar", "ventanas", "terminal comandos"],
         ["Reloj", "bloqueo", "hora letra tipografia fuente bloqueo"], ["Efecto profundidad", "bloqueo", "hora detras personaje anime fondo recorte"], ["Bloquear tras inactividad", "bloqueo", "suspender apagar pantalla tiempo contraseña"], ["Notificaciones en el bloqueo", "bloqueo", "avisos privacidad mensajes"],
         ["Reloj en la Isla Dinámica", "barra", "hora barra isla"], ["Esquina activa", "barra", "hot corner"], ["Ocultar el dock siempre", "barra", "dock esconder"], ["Segundos en el reloj", "barra", "hora"], ["Reloj de 12 horas", "barra", "am pm hora"], ["Porcentaje de batería", "barra", "bateria"], ["Aros de rendimiento", "barra", "cpu temperatura"],
-        ["Abrir con la tecla Super", "inicio", "lanzador windows menu"], ["Preguntar a Ribbit con «?»", "inicio", "ia asistente"],
+        ["Abrir con la tecla Super", "inicio", "lanzador windows menu"], ["Preguntar a Ribbit con «?»", "inicio", "ia asistente"], ["Ribbit", "ribbit", "ia asistente microfono voz conversaciones historial baile musica dictado"],
         ["Papelera en el escritorio", "escritorio", "basura"], ["Papelera en el dock", "escritorio", "basura"], ["Vaciar la papelera sola", "escritorio", "borrar basura"], ["Actividades", "escritorio", "abrir apps juntas"],
         ["Widgets", "widgets", "reloj clima musica calendario notas bateria juegos foto"], ["Ciudad del clima", "widgets", "tiempo pronostico ubicacion lugar"], ["Mesas de widgets", "widgets", "perfil guardar"], ["Diseño", "widgets", "tamaño letra fondo opacidad"],
         ["No molestar", "notificaciones", "silencio avisos"], ["Silencio de noche", "notificaciones", "avisos"], ["Tu celular", "notificaciones", "telefono android iphone kde connect"],
@@ -1089,6 +1089,45 @@ AppWindow {
                 ToggleRow { title: "Reloj de 12 horas"; sub: "3:05 p. m. en vez de 15:05"; checked: Prefs.clock12h; onToggled: on => Prefs.set("clock12h", on) }
                 ToggleRow { title: "Aros de rendimiento"; sub: "Uso de CPU y temperatura en la isla derecha"; checked: Prefs.barPerf; onToggled: on => Prefs.set("barPerf", on) }
                 ToggleRow { title: "Porcentaje de batería"; sub: "Junto al ícono, en la isla derecha"; checked: Prefs.batteryPercent; onToggled: on => Prefs.set("batteryPercent", on) }
+            }
+
+            // ════ Ribbit ════
+            Column {
+                visible: win.page === "ribbit"
+                width: parent.width * 0.6; height: visible ? implicitHeight : 0
+                spacing: Theme.space3
+                SectionTitle { title: "Ribbit"; sub: "Tu asistente. Lo que le escribes, le dices o le muestras se queda en este equipo." }
+                ToggleRow { title: "Bailar con la música"; sub: "Sigue el compás de lo que suena; en Modo Juego y Modo Ligero se queda quieto"; checked: Prefs.ribbitDance; onToggled: on => Prefs.set("ribbitDance", on) }
+                ToggleRow { title: "Guardar las conversaciones"; sub: "Las últimas 30, para retomarlas desde su panel"; checked: Prefs.ribbitHistory; onToggled: on => Prefs.set("ribbitHistory", on) }
+                Row {
+                    visible: Chats.list.length > 0
+                    spacing: Theme.space2
+                    GlassButton {
+                        id: ribbitWipe
+                        property bool sure: false
+                        text: sure ? "Toca otra vez para borrarlas" : Chats.list.length === 1 ? "Borrar la conversación guardada" : "Borrar las " + Chats.list.length + " conversaciones"
+                        onClicked: if (sure) { sure = false; Chats.wipe() } else { sure = true; ribbitUnsure.restart() }
+                        Timer { id: ribbitUnsure; interval: 4000; onTriggered: ribbitWipe.sure = false }
+                    }
+                }
+                Label { text: "Micrófono" }
+                Txt {
+                    width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 3; color: Theme.textSecondary
+                    text: Voice.canHear ? "Toca el micrófono de su panel o pulsa Super+Ctrl+A y habla. El audio se transcribe aquí y no se guarda."
+                                        : "Para hablarle hace falta un modelo de voz que funciona sin internet. Se descarga una sola vez."
+                }
+                Row {
+                    spacing: Theme.space2
+                    Repeater {
+                        model: [["base", "Rápido · 60 MB"], ["precisa", "Más preciso · 190 MB"]]
+                        GlassButton {
+                            required property var modelData
+                            text: Voice.preparing ? "Instalando…" : modelData[1]; accent: Voice.canHear && Voice.model === modelData[0]
+                            enabled: !Voice.preparing
+                            onClicked: if (Voice.model !== modelData[0] || !Voice.canHear) Voice.prepare(modelData[0])
+                        }
+                    }
+                }
             }
 
             // ════ Menú Inicio ════
