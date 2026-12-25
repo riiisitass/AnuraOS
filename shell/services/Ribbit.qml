@@ -256,6 +256,11 @@ Singleton {
             .replace(/\s+(?:por favor|porfa)$/, "")
         let m
         const face = moodAction(q); if (face) return face
+        // «¿cómo va la instalación?»: lo sabe el sistema; el modelo se inventaba que ya había terminado
+        if (/^(como va|como vas con|en que va|cuanto (le )?falta|ya (termino|esta)|termino)\b.*\b(instalacion|instalar|descarga|actualizacion|oido|voz|motor)\b/.test(q)) {
+            if (!StoreTask.active) return Voice.canHear && /oido|voz/.test(q) ? "Mi oído ya está instalado: toca el micrófono y habla." : "Ahora no hay nada instalándose ni descargándose."
+            return StoreTask.name + ": " + (StoreTask.phase || "Preparando").toLowerCase() + ", va en " + Math.round(StoreTask.progress * 100) + " %" + (StoreTask.detail ? " (" + StoreTask.detail + ")" : "") + "."
+        }
         // preguntar por algo no es pedirlo: «¿por qué se apaga el Bluetooth?» lo apagaba y «¿cómo vaciar la papelera?» la vaciaba
         // y «no actives el modo juego» tampoco lo activa
         // ni contar un problema: «tengo un problema, el Bluetooth se apaga solo» lo apagaba
@@ -626,9 +631,17 @@ Singleton {
     function listen() { if (Overlays.active !== "ribbit-panel") Overlays.open("ribbit-capsule"); Voice.toggle() }
     Connections {
         target: Voice
+        function onPrepared(ok) {
+            if (ok) { root.say("¡Listo! Ya puedo oírte: toca el micrófono y habla."); root.celebrate(4) }
+            else root.say("No pude terminar de instalar mi oído. Revisa tu conexión y vuelve a tocar Instalar: sigo desde donde quedé.", "voz")
+            if (!root.panelOpen) root.unread = true
+        }
         function onHeard(t) { if (root.busy) { root.draft = t; return } Overlays.open("ribbit-panel"); root.send(t) }
         function onNeeded() {
             Overlays.open("ribbit-panel")
+            // ya lo dijo y nadie habló después: no se repite
+            const last = messages.count ? messages.get(messages.count - 1) : null
+            if (last && last.action === "voz") return
             root.say(Voice.preparing ? "Todavía estoy instalando mi oído; te aviso apenas pueda escucharte."
                 : "Para oírte necesito un modelo de voz que funciona dentro de tu equipo: son unos 60 MB, una sola vez. Lo que digas no sale de aquí ni queda grabado.", "voz")
         }
