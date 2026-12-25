@@ -16,7 +16,7 @@
   <link rel="icon" type="image/svg+xml" href="assets/anura-logo.svg">
   <link rel="preload" href="assets/fuentes/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" as="image" href="assets/capturas/escritorio-1920.webp" imagesrcset="assets/capturas/escritorio-960.webp 960w, assets/capturas/escritorio-1920.webp 1920w, assets/capturas/escritorio-3840.webp 3840w" imagesizes="(max-width: 960px) 94vw, 62vw" fetchpriority="high">
-  <link rel="stylesheet" href="estilos.css?v=24">
+  <link rel="stylesheet" href="estilos.css?v=26">
 </head>
 <body>
   <!-- Íconos Lucide (ISC) -->
@@ -42,6 +42,7 @@
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
     <symbol id="i-grip" viewBox="0 0 24 24"><path d="m9 18-6-6 6-6"/><path d="m15 6 6 6-6 6"/></symbol>
     <symbol id="i-discord" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M20.32 4.37a19.8 19.8 0 0 0-4.89-1.52.07.07 0 0 0-.08.04c-.21.38-.44.86-.6 1.25a18.27 18.27 0 0 0-5.5 0 12.6 12.6 0 0 0-.61-1.25.08.08 0 0 0-.08-.04 19.7 19.7 0 0 0-4.89 1.52.07.07 0 0 0-.03.03C.53 9.05-.32 13.58.1 18.06a.08.08 0 0 0 .03.06 19.9 19.9 0 0 0 6 3.03.08.08 0 0 0 .08-.03c.46-.63.87-1.3 1.23-2a.08.08 0 0 0-.04-.1 13.1 13.1 0 0 1-1.87-.9.08.08 0 0 1 0-.12l.37-.3a.07.07 0 0 1 .08 0c3.93 1.8 8.18 1.8 12.06 0a.07.07 0 0 1 .08 0l.37.3a.08.08 0 0 1 0 .12 12.3 12.3 0 0 1-1.87.9.08.08 0 0 0-.04.1c.36.7.77 1.37 1.22 2a.08.08 0 0 0 .09.03 19.8 19.8 0 0 0 6-3.03.08.08 0 0 0 .03-.05c.5-5.18-.84-9.68-3.55-13.66a.06.06 0 0 0-.03-.03zM8.02 15.33c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.96-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.96 2.42-2.16 2.42zm7.97 0c-1.18 0-2.15-1.08-2.15-2.42 0-1.33.95-2.42 2.15-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.95 2.42-2.16 2.42z"/></symbol>
+    <symbol id="i-tiktok" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.29 0 .58.04.86.13V9.4a6.33 6.33 0 0 0-1-.08A6.34 6.34 0 0 0 3 15.66a6.34 6.34 0 0 0 10.86 4.48 6.3 6.3 0 0 0 1.86-4.48V8.74a8.18 8.18 0 0 0 4.77 1.52V6.81a4.85 4.85 0 0 1-.9-.12Z"/></symbol>
   <symbol id="i-github" viewBox="0 0 24 24"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></symbol>
     <symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/><path d="M12 10v6"/><path d="m9 13 3 3 3-3"/></symbol>
     <symbol id="i-keyboard" viewBox="0 0 24 24"><path d="M10 8h.01"/><path d="M12 12h.01"/><path d="M14 8h.01"/><path d="M16 12h.01"/><path d="M18 8h.01"/><path d="M6 8h.01"/><path d="M7 16h10"/><path d="M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/></symbol>
@@ -71,6 +72,10 @@
         <a href="#preguntas">Preguntas</a>
       </nav>
       <div class="nav__actions">
+        <a class="btn btn--small btn--glass nav__tiktok" href="https://www.tiktok.com/@anuraos" target="_blank" rel="noopener noreferrer" aria-label="Ver AnuraOS en TikTok (@anuraos)">
+          <svg class="ico" aria-hidden="true"><use href="#i-tiktok"/></svg>
+          <span>TikTok</span>
+        </a>
         <a class="btn btn--small btn--discord nav__discord" href="https://discord.gg/wpPdqCw9ew" target="_blank" rel="noopener noreferrer" aria-label="Unirse al Discord de AnuraOS">
           <svg class="ico" aria-hidden="true"><use href="#i-discord"/></svg>
           <span>Discord</span>
@@ -113,19 +118,31 @@
             <span>Ver el escritorio</span>
             <svg class="ico" aria-hidden="true"><use href="#i-down"/></svg>
           </a>
+          <div class="hero__stat" aria-label="Un sistema completo en alrededor de 1 GB de RAM en reposo">
+            <strong class="hero__stat-num">~1&nbsp;GB</strong>
+            <div class="hero__stat-txt">
+              <strong>Un sistema completo en ~1&nbsp;GB en reposo</strong>
+              <span>Tu memoria queda libre para tus juegos y tus programas, no para procesos de fondo.</span>
+            </div>
+          </div>
           <ul class="chips" aria-label="En resumen">
             <li><svg class="ico" aria-hidden="true"><use href="#i-disc"/></svg>ISO de 3,5 GiB</li>
             <li><svg class="ico" aria-hidden="true"><use href="#i-gamepad"/></svg>Steam y Proton listos</li>
             <li><svg class="ico" aria-hidden="true"><use href="#i-globe"/></svg>100 % en español</li>
             <li><svg class="ico" aria-hidden="true"><use href="#i-eye-off"/></svg>Sin telemetría</li>
-            <li id="hero-downloads" hidden><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg><span></span></li>
           </ul>
         </div>
 
         <div class="hero__stage" id="hero-stage">
           <div class="device" id="hero-device">
-            <button type="button" class="device__screen" id="hero-screen" data-lb="0" aria-label="Ampliar: Escritorio en modo oscuro">
-              <img class="device__slide is-shown" id="hero-img-a"
+            <button type="button" class="device__screen" id="hero-screen" data-lb="0" aria-label="Ampliar: Escritorio en acción">
+              <video class="device__slide device__video is-shown" id="hero-video"
+                     poster="assets/capturas/escritorio-1920.webp"
+                     muted loop playsinline webkit-playsinline preload="metadata" aria-hidden="true">
+                <source src="assets/escritorio-vivo.webm" type="video/webm">
+                <source src="assets/escritorio-vivo.mp4" type="video/mp4">
+              </video>
+              <img class="device__slide" id="hero-img-a"
                    src="assets/capturas/escritorio-1920.webp"
                    srcset="assets/capturas/escritorio-960.webp 960w, assets/capturas/escritorio-1920.webp 1920w, assets/capturas/escritorio-3840.webp 3840w"
                    sizes="(max-width: 960px) 94vw, 62vw"
@@ -135,9 +152,9 @@
             </button>
           </div>
           <div class="device__bar" aria-label="Galería rápida de AnuraOS">
-            <span class="device__cap" id="hero-cap">Escritorio en modo oscuro</span>
-            <div class="device__dots" role="tablist" aria-label="Cambiar captura">
-              <button type="button" class="device__dot is-active" role="tab" aria-selected="true" data-hero-dot="0" aria-label="Escritorio en modo oscuro"></button>
+            <span class="device__cap" id="hero-cap"><span class="device__live-dot" id="hero-live-dot" aria-hidden="true"></span><span id="hero-cap-txt">Escritorio en acción</span></span>
+            <div class="device__dots" role="tablist" aria-label="Cambiar vista">
+              <button type="button" class="device__dot is-active" role="tab" aria-selected="true" data-hero-dot="0" aria-label="Escritorio en acción (video)"></button>
               <button type="button" class="device__dot" role="tab" aria-selected="false" data-hero-dot="1" aria-label="Lanzador de aplicaciones"></button>
               <button type="button" class="device__dot" role="tab" aria-selected="false" data-hero-dot="2" aria-label="Centro de control"></button>
               <button type="button" class="device__dot" role="tab" aria-selected="false" data-hero-dot="3" aria-label="Ribbit AI"></button>
@@ -258,7 +275,7 @@
             <h2 id="store-h">Todas tus apps.<br>Una sola tienda.</h2>
             <p>Anura Store junta los paquetes nativos y Flatpak en la misma ficha, sabe qué tienes instalado y te deja elegir cómo instalar cada app. Nunca terminas con dos copias del mismo programa.</p>
           </header>
-          <p class="counter rise" aria-label="20 309 aplicaciones en el catálogo"><strong id="app-count" data-to="20309">20&nbsp;309</strong><span>aplicaciones en el catálogo</span></p>
+          <p class="counter rise" id="store-counter" aria-label="20 587 aplicaciones en el catálogo"><strong id="app-count" data-to="20587">20&nbsp;587</strong><span>aplicaciones en el catálogo</span></p>
         </div>
         <ul class="apps rise" aria-label="Algunas apps de la tienda">
           <li>Steam</li><li>Discord</li><li>Spotify</li><li>OBS Studio</li><li>VS Code</li><li>LibreOffice</li><li>GIMP</li><li>Heroic</li><li>Lutris</li><li>Bottles</li>
@@ -398,7 +415,6 @@
             <img class="download__logo" src="assets/anura-logo-blanco.svg" alt="" width="52" height="52">
             <h2 id="descarga-h">Descarga AnuraOS</h2>
             <p class="download__spec">Versión 2026.12.24 para PC de 64 bits, 3,5 GiB</p>
-            <p class="download__count" id="iso-downloads" hidden><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg><span></span></p>
             <p class="status"><span class="status__dot" aria-hidden="true"></span><span id="download-status">La imagen nueva se está preparando. Te avisamos en Discord en cuanto se publique.</span></p>
             <div class="download__actions">
               <a id="download-btn" class="btn btn--glow" href="https://discord.gg/wpPdqCw9ew" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Avísame cuando esté lista</a>
@@ -524,6 +540,7 @@
         <a href="#escritorio">Escritorio</a>
         <a href="#instalar">Instalar</a>
         <a href="#descarga">Descargar</a>
+        <a href="https://www.tiktok.com/@anuraos" target="_blank" rel="noopener noreferrer"><svg class="ico" aria-hidden="true"><use href="#i-tiktok"/></svg>TikTok</a>
         <a href="https://github.com/riiisitass/AnuraOS" target="_blank" rel="noopener noreferrer"><svg class="ico" aria-hidden="true"><use href="#i-github"/></svg>GitHub</a>
         <a href="https://discord.gg/wpPdqCw9ew" target="_blank" rel="noopener noreferrer"><svg class="ico" aria-hidden="true"><use href="#i-discord"/></svg>Discord</a>
       </nav>
@@ -548,6 +565,6 @@
     <button class="lightbox__btn lightbox__next" type="button" aria-label="Captura siguiente"><svg class="ico" aria-hidden="true"><use href="#i-right"/></svg></button>
   </div>
 
-  <script src="app.js?v=19" defer></script>
+  <script src="app.js?v=21" defer></script>
 </body>
 </html>
