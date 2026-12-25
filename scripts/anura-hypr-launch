@@ -40,6 +40,9 @@ done
 command -v anura-config >/dev/null && anura-config
 # start-hyprland (Hyprland >= 0.53) vigila a Hyprland y es el lanzador recomendado.
 if command -v start-hyprland >/dev/null; then
+    # si Hyprland se cae lo reabre en «modo seguro», que no carga AnuraOS y deja la pantalla vacía: anura-hyprland
+    # lo abre normal las primeras veces
+    if command -v anura-hyprland >/dev/null; then exec start-hyprland --path "$(command -v anura-hyprland)" "$@"; fi
     exec start-hyprland "$@"
 fi
 exec Hyprland "$@"
