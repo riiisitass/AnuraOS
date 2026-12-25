@@ -30,6 +30,29 @@ Singleton {
     // algo falló por la red: que NetworkManager lo compruebe ya, sin esperar su turno. Si el Wi-Fi quedó mudo, lo
     // reconecta (pkgs/anura-settings: dispatcher.d/90-anura-wifi)
     function recheckNet() { if (Networking.canCheckConnectivity) Networking.checkConnectivity() }
+    // Cambiaron la contraseña del router: NetworkManager prueba la guardada, falla y se queda desconectado sin decir
+    // nada. Aquí se avisa una vez y el panel de Red abre el campo de esa red.
+    property string badKey: ""         // red cuya contraseña guardada ya no sirve
+    property string askKey: ""         // red a la que el panel de Red le pide la contraseña al abrirse
+    property string joining: ""        // intento hecho a mano: ya lo cuenta quien lo lanzó
+    function typeKey(ssid) { askKey = ssid; Overlays.netTab = 0; Overlays.open("network") }
+    function knows(ssid) { return _wifiDev?.networks.values.some(n => n.name === ssid && n.known) ?? false }
+    Instantiator {
+        model: root._wifiDev?.networks ?? null
+        delegate: Connections {
+            required property var modelData
+            target: modelData
+            function onConnectedChanged() { if (modelData.connected && root.badKey === modelData.name) root.badKey = "" }
+            function onConnectionFailed(reason) {
+                const n = modelData.name
+                if (reason !== ConnectionFailReason.NoSecrets || root.joining === n || root.badKey === n) return
+                root.badKey = n
+                if (Overlays.active === "network") return      // ya se ve en la lista
+                Notifs.toast("¿Cambió la clave del Wi-Fi?", n + " ya no acepta la contraseña guardada", "network-wireless-offline-symbolic",
+                             { actions: [{ t: "Escribir la nueva", a: () => root.typeKey(n) }], tap: () => root.typeKey(n) })
+            }
+        }
+    }
     // "wired" | "wifi" | "wifi-off" | "offline"
     readonly property string netKind: wired ? "wired" : !wifiEnabled ? "wifi-off" : wifi ? "wifi" : "offline"
     readonly property bool hasWifi: _wifiDev !== null
