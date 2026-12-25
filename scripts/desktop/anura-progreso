@@ -3,7 +3,7 @@
 #   anura-progreso programa [argumentos…]
 # pacman y flatpak solo dan el porcentaje a una terminal: se les pone una propia (pty) y se lee de ahí.
 # Salida, una línea por novedad, separada por tabuladores:
-#   paso <texto> · pct <0-100> · cancelable <0|1> · fin <ok|err|cancelado> <mensaje>
+#   paso <texto> · pct <0-100> · dato <velocidad y tiempo> · cancelable <0|1> · fin <ok|err|cancelado> <mensaje>
 # Entrada: «cancelar» la corta (Ctrl+C en su terminal, que también vale para lo que corre como administrador).
 # Mientras pacman ya está copiando archivos al sistema no se corta: quedaría una app a medias.
 import errno, fcntl, os, pty, re, select, signal, struct, sys, termios, time
@@ -66,6 +66,11 @@ class Tarea:
         if not p:
             return
         v = int(p[1]) / 100
+        # pacman: «Total (3/10)  120,5 MiB  5,20 MiB/s 00:12 [###] 45%»
+        s = re.search(r"([\d.]+) ([KMG])iB/s (\d+:\d\d(?::\d\d)?)", t)
+        if s and (t.lstrip().startswith("Total") or not self.varios):
+            falta = re.sub(r"^0", "", s[3])
+            self.di("dato", f"{s[1].replace('.', ',')} {s[2]}B/s" + (f" · quedan {falta}" if falta != "0:00" else ""))
         m = re.search(r"(\d+)/(\d+)", t)
         if t.lstrip().startswith("Total"):  # pacman bajando varios: la línea del total
             self.avanza(0.8 * v)

@@ -36,6 +36,14 @@ Rectangle {
         else if (s === "error") shake.restart()
         if (happy) tick.restart()
     }
+    // segundos: lo que lleva la búsqueda y lo que lleva sin moverse la descarga
+    property int secs: 0
+    property int idle: 0
+    readonly property string clock: secs > 4 ? " · " + secs + " s" : ""
+    Timer {
+        interval: 1000; repeat: true; triggeredOnStart: true; running: sys.visible && sys.shown && sys.moving
+        onTriggered: { sys.secs = Math.round((Date.now() - Updates.since) / 1000); sys.idle = Math.round((Date.now() - StoreTask.moved) / 1000) }
+    }
     readonly property bool working: st === "downloading" || st === "installing"
     readonly property bool happy: st === "none" || st === "done"
     readonly property bool moving: st === "searching" || working
@@ -175,10 +183,6 @@ Rectangle {
         Column {
             anchors.centerIn: parent; spacing: Theme.space2; visible: sys.working
             Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: Math.round(sys.p * 100) + " %"; font.pixelSize: 24; font.weight: Font.Bold; font.features: { "tnum": 1 } }
-            Rectangle {
-                width: 64; height: 6; radius: 3; color: Theme.isDark ? Qt.rgba(1, 1, 1, 0.16) : Theme.inkA(0.12)
-                Rectangle { width: Math.max(6, parent.width * sys.p); height: 6; radius: 3; color: Theme.accentSolid }
-            }
         }
         // el visto se dibuja: primero el trazo corto, después el largo
         Item {
@@ -207,10 +211,35 @@ Rectangle {
         }
         Txt {
             width: parent.width; horizontalAlignment: Text.AlignHCenter; color: Theme.textSecondary; elide: Text.ElideRight
-            text: ({ idle: "Kernel, controladores, escritorio y apps", searching: "Comparando cada pieza con los repositorios", none: "No hay nada nuevo por instalar",
+            text: ({ idle: "Kernel, controladores, escritorio y apps", searching: ["Preguntando a los repositorios", "Mirando tus apps instaladas", "Preguntando a Flathub"][Updates.step] + sys.clock, none: "No hay nada nuevo por instalar",
                      error: "Revisa tu conexión a internet y vuelve a intentarlo", found: "Antes de empezar se guarda un punto para volver atrás",
-                     downloading: "Puedes seguir usando el equipo", installing: "No apagues el equipo hasta que termine",
+                     downloading: sys.idle > 20 ? "Sin avances hace " + sys.idle + " s · revisa tu conexión" : StoreTask.detail || "Puedes seguir usando el equipo",
+                     installing: sys.idle > 20 ? "Sigue trabajando en este paso (" + sys.idle + " s) · no apagues el equipo" : "No apagues el equipo hasta que termine",
                      done: "Si cambió el kernel, se usará al reiniciar" })[sys.st]
+        }
+        // el avance de verdad: al buscar, un tramo por paso terminado; al descargar e instalar, el porcentaje
+        Item {
+            visible: sys.moving; width: parent.width; height: Theme.space3 + 6
+            Row {
+                anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
+                spacing: Theme.space1
+                Repeater {
+                    model: sys.working ? 1 : 3
+                    Rectangle {
+                        id: seg
+                        required property int index
+                        readonly property bool now: !sys.working && index === Updates.step
+                        width: sys.working ? 340 : (340 - Theme.space1 * 2) / 3; height: 6; radius: 3
+                        color: Theme.isDark ? Qt.rgba(1, 1, 1, 0.16) : Theme.inkA(0.12)
+                        Rectangle {
+                            height: 6; radius: 3; color: Theme.accentSolid
+                            width: sys.working ? Math.max(6, parent.width * sys.p) : seg.index < Updates.step ? parent.width : seg.now ? parent.width * 0.35 : 0
+                            // el tramo en marcha va y viene: se nota que sigue vivo sin fingir un porcentaje
+                            x: seg.now ? (parent.width - width) * (0.5 - 0.5 * Math.cos(sys.flow * Math.PI * 2)) : 0
+                        }
+                    }
+                }
+            }
         }
         Item { width: 1; height: Theme.space3 }
         Row {

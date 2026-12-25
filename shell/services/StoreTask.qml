@@ -13,6 +13,8 @@ Singleton {
     property string name: ""
     property string phase: ""         // «Descargando…»
     property real progress: 0         // 0..1
+    property string detail: ""        // «5,2 MB/s · quedan 0:12»
+    property real moved: 0            // cuándo avanzó por última vez (ms)
     property bool cancelable: false
     readonly property bool active: busyId !== ""
     signal finished()
@@ -32,7 +34,7 @@ Singleton {
             Notifs.toast(name + " espera su turno", "Empieza cuando termine: " + root.name, "document-open-recent-symbolic")
             return true
         }
-        busyVerb = verb; root.name = name; phase = "Preparando"; progress = 0; cancelable = true; _end = []
+        busyVerb = verb; root.name = name; phase = "Preparando"; progress = 0; detail = ""; moved = Date.now(); cancelable = true; _end = []
         busyId = id; _opts = opts || {}
         if (_opts.started) Notifs.toast(name, _opts.started, "emblem-system-symbolic")
         proc.command = ["anura-progreso"].concat(command)
@@ -77,8 +79,10 @@ Singleton {
         stdout: SplitParser {
             onRead: l => {
                 const f = l.split("\t")
+                if (f[0] !== "dato" || f[1] !== root.detail) root.moved = Date.now()
                 if (f[0] === "pct") root.progress = parseInt(f[1]) / 100
-                else if (f[0] === "paso") root.phase = f[1].replace(/ [\w.+-]+$/, "")   // sin el id del paquete
+                else if (f[0] === "dato") root.detail = f[1]
+                else if (f[0] === "paso") { root.detail = ""; root.phase = f[1].replace(/^(\S+) [\w.+-]+$/, "$1") }   // sin el id del paquete
                 else if (f[0] === "cancelable") root.cancelable = f[1] === "1"
                 else if (f[0] === "fin") root._end = f.slice(1)
             }
