@@ -16,7 +16,7 @@
   <link rel="icon" type="image/svg+xml" href="assets/anura-logo.svg">
   <link rel="preload" href="assets/fuentes/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" as="image" href="assets/capturas/escritorio-1920.webp" imagesrcset="assets/capturas/escritorio-960.webp 960w, assets/capturas/escritorio-1920.webp 1920w, assets/capturas/escritorio-3840.webp 3840w" imagesizes="(max-width: 960px) 94vw, 62vw" fetchpriority="high">
-  <link rel="stylesheet" href="estilos.css?v=20">
+  <link rel="stylesheet" href="estilos.css?v=21">
 </head>
 <body>
   <!-- Íconos Lucide (ISC) -->
@@ -94,7 +94,7 @@
 
       <div class="hero__grid">
         <div class="hero__copy">
-          <h1 id="hero-h" class="hero__title">Deja Windows. <span>Quédate con todo lo demás.</span></h1>
+          <h1 id="hero-h" class="hero__title">Deja Windows, <span>quédate con todo lo demás.</span></h1>
           <p class="hero__lead">
             AnuraOS es un sistema completo para tu PC, en español: rápido, bonito y listo para jugar desde el primer arranque.
             Gratis, sin anuncios y sin telemetría.
@@ -124,13 +124,32 @@
 
         <div class="hero__stage" id="hero-stage">
           <div class="device" id="hero-device">
-            <button type="button" class="device__screen" data-lb="0" aria-label="Ampliar el escritorio de AnuraOS">
-              <img src="assets/capturas/escritorio-1920.webp"
+            <button type="button" class="device__screen" id="hero-screen" data-lb="0" aria-label="Ampliar: Escritorio en modo oscuro">
+              <img class="device__slide is-shown" id="hero-img-a"
+                   src="assets/capturas/escritorio-1920.webp"
                    srcset="assets/capturas/escritorio-960.webp 960w, assets/capturas/escritorio-1920.webp 1920w, assets/capturas/escritorio-3840.webp 3840w"
                    sizes="(max-width: 960px) 94vw, 62vw"
                    alt="Escritorio de AnuraOS en modo oscuro, con la barra superior y el dock"
                    width="3840" height="2160" fetchpriority="high" decoding="async">
+              <img class="device__slide" id="hero-img-b" alt="" width="3840" height="2160" decoding="async">
             </button>
+          </div>
+          <div class="device__bar" aria-label="Galería rápida de AnuraOS">
+            <span class="device__cap" id="hero-cap">Escritorio en modo oscuro</span>
+            <div class="device__dots" role="tablist" aria-label="Cambiar captura">
+              <button type="button" class="device__dot is-active" role="tab" aria-selected="true" data-hero-dot="0" aria-label="Escritorio en modo oscuro"></button>
+              <button type="button" class="device__dot" role="tab" aria-selected="false" data-hero-dot="1" aria-label="Lanzador de aplicaciones"></button>
+              <button type="button" class="device__dot" role="tab" aria-selected="false" data-hero-dot="2" aria-label="Centro de control"></button>
+              <button type="button" class="device__dot" role="tab" aria-selected="false" data-hero-dot="3" aria-label="Ribbit AI"></button>
+              <button type="button" class="device__dot" role="tab" aria-selected="false" data-hero-dot="4" aria-label="Anura Store"></button>
+              <button type="button" class="device__dot" role="tab" aria-selected="false" data-hero-dot="5" aria-label="Personalizar"></button>
+              <button type="button" class="device__dot" role="tab" aria-selected="false" data-hero-dot="6" aria-label="Escritorio en modo claro"></button>
+            </div>
+            <div class="device__ctrls">
+              <button type="button" class="device__ctrl" id="hero-prev" aria-label="Captura anterior"><svg class="ico" aria-hidden="true"><use href="#i-left"/></svg></button>
+              <button type="button" class="device__ctrl" id="hero-next" aria-label="Captura siguiente"><svg class="ico" aria-hidden="true"><use href="#i-right"/></svg></button>
+              <button type="button" class="device__ctrl" id="hero-expand" data-lb="0" aria-label="Ampliar captura"><svg class="ico" aria-hidden="true"><use href="#i-expand"/></svg></button>
+            </div>
           </div>
         </div>
       </div>
@@ -518,6 +537,6 @@
     <button class="lightbox__btn lightbox__next" type="button" aria-label="Captura siguiente"><svg class="ico" aria-hidden="true"><use href="#i-right"/></svg></button>
   </div>
 
-  <script src="app.js?v=13" defer></script>
+  <script src="app.js?v=14" defer></script>
 </body>
 </html>

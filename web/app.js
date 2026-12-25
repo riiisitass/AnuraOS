@@ -100,6 +100,150 @@
     stage.addEventListener("pointerleave", () => { device.style.removeProperty("--ry"); device.style.removeProperty("--rx"); });
   }
 
+  // ---------- portada: galería automática de capturas ----------
+  const HERO_SLIDES = [
+    { name: "escritorio", lb: 0, cap: "Escritorio en modo oscuro" },
+    { name: "lanzador", lb: 4, cap: "Lanzador de aplicaciones" },
+    { name: "control", lb: 5, cap: "Centro de control" },
+    { name: "ribbit", lb: 7, cap: "Ribbit AI" },
+    { name: "tienda", lb: 1, cap: "Anura Store" },
+    { name: "personalizar", lb: 2, cap: "Personalizar, en Estilos y Cristal" },
+    { name: "escritorio-claro", lb: 8, cap: "Escritorio en modo claro" }
+  ];
+  const heroScreen = $("#hero-screen");
+  const heroImgA = $("#hero-img-a");
+  const heroImgB = $("#hero-img-b");
+  const heroCap = $("#hero-cap");
+  const heroPrev = $("#hero-prev");
+  const heroNext = $("#hero-next");
+  const heroExpand = $("#hero-expand");
+  const heroDots = $$("[data-hero-dot]");
+  if (stage && heroScreen && heroImgA && heroImgB) {
+    const layers = [heroImgA, heroImgB];
+    const heroSizes = "(max-width: 960px) 94vw, 62vw";
+    let heroIdx = 0;
+    let activeLayer = 0;
+    let heroTimer = 0;
+    let heroInView = true;
+    let heroHover = false;
+    let heroFocus = false;
+    let reqId = 0;
+
+    const preloadSlide = (idx) => {
+      const s = HERO_SLIDES[(idx + HERO_SLIDES.length) % HERO_SLIDES.length];
+      const p = new Image();
+      p.sizes = heroSizes;
+      p.srcset = setOf(s.name);
+      p.src = cap(s.name, 1920);
+    };
+
+    const syncHeroUi = (slide, idx) => {
+      if (heroCap) heroCap.textContent = slide.cap;
+      heroDots.forEach((d, n) => {
+        const on = n === idx;
+        d.classList.toggle("is-active", on);
+        d.setAttribute("aria-selected", String(on));
+      });
+      const lbVal = String(slide.lb);
+      heroScreen.setAttribute("data-lb", lbVal);
+      heroScreen.setAttribute("aria-label", "Ampliar: " + slide.cap);
+      if (heroExpand) heroExpand.setAttribute("data-lb", lbVal);
+    };
+
+    const stopHeroTimer = () => {
+      window.clearInterval(heroTimer);
+      heroTimer = 0;
+    };
+
+    const startHeroTimer = () => {
+      stopHeroTimer();
+      if (reduced || !heroInView || heroHover || heroFocus || document.hidden || document.body.classList.contains("lb-open")) return;
+      heroTimer = window.setInterval(() => goHero(heroIdx + 1, false), 4500);
+    };
+
+    const goHero = (nextIdx, userInitiated) => {
+      const idx = ((nextIdx % HERO_SLIDES.length) + HERO_SLIDES.length) % HERO_SLIDES.length;
+      if (idx === heroIdx && userInitiated) {
+        startHeroTimer();
+        return;
+      }
+      if (idx === heroIdx) return;
+      heroIdx = idx;
+      const slide = HERO_SLIDES[idx];
+      syncHeroUi(slide, idx);
+
+      const id = ++reqId;
+      const curImg = layers[activeLayer];
+      const nextLayer = 1 - activeLayer;
+      const nextImg = layers[nextLayer];
+
+      const commitSwap = () => {
+        if (id !== reqId) return;
+        nextImg.classList.add("is-shown");
+        curImg.classList.remove("is-shown");
+        activeLayer = nextLayer;
+        preloadSlide(idx + 1);
+      };
+
+      const targetSrc = cap(slide.name, 1920);
+      nextImg.sizes = heroSizes;
+      nextImg.alt = slide.cap;
+      if (nextImg.getAttribute("src") === targetSrc && nextImg.complete) {
+        nextImg.onload = nextImg.onerror = null;
+        commitSwap();
+      } else {
+        nextImg.onload = () => {
+          if (nextImg.decode) {
+            nextImg.decode().then(commitSwap, commitSwap);
+          } else {
+            commitSwap();
+          }
+        };
+        nextImg.onerror = commitSwap;
+        nextImg.srcset = setOf(slide.name);
+        nextImg.src = targetSrc;
+      }
+
+      if (userInitiated) startHeroTimer();
+    };
+
+    heroDots.forEach((d, n) => d.addEventListener("click", () => goHero(n, true)));
+    if (heroPrev) heroPrev.addEventListener("click", () => goHero(heroIdx - 1, true));
+    if (heroNext) heroNext.addEventListener("click", () => goHero(heroIdx + 1, true));
+
+    stage.addEventListener("pointerenter", () => { heroHover = true; stopHeroTimer(); });
+    stage.addEventListener("pointerleave", () => { heroHover = false; startHeroTimer(); });
+    stage.addEventListener("focusin", () => { heroFocus = true; stopHeroTimer(); });
+    stage.addEventListener("focusout", (ev) => {
+      if (!stage.contains(ev.relatedTarget)) {
+        heroFocus = false;
+        startHeroTimer();
+      }
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) stopHeroTimer();
+      else startHeroTimer();
+    });
+    if ("MutationObserver" in window) {
+      new MutationObserver(() => {
+        if (document.body.classList.contains("lb-open")) stopHeroTimer();
+        else startHeroTimer();
+      }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    }
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver((entries) => {
+        heroInView = entries[0].isIntersecting;
+        if (heroInView) startHeroTimer();
+        else stopHeroTimer();
+      }, { threshold: 0.25 }).observe(stage);
+    }
+
+    if (!reduced) {
+      preloadSlide(1);
+      startHeroTimer();
+    }
+  }
+
   const isle = $("#isle");
   const paintClock = () => {
     const now = new Date();
