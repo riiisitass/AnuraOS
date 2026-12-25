@@ -14,7 +14,7 @@ OverlayWindow {
         input.text = Ribbit.draft
         Ribbit.draft = ""
         input.forceActiveFocus()
-    }
+    } else if (input.text.trim()) { Ribbit.draft = input.text; input.text = "" }
 
     function submit() {
         const t = input.text.trim()
@@ -75,7 +75,7 @@ OverlayWindow {
             onTextChanged: { Ribbit.typing = text.length > 0; if (text.length > _len) Ribbit.nudge(); _len = text.length }
             Keys.onUpPressed: { const s = Ribbit.sent; if (s.length && !text) { text = s[s.length - 1]; cursorPosition = text.length } }
             Keys.onReturnPressed: Voice.listening ? Voice.toggle() : win.submit()
-            Keys.onEnterPressed: win.submit()
+            Keys.onEnterPressed: Voice.listening ? Voice.toggle() : win.submit()
             Txt {
                 anchors.fill: parent
                 visible: !input.text
