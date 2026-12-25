@@ -244,7 +244,7 @@ OverlayWindow {
                 Keys.onEnterPressed: win.submit()
                 Keys.onUpPressed: { const s = Ribbit.sent; if (!s.length) return; win.hist = win.hist < 0 ? s.length - 1 : Math.max(0, win.hist - 1); text = s[win.hist]; cursorPosition = text.length }
                 Keys.onDownPressed: { const s = Ribbit.sent; if (win.hist < 0) return; win.hist++; if (win.hist >= s.length) { win.hist = -1; text = "" } else text = s[win.hist]; cursorPosition = text.length }
-                Keys.onEscapePressed: event => { if (Voice.active) Voice.cancel(); else if (Voice.speaking) Voice.hush(); else if (Ribbit.busy) Ribbit.stop(); else event.accepted = false }
+                Keys.onEscapePressed: event => { if (Voice.active) Voice.cancel(); else if (Ribbit.busy) Ribbit.stop(); else event.accepted = false }
                 Txt { anchors.fill: parent; visible: !input.text; text: Ribbit.busy ? "Esc para detener la respuesta" : Doc.ready ? "Pregunta sobre el archivo…" : "Escribe un mensaje…"; color: Theme.textSecondary; font.pixelSize: Theme.bodySize + 1 }
             }
             MicWave { id: wave; anchors { left: clip.right; leftMargin: Theme.space1; right: mic.left; rightMargin: Theme.space2; top: parent.top; bottom: parent.bottom } }

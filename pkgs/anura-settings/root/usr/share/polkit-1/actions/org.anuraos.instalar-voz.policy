@@ -4,8 +4,8 @@
 <policyconfig>
   <vendor>AnuraOS</vendor>
   <action id="org.anuraos.instalar-voz">
-    <description>Instalar la voz de Ribbit</description>
-    <message>Se necesita tu contraseña para instalar la voz de Ribbit</message>
+    <description>Instalar el oído de Ribbit</description>
+    <message>Se necesita tu contraseña para que Ribbit pueda oírte</message>
     <defaults>
       <allow_any>auth_admin</allow_any>
       <allow_inactive>auth_admin</allow_inactive>

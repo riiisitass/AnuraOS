@@ -77,7 +77,7 @@ OverlayWindow {
         leaving = true
         bye.restart()
     }
-    Timer { id: bye; interval: 380; onTriggered: Overlays.close() }
+    Timer { id: bye; interval: 380; onTriggered: { Overlays.close(); Ribbit.celebrate(8) } }
     // muestra del tema de sonido (los mismos .wav que suenan con cada aviso)
     function preview(id) { Notifs.chime(id) }
 

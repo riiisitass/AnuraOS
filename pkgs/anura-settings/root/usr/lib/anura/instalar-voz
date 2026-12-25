@@ -1,11 +1,10 @@
 #!/bin/sh
-# AnuraOS: instala lo que Ribbit necesita para oír (whisper.cpp) o hablar (RHVoice), con una sola contraseña.
+# AnuraOS: instala lo que Ribbit necesita para oír (whisper.cpp), con una sola contraseña.
 # Lo lanza anura-voz con pkexec. Solo acepta estas palabras: nunca un nombre de paquete.
-#   instalar-voz oir [nvidia] | hablar
+#   instalar-voz oir [nvidia]
 case "${1:-} ${2:-}" in
 "oir ") set -- whisper-cpp ;;
 "oir nvidia") set -- whisper-cpp ggml-vulkan ;;
-"hablar ") set -- rhvoice rhvoice-voice-mateo ;;
-*) echo "Uso: instalar-voz oir [nvidia] | hablar" >&2; exit 2 ;;
+*) echo "Uso: instalar-voz oir [nvidia]" >&2; exit 2 ;;
 esac
 for p; do /usr/bin/ribbit tienda instalar repo "$p" --progreso || exit; done
