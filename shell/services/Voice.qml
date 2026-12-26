@@ -13,6 +13,7 @@ Singleton {
     property bool known: false            // ya se miró qué hay instalado
     property bool listening: false
     property bool transcribing: false
+    property bool hushed: false           // calló lo que sonaba para oír mejor
     readonly property bool active: listening || transcribing
     readonly property bool preparing: StoreTask.busyId === "voz" || StoreTask.isQueued("voz")
     property var levels: []               // lo último que se oyó, de 0 a 1, para la onda
@@ -41,7 +42,7 @@ Singleton {
         if (!known) { _then = () => root.toggle(); check(); return }
         if (!canHear) { root.needed(); return }
         if (ear.running) { _again = true; return }      // recién cancelado: parte apenas suelte el micrófono
-        levels = []; listening = true; ear.running = true
+        levels = []; hushed = false; listening = true; ear.running = true
     }
     property bool _again: false
     function cancel() { _again = false; if (ear.running) { ear.write("cancelar\n"); listening = false; transcribing = false; bail.restart() } }
@@ -59,8 +60,9 @@ Singleton {
             onRead: l => {
                 const f = l.split("\t")
                 if (f[0] === "nivel") root.levels = root.levels.concat([+f[1]]).slice(-40)
+                else if (f[0] === "silencio") root.hushed = true
                 else if (f[0] === "transcribiendo") { root.listening = false; root.transcribing = true }
-                else if (f[0] === "texto") { root.listening = false; root.transcribing = false; if (f[1]) root.heard(f[1]); else root.error = "No alcancé a oírte" }
+                else if (f[0] === "texto") { root.listening = false; root.transcribing = false; if (f[1]) root.heard(f[1]); else root.error = "No te oí: acércate o revisa el micrófono en Sonido" }
                 else if (f[0] === "error") { root.error = f[1] === "falta" ? "Falta instalar la voz" : f[1]; if (f[1] === "falta") { root.canHear = false; root.needed() } }
             }
         }

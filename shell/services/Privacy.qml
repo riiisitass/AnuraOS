@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Services.Pipewire
+import "."
 
 // Quién está usando el micrófono, la cámara o compartiendo la pantalla, a partir de los nodos de
 // PipeWire (sin procesos ni temporizadores: se actualiza cuando un nodo aparece o desaparece).
@@ -20,6 +21,8 @@ Singleton {
     function _cls(n) { return (n.properties || {})["media.class"] || "" }
     function _app(n) {
         const p = n.properties || {}
+        // el oído de Ribbit graba con pw-record
+        if (Voice.listening && /^pw-(record|cat)$/.test(p["application.name"] || p["application.process.binary"] || n.name || "")) return "Ribbit"
         return p["application.name"] || p["application.process.binary"] || n.description || n.name || "Una app"
     }
     function _names(list) { return [...new Set(list.map(_app))] }

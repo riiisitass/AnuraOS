@@ -30,7 +30,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         x: Voice.listening ? parent.width - width : 0
         width: Math.min(implicitWidth, parent.width)
-        text: Voice.listening ? "Te escucho" : Voice.transcribing ? "Entendiendo lo que dijiste…" : Voice.error
+        text: Voice.listening ? (Voice.hushed ? "Te escucho · silencié el sonido" : "Te escucho") : Voice.transcribing ? "Entendiendo lo que dijiste…" : Voice.error
         color: Theme.textSecondary; elide: Text.ElideRight
     }
 }
