@@ -19,7 +19,7 @@ TOOL_PREFIXES = ("proton", "steamlinuxruntime", "steamworks")
 
 
 def nuevo_lanzamiento(s):
-    if "prime-run" in s or WRAP in s:
+    if "prime-run" in s or WRAP in s or "anura-juego" in s:      # anura-juego ya elige la gráfica
         return s
     if "%command%" in s:
         return s.replace("%command%", WRAP + " %command%", 1)
@@ -32,20 +32,32 @@ def cargar(path, **kw):
         return vdf.load(f, **kw)
 
 
-def contar(nodo):
-    """Número total de claves (con duplicados si el nodo es VDFDict)."""
-    if not isinstance(nodo, dict):
-        return 0
-    return sum(1 + contar(v) for _, v in nodo.items())
+def hijos(nodos, clave):
+    """Todos los hijos con ese nombre, sin distinguir mayúsculas; si no hay ninguno, lo crea en el primero."""
+    r = [v for n in nodos for k, v in n.items() if k.lower() == clave.lower() and isinstance(v, dict)]
+    if not r and nodos:
+        nodos[0][clave] = vdf.VDFDict()
+        r = [nodos[0][clave]]
+    return r
 
 
-def bajar(d, clave):
-    """Hijo por nombre sin distinguir mayúsculas; lo crea si no existe."""
-    for k in d:
-        if k.lower() == clave.lower():
-            return d[k]
-    d[clave] = {}
-    return d[clave]
+def opciones(apps, appid):
+    """Opciones de lanzamiento del juego («» si no tiene)."""
+    return next((v for n in apps for k, a in n.items() if k == appid and isinstance(a, dict)
+                 for c, v in a.items() if c.lower() == "launchoptions"), "")
+
+
+def poner(apps, appid, texto):
+    for a in hijos(apps, appid):
+        veces, hay = {}, False
+        for k in [k for k, _ in a.items()]:
+            n = veces.get(k, 0)
+            veces[k] = n + 1
+            if k.lower() == "launchoptions":
+                a[(n, k)] = texto
+                hay = True
+        if not hay:
+            a["LaunchOptions"] = texto
 
 
 def juegos_instalados(steam):
@@ -69,6 +81,38 @@ def juegos_instalados(steam):
     return ids
 
 
+def leer_cuenta(lc):
+    # Steam repite claves en este archivo: VDFDict las conserva todas, un dict normal perdería datos al guardar
+    return cargar(lc, mapper=vdf.VDFDict, merge_duplicate_keys=False)
+
+
+def leer_cuentas(steam):
+    """(archivo, datos, apps) de cada cuenta de Steam; apps es una lista, por si la sección está repetida."""
+    for lc in sorted(glob.glob(os.path.join(steam, "userdata", "*", "config", "localconfig.vdf"))):
+        datos = leer_cuenta(lc)
+        apps = [datos]
+        for clave in ("UserLocalConfigStore", "Software", "Valve", "Steam", "apps"):
+            apps = hijos(apps, clave)
+        yield lc, datos, apps
+
+
+def guardar(lc, datos):
+    """Escribe la cuenta con copia de seguridad. Devuelve la ruta de la copia, o None si la validación falló."""
+    texto = vdf.dumps(datos, pretty=True)
+    tmp = lc + ".ribbit-tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(texto)
+    # Validación: el resultado se vuelve a leer igual.
+    if vdf.dumps(leer_cuenta(tmp), pretty=True) != texto:
+        os.unlink(tmp)
+        print(f"La validación de {lc} falló: no se modificó.", file=sys.stderr)
+        return None
+    copia = lc + ".ribbit-" + datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    shutil.copy2(lc, copia)
+    os.replace(tmp, lc)
+    return copia
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     check = "--check" in sys.argv
@@ -79,40 +123,22 @@ def main():
     steam = args[0]
     ids = juegos_instalados(steam)
     faltan = 0
-    for lc in sorted(glob.glob(os.path.join(steam, "userdata", "*", "config", "localconfig.vdf"))):
-        datos = cargar(lc)
-        # Claves duplicadas: un dict normal las perdería al guardar. Si las hay, no se toca el archivo.
-        if contar(cargar(lc, mapper=vdf.VDFDict)) != contar(datos):
-            print(f"{lc} tiene claves repetidas: no se modifica.", file=sys.stderr)
-            continue
-        apps = datos.setdefault("UserLocalConfigStore", {})
-        for clave in ("Software", "Valve", "Steam", "apps"):
-            apps = bajar(apps, clave)
+    for lc, datos, apps in leer_cuentas(steam):
         cambios = 0
         for appid in sorted(ids):
-            app = apps.setdefault(appid, {})
-            viejo = app.get("LaunchOptions", "")
+            viejo = opciones(apps, appid)
             nuevo = nuevo_lanzamiento(viejo)
             if nuevo != viejo:
                 cambios += 1
-                app["LaunchOptions"] = nuevo
+                poner(apps, appid, nuevo)
         if check:
             faltan += cambios
             continue
         if not cambios:
             continue
-        texto = vdf.dumps(datos, pretty=True)
-        tmp = lc + ".ribbit-tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            f.write(texto)
-        # Validación: el resultado se vuelve a leer igual.
-        if vdf.dumps(cargar(tmp), pretty=True) != texto:
-            os.unlink(tmp)
-            print(f"La validación de {lc} falló: no se modificó.", file=sys.stderr)
+        copia = guardar(lc, datos)
+        if not copia:
             return 1
-        copia = lc + ".ribbit-" + datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
-        shutil.copy2(lc, copia)
-        os.replace(tmp, lc)
         if not quiet:
             print(f"{cambios} juego(s) ahora usan la NVIDIA. Copia de seguridad: {copia}")
     if check:
