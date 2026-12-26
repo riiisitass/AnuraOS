@@ -25,13 +25,33 @@ Singleton {
     // opts: { ok: [título, texto] del aviso final (sin texto, el que dé la tarea), started: texto al empezar, done: función(salió bien) }
     property var queue: []
     property var _opts: ({})
-    function isQueued(id) { return queue.some(t => t.id === id) }
-    function unqueue(id) { queue = queue.filter(t => t.id !== id) }
+    // un pack es una sola tarea con varias apps adentro: opts.ids
+    function has(t, id) { return t.id === id || !!t.opts && (t.opts.ids || []).indexOf(id) >= 0 }
+    function isBusy(id) { return busyId !== "" && has({ id: busyId, opts: _opts }, id) }
+    function isQueued(id) { return queue.some(t => has(t, id)) }
+    function unqueue(id) {
+        queue = queue.map(t => {
+            if (t.id === id || !has(t, id)) return t
+            const left = t.opts.ids.filter(x => x !== id)
+            return left.length ? _many(left) : { id: id }        // sin nada adentro: se va con el filtro de abajo
+        }).filter(t => t.id !== id)
+    }
+    readonly property int waiting: queue.reduce((n, t) => n + (t.opts && t.opts.ids ? t.opts.ids.length : 1), 0)
+    function _many(ids) { return { id: "pack:" + ids.join(","), verb: "La instalación", name: ids.length === 1 ? "1 app" : ids.length + " apps",
+        command: ["pkexec", "/usr/bin/ribbit", "tienda", "instalar-varias", ids.join(","), "--progreso"], opts: { ids: ids, quiet: true, ok: ["Apps instaladas", ""] } } }
+    // varias apps a la vez: las del repositorio van juntas (una sola contraseña) y las de Flathub, una tras otra
+    function startMany(apps) {
+        const l = apps.filter(a => !isBusy(a.id) && !isQueued(a.id)), repo = l.filter(a => a.src === "repo").map(a => a.id)
+        if (!l.length) return
+        if (repo.length) { const t = _many(repo); start(t.id, t.verb, t.name, t.command, t.opts) }
+        for (const a of l) if (a.src === "flatpak") start(a.id, "La instalación", a.n, ["/usr/bin/ribbit", "tienda", "instalar", "flatpak", a.id, "--progreso"], { quiet: true })
+        Notifs.toast(l.length === 1 ? "Instalando 1 app" : "Instalando " + l.length + " apps", "Puedes seguir usando el equipo", "folder-download-symbolic")
+    }
     function start(id, verb, name, command, opts) {
-        if (busyId === id || isQueued(id)) return false
+        if (isBusy(id) || isQueued(id)) return false
         if (busyId !== "") {
             queue = queue.concat([{ id: id, verb: verb, name: name, command: command, opts: opts }])
-            Notifs.toast(name + " espera su turno", "Empieza cuando termine: " + root.name, "document-open-recent-symbolic")
+            if (!opts || !opts.quiet) Notifs.toast(name + " espera su turno", "Empieza cuando termine: " + root.name, "document-open-recent-symbolic")
             return true
         }
         busyVerb = verb; root.name = name; phase = "Preparando"; progress = 0; detail = ""; moved = Date.now(); cancelable = true; _end = []
