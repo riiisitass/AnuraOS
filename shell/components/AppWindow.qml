@@ -148,7 +148,7 @@ FloatingWindow {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: go()
                             function go() {
-                                if (parent.modelData.act === "max") Hyprland.dispatch("hl.dsp.window.fullscreen({ mode = 'maximized' })")
+                                if (parent.modelData.act === "max") Hyprland.dispatch("hl.dsp.window.fullscreen({ mode = 'maximized', window = 'title:^(" + win.heading + ")$' })")     // esta ventana, no la que tenga el foco
                                 // minimizar la esconde como a cualquier otra: sigue en el dock y vuelve con un clic
                                 else if (parent.modelData.act === "min") Hyprland.dispatch("hl.dsp.window.move({ workspace = 'special:minimizadas', follow = false, window = 'title:^(" + win.heading + ")$' })")
                                 else win.visible = false

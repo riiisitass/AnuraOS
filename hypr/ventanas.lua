@@ -7,9 +7,10 @@
 --    Super+T las vuelve mosaico.
 --  · minimizar las manda a un escritorio oculto; el dock las trae de vuelta.
 
-local ACT_CLOSE = "hyprctl dispatch 'hl.dsp.window.close()'"
-local ACT_MIN = "hyprctl dispatch \"hl.dsp.window.move({ workspace = 'special:minimizadas', follow = false })\""
-local ACT_MAX = "hyprctl dispatch \"hl.dsp.window.fullscreen({ mode = 'maximized' })\""
+-- con una pausa tras cada clic (scripts/desktop/anura-boton): un doble clic en «−» agrandaba la ventana de atrás
+local ACT_CLOSE = "anura-boton cerrar"
+local ACT_MIN = "anura-boton min"
+local ACT_MAX = "anura-boton max"
 
 -- flotantes y centradas; las de diálogo, además, encima de su ventana
 -- Las ventanas de XWayland sin título (menús y emergentes de Steam y de juegos de Proton) quedan fuera:
