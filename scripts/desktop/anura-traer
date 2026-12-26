@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-# AnuraOS · «Traer de Windows»: copia tus carpetas personales y los favoritos del navegador desde la partición de
+# AnuraOS · «Traer de Windows»: copia tus carpetas personales, los favoritos del navegador y los juegos de Steam desde la partición de
 # Windows. Windows se lee en solo lectura (/usr/lib/anura/montar-windows) y aquí no se sobrescribe nada: lo que ya
 # está igual se salta y lo distinto entra como «nombre (de Windows)».
 # Lo usa Personalizar › Desde Windows. Habla por líneas JSON:
 #   sale:  {"e": "midiendo" | "listo" | "avance" | "aviso" | "fin" | "error", …}
-#   entra: {"c": "copiar", "u": 0, "carpetas": ["documentos"], "navegadores": ["chrome"]} · {"c": "cancelar"}
+#   entra: {"c": "copiar", "u": 0, "carpetas": ["documentos"], "navegadores": ["chrome"], "juegos": ["620"]} · {"c": "cancelar"}
 # Al cerrarse la entrada cancela, desmonta y termina.
-import glob, html, json, os, shutil, signal, socket, sqlite3, stat, struct, subprocess, sys, tempfile, threading, time
+import glob, html, json, os, re, shutil, signal, socket, sqlite3, stat, struct, subprocess, sys, tempfile, threading, time
 
 RESERVA = 2 * 1024 ** 3          # espacio que siempre queda libre
 # clave, título, nombres en Windows (en el disco van en inglés; OneDrive los puede tener traducidos), carpeta XDG
@@ -50,8 +50,8 @@ def en_la_nube(ruta):
         return False
 
 
-def recorrer(raiz):
-    """(ruta, relativa, stat) de cada archivo real; sin enlaces ni uniones de Windows, ni accesos directos."""
+def recorrer(raiz, todo=False):
+    """(ruta, relativa, stat) de cada archivo real; sin enlaces ni uniones de Windows, ni accesos directos («todo»: con ellos)."""
     pila = [""]
     while pila and not parar.is_set():
         rel = pila.pop()
@@ -71,7 +71,7 @@ def recorrer(raiz):
                         pila.append(r)
                 elif e.is_file(follow_symlinks=False):
                     n = e.name.lower()
-                    if n not in NO_ARCHIVOS and not n.endswith(".lnk") and not n.startswith("~$"):
+                    if todo or n not in NO_ARCHIVOS and not n.endswith(".lnk") and not n.startswith("~$"):
                         yield e.path, r, e.stat(follow_symlinks=False)
             except OSError:
                 yield e.path, r, None
@@ -90,6 +90,98 @@ def fuentes(casa, nombres):
                     vistos.add((s.st_dev, s.st_ino))
                     out.append(r)
     return out
+
+
+# ── juegos de Steam ──
+NO_JUEGO = re.compile(r"^(Proton|Steam Linux Runtime|Steamworks Common|SteamVR|Steam Audio)|Redistributables", re.I)
+
+
+def steam_aqui():
+    """La carpeta steamapps del Steam de este equipo, o "" si nunca se abrió."""
+    for r in ("~/.local/share/Steam", "~/.var/app/com.valvesoftware.Steam/data/Steam"):
+        d = os.path.join(os.path.expanduser(r), "steamapps")
+        if os.path.isdir(d):
+            return d
+    return ""
+
+
+def bibliotecas_aqui(aqui):
+    try:
+        txt = open(os.path.join(aqui, "libraryfolders.vdf"), encoding="utf-8", errors="replace").read() if aqui else ""
+    except OSError:
+        txt = ""
+    return [aqui] * bool(aqui) + [os.path.join(p, "steamapps") for p in re.findall(r'"path"\s+"(/[^"]*)"', txt)]
+
+
+def hija(base, nombre):
+    """«nombre» dentro de «base» sin mirar mayúsculas: para Windows da lo mismo y aquí no."""
+    try:
+        return next((e.path for e in os.scandir(base) if e.name.lower() == nombre.lower() and e.is_dir(follow_symlinks=False)), "")
+    except OSError:
+        return ""
+
+
+def buscar_juegos(discos):
+    """Los juegos completos de cada biblioteca de Steam de esos discos."""
+    bibliotecas, vistas = [], set()
+    for d in discos:
+        g = glob.escape(d)
+        cand = [p for n in ("", "*/", "*/*/") for p in glob.glob(f"{g}/{n}[Ss][Tt][Ee][Aa][Mm][Aa][Pp][Pp][Ss]")]
+        for p in list(cand):           # las que Steam anota más adentro («D:\\Juegos\\PC\\Steam»), en el disco que sea
+            try:
+                txt = open(os.path.join(p, "libraryfolders.vdf"), encoding="utf-8", errors="replace").read()
+            except OSError:
+                continue
+            for r in re.findall(r'"path"\s+"[A-Za-z]:([^"]*)"', txt):
+                partes = [x for x in r.split("\\") if x]
+                if ".." not in partes:
+                    cand += [os.path.join(o, *partes, "steamapps") for o in discos]
+        for p in cand:
+            try:
+                s = os.stat(p)
+            except OSError:
+                continue
+            if stat.S_ISDIR(s.st_mode) and (s.st_dev, s.st_ino) not in vistas:
+                vistas.add((s.st_dev, s.st_ino))
+                bibliotecas.append(p)
+    aqui, out = bibliotecas_aqui(steam_aqui()), {}
+    for b in bibliotecas:
+        for m in sorted(glob.glob(os.path.join(glob.escape(b), "appmanifest_*.acf"))):
+            try:
+                txt = open(m, encoding="utf-8", errors="replace").read()
+            except OSError:
+                continue
+            d = dict(re.findall(r'^\t"([^"]+)"\s+"([^"]*)"', txt, re.M))
+            i, nombre, dir_ = d.get("appid", ""), d.get("name", ""), d.get("installdir", "")
+            # StateFlags & 4: instalado del todo. El nombre de la carpeta se usa en una ruta: nada de barras
+            if not i.isdigit() or i in out or not nombre or NO_JUEGO.search(nombre) or not dir_ or dir_ in (".", "..") or re.search(r"[/\\]", dir_) \
+                    or not (d.get("StateFlags", "").isdigit() and int(d["StateFlags"]) & 4):
+                continue
+            src = hija(os.path.join(b, "common"), dir_)
+            if src:
+                out[i] = {"id": i, "n": nombre, "b": int(d.get("SizeOnDisk") or 0) if d.get("SizeOnDisk", "").isdigit() else 0, "fuente": src, "carpeta": dir_,
+                          "ficha": txt, "aqui": any(os.path.exists(os.path.join(a, f"appmanifest_{i}.acf")) for a in aqui), "nivel": "", "titulo": ""}
+    juegos = sorted(out.values(), key=lambda j: j["n"].lower())
+    faltan = [f"{j['id']}={j['n']}" for j in juegos if not j["aqui"]]
+    if faltan and not parar.is_set():
+        di(e="midiendo", t="qué juegos andan en Linux", u="")
+        try:                            # sin internet se ofrecen igual, sin veredicto
+            v = json.loads(subprocess.run(["anura-juegos", "veredictos", *faltan], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=40).stdout)
+            for j in juegos:
+                j.update(v.get(j["id"], {}))
+        except (OSError, ValueError, subprocess.SubprocessError):
+            pass
+    return juegos
+
+
+def ficha_steam(txt):
+    """El appmanifest sin lo que solo vale en Windows. 4: instalado; 6: instalado y con una actualización pendiente."""
+    txt = re.sub(r'^\t"(LauncherPath|StagingFolder)".*\n', "", txt, flags=re.M)
+    return re.sub(r'^(\t"StateFlags"\s+)"(\d+)"', lambda m: m[1] + ('"4"' if m[2] == "4" else '"6"'), txt, flags=re.M)
+
+
+def steam_abierto():
+    return subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "steam"], stdout=subprocess.DEVNULL).returncode == 0
 
 
 # ── favoritos ──
@@ -331,7 +423,8 @@ class Copia:
             self.t = ahora
             di(e="avance", b=self.hecho, total=self.total, n=self.copiados, f=nombre)
 
-    def archivo(self, src, rel, st, dst):
+    def archivo(self, src, rel, st, dst, juego=False):
+        """«juego»: si ya hay otro archivo con ese nombre, se deja y cuenta como fallo (Steam lo revisa después)."""
         if st is None:
             return self.falla(rel)
         if en_la_nube(src):
@@ -341,6 +434,8 @@ class Copia:
         try:
             os.makedirs(os.path.dirname(dst), exist_ok=True)
             final, otro = destino(dst, st)
+            if juego and otro:
+                return self.falla(rel)
             if final is None:
                 self.ya += 1
                 self.hecho += st.st_size
@@ -375,21 +470,51 @@ class Copia:
                     pass
 
 
-def copiar(u, pedido):
+def traer_juego(c, j, aqui):
+    """True si quedó completo. A medias no se le da la ficha a Steam: al pulsar «Instalar», él revisa lo que hay y baja el resto."""
+    dst, antes = os.path.join(aqui, "common", j["carpeta"]), c.fallos + c.nube
+    if not os.path.isdir(dst):
+        os.makedirs(dst)
+        # como juegos-nocow: los archivos de juegos se reescriben mucho y con copia en escritura se fragmentan
+        subprocess.run(["chattr", "+C", dst], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for src, rel, st in recorrer(j["fuente"], True):
+        c.archivo(src, rel, st, os.path.join(dst, rel), True)
+        if parar.is_set():
+            return False
+    if parar.is_set() or c.fallos + c.nube > antes:
+        return False
+    f = os.path.join(aqui, f"appmanifest_{j['id']}.acf")
+    with open(f + ".anura", "w", encoding="utf-8") as h:
+        h.write(ficha_steam(j["ficha"]))
+    os.rename(f + ".anura", f)
+    j["aqui"] = True
+    return True
+
+
+def copiar(u, juegos, pedido):
     try:
         carpetas = [c for c in u["carpetas"] if c["k"] in pedido.get("carpetas", [])]
         navs = [u["navs"][k] for k in pedido.get("navegadores", []) if k in u["navs"]]
+        juegos = [j for j in juegos if j["id"] in pedido.get("juegos", []) and not j["aqui"]]
+        aqui = steam_aqui()
+        if juegos and not aqui:
+            return di(e="aviso", t="Abre Steam e inicia sesión una vez, ciérralo y vuelve a intentarlo.")
+        if juegos and steam_abierto():
+            return di(e="aviso", t="Cierra Steam (desde su menú › Salir) para traer los juegos y vuelve a intentarlo.")
         hay_lw = shutil.which("librewolf") is not None
         if navs and hay_lw and librewolf_abierto():
             return di(e="aviso", t="Cierra LibreWolf para importar los favoritos y vuelve a intentarlo.")
-        total = sum(c["b"] for c in carpetas)
+        pesos = {j["id"]: sum(st.st_size for _, _, st in recorrer(j["fuente"], True) if st) for j in juegos}
+        total = sum(c["b"] for c in carpetas) + sum(pesos.values())
         libre = shutil.disk_usage(os.path.expanduser("~")).free
         # lo que ya se trajo antes no vuelve a ocupar: solo se frena si de verdad no cabe
         if total + RESERVA > libre:
             falta = sum(st.st_size for c in carpetas for f in c["fuentes"] for _, rel, st in recorrer(f)
                         if st and not igual(os.path.join(c["destino"], rel), st))
+            falta += sum(st.st_size for j in juegos for _, rel, st in recorrer(j["fuente"], True)
+                         if st and not igual(os.path.join(aqui, "common", j["carpeta"], rel), st))
             if falta + RESERVA > libre:
-                return di(e="aviso", t="No cabe en este disco. Marca menos carpetas o libera espacio.", falta=falta + RESERVA - libre)
+                return di(e="aviso", t="No cabe en este disco. Marca menos cosas o libera espacio.", falta=falta + RESERVA - libre)
         c = Copia(total)
         for x in carpetas:
             for f in x["fuentes"]:
@@ -397,6 +522,19 @@ def copiar(u, pedido):
                     if parar.is_set():
                         break
                     c.archivo(src, rel, st, os.path.join(x["destino"], rel))
+        listos, revisar = [], []
+        for j in juegos:
+            if parar.is_set():
+                break
+            try:
+                ok = traer_juego(c, j, aqui)
+            except OSError as e:
+                print("juego:", j["id"], e, file=sys.stderr)
+                ok = False
+            if ok:
+                listos.append(j["n"])
+            elif not parar.is_set():
+                revisar.append(j["n"])
         fav = {}
         if navs and not parar.is_set():
             di(e="avance", b=c.hecho, total=c.total, n=c.copiados, f="", fav=True)
@@ -418,7 +556,7 @@ def copiar(u, pedido):
                         fav = {"fallo": True}
         os.sync()
         di(e="fin", cancelado=parar.is_set(), copiados=c.copiados, ya=c.ya, renombrados=c.renombrados, nube=c.nube,
-           fallos=c.fallos, ejemplos=c.ejemplos, b=c.hecho, fav=fav)
+           fallos=c.fallos, ejemplos=c.ejemplos, b=c.hecho, fav=fav, juegos=listos, revisar=revisar)
     except Exception as e:           # que la ventana nunca quede esperando
         print("copiar:", repr(e), file=sys.stderr)
         di(e="error", t="La copia se detuvo por un error inesperado. Lo que ya se copió está bien.")
@@ -463,12 +601,14 @@ def buscar(raices):
 def main():
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))      # que limpie la copia a medias y desmonte
     p = subprocess.Popen(["pkexec", "/usr/lib/anura/montar-windows"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
-    raices, cifradas = [], 0
+    raices, datos, cifradas = [], [], 0
     listo = False
     for l in p.stdout:
         k, _, v = l.rstrip("\n").partition("\t")
         if k == "windows":
             raices.append(v)
+        elif k == "juegos":
+            datos.append(v)
         elif k == "bitlocker":
             cifradas += 1
         elif k == "listo":
@@ -497,12 +637,13 @@ def main():
                 ordenes.append(None)
                 hay.notify()
         threading.Thread(target=lector, daemon=True).start()
-        us = buscar(raices)
+        us, juegos = buscar(raices), buscar_juegos(raices + datos)
         if parar.is_set():
             return
         di(e="listo", windows=len(raices), bitlocker=cifradas, libre=shutil.disk_usage(os.path.expanduser("~")).free, usuarios=[
             {"n": u["n"], "carpetas": [{k: c[k] for k in ("k", "t", "n", "b", "nube")} for c in u["carpetas"]],
-             "navegadores": [{"k": k, "t": t, "n": contar(n)} for k, (t, n) in u["navs"].items()]} for u in us])
+             "navegadores": [{"k": k, "t": t, "n": contar(n)} for k, (t, n) in u["navs"].items()]} for u in us],
+           steam=bool(steam_aqui()), juegos=[{k: j[k] for k in ("id", "n", "b", "aqui", "nivel", "titulo")} for j in juegos])
         while True:
             with hay:
                 while not ordenes:
@@ -510,9 +651,9 @@ def main():
                 o = ordenes.pop(0)
             if o is None:
                 return
-            if o.get("c") == "copiar" and not (hilo and hilo.is_alive()) and isinstance(o.get("u"), int) and 0 <= o["u"] < len(us):
+            if o.get("c") == "copiar" and not (hilo and hilo.is_alive()) and isinstance(o.get("u"), int) and (0 <= o["u"] < len(us) or not us):
                 parar.clear()
-                hilo = threading.Thread(target=copiar, args=(us[o["u"]], o))
+                hilo = threading.Thread(target=copiar, args=(us[o["u"]] if us else {"carpetas": [], "navs": {}}, juegos, o))
                 hilo.start()
     finally:
         parar.set()

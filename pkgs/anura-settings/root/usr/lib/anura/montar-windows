@@ -1,7 +1,8 @@
 #!/bin/sh
 # AnuraOS · deja la partición de Windows legible, en SOLO LECTURA, mientras se copian tus archivos.
 # Lo lanza anura-traer con pkexec (polkit: org.anuraos.montar-windows, pide la contraseña). Monta cada Windows
-# en una carpeta que solo puede leer quien lo pidió, escribe «windows<TAB>carpeta» o «bitlocker<TAB>partición»,
+# en una carpeta que solo puede leer quien lo pidió, escribe «windows<TAB>carpeta», «juegos<TAB>carpeta» (un disco
+# de datos con una biblioteca de Steam) o «bitlocker<TAB>partición»,
 # termina con «listo» y espera: cuando se cierra su entrada (anura-traer terminó o murió) desmonta todo.
 set -u
 PATH=/usr/bin:/usr/sbin
@@ -22,13 +23,15 @@ trap 'exit 1' HUP INT TERM
 trap '' PIPE
 chmod 0711 "$base"
 o="ro,nosuid,nodev,noexec,uid=$uid,gid=$gid,fmask=0377,dmask=0277"
+con_steam() { [ -n "$(find "$1" -mindepth 1 -maxdepth 3 -type d -iname steamapps -print -quit 2>/dev/null)" ]; }
 n=0
 for dev in $(lsblk -rnpo PATH,FSTYPE | awk '$2 == "ntfs" { print $1 }'); do
     # ya abierta (por ejemplo, desde Archivos): se usa donde está
     mp=$(findmnt -rnfo TARGET -S "$dev" 2>/dev/null | head -n1)
     if [ -n "$mp" ]; then
         mp=$(printf '%b' "$mp")
-        [ -d "$mp/Windows/System32" ] && printf 'windows\t%s\n' "$mp"
+        if [ -d "$mp/Windows/System32" ]; then printf 'windows\t%s\n' "$mp"
+        elif con_steam "$mp"; then printf 'juegos\t%s\n' "$mp"; fi
         continue
     fi
     n=$((n + 1)); m="$base/$n"
@@ -37,6 +40,7 @@ for dev in $(lsblk -rnpo PATH,FSTYPE | awk '$2 == "ntfs" { print $1 }'); do
         rmdir "$m"; continue
     fi
     if [ -d "$m/Windows/System32" ] && [ -d "$m/Users" ]; then printf 'windows\t%s\n' "$m"
+    elif con_steam "$m"; then printf 'juegos\t%s\n' "$m"
     else umount "$m" && rmdir "$m"; fi
 done
 lsblk -rnpo PATH,FSTYPE | awk 'tolower($2) == "bitlocker" { print "bitlocker\t" $1 }'
