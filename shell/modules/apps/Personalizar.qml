@@ -134,7 +134,7 @@ AppWindow {
         ["Widgets", "widgets", "reloj clima musica calendario notas bateria juegos foto"], ["Ciudad del clima", "widgets", "tiempo pronostico ubicacion lugar"], ["Mesas de widgets", "widgets", "perfil guardar"], ["Diseño", "widgets", "tamaño letra fondo opacidad"],
         ["No molestar", "notificaciones", "silencio avisos"], ["Silencio de noche", "notificaciones", "avisos"], ["Tu celular", "notificaciones", "telefono android iphone kde connect"],
         ["Modos", "modos", "modo juego rendimiento ahorro bateria"], ["Juegos de Windows", "modos", "proton fsr mangohud fps steam"], ["DNS", "modos", "internet anuncios adguard quad9 cloudflare privacidad"],
-        ["Sonidos", "sonidos", "audio volumen"], ["Velocidad del puntero", "raton", "mouse raton cursor sensibilidad"], ["Touchpad natural", "raton", "rueda desplazamiento scroll dedos"], ["Invertir la rueda del mouse", "raton", "scroll desplazamiento natural"], ["Repetición de teclas", "raton", "teclado"],
+        ["Sonidos", "sonidos", "audio volumen"], ["Velocidad del puntero", "raton", "mouse raton cursor sensibilidad"], ["Mouse 1:1 siempre", "raton", "aceleracion precision puntero gamer raw input"], ["Mandos", "juegos", "control joystick gamepad xbox dualsense playstation bateria"], ["Modo Consola", "juegos", "big picture steam tele tv sofa mando"], ["Touchpad natural", "raton", "rueda desplazamiento scroll dedos"], ["Invertir la rueda del mouse", "raton", "scroll desplazamiento natural"], ["Repetición de teclas", "raton", "teclado"],
         ["Atajos de teclado", "atajos", "teclas combinaciones"], ["Según el sol", "modos", "amanecer atardecer automatico oscuro luz nocturna horario"], ["Nuevo atajo", "atajos", "teclas"], ["Pantalla", "pantalla", "escala tamaño brillo resolucion"], ["Luz nocturna", "pantalla", "calida noche"], ["Monitores", "pantalla", "hz resolucion segunda pantalla"],
         ["Juegos", "juegos", "steam proton gamescope"], ["¿Funciona mi juego?", "juegos", "compatible compatibilidad antitrampas protondb valorant fortnite roblox"], ["Salud del sistema", "salud", "errores diagnostico"], ["Reparar", "salud", "limpiar espacio arranque restaurar"], ["Llevar tu AnuraOS a otro equipo", "salud", "respaldo exportar backup"],
         ["Desde Windows", "windows", "traer importar copiar archivos carpetas documentos fotos favoritos marcadores chrome edge migrar"],
@@ -1994,6 +1994,7 @@ AppWindow {
                 }
                 SliderRow { title: "Velocidad del puntero"; minLabel: "Lenta"; maxLabel: "Rápida"; value: Prefs.mouseSpeed; from: -1; to: 1
                             shown: Prefs.mouseSpeed === 0 ? "Normal" : (Prefs.mouseSpeed > 0 ? "+" : "") + Math.round(Prefs.mouseSpeed * 100) + " %"; onMoved: v => Prefs.set("mouseSpeed", Math.round(v * 10) / 10) }
+                ToggleRow { title: "Mouse 1:1 siempre"; sub: "Sin aceleración: el puntero se mueve justo lo que mueves la mano. En Modo Juego ya es así"; checked: Prefs.mouseFlat; onToggled: on => Prefs.set("mouseFlat", on) }
                 ToggleRow { title: "Touchpad natural"; sub: "El contenido sigue a los dedos, como en Windows"; checked: Prefs.touchNatural; onToggled: on => Prefs.set("touchNatural", on) }
                 ToggleRow { title: "Invertir la rueda del mouse"; sub: "Apagado: igual que en Windows"; checked: Prefs.naturalScroll; onToggled: on => Prefs.set("naturalScroll", on) }
                 ToggleRow { title: "Tocar para hacer clic"; sub: "Un toque en el touchpad es un clic"; checked: Prefs.tapClick; onToggled: on => Prefs.set("tapClick", on) }
@@ -2376,6 +2377,70 @@ AppWindow {
                                                      : "Para los que no funcionan, la salida es tener Windows junto a AnuraOS y elegir cuál abrir al encender." }
                         Txt { visible: !!works.found && works.found.sin_red && works.found.juegos.length > 0; width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap
                               text: "Una de las fuentes no respondió: puede faltar algún juego." }
+                    }
+                }
+
+                // ── Mandos conectados y su batería ──
+                Rectangle {
+                    id: pads
+                    property var list: []            // [{ n, via, bat, on }]
+                    width: parent.width; height: padsCol.implicitHeight + Theme.space4 * 2; radius: Theme.radiusMd
+                    color: Theme.cardFill
+                    // solo se mira con esta página a la vista
+                    Timer { running: win.visible && win.page === "juegos"; interval: 4000; repeat: true; triggeredOnStart: true; onTriggered: padsProc.running = true }
+                    Process {
+                        id: padsProc
+                        command: ["anura-mandos"]
+                        stdout: StdioCollector { onStreamFinished: {
+                            const l = text.split("\n").filter(x => x).map(x => { const f = x.split("\t"); return { n: f[0], via: f[1], bat: f[2] === "" ? -1 : parseInt(f[2]), on: f[3] === "1" } })
+                            if (JSON.stringify(l) !== JSON.stringify(pads.list)) pads.list = l
+                        } }
+                    }
+                    Column {
+                        id: padsCol
+                        anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: Theme.space4 }
+                        spacing: Theme.space3
+                        Txt { width: parent.width; text: "Mandos"; font.weight: Font.DemiBold }
+                        Txt { visible: pads.list.length === 0; width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap
+                              text: "No hay ninguno conectado. Enchúfalo por USB, o ponlo en modo de emparejamiento y agrégalo en Bluetooth." }
+                        Repeater {
+                            model: pads.list
+                            Item {
+                                id: pad
+                                required property var modelData
+                                readonly property bool low: modelData.bat >= 0 && modelData.bat <= 20 && !modelData.on
+                                width: padsCol.width; height: 36
+                                Icon { id: padIc; anchors.verticalCenter: parent.verticalCenter; themeName: "input-gaming-symbolic"; size: 20 }
+                                Column {
+                                    anchors { left: padIc.right; leftMargin: Theme.space3; right: padBat.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                                    Txt { width: parent.width; text: pad.modelData.n; font.weight: Font.Medium; elide: Text.ElideRight }
+                                    Txt { width: parent.width; text: ({ usb: "Por USB", bluetooth: "Por Bluetooth" })[pad.modelData.via] ?? "Conectado"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+                                }
+                                Txt { id: padBat; anchors { right: parent.right; verticalCenter: parent.verticalCenter } width: implicitWidth; font.features: { "tnum": 1 }
+                                      text: pad.modelData.bat < 0 ? "No informa batería" : pad.modelData.bat + " %" + (pad.modelData.on ? " · cargando" : pad.low ? " · cárgalo pronto" : "")
+                                      color: pad.low ? Theme.error : Theme.textSecondary; font.weight: pad.low ? Font.DemiBold : Font.Normal }
+                            }
+                        }
+                    }
+                }
+                // ── Modo Consola: es otra sesión, se elige al entrar ──
+                Rectangle {
+                    width: parent.width; height: consCol.implicitHeight + Theme.space4 * 2; radius: Theme.radiusMd
+                    color: Theme.cardFill
+                    Column {
+                        id: consCol
+                        anchors { left: parent.left; leftMargin: Theme.space4; right: consBtns.left; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
+                        spacing: 4
+                        Txt { width: parent.width; text: "Modo Consola"; font.weight: Font.DemiBold }
+                        Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 4
+                              text: "Steam a pantalla completa para jugar con mando, sin el escritorio de fondo. Cierra la sesión y, donde dice «AnuraOS» abajo a la izquierda, elige «Modo Consola». Para probarlo sin salir, abre Big Picture." }
+                    }
+                    Row {
+                        id: consBtns
+                        anchors { right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
+                        spacing: Theme.space2
+                        GlassButton { text: "Big Picture"; onCard: true; onClicked: Quickshell.execDetached(["xdg-open", "steam://open/bigpicture"]) }
+                        GlassButton { text: "Cerrar sesión…"; onCard: true; onClicked: Overlays.open("session") }
                     }
                 }
 

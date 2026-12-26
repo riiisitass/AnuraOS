@@ -452,14 +452,14 @@ Singleton {
 
     property bool gameMode: false
     // si el shell se reinició con Modo Juego puesto, Hyprland quedaba sin animaciones, con el mouse
-    // sin aceleración y PipeWire en baja latencia: se devuelve todo (desenfoque y sombras, en Prefs.apply)
+    // sin aceleración y PipeWire en baja latencia: se devuelve todo (desenfoque, sombras y mouse, en Prefs.apply)
     Component.onCompleted: {
         if (Prefs.phone) _phoneSync()
         hzLater.restart()   // arrancar con batería también baja a 60 Hz
         _replaySync()
         _resumeSync()
         readSlow()
-        Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.config({ animations = { enabled = true }, input = { accel_profile = 'adaptive' } }) end"])
+        Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.config({ animations = { enabled = true } }) end"])
         Quickshell.execDetached(["pw-metadata", "-n", "settings", "0", "clock.force-quantum", "0"])
         _latency(false)
         Quickshell.execDetached(["systemctl", "--no-ask-password", "stop", "anura-x3d.service"])
@@ -509,8 +509,8 @@ Singleton {
             if (Prefs.gameOtherHz) otherHz.go("jugar")
             // los avisos emergentes callan mientras dure (Notifs mira gameMode; los urgentes sí pasan)
         } else {
-            Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.config({ animations = { enabled = true }, input = { accel_profile = 'adaptive' } }) end"])
-            Prefs.apply()        // desenfoque y sombras según las preferencias (Modo Ligero incluido)
+            Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.config({ animations = { enabled = true } }) end"])
+            Prefs.apply()        // desenfoque, sombras y mouse según las preferencias (Modo Ligero incluido)
             Quickshell.execDetached(["pw-metadata", "-n", "settings", "0", "clock.force-quantum", "0"])   // PipeWire decide otra vez
             _askPerf = false
             if (_beforeGame) { setPowerProfile(_beforeGame); _keep("game", "") }
