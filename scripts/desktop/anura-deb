@@ -1,0 +1,207 @@
+#!/usr/bin/env python3
+# AnuraOS · doble clic en un .deb, el paquete de Ubuntu y Debian: si la app está en la Tienda ofrece esa, que se
+# actualiza con el sistema. Solo si no está, deja instalarla en la caja de Ubuntu (ribbit caja) y agregarla al menú.
+#   anura-deb <archivo.deb>
+#   anura-deb --instalar <archivo.deb> | --quitar <paquete>     (los usa él mismo dentro de una terminal)
+import json, os, re, subprocess, sys
+
+# paquete .deb → qué buscar en la Tienda, cuando no se llaman igual
+ALIAS = {"google-chrome-stable": "com.google.Chrome", "google-chrome-beta": "com.google.Chrome", "code": "code", "code-insiders": "code", "codium": "com.vscodium.codium",
+         "discord": "com.discordapp.Discord", "zoom": "us.zoom.Zoom", "slack-desktop": "com.slack.Slack", "spotify-client": "com.spotify.Client",
+         "steam-launcher": "steam", "steam": "steam", "minecraft-launcher": "prismlauncher", "telegram": "telegram-desktop", "brave-browser": "com.brave.Browser",
+         "microsoft-edge-stable": "com.microsoft.Edge", "opera-stable": "com.opera.Opera", "vivaldi-stable": "vivaldi", "teams": "com.github.IsmaelMartinez.teams_for_linux",
+         "teams-for-linux": "com.github.IsmaelMartinez.teams_for_linux", "heroic": "heroic-games-launcher-bin", "obs-studio": "obs-studio", "onlyoffice-desktopeditors": "org.onlyoffice.desktopeditors",
+         "wps-office": "org.onlyoffice.desktopeditors", "anydesk": "com.anydesk.Anydesk", "bitwarden": "com.bitwarden.desktop", "signal-desktop": "signal-desktop"}
+# controladores y módulos del kernel: dentro de una caja no hacen nada
+NO_SIRVE = r"^(nvidia|amdgpu|linux-(image|headers|modules)|firmware-|displaylink|virtualbox)|-dkms$|-driver"
+CAJA = "anura-ubuntu"
+ESTADO = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "anura", "deb.json")
+
+
+def ficha(f):
+    """Los campos de control del .deb (Package, Version, Architecture, Description…) o {} si no es un .deb válido."""
+    try:
+        dentro = subprocess.run(["bsdtar", "-tf", f], capture_output=True, text=True, timeout=30).stdout.split()
+        c = next(n for n in dentro if re.fullmatch(r"\.?/?control\.tar(\.\w+)?", n))
+        tar = subprocess.run(["bsdtar", "-xOf", f, c], capture_output=True, timeout=30).stdout
+        txt = subprocess.run(["bsdtar", "-xOf", "-", "--include", "control", "--include", "./control"], input=tar, capture_output=True, timeout=30).stdout.decode("utf-8", "replace")
+    except (StopIteration, OSError, subprocess.SubprocessError):
+        return {}
+    d = dict(re.findall(r"^([A-Za-z-]+):[ \t]*(.*)$", txt, re.M))
+    return d if re.fullmatch(r"[a-z0-9][a-z0-9+.-]+", d.get("Package", "")) else {}
+
+
+def llano(s):
+    return re.sub(r"[^a-z0-9]", "", s.lower())
+
+
+def en_tienda(paq):
+    """(nombre, instalada) de la app de la Tienda que corresponde al paquete, o None. None también si no hay catálogo."""
+    try:
+        r = subprocess.run(["ribbit", "tienda", "catalogo", "--tsv"], capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    apps = [c for c in (l.split("\t") for l in r.stdout.splitlines()) if len(c) >= 7 and c[0] == "app"]
+    quiero = ALIAS.get(paq, "")
+    corto = re.sub(r"-(stable|desktop|client|launcher|bin|app|amd64)$", "", paq)
+    for prueba in (lambda c: c[2] == quiero, lambda c: c[2] == paq, lambda c: llano(c[3]) == llano(paq),
+                   lambda c: len(corto) > 3 and (c[2] == corto or llano(c[3]) == llano(corto))):
+        a = next((c for c in apps if prueba(c)), None)
+        if a:
+            return a[3], a[6] == "1"
+    return None
+
+
+def zen(*a):
+    r = subprocess.run(["zenity", "--no-markup", "--width=480", "--title=Paquete de Ubuntu", *a], capture_output=True, text=True)
+    return r.returncode, r.stdout.strip()
+
+
+def tienda(q):
+    subprocess.Popen(["qs", "-p", os.path.expanduser("~/.config/anura/shell/shell.qml"), "ipc", "call", "app", "search", q],
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def terminal(titulo, *a):
+    subprocess.Popen(["kitty", "--title", titulo, os.path.realpath(__file__), *a], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+def estado():
+    try:
+        d = json.load(open(ESTADO, encoding="utf-8"))
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def guardar(d):
+    os.makedirs(os.path.dirname(ESTADO), exist_ok=True)
+    with open(ESTADO + ".nuevo", "w", encoding="utf-8") as h:
+        json.dump(d, h)
+    os.replace(ESTADO + ".nuevo", ESTADO)
+
+
+def caja(*orden, leer=False):
+    """Una orden dentro de la caja de Ubuntu, que se crea la primera vez."""
+    if leer:
+        return subprocess.run(["distrobox", "enter", CAJA, "--", *orden], stdout=subprocess.PIPE, text=True)
+    return subprocess.run(["ribbit", "caja", "ubuntu", "--", *orden])
+
+
+def hay_caja():
+    try:
+        return subprocess.run(["podman", "container", "exists", CAJA], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+    except OSError:
+        return False
+
+
+def instalar(f):
+    d = ficha(f)
+    if not d:
+        print("No se pudo leer el paquete.")
+        return 1
+    paq = d["Package"]
+    print(f"Instalando {paq} en la caja de Ubuntu. Tu sistema no se toca.\n")
+    if not hay_caja():
+        print("La primera vez prepara la caja. «Installing basic packages» tarda varios minutos sin mostrar avance: no cierres la ventana.\n")
+    # fuera de la carpeta personal, la caja ve los archivos del equipo en /run/host
+    ruta = f if f.startswith(os.path.expanduser("~") + "/") else "/run/host" + f
+    if caja("sudo", "apt-get", "update").returncode:
+        print("\nNo se pudo preparar la caja. Revisa tu conexión a internet y vuelve a intentarlo.")
+        return 1
+    if caja("sudo", "env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "install", "-y", ruta).returncode:
+        print(f"\n{paq} no se pudo instalar: arriba dice por qué.")
+        return 1
+    archivos = caja("dpkg", "-L", paq, leer=True).stdout.splitlines()
+    accesos = [a for a in archivos if re.fullmatch(r"/usr/share/applications/[^/]+\.desktop", a)]
+    listos = [a for a in accesos if caja("distrobox-export", "--app", a, "--export-label", "none").returncode == 0]
+    e = estado()
+    e[paq] = listos
+    guardar(e)
+    if listos:
+        print(f"\nListo: {paq} ya está en el lanzador.")
+    else:
+        ordenes = [os.path.basename(a) for a in archivos if re.fullmatch(r"/usr/(local/)?(bin|games)/[^/]+", a)]
+        print(f"\nListo. {paq} no trae ventana ni ícono" + (f": úsalo con  ribbit caja ubuntu -- {ordenes[0]}" if ordenes else "."))
+    return 0
+
+
+def quitar(paq):
+    e = estado()
+    if paq not in e:
+        print(f"{paq} no está instalado desde un .deb.")
+        return 1
+    for a in e[paq]:
+        caja("distrobox-export", "--app", a, "--delete")
+    if caja("sudo", "apt-get", "remove", "-y", paq).returncode:
+        print(f"\n{paq} no se pudo quitar: arriba dice por qué.")
+        return 1
+    del e[paq]
+    guardar(e)
+    print(f"\nListo: {paq} se quitó. Tus archivos siguen en su lugar.")
+    return 0
+
+
+def abrir(f):
+    nombre, d = os.path.basename(f), ficha(f)
+    if not d:
+        zen("--error", f"--text=«{nombre}» está dañado o incompleto. Prueba a descargarlo de nuevo.", "--ok-label=Entendido")
+        return 1
+    paq = d["Package"]
+    if paq in estado():
+        c, o = zen("--question", "--icon=dialog-information", f"--text={paq} ya está instalado en tu caja de Ubuntu.", "--ok-label=Instalar esta versión",
+                   "--cancel-label=Cancelar", "--extra-button=Quitar")
+        if c == 0:
+            terminal(f"Instalar {paq}", "--instalar", f)
+        elif o == "Quitar":
+            terminal(f"Quitar {paq}", "--quitar", paq)
+        return 0
+    if d.get("Architecture") not in ("amd64", "all"):
+        zen("--info", f"--text=«{nombre}» es para otro tipo de procesador ({d.get('Architecture', '?')}). Busca la descarga que diga amd64 o x86_64.", "--ok-label=Entendido")
+        return 0
+    if re.search(NO_SIRVE, paq):
+        zen("--info", f"--text=«{nombre}» instala controladores en el kernel de Ubuntu, y aquí no sirve.\n\nAnuraOS trae los suyos y los actualiza junto con el sistema.", "--ok-label=Entendido")
+        return 0
+    en_caja, app = "Usar el .deb", en_tienda(paq)
+    if app:
+        if app[1]:
+            c, o = zen("--info", f"--text=Ya tienes {app[0]}. No necesitas este archivo: se actualiza junto con el sistema.", "--ok-label=Entendido", f"--extra-button={en_caja}")
+        else:
+            c, o = zen("--question", "--icon=dialog-information", f"--text=En vez de «{nombre}», instala {app[0]} desde la Tienda: está hecha para este sistema y se actualiza sola.",
+                       "--ok-label=Ver en la Tienda", "--cancel-label=Cancelar", f"--extra-button={en_caja}")
+            if c == 0:
+                tienda(app[0])
+        if o != en_caja:
+            return 0
+    primera = "" if hay_caja() else "\n\nLa primera vez descarga Ubuntu y sus herramientas: puede tardar varios minutos y ocupa cerca de 1 GB."
+    resumen = d.get("Description", "").strip()[:120]
+    c, _ = zen("--question", "--icon=dialog-question",
+               f"--text={paq}" + (f": {resumen}" if resumen else "") + "\n\nEs un paquete de Ubuntu. AnuraOS puede instalarlo en una caja aparte, sin tocar tu sistema, y agregarlo al lanzador. "
+               "No se actualiza solo." + primera + "\n\nHazlo solo si confías en su origen: podrá leer y cambiar tus archivos.", "--ok-label=Instalar en la caja", "--cancel-label=Cancelar")
+    if c == 0:
+        terminal(f"Instalar {paq}", "--instalar", f)
+    return 0
+
+
+def main():
+    a = sys.argv[1:]
+    if len(a) == 2 and a[0] in ("--instalar", "--quitar"):
+        try:
+            r = instalar(os.path.realpath(a[1])) if a[0] == "--instalar" else quitar(a[1])
+        except KeyboardInterrupt:
+            print("\nCancelado.")
+            r = 1
+        if sys.stdin.isatty():
+            try:
+                input("\nPresiona Enter para cerrar.")
+            except (EOFError, KeyboardInterrupt):
+                pass
+        return r
+    if len(a) != 1 or not os.path.isfile(a[0]):
+        print("uso: anura-deb <archivo.deb>", file=sys.stderr)
+        return 2
+    return abrir(os.path.realpath(a[0]))
+
+
+sys.exit(main())
