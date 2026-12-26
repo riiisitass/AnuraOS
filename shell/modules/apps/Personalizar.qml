@@ -2204,9 +2204,20 @@ AppWindow {
                 property string open: ""         // appid desplegado
                 property var cfg: ({})           // ajustes del juego desplegado
                 property bool cfgReady: false    // ya se leyeron: antes, un clic guardaba solo ese ajuste y borraba los demás
-                property bool hybrid: false      // portátil con NVIDIA aparte: sin elegir nada, el juego la usa
+                property bool hybrid: false      // portátil con gráfica dedicada: sin elegir nada, el juego la usa
                 property var diag: null          // diagnóstico del juego desplegado
                 property bool prefixArmed: false
+                property var steam: null         // { usado, instalados: [appid], listos: [appid], abierto, flatpak }
+                property string steamArmed: ""   // con Steam abierto se pide un segundo toque: hay que cerrarlo
+                function linked(id) { return !!steam && steam.listos.indexOf(id) >= 0 }
+                function pending(id) { return !!steam && steam.usado && steam.instalados.indexOf(id) >= 0 && !linked(id) }
+                readonly property bool onlyFlatpak: !!steam && !steam.usado && steam.flatpak
+                function link(id) {
+                    if (steamProc.running) return
+                    if (steam && steam.abierto && steamArmed !== id) { steamArmed = id; steamDisarm.restart(); return }
+                    steamArmed = ""
+                    steamProc.command = ["anura-juegos", "steam-activar", id]; steamProc.running = true
+                }
                 Timer { id: prefixDisarm; interval: 6000; onTriggered: juegos.prefixArmed = false }
                 function size(b) { return b >= 1e9 ? (b / 1e9).toFixed(1).replace(".", ",") + " GB" : Math.max(1, Math.round(b / 1e6)) + " MB" }
                 function toggle(id) {
@@ -2237,10 +2248,10 @@ AppWindow {
                         Qt.callLater(next)
                     }
                 }
-                Process { running: win.page === "juegos"; command: ["test", "-e", "/dev/dri/anura-dgpu"]; onExited: code => juegos.hybrid = code === 0 }
+                Process { running: win.page === "juegos"; command: ["anura-dgpu-run", "--hay"]; onExited: code => juegos.hybrid = code === 0 }
                 Connections {
                     target: win
-                    function onPageChanged() { if (win.page === "juegos" && !juegos.loaded) { listProc.running = true; otherProc.running = true } }
+                    function onPageChanged() { if (win.page === "juegos") steamState.running = true; if (win.page === "juegos" && !juegos.loaded) { listProc.running = true; otherProc.running = true } }
                 }
                 Process {
                     id: listProc
@@ -2273,23 +2284,48 @@ AppWindow {
                 SectionTitle { title: "Juegos"; sub: "Ajustes para cada juego de Steam y ayuda cuando uno no abre." }
                 Item { width: 1; height: Theme.space2 }
 
-                // cómo se activan: una línea en las opciones de lanzamiento de cada juego
+                // Los ajustes llegan al juego por sus opciones de lanzamiento: se ponen solas, sin copiar nada en Steam
+                Process {
+                    id: steamState
+                    command: ["anura-juegos", "steam-estado"]
+                    stdout: StdioCollector { onStreamFinished: { try { juegos.steam = JSON.parse(text) } catch (e) { juegos.steam = null } } }
+                }
+                Timer { id: steamDisarm; interval: 6000; onTriggered: juegos.steamArmed = "" }
+                Process {
+                    id: steamProc
+                    stderr: StdioCollector { id: steamErr }
+                    onExited: code => {
+                        const e = steamErr.text.trim().split("\n").pop()
+                        if (code === 0) Notifs.toast("Listo", "Los ajustes se usan la próxima vez que abras el juego", "emblem-ok-symbolic")
+                        else Notifs.toast("No se pudo activar en Steam", ({ "jugando": "Cierra el juego que está abierto y vuelve a intentarlo", "no-cierra": "Steam no se cerró. Ciérralo desde su menú y vuelve a intentarlo",
+                                                                           "sin-steam": "Abre Steam e inicia sesión una vez", "no-valida": "El archivo de Steam no se pudo guardar" })[e] ?? "Steam quedó como estaba", "dialog-warning-symbolic")
+                        steamState.running = true
+                    }
+                }
                 Rectangle {
+                    visible: juegos.games.length > 0 && !!juegos.steam
                     width: parent.width; height: howCol.implicitHeight + Theme.space4 * 2; radius: Theme.radiusMd
-                    color: Theme.tonalContainer
+                    color: Theme.cardFill; border.width: 1; border.color: missing > 0 ? Theme.primary : Theme.innerBorder
+                    readonly property int missing: juegos.steam && juegos.steam.usado ? juegos.games.filter(g => juegos.pending(g.id)).length : 0
                     Column {
                         id: howCol
-                        x: Theme.space4; y: Theme.space4; width: parent.width - Theme.space4 * 3 - copyBtn.width
+                        anchors { left: parent.left; leftMargin: Theme.space4; right: allBtn.visible ? allBtn.left : parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
                         spacing: 4
-                        Txt { width: parent.width; font.weight: Font.DemiBold; text: "Para que un juego use sus ajustes" }
-                        Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap
-                              text: "En Steam: clic derecho en el juego › Propiedades › Opciones de lanzamiento, y pega  anura-juego %command%" }
+                        Txt { width: parent.width; font.weight: Font.DemiBold
+                              text: juegos.onlyFlatpak ? "Tu Steam es el de Flatpak" : !juegos.steam || !juegos.steam.usado ? "Falta abrir Steam una vez" : parent.parent.missing === 0 ? "Tus juegos ya usan estos ajustes"
+                                  : parent.parent.missing === 1 ? "1 juego todavía no usa estos ajustes" : parent.parent.missing + " juegos todavía no usan estos ajustes" }
+                        Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 3
+                              text: juegos.onlyFlatpak ? "Corre aislado del sistema y no puede usar estos ajustes. Con el Steam del repositorio (Anura Store) sí funcionan."
+                                  : !juegos.steam || !juegos.steam.usado ? "Inicia sesión en Steam y vuelve aquí para activarlos."
+                                  : parent.parent.missing === 0 ? "Lo que cambies aquí se aplica la próxima vez que abras el juego." : "Se activan solos en Steam. Si está abierto, se cierra y se vuelve a abrir." }
                     }
                     GlassButton {
-                        id: copyBtn
+                        id: allBtn
+                        visible: parent.missing > 0
                         anchors { right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
-                        themeIcon: "edit-copy-symbolic"; text: "Copiar"; accent: true
-                        onClicked: { Quickshell.execDetached(["wl-copy", "anura-juego %command%"]); Notifs.toast("Copiado", "Pégalo en las opciones de lanzamiento del juego", "edit-copy-symbolic") }
+                        accent: true
+                        text: steamProc.running ? "Activando…" : juegos.steamArmed === "todos" ? "Cerrar Steam y activar" : "Activar en todos"
+                        onClicked: juegos.link("todos")
                     }
                 }
 
@@ -2399,6 +2435,19 @@ AppWindow {
                             x: Theme.space4; y: 56; width: parent.width - Theme.space4 * 2
                             spacing: Theme.space2
                             enabled: juegos.cfgReady
+                            Rectangle {
+                                visible: juegos.pending(gRow.modelData.id)
+                                width: parent.width; height: 48; radius: Theme.radiusXs + 4; color: Qt.alpha(Theme.warning, 0.12)
+                                Txt { anchors { left: parent.left; leftMargin: Theme.space3; right: oneBtn.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                                      text: "Este juego todavía no usa sus ajustes"; elide: Text.ElideRight }
+                                GlassButton {
+                                    id: oneBtn
+                                    anchors { right: parent.right; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
+                                    accent: true
+                                    text: steamProc.running ? "Activando…" : juegos.steamArmed === gRow.modelData.id ? "Cerrar Steam y activar" : "Activar en Steam"
+                                    onClicked: juegos.link(gRow.modelData.id)
+                                }
+                            }
                             ToggleRow { icon: "video-display-symbolic"; title: "Gráfica dedicada"; sub: "En portátiles con dos gráficas: el juego usa la potente"; checked: juegos.cfg.gpu ?? juegos.hybrid; onToggled: on => juegos.set("gpu", on) }
                             ToggleRow { icon: "utilities-system-monitor-symbolic"; title: "FPS en pantalla"; sub: "MangoHud: FPS, temperaturas y uso de la gráfica"; checked: !!juegos.cfg.mangohud; onToggled: on => juegos.set("mangohud", on) }
                             ToggleRow { icon: "preferences-desktop-display-symbolic"; title: "Proton con Wayland"; sub: "Menos latencia; si el juego falla, apágalo"; checked: !!juegos.cfg.wayland; onToggled: on => juegos.set("wayland", on) }
@@ -2503,9 +2552,30 @@ AppWindow {
                 property bool showOk: false
                 readonly property int nFine: checks.filter(c => c.s === "ok" || c.s === "na").length
                 function check() { if (!docProc.running) docProc.running = true }
+                property var points: []          // [{ id, when, name }], el más nuevo primero
+                property bool pointsRead: false
+                property bool pointsFailed: false
+                property bool allPoints: false
+                property string pointArmed: ""
+                // «2026-12-26 18:40» → «Hoy a las 18:40»
+                function human(t) {
+                    if (!t) return "Arrancaste desde aquí. Restáuralo para quedarte en él"
+                    const d = new Date(t.replace(" ", "T")), h = t.slice(11, 16), day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()
+                    const n = Math.round((day(new Date()) - day(d)) / 86400000)
+                    return (n === 0 ? "Hoy" : n === 1 ? "Ayer" : d.toLocaleDateString(Qt.locale("es_ES"), "d 'de' MMMM")) + " a las " + h
+                }
+                // snap-pac guarda la orden de pacman tal cual
+                function pointName(t) {
+                    if (/^ribbit update/.test(t)) return "Antes de actualizar todo"
+                    if (/^rollback backup/i.test(t)) return "Antes de volver atrás"
+                    const p = t.replace(/^\S*\/?pacman\s+/, "").split(/\s+/), all = p.filter(x => x && x[0] !== "-" && x[0] !== "/"), pk = all.slice(0, 2).join(", ") + (all.length > 2 ? " y otros" : "")
+                    if (!/pacman/.test(t)) return t || "Punto sin nombre"
+                    const sys = p.some(x => /^-S\w*u/.test(x) || x === "--sysupgrade")
+                    return sys ? "Antes de actualizar el sistema" : p.some(x => /^-R/.test(x)) ? "Antes de quitar " + (pk || "un programa") : "Antes de instalar " + (pk || "un programa")
+                }
                 Connections {
                     target: win
-                    function onPageChanged() { if (win.page === "salud" && salud.checks.length === 0) salud.check() }
+                    function onPageChanged() { if (win.page === "salud") { snapProc.running = true; if (salud.checks.length === 0) salud.check() } }
                 }
                 Process {
                     id: docProc
@@ -2627,7 +2697,6 @@ AppWindow {
                 Repeater {
                     model: [
                         { i: "user-trash-full-symbolic", t: "Liberar espacio", d: "Paquetes viejos, huérfanos, registros e instantáneas antiguas", b: "Limpiar", id: "tarea:limpiar", a: () => StoreTask.cleanup() },
-                        { i: "document-revert-symbolic", t: "Volver a un punto anterior", d: "Si una actualización rompió algo: el sistema vuelve a una instantánea; tus archivos no se tocan", b: "Elegir punto", id: "", a: () => salud.inTerminal("ribbit rollback") },
                         { i: "system-reboot-symbolic", t: "Reparar el arranque", d: "Si Windows se puso primero y AnuraOS ya no arranca solo", b: "Reparar", id: "tarea:arranque", a: () => StoreTask.repairBoot() },
                         { i: "video-display-symbolic", t: "Reparar los drivers", d: "Si la pantalla, el HDMI o los juegos fallan: actualiza el sistema y reinstala los de tu gráfica", b: "Reparar", id: "tarea:drivers", a: () => StoreTask.repairDrivers() }
                     ]
@@ -2657,7 +2726,88 @@ AppWindow {
                     }
                 }
                 Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 2
-                      text: "Piden tu contraseña y avisan al terminar. «Elegir punto» se abre en una terminal, donde se muestran las instantáneas." }
+                      text: "Piden tu contraseña y avisan al terminar." }
+
+                // ── Puntos de restauración: las instantáneas de Btrfs, sin terminal ──
+                Process {
+                    id: snapProc
+                    command: ["ribbit", "snapshots", "--tsv"]
+                    stdout: StdioCollector { onStreamFinished: salud.points = text.split("\n").filter(l => l.indexOf("\t") > 0).map(l => l.split("\t"))
+                        .filter(f => f[2] !== "post" && !/^writable copy/i.test(f[3] || "")).map(f => ({ id: f[0], when: salud.human(f[1]), name: salud.pointName(f[3] || "") })).reverse() }
+                    // el servicio de snapper se apaga solo y a veces no contesta a la primera: se reintenta, y si no
+                    // se pudo leer se dice, en vez de mostrar que no hay puntos
+                    property int tries: 0
+                    onExited: code => {
+                        salud.pointsFailed = code !== 0
+                        if (code !== 0 && ++tries < 4) { pointsAgain.restart(); return }
+                        tries = 0; salud.pointsRead = true
+                    }
+                }
+                Timer { id: pointsAgain; interval: 1500; onTriggered: snapProc.running = true }
+                Process {
+                    id: newPoint
+                    command: ["ribbit", "snapshots", "crear"]
+                    onExited: code => {
+                        if (code === 0) Notifs.toast("Punto creado", "Si algo sale mal, puedes volver a este momento", "emblem-ok-symbolic")
+                        else Notifs.toast("No se pudo crear el punto", "Revisa que quede espacio en el disco", "dialog-warning-symbolic")
+                        snapProc.running = true
+                    }
+                }
+                Timer { id: pointDisarm; interval: 6000; onTriggered: salud.pointArmed = "" }
+                Connections { target: StoreTask; function onFinished() { if (win.page === "salud") snapProc.running = true } }
+                Item {
+                    width: parent.width; height: 36
+                    Label { anchors { left: parent.left; verticalCenter: parent.verticalCenter } text: "Puntos de restauración" }
+                    GlassButton {
+                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                        themeIcon: "list-add-symbolic"; text: newPoint.running ? "Creando…" : "Crear punto ahora"
+                        onClicked: if (!newPoint.running) newPoint.running = true
+                    }
+                }
+                Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 3
+                      text: "Se crea uno solo antes de instalar o actualizar. Al volver a un punto cambian los programas y la configuración del sistema; tu carpeta personal (documentos, fotos y juegos) no se toca." }
+                Rectangle {
+                    visible: StoreTask.rebootPending
+                    width: parent.width; height: 56; radius: Theme.radiusXs + 4; color: Qt.alpha(Theme.success, 0.14)
+                    Txt { anchors { left: parent.left; leftMargin: Theme.space4; right: rbBtn.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                          text: "Listo. El cambio se aplica al reiniciar"; font.weight: Font.Medium }
+                    GlassButton { id: rbBtn; anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                                  accent: true; text: "Reiniciar ahora"; onClicked: Quickshell.execDetached(["systemctl", "reboot"]) }
+                }
+                Txt { visible: salud.pointsRead && !salud.points.length; width: parent.width; color: Theme.textSecondary
+                      text: salud.pointsFailed ? "No se pudieron leer los puntos. Vuelve a entrar a esta página para intentarlo otra vez." : "Todavía no hay puntos guardados." }
+                Repeater {
+                    model: salud.allPoints ? salud.points : salud.points.slice(0, 4)
+                    Rectangle {
+                        required property var modelData
+                        readonly property bool armed: salud.pointArmed === modelData.id
+                        width: salud.width; height: 56; radius: Theme.radiusXs + 4
+                        color: armed ? Qt.alpha(Theme.warning, 0.12) : Theme.cardFill
+                        Column {
+                            anchors { left: parent.left; leftMargin: Theme.space4; right: ptBtn.left; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
+                            spacing: 1
+                            Txt { width: parent.width; text: modelData.name; font.weight: Font.Medium; elide: Text.ElideRight }
+                            Txt { width: parent.width; text: parent.parent.armed ? "El sistema vuelve a este momento al reiniciar" : modelData.when; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+                        }
+                        GlassButton {
+                            id: ptBtn
+                            anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                            danger: parent.armed
+                            text: StoreTask.busyId === "tarea:punto" ? "Restaurando…" : parent.armed ? "Toca otra vez" : "Restaurar"
+                            label: "Restaurar: " + modelData.name + ", " + modelData.when
+                            onClicked: {
+                                if (StoreTask.busyId === "tarea:punto") return
+                                if (!parent.armed) { salud.pointArmed = modelData.id; pointDisarm.restart(); return }
+                                salud.pointArmed = ""; StoreTask.restorePoint(modelData.id)
+                            }
+                        }
+                    }
+                }
+                GlassButton {
+                    visible: salud.points.length > 4
+                    text: salud.allPoints ? "Ver menos" : "Ver los " + salud.points.length + " puntos"
+                    onClicked: salud.allPoints = !salud.allPoints
+                }
 
                 // respaldo del entorno: ajustes, dock, fondo y lista de apps en un archivo
                 Process {

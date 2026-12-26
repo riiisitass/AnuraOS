@@ -7,7 +7,9 @@
 #   limpiar-shaders <appid>     borra la caché de shaders del juego (Steam la vuelve a armar)
 #   reiniciar-prefijo <appid>   aparta el prefijo de Proton (no lo borra: queda como <appid>.respaldo-FECHA)
 #   ajustes [appid] [json]      lee o guarda los ajustes por juego que usa anura-juego
-import calendar, glob, hashlib, json, os, re, shutil, sqlite3, sys, time, urllib.error, urllib.request
+#   steam-estado                JSON: qué juegos ya tienen anura-juego en sus opciones de lanzamiento
+#   steam-activar <appid|todos> lo pone (cierra Steam y lo vuelve a abrir si estaba abierto)
+import calendar, glob, hashlib, importlib.util, json, os, re, shutil, sqlite3, subprocess, sys, time, urllib.error, urllib.request
 
 HOME = os.path.expanduser("~")
 RAICES = [f"{HOME}/.local/share/Steam", f"{HOME}/.steam/steam",
@@ -230,14 +232,102 @@ def ajustes(appid="", nuevo=""):
     print("ok")
 
 
+# ── Opciones de lanzamiento de Steam (localconfig.vdf) ──
+def ayudante():
+    """scripts/gpu/ribbit-steam-dgpu.py: lee, valida y respalda localconfig.vdf."""
+    aqui = os.path.dirname(os.path.realpath(__file__))
+    for p in ("/usr/lib/ribbit/ribbit-steam-dgpu.py", os.path.join(aqui, "..", "gpu", "ribbit-steam-dgpu.py")):
+        if os.path.isfile(p):
+            esp = importlib.util.spec_from_file_location("steam_vdf", p)
+            m = importlib.util.module_from_spec(esp)
+            esp.loader.exec_module(m)
+            if hasattr(m, "leer_cuentas"):
+                return m
+    sys.exit("falta ribbit")
+
+
+def raiz_steam():
+    """Carpeta del Steam del sistema. El de Flatpak no ve los programas de AnuraOS: no puede usar anura-juego."""
+    return next((os.path.realpath(r) for r in RAICES[:2] if os.path.isdir(os.path.join(r, "userdata"))), "")
+
+
+def corre(*patron):
+    return subprocess.run(["pgrep", *patron], stdout=subprocess.DEVNULL).returncode == 0
+
+
+def con_anura(s):
+    """La línea de lanzamiento con anura-juego, sin perder lo que puso el usuario."""
+    if "anura-juego" in s:
+        return s
+    if "anura-dgpu-run" in s:                 # anura-juego ya lo llama cuando hace falta
+        return s.replace("anura-dgpu-run", "anura-juego", 1)
+    if "%command%" in s:
+        return s.replace("%command%", "anura-juego %command%", 1)
+    return ("anura-juego %command% " + s.strip()).strip()
+
+
+def steam_estado():
+    raiz, listos, cuentas, ids = raiz_steam(), None, 0, set()
+    if raiz:
+        m = ayudante()
+        ids = m.juegos_instalados(raiz)
+        for _, _, apps in m.leer_cuentas(raiz):
+            cuentas += 1
+            de_esta = {i for i in ids if "anura-juego" in m.opciones(apps, i)}
+            listos = de_esta if listos is None else listos & de_esta
+    print(json.dumps({"usado": cuentas > 0, "instalados": sorted(ids), "listos": sorted(listos or []), "abierto": corre("-x", "steam"),
+                      "flatpak": any(os.path.isdir(os.path.join(r, "userdata")) for r in RAICES[2:])}))
+
+
+def steam_activar(cual):
+    raiz = raiz_steam()
+    if not raiz:
+        sys.exit("sin-steam")
+    if corre("-f", "SteamLaunch AppId="):
+        sys.exit("jugando")
+    # Steam reescribe localconfig.vdf al cerrarse: con él abierto, el cambio se perdería
+    abierto = corre("-x", "steam")
+    if abierto:
+        subprocess.run(["steam", "-shutdown"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
+        limite = time.time() + 45
+        while corre("-x", "steam"):
+            if time.time() > limite:
+                sys.exit("no-cierra")
+            time.sleep(0.5)
+        time.sleep(1)
+    try:
+        m = ayudante()
+        cuentas, ids = 0, m.juegos_instalados(raiz)
+        if cual != "todos":
+            ids &= {cual}
+        for lc, datos, apps in m.leer_cuentas(raiz):
+            cambio = False
+            for i in ids:
+                viejo = m.opciones(apps, i)
+                nuevo = con_anura(viejo)
+                if nuevo != viejo:
+                    m.poner(apps, i, nuevo)
+                    cambio = True
+            cuentas += 1
+            if cambio and not m.guardar(lc, datos):
+                sys.exit("no-valida")
+        if not cuentas:
+            sys.exit("sin-steam")
+    finally:
+        if abierto:
+            subprocess.Popen(["steam"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    print("ok")
+
+
 a = sys.argv[1:] or [""]
 ordenes = {"lista": lambda: lista(), "otros": lambda: print(json.dumps(sorted(de_otros(), key=lambda j: j["nombre"].lower()), ensure_ascii=False)),
            "recientes": lambda: recientes(), "diagnostico": lambda: diagnostico(a[1]), "limpiar-shaders": lambda: limpiar_shaders(a[1]),
-           "reiniciar-prefijo": lambda: reiniciar_prefijo(a[1]), "ajustes": lambda: ajustes(*a[1:3])}
-if a[0] not in ordenes or (a[0] in ("diagnostico", "limpiar-shaders", "reiniciar-prefijo") and len(a) < 2):
-    print(__doc__ or "uso: anura-juegos lista|otros|recientes|diagnostico|limpiar-shaders|reiniciar-prefijo|ajustes", file=sys.stderr)
+           "reiniciar-prefijo": lambda: reiniciar_prefijo(a[1]), "ajustes": lambda: ajustes(*a[1:3]),
+           "steam-estado": lambda: steam_estado(), "steam-activar": lambda: steam_activar(a[1])}
+if a[0] not in ordenes or (a[0] in ("diagnostico", "limpiar-shaders", "reiniciar-prefijo", "steam-activar") and len(a) < 2):
+    print(__doc__ or "uso: anura-juegos lista|otros|recientes|diagnostico|limpiar-shaders|reiniciar-prefijo|ajustes|steam-estado|steam-activar", file=sys.stderr)
     sys.exit(2)
-if len(a) > 1 and not re.fullmatch(r"\d+", a[1]):
+if len(a) > 1 and not re.fullmatch(r"\d+", a[1]) and a != ["steam-activar", "todos"]:
     print("appid inválido", file=sys.stderr)
     sys.exit(2)
 ordenes[a[0]]()

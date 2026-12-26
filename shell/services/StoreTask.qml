@@ -68,6 +68,9 @@ Singleton {
     function repo(id, name, opts) { return start(id, "La instalación", name, ["pkexec", "/usr/bin/ribbit", "tienda", "instalar", "repo", id, "--progreso"], opts) }
     function cleanup() { return start("tarea:limpiar", "La limpieza", "Liberar espacio", ["pkexec", "/usr/bin/ribbit", "clean", "--progreso"], { ok: ["Limpieza terminada", ""], started: "Paquetes viejos, registros e instantáneas antiguas" }) }
     function repairBoot() { return start("tarea:arranque", "La reparación", "Reparar el arranque", ["pkexec", "/usr/bin/ribbit", "boot-repair", "--progreso"], { ok: ["Arranque revisado", ""] }) }
+    property bool rebootPending: false      // se volvió a un punto anterior y falta reiniciar
+    function restorePoint(id) { return start("tarea:punto", "La restauración", "Volver a un punto anterior", ["pkexec", "/usr/bin/ribbit", "rollback", id, "--progreso"],
+        { ok: ["Punto restaurado", "Reinicia para terminar"], done: ok => { if (ok) rebootPending = true } }) }
     function styleBoot(args) { return start("tarea:aspecto-arranque", "El cambio", "El arranque", ["pkexec", "/usr/bin/ribbit", "arranque", "--progreso"].concat(args), { ok: ["Arranque personalizado", ""] }) }
     function repairDrivers() { return start("tarea:drivers", "La reparación", "Reparar los drivers", ["pkexec", "/usr/bin/ribbit", "update", "--drivers", "--progreso"], { ok: ["Drivers reparados", ""], started: "Actualiza el sistema y reinstala los de tu gráfica" }) }
     function installPhone() { return start("kdeconnect", "La instalación", "Tu celular", ["pkexec", "/usr/lib/anura/instalar-celular"],
