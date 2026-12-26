@@ -25,7 +25,7 @@ Scope {
             if (Overlays.active === "control" || (Notifs.doNotDisturb && !t.urgent)) return
             if (!win.showing && !nextLater.running) { win.present(t); return }
             // el mismo aviso otra vez (un porcentaje, un mensaje repetido): se pone al día en su lugar
-            const same = x => x && x.summary === t.summary && x.appName === t.appName
+            const same = x => x && x.summary === t.summary && x.appName === t.appName && (!t.stay || x.body === t.body)
             if (same(win.current) && win.showing) { win.present(t); return }
             const i = win.queue.findIndex(same)
             win.queue = i >= 0 ? win.queue.map((x, k) => k === i ? t : x) : win.queue.concat([t]).slice(-8)
@@ -36,12 +36,19 @@ Scope {
     // uno con botones se queda su tiempo completo
     property var queue: []
     property double shownAt: 0
-    function present(t) { current = t; showing = true; shownAt = Date.now(); life.restart(); hurry() }
+    // los que se quedan (recordatorios) no tienen cuenta regresiva
+    function present(t) { current = t; showing = true; shownAt = Date.now(); if (t.stay) life.stop(); else life.restart(); hurry() }
     function hurry() {
-        if (!queue.length || !showing || (current.actions || []).length) { giveWay.stop(); return }
+        if (!queue.length || !showing || (current.stay ? !queue.some(x => !x.stay) : (current.actions || []).length > 0)) { giveWay.stop(); return }
         giveWay.interval = Math.max(1, 2000 - (Date.now() - shownAt)); giveWay.restart()
     }
-    Timer { id: giveWay; onTriggered: if (win.hovered) { interval = 500; restart() } else win.showing = false }
+    Timer { id: giveWay; onTriggered: if (win.hovered) { interval = 500; restart() } else {
+        // el que se queda da paso a los demás y vuelve después
+        if (win.current.stay) win.queue = win.queue.concat([win.current])
+        win.showing = false
+    } }
+    // al abrir el centro ya se ven ahí
+    Connections { target: Overlays; function onActiveChanged() { if (Overlays.active === "control" && win.current && win.current.stay) win.showing = false } }
     onShowingChanged: if (!showing) { giveWay.stop(); if (queue.length) nextLater.restart() }
     Timer {
         id: nextLater; interval: Motion.fast + 60
@@ -49,7 +56,8 @@ Scope {
             if (Overlays.active === "control") win.queue = []
             else if (Notifs.doNotDisturb) win.queue = win.queue.filter(x => x.urgent)
             if (!win.queue.length) return
-            const t = win.queue[0]; win.queue = win.queue.slice(1); win.present(t)
+            const k = Math.max(0, win.queue.findIndex(x => !x.stay)), t = win.queue[k]
+            win.queue = win.queue.filter((x, j) => j !== k); win.present(t)
         }
     }
 
@@ -143,6 +151,7 @@ Scope {
                 // Barra de tiempo restante
                 Rectangle {
                     id: bar
+                    visible: !(win.current && win.current.stay)
                     anchors { left: parent.left; leftMargin: Theme.space4; bottom: parent.bottom; bottomMargin: 2 }
                     height: 2; radius: 1
                     width: (card.width - Theme.space4 * 2) * life.remaining

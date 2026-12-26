@@ -523,12 +523,12 @@ Singleton {
             return love() ? pick(["Croac… me puse rojito.", "¡Ay! Tú sí que sabes tratar a una rana.", "Tú también me caes muy bien."]) : pick(["¡De nada!", "Para eso estoy. Croac."])
         return ""
     }
-    // recordatorios: se revisan cada 5 s y avisan con un aviso que no se va solo. Se guardan: «avísame en 3 horas»
+    // recordatorios: se revisan cada 5 s y avisan con un aviso que se queda hasta cerrarlo. Se guardan: «avísame en 3 horas»
     // se perdía al cerrar la sesión o apagar; los que vencieron con el equipo apagado avisan al volver a entrar
     property var reminders: []            // [{ at, text }]
     function whenLabel(at) {
         const d = new Date(at), day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), n = Math.round((day(d) - day(new Date())) / 86400000)
-        return (n === 0 ? "hoy" : n === 1 ? "mañana" : "el " + Qt.locale("es_ES").toString(d, "dddd d")) + " a las " + Qt.formatTime(d, "HH:mm")
+        return (n === 0 ? "hoy" : n === 1 ? "mañana" : n === -1 ? "ayer" : "el " + Qt.locale("es_ES").toString(d, "dddd d")) + " a las " + Qt.formatTime(d, "HH:mm")
     }
     // «en media hora», «a las 18:30», «mañana a las 9 de la noche». Sin hora no inventa: la pide
     function remind(t, q) {
@@ -580,7 +580,9 @@ Singleton {
             const now = Date.now(), due = root.reminders.filter(r => r.at <= now)
             if (!due.length) return
             root.putReminders(root.reminders.filter(r => r.at > now))
-            for (const r of due) Quickshell.execDetached(["notify-send", "-a", "Ribbit", "-u", "critical", "-i", "alarm-symbolic", "Recordatorio", r.text])
+            for (const r of due) Quickshell.execDetached(["notify-send", "-a", "Ribbit", "-u", "critical", "-i", "alarm-symbolic", "Recordatorio",
+                // con el equipo apagado o suspendido llega tarde: se dice para cuándo era
+                r.text + (now - r.at > 120000 ? "\nEra para " + whenLabel(r.at).replace(/^hoy a /, "") : "")])
         }
     }
     Timer { id: captureLater; interval: 400; onTriggered: Overlays.capture() }
