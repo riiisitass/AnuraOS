@@ -20,6 +20,8 @@ conectado() { [[ $(nmcli -g GENERAL.STATE dev show "$1" 2>/dev/null) == 100* ]];
 
 # si internet sale por cable, el Wi-Fi no es el problema
 d=$(ip -4 route show default | awk '{ for (i = 1; i < NF; i++) if ($i == "dev") { print $(i + 1); exit } }')
+# sin ninguna salida pero con el Wi-Fi «conectado»: la tarjeta perdió su ruta, y también hay que reconectar
+[[ -n $d ]] || d=$(nmcli -t -f DEVICE,TYPE,STATE dev | awk -F: '$2 == "wifi" && $3 == "connected" { print $1; exit }')
 [[ -n $d && -d /sys/class/net/$d/wireless ]] || exit 0
 sleep 3
 conectado "$d" && ! vivo "$d" || exit 0
@@ -30,6 +32,6 @@ c=$(nmcli -g GENERAL.CONNECTION dev show "$d")
 logger -t anura-wifi "conectado a la red pero el router no responde: reconectando $d"
 nmcli -w 20 con up "$c" ifname "$d" >/dev/null 2>&1
 sleep 2
-conectado "$d" && vivo "$d" && exit 0
+conectado "$d" && vivo "$d" && { nmcli networking connectivity check >/dev/null 2>&1; exit 0; }
 logger -t anura-wifi "reconectar no bastó: recargando la tarjeta"
 exec setsid -f /usr/lib/anura/reanimar-wifi 9>&- >/dev/null 2>&1
