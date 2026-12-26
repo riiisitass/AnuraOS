@@ -2294,9 +2294,13 @@ AppWindow {
                         const t = worksIn.text.trim()
                         if (t.length < 2) return
                         found = null; worksProc.next = t
+                        Ribbit.gameAsk = ""
                         if (worksProc.running) worksProc.running = false      // otra búsqueda a medias: se corta y al salir empieza esta
                         else worksProc.go()
                     }
+                    // «¿puedo jugar…?» preguntado a Ribbit: llega aquí ya escrito
+                    readonly property string asked: win.page === "juegos" ? Ribbit.gameAsk : ""
+                    onAskedChanged: if (asked) Qt.callLater(() => { if (asked) { worksIn.text = asked; look() } })
                     width: parent.width; height: worksCol.implicitHeight + Theme.space4 * 2; radius: Theme.radiusMd
                     color: Theme.cardFill; border.width: 1; border.color: Theme.innerBorder
                     Process {
@@ -2756,11 +2760,18 @@ AppWindow {
                             Rectangle { x: Theme.space4; anchors.verticalCenter: parent.verticalCenter; width: 10; height: 10; radius: 5; color: chk.tone }
                             Column {
                                 x: Theme.space4 + 10 + Theme.space3
-                                width: parent.width - x - Theme.space4
+                                width: parent.width - x - Theme.space4 - (whatIs.visible ? whatIs.width + Theme.space3 : 0)
                                 anchors.verticalCenter: parent.verticalCenter
                                 spacing: 1
                                 Txt { width: parent.width; text: chk.modelData.n; font.weight: Font.Medium }
                                 Txt { width: parent.width; text: chk.modelData.d; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+                            }
+                            GlassButton {
+                                id: whatIs
+                                visible: chk.modelData.s === "err" || chk.modelData.s === "warn"
+                                anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                                height: 32; text: "¿Qué significa?"; label: "Preguntar a Ribbit qué significa " + chk.modelData.n
+                                onClicked: Ribbit.explainCheck(chk.modelData.n, chk.modelData.d)
                             }
                         }
                     }

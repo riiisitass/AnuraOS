@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "."
+import "RibbitActions.js" as Actions
 
 // Las conversaciones con Ribbit, guardadas solo en este equipo (~/.local/state/anura/ribbit, que solo puede leer su
 // dueño). Se conservan las últimas 30; se apaga o se borra todo en Personalizar › Ribbit.
@@ -16,7 +17,7 @@ Singleton {
 
     function snapshot() {
         const l = []
-        for (let i = 0; i < Ribbit.messages.count; i++) { const m = Ribbit.messages.get(i); l.push({ role: m.role, text: m.text.slice(0, 20000), at: m.at || "", file: m.file || "", tone: m.tone || "" }) }
+        for (let i = 0; i < Ribbit.messages.count; i++) { const m = Ribbit.messages.get(i); l.push({ role: m.role, text: m.text.slice(0, 20000), at: m.at || "", file: m.file || "", tone: m.tone || "", action: Actions.known(m.action).join("|") }) }
         return l.slice(-80)
     }
     function save() {
@@ -32,7 +33,7 @@ Singleton {
         const c = list.find(x => x.id === id)
         if (!c || Ribbit.busy) return
         Ribbit.clear(); Ribbit._last = ""      // «Otra respuesta» repetía la pregunta de la conversación anterior
-        for (const m of c.items) Ribbit.messages.append({ role: m.role, text: m.text, at: m.at, file: m.file || "", tone: m.tone || "", action: "", prompt: "" })
+        for (const m of c.items) Ribbit.push({ role: m.role, text: m.text, at: m.at, file: m.file || "", tone: m.tone || "", action: Actions.known(m.action).join("|"), prompt: "" })
         current = id
     }
     function remove(id) { list = list.filter(c => c.id !== id); if (current === id) current = 0; later.restart() }
