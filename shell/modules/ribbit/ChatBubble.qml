@@ -3,6 +3,7 @@ import "../../theme"
 import "../../components"
 import "../../services"
 import "../../services/Format.js" as Format
+import "../../services/RibbitActions.js" as Actions
 
 // Burbuja del chat de Ribbit. Usuario: morado translúcido a la derecha.
 // Ribbit: vidrio oscuro a la izquierda; los bloques ```código``` salen en una
@@ -12,7 +13,7 @@ Item {
 
     required property string role
     required property string text
-    property string action: ""      // "voz" o "motor": ofrece instalar lo que le falta a Ribbit
+    property string action: ""      // botones, separados por «|»: los de RibbitActions.js, y "voz" o "motor" para instalar lo que le falta
     property string file: ""        // el archivo del que se preguntaba
     property string at: ""          // hora en que se escribió (HH:mm)
     property real maxWidth: 300
@@ -124,15 +125,25 @@ Item {
                     }
                 }
             }
+            Repeater {
+                model: root.mine ? [] : Actions.known(root.action)
+                GlassButton {
+                    required property string modelData
+                    property real naturalW: Math.min(implicitWidth, root.maxWidth - Theme.space3 * 2)
+                    width: naturalW; height: 32; enabled: modelData !== "revisar" || !Ribbit.busy
+                    text: Actions.label(modelData)
+                    onClicked: Ribbit.runAction(modelData)
+                }
+            }
             GlassButton {
-                visible: root.action === "motor" && !Ribbit.online
+                visible: root.action.split("|").includes("motor") && !Ribbit.online
                 property real naturalW: visible ? implicitWidth : 0
                 height: 32; primary: true
                 text: "Instalar el motor de Ribbit"
                 onClicked: Ribbit.installEngine()
             }
             GlassButton {
-                visible: root.action === "voz" && !Voice.canHear
+                visible: root.action.split("|").includes("voz") && !Voice.canHear
                 property real naturalW: visible ? implicitWidth : 0
                 height: 32; primary: true
                 enabled: !Voice.preparing

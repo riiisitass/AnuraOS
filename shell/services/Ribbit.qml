@@ -5,6 +5,7 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import "../theme"
 import "."
+import "RibbitActions.js" as Actions
 
 // Ribbit AI: conversación con el Ollama local (http://127.0.0.1:11434/api/chat).
 // Si Ollama no responde, contesta con un aviso local y el flujo sigue funcionando.
@@ -143,8 +144,38 @@ Singleton {
         if (panelOpen) say(pick(["¡Ya, ya! Que me mareo.", "Croac… me estás apretando la pancita.", "¡Oye! Eso me hace cosquillas."]))
     }
     function pick(l) { return l[Math.floor(Math.random() * l.length)] }
-    // action: botón que acompaña al mensaje («voz» = instalar el oído)
-    function say(t, action) { messages.append({ role: "assistant", text: t, action: action || "", at: Qt.formatTime(new Date(), "HH:mm") }) }
+    // ── Botones debajo de una respuesta: solo los de RibbitActions.js, nunca lo que escriba el modelo ──
+    property string gameAsk: ""          // juego por el que se preguntó: lo busca Personalizar › Juegos
+    function runAction(id) {
+        const page = { windows: "windows", puntos: "salud", arranque: "salud", salud: "salud", juegos: "juegos", pantalla: "pantalla", raton: "raton", avisos: "notificaciones" }[id]
+        if (page) Overlays.app("personalizar", page)
+        else if (id.startsWith("juego:")) { gameAsk = id.slice(6); Overlays.app("personalizar", "juegos") }
+        else if (id.startsWith("tienda:")) Overlays.app("store", id.slice(7))
+        else if (id === "actualizar") Overlays.app("store", "actualizaciones")
+        else if (id === "desinstalar") Overlays.app("store", "instaladas")
+        else if (id === "sonido") Overlays.open("volume")
+        else if (id === "red") Overlays.open("network")
+        else if (id === "bluetooth") Overlays.open("control")
+        else if (id === "atajos") Overlays.open("keys")
+        else if (id === "fondo") Overlays.open("wallpapers")
+        else if (id === "tareas") { Overlays.close(); Quickshell.execDetached(["missioncenter"]) }
+        else if (id === "limpiar") cleanup()
+        else if (id === "revisar") checkup()
+        else if (id === "micro") { SystemStatus.setNoiseSuppress(true); say("Listo: activé «Micrófono sin ruido». Puedes apagarlo cuando quieras en el panel de volumen.", "sonido") }
+    }
+    function offer(text) { return Actions.match(plain(text)).filter(a => !(a === "micro" && SystemStatus.noiseSuppress)).join("|") }
+    // un aviso de Salud, en palabras simples; si no está en la lista, lo explica el modelo
+    function explainCheck(name, detail) {
+        if (busy) { Notifs.toast("Ribbit está respondiendo", "Vuelve a intentarlo cuando termine", "dialog-information-symbolic"); return }
+        const c = Actions.check(name)
+        Overlays.open("ribbit-panel")
+        const q = "¿Qué significa «" + name + "»?"
+        if (!c) { send(q, { prompt: "En la revisión del equipo salió este aviso: «" + name + ": " + detail + "». Explica en palabras simples qué significa y si es grave.", action: "salud" }); return }
+        push({ role: "user", text: q, prompt: "", file: "", action: "", at: Qt.formatTime(new Date(), "HH:mm") })
+        say(c.t, c.a); _last = ""; settled()
+    }
+    // action: botones que acompañan al mensaje, separados por «|» («voz» y «motor»: instalar lo que le falta a Ribbit)
+    function say(t, action) { push({ role: "assistant", text: t, action: action || "", at: Qt.formatTime(new Date(), "HH:mm") }) }
 
     // ── Motor: si Ollama está instalado pero apagado, se enciende solo ──
     property bool starting: false
@@ -165,7 +196,7 @@ Singleton {
         const t = _retryText; _retryText = ""
         if (t === "") return
         busy = false
-        if (online) ask(); else { error = true; say(offlineReply(), "motor"); errorReset.restart(); settled() }
+        if (online) ask(); else { error = true; say(offlineReply(), "motor|" + offer(t)); errorReset.restart(); settled() }
     }
     // deja el modelo cargado mientras escribes: la primera respuesta no espera la carga
     onTypingChanged: if (typing && online && !busy && ramGb === 0) warm()
@@ -177,11 +208,14 @@ Singleton {
 
     // role: "user" | "assistant" ; text
     property ListModel messages: ListModel {}
+    // todos los campos desde el primer mensaje: la lista fija los que tiene el primero y los demás no llegaban a la
+    // burbuja (los botones no salían si la conversación la empezaba el usuario)
+    function push(m) { messages.append(Object.assign({ role: "", text: "", prompt: "", file: "", tone: "", action: "", at: "" }, m)) }
     // Cerrar Ribbit de verdad: corta la respuesta en curso y le pide a Ollama que saque el modelo
     // de la memoria ahora (keep_alive 0), en vez de dejarlo cargado ocupando RAM
     function unload() {
         stop(); _retryText = ""      // sin stop() el corte se tomaba por un fallo y decía que faltaba instalar el motor
-        if (!doctor.running && !netCheck.running) { busy = false; streaming = false }
+        if (!doctor.running && !netCheck.running && !gameCheck.running) { busy = false; streaming = false }
         if (!model) return
         const x = new XMLHttpRequest()
         x.open("POST", endpoint.replace(/\/api\/chat$/, "") + "/api/generate")
@@ -196,7 +230,10 @@ Singleton {
         "instalar «sudo pacman -S nombre»; actualizar «ribbit update»; limpiar «ribbit clean»; revisar el equipo «ribbit doctor». "
     function systemFor(q) {
         const today = "Hoy es " + Qt.locale("es_ES").toString(new Date(), "dddd d 'de' MMMM 'de' yyyy") + ". "
-        if (!tiny) return systemPrompt + " " + today
+        const b = Actions.match(plain(q)).map(a => "«" + Actions.label(a) + "»").join(" y ")
+        const btn = b ? "Debajo de tu respuesta el usuario verá el botón " + b + ", que lo lleva al lugar correcto: no escribas comandos ni inventes menús. " : ""
+        if (!tiny) return systemPrompt + " " + today + btn
+        if (btn) return "Eres Ribbit, un asistente amable. Responde en español, en una o dos frases cortas. El equipo usa AnuraOS, un Linux. " + btn
         return "Eres Ribbit, un asistente amable. Responde en español la pregunta, claro y en una a tres frases. Si no sabes algo, dilo. " + today +
             (/(comando|terminal|instal|actualiz|limpi|brillo|volumen|wi-?fi|internet|red\b|driver|linux|paquete|programa|sistema|equipo|pc\b|anura)/.test(plain(q)) ? "El equipo usa AnuraOS, basado en Arch Linux. " + tools : "")
     }
@@ -586,7 +623,7 @@ Singleton {
                 if (Doc.file !== f) return            // lo quitó mientras tanto
                 if (m) { job.model = m; job.images = [f.imagen]; job.prompt = q + (f.texto ? "\n\nTexto que aparece en la imagen:\n" + f.texto.slice(0, 3000) : "") }
                 else if (f.texto.length < 12) {
-                    messages.append({ role: "user", text: q, prompt: "", file: f.nombre, at: Qt.formatTime(new Date(), "HH:mm") })
+                    push({ role: "user", text: q, prompt: "", file: f.nombre, at: Qt.formatTime(new Date(), "HH:mm") })
                     say("Es una imagen de " + f.detalle.split(" · ")[0] + " y no tiene texto que pueda leer. Para describir fotos necesito un modelo que sepa ver; se baja una sola vez (unos 1,7 GB):\n```bash\nollama pull moondream\n```")
                     return
                 } else job.prompt = docPrompt(q, title, f.texto.slice(0, Doc.part), sum) + "\n\n(El texto se sacó de una imagen y puede traer letras equivocadas.)"
@@ -641,7 +678,7 @@ Singleton {
             Overlays.open("ribbit-panel")
             // ya lo dijo y nadie habló después: no se repite
             const last = messages.count ? messages.get(messages.count - 1) : null
-            if (last && last.action === "voz") return
+            if (last && (last.action || "").split("|").includes("voz")) return
             root.say(Voice.preparing ? "Todavía estoy instalando mi oído; te aviso apenas pueda escucharte."
                 : "Para oírte necesito un modelo de voz que funciona dentro de tu equipo: son unos 60 MB, una sola vez. Lo que digas no sale de aquí ni queda grabado.", "voz")
         }
@@ -664,17 +701,17 @@ Singleton {
                 const line = f => "• " + f[1] + (f[2] ? ": " + f[2] : "")
                 const bad = l.filter(f => f[0] !== "ok" && f[0] !== "warn"), warn = l.filter(f => f[0] === "warn")
                 root.busy = false
-                if (!l.length) { root.say("No pude revisar el equipo. Prueba en Personalizar › Salud."); return }
+                if (!l.length) { root.say("No pude revisar el equipo. Prueba en Personalizar › Salud.", "salud"); return }
                 root.say((bad.length ? "Hay " + bad.length + (bad.length === 1 ? " cosa" : " cosas") + " por arreglar:\n" + bad.map(line).join("\n") + (warn.length ? "\n\nY para tener en cuenta:\n" : "")
                           : warn.length ? "Todo funciona. Para tener en cuenta:\n" : "Todo en orden: revisé " + l.length + " cosas y no hay nada que arreglar.")
-                         + warn.map(line).join("\n") + (bad.length || warn.length ? "\n\nLas reparaciones están en Personalizar › Salud." : ""))
+                         + warn.map(line).join("\n") + (bad.length || warn.length ? "\n\nLas reparaciones están en Personalizar › Salud." : ""), bad.length || warn.length ? "salud" : "")
                 if (!bad.length) { root.happy = true; happyReset.restart() }
             }
         }
     }
     function checkup() {
         if (busy || doctor.running) return
-        messages.append({ role: "user", text: "Revisa mi PC", at: Qt.formatTime(new Date(), "HH:mm") })
+        push({ role: "user", text: "Revisa mi PC", at: Qt.formatTime(new Date(), "HH:mm") })
         busy = true; streaming = false; _last = ""
         Overlays.open("ribbit-panel")
         doctor.running = true
@@ -688,7 +725,25 @@ Singleton {
     Process {
         id: netCheck
         command: ["timeout", "40", "anura-red-revisar"]
-        stdout: StdioCollector { onStreamFinished: { if (!root.busy) return; root.busy = false; root.say(text.trim() || "No pude revisar la conexión. Prueba en Personalizar › Salud."); if (!root.panelOpen) root.unread = true } }
+        stdout: StdioCollector { onStreamFinished: { if (!root.busy) return; root.busy = false; root.say(text.trim() || "No pude revisar la conexión. Prueba en Personalizar › Salud.", "red"); if (!root.panelOpen) root.unread = true } }
+    }
+    Process {
+        id: gameCheck
+        property string name: ""
+        command: ["timeout", "40", "anura-juegos", "funciona", name]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (!root.busy) return
+                root.busy = false
+                let g = null, off = false
+                try { const o = JSON.parse(text); g = o.juegos[0] || null; off = !!o.sin_red } catch (e) { off = true }
+                const more = "juego:" + (g ? g.nombre.replace(/[|\n]/g, " ") : gameCheck.name)
+                if (g) root.say("**" + g.nombre + "**: " + g.titulo.charAt(0).toLowerCase() + g.titulo.slice(1) + ". " + g.detalle, (g.tienda ? "tienda:" + g.tienda + "|" : "") + more)
+                else root.say(off ? "No pude consultarlo: revisa tu conexión y pregúntame de nuevo." : "No encontré un juego llamado «" + gameCheck.name + "». Prueba con el nombre como sale en Steam.", off ? "red" : more)
+                if (!root.panelOpen) root.unread = true
+                root.settled()
+            }
+        }
     }
     // cerrada la conversación, el modelo no se queda ocupando memoria
     Timer { interval: 60000; running: !root.panelOpen && !root.busy && root.ramGb > 0; onTriggered: { root.unload(); root.ramGb = 0 } }
@@ -711,10 +766,13 @@ Singleton {
         error = false; happy = false; flash = ""; mood = ""
         _job = job || null; _last = text
         if (!job) sent = sent.concat([text]).slice(-30)
-        messages.append({ role: "user", text: text, prompt: job && !job.system ? job.prompt : "", file: job && job.file || "", at: Qt.formatTime(new Date(), "HH:mm") })
+        push({ role: "user", text: text, prompt: job && !job.system ? job.prompt : "", file: job && job.file || "", at: Qt.formatTime(new Date(), "HH:mm") })
         if (!job && touchy(text)) react("enojado", 2.4)
         if (!job && !netCheck.running && netTrouble(p)) { busy = true; streaming = false; _last = ""; netCheck.running = true; return }
         const local = job ? "" : localAction(text)
+        // si un juego anda en Linux no lo contesta el modelo: aseguraba que Valorant sí
+        const game = job || local ? "" : (Actions.match(p).find(a => a.startsWith("juego:")) || "").slice(6)
+        if (game) { busy = true; streaming = false; _last = ""; gameCheck.name = game; gameCheck.running = true; return }
         if (local) {
             say(local); _last = ""          // «Otra respuesta» la ejecutaba de nuevo
             if (mood === "") { happy = true; happyReset.restart() }
@@ -784,7 +842,7 @@ Singleton {
             acc = u.text
             if (u.tone !== null) { felt = u.tone; if (felt !== "enojado" || touchy(text)) tone = felt }
             if (!acc) return
-            if (_slot < 0) { messages.append({ role: "assistant", text: acc, tone: "", at: Qt.formatTime(new Date(), "HH:mm") }); _slot = messages.count - 1 }
+            if (_slot < 0) { push({ role: "assistant", text: acc, tone: "", action: "", at: Qt.formatTime(new Date(), "HH:mm") }); _slot = messages.count - 1 }
             else messages.setProperty(_slot, "text", acc)
             streaming = true
         }
@@ -803,6 +861,8 @@ Singleton {
                 let m = felt !== null ? felt : guessTone(acc)
                 if (m === "enojado" && !touchy(text)) m = "confundido"      // enojarse, solo con lo de afuera
                 messages.setProperty(_slot, "tone", Object.keys(tones).find(k => tones[k] === m) || "neutral")
+                // los botones salen al terminar de escribir: antes empujaban el texto
+                messages.setProperty(_slot, "action", _job ? _job.action || "" : offer(text))
                 settle(m)
                 if (!panelOpen) unread = true
                 replied()
@@ -812,7 +872,7 @@ Singleton {
                 const slow = x.status === 0 && _timedOut || x.status >= 500 || why !== ""
                 if (!slow) online = false
                 if (why) console.warn("Ollama:", why)
-                slow ? say(slowReply()) : say(offlineReply(), "motor")
+                slow ? say(slowReply()) : say(offlineReply(), "motor|" + (_job ? "" : offer(text)))
                 errorReset.restart()
             }
             if (acc && _job && _job.note) messages.setProperty(_slot, "text", acc.trim() + _job.note)
@@ -842,7 +902,7 @@ Singleton {
         }
         _stopped = true
         const x = _xhr
-        if (_slot < 0) messages.append({ role: "assistant", text: "(Detenido antes de responder)", at: Qt.formatTime(new Date(), "HH:mm") })
+        if (_slot < 0) push({ role: "assistant", text: "(Detenido antes de responder)", at: Qt.formatTime(new Date(), "HH:mm") })
         x.abort()
         _slot = -1; _xhr = null; _stopped = false
         busy = false; streaming = false; stage = ""
