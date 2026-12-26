@@ -197,6 +197,22 @@ Terminal=false
 NoDisplay=true
 MimeType=application/vnd.microsoft.portable-executable;application/x-ms-dos-executable;application/x-msdownload;application/x-msi;application/x-dosexec;
 EXE
+# doble clic en un .deb: antes de la caja de Ubuntu, ofrece la app de la Tienda (anura-deb)
+install -Dm644 /dev/stdin "$R/usr/share/applications/anura-deb.desktop" <<'DEB'
+[Desktop Entry]
+Type=Application
+Name=Instalar paquete de Ubuntu
+Exec=anura-deb %f
+Icon=system-software-install
+Terminal=false
+NoDisplay=true
+MimeType=application/vnd.debian.binary-package;
+DEB
+# config/mimeapps.list solo llega a los usuarios nuevos: sin esto, a los de antes se les abría como un .zip
+install -Dm644 /dev/stdin "$R/usr/share/applications/hyprland-mimeapps.list" <<'MIM'
+[Default Applications]
+application/vnd.debian.binary-package=anura-deb.desktop
+MIM
 # Kitty como «Terminal» con el ícono propio (el del dock), no «kitty» con el gato
 install -Dm644 /dev/stdin "$R/etc/skel/.local/share/applications/kitty.desktop" <<'KIT'
 [Desktop Entry]
