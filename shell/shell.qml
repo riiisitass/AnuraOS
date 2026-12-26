@@ -41,6 +41,15 @@ ShellRoot {
     // para que barra, dock y overlays lo lean y lo cambien sin pasar por aquí.
     readonly property string activeOverlay: Overlays.active
 
+    // Al actualizar AnuraOS sus archivos cambian con el escritorio abierto y Quickshell se recarga: sin su cartel en
+    // inglés («Config reload failed»). Si la recarga cae a medio copiar, sigue el escritorio de antes y se reintenta.
+    Connections {
+        target: Quickshell
+        function onReloadCompleted() { Quickshell.inhibitReloadPopup() }
+        function onReloadFailed(error) { Quickshell.inhibitReloadPopup(); if (reloadAgain.left > 0) reloadAgain.restart() }
+    }
+    Timer { id: reloadAgain; property int left: 5; interval: 4000; onTriggered: { left--; Quickshell.reload(false) } }
+
     // qs -p ~/AnuraOS/shell/shell.qml ipc call theme toggle | dark | light
     IpcHandler {
         target: "theme"
