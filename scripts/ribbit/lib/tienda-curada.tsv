@@ -4,13 +4,13 @@
 # «flathub»: id en Flathub, para bajar el logo de las apps que no están instaladas.
 # «ocultar<TAB>paquete»: herramientas instaladas que no son apps para la sección Instaladas.
 # «coleccion<TAB>clave<TAB>título<TAB>id,id,…»: colecciones curadas de la portada (además de «destacados», que sale de la columna destacada).
-coleccion	esenciales	Esenciales AnuraOS	libreoffice-fresh,code,vlc,gimp,qbittorrent
-coleccion	gaming	Gaming	steam,heroic-games-launcher-bin,lutris,prismlauncher,retroarch
+coleccion	esenciales	Esenciales	libreoffice-fresh,code,vlc,gimp,qbittorrent
+coleccion	gaming	Gamer	com.discordapp.Discord,obs-studio,protonplus,org.vinegarhq.Sober,prismlauncher,lutris,steam,heroic-games-launcher-bin
 coleccion	creatividad	Creatividad	gimp,krita,inkscape,kdenlive,blender,audacity
 coleccion	navegadores	Navegadores	firefox,librewolf,chromium,vivaldi,falkon,torbrowser-launcher
 coleccion	estudiar	Para estudiar	libreoffice-fresh,xournalpp,anki,okular,obsidian,foliate,org.zotero.Zotero,org.geogebra.GeoGebra
 coleccion	streaming	Streaming	obs-studio,easyeffects,com.discordapp.Discord,kdenlive,audacity,qpwgraph
-coleccion	devkit	Dev kit	code,zed,kate,godot,dbeaver,meld
+coleccion	devkit	Programación	code,zed,kate,godot,dbeaver,meld
 coleccion	creadores	Creadores	krita,inkscape,blender,darktable,shotcut,ardour,scribus,org.musescore.MuseScore
 coleccion	retro	Retro y emuladores	retroarch,dolphin-emu,ppsspp,org.duckstation.DuckStation,net.pcsx2.PCSX2
 coleccion	comunicacion	Comunicación	com.discordapp.Discord,telegram-desktop,signal-desktop,element-desktop,thunderbird,us.zoom.Zoom

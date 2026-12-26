@@ -4,6 +4,7 @@
 #   colecciones --tsv                           «coleccion<TAB>clave<TAB>título<TAB>id,id,…» (portada: destacados + colecciones curadas)
 #   detalle <origen> <id> --tsv                 «campo<TAB>clave<TAB>valor»
 #   instalar|desinstalar <origen> <id> [--progreso]
+#   instalar-varias <id,id,…> [--progreso]       varios paquetes del repositorio de una vez
 #   actualizar                                  Refresca el AppStream de Flathub y rehace la caché.
 # Flatpak va como usuario (Flathub es --system; polkit autoriza a wheel). El repo necesita root (pkexec).
 
@@ -202,6 +203,46 @@ _tienda_accion() {  # instalar|desinstalar <origen> <id> [--progreso]
     else ribbit_say ok "$id $hecho."; fi
 }
 
+# Un pack: varios paquetes del repositorio en una sola operación (una contraseña y una descarga).
+_tienda_varias() {  # <id,id,…> [--progreso]
+    (($# == 1 || $# == 2)) || _tienda_uso
+    if (($# == 2)); then [[ $2 == --progreso ]] || _tienda_uso; RIBBIT_PROGRESO=1; fi
+    local ids=() hay=() faltan=() id
+    IFS=, read -ra ids <<<"$1"
+    ((${#ids[@]} > 0 && ${#ids[@]} <= 40)) || _tienda_uso
+    for id in "${ids[@]}"; do _tienda_validar repo "$id"; done
+    trap 'exit 130' INT
+    local reexec=(instalar-varias "$1")
+    ((RIBBIT_PROGRESO)) && reexec+=(--progreso)
+    ribbit_need_root "${reexec[@]}"
+    ribbit_soltar_pacman >&2 || ribbit_paso_die "Hay otra instalación en curso: espera a que termine."
+    ribbit_paso preparar "Preparando"
+    _tienda_red_o_die
+    if ribbit_is_live; then
+        ribbit_paso listas "Leyendo la lista de paquetes"
+        ribbit_run timeout -k 10 "${RIBBIT_SYNC_TIMEOUT:-120}" pacman -Sy ||
+            ribbit_paso_die "No se pudo leer la lista de paquetes: revisa la conexión e inténtalo de nuevo."
+    fi
+    # una app que ya no esté en los repositorios no debe dejar sin instalar a las demás
+    for id in "${ids[@]}"; do if pacman -Si "$id" >/dev/null 2>&1; then hay+=("$id"); else faltan+=("$id"); fi; done
+    local listo=0
+    if ((${#hay[@]})); then
+        ribbit_paso descargar "Descargando"
+        if ribbit_run pacman -Sw --noconfirm --needed "${hay[@]}"; then
+            ribbit_paso instalar "Instalando"
+            ribbit_run pacman -S --noconfirm --needed "${hay[@]}" && listo=1
+        fi
+    else hay=("${ids[@]}"); faltan=(); fi
+    if ((!listo)); then
+        ribbit_is_live && ribbit_paso_die "No se pudieron instalar las apps."
+        ribbit_paso instalar "Poniendo al día el sistema e instalando"
+        ribbit_al_dia "${hay[@]}" || ribbit_paso_die "No se pudieron instalar las apps."
+    fi
+    local fin="Instaladas: ${#hay[@]}"
+    ((${#faltan[@]})) && fin+=". Ya no están en los repositorios: ${faltan[*]}"
+    if ((RIBBIT_PROGRESO)); then ribbit_tsv fin ok "$fin"; else ribbit_say ok "$fin."; fi
+}
+
 _tienda_actualizar() {
     (($# == 0)) || _tienda_uso
     command -v flatpak >/dev/null || ribbit_die "Flatpak no está instalado."
@@ -219,6 +260,7 @@ cmd_tienda() {
         catalogo) _tienda_catalogo "$@" ;;
         colecciones) _tienda_colecciones "$@" ;;
         detalle) _tienda_detalle "$@" ;;
+        instalar-varias) _tienda_varias "$@" ;;
         instalar | desinstalar) _tienda_accion "$orden" "$@" ;;
         actualizar) _tienda_actualizar "$@" ;;
         *) _tienda_uso ;;

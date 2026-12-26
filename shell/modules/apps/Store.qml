@@ -28,7 +28,7 @@ AppWindow {
     property bool _winScanned: false
 
     // cada vez que se abre: búsqueda limpia y foco en el buscador
-    function show(text) { if (text === "actualizaciones" || text === "instaladas") { if (text === "actualizaciones") _searched = true; cat = text; text = ""; q.text = "" } query = text || ""; if (q) q.text = query; open(); refresh(); focusLater.restart() }
+    function show(text) { if (text === "actualizaciones" || text === "instaladas" || text === "packs") { if (text === "actualizaciones") _searched = true; cat = text; text = ""; q.text = "" } query = text || ""; if (q) q.text = query; open(); refresh(); focusLater.restart() }
     Timer { id: focusLater; interval: 120; onTriggered: q.forceActiveFocus() }
     function refresh() { inst.running = true; count.running = true; Updates.check(); updateCatalog(1440)
                          SystemStatus.checkMetered()
@@ -55,8 +55,35 @@ AppWindow {
     }
     FileView {
         path: "/usr/lib/ribbit/tienda-curada.tsv"
-        onLoaded: win.curated = text().split("\n").map(l => l.split("\t")).filter(p => (p[0] === "repo" || p[0] === "flatpak") && p[4])
-            .map(p => ({ n: p[4], d: p[5] ?? "", src: p[0], id: p[1], c: p[3], icon: p[6] || p[1], fh: p[7] || "", extra: true }))
+        onLoaded: { win.packs = text().split("\n").map(l => l.split("\t")).filter(p => p[0] === "coleccion" && p[3]).map(p => ({ key: p[1], t: p[2], ids: p[3].split(",") }))
+                    win.curated = text().split("\n").map(l => l.split("\t")).filter(p => (p[0] === "repo" || p[0] === "flatpak") && p[4])
+            .map(p => ({ n: p[4], d: p[5] ?? "", src: p[0], id: p[1], c: p[3], icon: p[6] || p[1], fh: p[7] || "", extra: true })) }
+    }
+    // ── Packs: varias apps marcadas se instalan de una vez. «Desde Windows» usa las mismas marcas ──
+    property var packs: []                   // [{ key, t, ids }], filas «coleccion» de la lista curada
+    property string pack: "gaming"
+    readonly property var packApps: {
+        const p = packs.find(x => x.key === pack)
+        return !p ? [] : p.ids.map(id => catalog.find(a => a.id === id || (a.alt ?? []).indexOf(id) >= 0 || (a.other && a.other.id === id))).filter(a => a)
+    }
+    readonly property bool picking: (cat === "packs" || cat === "windows") && query.trim().length <= 1
+    property var marked: ({})                // id → marcada
+    property var versions: ({})              // id → origen elegido en la tarjeta (Nativa o Flatpak)
+    readonly property var pickable: !picking || !installedReady ? [] : shown.filter(a => !isInstalled(a) && !taken(a, StoreTask.busyId, StoreTask.queue))
+    readonly property var chosen: pickable.filter(a => marked[a.id])
+    function taken(a) { return [a.id].concat(a.other ? [a.other.id] : []).some(i => StoreTask.isBusy(i) || StoreTask.isQueued(i)) }
+    function mark(id) { const m = Object.assign({}, marked); m[id] = !m[id]; marked = m }
+    function markAll(on) { const m = Object.assign({}, marked); for (const a of pickable) m[a.id] = on; marked = m }
+    function version(a) { return a.other && versions[a.id] === a.other.src ? Object.assign({}, a, { src: a.other.src, id: a.other.id }) : a }
+    function installChosen(anyway) {
+        if (!chosen.length) return
+        if (SystemStatus.metered && !anyway) {
+            Notifs.toast("Estás usando datos móviles", "Instalar varias apps puede gastar bastantes datos", "network-cellular-symbolic",
+                         { actions: [{ t: "Descargar igual", a: () => win.installChosen(true) }] })
+            return
+        }
+        const l = chosen.map(version)
+        marked = ({}); StoreTask.startMany(l)
     }
     // logos de Flathub ya descargados por flatpak (si no están, se piden a la web de Flathub)
     property bool localLogos: false
@@ -86,6 +113,7 @@ AppWindow {
 
     readonly property var shown: {
         if (cat === "actualizaciones" && query.trim().length <= 1) return updates
+        if (cat === "packs" && query.trim().length <= 1) return source === "todos" ? packApps : packApps.filter(a => a.src === source || (a.other && a.other.src === source))
         if (cat === "windows" && query.trim().length <= 1) return source === "todos" ? fromWindows : fromWindows.filter(a => a.src === source)
         let l = query.trim().length > 1 ? results : cat === "inicio" ? base.filter(a => !a.featured) : catalog
         if (cat === "instaladas") l = catalog.filter(a => isInstalled(a))
@@ -231,7 +259,7 @@ AppWindow {
             width: parent.width
             spacing: 2
             Repeater {
-                model: [["inicio", "Inicio", "go-home-symbolic"], ["juegos", "Juegos", "input-gaming-symbolic"], ["internet", "Internet", "web-browser-symbolic"],
+                model: [["inicio", "Inicio", "go-home-symbolic"], ["packs", "Packs", "view-grid-symbolic"], ["juegos", "Juegos", "input-gaming-symbolic"], ["internet", "Internet", "web-browser-symbolic"],
                         ["multimedia", "Multimedia", "applications-multimedia-symbolic"], ["trabajo", "Trabajo", "x-office-document-symbolic"],
                         ["sistema", "Sistema", "preferences-system-symbolic"], ["windows", "Desde Windows", "computer-symbolic"],
                         ["instaladas", "Instaladas", "emblem-ok-symbolic"], ["actualizaciones", "Actualizaciones", "software-update-available-symbolic"]]
@@ -271,7 +299,7 @@ AppWindow {
                 Column {
                     anchors { fill: parent; margins: Theme.space3 }
                     spacing: Theme.space1
-                    Txt { width: parent.width; text: StoreTask.busyId === "*" ? "Actualizando el sistema" : StoreTask.name + (StoreTask.queue.length ? "  ·  " + StoreTask.queue.length + " en cola" : ""); font.weight: Font.DemiBold; elide: Text.ElideRight }
+                    Txt { width: parent.width; text: StoreTask.busyId === "*" ? "Actualizando el sistema" : StoreTask.name + (StoreTask.waiting ? "  ·  " + StoreTask.waiting + " en cola" : ""); font.weight: Font.DemiBold; elide: Text.ElideRight }
                     Txt { width: parent.width; text: StoreTask.phase + " · " + Math.round(StoreTask.progress * 100) + " %"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; font.features: { "tnum": 1 } elide: Text.ElideRight }
                     TaskButton { width: parent.width; height: 28; radius: 14 }
                 }
@@ -464,7 +492,7 @@ AppWindow {
                 Rectangle {
                     id: heroBtn
                     readonly property bool isIn: !!hero.cur && win.isInstalled(hero.cur)
-                    readonly property bool busy: !!hero.cur && win.busyId === hero.cur.id
+                    readonly property bool busy: !!hero.cur && win.busyId !== "" && StoreTask.isBusy(hero.cur.id)
                     readonly property bool queued: !!hero.cur && StoreTask.isQueued(hero.cur.id)
                     anchors { right: parent.right; rightMargin: Theme.space6 + Theme.space2; verticalCenter: parent.verticalCenter }
                     width: 132; height: 44; radius: 22
@@ -497,14 +525,46 @@ AppWindow {
             }
         }
 
+        // packs: qué lista se está viendo
+        Flow {
+            id: packBar
+            visible: win.cat === "packs" && win.query.trim().length <= 1
+            y: top.height + Theme.space6
+            width: parent.width; height: visible ? implicitHeight : 0
+            spacing: Theme.space2
+            Repeater {
+                model: win.packs
+                Rectangle {
+                    required property var modelData
+                    readonly property bool on: win.pack === modelData.key
+                    function go() { win.pack = modelData.key; win.marked = ({}); grid.positionViewAtBeginning(); catIn.restart() }
+                    width: pkL.implicitWidth + Theme.space4 * 2; height: 36; radius: 18
+                    color: on ? Theme.tonalContainer : pkA.containsMouse ? Qt.tint(Theme.cardFill, Theme.hoverTint) : Theme.cardFill
+                    Behavior on color { ColorAnimation { duration: Motion.fast } }
+                    Txt { id: pkL; anchors.centerIn: parent; width: implicitWidth; text: modelData.t; color: parent.on ? Theme.inkOnTonal : Theme.textPrimary; font.weight: Font.DemiBold }
+                    MouseArea { id: pkA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: parent.go() }
+                    KeyArea { name: "Pack " + modelData.t; role: Accessible.RadioButton; checked: parent.on; onActivated: parent.go() }
+                }
+            }
+        }
+        // marcar e instalar de una vez
+        Row {
+            visible: win.picking && grid.count > 0
+            anchors { right: parent.right; verticalCenter: secTitle.verticalCenter }
+            spacing: Theme.space2
+            GlassButton { height: 40; visible: win.pickable.length > 0; text: win.chosen.length === win.pickable.length ? "Quitar marcas" : "Marcar todas"; onClicked: win.markAll(win.chosen.length !== win.pickable.length) }
+            GlassButton { height: 40; primary: true; visible: win.chosen.length > 0; themeIcon: "folder-download-symbolic"
+                          text: win.chosen.length === 1 ? "Instalar 1 app" : "Instalar " + win.chosen.length + " apps"; onClicked: win.installChosen() }
+        }
+
         // título de la sección sobre la grilla
         Txt {
             id: secTitle
-            y: hero.y + hero.height + (scene.here ? Theme.space3 : Theme.space6)
+            y: hero.y + hero.height + packBar.height + (scene.here ? Theme.space3 : Theme.space6)
             visible: !scene.here || scene.landed
             width: parent.width
             text: win.query.trim().length > 1 ? "Resultados" : ({ inicio: "Populares", juegos: "Juegos", internet: "Internet", multimedia: "Multimedia", trabajo: "Trabajo",
-                    sistema: "Sistema", windows: "Lo que usabas en Windows", instaladas: "Instaladas", actualizaciones: win.updates.length === 1 ? "1 actualización" : win.updates.length + " actualizaciones" })[win.cat] || ""
+                    sistema: "Sistema", packs: (win.packs.find(p => p.key === win.pack) ?? {}).t ?? "Packs", windows: "Lo que usabas en Windows", instaladas: "Instaladas", actualizaciones: win.updates.length === 1 ? "1 actualización" : win.updates.length + " actualizaciones" })[win.cat] || ""
             // cuántas hay en la sección, en gris junto al título
             Txt {
                 x: parent.contentWidth + Theme.space2
@@ -540,7 +600,7 @@ AppWindow {
         GridView {
             id: grid
             transform: Translate { id: gridShift }
-            y: secTitle.y + secTitle.height + (scene.here ? Theme.space6 : Theme.space3)
+            y: secTitle.y + secTitle.height + (scene.here || win.picking ? Theme.space6 : Theme.space3)
             visible: !scene.here || scene.landed
             // cada celda trae su separación a la derecha: con ese margen de más, la última tarjeta termina donde el banner
             width: parent.width + Theme.space6; height: parent.height - y
@@ -559,13 +619,16 @@ AppWindow {
                 function stagger(v, i) { const x = Math.max(0, Math.min(1, v * 2 - i * 0.09)); return 1 - Math.pow(1 - x, 3) }
                 opacity: inK
                 // tarjeta reciclada para otra app: vuelve a su origen de fábrica (Nativa o Flatpak)
-                onModelDataChanged: pick = modelData.src
+                onModelDataChanged: pick = win.versions[modelData.id] || modelData.src
                 width: grid.cellWidth; height: grid.cellHeight
                 readonly property bool isIn: win.isInstalled(modelData) && !modelData.update
-                readonly property bool busy: win.busyId === modelData.id || (!!modelData.other && win.busyId === modelData.other.id)
+                readonly property bool busy: win.busyId !== "" && (StoreTask.isBusy(modelData.id) || !!modelData.other && StoreTask.isBusy(modelData.other.id))
                 readonly property string queued: StoreTask.isQueued(modelData.id) ? modelData.id : modelData.other && StoreTask.isQueued(modelData.other.id) ? modelData.other.id : ""
                 // las apps que existen nativas y en Flathub dejan elegir antes de instalar
-                property string pick: modelData.src
+                property string pick: win.versions[modelData.id] || modelData.src
+                onPickChanged: if (modelData.other && (win.versions[modelData.id] || modelData.src) !== pick) win.versions[modelData.id] = pick
+                readonly property bool canPick: win.picking && win.installedReady && !isIn && !busy && queued === ""
+                readonly property bool marked: canPick && !!win.marked[modelData.id]
                 readonly property var chosen: !modelData.other || pick === modelData.src ? modelData
                     : Object.assign({}, modelData, { src: modelData.other.src, id: modelData.other.id, alt: [] })
                 Rectangle {
@@ -574,12 +637,25 @@ AppWindow {
                     transform: Translate { y: (1 - inK) * 28 }
                     color: ch.hovered ? Qt.tint(Theme.cardFill, Theme.hoverTint) : Theme.cardFill
                     Behavior on color { ColorAnimation { duration: Motion.fast } }
-                    border.width: 1; border.color: "transparent"
+                    border.width: marked ? 2 : 1; border.color: marked ? Theme.accentPurple : "transparent"
                     Behavior on border.color { ColorAnimation { duration: Motion.fast } }
                     HoverHandler { id: ch }
                     AppIcon { id: ic; app: modelData; opacity: scene.here && scene.land < 1 && index < scene.inRow ? 0 : 1; x: Theme.space4; y: Theme.space4 }
+                    // toda la parte de arriba marca, no solo el círculo
+                    MouseArea { visible: canPick; width: parent.width; height: ic.y + ic.height; cursorShape: Qt.PointingHandCursor; onClicked: win.mark(modelData.id) }
+                    Rectangle {
+                        id: tick
+                        visible: canPick
+                        anchors { right: parent.right; rightMargin: Theme.space4; top: parent.top; topMargin: Theme.space4 }
+                        width: 24; height: 24; radius: 12
+                        color: marked ? Theme.accentSolid : "transparent"
+                        border.width: marked ? 0 : 2; border.color: Qt.alpha(Theme.textSecondary, 0.6)
+                        Behavior on color { ColorAnimation { duration: Motion.fast } }
+                        Icon { anchors.centerIn: parent; visible: marked; themeName: "object-select-symbolic"; size: 14; color: "white" }
+                        KeyArea { name: "Marcar " + modelData.n; role: Accessible.CheckBox; checked: marked; onActivated: win.mark(modelData.id) }
+                    }
                     Column {
-                        anchors { left: ic.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space4; top: ic.top }
+                        anchors { left: ic.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space4 + (tick.visible ? tick.width + Theme.space2 : 0); top: ic.top }
                         Txt { width: parent.width; text: modelData.n; font.weight: Font.Bold; font.pixelSize: Theme.bodySize + 3; elide: Text.ElideRight }
                         // mientras se instala, en qué va; con «¿Cancelar?» a la vista, qué pasa si se acepta
                         Txt { width: parent.width; color: cardTask.ask ? (Theme.isDark ? Qt.lighter(Theme.error, 1.35) : Theme.error) : Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight; font.features: { "tnum": 1 }
