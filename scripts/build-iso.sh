@@ -330,6 +330,11 @@ done < iso/profile/symlinks.txt
 mkdir -p "$P/airootfs/opt/anura"
 cp -rL "$REPO" "$P/airootfs/opt/anura/repo"
 
+# segunda ISO del mismo día: ANURA_ISO_REV=1 → 2026.12.26.1, para no repetir el nombre de una ya publicada
+if [[ -n ${ANURA_ISO_REV:-} ]]; then
+    [[ $ANURA_ISO_REV =~ ^[0-9]+$ ]] || die "ANURA_ISO_REV tiene que ser un número."
+    sed -i "s/^iso_version=\"\(.*\)\"$/iso_version=\"\1.$ANURA_ISO_REV\"/" "$P/profiledef.sh"
+fi
 if ((TEST)); then
     echo anura-testkit >> "$P/packages.x86_64"
     add_repo "$P/pacman.conf" anura-testing "file://$TREPO"
