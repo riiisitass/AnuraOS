@@ -1,0 +1,32 @@
+#compdef ribbit
+# Completado de ribbit en español (Tab)
+local -a ordenes
+ordenes=(
+    'update:Crea una instantánea y actualiza todo' 'clean:Libera espacio' 'rollback:Vuelve a una instantánea anterior'
+    'snapshots:Lista las instantáneas o crea una' 'doctor:Revisa el sistema' 'gpu:Modo de la gráfica' 'fan:Perfil de ventilador'
+    'battery:Límite de carga de la batería' 'steam:Los juegos de Steam usan la NVIDIA' 'boot-repair:Pone AnuraOS primero en el arranque'
+    'secureboot:Secure Boot y firmas' 'tienda:Datos y acciones de Anura Store' 'firewall:Abre un perfil en el cortafuegos'
+    'anticheat:¿Funciona el antitrampas de un juego?' 'theme:Configuración de fábrica del escritorio' 'ia:Asistente con IA local'
+    'bench:Prueba rápida del equipo' 'dns:Servidores DNS' 'arranque:Aspecto del menú de arranque' 'mitigaciones:Protecciones del procesador'
+    'respaldo:Lleva tu AnuraOS a otro equipo' 'caja:Otro Linux dentro de AnuraOS' 'partidas:Respalda tus partidas guardadas' 'help:Ayuda'
+)
+if ((CURRENT == 2)); then _describe -t ordenes 'órdenes de ribbit' ordenes; return; fi
+((CURRENT == 3)) || { _files; return; }
+case $words[2] in
+    update) compadd -- --drivers --from ;;
+    doctor) compadd -- --completo --tsv ;;
+    gpu) compadd -- hybrid integrated ;;
+    fan) compadd -- quiet balanced turbo ;;
+    battery) compadd -- 60 80 100 ;;
+    steam) compadd -- dgpu ;;
+    secureboot) compadd -- activar ;;
+    snapshots) compadd -- crear --tsv ;;
+    theme) compadd -- reset ;;
+    ia) compadd -- estado recomendar instalar quitar ;;
+    dns) compadd -- auto cloudflare google quad9 adguard ;;
+    mitigaciones) compadd -- on off ;;
+    respaldo) compadd -- exportar restaurar ;;
+    partidas) compadd -- respaldar restaurar ;;
+    caja) compadd -- ubuntu fedora debian lista borrar ;;
+    rollback) local -a puntos; puntos=(${(f)"$(command ribbit snapshots --tsv 2>/dev/null | awk -F'\t' '{print $1 ":" $2 " " $4}' | tac)"}); _describe -V 'instantáneas' puntos ;;
+esac

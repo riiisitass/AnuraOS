@@ -15,6 +15,7 @@ depends=(
   'quickshell' 'qt6-declarative' 'qt6-svg' 'qt6-imageformats' 'qt6-multimedia' 'qt6-multimedia-ffmpeg'
   'networkmanager' 'bluez' 'upower' 'power-profiles-daemon' 'pipewire' 'wireplumber' 'playerctl'
   'libnotify' 'kitty' 'fastfetch' 'thunar'
+  'zsh' 'zsh-autosuggestions' 'zsh-syntax-highlighting' 'zsh-completions'  # terminal: predicción y colores al escribir
   'brightnessctl' 'grim' 'slurp' 'wl-clipboard' 'cliphist' 'curl' 'jq' 'pacman-contrib' 'flatpak'
   'grub' 'plymouth' 'sddm'
   # Tema

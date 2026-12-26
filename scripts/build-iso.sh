@@ -70,6 +70,8 @@ done
 git describe --always --dirty > "$R/usr/share/anura-glass/version"
 install -d "$R/usr/share/anura-glass/bash"
 cp config/bash/* "$R/usr/share/anura-glass/bash/"
+install -Dm644 config/zsh/zshrc "$R/usr/share/anura-glass/zsh/.zshrc"
+install -Dm644 config/zsh/_ribbit "$R/usr/share/anura-glass/zsh/functions/_ribbit"
 cp -r hypr "$R/etc/skel/.config/hypr"
 install -Dm644 config/kitty/kitty.conf "$R/etc/skel/.config/kitty/kitty.conf"
 # paletas clara y oscura: el shell las enlaza en ~/.config/kitty (services/GtkSync.qml)
