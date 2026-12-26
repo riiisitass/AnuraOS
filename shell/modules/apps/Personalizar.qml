@@ -134,7 +134,7 @@ AppWindow {
         ["Widgets", "widgets", "reloj clima musica calendario notas bateria juegos foto"], ["Ciudad del clima", "widgets", "tiempo pronostico ubicacion lugar"], ["Mesas de widgets", "widgets", "perfil guardar"], ["Diseño", "widgets", "tamaño letra fondo opacidad"],
         ["No molestar", "notificaciones", "silencio avisos"], ["Silencio de noche", "notificaciones", "avisos"], ["Tu celular", "notificaciones", "telefono android iphone kde connect"],
         ["Modos", "modos", "modo juego rendimiento ahorro bateria"], ["Juegos de Windows", "modos", "proton fsr mangohud fps steam"], ["DNS", "modos", "internet anuncios adguard quad9 cloudflare privacidad"],
-        ["Sonidos", "sonidos", "audio volumen"], ["Velocidad del puntero", "raton", "mouse raton cursor sensibilidad"], ["Mouse 1:1 siempre", "raton", "aceleracion precision puntero gamer raw input"], ["Mandos", "juegos", "control joystick gamepad xbox dualsense playstation bateria"], ["Modo Consola", "juegos", "big picture steam tele tv sofa mando"], ["Touchpad natural", "raton", "rueda desplazamiento scroll dedos"], ["Invertir la rueda del mouse", "raton", "scroll desplazamiento natural"], ["Repetición de teclas", "raton", "teclado"],
+        ["Sonidos", "sonidos", "audio volumen"], ["Velocidad del puntero", "raton", "mouse raton cursor sensibilidad"], ["Otra tecla Super", "raton", "windows mala rota no funciona bloq mayus menu cambiar tecla"], ["Mouse 1:1 siempre", "raton", "aceleracion precision puntero gamer raw input"], ["Mandos", "juegos", "control joystick gamepad xbox dualsense playstation bateria"], ["Modo Consola", "juegos", "big picture steam tele tv sofa mando"], ["Touchpad natural", "raton", "rueda desplazamiento scroll dedos"], ["Invertir la rueda del mouse", "raton", "scroll desplazamiento natural"], ["Repetición de teclas", "raton", "teclado"],
         ["Atajos de teclado", "atajos", "teclas combinaciones"], ["Según el sol", "modos", "amanecer atardecer automatico oscuro luz nocturna horario"], ["Nuevo atajo", "atajos", "teclas"], ["Pantalla", "pantalla", "escala tamaño brillo resolucion"], ["Luz nocturna", "pantalla", "calida noche"], ["Monitores", "pantalla", "hz resolucion segunda pantalla"],
         ["Juegos", "juegos", "steam proton gamescope"], ["¿Funciona mi juego?", "juegos", "compatible compatibilidad antitrampas protondb valorant fortnite roblox"], ["Salud del sistema", "salud", "errores diagnostico"], ["Reparar", "salud", "limpiar espacio arranque restaurar"], ["Llevar tu AnuraOS a otro equipo", "salud", "respaldo exportar backup"],
         ["Desde Windows", "windows", "traer importar copiar archivos carpetas documentos fotos favoritos marcadores chrome edge migrar"],
@@ -1992,6 +1992,16 @@ AppWindow {
                         GlassButton { required property var modelData; text: modelData[1]; accent: Prefs.kbLayout === modelData[0]; onClicked: Prefs.set("kbLayout", modelData[0]) }
                     }
                 }
+                Row {
+                    spacing: Theme.space2
+                    Txt { anchors.verticalCenter: parent.verticalCenter; width: 150; text: "Otra tecla Super"; color: Theme.textSecondary; elide: Text.ElideRight }
+                    Repeater {
+                        model: [["", "Ninguna"], ["caps", "Bloq Mayús"], ["menu", "Menú"]]
+                        GlassButton { required property var modelData; text: modelData[1]; accent: Prefs.superAlt === modelData[0]; onClicked: Prefs.set("superAlt", modelData[0]) }
+                    }
+                }
+                Txt { visible: Prefs.superAlt !== ""; width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap
+                      text: Prefs.superAlt === "caps" ? "Bloq Mayús ahora hace lo mismo que la tecla Windows. Para escribir en mayúsculas, mantén Mayús." : "La tecla Menú ahora hace lo mismo que la tecla Windows." }
                 SliderRow { title: "Velocidad del puntero"; minLabel: "Lenta"; maxLabel: "Rápida"; value: Prefs.mouseSpeed; from: -1; to: 1
                             shown: Prefs.mouseSpeed === 0 ? "Normal" : (Prefs.mouseSpeed > 0 ? "+" : "") + Math.round(Prefs.mouseSpeed * 100) + " %"; onMoved: v => Prefs.set("mouseSpeed", Math.round(v * 10) / 10) }
                 ToggleRow { title: "Mouse 1:1 siempre"; sub: "Sin aceleración: el puntero se mueve justo lo que mueves la mano. En Modo Juego ya es así"; checked: Prefs.mouseFlat; onToggled: on => Prefs.set("mouseFlat", on) }

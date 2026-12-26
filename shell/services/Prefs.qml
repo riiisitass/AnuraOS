@@ -121,15 +121,16 @@ Singleton {
     property var keyOverrides: ({})          // atajos de fábrica cambiados (Personalizar › Atajos)
     property var customKeys: []              // atajos nuevos del usuario
     property var hiddenApps: []               // apps que el usuario ocultó del lanzador
+    property string superAlt: ""              // otra tecla que también hace de Super: caps (Bloq Mayús) | menu
     property bool superLauncher: true         // soltar Super abre el lanzador
     property bool ribbitDance: true           // baila cuando suena música
     property bool ribbitHistory: true         // guarda las conversaciones (services/Chats.qml)
     property bool askWithQuestion: true       // «?» en el lanzador pregunta a Ribbit
 
     readonly property string path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/anura/prefs.json"
-    readonly property var keys: ["ribbitDance", "ribbitHistory", "cmdAutoClose", "depthAlways", "lockX", "lockY", "lockScale", "ccTiles", "glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "autoHideWidgets", "widgetLayout", "sound", "displayName", "rounding", "gaps", "profile", "dimInactive", "gameFreeze", "gameFocus", "gameOtherHz", "lockMinutes", "lockClock", "lockWeight", "lockBright", "lockGlass", "lockTall", "lockTone", "lockShortDate", "lockNotifs", "lockAlbum", "lockClassic", "clockDepth", "unlockAnim", "lockWater", "systemSounds", "showActiveApp", "showTrash", "dockTrash", "snapGrid", "showDesktopFiles", "clockSeconds", "clock12h", "batteryPercent", "barPerf", "autoGameMode", "mangohud", "gameSummary", "replay", "gameFsr", "protonWayland", "chargeLimit", "doNotDisturb", "launches", "hiddenApps", "iconOrder", "iconPos", "superLauncher", "askWithQuestion", "windowButtons", "tiling", "mutedApps", "quietNights", "quietFrom", "quietTo", "phone", "autoDark", "autoNightLight", "sunSchedule", "sunTimes", "weatherCity", "wallRotate", "kbLayout", "mouseSpeed", "mouseFlat", "naturalScroll", "touchNatural", "tapClick", "repeatRate", "repeatDelay", "scale", "hotCorner", "dockAutoHide", "dockSize", "trashAutoClean", "screenOffMinutes", "suspendMinutes", "keyOverrides", "customKeys"]
+    readonly property var keys: ["ribbitDance", "ribbitHistory", "cmdAutoClose", "depthAlways", "lockX", "lockY", "lockScale", "ccTiles", "glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "autoHideWidgets", "widgetLayout", "sound", "displayName", "rounding", "gaps", "profile", "dimInactive", "gameFreeze", "gameFocus", "gameOtherHz", "lockMinutes", "lockClock", "lockWeight", "lockBright", "lockGlass", "lockTall", "lockTone", "lockShortDate", "lockNotifs", "lockAlbum", "lockClassic", "clockDepth", "unlockAnim", "lockWater", "systemSounds", "showActiveApp", "showTrash", "dockTrash", "snapGrid", "showDesktopFiles", "clockSeconds", "clock12h", "batteryPercent", "barPerf", "autoGameMode", "mangohud", "gameSummary", "replay", "gameFsr", "protonWayland", "chargeLimit", "doNotDisturb", "launches", "hiddenApps", "iconOrder", "iconPos", "superLauncher", "askWithQuestion", "windowButtons", "tiling", "mutedApps", "quietNights", "quietFrom", "quietTo", "phone", "autoDark", "autoNightLight", "sunSchedule", "sunTimes", "weatherCity", "wallRotate", "kbLayout", "superAlt", "mouseSpeed", "mouseFlat", "naturalScroll", "touchNatural", "tapClick", "repeatRate", "repeatDelay", "scale", "hotCorner", "dockAutoHide", "dockSize", "trashAutoClean", "screenOffMinutes", "suspendMinutes", "keyOverrides", "customKeys"]
     // solo estas cambian Hyprland: las demás no mandan un hyprctl cada vez
-    readonly property var visualKeys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "rounding", "gaps", "dimInactive", "windowButtons", "tiling", "kbLayout", "mouseSpeed", "mouseFlat", "naturalScroll", "touchNatural", "tapClick", "repeatRate", "repeatDelay", "scale"]
+    readonly property var visualKeys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "rounding", "gaps", "dimInactive", "windowButtons", "tiling", "kbLayout", "superAlt", "mouseSpeed", "mouseFlat", "naturalScroll", "touchNatural", "tapClick", "repeatRate", "repeatDelay", "scale"]
     property bool _loaded: false
 
     // cambio de tamaño a prueba: si no se confirma en 15 s, vuelve al anterior (la ventana crece con él)
@@ -225,7 +226,7 @@ Singleton {
             + toneLua() + " end "
             // mosaico: las ventanas nuevas se acomodan en cuadrícula (las de diálogo siguen flotando)
             + "hl.monitor({ output = '', mode = 'preferred', position = 'auto', scale = " + validScale(scale) + " }) "
-            + "hl.config({ input = { kb_layout = '" + kbLayout + "', kb_variant = '" + (kbLayout === sysLayout ? sysVariant : "") + "', sensitivity = " + mouseSpeed.toFixed(2) + ", natural_scroll = " + naturalScroll
+            + "hl.config({ input = { kb_layout = '" + kbLayout + "', kb_variant = '" + (kbLayout === sysLayout ? sysVariant : "") + "', kb_options = '" + ({ caps: "caps:super", menu: "altwin:menu_win" }[superAlt] ?? "") + "', sensitivity = " + mouseSpeed.toFixed(2) + ", natural_scroll = " + naturalScroll
             + ", accel_profile = '" + (mouseFlat || SystemStatus.gameMode ? "flat" : "adaptive") + "'"
             + ", repeat_rate = " + repeatRate + ", repeat_delay = " + repeatDelay
             + ", touchpad = { natural_scroll = " + touchNatural + ", tap_to_click = " + tapClick + " } } }) "

@@ -11,6 +11,8 @@ local function overlay(name) return hl.dsp.exec_cmd(qs .. "overlay toggle " .. n
 -- Sistema
 -- soltar Super: el shell decide (se puede apagar en Personalizar › Menú Inicio)
 hl.bind(mod .. " + SUPER_L", hl.dsp.exec_cmd(qs .. "overlay superKey"), { release = true })
+-- la Super derecha, o la tecla Menú si se eligió como Super (en una línea aparte para no salir repetida en Atajos)
+for _, k in ipairs({ "SUPER_R" }) do hl.bind(mod .. " + " .. k, hl.dsp.exec_cmd(qs .. "overlay superKey"), { release = true }) end
 hl.bind(mod .. " + Space", overlay("launcher"))
 hl.bind(mod .. " + Return", hl.dsp.exec_cmd(terminal))
 hl.bind(mod .. " + E", hl.dsp.exec_cmd(files))
