@@ -16,7 +16,9 @@ OverlayWindow {
     property int tab: 0
     property var hogs: []      // apps que más gastan (pestaña Rendimiento)
     // «librewolf» → «LibreWolf»: el nombre con que se la conoce, si tiene lanzador
-    function appName(n) { const e = DesktopEntries.heuristicLookup(n); return e && e.name ? e.name : n }
+    // nombres de procesos que no le dicen nada a nadie
+    readonly property var procNames: ({ "llama-server": "Ribbit", "steamwebhelper": "Steam", "steam": "Steam", "whisper-cli": "Ribbit" })
+    function appName(n) { if (procNames[n]) return procNames[n]; const e = DesktopEntries.heuristicLookup(n); return e && e.name ? e.name : n }
     property int armedPid: -1  // app con «¿Cerrar…?» esperando confirmación
     readonly property var tabs: ["Inicio", "Rendimiento", "Widgets"]
     readonly property string userName: Prefs.shownName      // el nombre elegido en Personalizar › Perfil
@@ -399,14 +401,14 @@ OverlayWindow {
                                "balanced": "Rendimiento y consumo en equilibrio, para el uso de todos los días",
                                "performance": "Máxima velocidad para juegos y tareas pesadas; gasta más batería" })[SystemStatus.powerProfile] ?? "" }
 
-                // ── Liberar memoria: descarga el modelo de Ribbit y borra las miniaturas guardadas (se rehacen solas) ──
+                // ── Liberar memoria: cierra Steam si no hay un juego abierto, descarga el modelo de Ribbit y borra las miniaturas guardadas (se rehacen solas) ──
                 Process {
                     id: freeProc
-                    command: ["sh", "-c", 'a=$(awk \'/MemAvailable/{print $2}\' /proc/meminfo); t=$(du -sm "$HOME/.cache/thumbnails" 2>/dev/null | cut -f1); rm -rf "$HOME/.cache/thumbnails/"*; sleep 2; b=$(awk \'/MemAvailable/{print $2}\' /proc/meminfo); echo "$(( (b - a) / 1024 )) ${t:-0}"']
+                    command: ["sh", "-c", 'a=$(awk \'/MemAvailable/{print $2}\' /proc/meminfo); s=0; if pgrep -x steam >/dev/null && ! pgrep -f "SteamLaunch AppId=" >/dev/null; then s=1; timeout 5 steam -shutdown >/dev/null 2>&1; i=0; while pgrep -x steam >/dev/null && [ $i -lt 20 ]; do sleep 0.5; i=$((i+1)); done; fi; t=$(du -sm "$HOME/.cache/thumbnails" 2>/dev/null | cut -f1); rm -rf "$HOME/.cache/thumbnails/"*; sleep 2; b=$(awk \'/MemAvailable/{print $2}\' /proc/meminfo); echo "$(( (b - a) / 1024 )) ${t:-0} $s"']
                     stdout: StdioCollector {
                         onStreamFinished: {
                             const f = text.trim().split(" "), ram = Math.max(0, parseInt(f[0]) || 0), th = parseInt(f[1]) || 0
-                            Notifs.toast("Memoria liberada", (ram > 0 ? ram + " MB de RAM libres de más" : "La RAM ya estaba libre") + (th > 0 ? " · " + th + " MB de miniaturas borradas" : ""), "edit-clear-all-symbolic")
+                            Notifs.toast("Memoria liberada", (f[2] === "1" ? "Cerré Steam · " : "") + (ram > 0 ? ram + " MB de RAM libres de más" : "La RAM ya estaba libre") + (th > 0 ? " · " + th + " MB de miniaturas borradas" : ""), "edit-clear-all-symbolic")
                         }
                     }
                 }
@@ -437,14 +439,16 @@ OverlayWindow {
                                 const f = l.trim().split(/\s+/)
                                 if (f.length > 4) all[f[0]] = { pid: parseInt(f[0]), up: f[1], cpu: parseFloat(f[2]), mb: parseInt(f[3]) / 1024, name: f.slice(4).join(" ") }
                             }
-                            const apps = {}
+                            const apps = {}, box = /^(bwrap|srt-bwrap|pv-bwrap|pressure-vessel.*|pv-adverb|flatpak.*|reaper)$/
                             for (const k in all) {
                                 const p = all[k]
                                 if (skip.test(p.name)) continue
                                 let top = p
                                 while (all[top.up] && !skip.test(all[top.up].name)) top = all[top.up]
-                                const a = apps[top.pid] ?? (apps[top.pid] = { pid: top.pid, cpu: 0, mb: 0, name: win.appName(top.name) })
+                                const a = apps[top.pid] ?? (apps[top.pid] = { pid: top.pid, cpu: 0, mb: 0, big: 0, name: win.appName(top.name), box: box.test(top.name) })
                                 a.cpu += p.cpu; a.mb += p.mb
+                                // «bwrap» es la caja que aísla a Steam y a las apps de Flatpak: se muestra la app que lleva dentro
+                                if (a.box && !box.test(p.name) && p.mb > a.big) { a.big = p.mb; a.name = win.appName(p.name) }
                             }
                             win.hogs = Object.values(apps).filter(a => a.cpu >= 1 || a.mb >= 200)
                                              .sort((a, b) => b.cpu - a.cpu || b.mb - a.mb).slice(0, 3).map(a => ({ pid: a.pid, cpu: a.cpu, mb: Math.round(a.mb), name: a.name }))
@@ -487,7 +491,10 @@ OverlayWindow {
                                 onClicked: {
                                     if (!armed) { win.armedPid = modelData.pid; disarm.restart(); return }
                                     win.armedPid = -1
-                                    Quickshell.execDetached(["kill", String(modelData.pid)]); topProc.running = true
+                                    if (modelData.name === "Ribbit") Ribbit.unload()
+                                    else if (modelData.name === "Steam") Quickshell.execDetached(["steam", "-shutdown"])
+                                    else Quickshell.execDetached(["kill", String(modelData.pid)])
+                                    topProc.running = true
                                 }
                             }
                         }
