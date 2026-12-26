@@ -1,0 +1,119 @@
+# AnuraOS v2: zsh de Kitty (ZDOTDIR=/usr/share/anura-glass/zsh). Bash sigue siendo la terminal del sistema.
+# Tus propios ajustes van en ~/.zshrc: se cargan al final y mandan sobre estos. Para volver a bash, en
+# ~/.config/kitty/kitty.conf:  shell bash --rcfile /usr/share/anura-glass/bash/bashrc
+
+# ZDOTDIR solo sirve para llegar a este archivo: si siguiera puesta, zsh ignoraría tu ~/.zshenv y los instaladores
+# que escriben ahí (rustup…) intentarían hacerlo en /usr
+unset ZDOTDIR
+[[ -r ~/.zshenv ]] && . ~/.zshenv
+
+# ── Historial (la primera vez se copia el de bash) ──
+HISTFILE=~/.zsh_history HISTSIZE=20000 SAVEHIST=20000
+[[ ! -e $HISTFILE && -r ~/.bash_history ]] && (umask 077; cp ~/.bash_history "$HISTFILE")
+setopt share_history hist_ignore_all_dups hist_ignore_space hist_reduce_blanks
+# comandos copiados de internet: comentarios con # y signos ? * [ ] sin comillas, igual que en bash
+setopt interactive_comments no_nomatch auto_cd no_beep
+
+# ── Completar con Tab ──
+fpath=(/usr/share/anura-glass/zsh/functions $fpath)
+autoload -Uz compinit
+[[ -d ${XDG_CACHE_HOME:-$HOME/.cache}/anura ]] || mkdir -p "${XDG_CACHE_HOME:-$HOME/.cache}/anura"
+# -C no revisa las carpetas: se rehace solo si un paquete instaló completados después
+_d=${XDG_CACHE_HOME:-$HOME/.cache}/anura/zcompdump
+if [[ -s $_d && $_d -nt /usr/share/zsh/site-functions && $_d -nt /usr/share/anura-glass/zsh/functions/_ribbit ]]; then compinit -C -d "$_d"
+else compinit -i -d "$_d"; touch "$_d"; fi
+unset _d
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
+zstyle ':completion:*' list-colors 'di=1;34' 'ex=1;32' 'ln=36'
+zstyle ':completion:*:descriptions' format '%F{8}%d%f'
+
+# ── Teclas ──
+bindkey -e
+autoload -Uz up-line-or-beginning-search down-line-or-beginning-search
+zle -N up-line-or-beginning-search; zle -N down-line-or-beginning-search
+bindkey '^[[A' up-line-or-beginning-search   '^[OA' up-line-or-beginning-search
+bindkey '^[[B' down-line-or-beginning-search '^[OB' down-line-or-beginning-search
+bindkey '^[[H' beginning-of-line '^[OH' beginning-of-line '^[[F' end-of-line '^[OF' end-of-line
+bindkey '^[[3~' delete-char '^[[1;5C' forward-word '^[[1;5D' backward-word '^H' backward-kill-word
+
+# Esc Esc: pone o quita sudo sin mover el cursor de su letra; con la línea vacía, trae la última orden
+anura-sudo() {
+    [[ -n $BUFFER ]] || { BUFFER=$(fc -ln -1 2>/dev/null); CURSOR=$#BUFFER; }
+    [[ -n $BUFFER ]] || return 0
+    local -i c=$CURSOR
+    if [[ $BUFFER == 'sudo '* ]]; then BUFFER=${BUFFER#sudo }; CURSOR=$((c > 5 ? c - 5 : 0))
+    else BUFFER="sudo $BUFFER"; CURSOR=$((c + 5)); fi
+}
+zle -N anura-sudo
+bindkey '^[^[' anura-sudo
+
+# ── Órdenes que siempre piden administrador: sudo va solo, y se muestra ──
+_anura_admin() { print -P "%F{8}→ sudo ${(j: :)${(@)@//\%/%%}}%f" >&2; command sudo "$@"; }
+pacman() {
+    # -Ss, -Si, -Sl, -Sg, -Sp y -Q solo consultan
+    if ((EUID)) && [[ $1 == -(S|R|U|D)* && $1 != -S[silgp]* && $1 != *h* ]]; then _anura_admin pacman "$@"; else command pacman "$@"; fi
+}
+systemctl() {
+    local a verbo
+    for a; do
+        case $a in --user | --global | -H* | --host* | -M* | --machine* | --help) command systemctl "$@"; return ;; -*) ;; *) verbo=${verbo:-$a} ;; esac
+    done
+    case $verbo in
+        start | stop | restart | reload | enable | disable | mask | unmask | daemon-reload)
+            ((EUID)) && { _anura_admin systemctl "$@"; return; } ;;
+    esac
+    command systemctl "$@"
+}
+ufw() { if ((EUID)) && [[ -n $1 && $1 != (--help|-h|help|version|--version) ]]; then _anura_admin ufw "$@"; else command ufw "$@"; fi; }
+
+command_not_found_handler() { print -u2 "No existe la orden «$1». Búscala con: pacman -Ss $1"; return 127; }
+
+# ── Costumbres de cmd y PowerShell ──
+alias ls='ls --color=auto' grep='grep --color=auto' cls=clear dir='ls -lh --color=auto' tracert=tracepath
+ipconfig() {
+    local dev ip gw
+    ip -o -4 addr show scope global | while read -r _ dev _ ip _; do
+        gw=$(ip -4 route show default dev "$dev" | awk '{print $3; exit}')
+        print -P "%B%F{12}$dev%f%b"; print "  Dirección IPv4      ${ip%/*}"; print "  Puerta de enlace    ${gw:-ninguna}"
+    done
+    print "  Servidores DNS      ${(j:, :)${(f)$(awk '/^nameserver/{print $2}' /etc/resolv.conf)}}"
+}
+
+# ── Aspecto: carpeta en zafiro y ❯ (rojo si la última orden falló), con la paleta de Kitty ──
+PROMPT='%B%F{12}%~%f%b %(?.%F{4}.%F{1})❯%f '
+if [[ -z $ANURA_FETCH_SHOWN ]] && (($+commands[fastfetch])); then
+    export ANURA_FETCH_SHOWN=1
+    # la ficha de fábrica se actualiza con el sistema; si el usuario puso la suya, se respeta
+    _f=~/.config/fastfetch/config.jsonc
+    if [[ ! -f $_f || $(head -1 "$_f") == '// AnuraOS'* ]]; then fastfetch -c /usr/share/anura-glass/fastfetch/config.jsonc; else fastfetch; fi
+    unset _f; print
+fi
+# marcas de Kitty (saltar entre órdenes, abrir otra pestaña en la misma carpeta)
+if [[ -n $KITTY_INSTALLATION_DIR && -r $KITTY_INSTALLATION_DIR/shell-integration/zsh/kitty-integration ]]; then
+    export KITTY_SHELL_INTEGRATION=no-cursor
+    autoload -Uz -- "$KITTY_INSTALLATION_DIR"/shell-integration/zsh/kitty-integration
+    kitty-integration; unfunction kitty-integration
+fi
+
+# ── Predicción en gris: → o Fin la acepta entera, Ctrl+→ palabra por palabra ──
+# Primero tu historial; si no hay nada, una orden común de AnuraOS; al final, lo que ofrecería Tab.
+ZSH_AUTOSUGGEST_STRATEGY=(history anura completion)
+ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=8'
+ZSH_AUTOSUGGEST_BUFFER_MAX_SIZE=120
+ZSH_AUTOSUGGEST_COMPLETION_IGNORE='*(pacman|paru|flatpak) *'      # listarían miles de paquetes a cada letra
+_zsh_autosuggest_strategy_anura() {
+    emulate -L zsh
+    typeset -g suggestion=
+    local o
+    for o in 'ribbit update' 'ribbit doctor' 'ribbit clean' 'ribbit rollback' 'ribbit snapshots' 'ribbit help' \
+             'pacman -Syu' 'pacman -S ' 'pacman -Ss ' 'pacman -Rns ' 'sudo pacman -Syu' 'flatpak install flathub ' 'flatpak update' \
+             'systemctl status ' 'journalctl -b -p err' 'git status' 'git clone ' 'cd ~/Descargas' 'fastfetch' 'free -h' 'df -h'; do
+        [[ $o == "$1"* && $o != "$1" ]] && { suggestion=$o; return; }
+    done
+}
+[[ -r /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh ]] && . /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
+[[ -r ~/.zshrc ]] && . ~/.zshrc
+# verde si la orden existe, rojo si no: tiene que cargarse al final
+[[ -r /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]] && . /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+true
