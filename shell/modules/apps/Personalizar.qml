@@ -136,7 +136,7 @@ AppWindow {
         ["Modos", "modos", "modo juego rendimiento ahorro bateria"], ["Juegos de Windows", "modos", "proton fsr mangohud fps steam"], ["DNS", "modos", "internet anuncios adguard quad9 cloudflare privacidad"],
         ["Sonidos", "sonidos", "audio volumen"], ["Velocidad del puntero", "raton", "mouse raton cursor sensibilidad"], ["Touchpad natural", "raton", "rueda desplazamiento scroll dedos"], ["Invertir la rueda del mouse", "raton", "scroll desplazamiento natural"], ["Repetición de teclas", "raton", "teclado"],
         ["Atajos de teclado", "atajos", "teclas combinaciones"], ["Según el sol", "modos", "amanecer atardecer automatico oscuro luz nocturna horario"], ["Nuevo atajo", "atajos", "teclas"], ["Pantalla", "pantalla", "escala tamaño brillo resolucion"], ["Luz nocturna", "pantalla", "calida noche"], ["Monitores", "pantalla", "hz resolucion segunda pantalla"],
-        ["Juegos", "juegos", "steam proton gamescope"], ["Salud del sistema", "salud", "errores diagnostico"], ["Reparar", "salud", "limpiar espacio arranque restaurar"], ["Llevar tu AnuraOS a otro equipo", "salud", "respaldo exportar backup"],
+        ["Juegos", "juegos", "steam proton gamescope"], ["¿Funciona mi juego?", "juegos", "compatible compatibilidad antitrampas protondb valorant fortnite roblox"], ["Salud del sistema", "salud", "errores diagnostico"], ["Reparar", "salud", "limpiar espacio arranque restaurar"], ["Llevar tu AnuraOS a otro equipo", "salud", "respaldo exportar backup"],
         ["Desde Windows", "windows", "traer importar copiar archivos carpetas documentos fotos favoritos marcadores chrome edge migrar"],
         ["Menú de arranque", "arranque", "grub inicio encender fondo color espera segundos windows"], ["Terminal de texto", "arranque", "tty consola colores letra fuente"],
         ["Acerca de", "acerca", "version cpu ram gráfica"], ["Presets", "presets", "comunidad compartir"]
@@ -2284,6 +2284,97 @@ AppWindow {
                 SectionTitle { title: "Juegos"; sub: "Ajustes para cada juego de Steam y ayuda cuando uno no abre." }
                 Item { width: 1; height: Theme.space2 }
 
+                // ── ¿Funciona mi juego? Sirve antes de instalarlo o comprarlo ──
+                Rectangle {
+                    id: works
+                    property var found: null         // { juegos: [{ nombre, id, nivel, titulo, detalle, tienda }], sin_red }
+                    property bool hasWindows: false
+                    readonly property bool blocked: !!found && found.juegos.some(g => g.nivel === "no")
+                    function look() {
+                        const t = worksIn.text.trim()
+                        if (t.length < 2) return
+                        found = null; worksProc.next = t
+                        if (worksProc.running) worksProc.running = false      // otra búsqueda a medias: se corta y al salir empieza esta
+                        else worksProc.go()
+                    }
+                    width: parent.width; height: worksCol.implicitHeight + Theme.space4 * 2; radius: Theme.radiusMd
+                    color: Theme.cardFill; border.width: 1; border.color: Theme.innerBorder
+                    Process {
+                        id: worksProc
+                        property string next: ""
+                        function go() { command = ["anura-juegos", "funciona", next]; next = ""; running = true }
+                        stdout: StdioCollector { id: worksOut }
+                        onExited: {
+                            if (next !== "") { Qt.callLater(go); return }
+                            try { works.found = JSON.parse(worksOut.text) } catch (e) { works.found = { juegos: [], sin_red: true } }
+                        }
+                    }
+                    Process { running: win.page === "juegos"; command: ["sh", "-c", "efibootmgr 2>/dev/null | grep -q 'Windows Boot Manager'"]; onExited: code => works.hasWindows = code === 0 }
+                    Column {
+                        id: worksCol
+                        anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.space4 }
+                        spacing: Theme.space3
+                        Column {
+                            width: parent.width; spacing: 2
+                            Txt { width: parent.width; text: "¿Funciona mi juego?"; font.weight: Font.DemiBold }
+                            Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 2
+                                  text: "Averígualo antes de instalarlo o comprarlo. Consulta Steam, ProtonDB y AreWeAntiCheatYet." }
+                        }
+                        Row {
+                            width: parent.width; spacing: Theme.space2
+                            Rectangle {
+                                width: parent.width - worksBtn.width - Theme.space2; height: 40; radius: Theme.radiusMd; color: Theme.surfaceHigh
+                                border.width: 1; border.color: worksIn.activeFocus ? Theme.accentPurple : Theme.innerBorder
+                                TextInput {
+                                    id: worksIn
+                                    anchors.fill: parent; anchors.leftMargin: Theme.space3; anchors.rightMargin: Theme.space3
+                                    verticalAlignment: TextInput.AlignVCenter; clip: true; maximumLength: 60
+                                    color: Theme.textPrimary; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize
+                                    Accessible.role: Accessible.EditableText; Accessible.name: "Nombre del juego"
+                                    onAccepted: works.look()
+                                    Txt { anchors.fill: parent; verticalAlignment: Text.AlignVCenter; visible: worksIn.text === ""
+                                          text: "Nombre del juego (por ejemplo: Elden Ring)"; color: Theme.textSecondary; opacity: 0.7; elide: Text.ElideRight }
+                                }
+                            }
+                            GlassButton { id: worksBtn; anchors.verticalCenter: parent.verticalCenter; primary: true; text: worksProc.running ? "Buscando…" : "Buscar"; onClicked: works.look() }
+                        }
+                        Txt { visible: !!works.found && !works.found.juegos.length; width: parent.width; color: Theme.textSecondary; wrapMode: Text.WordWrap; maximumLineCount: 2
+                              text: works.found && works.found.sin_red ? "No se pudo consultar. Revisa tu conexión y vuelve a buscar." : "No aparece ningún juego con ese nombre. Prueba con el nombre completo." }
+                        Repeater {
+                            model: works.found ? works.found.juegos : []
+                            Rectangle {
+                                id: wRow
+                                required property var modelData
+                                readonly property color tone: ({ si: Theme.success, quizas: Theme.warning, no: Theme.error })[modelData.nivel] ?? Theme.textSecondary
+                                width: worksCol.width; height: Math.max(56, wText.implicitHeight + Theme.space3 * 2); radius: Theme.radiusXs + 4; color: Qt.alpha(tone, 0.10)
+                                Icon { id: wIc; anchors { left: parent.left; leftMargin: Theme.space3; top: parent.top; topMargin: Theme.space3 + 1 } size: 16; tinted: true; color: wRow.tone
+                                       themeName: ({ si: "emblem-ok-symbolic", quizas: "dialog-warning-symbolic", no: "window-close-symbolic" })[wRow.modelData.nivel] ?? "dialog-question-symbolic" }
+                                Column {
+                                    id: wText
+                                    anchors { left: wIc.right; leftMargin: Theme.space3; right: wBtn.visible ? wBtn.left : parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                                    spacing: 2
+                                    Txt { width: parent.width; text: wRow.modelData.nombre + " · " + wRow.modelData.titulo; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                                    Txt { width: parent.width; text: wRow.modelData.detalle; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 3 }
+                                }
+                                GlassButton {
+                                    id: wBtn
+                                    visible: wRow.modelData.tienda !== "" || wRow.modelData.id !== ""
+                                    anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                                    text: wRow.modelData.tienda !== "" ? "Ver " + wRow.modelData.tienda : "Ver en Steam"
+                                    label: text + ": " + wRow.modelData.nombre
+                                    onClicked: wRow.modelData.tienda !== "" ? Overlays.app("store", wRow.modelData.tienda)
+                                                                            : Quickshell.execDetached(["xdg-open", "https://store.steampowered.com/app/" + wRow.modelData.id])
+                                }
+                            }
+                        }
+                        Txt { visible: works.blocked; width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 3
+                              text: works.hasWindows ? "Para los que no funcionan puedes usar tu Windows: menú de sesión (Ctrl + Alt + Supr) › Reiniciar en Windows. Al apagarlo, el equipo vuelve a AnuraOS."
+                                                     : "Para los que no funcionan, la salida es tener Windows junto a AnuraOS y elegir cuál abrir al encender." }
+                        Txt { visible: !!works.found && works.found.sin_red && works.found.juegos.length > 0; width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap
+                              text: "Una de las fuentes no respondió: puede faltar algún juego." }
+                    }
+                }
+
                 // Los ajustes llegan al juego por sus opciones de lanzamiento: se ponen solas, sin copiar nada en Steam
                 Process {
                     id: steamState
@@ -2305,7 +2396,7 @@ AppWindow {
                 Rectangle {
                     visible: juegos.games.length > 0 && !!juegos.steam
                     width: parent.width; height: howCol.implicitHeight + Theme.space4 * 2; radius: Theme.radiusMd
-                    color: Theme.cardFill; border.width: 1; border.color: missing > 0 ? Theme.primary : Theme.innerBorder
+                    color: Theme.cardFill; border.width: 1; border.color: missing > 0 ? Theme.accentPurple : Theme.innerBorder
                     readonly property int missing: juegos.steam && juegos.steam.usado ? juegos.games.filter(g => juegos.pending(g.id)).length : 0
                     Column {
                         id: howCol

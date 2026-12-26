@@ -7,9 +7,10 @@
 #   limpiar-shaders <appid>     borra la caché de shaders del juego (Steam la vuelve a armar)
 #   reiniciar-prefijo <appid>   aparta el prefijo de Proton (no lo borra: queda como <appid>.respaldo-FECHA)
 #   ajustes [appid] [json]      lee o guarda los ajustes por juego que usa anura-juego
+#   funciona <texto>            JSON: juegos con ese nombre (instalados o no) y si andan en Linux
 #   steam-estado                JSON: qué juegos ya tienen anura-juego en sus opciones de lanzamiento
 #   steam-activar <appid|todos> lo pone (cierra Steam y lo vuelve a abrir si estaba abierto)
-import calendar, glob, hashlib, importlib.util, json, os, re, shutil, sqlite3, subprocess, sys, time, urllib.error, urllib.request
+import calendar, concurrent.futures, glob, hashlib, importlib.util, json, os, re, shutil, sqlite3, subprocess, sys, time, unicodedata, urllib.error, urllib.parse, urllib.request
 
 HOME = os.path.expanduser("~")
 RAICES = [f"{HOME}/.local/share/Steam", f"{HOME}/.steam/steam",
@@ -172,7 +173,7 @@ def diagnostico(appid):
     except Exception:
         r["sin_red"] = True
     try:
-        lista_ac = descargar("https://raw.githubusercontent.com/AreWeAntiCheatYet/AreWeAntiCheatYet/HEAD/games.json", "antitrampas.json", 72)
+        lista_ac = descargar(ANTITRAMPAS, "antitrampas.json", 72)
         j = next((g for g in lista_ac if g.get("storeIds", {}).get("steam") == appid), None)
         if j:
             r["antitrampas"], r["antitrampas_nombres"], r["nativo"] = j.get("status", ""), j.get("anticheats", []), bool(j.get("native"))
@@ -181,6 +182,133 @@ def diagnostico(appid):
     s = buscar(appid, "shadercache")
     r["shaders"] = tamano(s) if s else 0
     r["prefijo"] = bool(buscar(appid, "compatdata"))
+    print(json.dumps(r, ensure_ascii=False))
+
+
+# ── ¿Funciona mi juego? ──
+ANTITRAMPAS = "https://raw.githubusercontent.com/AreWeAntiCheatYet/AreWeAntiCheatYet/HEAD/games.json"
+# como se escriben → como se llaman
+APODOS = {"lol": "league of legends", "cs2": "counter-strike 2", "csgo": "counter-strike 2", "cs go": "counter-strike 2", "tft": "teamfight tactics",
+          "wow": "world of warcraft", "warzone": "call of duty: warzone", "r6": "rainbow six siege", "gta": "grand theft auto",
+          "gta v": "grand theft auto v", "gta 5": "grand theft auto v", "gta 6": "grand theft auto vi", "rdr2": "red dead redemption 2", "bg3": "baldur's gate 3"}
+# los que en Linux van por otra app: ProtonDB y la lista de antitrampas no lo cuentan
+OTRA_APP = [("roblox", "Roblox", "Se juega con Sober, una app aparte hecha para Linux.", "Sober"),
+            ("minecraft", "Minecraft: Java Edition", "Se juega con Prism Launcher y tu cuenta de Microsoft. La edición Bedrock no tiene versión para Linux.", "Prism Launcher")]
+NOTAS = {"Fortnite": "Epic lo permite solo en equipos que cumplan todo esto: Secure Boot, TPM 2.0, IOMMU, bloqueo del kernel y un procesador con AVX-512. La mayoría no llega."}
+
+
+def llano(s):
+    s = "".join(c for c in unicodedata.normalize("NFD", s.lower()) if not unicodedata.combining(c))
+    return re.sub(r"[^a-z0-9]+", " ", s.replace("'", "").replace("’", "")).strip()
+
+
+def veredicto(nombre, nativo, tier, total, ac, solo=None):
+    """(nivel, título, detalle): nivel es si | quizas | no | nose. «solo»: ¿se puede jugar sin conexión? (None: no se sabe)"""
+    estado = (ac or {}).get("status", "")
+    quien = " y ".join((ac or {}).get("anticheats") or []) or "su antitrampas"
+    bueno = tier in ("platinum", "gold")
+    reportes = f" ({total} reportes)" if total else ""
+    if estado in ("Denied", "Broken"):
+        if solo and (bueno or tier == "silver" or nativo):
+            return "quizas", "Sin conexión sí, en línea no", f"Su antitrampas ({quien}) no admite Linux, así que el modo en línea queda fuera{reportes}."
+        return "no", "No funciona en Linux", f"Lo bloquea su antitrampas ({quien}). No hay ajuste que lo arregle: depende de sus creadores."
+    if nombre in NOTAS and estado:
+        return "quizas", "Solo en algunos equipos", NOTAS[nombre]
+    en_linea = f" El modo en línea también: {quien} admite Linux." if estado in ("Supported", "Running") and quien != "su antitrampas" else ""
+    if nativo:
+        return "si", "Funciona", "Tiene versión propia para Linux." + en_linea
+    if bueno:
+        return "si", "Funciona", ("Va perfecto con Proton" if tier == "platinum" else "Va bien con Proton; a veces pide un ajuste menor") + f"{reportes}." + en_linea
+    if tier == "silver":
+        return "quizas", "Funciona con fallas", f"Se puede jugar con Proton, pero con problemas{reportes}."
+    if tier == "bronze":
+        return "quizas", "Funciona mal", f"Abre con Proton, pero con problemas serios{reportes}."
+    if tier == "borked":
+        return "no", "No funciona en Linux", f"Quienes lo probaron con Proton no pudieron jugarlo{reportes}."
+    if estado in ("Supported", "Running"):
+        return "si", "Funciona", f"Su antitrampas ({quien}) admite Linux" + ("." if estado == "Supported" else ", aunque sus creadores no dan soporte.")
+    if estado == "Planned":
+        return "no", "Todavía no", "Sus creadores dicen que lo están preparando."
+    return "nose", "Sin datos suficientes", "Casi nadie lo ha reportado todavía. Steam devuelve el dinero antes de 14 días y 2 horas de juego."
+
+
+def funciona(texto):
+    q = llano(texto)
+    buscado = APODOS.get(q, texto.strip())
+    q = llano(buscado)
+    r = {"busca": texto, "juegos": [], "sin_red": False}
+    if len(q) < 2:
+        print(json.dumps(r))
+        return
+    try:
+        lista_ac = descargar(ANTITRAMPAS, "antitrampas.json", 72)
+    except Exception:
+        lista_ac, r["sin_red"] = None, True
+    try:
+        url = "https://store.steampowered.com/api/storesearch/?" + urllib.parse.urlencode({"term": re.sub(r"[^\w\s'’:.&!+-]", " ", buscado), "cc": "us", "l": "spanish"})
+        tienda = [t for t in descargar(url, "steam-" + hashlib.sha1(q.encode()).hexdigest()[:16] + ".json", 72).get("items", []) if t.get("type") == "app"][:6]
+    except Exception:
+        tienda, r["sin_red"] = [], True
+
+    def proton(appid):
+        try:
+            p = descargar(f"https://www.protondb.com/api/v1/reports/summaries/{appid}.json", f"protondb-{appid}.json", 24)
+            return p.get("tier", ""), p.get("total", 0)
+        except urllib.error.HTTPError:
+            return "", 0                  # sin reportes
+        except Exception:
+            return None, 0                # sin conexión: no es lo mismo que «sin reportes»
+
+    def ficha(appid):
+        """(tipo, ¿un jugador?): separa los juegos de los DLC y bandas sonoras, que la búsqueda de Steam mezcla."""
+        try:
+            f = descargar(f"https://store.steampowered.com/api/appdetails?appids={appid}&filters=basic,categories&cc=us&l=english", f"ficha-{appid}.json", 720)
+            d = (f or {}).get(str(appid), {}).get("data") or {}
+            return d.get("type", ""), (any(c.get("id") == 2 for c in d["categories"]) if d.get("categories") else None)
+        except Exception:
+            return "", None
+
+    por_id = {str(g.get("storeIds", {}).get("steam") or ""): g for g in lista_ac or []}
+    por_nombre = {llano(g.get("name", "")): g for g in lista_ac or []}
+    # la búsqueda de Steam omite los que ya no se venden (GTA V original): esos entran por la lista de antitrampas
+    en_tienda = {str(t["id"]) for t in tienda} | {llano(t["name"]) for t in tienda}
+    for g in sorted(lista_ac or [], key=lambda g: len(g.get("name", ""))):
+        i, n = str(g.get("storeIds", {}).get("steam") or ""), llano(g.get("name", ""))
+        if i.isdigit() and n == q and not {i, n} & en_tienda:
+            tienda.insert(0, {"id": int(i), "name": g["name"], "platforms": {"linux": g.get("native")}})
+    with concurrent.futures.ThreadPoolExecutor(6) as hilos:
+        notas, fichas = hilos.map(lambda t: proton(t["id"]), tienda), hilos.map(lambda t: ficha(t["id"]), tienda)
+        notas, fichas = list(notas), list(fichas)
+    juegos, vistos = [], set()
+    for clave, nombre, detalle, app in OTRA_APP:
+        if len(q) >= 4 and (clave.startswith(q) or q.startswith(clave)):
+            juegos.append({"nombre": nombre, "id": "", "nivel": "si", "titulo": "Funciona", "detalle": detalle, "tienda": app})
+            vistos.add(clave)
+    for t, (tier, total), (tipo, solo) in zip(tienda, notas, fichas):
+        if tipo not in ("", "game"):
+            continue
+        # «GTA V Enhanced» usa el mismo antitrampas que «GTA V»
+        base = re.sub(r" (enhanced|legacy|remastered|(\w+ )?edition)$", "", llano(t["name"]))
+        ac = por_id.get(str(t["id"])) or por_nombre.get(llano(t["name"])) or por_nombre.get(base)
+        vistos.add(llano(t["name"]))
+        if ac:
+            vistos.add(llano(ac["name"]))
+        if tier is None or lista_ac is None:       # con una fuente caída no se da un veredicto a medias
+            r["sin_red"] = True
+            continue
+        n, ti, d = veredicto(t["name"], bool(t.get("platforms", {}).get("linux")), tier, total, ac, solo)
+        juegos.append({"nombre": t["name"], "id": str(t["id"]), "nivel": n, "titulo": ti, "detalle": d, "tienda": ""})
+    # los que no están en Steam (Valorant, League of Legends, Fortnite…)
+    for clave, g in sorted(por_nombre.items(), key=lambda x: len(x[0])):
+        if g["name"].endswith(")"):       # «(FACEIT)», «(ESL)», «(CHN)»: antitrampas de torneos y otras regiones
+            continue
+        if len(q) >= 3 and (clave.startswith(q) or f" {q} " in f" {clave} ") and clave not in vistos:
+            n, ti, d = veredicto(g["name"], bool(g.get("native")), "", 0, g)
+            juegos.append({"nombre": g["name"], "id": str(g.get("storeIds", {}).get("steam") or ""), "nivel": n, "titulo": ti, "detalle": d, "tienda": ""})
+            vistos.add(clave)
+    # primero el que se llama igual, después los que empiezan igual
+    juegos.sort(key=lambda j: 0 if llano(j["nombre"]) == q or j["tienda"] else 1 if llano(j["nombre"]).startswith(q) else 2)
+    r["juegos"] = juegos[:6]
     print(json.dumps(r, ensure_ascii=False))
 
 
@@ -323,11 +451,11 @@ a = sys.argv[1:] or [""]
 ordenes = {"lista": lambda: lista(), "otros": lambda: print(json.dumps(sorted(de_otros(), key=lambda j: j["nombre"].lower()), ensure_ascii=False)),
            "recientes": lambda: recientes(), "diagnostico": lambda: diagnostico(a[1]), "limpiar-shaders": lambda: limpiar_shaders(a[1]),
            "reiniciar-prefijo": lambda: reiniciar_prefijo(a[1]), "ajustes": lambda: ajustes(*a[1:3]),
-           "steam-estado": lambda: steam_estado(), "steam-activar": lambda: steam_activar(a[1])}
-if a[0] not in ordenes or (a[0] in ("diagnostico", "limpiar-shaders", "reiniciar-prefijo", "steam-activar") and len(a) < 2):
+           "funciona": lambda: funciona(a[1]), "steam-estado": lambda: steam_estado(), "steam-activar": lambda: steam_activar(a[1])}
+if a[0] not in ordenes or (a[0] in ("diagnostico", "limpiar-shaders", "reiniciar-prefijo", "steam-activar", "funciona") and len(a) < 2):
     print(__doc__ or "uso: anura-juegos lista|otros|recientes|diagnostico|limpiar-shaders|reiniciar-prefijo|ajustes|steam-estado|steam-activar", file=sys.stderr)
     sys.exit(2)
-if len(a) > 1 and not re.fullmatch(r"\d+", a[1]) and a != ["steam-activar", "todos"]:
+if len(a) > 1 and not re.fullmatch(r"\d+", a[1]) and a != ["steam-activar", "todos"] and a[0] != "funciona":
     print("appid inválido", file=sys.stderr)
     sys.exit(2)
 ordenes[a[0]]()
