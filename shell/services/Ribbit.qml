@@ -172,7 +172,7 @@ Singleton {
     function warm() {
         const x = new XMLHttpRequest()
         x.open("POST", endpoint + "/api/generate"); x.setRequestHeader("Content-Type", "application/json")
-        x.send(JSON.stringify({ model: model, keep_alive: "10m", options: { num_ctx: 4096 } }))
+        x.send(JSON.stringify({ model: model, keep_alive: "5m", options: { num_ctx: 4096 } }))
     }
 
     // role: "user" | "assistant" ; text
@@ -181,7 +181,7 @@ Singleton {
     // de la memoria ahora (keep_alive 0), en vez de dejarlo cargado ocupando RAM
     function unload() {
         stop(); _retryText = ""      // sin stop() el corte se tomaba por un fallo y decía que faltaba instalar el motor
-        if (!doctor.running) { busy = false; streaming = false }
+        if (!doctor.running && !netCheck.running) { busy = false; streaming = false }
         if (!model) return
         const x = new XMLHttpRequest()
         x.open("POST", endpoint.replace(/\/api\/chat$/, "") + "/api/generate")
@@ -679,6 +679,19 @@ Singleton {
         Overlays.open("ribbit-panel")
         doctor.running = true
     }
+    // «me quedé sin wifi, ¿por qué?»: se mira la conexión y los registros de verdad (scripts/desktop/anura-red-revisar).
+    // El modelo no los ve: pedía disculpas y repetía lo mismo
+    function netTrouble(p) {
+        return /(wi-?fi|internet|\bred\b|conexion)/.test(p) && !/^(como|busca|buscar|abre|pon|enciende|apaga|activa|desactiva|que es)\b/.test(p)
+            && /(\bsin\b|\bno (?:me )?(?:tengo|tenia|tuve|hay|habia|funciona|anda|carga|conecta|agarra|llega|sirve)|se (?:me )?(?:cayo|cae|corto|corta|desconect|fue|va)|por ?que|que (?:le )?paso|fall|problema|lent[oa]|desconect|perdi|revisa|diagnostic)/.test(p)
+    }
+    Process {
+        id: netCheck
+        command: ["timeout", "40", "anura-red-revisar"]
+        stdout: StdioCollector { onStreamFinished: { if (!root.busy) return; root.busy = false; root.say(text.trim() || "No pude revisar la conexión. Prueba en Personalizar › Salud."); if (!root.panelOpen) root.unread = true } }
+    }
+    // cerrada la conversación, el modelo no se queda ocupando memoria
+    Timer { interval: 60000; running: !root.panelOpen && !root.busy && root.ramGb > 0; onTriggered: { root.unload(); root.ramGb = 0 } }
     function cleanup() { StoreTask.cleanup() }
 
     // job: en la burbuja se ve `text`, pero el modelo recibe job.prompt. Su contenido viene de otra parte y no
@@ -700,6 +713,7 @@ Singleton {
         if (!job) sent = sent.concat([text]).slice(-30)
         messages.append({ role: "user", text: text, prompt: job && !job.system ? job.prompt : "", file: job && job.file || "", at: Qt.formatTime(new Date(), "HH:mm") })
         if (!job && touchy(text)) react("enojado", 2.4)
+        if (!job && !netCheck.running && netTrouble(p)) { busy = true; streaming = false; _last = ""; netCheck.running = true; return }
         const local = job ? "" : localAction(text)
         if (local) {
             say(local); _last = ""          // «Otra respuesta» la ejecutaba de nuevo
@@ -731,7 +745,7 @@ Singleton {
             if (x.status !== 200) { _xhr = null; stage = ""; busy = false; error = true; online = x.status !== 0; x.status ? say(slowReply()) : say(offlineReply(), "motor"); errorReset.restart(); return }
             readParts(i + 1, t ? notes.concat(["- " + t.replace(/\s+/g, " ").slice(0, 900)]) : notes)
         }
-        x.send(JSON.stringify({ model: model, stream: false, keep_alive: "10m", options: { num_ctx: 4096, num_predict: 160, temperature: 0.1 },
+        x.send(JSON.stringify({ model: model, stream: false, keep_alive: "5m", options: { num_ctx: 4096, num_predict: 160, temperature: 0.1 },
             messages: [{ role: "system", content: docSystem }, { role: "user", content: "Esta es una parte del archivo " + job.title + ". Di en dos frases qué cuenta, con los datos importantes:\n\n" + job.parts[i] }] }))
     }
     function ask() {
@@ -808,7 +822,7 @@ Singleton {
         }
         if (!model) model = "qwen2.5"
         _slot = -1
-        x.send(JSON.stringify({ model: _job && _job.model || model, messages: history, stream: true, keep_alive: "10m",
+        x.send(JSON.stringify({ model: _job && _job.model || model, messages: history, stream: true, keep_alive: "5m",
                               // contexto acotado: con el valor de Ollama la memoria se dispara en equipos modestos
                               options: { num_ctx: 4096, num_predict: solo ? 1500 : 500, temperature: solo ? (_job.turns === undefined ? 0 : 0.2) : 0.4 } }))  // libera la RAM a los 10 min sin usarlo o al cerrar Ribbit
     }
