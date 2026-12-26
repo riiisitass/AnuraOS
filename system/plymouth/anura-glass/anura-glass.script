@@ -1,5 +1,5 @@
-# AnuraOS v2 · arranque (Figma Frame 31): fondo oscuro con brillo morado,
-# símbolo de AnuraOS, «AnuraOS», anillo girando e «Iniciando...» (tres puntos: la fuente del initramfs no trae «…»).
+# AnuraOS v2 · arranque: fondo oscuro, el símbolo de AnuraOS, el nombre, una estela de luz e «Iniciando...»
+# (tres puntos: la fuente del initramfs no trae «…»). Al caer la gota nacen ondas de agua alrededor del símbolo.
 # También pide la contraseña de LUKS con un campo en píldora.
 
 W = Window.GetWidth();
@@ -68,20 +68,71 @@ fun anima_logo() {
 titulo = Image.Text("AnuraOS", 1, 1, 1, 0.96, "Inter Bold " + Math.Int(30 * escala));
 titulo_s = Sprite(titulo);
 titulo_s.SetPosition(W / 2 - titulo.GetWidth() / 2, H * 0.535, 2);
+titulo_s.SetOpacity(0);
 
-anillo = Image("anillo.png");
-anillo_s = Sprite(); anillo_s.SetZ(3);
+# Ondas: los tamaños se preparan una vez. Escalar en cada cuadro cargaba el procesador justo mientras arranca.
+onda = Image("onda.png");
+PASOS = 30;
+for (i = 0; i < PASOS; i++) {
+    lado_o = Math.Int((150 + 400 * i / (PASOS - 1)) * escala);
+    ondas[i] = onda.Scale(lado_o, lado_o);
+}
+for (k = 0; k < 2; k++) { onda_s[k] = Sprite(); onda_s[k].SetOpacity(0); }
+ocx = lx + gcx; ocy = ly + lado / 2;
+
+fun anima_ondas() {
+    if (paso < 24) return;
+    for (k = 0; k < 2; k++) {
+        # cada 3,2 s nace un par: el segundo sale 0,5 s después
+        c = (paso - 24 - k * 26) % 160;
+        if (paso - 24 - k * 26 < 0 || c >= 96) { onda_s[k].SetOpacity(0); }
+        else {
+            q = c / 96;
+            e = 1 - (1 - q) * (1 - q);
+            i = Math.Int(e * (PASOS - 1));
+            onda_s[k].SetImage(ondas[i]);
+            onda_s[k].SetPosition(W / 2 - ondas[i].GetWidth() / 2, ocy - ondas[i].GetHeight() / 2, 0);
+            onda_s[k].SetOpacity((1 - q) * (1 - q) * (0.42 - 0.16 * k));
+        }
+    }
+}
+
+# Estela: un brillo que recorre la línea de lado a lado y se apaga en las puntas
+pista = Image("pista.png");
+pista = pista.Scale(Math.Int(pista.GetWidth() * escala), Math.Int(pista.GetHeight() * escala));
+estela = Image("estela.png");
+estela = estela.Scale(Math.Int(estela.GetWidth() * escala), Math.Int(estela.GetHeight() * escala));
+pista_s = Sprite(pista); pista_s.SetOpacity(0);
+estela_s = Sprite(estela); estela_s.SetOpacity(0);
+barra_x = W / 2 - pista.GetWidth() / 2;
+barra_y = H * 0.822 - pista.GetHeight() / 2;
+pista_s.SetPosition(barra_x, barra_y, 3);
+barra_ok = 1;
+
+fun anima_barra() {
+    if (paso < 30 || barra_ok == 0) return;
+    v = (paso - 30) / 20; if (v > 1) v = 1;
+    pista_s.SetOpacity(v);
+    q = ((paso - 30) % 84) / 84;
+    e = q * q * (3 - 2 * q);
+    estela_s.SetPosition(barra_x + (pista.GetWidth() - estela.GetWidth()) * e, barra_y, 4);
+    estela_s.SetOpacity(v * Math.Sin(q * Math.Pi));
+}
 estado = Image.Text("Iniciando...", 1, 1, 1, 0.45, "Inter " + Math.Int(12 * escala));
 estado_s = Sprite(estado);
 estado_s.SetPosition(W / 2 - estado.GetWidth() / 2, H * 0.855, 3);
 
-angulo = 0;
 fun refresh_callback() {
     anima_logo();
-    angulo = angulo + 0.11;
-    rot = anillo.Rotate(angulo);
-    anillo_s.SetImage(rot);
-    anillo_s.SetPosition(W / 2 - rot.GetWidth() / 2, H * 0.822 - rot.GetHeight() / 2, 3);
+    anima_ondas();
+    anima_barra();
+    # el nombre aparece mientras la gota se asienta
+    if (paso >= 18 && paso <= 44) {
+        q = (paso - 18) / 26;
+        e = 1 - (1 - q) * (1 - q);
+        titulo_s.SetOpacity(e);
+        titulo_s.SetY(H * 0.535 + 14 * escala * (1 - e));
+    }
 }
 Plymouth.SetRefreshFunction(refresh_callback);
 
@@ -105,8 +156,8 @@ fun display_password_callback(prompt, n) {
     if (n == 0) { p = "Contraseña"; alfa = 0.45; }
     pt = Image.Text(p, 1, 1, 1, alfa, "Inter " + Math.Int(18 * escala));
     puntos_s.SetImage(pt); puntos_s.SetPosition(W / 2 - pt.GetWidth() / 2, H * 0.69, 5);
-    anillo_s.SetOpacity(0);
+    barra_ok = 0; pista_s.SetOpacity(0); estela_s.SetOpacity(0);
 }
-fun display_normal_callback() { aviso_s.SetOpacity(0); puntos_s.SetOpacity(0); anillo_s.SetOpacity(1); }
+fun display_normal_callback() { aviso_s.SetOpacity(0); puntos_s.SetOpacity(0); barra_ok = 1; }
 Plymouth.SetDisplayPasswordFunction(display_password_callback);
 Plymouth.SetDisplayNormalFunction(display_normal_callback);
