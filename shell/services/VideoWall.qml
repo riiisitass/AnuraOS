@@ -10,7 +10,7 @@ import "../theme"
 //   · Decodifica por hardware cuando se puede (hwdec=auto-safe), sin audio y en bucle.
 //   · Se pausa (por el socket IPC de mpv) con una ventana a pantalla completa o maximizada,
 //     en el Modo Juego, con la batería baja sin cargador o con la pantalla bloqueada.
-//   · La primera vez instala mpvpaper (≈ 8 MB con mpv; no viene en la ISO). Del video se saca
+//   · La primera vez instala mpvpaper si falta (viene en la ISO). Del video se saca
 //     un cuadro (fondo-video-….jpg) que hace de fondo fijo para el bloqueo, hyprlock y los colores.
 // Se elige con clic derecho en Archivos › «Usar como fondo animado» (ipc call wallpaper video <ruta>).
 Singleton {
@@ -34,16 +34,16 @@ Singleton {
         sock.flush()
     }
 
-    // videos disponibles: Vídeos/Fondos e Imágenes/Fondos, con su miniatura (se saca una vez)
+    // videos disponibles: Vídeos/Fondos, Imágenes/Fondos y los de AnuraOS, con su miniatura (se saca una vez)
     property var list: []                         // [{ path, name, thumb }]
     readonly property bool scanning: scan.running
     function rescan() { if (!scan.running) scan.running = true }
     Process {
         id: scan
         command: ["sh", "-c", 'c="${XDG_CACHE_HOME:-$HOME/.cache}/anura/videos"; mkdir -p "$c"; '
-            + 'for d in "$(xdg-user-dir VIDEOS 2>/dev/null)/Fondos" "$HOME/Imágenes/Fondos" "$HOME/Pictures/Wallpapers"; do find "$d" -maxdepth 1 -type f 2>/dev/null; done '
+            + 'for d in "$(xdg-user-dir VIDEOS 2>/dev/null)/Fondos" "$HOME/Imágenes/Fondos" "$HOME/Pictures/Wallpapers" "$1"; do find "$d/" -maxdepth 1 -type f 2>/dev/null; done '
             + '| grep -iE "\\.(mp4|webm|mkv|mov)$" | sort -u | head -60 | while IFS= read -r f; do t="$c/$(printf %s "$f$(stat -c %Y "$f")" | md5sum | cut -c1-32).jpg"; '
-            + '[ -s "$t" ] || ffmpeg -nostdin -y -loglevel error -ss 1 -i "$f" -frames:v 1 -vf scale=480:-2 "$t" 2>/dev/null; printf "%s\\t%s\\n" "$f" "$t"; done']
+            + '[ -s "$t" ] || ffmpeg -nostdin -y -loglevel error -ss 1 -i "$f" -frames:v 1 -vf scale=480:-2 "$t" 2>/dev/null; printf "%s\\t%s\\n" "$f" "$t"; done', "sh", Wallpaper.assetsDir]
         stdout: StdioCollector { onStreamFinished: root.list = text.split("\n").filter(l => l).map(l => { const f = l.split("\t"); return { path: f[0], name: Wallpaper.prettyName(f[0]), thumb: f[1] } }) }
     }
 
@@ -86,7 +86,21 @@ Singleton {
                     Quickshell.execDetached(["find", root.posterBase.replace(/\/[^\/]*$/, ""), "-maxdepth", "1", "-name", "fondo-video*.jpg", "!", "-name", prep.poster.split("/").pop(), "-delete"])
                 }
                 root.save()
+                if (root.mate(root.video)) Wallpaper.syncMode(root.video)
             }
+        }
+    }
+
+    // los de AnuraOS van en pareja (lago-dia.mp4, lago-noche.mp4): siguen al modo claro y oscuro
+    function mate(p) {
+        const m = p.startsWith(Wallpaper.assetsDir + "/") && p.match(/^(.*-)(dia|noche)(\.mp4)$/)
+        return m ? m[1] + (m[2] === "dia" ? "noche" : "dia") + m[3] : ""
+    }
+    Connections {
+        target: Theme
+        function onIsDarkChanged() {
+            const m = root.mate(root.video)
+            if (m && Theme.isDark !== root.video.endsWith("-noche.mp4")) root.use(m)
         }
     }
 
@@ -101,6 +115,11 @@ Singleton {
     property int fails: 0
     property bool expectExit: false     // la salida que viene la pedimos nosotros: no es una caída
     function launch() {
+        // ya hay un video andando: el mismo reproductor pasa al nuevo, sin cerrarse ni dejar la pantalla negra
+        if (video !== "" && player.running && sock.connected) {
+            sock.write(JSON.stringify({ command: ["loadfile", video, "replace"] }) + "\n"); sock.flush()
+            return
+        }
         if (player.running) { expectExit = true; player.running = false }
         sock.connected = false
         if (video === "" || fails >= 3) return

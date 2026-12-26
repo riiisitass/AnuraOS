@@ -11,7 +11,7 @@ Todo lo necesario para armar la ISO vive en este repositorio.
 | `system/` | Archivos de `/etc` (NVIDIA, zram, red, scx, ufw, logind, SDDM…) y temas del sistema: `sddm/`, `plymouth/`, `grub/`, `calamares/` |
 | `config/` | Kitty, fastfetch, prompt de bash y configs de apps (Kvantum, MangoHud, Heroic, Lutris, LibreWolf) |
 | `pkgs/` | Paquetes del repositorio `[anura]`: `anura-settings`, `anura-installer`, `anura-keyring`, `anura-hyprbars`, los de `aur/` y los de prueba en `testing/` |
-| `assets/` | `wallpapers/` (Ondas y Horizonte, de día y de noche), `branding/` (logo 5B en sus dos tamaños), `icons/` |
+| `assets/` | `wallpapers/` (Lago, Ondas y Horizonte, de día y de noche; Lago también animado), `branding/` (logo 5B en sus dos tamaños), `icons/` |
 
 Diseño: Figma «37 · Hoja de Design Tokens».
 
