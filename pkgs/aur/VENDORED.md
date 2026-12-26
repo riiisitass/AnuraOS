@@ -20,7 +20,8 @@ Uso: **R** = runtime del sistema instalado, **I** = solo instalador/ISO, **M** =
   `hicolor-icon-theme` a `depends`; namcap los marcaba como errores (`E:`) en el PKGBUILD de AUR.
 - **Parche local** `anura-particiones.patch` (`pkgrel=2.2`, Task 10), en `ChoicePage.cpp`: Calamares 3.4.2 no tiene
   opción para lo que exige §3.9, así que (1) la opción "Instalar junto a" (redimensiona NTFS) se oculta siempre;
-  (2) si os-prober encuentra Windows en el disco se oculta "Borrar disco"; y (3) en ese disco "Reemplazar" solo
+  (2) si os-prober encuentra Windows, "Borrar disco" se llama «Reemplazar Windows por AnuraOS» y avisa que borra todo
+  (desde `pkgrel=2.12`; antes se ocultaba y no había cómo quitar Windows); y (3) en ese disco "Reemplazar" solo
   acepta el espacio libre (nunca una partición existente). Al actualizar Calamares hay que rehacerlo.
 - **Particiones más claras** (`pkgrel=2.6`, mismo parche): con «Reemplazar una partición» se elige solo el espacio libre
   más grande donde cabe el sistema (si no hay, el usuario hace clic), y sobre la barra «Actual» se explica en dos pasos
