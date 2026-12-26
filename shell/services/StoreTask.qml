@@ -65,17 +65,21 @@ Singleton {
     // pantalla bloqueada la abriría: mientras tanto no los mira, y al terminar se recarga una sola vez si cambiaron.
     property bool locked: false          // lo pone modules/lock/LockScreen.qml
     readonly property bool hold: locked || active || queue.length > 0
-    property real _since: 0
+    // huella de los archivos al empezar: comparar fechas con el reloj fallaba desde el USB (con la hora atrasada todo
+    // parecía recién cambiado y el escritorio se recargaba tras cada instalación)
+    property string _print: ""
+    readonly property var _printCmd: ["sh", "-c", "find -L \"$1\" -name '*.qml' -printf '%p %s %C@\\n' | sort | cksum", "sh", Quickshell.shellDir]
+    Process { id: before; command: root._printCmd; stdout: StdioCollector { onStreamFinished: root._print = text.trim() } }
     onHoldChanged: {
         if (!hold) { settle.restart(); return }
         settle.stop()
-        if (Quickshell.watchFiles) { _since = Math.floor(Date.now() / 1000); Quickshell.watchFiles = false }
+        if (Quickshell.watchFiles) { Quickshell.watchFiles = false; _print = ""; before.running = true }
     }
     Timer { id: settle; interval: 8000; onTriggered: stale.running = true }      // da tiempo a ver el resultado
     Process {
         id: stale
-        command: ["find", "-L", Quickshell.shellDir, "-name", "*.qml", "-newerct", "@" + root._since, "-print", "-quit"]
-        stdout: StdioCollector { onStreamFinished: { if (root.hold) return; Quickshell.watchFiles = true; if (text.trim()) Quickshell.reload(false) } }
+        command: root._printCmd
+        stdout: StdioCollector { onStreamFinished: { if (root.hold) return; Quickshell.watchFiles = true; if (root._print !== "" && text.trim() !== root._print) Quickshell.reload(false) } }
     }
 
     function cancel() { if (proc.running && cancelable) proc.write("cancelar\n") }
