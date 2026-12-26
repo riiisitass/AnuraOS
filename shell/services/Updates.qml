@@ -20,6 +20,12 @@ Singleton {
     readonly property string state: updating ? (/^Instal/.test(StoreTask.phase) ? "installing" : "downloading")
         : justDone ? "done" : checking ? "searching" : failed ? "error" : !checked ? "idle" : list.length ? "found" : "none"
 
+    // las piezas del sistema no traen logo: uno según lo que son
+    function sysIcon(n) {
+        return /^(anura|ribbit|calamares)/.test(n) ? "anura-tienda" : /^(linux|amd-ucode|intel-ucode|nvidia|mesa|lib32-mesa|vulkan)/.test(n) ? "cpu"
+            : /(font|ttf|otf)/.test(n) ? "preferences-desktop-font" : /(pipewire|wireplumber|alsa|pulse)/.test(n) ? "audio-card"
+            : /(network|wpa|bluez|iwd|curl|openssh)/.test(n) ? "preferences-system-network" : "package-x-generic"
+    }
     function check(byUser) { if (byUser) { justDone = false; loud = true } if (!proc.running) proc.running = true }
     // todo el sistema de una vez, por el camino de siempre: instantánea antes, módulo NVIDIA comprobado y Flatpak
     // al final. Un paquete suelto no se actualiza solo: dejaba el sistema a medias
@@ -59,8 +65,12 @@ Singleton {
             const all = rows.filter(p => p[0] !== "I" && p[0] !== "A").map(p => p[0] === "F"
                 ? { n: p[1], id: p[2], d: p[3] ?? "", src: "flatpak", icon: apps[p[2]] ? p[2] : "package-x-generic", update: true, app: !!apps[p[2]] }    // los componentes (Mesa, GNOME) no son apps
                 : { n: p[1], id: p[1], d: p[2], src: "repo", icon: icons[p[1]] || "package-x-generic", update: true, app: !!icons[p[1]] })
+            // el firmware viene partido en unos 20 paquetes («linux-firmware-…»): se muestra como uno solo
+            const fw = all.filter(a => /^linux-firmware/.test(a.id)), rest = all.filter(a => !a.app && !/^linux-firmware/.test(a.id))
+            for (const a of rest) if (a.src === "repo") a.icon = root.sysIcon(a.id)
+            if (fw.length) rest.unshift({ n: "Firmware de tus dispositivos", id: "linux-firmware", d: fw.length === 1 ? fw[0].d : fw.length + " paquetes: Wi-Fi, gráfica, Bluetooth…", src: "repo", icon: "cpu", update: true, app: false })
             // primero las apps, con su logo; después las piezas del sistema
-            root.list = all.filter(a => a.app).concat(all.filter(a => !a.app))
+            root.list = all.filter(a => a.app).concat(rest)
             root.failed = !ok; root.checked = true; root.loud = false
             if (!ok) SystemStatus.recheckNet()
         }
