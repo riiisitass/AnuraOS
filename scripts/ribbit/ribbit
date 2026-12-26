@@ -20,8 +20,10 @@ Uso: ribbit <subcomando> [opciones]
                               Con --from, instala el repositorio [anura] copiado en un USB, sin internet.
                               Con --drivers, además reinstala los de la gráfica (cuando un juego o el HDMI falla).
   clean                       Borra paquetes viejos de la caché, huérfanos, registros y instantáneas antiguas.
-  rollback [<id>]             Vuelve a una instantánea anterior (si arrancaste desde una, a esa).
-  snapshots [--tsv]           Lista las instantáneas (id, fecha, tipo, descripción).
+  rollback [<id>] [--progreso]
+                              Vuelve a una instantánea anterior (si arrancaste desde una, a esa).
+  snapshots [--tsv | crear [<nombre>]]
+                              Lista las instantáneas (id, fecha, tipo, descripción) o crea una.
   doctor [--tsv] [--completo] Revisa el sistema: ✓ bien, ! aviso, ✗ hay que arreglarlo.
                               Con --completo, también prueba la NVIDIA con prime-run (la despierta).
   gpu [hybrid|integrated]     Muestra o cambia el modo de la gráfica (integrated: el HDMI no da imagen).
