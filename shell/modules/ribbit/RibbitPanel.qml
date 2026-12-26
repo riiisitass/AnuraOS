@@ -14,7 +14,7 @@ OverlayWindow {
 
     onOpenChanged: {
         Ribbit.panelOpen = open
-        if (open) { input.forceActiveFocus(); takeDraft(); return }
+        if (open) { input.forceActiveFocus(); takeDraft(); if (pinned) layerKeys.take(); return }
         Voice.cancel()                     // cerrado no se sigue oyendo
         if (input.text.trim()) { Ribbit.draft = input.text; input.text = "" }
     }
@@ -23,9 +23,10 @@ OverlayWindow {
     Connections { target: Ribbit; function onDraftChanged() { if (win.open) win.takeDraft() } }
     // fijado: el panel se queda a un lado y se puede seguir usando lo demás (y arrastrarle archivos)
     property bool pinned: Ribbit.panelPinned
+    onPinnedChanged: if (pinned && open) layerKeys.take()
     dismissable: true
     mask: Region { x: win.pinned ? panel.x : 0; y: win.pinned ? panel.y : win.topZone; width: win.pinned ? panel.width : win.width; height: win.pinned ? panel.height : Math.max(0, win.height - win.topZone - win.bottomZone) }
-    WlrLayershell.keyboardFocus: !win.open ? WlrKeyboardFocus.None : win.pinned ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
+    WlrLayershell.keyboardFocus: !win.open ? WlrKeyboardFocus.None : win.pinned ? layerKeys.mode : WlrKeyboardFocus.Exclusive
     property int hist: -1                 // ↑/↓ recorren lo que ya preguntaste
 
     function submit() {
@@ -328,4 +329,5 @@ OverlayWindow {
         stdout: StdioCollector { onStreamFinished: { const p = text.trim(); if (p) Doc.open(p, ""); Overlays.open("ribbit-panel") } }
         onExited: win.working = false
     }
+    LayerKeys { id: layerKeys; enabled: win.pinned }
 }
