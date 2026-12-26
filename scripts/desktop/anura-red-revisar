@@ -1,0 +1,50 @@
+#!/bin/bash
+# AnuraOS: por qué no hay internet, contado en simple. Lo usa Ribbit cuando se le pregunta por la conexión.
+# Mira el estado de ahora (tarjeta, router, internet, nombres) y lo que quedó en los registros de las últimas 2 horas.
+export LC_ALL=C
+di() { printf '%s\n' "$*"; }
+dev=$(ip -4 route show default | awk '{ for (i = 1; i < NF; i++) if ($i == "dev") { print $(i + 1); exit } }')
+gw=$(ip -4 route show default | awk '{ for (i = 1; i < NF; i++) if ($i == "via") { print $(i + 1); exit } }')
+wifi=$(nmcli -t -f DEVICE,TYPE dev 2>/dev/null | awk -F: '$2 == "wifi" { print $1; exit }')
+reg=$(journalctl -q -b --since -2h --no-pager -o short -u NetworkManager -u wpa_supplicant -t anura-wifi 2>/dev/null; journalctl -q -k -b --since -2h --no-pager -o short 2>/dev/null | grep -E 'mt79|mt76|iwlwifi|rtw|ath1|wlan|wlp|wlo')
+cuenta() { grep -cE "$1" <<<"$reg"; }
+hora() { grep -E "$1" <<<"$reg" | tail -n 1 | awk '{ print substr($3, 1, 5) }'; }
+
+# ── ahora ──
+bien=0
+if [[ -z $dev ]]; then
+    if [[ $(nmcli radio wifi 2>/dev/null) == disabled ]]; then di "El Wi-Fi está apagado. Enciéndelo en el centro de control o pídeme «enciende el wifi»."
+    elif nmcli -t -f TYPE,STATE dev 2>/dev/null | grep -qE '^(wifi|ethernet):connected$'; then di "Figuras conectado, pero el equipo se quedó sin salida a internet: el router no le dio una ruta. Apaga y enciende el Wi-Fi (o desconecta el cable) para pedirla de nuevo."
+    elif [[ -z $wifi ]]; then di "El equipo no ve ninguna tarjeta Wi-Fi ni un cable conectado."
+    else di "Ahora no hay conexión: el Wi-Fi está encendido pero sin una red que funcione."; fi
+else
+    red=$(nmcli -g GENERAL.CONNECTION dev show "$dev" 2>/dev/null); nombre=${red:+ a «$red»}
+    if [[ -d /sys/class/net/$dev/wireless ]]; then
+        s=$(nmcli -t -f IN-USE,SIGNAL dev wifi list --rescan no 2>/dev/null | awk -F: '$1 == "*" { print $2; exit }')
+        [[ -n $s ]] && nombre+=" con $s % de señal"
+    fi
+    ping -q -c 2 -i 0.3 -W 2 1.1.1.1 >/dev/null 2>&1 || ping -q -c 2 -i 0.3 -W 2 8.8.8.8 >/dev/null 2>&1; fuera=$?
+    timeout 5 getent ahostsv4 archlinux.org >/dev/null 2>&1; nombres=$?
+    if ((fuera == 0 && nombres == 0)); then bien=1; di "Ahora tienes internet: estás conectado$nombre."
+    elif ((nombres == 0)) && curl -s -o /dev/null --max-time 6 https://archlinux.org; then bien=1; di "Ahora tienes internet: estás conectado$nombre."
+    elif ((fuera == 0)); then di "Hay internet, pero no se encuentran las páginas por su nombre: falla el DNS. Puedes cambiarlo en Personalizar › Red."
+    elif [[ -n $gw ]] && { ping -q -c 2 -i 0.3 -W 2 "$gw" >/dev/null 2>&1 || ip neigh show "$gw" | grep -qE 'REACHABLE|DELAY'; }; then
+        di "Estás conectado$nombre y el router responde, pero no llega internet: el corte es del router o de tu proveedor. Si el celular anda con la misma red, reinicia el router."
+    else di "Estás conectado$nombre, pero el router no responde: se perdió el enlace entre la tarjeta y el router. Apaga y enciende el Wi-Fi para reconectar."; fi
+    [[ -n ${s:-} ]] && ((s < 35)) && di "La señal es débil: acércate al router o usa la red de 2,4 GHz."
+fi
+
+# ── qué pasó ──
+f=()
+add() { local n; n=$(cuenta "$1"); ((n)) && f+=("• $2 (a las $(hora "$1")$( ((n > 1)) && printf ', %s veces' "$n"))"); }
+add 'reiniciando la tarjeta' 'Reinicié la tarjeta Wi-Fi porque dejó de responder'
+add 'el router no responde' 'El router dejó de responder y reconecté solo'
+add 'Reject scan trigger' 'La tarjeta se trabó buscando redes'
+add '(mt79[0-9]+e|mt76|iwlwifi|rtw[0-9_a-z]*|ath1[0-2]k).*(timeout|timed out|failed|chip reset|SW error)' 'El controlador de la tarjeta Wi-Fi falló'
+add 'WRONG_KEY|no-secrets|4-Way Handshake failed' 'La red rechazó la contraseña'
+add 'ssid-not-found|CTRL-EVENT-NETWORK-NOT-FOUND' 'La red dejó de verse'
+add 'ip-config-unavailable|dhcp4.*(timed out|timeout)' 'El router no entregó una dirección'
+add 'CTRL-EVENT-DISCONNECTED' 'El Wi-Fi se desconectó'
+if ((${#f[@]})); then di ""; di "Esto encontré en los registros de las últimas 2 horas:"; printf '%s\n' "${f[@]}"
+elif ((bien)); then di ""; di "En los registros de las últimas 2 horas no hay fallos de la tarjeta ni desconexiones, así que lo más probable es que el corte fuera del router o del proveedor."; fi
+exit 0

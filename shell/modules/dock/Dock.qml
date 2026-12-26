@@ -126,6 +126,10 @@ PanelWindow {
         if (app.id === "trash") { Quickshell.execDetached(["thunar", "trash:///"]); return }
         const w = windowsOf(app)
         if (w.length) {
+            // el segundo clic de un doble clic deshacía el primero: la ventana volvía y se escondía otra vez
+            const now = Date.now()
+            if (app.id === _lastApp && now - _lastAt < 450) return
+            _lastApp = app.id; _lastAt = now
             // minimizadas primero: clic en el ícono las trae de vuelta al escritorio actual
             const hidden = w.filter(minimized)
             if (hidden.length) { hidden.forEach(restore); return }   // restore() ya le da el foco
@@ -137,6 +141,8 @@ PanelWindow {
         }
         launch(app, src)
     }
+    property string _lastApp: ""
+    property real _lastAt: 0
     function hyprOf(t) { return Hyprland.toplevels.values.find(h => h.wayland === t) ?? null }
     function minimized(t) { const h = hyprOf(t); return !!(h && h.workspace && h.workspace.name.indexOf("special:minimizadas") === 0) }
     function restore(t) {
@@ -242,7 +248,7 @@ PanelWindow {
         function build() { return !app ? [] : dock.windowsOf(app).map(t => (
             { t: (t.title || app.label) + (dock.minimized(t) ? "  (minimizada)" : ""), i: t.activated ? "object-select-symbolic" : "window-symbolic",
               a: () => dock.focusWin(t) })).concat([
-            { t: menu.wins ? "Nueva ventana" : "Abrir", i: "window-new-symbolic", show: dock.canLaunch(menu.app), a: () => dock.launch(menu.app) },
+            { t: menu.wins ? "Nueva ventana" : "Abrir", i: "window-new-symbolic", show: dock.canLaunch(menu.app) && !(menu.wins && menu.app.id === "installer"), a: () => dock.launch(menu.app) },
             { t: menu.wins > 1 ? "Cerrar " + menu.wins + " ventanas" : "Cerrar", i: "window-close-symbolic", show: menu.wins > 0,
               a: () => dock.windowsOf(menu.app).forEach(t => t.close()) },
             { t: "Salir de " + menu.app.label, i: "application-exit-symbolic", show: menu.running && (AppProc.binOf(menu.app) !== "" || dock.windowsOf(menu.app).length > 0),

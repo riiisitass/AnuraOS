@@ -1,0 +1,15 @@
+#!/bin/sh
+# AnuraOS: los botones − □ × de la barra de las ventanas (hyprbars).
+#   anura-boton min|max|cerrar
+# Actúa sobre la ventana con foco. Tras un clic ignora otro por un momento: al minimizar o cerrar, la ventana de atrás
+# recibe el foco con sus botones en el mismo sitio, y el segundo clic la agrandaba o la cerraba a ella.
+case ${1:-} in
+min) a="hl.dsp.window.move({ workspace = 'special:minimizadas', follow = false })" ;;
+max) a="hl.dsp.window.fullscreen({ mode = 'maximized' })" ;;
+cerrar) a="hl.dsp.window.close()" ;;
+*) echo "Uso: anura-boton min|max|cerrar" >&2; exit 2 ;;
+esac
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/anura-boton"
+flock -n 9 || exit 0
+hyprctl dispatch "$a" >/dev/null 9>&-
+sleep 0.6 9>&-
