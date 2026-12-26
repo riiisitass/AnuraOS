@@ -273,7 +273,7 @@ PanelWindow {
         id: centerIsland
         // con el widget de reloj en el escritorio se puede ocultar (salvo con Ribbit activo)
         // (al quitar el widget de reloj vuelve sola, y con música sonando aparece igual)
-        visible: !(Desk.hideIslandClock && Desk.has("clock")) || bar.ribbitActive || Media.playing
+        visible: !(Desk.hideIslandClock && Desk.has("clock")) || bar.ribbitActive || (Media.playing && Media.isSong)
         elevated: true
         radius: Theme.radiusFull
         anchors.horizontalCenter: parent.horizontalCenter
@@ -283,7 +283,7 @@ PanelWindow {
         // Frame 19A: con música sonando la isla muestra carátula, título y ecualizador
         // isla dinámica: al cambiar volumen o brillo, la isla se abre con el nivel (en vez de la píldora lateral)
         readonly property bool osd: OsdState.showing && !bar.ribbitActive
-        readonly property bool music: Media.playing && !bar.ribbitActive && !osd
+        readonly property bool music: Media.playing && Media.isSong && !bar.ribbitActive && !osd
         Component.onCompleted: OsdState.islandAvailable = Qt.binding(() => centerIsland.visible)
         readonly property real targetWidth: bar.ribbitActive ? ribbitRow.implicitWidth + Theme.space6 * 2
                                           : osd ? 260
