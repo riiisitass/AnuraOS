@@ -35,6 +35,8 @@ cmd_clean() {
     # sin configuración «root» (sesión en vivo, o instalado sin btrfs) no hay instantáneas que borrar
     if [[ -e /etc/snapper/configs/root ]]; then
         snapper -c root cleanup number || ribbit_aviso "snapper cleanup falló."
+        # shellcheck source=/dev/null
+        . "$RIBBIT_LIB/rollback.sh"; ribbit_rollback_limpiar
     else
         ((RIBBIT_PROGRESO)) || ribbit_say info "No hay instantáneas configuradas: nada que borrar."
     fi
