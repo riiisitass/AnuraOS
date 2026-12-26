@@ -35,14 +35,32 @@
 +        : QStringLiteral( "Este disco tiene Windows: AnuraOS solo se instala en el <strong>espacio libre</strong>. "
 +                          "Elige el espacio sin asignar que dejaste al encoger C: desde Windows. " );
 +    return base
-+        + QStringLiteral( "Si no hay, primero <strong>encoge C: desde Windows</strong> (Administración de discos → "
-+                          "Reducir volumen) y vuelve a abrir el instalador, o elige <strong>Particionado "
-+                          "manual</strong> arriba." );
++        + QStringLiteral( "Para quedarte con los dos, <strong>encoge C: desde Windows</strong> (Administración de discos → "
++                          "Reducir volumen) y vuelve a abrir el instalador. Si ya no quieres Windows, elige "
++                          "<strong>Reemplazar Windows</strong>." );
 +}
  using Calamares::Partition::PartitionIterator;
  using Calamares::Widgets::PrettyRadioButton;
  using InstallChoice = Config::InstallChoice;
-@@ -560,6 +591,64 @@
+@@ -449,6 +480,17 @@
+     {
+         m_lastSelectedDeviceIndex = m_drivesCombo->currentIndex();
+         m_config->setInstallChoice( m_config->initialInstallChoice() );
++        // AnuraOS: si en este disco no se puede instalar en una partición, esa opción no se ofrece y tampoco va elegida:
++        // la guía pedía hacer clic en la barra y «Siguiente» no se activaba nunca.
++        if ( m_config->installChoice() == InstallChoice::Replace && m_replaceButton->isHidden() )
++        {
++            m_config->setInstallChoice( InstallChoice::NoChoice );
++            if ( anuraHasWindows( getOsproberEntriesForDevice( selectedDevice() ) ) )
++            {
++                m_messageLabel->setText( anuraSinEspacioLibre( true ) );
++                m_messageLabel->show();
++            }
++        }
+         checkInstallChoiceRadioButton( m_config->installChoice() );
+     }
+ 
+@@ -560,6 +602,64 @@
          {
              m_beforePartitionBarsView->selectionModel()->setCurrentIndex( priorSelection, QItemSelectionModel::Select );
          }
@@ -107,7 +125,7 @@
          break;
  
      case InstallChoice::Alongside:
-@@ -717,7 +806,10 @@
+@@ -717,7 +817,10 @@
                  efiSystemPartitions.first(),
                  Calamares::JobQueue::instance()->globalStorage()->value( "efiSystemPartition" ).toString() );
          }
@@ -119,7 +137,7 @@
          {
              PartitionInfo::setMountPoint(
                  efiSystemPartitions.at( m_efiComboBox->currentIndex() ),
-@@ -807,6 +899,39 @@
+@@ -807,6 +910,39 @@
          return;
      }
  
@@ -159,7 +177,7 @@
      // Reset state on selection regardless of whether this will be used.
      m_reuseHomeCheckBox->setChecked( false );
  
-@@ -1164,7 +1289,17 @@
+@@ -1164,7 +1300,17 @@
              m_beforePartitionLabelsView->setSelectionFilter( filter );
  
              m_selectLabel->show();
@@ -178,35 +196,17 @@
          }
  
          break;
-@@ -1430,6 +1565,15 @@
+@@ -1430,6 +1576,9 @@
          force_uncheck( m_grp, m_eraseButton );
      }
  
-+    // AnuraOS (§3.9): el instalador nunca redimensiona particiones (el espacio se libera desde
-+    // Windows) y no ofrece "Borrar disco" si os-prober encontró Windows en este disco.
++    // AnuraOS (§3.9): el instalador nunca redimensiona particiones (el espacio se libera desde Windows).
 +    force_uncheck( m_grp, m_alongsideButton );
-+    if ( anuraHasWindows( osproberEntriesForCurrentDevice ) )
-+    {
-+        cDebug() << "AnuraOS: Windows en el disco; se oculta 'Borrar disco'.";
-+        force_uncheck( m_grp, m_eraseButton );
-+    }
 +
      bool isEfi = PartUtils::isEfiSystem();
      bool efiSystemPartitionFound = !m_core->efiSystemPartitions().isEmpty();
  
-@@ -1453,7 +1597,10 @@
-         cWarning() << "Partition table" << PartitionTable::tableTypeToName( tableType )
-                    << "does not match the requirement " << m_config->partitionTableTypes().join( ',' )
-                    << ", ENABLING erase feature and DISABLING alongside, replace and manual features.";
--        m_eraseButton->show();
-+        if ( !anuraHasWindows( osproberEntriesForCurrentDevice ) )
-+        {
-+            m_eraseButton->show();
-+        }
-         m_alongsideButton->hide();
-         m_replaceButton->hide();
-         m_somethingElseButton->hide();
-@@ -1519,6 +1666,20 @@
+@@ -1519,6 +1668,20 @@
              cDebug() << "No partition selected for alongside or replace";
              return false;
          }
@@ -227,6 +227,24 @@
          break;
      case InstallChoice::Erase:
      case InstallChoice::Manual:
+@@ -1818,4 +1981,17 @@
+     {
+         cWarning() << "Invalid osprober count, labels and buttons not updated.";
+     }
++
++    // AnuraOS: con Windows en el disco, «Borrar disco» dice lo que hace. Nunca viene elegido de antemano.
++    // Los textos se piden también antes de conocer los discos (m_core todavía nulo).
++    if ( m_core && selectedDevice() && anuraHasWindows( getOsproberEntriesForDevice( selectedDevice() ) ) )
++    {
++        m_eraseButton->setText(
++            QStringLiteral( "<strong>Reemplazar Windows por AnuraOS</strong><br/>Borra <font color=\"#ef4444\">Windows y "
++                            "todos los archivos de este disco</font>, también los programas y la partición de "
++                            "recuperación. No se puede deshacer: respalda antes lo que quieras conservar." ) );
++        m_replaceButton->setText(
++            QStringLiteral( "<strong>Instalar junto a Windows</strong><br/>Usa el espacio libre que dejaste al encoger C:. "
++                            "Windows y tus archivos no se tocan." ) );
++    }
+ }
 --- a/src/modules/partition/gui/PartitionLabelsView.cpp
 +++ b/src/modules/partition/gui/PartitionLabelsView.cpp
 @@ -87,7 +87,11 @@
