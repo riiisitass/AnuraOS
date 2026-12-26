@@ -54,12 +54,13 @@ OverlayWindow {
             reboot:   "exec systemctl reboot",
             poweroff: "exec systemctl poweroff",
             suspend:  "exec systemctl suspend",
+            tasks:    "exec missioncenter",
         }[a]
         Quickshell.execDetached(["sh", "-c", "sleep 0.2; " + cmd])
     }
 
     onKeyPressed: event => {
-        const k = { [Qt.Key_L]: "lock", [Qt.Key_C]: "logout", [Qt.Key_R]: "reboot", [Qt.Key_A]: "poweroff", [Qt.Key_S]: "suspend", [Qt.Key_W]: "windows" }[event.key]
+        const k = { [Qt.Key_L]: "lock", [Qt.Key_C]: "logout", [Qt.Key_R]: "reboot", [Qt.Key_A]: "poweroff", [Qt.Key_S]: "suspend", [Qt.Key_W]: "windows", [Qt.Key_T]: "tasks" }[event.key]
         if (k && (k !== "windows" || win.hasWindows)) { win.run(k); event.accepted = true }
     }
 
@@ -195,6 +196,8 @@ OverlayWindow {
                 model: [
                     { a: "cancel",  t: "Cancelar",            k: "Esc", i: "" },
                     { a: "suspend", t: "Suspender",           k: "S",   i: "weather-clear-night-symbolic" },
+                    // lo que busca quien viene de Windows al apretar Ctrl+Alt+Supr
+                    { a: "tasks",   t: "Administrador de tareas", k: "T", i: "utilities-system-monitor-symbolic" },
                     { a: "windows", t: "Reiniciar en Windows", k: "W",  i: "system-reboot-symbolic" }
                 ].filter(b => b.a !== "windows" || win.hasWindows)
                 Rectangle {

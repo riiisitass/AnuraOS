@@ -5,6 +5,7 @@ import Quickshell.Hyprland
 import "../../theme"
 import "../../components"
 import "../../services"
+import "../../services/WinWords.js" as WinWords
 
 // Menú Inicio / Lanzador (Figma Frame 8): buscador, píldoras de categoría,
 // grilla de 6 columnas con las apps reales y pie con usuario, Ajustes y Apagar.
@@ -106,10 +107,10 @@ OverlayWindow {
         { name: "Bóveda", where: "Carpeta cifrada", icon: "folder-locked-symbolic", k: "boveda privado cifrado secreto vault contraseña carpeta", run: () => Overlays.open("boveda") },
         { name: "Conectar el celular", icon: "phone-symbolic", k: "celular telefono movil android iphone qr enviar fotos archivos texto musica volumen control remoto wifi", run: () => Overlays.open("companion") },
         { name: "Clips", icon: "media-record-symbolic", k: "clips repeticion grabaciones videos recortar cortar discord gameplay", run: () => Overlays.app("clips") },
-        { name: "Personalizar", icon: "preferences-system-symbolic", k: "ajustes configuracion preferencias personalizar settings", run: () => Overlays.app("personalizar", "resumen") },
+        { name: "Personalizar", icon: "preferences-system-symbolic", k: "ajustes configuracion preferencias personalizar settings panel control", run: () => Overlays.app("personalizar", "resumen") },
         { name: "Atajos de teclado", where: "Hoja de atajos", icon: "input-keyboard-symbolic", k: "atajos teclado shortcuts", run: () => Overlays.open("keys") },
         { name: "Portapapeles", where: "Portapapeles", icon: "edit-paste-symbolic", k: "portapapeles copiado clipboard", run: () => Overlays.open("clipboard") },
-        { name: "Captura de pantalla", where: "Captura", icon: "camera-photo-symbolic", k: "captura pantallazo screenshot", run: () => Overlays.capture() },
+        { name: "Captura de pantalla", where: "Captura", icon: "camera-photo-symbolic", k: "captura pantallazo screenshot recortes recorte snipping tool imprimir pantalla", run: () => Overlays.capture() },
         { name: "Captura en 5 segundos", icon: "camera-photo-symbolic", k: "captura pantallazo temporizador espera retraso", run: () => Quickshell.execDetached(["anura-screenshot", "espera", "5"]) },
         { name: "Grabar pantalla", where: "Captura", icon: "media-record-symbolic", k: "grabar video pantalla record", run: () => SystemStatus.toggleRecord() },
         { name: Theme.isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro", icon: Theme.isDark ? "weather-clear-symbolic" : "weather-clear-night-symbolic", k: "modo claro oscuro tema apariencia dark light", run: () => ThemeFade.toggle() },
@@ -174,7 +175,11 @@ OverlayWindow {
         { name: "Apagar en 1 hora", icon: "system-shutdown-symbolic", k: "apagar programar temporizador hora 60 dormir pelicula", run: () => offIn(60, "1 hora") },
         { name: "Cancelar el apagado", icon: "system-shutdown-symbolic", k: "cancelar apagado programado temporizador", run: () => Notifs.run(["sh", "-c", "[ -e /run/systemd/shutdown/scheduled ] && shutdown -c"], ["Apagado cancelado", "", "system-shutdown-symbolic"], ["No hay ningún apagado programado", "", "system-shutdown-symbolic"]) },
         { name: "Impresoras", where: "Ajustes de impresión", icon: "printer-symbolic", k: "impresora imprimir escaner cups printer", run: sh("system-config-printer") },
-        { name: "Administrador de tareas", where: "Mission Center", icon: "utilities-system-monitor-symbolic", k: "tareas procesos memoria cpu monitor", run: sh("missioncenter") }
+        { name: "Administrador de tareas", where: "Mission Center", icon: "utilities-system-monitor-symbolic", k: "tareas procesos memoria cpu monitor taskmgr task manager", run: sh("missioncenter") },
+        { name: "Quitar programas", where: "Anura Store › Instaladas", icon: "user-trash-symbolic", k: "agregar quitar programas desinstalar eliminar aplicaciones caracteristicas uninstall", run: () => Overlays.app("store", "instaladas") },
+        { name: "Buscar actualizaciones", where: "Anura Store › Actualizaciones", icon: "software-update-available-symbolic", k: "actualizar actualizaciones sistema windows update", run: () => Overlays.app("store", "actualizaciones") },
+        { name: "Puntos de restauración", where: "Personalizar › Salud del sistema", icon: "document-revert-symbolic", k: "restaurar sistema punto restauracion volver atras anterior instantanea deshacer", run: () => Overlays.app("personalizar", "salud") },
+        { name: "Salud del sistema", where: "Personalizar › Salud del sistema", icon: "dialog-information-symbolic", k: "solucionar problemas diagnostico reparar administrador dispositivos drivers controladores", run: () => Overlays.app("personalizar", "salud") }
     ].map(a => Object.assign(a, { action: true, id: "accion:" + a.name }))
 
     // ── Archivos de la carpeta personal (find, al dejar de escribir) ──
@@ -253,7 +258,16 @@ OverlayWindow {
         if (query) {
             const q = norm(query)
             const apps = appResults
-            const acts = actions.filter(a => norm(a.name).includes(q) || norm(a.k).split(" ").some(w => w.startsWith(q)))
+            // cada palabra cuenta por separado («panel de control», «agregar o quitar programas»)
+            const qw = q.split(/\s+/).filter(w => w && !["de", "del", "la", "el", "los", "las", "o", "y", "un", "una", "en"].includes(w))
+            const acts = actions.filter(a => {
+                if (norm(a.name).includes(q)) return true
+                const kw = norm(a.k + " " + a.name).split(" ")
+                return qw.length > 0 && qw.every(w => kw.some(x => x.startsWith(w)))
+            })
+            // nombres de Windows: «paint», «word», «mi pc»…
+            const winIds = WinWords.ids(q), winStore = WinWords.store(q)
+            const same = !winIds.length ? [] : allApps.filter(e => !apps.includes(e) && winIds.some(i => e.id.toLowerCase().includes(i))).slice(0, 3)
             // si no hay nada, al menos buscar en la web
             const web = q.length >= 2 ? [{ name: "Buscar «" + query + "» en la web", icon: "web-browser-symbolic", action: true, id: "web",
                                           run: () => Quickshell.execDetached(["xdg-open", "https://duckduckgo.com/?q=" + encodeURIComponent(query)]) }] : []
@@ -271,12 +285,12 @@ OverlayWindow {
                           run: () => Quickshell.execDetached(["anura-tarea", "--titulo", "Comando", "--comando", "--", "sh", "-c", raw.replace(/^>\s*/, "")]) }]
             const w = openWindows(q)
             // una app que no está instalada: primero la Tienda y después la web
-            const shop = apps.length || q.length < 3 ? [] : storeApps.filter(a => norm(a.name).startsWith(q)).slice(0, 3)
+            const shop = q.length < 3 ? [] : storeApps.filter(a => (!apps.length && norm(a.name).startsWith(q)) || (!same.length && winStore.includes(a.name))).slice(0, 3)
                 .map(a => ({ name: "Instalar " + a.name, where: "Anura Store", icon: a.icon, action: true, id: "tienda:" + a.name, run: () => Overlays.app("store", a.name) }))
-            if (q.length >= 2 && !shop.length && !apps.length && !direct.length && !timerHits.length)
+            if (q.length >= 2 && !shop.length && !apps.length && !same.length && !direct.length && !timerHits.length)
                 web.unshift({ name: "Buscar «" + query + "» en Anura Store", icon: "system-software-install-symbolic", action: true, id: "tienda",
                               run: () => Overlays.app("store", query.trim()) })
-            return timerHits.concat(direct, w.top, apps, w.rest, shop, acts, fileHits, web)
+            return timerHits.concat(direct, w.top, same, apps, w.rest, shop, acts, fileHits, web)
         }
         return appResults
     }
@@ -791,7 +805,7 @@ OverlayWindow {
                 Repeater {
                     model: [
                         { t: "Abrir", i: "media-playback-start-symbolic", a: () => win.launch(appMenu.entry) },
-                        { t: "Abrir con FPS (MangoHud)", i: "utilities-system-monitor-symbolic", a: () => win.launchWith(appMenu.entry, ["mangohud"]), game: true },
+                        { t: "Abrir con FPS (MangoHud)", i: "utilities-system-monitor-symbolic", a: () => win.launchWith(appMenu.entry, ["env", "MANGOHUD_CONFIG=read_cfg,no_display=0", "mangohud"]), game: true },
                         { t: "Abrir en gamescope", i: "input-gaming-symbolic", a: () => win.launchWith(appMenu.entry, ["gamescope", "-f", "-F", "fsr", "--", "anura-dgpu-run"]), game: true },
                         { t: appMenu.entry && Pins.has(appMenu.entry.id) ? "Quitar del dock" : "Fijar en el dock", i: "view-pin-symbolic", a: () => Pins.toggle(appMenu.entry.id) },
                         { t: "Ocultar del lanzador", i: "view-conceal-symbolic", a: () => { const e = appMenu.entry; Prefs.set("hiddenApps", Prefs.hiddenApps.concat([e.id])); Notifs.toast("Oculta del lanzador", e.name + " · se vuelve a mostrar en Personalizar › Menú Inicio", "view-conceal-symbolic") } },
