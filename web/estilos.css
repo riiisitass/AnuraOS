@@ -426,8 +426,7 @@ body.lb-open .buddy { display: none; }
 
 /* ---------- Ribbit 2.0 ---------- */
 .rib { padding-block: var(--section); }
-.rib__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 430px); gap: clamp(40px, 7vw, 104px); align-items: center; }
-.rib__list { list-style: none; padding: 0; display: grid; gap: 10px; margin: 36px 0 0; }
+.rib__list { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin: 36px 0 0; }
 .rib__item {
   display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 16px; align-items: start; padding: 16px 20px;
   border-radius: var(--r-m); background: var(--plane); box-shadow: 0 0 0 1px rgba(255,255,255,.06) inset;
@@ -436,15 +435,9 @@ body.lb-open .buddy { display: none; }
 .rib__item strong { display: block; font-size: 18px; font-weight: 600; letter-spacing: -.015em; }
 .rib__item span { display: block; margin-top: 4px; color: var(--muted); font-size: 15.5px; line-height: 1.5; }
 .rib__note { margin-top: 24px; max-width: 58ch; color: var(--muted); font-size: 15px; }
-.rib__stage { position: relative; aspect-ratio: 950 / 1605; width: 100%; max-width: 412px; margin-inline: auto; }
-.rib__shot {
-  display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 22px;
-  box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 40px 80px -30px rgba(0,0,0,.8);
-}
 @media (max-width: 960px) {
-  .rib__grid { grid-template-columns: minmax(0, 1fr); }
+  .rib__list { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .rib__item { padding: 14px 16px; }
-  .rib__stage { max-width: 340px; }
 }
 
 /* ---------- instalar ---------- */
