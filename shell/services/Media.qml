@@ -70,6 +70,15 @@ Singleton {
     }
     readonly property real position: holdAt >= 0 ? holdAt : (player?.position ?? 0)
     readonly property bool active: player !== null
+    // ¿es música? Los navegadores también anuncian videos, y la isla se abría con cualquiera de YouTube. Un video no trae
+    // álbum; una canción sí, o viene de un sitio de música o de un canal de artista
+    readonly property bool isSong: {
+        const p = player
+        if (!p) return false
+        if (p.trackAlbum || /( - Topic|VEVO)$/i.test(p.trackArtist || "")) return true
+        if (/(music\.youtube|open\.spotify|soundcloud|deezer|tidal|bandcamp|music\.apple|music\.amazon)\./i.test(((p.metadata || {})["xesam:url"] || "") + ".")) return true
+        return !/firefox|mozilla|librewolf|chrom|brave|vivaldi|edge|opera|zen|floorp|mpv|vlc|celluloid|totem|showtime|haruna/i.test((p.identity || "") + " " + (p.desktopEntry || ""))
+    }
     readonly property string title: player ? (player.trackTitle || (player.isPlaying ? "Reproduciendo" : "En pausa")) : "Nada sonando"
     readonly property string artist: {
         if (!player) return "Abre música o un video"
