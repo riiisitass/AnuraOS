@@ -1,0 +1,23 @@
+#!/bin/sh
+# AnuraOS: mandos conectados, uno por línea: nombre<TAB>usb|bluetooth|otro<TAB>batería (0-100, vacío si no la informa)<TAB>1 si carga
+# La batería sale del propio mando (el mismo dispositivo del kernel), así que nunca es la de otro aparato.
+for j in /sys/class/input/js*; do
+    [ -e "$j/device/name" ] || continue
+    # tabletas gráficas y algunos ratones también aparecen como «js»: manda la clasificación de udev
+    u=/run/udev/data/c$(cat "$j/dev")
+    grep -q '^E:ID_INPUT_JOYSTICK=1' "$u" 2>/dev/null || continue
+    grep -qE '^E:ID_INPUT_(MOUSE|TABLET|TOUCHPAD|KEYBOARD)=1' "$u" && continue
+    # los mandos virtuales que crea Steam Input repiten uno real
+    case $(readlink -f "$j") in */devices/virtual/input/*) continue ;; esac
+    nombre=$(tr '\t' ' ' < "$j/device/name"); bateria=; carga=0
+    case $(cat "$j/device/id/bustype" 2>/dev/null) in 0003) via=usb ;; 0005) via=bluetooth ;; *) via=otro ;; esac
+    for p in "$j"/device/device/power_supply/*; do
+        [ -d "$p" ] || continue
+        bateria=$(cat "$p/capacity" 2>/dev/null)
+        # algunos solo dicen el nivel en palabras
+        [ -n "$bateria" ] || case $(cat "$p/capacity_level" 2>/dev/null) in Full) bateria=100 ;; High) bateria=75 ;; Normal) bateria=50 ;; Low) bateria=20 ;; Critical) bateria=5 ;; esac
+        case $(cat "$p/status" 2>/dev/null) in Charging | Full) carga=1 ;; esac
+        break
+    done
+    printf '%s\t%s\t%s\t%s\n' "$nombre" "$via" "$bateria" "$carga"
+done
