@@ -2,9 +2,9 @@
 # AnuraOS · Clips: lista, recorta y achica los videos de Vídeos › Clips (Alt+F10) y Vídeos › Grabaciones.
 #   anura-clips lista                          una línea JSON por video, el más nuevo primero
 #   anura-clips recortar <video> <desde> <hasta>   copia ese tramo sin recodificar (instantáneo, misma calidad)
-#   anura-clips discord  <video> <desde> <hasta>   lo deja en menos de 10 MB (escribe «avance 0-100»)
+#   anura-clips discord  <video> <desde> <hasta>   lo deja en menos de 10 MB, con la gráfica si puede (escribe «avance 0-100»)
 # Los dos últimos terminan con «ok <archivo>» o «error <motivo>». El original nunca se toca.
-import hashlib, json, os, shutil, signal, subprocess, sys, tempfile
+import glob, hashlib, json, os, shutil, signal, subprocess, sys, tempfile
 
 LIMITE = 10_000_000          # Discord sin Nitro
 EXT = (".mp4", ".mkv", ".webm", ".mov")
@@ -114,38 +114,76 @@ def recortar():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def codificadores():
+    """Del más rápido al de siempre: NVIDIA, la gráfica AMD o Intel y, si ninguna puede, el procesador."""
+    if os.path.exists("/dev/nvidiactl") or os.path.exists("/usr/lib/wsl/lib/libnvidia-encode.so.1"):
+        yield "nvenc", ""
+    for n in sorted(glob.glob("/dev/dri/renderD*")):
+        yield "vaapi", n
+    yield "x264", ""
+
+
+llegado = 0
+
+
+def convertir(orden, dur, desde, hasta):
+    """Corre ffmpeg y va diciendo el avance entre esos dos porcentajes. False si falló."""
+    global llegado
+    pr = subprocess.Popen(orden, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True)
+    hijos.append(pr)
+    for l in pr.stdout:
+        if l.startswith("out_time_us=") and l[12:].strip().isdigit():
+            # si hay que repetir (se pasó de peso o la gráfica no pudo), la barra espera en vez de volver atrás
+            llegado = max(llegado, min(99, desde + int(l[12:]) / 1e6 / dur * (hasta - desde)))
+            di("avance %d" % llegado)
+    return pr.wait() == 0
+
+
 def achicar(limite, sufijo):
     f, m, a, b = tramo()
     dur, sonido = b - a, 96_000 if m[3] else 0
     fin = libre(f, sufijo)
     tmp = tempfile.mkdtemp(prefix=".anura-clips-", dir=os.path.dirname(f))
     try:
-        p, margen = os.path.join(tmp, "v.mp4"), 0.94
-        for intento in range(3):
-            tasa = int(limite * 8 * margen / dur) - sonido
-            if tasa < 150_000:
-                salir("Es muy largo para %d MB: elige un tramo más corto" % round(limite / 1e6))
-            tasa = min(tasa, 12_000_000)
-            # menos píxeles cuando hay pocos bits: se ve mejor que el mismo tamaño lleno de cuadros
-            alto = min(m[2], 1080 if tasa > 4_000_000 else 720 if tasa > 1_500_000 else 480 if tasa > 600_000 else 360)
-            comun = ["ffmpeg", "-v", "error", "-nostats", "-y", "-ss", f"{a:.3f}", "-t", f"{dur:.3f}", "-i", f, "-map", "0:v:0"]
-            video = ["-vf", f"scale=-2:{alto - alto % 2},fps=fps='min(source_fps,{60 if tasa > 2_500_000 else 30})',format=yuv420p", "-c:v", "libx264", "-preset", "faster", "-b:v", str(tasa),
-                     "-passlogfile", os.path.join(tmp, "p"), "-progress", "pipe:1"]
-            for paso in (1, 2):
-                resto = ["-pass", "1", "-an", "-f", "null", "/dev/null"] if paso == 1 else \
-                    ["-pass", "2", "-map", "0:a:0?", "-c:a", "aac", "-b:a", "96k", "-ac", "2", "-movflags", "+faststart", p]
-                pr = subprocess.Popen(comun + video + resto, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True)
-                hijos.append(pr)
-                for l in pr.stdout:
-                    if l.startswith("out_time_us=") and l[12:].strip().isdigit():
-                        di("avance %d" % min(99, (paso - 1) * 40 + int(l[12:]) / 1e6 / dur * (40 if paso == 1 else 59)))
-                if pr.wait():
-                    salir("No se pudo convertir")
-            if os.path.getsize(p) < limite:
-                os.rename(p, fin)
-                return di("ok " + fin)
-            margen *= 0.93 * limite / os.path.getsize(p)
-        salir("No se pudo dejar en menos de %d MB" % round(limite / 1e6))
+        p, fallo = os.path.join(tmp, "v.mp4"), "No se pudo convertir"
+        for tipo, nodo in codificadores():
+            margen = 0.94
+            for intento in range(3):
+                tasa = int(limite * 8 * margen / dur) - sonido
+                if tasa < 150_000:
+                    if intento:
+                        break
+                    salir("Es muy largo para %d MB: elige un tramo más corto" % round(limite / 1e6))
+                tasa = min(tasa, 12_000_000)
+                # menos píxeles cuando hay pocos bits: se ve mejor que el mismo tamaño lleno de cuadros
+                alto = min(m[2], 1080 if tasa > 4_000_000 else 720 if tasa > 1_500_000 else 480 if tasa > 600_000 else 360)
+                # primero se descartan cuadros y después se encoge: al revés se encogían también los que sobran
+                filtro = f"fps=fps='min(source_fps,{60 if tasa > 2_500_000 else 30})',scale=-2:{alto - alto % 2},format="
+                ff = ["ffmpeg", "-v", "error", "-nostats", "-y"]
+                entrada = ["-ss", f"{a:.3f}", "-t", f"{dur:.3f}", "-i", f, "-map", "0:v:0"]
+                bits = ["-b:v", str(tasa), "-progress", "pipe:1"]
+                tope = ["-maxrate", str(tasa * 3 // 2), "-bufsize", str(tasa * 2)]
+                salida = ["-map", "0:a:0?", "-c:a", "aac", "-b:a", "96k", "-ac", "2", "-movflags", "+faststart", p]
+                if tipo == "nvenc":
+                    bien = convertir(ff + entrada + ["-vf", filtro + "yuv420p", "-c:v", "h264_nvenc", "-preset", "p6", "-tune", "hq", "-rc", "vbr", "-multipass", "fullres",
+                                                     "-rc-lookahead", "20", "-spatial-aq", "1"] + bits + tope + salida, dur, 0, 99)
+                elif tipo == "vaapi":
+                    bien = convertir(ff + ["-vaapi_device", nodo] + entrada + ["-vf", filtro + "nv12,hwupload", "-c:v", "h264_vaapi"] + bits + tope + salida, dur, 0, 99)
+                else:
+                    video = ["-vf", filtro + "yuv420p", "-c:v", "libx264", "-preset", "faster", "-passlogfile", os.path.join(tmp, "p")] + bits
+                    bien = convertir(ff + entrada + video + ["-pass", "1", "-an", "-f", "null", "/dev/null"], dur, 0, 40) \
+                        and convertir(ff + entrada + video + ["-pass", "2"] + salida, dur, 40, 99)
+                # un controlador roto puede terminar «bien» y dejar un video vacío o cortado
+                hecho = medir(p) if bien else None
+                if not hecho or abs(hecho[0] - dur) > 1:
+                    break
+                if os.path.getsize(p) < limite:
+                    os.rename(p, fin)
+                    print(f"codificador: {tipo} {nodo} · intento {intento + 1}", file=sys.stderr)
+                    return di("ok " + fin)
+                margen *= 0.93 * limite / os.path.getsize(p)
+                fallo = "No se pudo dejar en menos de %d MB" % round(limite / 1e6)
+        salir(fallo)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
