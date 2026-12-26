@@ -16,7 +16,7 @@
   <link rel="icon" type="image/svg+xml" href="assets/anura-logo.svg">
   <link rel="preload" href="assets/fuentes/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" as="image" href="assets/capturas/escritorio-1920.webp" imagesrcset="assets/capturas/escritorio-960.webp 960w, assets/capturas/escritorio-1920.webp 1920w, assets/capturas/escritorio-3840.webp 3840w" imagesizes="(max-width: 960px) 94vw, 62vw" fetchpriority="high">
-  <link rel="stylesheet" href="estilos.css?v=26">
+  <link rel="stylesheet" href="estilos.css?v=31">
 </head>
 <body>
   <!-- Íconos Lucide (ISC) -->
@@ -70,22 +70,33 @@
         <a href="#juegos">Juegos</a>
         <a href="#instalar">Instalar</a>
         <a href="#preguntas">Preguntas</a>
+        <div class="nav__social-mobile">
+          <a href="https://www.tiktok.com/@anuraos" target="_blank" rel="noopener noreferrer">
+            <svg class="ico" aria-hidden="true"><use href="#i-tiktok"/></svg>
+            <span>TikTok</span>
+          </a>
+          <a href="https://discord.gg/YncDRgTuUV" target="_blank" rel="noopener noreferrer">
+            <svg class="ico" aria-hidden="true"><use href="#i-discord"/></svg>
+            <span>Discord</span>
+          </a>
+        </div>
       </nav>
       <div class="nav__actions">
-        <a class="btn btn--small btn--glass nav__tiktok" href="https://www.tiktok.com/@anuraos" target="_blank" rel="noopener noreferrer" aria-label="Ver AnuraOS en TikTok (@anuraos)">
+        <a class="nav__icon-link nav__tiktok" href="https://www.tiktok.com/@anuraos" target="_blank" rel="noopener noreferrer" aria-label="Ver AnuraOS en TikTok (@anuraos)">
           <svg class="ico" aria-hidden="true"><use href="#i-tiktok"/></svg>
           <span>TikTok</span>
         </a>
-        <a class="btn btn--small btn--discord nav__discord" href="https://discord.gg/YncDRgTuUV" target="_blank" rel="noopener noreferrer" aria-label="Unirse al Discord de AnuraOS">
+        <a class="nav__icon-link nav__discord" href="https://discord.gg/YncDRgTuUV" target="_blank" rel="noopener noreferrer" aria-label="Unirse al Discord de AnuraOS">
           <svg class="ico" aria-hidden="true"><use href="#i-discord"/></svg>
           <span>Discord</span>
         </a>
-        <a class="btn btn--small" href="#descarga">Descargar</a>
+        <a class="btn btn--small btn--glow" href="#descarga">Descargar</a>
       </div>
       <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Abrir menú">
         <svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg>
       </button>
     </div>
+    <div class="nav__backdrop" id="nav-backdrop" aria-hidden="true"></div>
   </header>
 
   <main id="contenido">
@@ -98,7 +109,7 @@
       </div>
 
       <div class="hero__grid">
-        <div class="hero__copy">
+        <div class="hero__head">
           <h1 id="hero-h" class="hero__title">Deja Windows, <span>quédate con todo lo demás.</span></h1>
           <p class="hero__lead">
             AnuraOS es un sistema completo para tu PC, en español: rápido, bonito y listo para jugar desde el primer arranque.
@@ -107,17 +118,16 @@
           <div class="hero__actions">
             <a class="btn btn--glow" href="#descarga">
               <svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>
-              Descargar AnuraOS
+              <span>Descargar AnuraOS</span>
             </a>
             <a class="btn btn--discord" href="https://discord.gg/YncDRgTuUV" target="_blank" rel="noopener noreferrer">
               <svg class="ico" aria-hidden="true"><use href="#i-discord"/></svg>
-              Unirse al Discord
+              <span>Unirse al Discord</span>
             </a>
           </div>
-          <a class="hero__more" href="#escritorio">
-            <span>Ver el escritorio</span>
-            <svg class="ico" aria-hidden="true"><use href="#i-down"/></svg>
-          </a>
+        </div>
+
+        <div class="hero__meta">
           <div class="hero__stat" aria-label="Un sistema completo en alrededor de 1 GB de RAM en reposo">
             <strong class="hero__stat-num">~1&nbsp;GB</strong>
             <div class="hero__stat-txt">
@@ -128,8 +138,8 @@
           <ul class="chips" aria-label="En resumen">
             <li><svg class="ico" aria-hidden="true"><use href="#i-disc"/></svg>ISO de 3,5 GiB</li>
             <li><svg class="ico" aria-hidden="true"><use href="#i-gamepad"/></svg>Steam y Proton listos</li>
+            <li><svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg>Copias Btrfs automáticas</li>
             <li><svg class="ico" aria-hidden="true"><use href="#i-globe"/></svg>100 % en español</li>
-            <li><svg class="ico" aria-hidden="true"><use href="#i-eye-off"/></svg>Sin telemetría</li>
           </ul>
         </div>
 
@@ -177,15 +187,15 @@
       <div class="wrap">
         <header class="news__head rise">
           <h2 id="news-h">Lo nuevo en AnuraOS</h2>
-          <p>Versión 2026.12.24. Si ya lo tienes, llega sola con la próxima actualización.</p>
+          <p>Versión 2026.12.25. Si ya tienes AnuraOS, te llega al actualizar.</p>
         </header>
         <ul class="news__list">
-          <li class="rise"><svg class="ico" aria-hidden="true"><use href="#i-folder"/></svg><div><h3>Desde Windows (apps y archivos)</h3><p>Detecta tus programas y trae tus carpetas y los favoritos del navegador, sin tocar el disco de Windows ni sobrescribir nada.</p></div></li>
-          <li class="rise"><svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg><div><h3>Actualizaciones más seguras</h3><p>Todo se descarga aparte y se instala al final. Si cancelas la descarga o se corta internet, tu sistema queda como estaba.</p></div></li>
-          <li class="rise"><svg class="ico" aria-hidden="true"><use href="#i-layers"/></svg><div><h3>Tienda sin terminal</h3><p>Instala y quita apps con porcentaje, cola y botón de cancelar, y mira cómo avanzan tus actualizaciones.</p></div></li>
-          <li class="rise"><svg class="ico" aria-hidden="true"><use href="#i-gamepad"/></svg><div><h3>Resumen al cerrar un juego</h3><p>FPS, tirones y temperaturas de tu partida. En portátiles con dos gráficas eliges cuál usar desde Personalizar.</p></div></li>
-          <li class="rise"><svg class="ico" aria-hidden="true"><use href="#i-globe"/></svg><div><h3>Tu celular por QR</h3><p>Envía fotos, archivos y texto al PC por tu Wi-Fi y maneja la música, sin instalar nada en el celular.</p></div></li>
-          <li class="rise"><svg class="ico" aria-hidden="true"><use href="#i-eye-off"/></svg><div><h3>Convierte y comparte sin rastros</h3><p>Achica fotos, videos y audio con clic derecho, o crea una copia sin ubicación ni metadatos.</p></div></li>
+          <li class="rise"><svg class="ico" aria-hidden="true"><use href="#i-heart"/></svg><div><h3>Ribbit AI 2.0</h3><p>Lee los archivos que le sueltas, escucha por micrófono, guarda tus charlas y te avisa a la hora que le digas. Ahora también sigue tu cursor y cambia de ánimo.</p></div></li>
+          <li class="rise"><svg class="ico" aria-hidden="true"><use href="#i-layers"/></svg><div><h3>Personaliza el arranque</h3><p>Elige el fondo, el color y la espera del menú de arranque, siempre en español, junto con los colores y la letra de la terminal de texto.</p></div></li>
+          <li class="rise"><svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg><div><h3>Actualizaciones con avance real</h3><p>Todo se descarga aparte con barra de progreso y velocidad en vivo, y te avisa si la red falla. Si la cancelas, tu sistema queda intacto.</p></div></li>
+          <li class="rise"><svg class="ico" aria-hidden="true"><use href="#i-globe"/></svg><div><h3>Wi-Fi que se recupera solo</h3><p>Detecta cuando estás conectado pero sin internet, reconecta si el router deja de responder y avisa claro si cambió la contraseña.</p></div></li>
+          <li class="rise"><svg class="ico" aria-hidden="true"><use href="#i-zap"/></svg><div><h3>Escritorio más ligero y firme</h3><p>Devuelve al instante la memoria que ya no usa, trae siempre al frente la ventana que eliges y, si el escritorio se cae, lo levanta solo.</p></div></li>
+          <li class="rise"><svg class="ico" aria-hidden="true"><use href="#i-folder"/></svg><div><h3>Desde Windows y celular por QR</h3><p>Trae tus carpetas y favoritos sin tocar el disco de Windows, y envía fotos o archivos desde tu celular por Wi-Fi sin instalar nada.</p></div></li>
         </ul>
       </div>
     </section>
@@ -221,7 +231,7 @@
             <li class="tour__step" data-step="3">
               <span class="tour__key">Super + A</span>
               <h3>Ribbit AI</h3>
-              <p>Un asistente que funciona dentro de tu equipo, sin mandar tus datos a la nube. Cambia ajustes, resume lo que ves y ejecuta comandos por ti.</p>
+              <p>Funciona 100 % dentro de tu equipo. Arrástrale un PDF, Word o imagen para resumirlo, háblale por micrófono o pídele que cambie ajustes por ti.</p>
               <img class="tour__mobile" src="assets/capturas/ribbit-960.webp" srcset="assets/capturas/ribbit-960.webp 960w, assets/capturas/ribbit-1920.webp 1920w" sizes="94vw" alt="Bienvenida de Ribbit AI, el asistente local de AnuraOS" width="1920" height="1080" loading="lazy" decoding="async">
             </li>
             <li class="tour__step" data-step="4">
@@ -243,6 +253,27 @@
             </div>
             <div class="tour__progress"><span id="tour-bar"></span></div>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Ribbit 2.0 -->
+    <section class="rib" id="ribbit" aria-labelledby="rib-h">
+      <div class="wrap rib__grid">
+        <div>
+          <header class="head rise">
+            <h2 id="rib-h">Ribbit piensa en tu PC, no en la nube.</h2>
+            <p>Pulsa Super + A y pídele lo que necesites, como se lo dirías a alguien. Lo que escribes, dices o le muestras se queda en tu equipo.</p>
+          </header>
+          <ul class="rib__list rise" aria-label="Qué puede hacer Ribbit">
+            <li class="rib__item"><svg class="ico" aria-hidden="true"><use href="#i-zap"/></svg><div><strong>Pídele cosas</strong><span>«Recuérdame mañana a las 9 pagar la luz» o «pon el modo oscuro». Escríbelo o díselo por el micrófono y lo hace enseguida.</span></div></li>
+            <li class="rib__item"><svg class="ico" aria-hidden="true"><use href="#i-folder"/></svg><div><strong>Suéltale un archivo</strong><span>Lee PDF, Word, código e imágenes. Te lo resume y después le preguntas lo que quieras.</span></div></li>
+            <li class="rib__item"><svg class="ico" aria-hidden="true"><use href="#i-history"/></svg><div><strong>Retoma donde quedaste</strong><span>Guarda tus últimas 30 charlas, solo en tu PC. Las borras o apagas el historial cuando quieras.</span></div></li>
+          </ul>
+          <p class="rib__note rise">Las órdenes funcionan desde el primer momento. Para conversar, leer archivos o usar el micrófono instalas su motor una sola vez, con un botón. Al cerrarlo, libera la memoria.</p>
+        </div>
+        <div class="rib__stage rise">
+          <img class="rib__shot" id="rib-ordenes" src="assets/capturas/ribbit-ordenes.webp" alt="Ribbit creando un recordatorio y cambiando ajustes del escritorio" width="950" height="1605" loading="lazy" decoding="async">
         </div>
       </div>
     </section>
@@ -275,7 +306,7 @@
             <h2 id="store-h">Todas tus apps.<br>Una sola tienda.</h2>
             <p>Anura Store junta los paquetes nativos y Flatpak en la misma ficha, sabe qué tienes instalado y te deja elegir cómo instalar cada app. Nunca terminas con dos copias del mismo programa.</p>
           </header>
-          <p class="counter rise" id="store-counter" aria-label="20 587 aplicaciones en el catálogo"><strong id="app-count" data-to="20587">20&nbsp;587</strong><span>aplicaciones en el catálogo</span></p>
+          <p class="counter rise" id="store-counter" aria-label="20 593 aplicaciones en el catálogo"><strong id="app-count" data-to="20593">20&nbsp;593</strong><span>aplicaciones en el catálogo</span></p>
         </div>
         <ul class="apps rise" aria-label="Algunas apps de la tienda">
           <li>Steam</li><li>Discord</li><li>Spotify</li><li>OBS Studio</li><li>VS Code</li><li>LibreOffice</li><li>GIMP</li><li>Heroic</li><li>Lutris</li><li>Bottles</li>
@@ -291,13 +322,14 @@
       <div class="wrap custom__grid">
         <header class="head rise">
           <h2 id="custom-h">Hazlo tuyo de verdad.</h2>
-          <p>Elige cuánto cristal quieres, Sutil, Equilibrado o Sólido, y ajusta el desenfoque de ventanas, islas y dock por separado. También cambias fondos, colores, sonidos y dónde van tus widgets.</p>
-          <div class="seg" role="group" aria-label="Ver Personalizar en">
-            <button type="button" class="seg__btn is-active" aria-pressed="true" data-custom="personalizar"><svg class="ico" aria-hidden="true"><use href="#i-moon"/></svg>Oscuro</button>
-            <button type="button" class="seg__btn" aria-pressed="false" data-custom="personalizar-claro"><svg class="ico" aria-hidden="true"><use href="#i-sun"/></svg>Claro</button>
-          </div>
+          <p>Elige cuánto cristal quieres, Sutil, Equilibrado o Sólido, y ajusta el desenfoque de ventanas, islas y dock por separado. También personalizas fondos, colores, sonidos, widgets y el menú de arranque.</p>
+          <ul class="chips custom__chips" aria-label="Opciones de personalización">
+            <li><svg class="ico" aria-hidden="true"><use href="#i-layers"/></svg>3 perfiles de cristal</li>
+            <li><svg class="ico" aria-hidden="true"><use href="#i-focus"/></svg>Desenfoque por capa</li>
+            <li><svg class="ico" aria-hidden="true"><use href="#i-disc"/></svg>Tema de arranque y colores</li>
+          </ul>
         </header>
-        <button type="button" class="shot-frame shot-frame--bleed rise" id="custom-frame" data-lb="2" aria-label="Ampliar Personalizar">
+        <button type="button" class="shot-frame rise" id="custom-frame" data-lb="2" aria-label="Ampliar Personalizar">
           <img id="custom-img" src="assets/capturas/personalizar-1920.webp" srcset="assets/capturas/personalizar-960.webp 960w, assets/capturas/personalizar-1920.webp 1920w, assets/capturas/personalizar-3840.webp 3840w" sizes="(max-width: 960px) 94vw, 760px" alt="Personalizar, en Estilos y Cristal, con los perfiles de cristal y el desenfoque por superficie" width="3840" height="2160" loading="lazy" decoding="async">
         </button>
       </div>
@@ -365,7 +397,7 @@
             <p>Prepara el arranque temporal reversible o graba tu USB en un clic, con verificación automática de la ISO.</p>
           </div>
           <div class="install__exe-actions">
-            <a id="exe-btn" class="btn btn--glow is-disabled" href="#descarga" aria-disabled="true">
+            <a id="exe-btn" class="btn btn--outline-blue is-disabled" href="#descarga" aria-disabled="true">
               <svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>
               <span>Asistente para Windows: en preparación</span>
             </a>
@@ -417,12 +449,16 @@
             <p class="download__spec">Versión 2026.12.25 para PC de 64 bits, 3,5 GiB</p>
             <p class="status"><span class="status__dot" aria-hidden="true"></span><span id="download-status">La imagen nueva se está preparando. Te avisamos en Discord en cuanto se publique.</span></p>
             <div class="download__actions">
-              <a id="download-btn" class="btn btn--glow" href="https://discord.gg/YncDRgTuUV" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Avísame cuando esté lista</a>
+              <a id="download-btn" class="btn btn--glow" href="https://discord.gg/YncDRgTuUV" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">
+                <svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>
+                <span id="download-btn-txt">Avísame cuando esté lista</span>
+              </a>
               <a id="download-exe-btn" class="btn btn--outline-blue" href="#instalar" hidden>
                 <svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>
-                <span>Asistente Windows (.exe)</span>
+                <span>2. Asistente Windows (.exe)</span>
               </a>
             </div>
+            <p class="download__guide" id="download-guide" hidden>¿Vienes de Windows 10 u 11? Guarda ambos archivos en la misma carpeta y ejecuta <code>Instalar-AnuraOS.exe</code>.</p>
             <p class="download__links" id="iso-links" hidden>
               <a class="link" id="iso-sha-link" href="#descarga">Archivo .sha256</a>
               <a class="link" id="iso-sig-link" href="#descarga">Firma GPG (.sig)</a>
@@ -430,8 +466,8 @@
             </p>
             <dl class="reqs">
               <div><dt>Procesador</dt><dd>64 bits</dd></div>
-              <div><dt>Memoria</dt><dd>4 GB, mejor 8 GB</dd></div>
-              <div><dt>Disco</dt><dd>60 GB libres</dd></div>
+              <div><dt>Memoria</dt><dd>2 GB (4 GB al instalar)</dd></div>
+              <div><dt>Disco</dt><dd>40 GB libres</dd></div>
               <div><dt>Arranque</dt><dd>UEFI o BIOS</dd></div>
             </dl>
           </div>
@@ -483,8 +519,8 @@
             <p>Sí. El escritorio usa la gráfica integrada para ahorrar batería y los juegos usan la dedicada. En Steam puedes forzarla con <code>ribbit steam dgpu</code>.</p>
           </details>
           <details class="disclosure">
-            <summary><span>¿Ribbit AI consume mucha memoria?</span><svg class="ico" aria-hidden="true"><use href="#i-down"/></svg></summary>
-            <p>Solo mientras lo usas. Al minimizarlo guarda la conversación, y al cerrarlo, o tras 2 minutos sin uso, descarga el modelo y libera la memoria.</p>
+            <summary><span>¿Ribbit AI consume mucha memoria o manda mis datos afuera?</span><svg class="ico" aria-hidden="true"><use href="#i-down"/></svg></summary>
+            <p>Todo corre en tu PC, incluido el micrófono de voz a texto y la lectura de documentos. Guarda tus últimas 30 charlas al minimizarlo y, al cerrarlo o tras 2 minutos sin uso, descarga el modelo y libera la RAM.</p>
           </details>
           <details class="disclosure">
             <summary><span>¿Qué pasa si una actualización falla?</span><svg class="ico" aria-hidden="true"><use href="#i-down"/></svg></summary>
@@ -504,10 +540,13 @@
                 <li><strong>Juegos y periféricos:</strong> Vulkan 32/64, Proton-CachyOS, <code>scx_lavd</code>, <code>ntsync</code>, <code>gamescope</code>, <code>mangohud</code>, CUPS con Avahi y AirPrint por socket.</li>
               </ul>
               <dl class="cli">
-                <div><dt><code>ribbit update</code></dt><dd>Actualiza con una instantánea Btrfs previa.</dd></div>
+                <div><dt><code>ribbit update</code></dt><dd>Actualiza con una instantánea Btrfs previa y barra de progreso.</dd></div>
+                <div><dt><code>ribbit ia</code></dt><dd>Configura e instala el motor local de Ribbit AI según tu gráfica y RAM.</dd></div>
+                <div><dt><code>ribbit arranque</code></dt><dd>Personaliza fondo, color y espera del menú de arranque y la terminal.</dd></div>
                 <div><dt><code>ribbit doctor</code></dt><dd>Revisa GPU, <code>ntsync</code>, <code>zram</code>, IPv6 y EFI.</dd></div>
-                <div><dt><code>ribbit dns</code></dt><dd>Activa DNS sobre TLS (AdGuard, Cloudflare o Quad9).</dd></div>
+                <div><dt><code>ribbit dns</code></dt><dd>Activa DNS sobre TLS (AdGuard, Cloudflare, Quad9 o Google).</dd></div>
                 <div><dt><code>ribbit partidas</code></dt><dd>Respalda y restaura partidas de juegos con Ludusavi.</dd></div>
+                <div><dt><code>ribbit respaldo</code></dt><dd>Exporta o restaura tus ajustes, dock, fondo y lista de apps.</dd></div>
                 <div><dt><code>ribbit rollback</code></dt><dd>Restaura una instantánea anterior.</dd></div>
                 <div><dt><code>ribbit secureboot</code></dt><dd>Activa Secure Boot propio para el arranque dual.</dd></div>
                 <div><dt><code>ribbit steam dgpu</code></dt><dd>Fuerza la gráfica dedicada en Steam.</dd></div>
@@ -565,6 +604,6 @@
     <button class="lightbox__btn lightbox__next" type="button" aria-label="Captura siguiente"><svg class="ico" aria-hidden="true"><use href="#i-right"/></svg></button>
   </div>
 
-  <script src="app.js?v=21" defer></script>
+  <script src="app.js?v=27" defer></script>
 </body>
 </html>

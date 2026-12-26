@@ -3,7 +3,7 @@ const ARCH_API = "https://archlinux.org/packages/search/json/?limit=1";
 const CACHYOS_INDEX = "https://mirror.cachyos.org/repo/x86_64/cachyos/";
 const FLATHUB_APPSTREAM = "https://flathub.org/api/v2/appstream";
 const ANURA_REPO_PKGS = 8;
-const FALLBACK_CATALOG = 20587;
+const FALLBACK_CATALOG = 20593;
 const CACHE_KEY_URL = "https://web.anuraos.workers.dev/api/catalogo";
 
 const API_HEADERS = {
