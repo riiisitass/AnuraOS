@@ -123,10 +123,12 @@ Singleton {
             // no molestar, horas de silencio o app silenciada: queda en el centro, sin aviso (las urgentes sí avisan)
             const urgent = n.urgency === NotificationUrgency.Critical
             if (urgent || (!root.doNotDisturb && !root.quietNow && !SystemStatus.gameMode && Prefs.mutedApps.indexOf(n.appName) < 0)) {
+                // un recordatorio se queda hasta que se cierra: vence justo cuando nadie mira la pantalla
+                const stay = urgent && n.appName === "Ribbit"
                 root.chime("")
                 root.toastRequested({ summary: n.summary, body: n.body, icon: n.appIcon || "", photo: n.image || "", appName: n.appName,
                                       // los botones de la notificación (p. ej. «Responder», «Abrir») también en el aviso
-                                      actions: root.buttons(n), tap: root.defaultAction(n), urgent: urgent })
+                                      actions: stay ? [{ t: "Listo", a: () => n.dismiss() }] : root.buttons(n), tap: root.defaultAction(n), urgent: urgent, stay: stay })
             }
         }
     }
