@@ -271,6 +271,22 @@ RPKG=$(ls "$RBD"/ribbit-*.pkg.tar.zst)
 
 # ── 2. Repositorio [anura] de la v2 ──
 msg "Repositorio de la v2 en $REPO"
+# Recompilar da otro archivo aunque nada cambie, y con el mismo número de versión ya no coincide con el publicado:
+# pacman lo rechaza como dañado. Si el contenido es igual se usa el que ya estaba; si cambió, hay que subir pkgrel.
+reusar() {  # <paquete recién hecho> → escribe el que se debe usar
+    local nuevo=$1 viejo d; viejo=$REPO/$(basename "$1")
+    [[ -f $viejo ]] || { echo "$nuevo"; return; }
+    d=$(mktemp -d "$WORK/comparar.XXXXXX"); mkdir "$d/a" "$d/b"
+    bsdtar -xf "$viejo" -C "$d/a"; bsdtar -xf "$nuevo" -C "$d/b"
+    sed -i '/^builddate/d' "$d/a/.PKGINFO" "$d/b/.PKGINFO"
+    if diff -rq --no-dereference -x .BUILDINFO -x .MTREE "$d/a" "$d/b" >/dev/null; then
+        cp "$viejo" "$d/"; echo "$d/$(basename "$viejo")"
+    else
+        printf '\e[1;33mAviso:\e[0m %s cambió sin subir pkgrel: no lo publiques con ese número.\n' "$(basename "$1")" >&2
+        echo "$nuevo"
+    fi
+}
+PKG=$(reusar "$PKG"); RPKG=$(reusar "$RPKG")
 sudo rm -rf -- "$REPO"; sudo install -d -o "$USER" -g "$USER" "$REPO"
 # Solo los que su base de datos registra: si quedan versiones viejas en la carpeta,
 # repo-add las sumaría en orden alfabético y una vieja (2.9) taparía a la nueva (2.10).
@@ -286,9 +302,10 @@ KEYGRIP=$(gpg --batch --with-colons --with-keygrip --list-secret-keys "$FPR" | a
 gpg-connect-agent /bye >/dev/null
 /usr/lib/gnupg/gpg-preset-passphrase --preset "$KEYGRIP" < "$RDIR/passphrase"
 repo-add --sign --key "$FPR" "$REPO/anura.db.tar.gz" "$REPO"/*.pkg.tar.zst >/dev/null
+rm -rf -- "$WORK"/comparar.*
 # out/repo = el [anura] completo (con anura-glass y ribbit), con archivos reales en vez de enlaces:
 # es lo que se sube a la release «repo» de GitHub. build-repo.sh deja ahí solo pkgs/ y quedaba desfasado.
-rm -rf out/repo && cp -rL "$REPO" out/repo
+mkdir -p out; rm -rf out/repo && cp -rL "$REPO" out/repo
 
 msg "Preparando el perfil ($KIND) en $WORK"
 if [[ $WORK == /srv/* ]]; then sudo install -d -o "$USER" -g "$USER" "$(dirname "$WORK")"; fi
