@@ -53,7 +53,7 @@ PanelWindow {
     visible: !renaming
     WlrLayershell.namespace: loose ? "anura-desktop" : "anura-widgets"
     WlrLayershell.layer: WlrLayer.Bottom
-    WlrLayershell.keyboardFocus: wid === "tasks" || wid === "notes" || wid === "ribbit" ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: wid === "tasks" || wid === "notes" || wid === "ribbit" ? layerKeys.mode : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
     // Mientras se arrastra, la capa del widget no se mueve ni cambia de tamaño (al agrandarla, el
     // compositor estiraba el último cuadro y la tarjeta se veía enorme y deforme). Lo que sigue al
@@ -992,4 +992,5 @@ PanelWindow {
             }
         }
     }
+    LayerKeys { id: layerKeys; enabled: wid === "tasks" || wid === "notes" || wid === "ribbit" }
 }

@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import "../../theme"
+import "../../components"
 import "../../services"
 
 // Fondo de pantalla nativo (capa Background), en el mismo proceso que el shell.
@@ -16,11 +17,8 @@ PanelWindow {
 
     WlrLayershell.namespace: "anura-wallpaper"
     WlrLayershell.layer: WlrLayer.Background
-    // teclado «a pedido» (Supr, Ctrl+Z sobre los íconos tras un clic en el escritorio), pero no al nacer:
-    // Hyprland le daba el foco al crearse y desde ahí ninguna ventana nueva lo recibía hasta un clic
-    WlrLayershell.keyboardFocus: keysReady ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-    property bool keysReady: false
-    Timer { interval: 2000; running: true; onTriggered: bg.keysReady = true }
+    // teclado solo tras un clic en el escritorio (Supr, Ctrl+Z sobre los íconos)
+    WlrLayershell.keyboardFocus: layerKeys.mode
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; bottom: true; left: true; right: true }
     // el mismo tono que GRUB, Plymouth y el inicio de sesión: al entrar, el fondo aparece con fundido sobre él
@@ -118,4 +116,5 @@ PanelWindow {
         color: Qt.alpha(Theme.accentPurple, 0.16)
         border.width: 1; border.color: Qt.alpha(Theme.accentPurple, 0.75)
     }
+    LayerKeys { id: layerKeys }
 }

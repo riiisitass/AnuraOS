@@ -14,7 +14,7 @@ PanelWindow {
     WlrLayershell.namespace: "anura-fijados"
     WlrLayershell.layer: WlrLayer.Overlay
     // toma el teclado solo al hacer clic en un recorte
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+    WlrLayershell.keyboardFocus: layerKeys.mode
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; bottom: true; left: true; right: true }
     color: "transparent"
@@ -112,4 +112,5 @@ PanelWindow {
         for (let i = 0; i < rep.count; i++) if (rep.itemAt(i)) r.push(rep.itemAt(i).region)
         regs = r
     }
+    LayerKeys { id: layerKeys }
 }

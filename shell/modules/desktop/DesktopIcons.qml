@@ -21,7 +21,7 @@ PanelWindow {
     WlrLayershell.namespace: "anura-desktop"
     WlrLayershell.layer: WlrLayer.Bottom
     // al renombrar, teclado exclusivo: así se puede escribir aunque se haya llegado desde el menú
-    WlrLayershell.keyboardFocus: renaming !== "" ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
+    WlrLayershell.keyboardFocus: renaming !== "" ? WlrKeyboardFocus.Exclusive : layerKeys.mode
     exclusionMode: ExclusionMode.Ignore
     // pantalla completa, pero solo la grilla recibe clics (mask); al arrastrar, toda la ventana,
     // para que el ícono se vea encima de la Papelera
@@ -680,4 +680,5 @@ PanelWindow {
             }
         }
     }
+    LayerKeys { id: layerKeys }
 }
