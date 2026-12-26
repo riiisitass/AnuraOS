@@ -48,7 +48,7 @@ Column {
     Column {
         width: parent.width; spacing: 4
         Txt { width: parent.width; text: "Desde Windows"; font.pixelSize: 30; font.weight: Font.Bold }
-        Txt { width: parent.width; text: "Trae tus carpetas y favoritos. Windows solo se lee: nada cambia allá."; color: Theme.textSecondary }
+        Txt { width: parent.width; text: "Trae tus carpetas, favoritos y juegos de Steam. Windows solo se lee: nada cambia allá."; color: Theme.textSecondary }
     }
     Item { width: 1; height: Theme.space2 }
 
@@ -70,7 +70,7 @@ Column {
             Txt {
                 width: parent.width; font.pixelSize: Theme.bodySize + 4; font.weight: Font.DemiBold
                 text: page.w.phase === "scanning" ? "Leyendo Windows…"
-                    : page.w.phase === "ready" ? (page.w.users.length ? "Elige qué traer" : "No hay nada que traer")
+                    : page.w.phase === "ready" ? (page.w.some ? "Elige qué traer" : "No hay nada que traer")
                     : page.w.phase === "copying" ? (page.w.marks ? "Importando favoritos…" : "Copiando…")
                     : page.w.phase === "done" ? (page.w.result.cancelado ? "Copia detenida" : "Listo")
                     : page.w.locked ? "Windows está cifrado con BitLocker"
@@ -80,7 +80,7 @@ Column {
             Txt {
                 width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 2
                 text: page.w.phase === "scanning" ? (page.w.status ? "Midiendo " + page.w.status : "Escribe tu contraseña para poder leer el disco")
-                    : page.w.phase === "ready" ? (page.w.users.length ? page.w.human(page.w.size) + " por copiar · " + page.w.human(page.w.free) + " libres aquí" : "No se encontraron carpetas personales ni favoritos")
+                    : page.w.phase === "ready" ? (page.w.some ? page.w.human(page.w.size) + " por copiar · " + page.w.human(page.w.free) + " libres aquí" : "No se encontraron carpetas personales, favoritos ni juegos")
                     : page.w.phase === "copying" ? (page.w.marks ? "Se guardan en LibreWolf" : page.w.human(page.w.done) + " de " + page.w.human(page.w.total) + (page.w.status ? " · " + page.w.status : ""))
                     : page.w.phase === "done" ? page.w.summary(page.w.result)
                     : page.w.locked ? "En Windows, desactiva BitLocker (o «Cifrado de dispositivo») y vuelve"
@@ -95,7 +95,7 @@ Column {
             GlassButton { visible: page.w.busy && !page.w.marks; text: "Detener"; onClicked: page.w.cancel() }
             GlassButton { visible: page.w.phase === "idle" && page.w.present && !page.w.locked; primary: true; text: "Buscar mis archivos"; onClicked: page.w.scan() }
             GlassButton { visible: page.w.phase === "idle" && page.w.probed && (!page.w.present || page.w.locked); text: "Buscar de nuevo"; onClicked: page.w.probe() }
-            GlassButton { visible: page.w.phase === "ready" && page.w.users.length > 0; primary: true; text: "Traer"; enabled: page.w.any; opacity: enabled ? 1 : 0.5; onClicked: page.w.copy() }
+            GlassButton { visible: page.w.phase === "ready" && page.w.some; primary: true; text: "Traer"; enabled: page.w.any; opacity: enabled ? 1 : 0.5; onClicked: page.w.copy() }
             GlassButton { visible: page.w.phase === "done"; text: "Abrir mis carpetas"; onClicked: Quickshell.execDetached(["xdg-open", Quickshell.env("HOME")]) }
             GlassButton { visible: page.w.phase === "done"; text: "Traer más"; onClicked: page.w.again() }
         }
@@ -125,6 +125,8 @@ Column {
             model: {
                 const r = page.w.result, l = []
                 if (!r) return l
+                if (r.juegos.length) l.push("Al abrir Steam aparecen instalados: " + r.juegos.join(", ") + ". Puede bajar lo que cambia para Linux antes de jugar.")
+                if (r.revisar.length) l.push("Quedaron incompletos: " + r.revisar.join(", ") + ". En Steam pulsa «Instalar»: revisa lo copiado y baja solo lo que falta.")
                 if (r.renombrados) l.push(page.w.count(r.renombrados, "archivo tenía", "archivos tenían") + " el mismo nombre que uno tuyo: quedaron los dos, el de Windows con «(de Windows)» al final.")
                 if (r.nube) l.push(page.w.count(r.nube, "archivo está", "archivos están") + " solo en OneDrive, no en el disco. Descárgalos desde onedrive.com.")
                 if (r.fallos) l.push(page.w.count(r.fallos, "archivo no se pudo copiar", "archivos no se pudieron copiar") + ": " + r.ejemplos.join(", ") + (r.fallos > r.ejemplos.length ? "…" : ""))
@@ -139,7 +141,7 @@ Column {
     }
 
     Column {
-        visible: page.w.phase === "ready" && page.w.users.length > 0
+        visible: page.w.phase === "ready" && page.w.some
         width: parent.width; spacing: Theme.space2
         // más de una cuenta en Windows: elegir de quién
         Flow {
@@ -172,6 +174,27 @@ Column {
                 icon: "user-bookmarks-symbolic"; title: modelData.t; sub: page.w.count(modelData.n, "favorito", "favoritos") + " · van a LibreWolf"
                 on: !!page.w.picked[modelData.k]
                 onToggled: page.w.toggle(modelData.k)
+            }
+        }
+    }
+
+    Column {
+        visible: page.w.phase === "ready" && page.w.games.length > 0
+        width: parent.width; spacing: Theme.space2
+        Head { text: "Juegos de Steam" }
+        Txt {
+            width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 3
+            text: page.w.steam ? "Se copian a tu Steam para no descargarlos enteros. Las partidas que no estén en la nube de Steam no vienen con el juego."
+                               : "Para traerlos, abre Steam e inicia sesión una vez. Después ciérralo y busca de nuevo."
+        }
+        Repeater {
+            model: page.w.games
+            PickRow {
+                required property var modelData
+                icon: "applications-games-symbolic"; title: modelData.n; usable: page.w.steam && !modelData.aqui
+                sub: modelData.aqui ? "Ya está en este equipo" : page.w.human(modelData.b) + (modelData.titulo ? " · " + modelData.titulo : "")
+                on: !!page.w.picked["j" + modelData.id]
+                onToggled: page.w.toggle("j" + modelData.id)
             }
         }
     }

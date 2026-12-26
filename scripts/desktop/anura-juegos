@@ -8,6 +8,7 @@
 #   reiniciar-prefijo <appid>   aparta el prefijo de Proton (no lo borra: queda como <appid>.respaldo-FECHA)
 #   ajustes [appid] [json]      lee o guarda los ajustes por juego que usa anura-juego
 #   funciona <texto>            JSON: juegos con ese nombre (instalados o no) y si andan en Linux
+#   veredictos <appid=nombre>…  JSON: {appid: {nivel, titulo}}, lo mismo para juegos ya conocidos (anura-traer)
 #   steam-estado                JSON: qué juegos ya tienen anura-juego en sus opciones de lanzamiento
 #   steam-activar <appid|todos> lo pone (cierra Steam y lo vuelve a abrir si estaba abierto)
 import calendar, concurrent.futures, glob, hashlib, importlib.util, json, os, re, shutil, sqlite3, subprocess, sys, time, unicodedata, urllib.error, urllib.parse, urllib.request
@@ -232,6 +233,41 @@ def veredicto(nombre, nativo, tier, total, ac, solo=None):
     return "nose", "Sin datos suficientes", "Casi nadie lo ha reportado todavía. Steam devuelve el dinero antes de 14 días y 2 horas de juego."
 
 
+def proton(appid):
+    try:
+        p = descargar(f"https://www.protondb.com/api/v1/reports/summaries/{appid}.json", f"protondb-{appid}.json", 24)
+        return p.get("tier", ""), p.get("total", 0)
+    except urllib.error.HTTPError:
+        return "", 0                  # sin reportes
+    except Exception:
+        return None, 0                # sin conexión: no es lo mismo que «sin reportes»
+
+
+def ficha(appid):
+    """(tipo, ¿un jugador?, ¿nativo?): separa los juegos de los DLC y bandas sonoras, que la búsqueda de Steam mezcla."""
+    try:
+        f = descargar(f"https://store.steampowered.com/api/appdetails?appids={appid}&filters=basic,categories,platforms&cc=us&l=english", f"ficha-{appid}.json", 720)
+        d = (f or {}).get(str(appid), {}).get("data") or {}
+        return d.get("type", ""), (any(c.get("id") == 2 for c in d["categories"]) if d.get("categories") else None), bool((d.get("platforms") or {}).get("linux"))
+    except Exception:
+        return "", None, False
+
+
+def veredictos(ids):
+    """JSON {appid: {nivel, titulo}} de los juegos que se van a traer de Windows. Los que no se pudieron consultar no salen."""
+    lista_ac = descargar(ANTITRAMPAS, "antitrampas.json", 72)
+    por_id = {str(g.get("storeIds", {}).get("steam") or ""): g for g in lista_ac}
+    por_nombre = {llano(g.get("name", "")): g for g in lista_ac}
+    nombres = dict(p.split("=", 1) for p in ids if re.fullmatch(r"\d+=.*", p))
+
+    def uno(i):
+        (tier, total), (_, solo, nativo) = proton(i), ficha(i)
+        ac = por_id.get(i) or por_nombre.get(llano(nombres[i]))
+        return i, None if tier is None else veredicto(nombres[i], nativo, tier, total, ac, solo)
+    with concurrent.futures.ThreadPoolExecutor(6) as hilos:
+        print(json.dumps({i: {"nivel": v[0], "titulo": v[1]} for i, v in hilos.map(uno, nombres) if v}, ensure_ascii=False))
+
+
 def funciona(texto):
     q = llano(texto)
     buscado = APODOS.get(q, texto.strip())
@@ -250,24 +286,6 @@ def funciona(texto):
     except Exception:
         tienda, r["sin_red"] = [], True
 
-    def proton(appid):
-        try:
-            p = descargar(f"https://www.protondb.com/api/v1/reports/summaries/{appid}.json", f"protondb-{appid}.json", 24)
-            return p.get("tier", ""), p.get("total", 0)
-        except urllib.error.HTTPError:
-            return "", 0                  # sin reportes
-        except Exception:
-            return None, 0                # sin conexión: no es lo mismo que «sin reportes»
-
-    def ficha(appid):
-        """(tipo, ¿un jugador?): separa los juegos de los DLC y bandas sonoras, que la búsqueda de Steam mezcla."""
-        try:
-            f = descargar(f"https://store.steampowered.com/api/appdetails?appids={appid}&filters=basic,categories&cc=us&l=english", f"ficha-{appid}.json", 720)
-            d = (f or {}).get(str(appid), {}).get("data") or {}
-            return d.get("type", ""), (any(c.get("id") == 2 for c in d["categories"]) if d.get("categories") else None)
-        except Exception:
-            return "", None
-
     por_id = {str(g.get("storeIds", {}).get("steam") or ""): g for g in lista_ac or []}
     por_nombre = {llano(g.get("name", "")): g for g in lista_ac or []}
     # la búsqueda de Steam omite los que ya no se venden (GTA V original): esos entran por la lista de antitrampas
@@ -284,7 +302,7 @@ def funciona(texto):
         if len(q) >= 4 and (clave.startswith(q) or q.startswith(clave)):
             juegos.append({"nombre": nombre, "id": "", "nivel": "si", "titulo": "Funciona", "detalle": detalle, "tienda": app})
             vistos.add(clave)
-    for t, (tier, total), (tipo, solo) in zip(tienda, notas, fichas):
+    for t, (tier, total), (tipo, solo, _) in zip(tienda, notas, fichas):
         if tipo not in ("", "game"):
             continue
         # «GTA V Enhanced» usa el mismo antitrampas que «GTA V»
@@ -451,11 +469,11 @@ a = sys.argv[1:] or [""]
 ordenes = {"lista": lambda: lista(), "otros": lambda: print(json.dumps(sorted(de_otros(), key=lambda j: j["nombre"].lower()), ensure_ascii=False)),
            "recientes": lambda: recientes(), "diagnostico": lambda: diagnostico(a[1]), "limpiar-shaders": lambda: limpiar_shaders(a[1]),
            "reiniciar-prefijo": lambda: reiniciar_prefijo(a[1]), "ajustes": lambda: ajustes(*a[1:3]),
-           "funciona": lambda: funciona(a[1]), "steam-estado": lambda: steam_estado(), "steam-activar": lambda: steam_activar(a[1])}
-if a[0] not in ordenes or (a[0] in ("diagnostico", "limpiar-shaders", "reiniciar-prefijo", "steam-activar", "funciona") and len(a) < 2):
+           "funciona": lambda: funciona(a[1]), "veredictos": lambda: veredictos(a[1:]), "steam-estado": lambda: steam_estado(), "steam-activar": lambda: steam_activar(a[1])}
+if a[0] not in ordenes or (a[0] in ("diagnostico", "limpiar-shaders", "reiniciar-prefijo", "steam-activar", "funciona", "veredictos") and len(a) < 2):
     print(__doc__ or "uso: anura-juegos lista|otros|recientes|diagnostico|limpiar-shaders|reiniciar-prefijo|ajustes|steam-estado|steam-activar", file=sys.stderr)
     sys.exit(2)
-if len(a) > 1 and not re.fullmatch(r"\d+", a[1]) and a != ["steam-activar", "todos"] and a[0] != "funciona":
+if len(a) > 1 and not re.fullmatch(r"\d+", a[1]) and a != ["steam-activar", "todos"] and a[0] not in ("funciona", "veredictos"):
     print("appid inválido", file=sys.stderr)
     sys.exit(2)
 ordenes[a[0]]()
