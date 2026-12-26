@@ -1,12 +1,37 @@
 #!/usr/bin/env bash
-# anura-dgpu-run: ejecuta un programa en la NVIDIA (prime-run) si hay una utilizable; si no, tal cual.
-# Utilizable = existe /dev/dri/anura-dgpu (regla udev de anura-settings) y el módulo está cargado.
+# anura-dgpu-run: ejecuta un programa en la gráfica dedicada de un equipo con dos; si no hay, tal cual.
+# NVIDIA: existe /dev/dri/anura-dgpu (regla udev de anura-settings) y el módulo está cargado → prime-run.
+# AMD: portátil cuya pantalla cuelga de otra gráfica → DRI_PRIME. Solo portátiles: en un PC de escritorio la
+# integrada y la dedicada no se distinguen con seguridad, y el monitor ya va en la buena.
 # No usa nvidia-smi: despertaría la RTX y anularía RTD3.
 # ANURA_DGPU=0 la desactiva (anura-juego la pone cuando apagas «Gráfica dedicada» en un juego).
 # Uso: anura-dgpu-run <programa> [args]   (en Steam: anura-dgpu-run %command%)
+#      anura-dgpu-run --hay               sale 0 si hay una dedicada aparte
 r=${RIBBIT_ROOT:-}
 r=${r%/}
-if [[ ${ANURA_DGPU:-1} != 0 && -e $r/dev/dri/anura-dgpu && -r $r/proc/driver/nvidia/version ]] && command -v prime-run >/dev/null; then
-    exec prime-run "$@"
+amd_dedicada() {  # dirección PCI de la Radeon dedicada
+    local c p interna=''
+    for p in "$r"/sys/class/drm/card*-eDP-*; do
+        [[ $(cat "$p/status" 2>/dev/null) == connected ]] && { interna=${p##*/}; interna=${interna%%-*}; }
+    done
+    [[ -n $interna ]] || return 1
+    for c in "$r"/sys/class/drm/card[0-9]; do
+        [[ ${c##*/} != "$interna" && $(cat "$c/device/vendor" 2>/dev/null) == 0x1002 ]] || continue
+        # la integrada reserva poca memoria propia; una dedicada trae 3 GB o más
+        (($(cat "$c/device/mem_info_vram_total" 2>/dev/null || echo 0) >= 3000000000)) || continue
+        basename "$(readlink -f "$c/device")"
+        return 0
+    done
+    return 1
+}
+if [[ ${ANURA_DGPU:-1} != 0 || $1 == --hay ]]; then
+    if [[ -e $r/dev/dri/anura-dgpu && -r $r/proc/driver/nvidia/version ]] && command -v prime-run >/dev/null; then
+        [[ $1 == --hay ]] && exit 0
+        exec prime-run "$@"
+    elif pci=$(amd_dedicada); then
+        [[ $1 == --hay ]] && exit 0
+        export DRI_PRIME=pci-${pci//[:.]/_}
+    fi
 fi
+[[ $1 == --hay ]] && exit 1
 exec "$@"

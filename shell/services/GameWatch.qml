@@ -66,14 +66,23 @@ Singleton {
             const n = (w?.title || w?.wayland?.appId || "").trim()
             if (!_since) { _since = Date.now(); _game = n }
             else if (n && !_game) _game = n
-            if (Prefs.gameSummary) Quickshell.execDetached(["anura-partida", "grabar"])
+            if (Prefs.gameSummary) { Quickshell.execDetached(["anura-partida", "grabar"]); record.tries = 0; record.restart() }
             return
         }
+        record.stop()
         const from = _since
         _since = 0
         if (!from || !Prefs.gameSummary || Date.now() - from < 120000) return      // menos de 2 minutos no es una partida
         summary.command = ["anura-partida", "resumen", String(Math.floor(from / 1000)), _game || "Tu juego"]
         summary.running = true
+    }
+    // Proton puede tardar varios segundos en empezar a dibujar, y antes de eso no hay a quién pedirle el registro:
+    // se insiste a los 7, 20 y 45 s (pedirlo dos veces no hace nada)
+    Timer {
+        id: record
+        property int tries: 0
+        interval: [7000, 13000, 25000][tries] ?? 25000
+        onTriggered: { Quickshell.execDetached(["anura-partida", "grabar"]); if (++tries < 3) restart() }
     }
     function played(min) { return min < 60 ? min + " min" : Math.floor(min / 60) + " h" + (min % 60 ? " " + (min % 60) + " min" : "") }
     function details(r) {

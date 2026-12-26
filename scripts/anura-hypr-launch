@@ -36,6 +36,9 @@ for f in "${XDG_CONFIG_HOME:-$HOME/.config}"/environment.d/90-anura-*.conf; do
         [[ $l =~ ^[A-Z_][A-Z0-9_]*=[A-Za-z0-9._,:/-]*$ ]] && export "${l?}"
     done < "$f"
 done
+# el MangoHud.conf de AnuraOS viene oculto (el resumen de partida mide sin mostrar nada): con «FPS en los juegos» se ve
+[[ -e ${XDG_CONFIG_HOME:-$HOME/.config}/environment.d/90-anura-mangohud.conf && -z ${MANGOHUD_CONFIG:-} ]] &&
+    export MANGOHUD_CONFIG=read_cfg,no_display=0
 # configuración de fábrica al día antes de que Hyprland la lea (lo editado por el usuario se respeta)
 command -v anura-config >/dev/null && anura-config
 # start-hyprland (Hyprland >= 0.53) vigila a Hyprland y es el lanzador recomendado.
