@@ -4,7 +4,6 @@
 
   document.documentElement.classList.add("js");
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const smallScreen = window.matchMedia("(max-width: 700px)").matches;
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
   const cap = (name, w) => "assets/capturas/" + name + "-" + w + ".webp";
@@ -12,15 +11,32 @@
 
   // ---------- navegación ----------
   const nav = $("#nav");
+  const navBar = $(".nav__bar");
+  const navBackdrop = $("#nav-backdrop");
   const toggle = $(".nav__toggle");
   const links = $("#nav-links");
+  const buddyEl = $("#buddy");
+  let dlInView = false;
+  const syncBuddyTuck = () => {
+    if (!buddyEl) return;
+    const menuOpen = nav.classList.contains("is-open");
+    const mobileDl = dlInView && window.matchMedia("(max-width: 960px)").matches;
+    buddyEl.classList.toggle("is-tucked", menuOpen || mobileDl);
+  };
   const setMenu = (open, focusBack) => {
     nav.classList.toggle("is-open", open);
     toggle.setAttribute("aria-expanded", String(open));
     toggle.setAttribute("aria-label", open ? "Cerrar menú" : "Abrir menú");
+    syncBuddyTuck();
     if (!open && focusBack) toggle.focus();
   };
   toggle.addEventListener("click", () => setMenu(!nav.classList.contains("is-open")));
+  if (navBackdrop) navBackdrop.addEventListener("click", () => setMenu(false));
+  document.addEventListener("pointerdown", (ev) => {
+    if (nav.classList.contains("is-open") && navBar && !navBar.contains(ev.target)) {
+      setMenu(false);
+    }
+  });
   $$("a", links).forEach((a) => a.addEventListener("click", () => setMenu(false)));
   document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && nav.classList.contains("is-open")) setMenu(false, true); });
 
@@ -42,7 +58,7 @@
   } else {
     const io = new IntersectionObserver((entries) => {
       entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("is-in"); io.unobserve(e.target); } });
-    }, { rootMargin: "0px 0px -12% 0px" });
+    }, { rootMargin: "0px 0px -4% 0px" });
     rises.forEach((el) => io.observe(el));
   }
 
@@ -69,6 +85,14 @@
     if (bar) bar.style.width = ((i + 1) / steps.length * 100) + "%";
   };
 
+  steps.forEach((s, i) => {
+    s.addEventListener("click", () => {
+      if (!desktopTour.matches) return;
+      setStep(i);
+      s.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+    });
+  });
+
   let ticking = false;
   const frame = () => {
     ticking = false;
@@ -82,7 +106,7 @@
   };
   const onScroll = () => { if (!ticking) { ticking = true; window.requestAnimationFrame(frame); } };
   window.addEventListener("scroll", onScroll, { passive: true });
-  window.addEventListener("resize", onScroll);
+  window.addEventListener("resize", () => { syncBuddyTuck(); onScroll(); });
   frame();
 
 
@@ -292,34 +316,6 @@
     }
   }
 
-  const isle = $("#isle");
-  const paintClock = () => {
-    const now = new Date();
-    const t = $("#isle-time"), d = $("#isle-date");
-    if (t) t.textContent = now.toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit", hour12: false });
-    if (d) d.textContent = now.toLocaleDateString("es", { weekday: "short" }).replace(".", "") + " " + now.getDate();
-  };
-  paintClock();
-  window.setInterval(paintClock, 30000);
-  if (isle && !reduced && !smallScreen) {
-    const order = ["clock", "music", "clock", "ribbit", "clock", "game"];
-    let k = 0, rounds = 0, timer = 0, seen = false;
-    const run = (on) => {
-      window.clearInterval(timer);
-      if (!on || rounds >= 3) return;
-      timer = window.setInterval(() => {
-        k = (k + 1) % order.length;
-        if (k === 0) rounds += 1;
-        isle.setAttribute("data-state", order[k]);
-        if (rounds >= 3) { isle.setAttribute("data-state", "clock"); window.clearInterval(timer); }
-      }, 2600);
-    };
-    if ("IntersectionObserver" in window) {
-      new IntersectionObserver((e) => { seen = e[0].isIntersecting; run(seen && !document.hidden); }, { threshold: 0.3 }).observe(isle);
-      document.addEventListener("visibilitychange", () => run(seen && !document.hidden));
-    }
-  }
-
   // ---------- Ribbit: loop transparente con respaldo estático ----------
   const WEBM_IDLE_SRC = "assets/ribbit-idle.webm";
   const WEBP_IDLE_SRC = "assets/ribbit-idle.webp";
@@ -450,14 +446,14 @@
     });
 
     const TIPS = [
-      ["feliz", "Pulsa Super + A en AnuraOS para abrirme y preguntarme lo que necesites."],
+      ["feliz", "Pulsa Super + A en AnuraOS para abrirme, o suéltame un PDF o código para que te lo resuma."],
+      ["escuchando", "También puedes hablarme con Super + Ctrl + A: mi voz a texto funciona dentro de tu PC, sin internet."],
+      ["pensando", "En Personalizar › Arranque cambias el fondo, el color y la espera del menú al encender tu PC."],
+      ["feliz", "Anura Store junta paquetes nativos y Flatpak en una sola ficha, sin duplicados ni terminal."],
       ["pensando", "En Personalizar › Juegos puedes revisar ProtonDB, limpiar shaders y respaldar tus partidas."],
-      ["escuchando", "Anura Store junta paquetes nativos y Flatpak en una sola ficha, sin duplicados."],
-      ["feliz", "Arrastra el comparador para ver el modo oscuro y claro sobre el mismo escritorio."],
-      ["pensando", "Si alguna actualización falla, vuelves atrás desde una copia Btrfs al encender el PC."],
       ["escuchando", "No necesitas pendrive: el asistente de Windows prepara un arranque temporal seguro."],
-      ["feliz", "Activa el DNS con filtro de anuncios en un clic desde Personalizar o con ribbit dns."],
-      ["pensando", "Cuando me cierras en el escritorio, libero la memoria RAM al instante."],
+      ["feliz", "Si el Wi-Fi se queda sin internet o el escritorio falla, AnuraOS lo detecta y se recupera solo."],
+      ["pensando", "Guardo tus últimas 30 charlas y, cuando me cierras, libero toda la memoria RAM."],
     ];
     const ANGRY_LINES = ["Ya basta!!", "Ya basta!!", "¡Oye, que me mareo!", "¡En serio, ya basta!!"];
 
@@ -562,6 +558,25 @@
       showTipOnDemand();
     });
 
+    // Cierra el bocadillo al tocar fuera de Ribbit y aparta el orbe en móvil sobre #descarga
+    document.addEventListener("pointerdown", (ev) => {
+      if (!say.hidden && !buddy.contains(ev.target)) {
+        clearAllTimers();
+        hideBubble();
+      }
+    });
+    const dlSection = $("#descarga");
+    if (dlSection && "IntersectionObserver" in window) {
+      new IntersectionObserver((entries) => {
+        dlInView = entries[0].isIntersecting;
+        if (dlInView && !say.hidden && window.matchMedia("(max-width: 960px)").matches) {
+          clearAllTimers();
+          hideBubble();
+        }
+        syncBuddyTuck();
+      }, { threshold: 0.02, rootMargin: "0px 0px -24px 0px" }).observe(dlSection);
+    }
+
     // Escala levemente mayor mientras está recibiendo en el Hero, más compacto al bajar
     if (heroSection && "IntersectionObserver" in window) {
       new IntersectionObserver((entries) => {
@@ -575,6 +590,7 @@
       [".hero", "quieto"],
       [".news", "escuchando"],
       ["#escritorio", "escuchando"],
+      ["#ribbit", "feliz"],
       [".modes", "feliz"],
       ["#tienda", "feliz"],
       [".custom", "pensando"],
@@ -745,7 +761,7 @@
   const countWrap = $("#store-counter");
   if (count) {
     const fmt = (n) => String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
-    let targetApps = Math.max(20000, parseInt(count.getAttribute("data-to"), 10) || 20587);
+    let targetApps = Math.max(20000, parseInt(count.getAttribute("data-to"), 10) || 20593);
     let animatedDone = false;
 
     const applyFinalCount = (val) => {
@@ -799,22 +815,6 @@
       watch.observe(watchTarget);
     }
   }
-
-  // ---------- personalizar: oscuro / claro ----------
-  const customImg = $("#custom-img");
-  const customBtns = $$("[data-custom]");
-  customBtns.forEach((b) => b.addEventListener("click", () => {
-    const name = b.getAttribute("data-custom");
-    customBtns.forEach((o) => { const on = o === b; o.classList.toggle("is-active", on); o.setAttribute("aria-pressed", String(on)); });
-    customImg.style.opacity = "0";
-    window.setTimeout(() => {
-      customImg.onload = () => { customImg.style.opacity = "1"; };
-      customImg.srcset = setOf(name);
-      customImg.src = cap(name, 1920);
-      customImg.alt = name === "personalizar" ? "Personalizar en modo oscuro, en Estilos y Cristal" : "Personalizar en modo claro";
-    }, reduced ? 0 : 220);
-    $("#custom-frame").setAttribute("data-lb", name === "personalizar" ? "2" : "3");
-  }));
 
   // ---------- visor ----------
   const GALLERY = [
@@ -911,9 +911,10 @@
     const sidecar = (url, ext) => (url.endsWith("/download") ? url.slice(0, -9) + ext + "/download" : url + ext);
     if (isoUrl) {
       const btn = $("#download-btn");
+      const btnTxt = $("#download-btn-txt") || $("span", btn);
       btn.href = isoUrl;
       btn.removeAttribute("target");
-      btn.textContent = "Descargar la ISO";
+      if (btnTxt) btnTxt.textContent = exeUrl ? "1. Descargar ISO (3,5 GiB)" : "Descargar la ISO";
       $("#download-status").textContent = "Imagen oficial lista. Comprueba el SHA-256 y la firma antes de instalar.";
       $(".status", box).classList.add("is-ready");
       $("#iso-sha-link").href = sidecar(isoUrl, ".sha256");
@@ -924,12 +925,13 @@
     const exeBtn = $("#exe-btn");
     const dlExeBtn = $("#download-exe-btn");
     const dlExeSha = $("#download-exe-sha");
+    const dlGuide = $("#download-guide");
     if (exeUrl && exeBtn) {
       exeBtn.href = exeUrl;
       exeBtn.setAttribute("download", "");
       exeBtn.classList.remove("is-disabled");
       exeBtn.removeAttribute("aria-disabled");
-      $("span", exeBtn).textContent = "Descargar el asistente para Windows";
+      $("span", exeBtn).textContent = "Descargar el asistente (.exe)";
       const sha = $("#exe-sha");
       sha.href = sidecar(exeUrl, ".sha256");
       sha.hidden = false;
@@ -937,6 +939,11 @@
         dlExeBtn.href = exeUrl;
         dlExeBtn.setAttribute("download", "");
         dlExeBtn.hidden = false;
+        const dlExeTxt = $("span", dlExeBtn);
+        if (dlExeTxt) dlExeTxt.textContent = isoUrl ? "2. Asistente Windows (.exe)" : "Asistente Windows (.exe)";
+      }
+      if (dlGuide && isoUrl) {
+        dlGuide.hidden = false;
       }
       if (dlExeSha) {
         dlExeSha.href = sidecar(exeUrl, ".sha256");
