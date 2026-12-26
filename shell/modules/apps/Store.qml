@@ -4,6 +4,7 @@ import Quickshell.Io
 import "../../theme"
 import "../../components"
 import "../../services"
+import "../../services/WinWords.js" as WinWords
 
 // Anura Store (Figma Frame 13): buscador, filtros Todos/Flatpak/Repo,
 // destacados, grilla de apps con su origen y estado. Busca de verdad en
@@ -27,7 +28,7 @@ AppWindow {
     property bool _winScanned: false
 
     // cada vez que se abre: búsqueda limpia y foco en el buscador
-    function show(text) { if (text === "actualizaciones") { _searched = true; cat = text; text = ""; q.text = "" } query = text || ""; if (q) q.text = query; open(); refresh(); focusLater.restart() }
+    function show(text) { if (text === "actualizaciones" || text === "instaladas") { if (text === "actualizaciones") _searched = true; cat = text; text = ""; q.text = "" } query = text || ""; if (q) q.text = query; open(); refresh(); focusLater.restart() }
     Timer { id: focusLater; interval: 120; onTriggered: q.forceActiveFocus() }
     function refresh() { inst.running = true; count.running = true; Updates.check(); updateCatalog(1440)
                          SystemStatus.checkMetered()
@@ -204,7 +205,7 @@ AppWindow {
         onExited: if (win.query.trim().length > 1 && win.query.trim() !== search.q) win.startSearch()
     }
     // lo del catálogo aparece al instante; pacman y Flathub completan la lista al terminar
-    function matches(q) { q = q.toLowerCase(); return catalog.filter(a => a.n.toLowerCase().indexOf(q) >= 0 || a.d.toLowerCase().indexOf(q) >= 0 || a.id.toLowerCase().indexOf(q) >= 0) }
+    function matches(q) { q = q.toLowerCase(); const w = WinWords.store(q); return catalog.filter(a => w.indexOf(a.n) >= 0 || a.n.toLowerCase().indexOf(q) >= 0 || a.d.toLowerCase().indexOf(q) >= 0 || a.id.toLowerCase().indexOf(q) >= 0) }
     readonly property bool searching: search.running || debounce.running
     function startSearch() {
         debounce.stop()
