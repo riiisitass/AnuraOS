@@ -36,15 +36,17 @@ if gpu:
     else:
         env["DRI_PRIME"] = "1"
 elif gpu is None:
-    if shutil.which("anura-dgpu-run"):       # no hace nada si no hay una NVIDIA aparte
+    if shutil.which("anura-dgpu-run"):       # no hace nada si no hay una gráfica dedicada aparte
         pre.append("anura-dgpu-run")
 else:
     # Steam lleva anura-dgpu-run en las opciones de lanzamiento (ribbit steam dgpu): se le pide que no actúe
     env["ANURA_DGPU"] = "0"
     for v in ("__NV_PRIME_RENDER_OFFLOAD", "__VK_LAYER_NV_optimus", "__GLX_VENDOR_LIBRARY_NAME", "DRI_PRIME"):
         env.pop(v, None)
-if a.get("mangohud") and not gs and shutil.which("mangohud"):
-    pre.append("mangohud")
+if a.get("mangohud"):
+    env.setdefault("MANGOHUD_CONFIG", "read_cfg,no_display=0")      # el archivo de AnuraOS lo trae oculto
+    if not gs and shutil.which("mangohud"):
+        pre.append("mangohud")
 
 
 def pantalla():
@@ -68,6 +70,6 @@ if gs and shutil.which("gamescope"):
         g[g.index("-r") + 1] = gs
     if a.get("mangohud"):
         g.append("--mangoapp")
-    pre = g + ["--"] + pre
+    pre += g + ["--"]          # la gráfica dedicada va primero: gamescope también tiene que dibujar en ella
 
 os.execvpe((pre + cmd)[0], pre + cmd, env)
