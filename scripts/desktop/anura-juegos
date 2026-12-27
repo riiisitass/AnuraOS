@@ -41,6 +41,16 @@ def bibliotecas():
     return libs
 
 
+def portada_steam(appid):
+    for raiz in RAICES:
+        c = os.path.join(raiz, "appcache", "librarycache")
+        hay = glob.glob(f"{c}/{appid}_library_600x900.jpg") + glob.glob(f"{c}/{appid}/library_600x900.jpg") \
+            + glob.glob(f"{c}/{appid}/*/library_600x900.jpg") + glob.glob(f"{c}/{appid}/*/library_capsule.jpg")
+        if hay:
+            return hay[0]
+    return ""
+
+
 def lista():
     juegos = []
     for lib in bibliotecas():
@@ -53,7 +63,8 @@ def lista():
             if not appid or not nombre or NO_JUEGO.search(nombre):
                 continue
             juegos.append({"id": appid, "nombre": nombre, "carpeta": os.path.join(sa, "common", d.get("installdir", "")),
-                           "biblioteca": lib, "tamano": int(d.get("SizeOnDisk", "0") or 0)})
+                           "biblioteca": lib, "tamano": int(d.get("SizeOnDisk", "0") or 0),
+                           "portada": portada_steam(appid), "cuando": int(d.get("LastPlayed", "0") or 0)})
     juegos.sort(key=lambda j: j["nombre"].lower())
     print(json.dumps(juegos, ensure_ascii=False))
 
@@ -75,15 +86,7 @@ def recientes():
             nombre, appid = d.get("name", ""), d.get("appid", "")
             if not appid or not nombre or NO_JUEGO.search(nombre):
                 continue
-            portada = ""
-            for raiz in RAICES:
-                c = os.path.join(raiz, "appcache", "librarycache")
-                hay = glob.glob(f"{c}/{appid}_library_600x900.jpg") + glob.glob(f"{c}/{appid}/library_600x900.jpg") \
-                    + glob.glob(f"{c}/{appid}/*/library_600x900.jpg") + glob.glob(f"{c}/{appid}/*/library_capsule.jpg")
-                if hay:
-                    portada = hay[0]
-                    break
-            out.append({"nombre": nombre, "portada": portada, "abrir": f"steam://rungameid/{appid}", "cuando": int(d.get("LastPlayed", "0") or 0)})
+            out.append({"nombre": nombre, "portada": portada_steam(appid), "abrir": f"steam://rungameid/{appid}", "cuando": int(d.get("LastPlayed", "0") or 0)})
     out += de_otros()
     out.sort(key=lambda j: (-j["cuando"], j["nombre"].lower()))
     print(json.dumps(out[:8], ensure_ascii=False))
