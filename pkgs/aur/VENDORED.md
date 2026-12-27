@@ -29,6 +29,9 @@ Uso: **R** = runtime del sistema instalado, **I** = solo instalador/ISO, **M** =
 - **Traducción** (`pkgrel=2.3`, en `prepare()`): `es_MX` viene a medias (489 de 882 cadenas sin traducir) y Calamares
   no recurre a `es`, así que el instalador mezclaba inglés. Se usa la traducción completa de `es` para `es_MX`
   (C++ y Python), y el ejemplo del nombre de usuario dice «nombre de usuario» en vez de «minombredeusuario».
+- **Avisos y teclado** (`pkgrel=2.13`): `ckbcomp` (de `[cachyos]`) entra en `depends`, porque Calamares lo usa para poner las
+  letras en el dibujo del teclado y sin él salía vacío; el aviso sin espacio libre solo recomienda «Reemplazar Windows» si la
+  opción está a la vista; el rojo de los textos de borrado pasa a `#f87171`.
 - Nunca debe quedar en el sistema instalado (lo quita el propio instalador, Task 10).
 
 ## bibata-cursor-theme-bin
