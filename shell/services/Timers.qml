@@ -50,7 +50,7 @@ Singleton {
             for (const t of due)
                 Notifs.toast(t.label || "Terminó el tiempo", (t.label ? "Terminó el tiempo · " : "") + root.human(t.total), "alarm-symbolic",
                              { actions: [{ t: "+5 min", a: () => root.add(300000, t.label) }] })
-            Notifs.chime()
+            Notifs.alarm()
         }
     }
     FileView {

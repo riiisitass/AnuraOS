@@ -6,6 +6,7 @@ import "../../theme"
 import "../../services/RibbitActions.js" as RibbitActions
 import "../../components"
 import "../../services"
+import "../../services/SoundShapes.js" as Shapes
 import "../lock"
 
 // Personalizar (Figma Frames 12 y 27): ventana con lateral de secciones.
@@ -138,7 +139,7 @@ AppWindow {
         ["Widgets", "widgets", "reloj clima musica calendario notas bateria juegos foto"], ["Ciudad del clima", "widgets", "tiempo pronostico ubicacion lugar"], ["Mesas de widgets", "widgets", "perfil guardar"], ["Diseño", "widgets", "tamaño letra fondo opacidad"],
         ["No molestar", "notificaciones", "silencio avisos"], ["Silencio de noche", "notificaciones", "avisos"], ["Tu celular", "notificaciones", "telefono android iphone kde connect"],
         ["Modos", "modos", "modo juego rendimiento ahorro bateria"], ["Juegos de Windows", "modos", "proton fsr mangohud fps steam"], ["DNS", "modos", "internet anuncios adguard quad9 cloudflare privacidad"],
-        ["Sonidos", "sonidos", "audio volumen"], ["Velocidad del puntero", "raton", "mouse raton cursor sensibilidad"], ["Lupa", "acceso", "zoom agrandar acercar ver mejor accesibilidad"], ["Más contraste", "acceso", "ver mejor leer accesibilidad bordes texto"], ["Menos movimiento", "acceso", "animaciones quitar mareo accesibilidad"], ["Letra de las apps", "acceso", "texto grande fuente tamaño leer accesibilidad"], ["Tamaño del puntero", "raton", "cursor flecha grande chico ver mejor accesibilidad mouse raton"], ["Velocidad de la rueda", "raton", "scroll desplazamiento mouse raton"], ["Mouse para zurdos", "raton", "zurdo izquierda botones invertir clic mano"], ["Pausar al escribir", "raton", "touchpad palma puntero salta solo"], ["Idioma del teclado", "raton", "distribucion ñ español latino ingles teclas"], ["Segunda tecla Windows", "raton", "super otra windows mala rota no funciona bloq mayus menu cambiar tecla"], ["Sin aceleración del mouse", "raton", "1:1 aceleracion precision puntero gamer raw input"], ["Mandos", "juegos", "control joystick gamepad xbox dualsense playstation bateria"], ["Modo Consola", "juegos", "big picture steam tele tv sofa mando"], ["Desplazamiento natural", "raton", "touchpad rueda desplazamiento scroll dedos"], ["Invertir la rueda del mouse", "raton", "scroll desplazamiento natural"], ["Repetición de teclas", "raton", "teclado"],
+        ["Sonidos", "sonidos", "audio volumen aviso temporizador captura usb papelera"], ["Velocidad del puntero", "raton", "mouse raton cursor sensibilidad"], ["Lupa", "acceso", "zoom agrandar acercar ver mejor accesibilidad"], ["Más contraste", "acceso", "ver mejor leer accesibilidad bordes texto"], ["Menos movimiento", "acceso", "animaciones quitar mareo accesibilidad"], ["Letra de las apps", "acceso", "texto grande fuente tamaño leer accesibilidad"], ["Tamaño del puntero", "raton", "cursor flecha grande chico ver mejor accesibilidad mouse raton"], ["Velocidad de la rueda", "raton", "scroll desplazamiento mouse raton"], ["Mouse para zurdos", "raton", "zurdo izquierda botones invertir clic mano"], ["Pausar al escribir", "raton", "touchpad palma puntero salta solo"], ["Idioma del teclado", "raton", "distribucion ñ español latino ingles teclas"], ["Segunda tecla Windows", "raton", "super otra windows mala rota no funciona bloq mayus menu cambiar tecla"], ["Sin aceleración del mouse", "raton", "1:1 aceleracion precision puntero gamer raw input"], ["Mandos", "juegos", "control joystick gamepad xbox dualsense playstation bateria"], ["Modo Consola", "juegos", "big picture steam tele tv sofa mando"], ["Desplazamiento natural", "raton", "touchpad rueda desplazamiento scroll dedos"], ["Invertir la rueda del mouse", "raton", "scroll desplazamiento natural"], ["Repetición de teclas", "raton", "teclado"],
         ["Atajos de teclado", "atajos", "teclas combinaciones"], ["Según el sol", "modos", "amanecer atardecer automatico oscuro luz nocturna horario"], ["Nuevo atajo", "atajos", "teclas"], ["Pantalla", "pantalla", "escala tamaño brillo resolucion"], ["Luz nocturna", "pantalla", "calida noche"], ["Monitores", "pantalla", "hz resolucion segunda pantalla"],
         ["Juegos", "juegos", "steam proton gamescope"], ["¿Funciona mi juego?", "juegos", "compatible compatibilidad antitrampas protondb valorant fortnite roblox"], ["Salud del sistema", "salud", "errores diagnostico"], ["Reparar", "salud", "limpiar espacio arranque restaurar"], ["Llevar tu AnuraOS a otro equipo", "salud", "respaldo exportar backup"],
         ["Desde Windows", "windows", "traer importar copiar archivos carpetas documentos fotos favoritos marcadores chrome edge migrar"],
@@ -2382,55 +2383,138 @@ AppWindow {
 
             // ════ Sonidos ════
             Column {
+                id: snd
                 visible: win.page === "sonidos"
                 width: parent.width; height: visible ? implicitHeight : 0
                 spacing: Theme.space3
-                SectionTitle { title: "Sonidos"; sub: "Cómo suenan los avisos. Toca uno para escucharlo." }
-                // un solo interruptor: antes «Sonidos del sistema» encendido convivía con «Sin sonidos» apagado
-                ToggleRow { property string last: "original"      // al volver a encender, el que estaba
-                            title: "Sonidos del escritorio"; sub: checked ? "Encendidos" : "Todo en silencio"; checked: Prefs.sound !== "ninguno"
-                            onToggled: on => { if (!on) last = Prefs.sound; Prefs.set("sound", on ? last : "ninguno"); if (on) Notifs.chime(last) } }
-                Grid {
-                    columns: 4; spacing: Theme.space3; width: parent.width
-                    readonly property real cw: (width - spacing * 3) / 4
-                    // en silencio los paquetes se atenúan: siguen eligibles, pero se nota que están en pausa
-                    opacity: Prefs.sound === "ninguno" ? 0.45 : 1
-                    Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+                readonly property bool off: Prefs.sound === "ninguno"
+                // lo que está sonando: el dibujo se llena a la par
+                property string nowTheme: ""
+                property string nowEvent: ""
+                property real at: 0
+                function sample(theme, event) {
+                    nowTheme = theme; nowEvent = event
+                    run.stop(); run.duration = Shapes.shapes[theme][event].ms; run.start()
+                    Notifs.play(event, theme)
+                }
+                NumberAnimation { id: run; target: snd; property: "at"; from: 0; to: 1; onFinished: { snd.nowTheme = ""; snd.nowEvent = "" } }
+
+                // dibujo del sonido
+                component Wave: Row {
+                    id: wv
+                    property string theme
+                    property string event: "aviso"
+                    property color ink: Theme.accentPurple
+                    property bool chosen: false
+                    readonly property bool live: snd.nowTheme === theme && snd.nowEvent === event
+                    readonly property var bars: Shapes.shapes[theme]?.[event]?.v ?? []
+                    height: 22; spacing: 2
                     Repeater {
-                        model: [["original", "Original", "Campanas de cristal suaves."], ["cristal", "Cristal", "Campanitas brillantes y claras."],
-                                ["zen", "Zen", "Kalimba y madera."], ["espacial", "Espacial", "Sintetizadores con eco."],
-                                ["minimo", "Mínimo", "Toques cortos y sutiles."], ["burbujas", "Burbujas", "Burbujas de agua."],
-                                ["piano", "Piano", "Notas de piano suaves."], ["synthwave", "Synthwave", "Ochentero y con energía."]]
+                        model: wv.bars.length
                         Rectangle {
-                            required property var modelData
-                            readonly property bool on: Prefs.sound === modelData[0]
-                            width: parent.cw; height: 72; radius: Theme.radiusMd; color: Theme.surfaceHigh
-                            border.width: on ? 2 : 1; border.color: on ? Theme.accentPurple : Theme.innerBorder
-                            Rectangle {
-                                id: pb; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; width: 36; height: 36; radius: 18
-                                color: parent.on ? Theme.tonalContainer : Theme.pressTint
-                                Txt { anchors.centerIn: parent; anchors.horizontalCenterOffset: 1; width: implicitWidth; text: "▶"; color: parent.parent.on ? Theme.inkOnTonal : Theme.textPrimary }
-                            }
-                            Column {
-                                anchors { left: pb.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
-                                Txt { width: parent.width; text: modelData[1]; font.weight: Font.DemiBold }
-                                Txt { width: parent.width; text: modelData[2]; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
-                            }
-                            MouseArea {
-                                anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    Prefs.set("sound", modelData[0])
-                                    Notifs.chime(modelData[0])
-                                }
-                            }
-                            KeyArea { gap: 0; name: "Sonido " + modelData[1]; role: Accessible.RadioButton; checked: parent.on
-                                      onActivated: { Prefs.set("sound", modelData[0]); Notifs.chime(modelData[0]) } }
+                            required property int index
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.max(0.8, (wv.width - wv.spacing * (wv.bars.length - 1)) / wv.bars.length); radius: width / 2
+                            height: Math.max(2, wv.height * wv.bars[index] / 100)
+                            color: wv.live && index / wv.bars.length <= snd.at || wv.chosen && !wv.live ? wv.ink : Theme.textSecondary
+                            opacity: wv.live && index / wv.bars.length <= snd.at ? 1 : wv.chosen ? 0.75 : 0.5
                         }
                     }
                 }
-                ToggleRow { title: "También en acciones"; sub: "Un toque breve al capturar la pantalla, conectar un USB, vaciar la papelera o entrar al Modo Juego"
-                            enabled: Prefs.sound !== "ninguno"; opacity: enabled ? 1 : 0.45
-                            checked: Prefs.systemSounds; onToggled: on => { Prefs.set("systemSounds", on); if (on) Notifs.cue("complete") } }
+
+                SectionTitle { title: "Sonidos"; sub: "Cada tema cambia todo lo que suena en el escritorio. Toca uno para escucharlo." }
+                // un solo interruptor: antes «Sonidos del sistema» encendido convivía con «Sin sonidos» apagado
+                ToggleRow { property string last: "original"      // al volver a encender, el que estaba
+                            title: "Sonidos del escritorio"; sub: checked ? "Encendidos" : "Todo en silencio"; checked: !snd.off
+                            onToggled: on => { if (!on) last = Prefs.sound; Prefs.set("sound", on ? last : "ninguno"); if (on) snd.sample(last, "aviso") } }
+                SliderRow {
+                    title: "Volumen de los avisos"; from: 10; to: 100; value: Prefs.soundVolume * 100; suffix: " %"
+                    enabled: !snd.off; opacity: enabled ? 1 : 0.45
+                    onMoved: v => { Prefs.set("soundVolume", Math.round(v) / 100); tryIt.restart() }
+                    Timer { id: tryIt; interval: 350; onTriggered: snd.sample(Prefs.sound, "aviso") }      // al soltar, se oye cómo quedó
+                }
+                Grid {
+                    id: packs
+                    columns: width > 760 ? 4 : 2; spacing: Theme.space3; width: parent.width
+                    readonly property real cw: (width - spacing * (columns - 1)) / columns
+                    // en silencio los paquetes se atenúan: siguen eligibles, pero se nota que están en pausa
+                    opacity: snd.off ? 0.45 : 1
+                    Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+                    Repeater {
+                        model: [["original", "Original", "Campanas de cristal suaves"], ["cristal", "Cristal", "Campanitas brillantes"],
+                                ["zen", "Zen", "Kalimba y madera"], ["espacial", "Espacial", "Sintetizadores con eco"],
+                                ["minimo", "Mínimo", "Toques cortos y sutiles"], ["burbujas", "Burbujas", "Burbujas de agua"],
+                                ["piano", "Piano", "Notas de piano suaves"], ["synthwave", "Synthwave", "Ochentero y con energía"]]
+                        Rectangle {
+                            id: pack
+                            required property var modelData
+                            readonly property bool on: Prefs.sound === modelData[0]
+                            function pick() { Prefs.set("sound", modelData[0]); snd.sample(modelData[0], "aviso") }
+                            width: packs.cw; height: 104; radius: Theme.radiusMd
+                            color: packM.pressed ? Theme.pressTint : packM.containsMouse ? Theme.surfaceHighest : Theme.surfaceHigh
+                            Behavior on color { ColorAnimation { duration: Motion.fast } }
+                            border.width: on ? 2 : 1; border.color: on ? Theme.accentPurple : Theme.innerBorder
+                            Column {
+                                x: Theme.space3; y: Theme.space3; width: parent.width - x * 2
+                                Txt { width: parent.width - 24; text: pack.modelData[1]; font.weight: Font.DemiBold }
+                                Txt { width: parent.width; text: pack.modelData[2]; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
+                            }
+                            Rectangle {
+                                visible: scale > 0.02; scale: pack.on ? 1 : 0
+                                Behavior on scale { enabled: !Prefs.calm; SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: 0.005 } }
+                                anchors { right: parent.right; top: parent.top; margins: Theme.space3 }
+                                width: 18; height: 18; radius: 9; color: Theme.accentSolid
+                                Icon { anchors.centerIn: parent; themeName: "object-select-symbolic"; size: 11; tinted: true; color: "white" }
+                            }
+                            Wave { theme: pack.modelData[0]; chosen: pack.on; anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: Theme.space3 } height: 30 }
+                            MouseArea { id: packM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pack.pick() }
+                            KeyArea { gap: 0; name: "Sonido " + pack.modelData[1]; role: Accessible.RadioButton; checked: pack.on; onActivated: pack.pick() }
+                        }
+                    }
+                }
+
+                Txt { width: parent.width; topPadding: Theme.space2; text: "Qué suena"; font.pixelSize: Theme.bodySize + 2; font.weight: Font.DemiBold }
+                Grid {
+                    id: evs
+                    columns: width > 760 ? 2 : 1; spacing: Theme.space2; width: parent.width
+                    enabled: !snd.off; opacity: enabled ? 1 : 0.45
+                    readonly property var actions: ["captura", "conectado", "papelera", "listo"]
+                    // «También en acciones» apagaba las cuatro juntas: al encender una, las otras siguen calladas
+                    function put(e, on) {
+                        let l = Prefs.mutedSounds.filter(x => x !== e)
+                        if (!on) l = l.concat([e])
+                        else if (!Prefs.systemSounds && actions.includes(e)) { l = l.filter(x => !actions.includes(x)).concat(actions.filter(x => x !== e)); Prefs.set("systemSounds", true) }
+                        Prefs.set("mutedSounds", l)
+                        if (on) snd.sample(Prefs.sound, e)
+                    }
+                    Repeater {
+                        model: [["aviso", "Notificaciones", "Avisos de tus apps"], ["tiempo", "Temporizador", "Cuando se cumple el tiempo"],
+                                ["captura", "Captura de pantalla", "Al guardarla o copiarla"], ["conectado", "USB conectado", "Al enchufar un disco"],
+                                ["papelera", "Papelera", "Al vaciarla"], ["listo", "Modo Juego", "Al activarlo"]]
+                        Rectangle {
+                            id: ev
+                            required property var modelData
+                            readonly property bool on: Notifs.soundOn(modelData[0]) && (Prefs.mutedSounds, Prefs.systemSounds, true)
+                            readonly property string pack: snd.off ? "original" : Prefs.sound
+                            width: (evs.width - evs.spacing * (evs.columns - 1)) / evs.columns; height: 60; radius: Theme.radiusMd; color: Theme.cardFill
+                            GlassButton {
+                                id: evPlay
+                                x: Theme.space3; anchors.verticalCenter: parent.verticalCenter
+                                width: 34; height: 34; horizontalPadding: 0; themeIcon: "media-playback-start-symbolic"; label: "Escuchar: " + ev.modelData[1]
+                                onClicked: snd.sample(ev.pack, ev.modelData[0])
+                            }
+                            Column {
+                                anchors { left: evPlay.right; leftMargin: Theme.space3; right: evWave.left; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
+                                Txt { width: parent.width; text: ev.modelData[1]; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                                Txt { width: parent.width; text: ev.modelData[2]; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
+                            }
+                            Wave { id: evWave; theme: ev.pack; event: ev.modelData[0]; width: ev.width < 420 ? 56 : 108; spacing: ev.width < 420 ? 0.5 : 2; opacity: ev.on ? 1 : 0.4
+                                   anchors { right: evSw.left; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter } }
+                            Switch { id: evSw; anchors { right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
+                                     label: ev.modelData[1]; checked: ev.on; onToggled: on => evs.put(ev.modelData[0], on) }
+                        }
+                    }
+                }
             }
 
             // ════ Juegos: ajustes por juego (anura-juego) y «¿El juego no abre?» ════

@@ -37,19 +37,28 @@ Singleton {
 
     function dismiss(n) { n.dismiss() }
     function isUrgent(n) { return !!n && n.urgency === NotificationUrgency.Critical }
-    // sonido de aviso del tema elegido (Personalizar › Sonidos); «ninguno» lo silencia
+    // ── Sonidos (Personalizar › Sonidos) ── cada tema trae los seis: aviso, captura, conectado, papelera, listo y tiempo
+    // «ninguno» los calla todos; en Modo Juego no suena nada del sistema (las muestras de Personalizar sí)
+    function play(event, theme, loud) {
+        const v = Math.pow(Math.max(0, Math.min(1, Prefs.soundVolume)), 1.6) * (loud || 1)      // el oído no es lineal
+        Quickshell.execDetached(["sh", "-c", 'f="$1/$2/$3.wav"; [ -f "$f" ] || f="$1/$2/aviso.wav"; [ -f "$f" ] || f=/usr/share/sounds/freedesktop/stereo/message.oga; '
+                                 + 'timeout 5 pw-play --volume "$4" "$f" >/dev/null 2>&1 || timeout 5 paplay --volume "$5" "$f"',
+                                 "sonido", Quickshell.shellDir + "/../assets/sonidos", theme, event, v.toFixed(3), String(Math.round(v * 65536))])
+    }
+    function soundOn(event) { return !Prefs.mutedSounds.includes(event) && (Prefs.systemSounds || event === "aviso" || event === "tiempo") }
+    // chime(tema): muestra de ese tema; chime(): el aviso de siempre. alarm: terminó un temporizador
     function chime(theme) {
         const t = theme || Prefs.sound
-        if (!t || t === "ninguno") return
-        if (!theme && SystemStatus.gameMode) return     // en Modo Juego no suena nada del sistema (la muestra de Personalizar sí)
-        Quickshell.execDetached(["sh", "-c", 'f="$1/$2/aviso.wav"; [ -f "$f" ] || f=/usr/share/sounds/freedesktop/stereo/message.oga; timeout 5 pw-play "$f" >/dev/null 2>&1 || timeout 5 paplay "$f"',
-                                 "aviso", Quickshell.shellDir + "/../assets/sonidos", t])
+        if (!t || t === "ninguno" || !theme && (SystemStatus.gameMode || !soundOn("aviso"))) return
+        play("aviso", t)
     }
-    // toque breve de un evento del sistema (sonidos freedesktop, bajos): captura, USB, papelera, Modo Juego.
-    // Callan con «Sin sonidos», con el interruptor de Personalizar › Sonidos y en Modo Juego
+    function alarm() { if (Prefs.sound !== "ninguno" && !SystemStatus.gameMode && soundOn("tiempo")) play("tiempo", Prefs.sound) }
+    // toque breve de una acción, más bajo que un aviso. Los nombres son los de freedesktop
+    readonly property var _cues: ({ "camera-shutter": "captura", "device-added": "conectado", "trash-empty": "papelera", "complete": "listo", "message": "aviso" })
     function cue(name) {
-        if (!Prefs.systemSounds || Prefs.sound === "ninguno" || SystemStatus.gameMode) return
-        Quickshell.execDetached(["sh", "-c", 'f=/usr/share/sounds/freedesktop/stereo/$1.oga; [ -f "$f" ] || exit 0; timeout 4 pw-play --volume 0.55 "$f" >/dev/null 2>&1 || timeout 4 paplay "$f"', "cue", name])
+        const e = _cues[name]
+        if (!e || Prefs.sound === "ninguno" || SystemStatus.gameMode || !soundOn(e)) return
+        play(e, Prefs.sound, 0.6)
     }
     // hace algo y avisa según cómo terminó de verdad: ok y bad son [título, texto, ícono]; ok puede ser null
     function run(cmd, ok, bad, done) { runner.createObject(root, { command: cmd, ok: ok, bad: bad, done: done || null }).running = true }

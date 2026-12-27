@@ -16,11 +16,16 @@ archivo="$dir/Captura $(date +%Y-%m-%d) a las $(date +%H.%M.%S).png"
 n=2; base="${archivo%.png}"
 while [ -e "$archivo" ]; do archivo="$base ($n).png"; n=$((n + 1)); done
 # aviso con botones: Abrir, Editar (Satty) y Mostrar en la carpeta; espera la respuesta en segundo plano.
-# Antes, el obturador (Personalizar › Sonidos › Sonidos del sistema; calla con «Sin sonidos»)
+# Antes, el sonido de captura del tema elegido (Personalizar › Sonidos), con su volumen
 avisar() {
     p="${XDG_STATE_HOME:-$HOME/.local/state}/anura/prefs.json"
-    if ! grep -qsE '"systemSounds": *false|"sound": *"ninguno"' "$p"; then
-        (timeout 4 pw-play --volume 0.55 /usr/share/sounds/freedesktop/stereo/camera-shutter.oga 9>&- >/dev/null 2>&1 &)
+    j=$(tr -d '\n' < "$p" 2>/dev/null)
+    if ! printf %s "$j" | grep -qE '"systemSounds": *false|"sound": *"ninguno"|"mutedSounds": *\[[^]]*"captura"'; then
+        t=$(printf %s "$j" | sed -n 's/.*"sound": *"\([a-z]*\)".*/\1/p'); v=$(printf %s "$j" | sed -n 's/.*"soundVolume": *\([0-9.]*\).*/\1/p')
+        s=/usr/share/anura-glass/assets/sonidos/${t:-original}/captura.wav
+        [ -f "$s" ] || s=/usr/share/sounds/freedesktop/stereo/camera-shutter.oga
+        v=$(LC_ALL=C awk -v v="${v:-1}" 'BEGIN { printf "%.3f", v ^ 1.6 * 0.6 }')
+        (timeout 4 pw-play --volume "$v" "$s" 9>&- >/dev/null 2>&1 &)
     fi
     (r=$(notify-send -a AnuraOS -i "$archivo" -A abrir=Abrir -A editar=Editar -A carpeta="Mostrar en carpeta" "$1" "$2")
      case $r in
