@@ -36,10 +36,13 @@ AppWindow {
     property bool gpuArmed: false
     property bool mitigArmed: false          // el primer toque solo avisa; el segundo apaga las protecciones
     property string dns: "auto"
+    // un equipo de escritorio no tiene touchpad: sus ajustes no salen. Se mira al abrir la página, por si se conecta uno
+    property bool touchpad: true
+    Process { running: win.visible && win.page === "raton"; command: ["grep", "-qiE", "touchpad|trackpad|bcm5974|gxtp|synaptics", "/proc/bus/input/devices"]; onExited: code => win.touchpad = code === 0 }
     property bool sysReady: false            // hasta leerlos, los dos de arriba son un supuesto: no se pueden tocar
     Timer { id: mitigDisarm; interval: 6000; onTriggered: win.mitigArmed = false }
     Process {
-        running: win.visible && win.page === "modos"
+        running: win.visible && (win.page === "modos" || win.page === "red")
         command: ["sh", "-c", "ribbit mitigaciones 2>/dev/null; ribbit dns 2>/dev/null"]
         stdout: StdioCollector { onStreamFinished: {
             const l = text.trim().split("\n")
@@ -89,7 +92,7 @@ AppWindow {
         { t: "Mouse y teclado", i: "raton", p: ["raton", "atajos"] },
         { t: "Modos y juegos", i: "juegos", p: ["modos", "juegos"] },
         { t: "Desde Windows", i: "windows", p: ["windows"] },
-        { t: "Sistema", i: "salud", p: ["salud", "arranque", "acerca"] }
+        { t: "Sistema", i: "salud", p: ["salud", "red", "arranque", "acerca"] }
     ]
     readonly property var group: groups.find(g => g.p.includes(page)) ?? groups[0]
     readonly property var sections: [
@@ -99,7 +102,7 @@ AppWindow {
         { id: "escritorio", t: "Escritorio" }, { id: "widgets", t: "Widgets" }, { id: "bloqueo", t: "Bloqueo" },
         { id: "notificaciones", t: "Notificaciones" }, { id: "sonidos", t: "Sonidos" }, { id: "pantalla", t: "Pantalla" }, { id: "acceso", t: "Accesibilidad" },
         { id: "raton", t: "Mouse y teclado" }, { id: "atajos", t: "Atajos" }, { id: "modos", t: "Modos" }, { id: "juegos", t: "Juegos" },
-        { id: "windows", t: "Desde Windows" }, { id: "salud", t: "Salud" }, { id: "arranque", t: "Arranque" }, { id: "acerca", t: "Acerca de" }
+        { id: "windows", t: "Desde Windows" }, { id: "salud", t: "Salud" }, { id: "red", t: SystemStatus.hasBattery ? "Internet y batería" : "Internet" }, { id: "arranque", t: "Arranque" }, { id: "acerca", t: "Acerca de" }
     ]
 
     // cambio de sección: la página vuelve arriba y entra suave (opacidad + 10 px; barato en llvmpipe)
@@ -138,7 +141,7 @@ AppWindow {
         ["Papelera en el escritorio", "escritorio", "basura"], ["Papelera en el dock", "escritorio", "basura"], ["Vaciar la papelera sola", "escritorio", "borrar basura"], ["Actividades", "escritorio", "abrir apps juntas"],
         ["Widgets", "widgets", "reloj clima musica calendario notas bateria juegos foto"], ["Ciudad del clima", "widgets", "tiempo pronostico ubicacion lugar"], ["Mesas de widgets", "widgets", "perfil guardar"], ["Diseño", "widgets", "tamaño letra fondo opacidad"],
         ["No molestar", "notificaciones", "silencio avisos"], ["Silencio de noche", "notificaciones", "avisos"], ["Tu celular", "notificaciones", "telefono android iphone kde connect"],
-        ["Modos", "modos", "modo juego rendimiento ahorro bateria"], ["Juegos de Windows", "modos", "proton fsr mangohud fps steam"], ["DNS", "modos", "internet anuncios adguard quad9 cloudflare privacidad"],
+        ["Modos", "modos", "modo juego rendimiento ahorro bateria"], ["Juegos de Windows", "modos", "proton fsr mangohud fps steam"], ["DNS", "red", "internet anuncios adguard quad9 cloudflare privacidad lento paginas"], ["Límite de carga de la batería", "red", "bateria carga limite 80 cuidar pila"], ["Probar el teclado", "raton", "tecla no funciona falla teclas"], ["Probar el mouse", "raton", "boton no funciona clic falla rueda"],
         ["Sonidos", "sonidos", "audio volumen aviso temporizador captura usb papelera"], ["Velocidad del puntero", "raton", "mouse raton cursor sensibilidad"], ["Lupa", "acceso", "zoom agrandar acercar ver mejor accesibilidad"], ["Más contraste", "acceso", "ver mejor leer accesibilidad bordes texto"], ["Menos movimiento", "acceso", "animaciones quitar mareo accesibilidad"], ["Letra de las apps", "acceso", "texto grande fuente tamaño leer accesibilidad"], ["Tamaño del puntero", "raton", "cursor flecha grande chico ver mejor accesibilidad mouse raton"], ["Velocidad de la rueda", "raton", "scroll desplazamiento mouse raton"], ["Mouse para zurdos", "raton", "zurdo izquierda botones invertir clic mano"], ["Pausar al escribir", "raton", "touchpad palma puntero salta solo"], ["Idioma del teclado", "raton", "distribucion ñ español latino ingles teclas"], ["Segunda tecla Windows", "raton", "super otra windows mala rota no funciona bloq mayus menu cambiar tecla"], ["Sin aceleración del mouse", "raton", "1:1 aceleracion precision puntero gamer raw input"], ["Mandos", "juegos", "control joystick gamepad xbox dualsense playstation bateria"], ["Modo Consola", "juegos", "big picture steam tele tv sofa mando"], ["Desplazamiento natural", "raton", "touchpad rueda desplazamiento scroll dedos"], ["Invertir la rueda del mouse", "raton", "scroll desplazamiento natural"], ["Repetición de teclas", "raton", "teclado"],
         ["Atajos de teclado", "atajos", "teclas combinaciones"], ["Según el sol", "modos", "amanecer atardecer automatico oscuro luz nocturna horario"], ["Nuevo atajo", "atajos", "teclas"], ["Pantalla", "pantalla", "escala tamaño brillo resolucion"], ["Luz nocturna", "pantalla", "calida noche"], ["Monitores", "pantalla", "hz resolucion segunda pantalla"],
         ["Juegos", "juegos", "steam proton gamescope"], ["¿Funciona mi juego?", "juegos", "compatible compatibilidad antitrampas protondb valorant fortnite roblox"], ["Salud del sistema", "salud", "errores diagnostico"], ["Reparar", "salud", "limpiar espacio arranque restaurar"], ["Llevar tu AnuraOS a otro equipo", "salud", "respaldo exportar backup"],
@@ -341,6 +344,43 @@ AppWindow {
             Txt { visible: tr.sub !== ""; width: parent.width; text: tr.sub; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; wrapMode: Text.WordWrap; maximumLineCount: 3 }
         }
         Switch { id: sw; label: tr.title; anchors { right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter } checked: tr.checked; onToggled: on => tr.toggled(on) }
+    }
+    // una opción que se elige viéndola: la muestra arriba y su nombre debajo
+    component PickTile: Rectangle {
+        id: pt
+        property bool on
+        property string title
+        property string sub: ""
+        readonly property bool hovered: ptA.containsMouse
+        default property alias content: ptBox.data
+        signal picked()
+        height: 112; radius: Theme.radiusMd
+        color: on ? Theme.tonalContainer : ptA.containsMouse ? Qt.tint(Theme.cardFill, Qt.alpha(Theme.textPrimary, 0.08)) : Theme.cardFill
+        border.width: 1; border.color: on ? Qt.alpha(Theme.accentPurple, 0.55) : Theme.innerBorder
+        Behavior on color { ColorAnimation { duration: Motion.fast } }
+        Item { id: ptBox; anchors { left: parent.left; right: parent.right; top: parent.top; bottom: ptT.top } }
+        Column {
+            id: ptT
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: Theme.space3 }
+            spacing: 2
+            Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: pt.title; font.weight: pt.on ? Font.DemiBold : Font.Medium }
+            Txt { visible: pt.sub !== ""; width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight; text: pt.sub; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+        }
+        MouseArea { id: ptA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pt.picked() }
+        KeyArea { name: pt.title; role: Accessible.RadioButton; checked: pt.on; onActivated: pt.picked() }
+    }
+    component PointerSizes: Row {
+        id: ps
+        width: parent.width; spacing: Theme.space3
+        Repeater {
+            model: [[24, "Normal"], [36, "Grande"], [48, "Muy grande"]]
+            PickTile {
+                required property var modelData
+                width: (ps.width - ps.spacing * 2) / 3
+                title: modelData[1]; on: Prefs.cursorSize === modelData[0]; onPicked: Prefs.set("cursorSize", modelData[0])
+                PointerArt { anchors { centerIn: parent; verticalCenterOffset: 4 } size: modelData[0] }
+            }
+        }
     }
     // un modo entero: qué hace y si está puesto, en una tarjeta que se toca
     component ModeCard: Rectangle {
@@ -1939,39 +1979,55 @@ AppWindow {
                 }
                 Txt { visible: gpuRow.visible; width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 3
                       text: "Híbrida: el escritorio usa la integrada y los juegos la NVIDIA, que se apaga sola cuando no hace falta. Solo la integrada: la batería dura más, pero los juegos van lentos y el HDMI puede quedar sin imagen. Se aplica al cerrar sesión." }
+            }
 
-                // ── Red: DNS del sistema (systemd-resolved con caché y DNS sobre TLS) ──
+            // ════ Internet y batería ════
+            Column {
+                visible: win.page === "red"
+                width: win.column(parent.width); height: visible ? implicitHeight : 0
+                spacing: Theme.space3
+                SectionTitle { title: SystemStatus.hasBattery ? "Internet y batería" : "Internet"; sub: SystemStatus.hasBattery ? "Quién encuentra las páginas y hasta dónde carga el equipo." : "Quién encuentra las páginas por ti." }
                 Label { text: "Servidor de internet (DNS)" }
-                Row {
-                    spacing: Theme.space2
+                Txt { width: parent.width; text: "Encuentra cada página por su nombre. Si internet va lento al abrir páginas, prueba otro."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 2 }
+                Grid {
+                    id: dnsGrid
+                    width: parent.width; columns: 3; spacing: Theme.space3
+                    enabled: win.sysReady && !dnsRun.running; opacity: enabled ? 1 : 0.6
                     Repeater {
-                        model: [["auto", "Automático"], ["cloudflare", "Cloudflare"], ["google", "Google"], ["quad9", "Quad9"], ["adguard", "Sin anuncios"]]
-                        GlassButton {
+                        // systemd-resolved, con caché y DNS sobre TLS
+                        model: [["auto", "Automático", "El de tu router. Sirve para la mayoría", "network-wired-symbolic"], ["cloudflare", "Cloudflare", "Rápido, y tu proveedor no ve qué páginas buscas", "network-transmit-receive-symbolic"],
+                                ["google", "Google", "Rápido y muy estable", "system-search-symbolic"], ["quad9", "Quad9", "Privado, y no deja abrir páginas peligrosas", "security-high-symbolic"],
+                                ["adguard", "Sin anuncios", "AdGuard: quita anuncios y rastreadores en todas las apps", "action-unavailable-symbolic"]]
+                        PickTile {
                             required property var modelData
-                            text: modelData[1]; accent: win.sysReady && win.dns === modelData[0]
-                            enabled: win.sysReady && !dnsRun.running
-                            onClicked: if (win.dns !== modelData[0] && !dnsRun.running) { dnsRun.before = win.dns; win.dns = modelData[0]; dnsRun.command = ["pkexec", "/usr/bin/ribbit", "dns", modelData[0]]; dnsRun.running = true }
+                            width: (dnsGrid.width - dnsGrid.spacing * 2) / 3; height: 132
+                            title: modelData[1]; sub: modelData[2]; on: win.sysReady && win.dns === modelData[0]
+                            onPicked: if (win.dns !== modelData[0] && !dnsRun.running) { dnsRun.before = win.dns; win.dns = modelData[0]; dnsRun.command = ["pkexec", "/usr/bin/ribbit", "dns", modelData[0]]; dnsRun.running = true }
+                            Icon { anchors.centerIn: parent; themeName: parent.parent.modelData[3]; size: 22; tinted: true; color: Theme.textPrimary }
                         }
                     }
                 }
-                Txt { width: parent.width; text: "Es quien encuentra cada página por su nombre. Automático usa el de tu router. Cloudflare y Quad9 suelen responder más rápido y ocultan las consultas a tu proveedor. Sin anuncios (AdGuard) además bloquea anuncios y rastreadores en todas las apps."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight }
-
-                // ── Batería: límite de carga (alarga su vida si el portátil pasa enchufado) ──
-                Label { visible: SystemStatus.hasBattery; text: "Batería" }
+                Label { visible: SystemStatus.hasBattery; text: "Cargar la batería hasta" }
                 Row {
+                    id: batRow
                     visible: SystemStatus.hasBattery
-                    spacing: Theme.space2
-                    Txt { anchors.verticalCenter: parent.verticalCenter; width: 150; text: "Cargar hasta"; color: Theme.textSecondary; elide: Text.ElideRight }
+                    width: parent.width; spacing: Theme.space3
                     Repeater {
-                        model: [[60, "60 %"], [80, "80 %"], [100, "100 %"]]
-                        GlassButton {
+                        model: [[60, "Si casi nunca lo desenchufas"], [80, "La batería dura más años"], [100, "Más horas lejos del enchufe"]]
+                        PickTile {
                             required property var modelData
-                            text: modelData[1]; accent: Prefs.chargeLimit === modelData[0]
-                            onClicked: if (Prefs.chargeLimit !== modelData[0] && !batRun.running) { batRun.before = Prefs.chargeLimit; Prefs.set("chargeLimit", modelData[0]); batRun.command = ["pkexec", "/usr/bin/ribbit", "battery", String(modelData[0])]; batRun.running = true }
+                            width: (batRow.width - batRow.spacing * 2) / 3; height: 116
+                            title: modelData[0] + " %"; sub: modelData[1]; on: Prefs.chargeLimit === modelData[0]
+                            onPicked: if (Prefs.chargeLimit !== modelData[0] && !batRun.running) { batRun.before = Prefs.chargeLimit; Prefs.set("chargeLimit", modelData[0]); batRun.command = ["pkexec", "/usr/bin/ribbit", "battery", String(modelData[0])]; batRun.running = true }
+                            // pila con la carga dibujada
+                            Rectangle {
+                                anchors { centerIn: parent; verticalCenterOffset: 4 } width: 52; height: 24; radius: 7; color: "transparent"; border.width: 2; border.color: Qt.alpha(Theme.textPrimary, 0.55)
+                                Rectangle { x: 4; y: 4; width: 44 * parent.parent.parent.modelData[0] / 100; height: 16; radius: 4; color: Theme.success }
+                                Rectangle { x: 53; anchors.verticalCenter: parent.verticalCenter; width: 3; height: 10; radius: 1.5; color: Qt.alpha(Theme.textPrimary, 0.55) }
+                            }
                         }
                     }
                 }
-                Txt { visible: SystemStatus.hasBattery; width: parent.width; text: "Con 80 % la batería dura más años si el portátil pasa casi siempre enchufado."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
             }
 
             // ════ Pantalla ════
@@ -2032,19 +2088,11 @@ AppWindow {
                     width: parent.width; spacing: Theme.space3
                     Repeater {
                         model: [[1, "Normal"], [1.25, "Grande"], [1.5, "Muy grande"], [2, "Enorme"]]
-                        Rectangle {
-                            id: sz
+                        PickTile {
                             required property var modelData
-                            readonly property bool on: Prefs.scale === modelData[0]
-                            width: (sizeRow.width - sizeRow.spacing * 3) / 4; height: 112; radius: Theme.radiusMd
-                            color: on ? Theme.tonalContainer : szA.containsMouse ? Theme.tonalContainerHover : Theme.cardFill
-                            border.width: 1; border.color: on ? Qt.alpha(Theme.accentPurple, 0.55) : Theme.innerBorder
-                            Behavior on color { ColorAnimation { duration: Motion.fast } }
-                            Txt { anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.top; verticalCenterOffset: 40 } width: implicitWidth; text: "Aa"; font.pixelSize: 20 * sz.modelData[0]; font.weight: Font.DemiBold }
-                            Txt { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: Theme.space3 } horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
-                                  text: sz.modelData[1] + " · " + sz.modelData[0] * 100 + " %"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
-                            MouseArea { id: szA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Prefs.tryScale(sz.modelData[0]) }
-                            KeyArea { name: "Tamaño " + sz.modelData[1]; role: Accessible.RadioButton; checked: sz.on; onActivated: Prefs.tryScale(sz.modelData[0]) }
+                            width: (sizeRow.width - sizeRow.spacing * 3) / 4
+                            title: modelData[1] + " · " + modelData[0] * 100 + " %"; on: Prefs.scale === modelData[0]; onPicked: Prefs.tryScale(modelData[0])
+                            Txt { anchors { centerIn: parent; verticalCenterOffset: 4 } width: implicitWidth; text: "Aa"; font.pixelSize: 20 * parent.parent.modelData[0]; font.weight: Font.DemiBold }
                         }
                     }
                 }
@@ -2119,47 +2167,72 @@ AppWindow {
                 SectionTitle { title: "Accesibilidad"; sub: "Para ver mejor y cansar menos la vista. Todo se aplica al momento." }
                 Label { text: "Lupa" }
                 Rectangle {
-                    width: parent.width; height: 64; radius: Theme.radiusMd; color: Theme.cardFill
+                    id: lens
+                    width: parent.width; height: 76; radius: Theme.radiusMd; color: Theme.cardFill
                     border.width: 1; border.color: Theme.innerBorder
+                    property real zoom: 1
+                    function go(how) { lensRun.command = ["sh", "-c", (how ? "anura-lupa " + how + "; " : "") + "LC_ALL=C hyprctl getoption cursor:zoom_factor | awk '/float/ {print $2}'"]; lensRun.running = true }
+                    Component.onCompleted: go("")
+                    Connections { target: win; function onPageChanged() { if (win.page === "acceso") lens.go("") } }
+                    Process { id: lensRun; stdout: StdioCollector { onStreamFinished: lens.zoom = parseFloat(text) || 1 } }
                     Column {
                         anchors { left: parent.left; leftMargin: Theme.space4; right: lensRow.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                         spacing: 2
                         Txt { width: parent.width; text: "Agrandar la pantalla"; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                        Txt { width: parent.width; text: "Sigue al puntero. También con Super y las teclas + y −; Super + 0 vuelve a normal"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
+                        Txt { width: parent.width; text: "Sigue al puntero. También con Super y las teclas + y −; Super + 0 vuelve a normal"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; wrapMode: Text.WordWrap; maximumLineCount: 2 }
                     }
                     Row {
                         id: lensRow
                         anchors { right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
                         spacing: Theme.space2
-                        Repeater {
-                            model: [["menos", "Alejar"], ["mas", "Acercar"], ["normal", "Normal"]]
-                            GlassButton { required property var modelData; text: modelData[1]; onClicked: Quickshell.execDetached(["anura-lupa", modelData[0]]) }
+                        GlassButton { text: "−"; label: "Alejar"; enabled: lens.zoom > 1.01; opacity: enabled ? 1 : 0.45; onClicked: lens.go("menos") }
+                        Txt { anchors.verticalCenter: parent.verticalCenter; width: 62; horizontalAlignment: Text.AlignHCenter; text: Math.round(lens.zoom * 100) + " %"; font.weight: Font.DemiBold }
+                        GlassButton { text: "+"; label: "Acercar"; enabled: lens.zoom < 5.9; opacity: enabled ? 1 : 0.45; onClicked: lens.go("mas") }
+                        GlassButton { text: "Normal"; enabled: lens.zoom > 1.01; opacity: enabled ? 1 : 0.45; onClicked: lens.go("normal") }
+                    }
+                }
+                Label { text: "Letra de las apps" }
+                Row {
+                    id: txtRow
+                    width: parent.width; spacing: Theme.space3
+                    Repeater {
+                        model: [[1, "Normal"], [1.15, "Grande"], [1.3, "Muy grande"]]
+                        PickTile {
+                            required property var modelData
+                            width: (txtRow.width - txtRow.spacing * 2) / 3
+                            title: modelData[1]; on: Math.abs(Prefs.appText - modelData[0]) < 0.01; onPicked: Prefs.set("appText", modelData[0])
+                            Txt { anchors { centerIn: parent; verticalCenterOffset: 4 } width: implicitWidth; text: "Carta.docx"; font.pixelSize: 15 * parent.parent.modelData[0] }
                         }
                     }
                 }
-                Item { width: 1; height: Theme.space2 }
-                Label { text: "Tamaño" }
-                Row {
-                    spacing: Theme.space2
-                    Txt { anchors.verticalCenter: parent.verticalCenter; width: 150; text: "Letra de las apps"; color: Theme.textSecondary; elide: Text.ElideRight }
-                    Repeater {
-                        model: [[1, "Normal"], [1.15, "Grande"], [1.3, "Muy grande"]]
-                        GlassButton { required property var modelData; text: modelData[1]; accent: Math.abs(Prefs.appText - modelData[0]) < 0.01; onClicked: Prefs.set("appText", modelData[0]) }
-                    }
-                }
-                Row {
-                    spacing: Theme.space2
-                    Txt { anchors.verticalCenter: parent.verticalCenter; width: 150; text: "Tamaño del puntero"; color: Theme.textSecondary; elide: Text.ElideRight }
-                    Repeater {
-                        model: [[24, "Normal"], [36, "Grande"], [48, "Muy grande"]]
-                        GlassButton { required property var modelData; text: modelData[1]; accent: Prefs.cursorSize === modelData[0]; onClicked: Prefs.set("cursorSize", modelData[0]) }
-                    }
-                }
                 Txt { width: parent.width; wrapMode: Text.WordWrap; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1
-                      text: "La letra cambia en Archivos, el editor de texto y otras apps. Para agrandar también la barra y los menús usa «Tamaño de todo», en Pantalla." }
-                Item { width: 1; height: Theme.space2 }
-                Label { text: "Lectura y movimiento" }
-                ToggleRow { title: "Más contraste"; sub: "Textos más marcados, bordes visibles y paneles sin transparencia"; checked: Prefs.highContrast; onToggled: on => Prefs.set("highContrast", on) }
+                      text: "Cambia en Archivos, el editor de texto y otras apps. Para agrandar también la barra y los menús usa «Tamaño de todo», en Pantalla." }
+                Label { text: "Tamaño del puntero" }
+                PointerSizes {}
+                Label { text: "Contraste" }
+                Row {
+                    id: conRow
+                    width: parent.width; spacing: Theme.space3
+                    Repeater {
+                        model: [[false, "Normal"], [true, "Más contraste"]]
+                        PickTile {
+                            id: con
+                            required property var modelData
+                            width: (conRow.width - conRow.spacing) / 2; height: 132
+                            title: modelData[1]; sub: modelData[0] ? "Textos más marcados, bordes visibles y nada transparente" : ""; on: Prefs.highContrast === modelData[0]; onPicked: Prefs.set("highContrast", modelData[0])
+                            Rectangle {
+                                readonly property bool hi: con.modelData[0]
+                                readonly property color ink: Theme.isDark ? "white" : "#11151E"
+                                anchors { centerIn: parent; verticalCenterOffset: 5 } width: 190; height: 46; radius: 10
+                                color: Theme.isDark ? (hi ? "#0B0E14" : "#262D3B") : hi ? "white" : "#E6ECF5"; border.width: hi ? 1.5 : 0; border.color: Qt.alpha(ink, 0.6)
+                                Column { x: 12; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 24
+                                    Txt { width: parent.width; text: "Mensaje nuevo"; color: parent.parent.ink; font.weight: parent.parent.hi ? Font.Bold : Font.Medium; font.pixelSize: Theme.labelSize + 1 }
+                                    Txt { width: parent.width; text: "Nos vemos a las 5"; color: Qt.alpha(parent.parent.ink, parent.parent.hi ? 0.9 : 0.6); font.pixelSize: Theme.labelSize } }
+                            }
+                        }
+                    }
+                }
+                Label { text: "Movimiento" }
                 ToggleRow { title: "Menos movimiento"; sub: "Quita las animaciones de ventanas y menús; el Blur se queda"; checked: Prefs.lessMotion; onToggled: on => Prefs.set("lessMotion", on) }
             }
 
@@ -2170,29 +2243,40 @@ AppWindow {
                 spacing: Theme.space3
                 SectionTitle { title: "Mouse y teclado"; sub: "Puntero, rueda, touchpad e idioma del teclado." }
                 Label { text: "Mouse" }
-                SliderRow { title: "Velocidad del puntero"; minLabel: "Lenta"; maxLabel: "Rápida"; value: Prefs.mouseSpeed; from: -1; to: 1
-                            shown: Prefs.mouseSpeed === 0 ? "Normal" : (Prefs.mouseSpeed > 0 ? "+" : "") + Math.round(Prefs.mouseSpeed * 100) + " %"; onMoved: v => Prefs.set("mouseSpeed", Math.round(v * 10) / 10) }
-                Row {
-                    spacing: Theme.space2
-                    Txt { anchors.verticalCenter: parent.verticalCenter; width: 150; text: "Tamaño del puntero"; color: Theme.textSecondary; elide: Text.ElideRight }
-                    Repeater {
-                        model: [[24, "Normal"], [36, "Grande"], [48, "Muy grande"]]
-                        GlassButton { required property var modelData; text: modelData[1]; accent: Prefs.cursorSize === modelData[0]; onClicked: Prefs.set("cursorSize", modelData[0]) }
+                Rectangle {
+                    width: parent.width; height: 182; radius: Theme.radiusMd; color: Theme.cardFill
+                    border.width: 1; border.color: Theme.innerBorder
+                    MouseTry { id: tryMouse; x: Theme.space6; anchors.verticalCenter: parent.verticalCenter; lefty: Prefs.leftHanded }
+                    Column {
+                        anchors { left: tryMouse.right; leftMargin: Theme.space6; right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
+                        spacing: Theme.space3
+                        Column {
+                            width: parent.width; spacing: 2
+                            Txt { width: parent.width; text: tryMouse.last || "Pruébalo en el dibujo"; font.weight: Font.DemiBold; font.pixelSize: Theme.titleSize; elide: Text.ElideRight }
+                            Txt { width: parent.width; text: "Aprieta un botón o gira la rueda sobre el mouse: se enciende lo que funciona."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 2 }
+                        }
+                        Row {
+                            spacing: Theme.space2
+                            Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth + Theme.space2; text: "Botón principal"; color: Theme.textSecondary }
+                            GlassButton { text: "Izquierdo"; accent: !Prefs.leftHanded; onClicked: Prefs.set("leftHanded", false) }
+                            GlassButton { text: "Derecho, para zurdos"; accent: Prefs.leftHanded; onClicked: Prefs.set("leftHanded", true) }
+                        }
                     }
                 }
+                SliderRow { title: "Velocidad del puntero"; minLabel: "Lenta"; maxLabel: "Rápida"; value: Prefs.mouseSpeed; from: -1; to: 1
+                            shown: Prefs.mouseSpeed === 0 ? "Normal" : (Prefs.mouseSpeed > 0 ? "+" : "") + Math.round(Prefs.mouseSpeed * 100) + " %"; onMoved: v => Prefs.set("mouseSpeed", Math.round(v * 10) / 10) }
                 SliderRow { title: "Velocidad de la rueda"; minLabel: "Lenta"; maxLabel: "Rápida"; value: Prefs.wheelSpeed; from: 0.5; to: 3
                             shown: Prefs.wheelSpeed === 1 ? "Normal" : "× " + Prefs.wheelSpeed.toFixed(2).replace(".", ",").replace(/,?0+$/, ""); onMoved: v => Prefs.set("wheelSpeed", Math.round(v * 4) / 4) }
-                ToggleRow { title: "Mouse para zurdos"; sub: "Cambia el clic izquierdo por el derecho"; checked: Prefs.leftHanded; onToggled: on => Prefs.set("leftHanded", on) }
                 ToggleRow { title: "Sin aceleración del mouse"; sub: "El puntero se mueve justo lo que mueves la mano. En Modo Juego ya es así"; checked: Prefs.mouseFlat; onToggled: on => Prefs.set("mouseFlat", on) }
                 ToggleRow { title: "Invertir la rueda del mouse"; sub: "Apagado: igual que en Windows"; checked: Prefs.naturalScroll; onToggled: on => Prefs.set("naturalScroll", on) }
-                Item { width: 1; height: Theme.space2 }
+                Label { text: "Tamaño del puntero" }
+                PointerSizes {}
                 Label { text: "Touchpad" }
-                ToggleRow { title: "Desplazamiento natural"; sub: "El contenido sigue a los dedos, como en Windows"; checked: Prefs.touchNatural; onToggled: on => Prefs.set("touchNatural", on) }
-                ToggleRow { title: "Tocar para hacer clic"; sub: "Un toque en el touchpad es un clic"; checked: Prefs.tapClick; onToggled: on => Prefs.set("tapClick", on) }
-                ToggleRow { title: "Pausar al escribir"; sub: "Evita que la palma mueva el puntero mientras escribes"; checked: Prefs.touchPause; onToggled: on => Prefs.set("touchPause", on) }
-                Item { width: 1; height: Theme.space2 }
+                Txt { visible: !win.touchpad; width: parent.width; text: "Este equipo no tiene touchpad. Si conectas uno, sus ajustes salen aquí."; color: Theme.textSecondary; wrapMode: Text.WordWrap; maximumLineCount: 2 }
+                ToggleRow { visible: win.touchpad; title: "Desplazamiento natural"; sub: "El contenido sigue a los dedos, como en Windows"; checked: Prefs.touchNatural; onToggled: on => Prefs.set("touchNatural", on) }
+                ToggleRow { visible: win.touchpad; title: "Tocar para hacer clic"; sub: "Un toque en el touchpad es un clic"; checked: Prefs.tapClick; onToggled: on => Prefs.set("tapClick", on) }
+                ToggleRow { visible: win.touchpad; title: "Pausar al escribir"; sub: "Evita que la palma mueva el puntero mientras escribes"; checked: Prefs.touchPause; onToggled: on => Prefs.set("touchPause", on) }
                 Label { text: "Teclado" }
-                // la distribución del teclado vivía en «Ventanas», donde nadie la busca
                 Row {
                     spacing: Theme.space2
                     Txt { anchors.verticalCenter: parent.verticalCenter; width: 150; text: "Idioma del teclado"; color: Theme.textSecondary; elide: Text.ElideRight }
@@ -2201,6 +2285,29 @@ AppWindow {
                         // la elegida al instalar, si es otra (portugués, francés…)
                         model: base.some(b => b[0] === Prefs.sysLayout) ? base : base.concat([[Prefs.sysLayout, "La del sistema (" + Prefs.sysLayout.toUpperCase() + ")"]])
                         GlassButton { required property var modelData; text: modelData[1]; accent: Prefs.kbLayout === modelData[0]; onClicked: Prefs.set("kbLayout", modelData[0]) }
+                    }
+                }
+                Rectangle {
+                    width: parent.width; height: kbCol.implicitHeight + Theme.space4 * 2; radius: Theme.radiusMd; color: Theme.cardFill
+                    border.width: 1; border.color: tryIn.activeFocus ? Theme.accentPurple : Theme.innerBorder
+                    MouseArea { anchors.fill: parent; onClicked: tryIn.forceActiveFocus() }
+                    Column {
+                        id: kbCol
+                        x: Theme.space4; y: Theme.space4; width: parent.width - Theme.space4 * 2; spacing: Theme.space3
+                        KeyboardMap { id: kbMap; visible: known; width: Math.min(parent.width, 780); anchors.horizontalCenter: parent.horizontalCenter; height: visible ? u * 0.86 * 5 : 0; layout: Prefs.kbLayout; superAlt: Prefs.superAlt }
+                        Rectangle {
+                            width: parent.width; height: 40; radius: Theme.radiusSm; color: Qt.alpha(Theme.textPrimary, 0.06)
+                            TextInput {
+                                id: tryIn
+                                anchors { left: parent.left; right: parent.right; margins: Theme.space3; verticalCenter: parent.verticalCenter }
+                                color: Theme.textPrimary; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize; clip: true; maximumLength: 200
+                                Accessible.role: Accessible.EditableText; Accessible.name: "Probar el teclado"
+                                Keys.onPressed: e => { if (!e.isAutoRepeat) kbMap.press(e.nativeScanCode); e.accepted = false }
+                                Keys.onReleased: e => { if (!e.isAutoRepeat) kbMap.release(e.nativeScanCode); e.accepted = false }
+                                onActiveFocusChanged: if (!activeFocus) kbMap.down = {}
+                                Txt { anchors.fill: parent; visible: tryIn.text === ""; text: "Escribe aquí para probar las teclas, o mantén una apretada"; color: Theme.textSecondary; elide: Text.ElideRight }
+                            }
+                        }
                     }
                 }
                 Row {
@@ -2215,18 +2322,6 @@ AppWindow {
                       text: Prefs.superAlt === "caps" ? "Bloq Mayús ahora hace lo mismo que la tecla Windows. Para escribir en mayúsculas, mantén Mayús." : "La tecla Menú ahora hace lo mismo que la tecla Windows." }
                 SliderRow { title: "Repetición de teclas"; minLabel: "Lenta"; maxLabel: "Rápida"; value: Prefs.repeatRate; from: 10; to: 50; shown: Math.round(Prefs.repeatRate) + " por seg."; onMoved: v => Prefs.set("repeatRate", Math.round(v)) }
                 SliderRow { title: "Espera antes de repetir"; minLabel: "Corta"; maxLabel: "Larga"; value: Prefs.repeatDelay; from: 200; to: 1000; shown: (Prefs.repeatDelay / 1000).toFixed(2).replace(".", ",") + " s"; onMoved: v => Prefs.set("repeatDelay", Math.round(v / 50) * 50) }
-                // para sentir los dos ajustes sin salir de la página
-                Rectangle {
-                    width: parent.width; height: 48; radius: Theme.radiusMd; color: Theme.cardFill
-                    border.width: 1; border.color: tryIn.activeFocus ? Theme.accentPurple : "transparent"
-                    TextInput {
-                        id: tryIn
-                        anchors { left: parent.left; right: parent.right; margins: Theme.space4; verticalCenter: parent.verticalCenter }
-                        color: Theme.textPrimary; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize; clip: true; maximumLength: 200
-                        Accessible.role: Accessible.EditableText; Accessible.name: "Probar la repetición de teclas"
-                        Txt { anchors.fill: parent; visible: tryIn.text === ""; text: "Pruébalo aquí: mantén una tecla apretada"; color: Theme.textSecondary; elide: Text.ElideRight }
-                    }
-                }
             }
 
             // ════ Atajos de teclado ════
