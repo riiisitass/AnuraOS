@@ -196,6 +196,8 @@ OverlayWindow {
                     readonly property real cellW: width / 4
                     Repeater {
                         model: [
+                            // sin tarjeta Wi-Fi pero con cable: la conexión que sí hay, en vez de un Wi-Fi apagado
+                            !SystemStatus.hasWifi && SystemStatus.wired ? { t: "Cable", i: "network-wired-symbolic", av: () => true, on: () => true, a: () => Overlays.open("network"), more: "network" } :
                             { t: SystemStatus.wifi ? SystemStatus.wifi.name : "Wi-Fi", i: "network-wireless-symbolic", av: () => SystemStatus.hasWifi && !SystemStatus.airplane,
                               on: () => SystemStatus.hasWifi && SystemStatus.wifiEnabled && !SystemStatus.airplane, a: () => SystemStatus.setWifi(!SystemStatus.wifiEnabled), more: "network", x: "wifi" },
                             { t: SystemStatus.btConnected > 0 ? SystemStatus.btConnected + " conect." : "Bluetooth", i: "bluetooth-active-symbolic",
@@ -468,7 +470,7 @@ OverlayWindow {
                     color: Theme.isDark ? Theme.accentCyan : Theme.accentSolid
                     font.weight: Font.Medium
                 }
-                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Notifs.clearAll() }
+                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: notifs.sweepAll() }
             }
         }
 
@@ -522,12 +524,24 @@ OverlayWindow {
             spacing: Theme.space3
             clip: true
             interactive: contentHeight > height
-            readonly property var items: Notifs.list.slice().reverse()
+            // juntos por app aunque hayan llegado intercalados (manda el más nuevo de cada una); los urgentes, arriba
+            readonly property var items: {
+                const groups = new Map()
+                for (const m of Notifs.list.slice().reverse()) { const k = keyOf(m); if (groups.has(k)) groups.get(k).push(m); else groups.set(k, [m]) }
+                const g = Array.from(groups.values())
+                const hot = x => x.some(m => Notifs.isUrgent(m))
+                return [].concat(...g.filter(hot), ...g.filter(x => !hot(x)))
+            }
+            // «Limpiar todo»: se van una tras otra y después se cierran (solo las que había al hacer clic)
+            signal sweep()
+            property var going: []
+            function sweepAll() { if (sweeper.running) return; going = items.slice(); sweep(); sweeper.start() }
+            Timer { id: sweeper; interval: Prefs.lightMode ? 1 : Motion.fast + 40 * 5; onTriggered: { const l = notifs.going; notifs.going = []; for (const m of l) if (m) Notifs.dismiss(m) } }
             // con un arreglo suelto, cerrar un aviso volvía a crear todas las tarjetas
             model: ScriptModel { values: notifs.items }
             add: ListAdd {}
             displaced: ListMove {}
-            // avisos seguidos de la misma app se apilan: el primero adelante y los demás asomando detrás
+            // los avisos de la misma app se apilan: el primero adelante y los demás asomando detrás
             property string openApp: ""
             function keyOf(m) { return m ? (m.appName || m.summary || "") : "" }
             delegate: GlassPanel {
@@ -547,41 +561,77 @@ OverlayWindow {
                         NumberAnimation { target: n; property: "opacity"; to: 0; duration: Motion.fast; easing.type: Motion.fastEasing }
                         NumberAnimation { target: n; property: "scale"; to: 0.94; duration: Motion.fast; easing.type: Motion.fastEasing }
                     }
-                    ScriptAction { script: if (n.modelData) Notifs.dismiss(n.modelData) }
+                    // con el grupo apilado se cierra entero: es una sola tarjeta a la vista
+                    ScriptAction { script: { const l = n.lead && n.folded ? n.all.slice(n.index, n.index + n.groupSize) : [n.modelData]; for (const m of l) if (m) Notifs.dismiss(m) } }
                 }
+                Connections { target: notifs; function onSweep() { if (n.visible) gone.start() } }
+                SequentialAnimation {
+                    id: gone
+                    PauseAnimation { duration: 40 * Math.max(0, Math.min(5, n.index)) }
+                    ParallelAnimation {
+                        NumberAnimation { target: n; property: "opacity"; to: 0; duration: Motion.fast; easing.type: Motion.fastEasing }
+                        NumberAnimation { target: swipe; property: "dx"; to: 64; duration: Motion.fast; easing.type: Motion.fastEasing }
+                    }
+                }
+                // arrastrar a la derecha la descarta, igual que el aviso flotante
+                transform: Translate { x: swipe.dx }
+                DragHandler {
+                    id: swipe
+                    property real dx: 0
+                    target: null
+                    xAxis.enabled: true; yAxis.enabled: false
+                    onTranslationChanged: if (active) dx = Math.max(0, translation.x)
+                    onActiveChanged: if (!active) { if (dx > n.width * 0.3) leave.start(); else back.start() }
+                    NumberAnimation on dx { id: back; running: false; to: 0; duration: Motion.fast; easing.type: Easing.OutBack }
+                }
+                readonly property bool urgent: Notifs.isUrgent(modelData)
+                // al desplegar el grupo las de atrás aparecen, y lo de abajo se corre en vez de saltar
+                property bool ready: false
+                Component.onCompleted: Qt.callLater(() => n.ready = true)
+                onVisibleChanged: if (visible && ready && !lead) unfold.start()
+                ParallelAnimation {
+                    id: unfold
+                    NumberAnimation { target: n; property: "opacity"; from: 0; to: 1; duration: Motion.ambient; easing.type: Motion.ambientEasing }
+                    NumberAnimation { target: n; property: "scale"; from: 0.96; to: 1; duration: Motion.ambient; easing.type: Motion.ambientEasing }
+                }
+                Behavior on height { enabled: n.ready && !Prefs.lightMode; NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
                 z: -index
                 elevated: true
                 blockInput: true
             // cristal ahumado como la barra y los widgets (el overlay tiene blur); más denso que ellos para leerse
             tint: Prefs.blurIslands ? Theme.menuGlass : Theme.glassElevated
-            borderColor: Theme.smokeBorder
+            borderColor: n.urgent ? Qt.alpha(Theme.warning, 0.7) : Theme.smokeBorder
             veil: Prefs.blurIslands
                 radius: Theme.radiusLg
                 width: notifs.width
                 height: visible ? Math.max(72, nb.implicitHeight + Theme.space4 * 2) : -notifs.spacing
-                // tarjetas que asoman detrás (al 95 % y 90 %)
+                // tarjetas que asoman detrás (al 95 % y 90 %): solo el borde de abajo, para que no se transparenten por dentro
                 Repeater {
                     model: n.lead && n.folded ? Math.min(2, n.groupSize - 1) : 0
-                    Rectangle {
+                    Item {
                         required property int index
                         z: -1 - index
-                        width: n.width * (0.95 - index * 0.05); height: 16
+                        y: n.height + index * 5
+                        width: n.width * (0.95 - index * 0.05); height: 5
                         anchors.horizontalCenter: parent.horizontalCenter
-                        y: n.height - 10 + index * 5
-                        radius: Theme.radiusLg
-                        color: Theme.glassElevated
-                        border.width: 1; border.color: Theme.smokeBorder
-                        opacity: 0.8 - index * 0.25
+                        clip: true
+                        opacity: 0.9 - index * 0.3
+                        Rectangle {
+                            y: parent.height - height; width: parent.width; height: Theme.radiusLg * 2
+                            radius: Theme.radiusLg
+                            color: Theme.surfaceHighest
+                            border.width: 1; border.color: Theme.smokeBorder
+                        }
                     }
                 }
-                // «+N»: despliega o vuelve a apilar el grupo
+                // «N más»: despliega o vuelve a apilar el grupo
                 Rectangle {
                     visible: n.lead && n.groupSize > 1
                     z: 2
                     anchors { right: parent.right; rightMargin: Theme.space4; bottom: parent.bottom; bottomMargin: Theme.space2 }
                     width: gl.implicitWidth + 16; height: 22; radius: 11
                     color: Qt.alpha(Theme.accentPurple, 0.85)
-                    Txt { id: gl; anchors.centerIn: parent; width: implicitWidth; text: n.folded ? "+" + (n.groupSize - 1) : "Apilar"; color: "white"; font.pixelSize: Theme.labelSize; font.weight: Font.DemiBold }
+                    Txt { id: gl; anchors.centerIn: parent; width: implicitWidth; text: n.folded ? (n.groupSize - 1) + " más" : "Juntar"; color: "white"; font.pixelSize: Theme.labelSize; font.weight: Font.DemiBold }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: notifs.openApp = n.folded ? n.gkey : "" }
                 }
                 // clic: la acción principal de la notificación (abrir el chat, el correo…)
@@ -596,15 +646,17 @@ OverlayWindow {
                 Column {
                     id: nb
                     anchors { left: badge.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
-                    spacing: 2
+                    spacing: 0
                     Row {
-                        width: parent.width
-                        Txt { width: parent.width - nx.width - nm.width; text: n.modelData.summary; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                        width: parent.width; height: 24      // fija: al salir los botones la tarjeta no salta
+                        Txt { anchors.verticalCenter: parent.verticalCenter; width: parent.width - nx.width - nm.width - nt.width; text: n.modelData.summary; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                        Txt { id: nt; anchors.verticalCenter: parent.verticalCenter; visible: width > 0; width: nHover.hovered ? 0 : implicitWidth
+                              text: Notifs.ago(n.modelData) + (clock.tick ? "" : ""); color: Theme.textSecondary; font.pixelSize: Theme.labelSize; font.features: { "tnum": 1 } }
                         // silenciar la app que la mandó (aparece al pasar el mouse)
                         IslandButton { id: nm; width: nHover.hovered && n.modelData.appName ? 24 : 0; visible: width > 0; height: 24; padding: 5
                             onClicked: { Notifs.toggleMute(n.modelData.appName); Notifs.toast("«" + n.modelData.appName + "» silenciada", "Sus avisos esperan aquí. Se reactiva en Personalizar › Notificaciones", "notifications-disabled-symbolic") }
                             Icon { themeName: "notifications-disabled-symbolic"; size: 12; color: Theme.textSecondary } }
-                        IslandButton { id: nx; width: 24; height: 24; padding: 5; onClicked: leave.start(); Icon { name: "close"; size: 12; color: Theme.textSecondary } }
+                        IslandButton { id: nx; width: nHover.hovered ? 24 : 0; visible: width > 0; height: 24; padding: 5; onClicked: leave.start(); Icon { name: "close"; size: 12; color: Theme.textSecondary } }
                     }
                     Txt {
                         width: parent.width
@@ -617,11 +669,12 @@ OverlayWindow {
                         color: Theme.textSecondary
                         font.pixelSize: Theme.labelSize + 1
                     }
-                    // app y hace cuánto
+                    // de qué app es
                     Txt {
                         width: parent.width
-                        text: [n.modelData.appName, Notifs.ago(n.modelData) + (clock.tick ? "" : "")].filter(x => x).join(" · ")
-                        color: Theme.textSecondary; opacity: 0.75
+                        visible: text !== ""
+                        text: n.modelData.appName || ""
+                        color: Theme.textSecondary
                         font.pixelSize: Theme.labelSize - 1
                         elide: Text.ElideRight
                     }

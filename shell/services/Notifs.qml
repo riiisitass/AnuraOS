@@ -36,6 +36,7 @@ Singleton {
     }
 
     function dismiss(n) { n.dismiss() }
+    function isUrgent(n) { return !!n && n.urgency === NotificationUrgency.Critical }
     // sonido de aviso del tema elegido (Personalizar › Sonidos); «ninguno» lo silencia
     function chime(theme) {
         const t = theme || Prefs.sound
