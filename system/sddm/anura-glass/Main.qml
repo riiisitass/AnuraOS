@@ -29,6 +29,12 @@ Rectangle {
     readonly property string userReal: userModel.data(userModel.index(userIndex, 0), Qt.UserRole + 2) || ""
     readonly property string userFace: userModel.data(userModel.index(userIndex, 0), Qt.UserRole + 4) || ""
 
+    // en reposo, como el bloqueo: solo el paisaje y la hora grande detrás de las montañas. Mover el mouse o escribir
+    // trae la foto y la contraseña; la primera letra no se pierde, porque el campo siempre tiene el teclado
+    property bool awake: false
+    function wake() { awake = true; doze.restart() }
+    Timer { id: doze; interval: 25000; onTriggered: if (pass.text === "" && !root.checking) root.awake = false; else restart() }
+
     function enter() {
         if (checking) return
         checking = true; locked = ""
@@ -37,7 +43,7 @@ Rectangle {
     // escribir con un botón enfocado sigue en la contraseña: si no, el Enter del final apagaba el equipo
     function typeBack(e) {
         if (e.modifiers & (Qt.ControlModifier | Qt.AltModifier) || !/^[\x21-\uffff]$/.test(e.text)) return
-        pass.forceActiveFocus(); pass.insert(pass.length, e.text); failed = false; e.accepted = true
+        wake(); pass.forceActiveFocus(); pass.insert(pass.length, e.text); failed = false; e.accepted = true
     }
     Connections {
         target: sddm
@@ -59,6 +65,50 @@ Rectangle {
         fillMode: Image.PreserveAspectCrop; smooth: true
         onStatusChanged: if (status === Image.Error && source != config.background) source = config.background
     }
+    // la hora de reposo y, delante, las montañas de la misma foto (shell/assets/crestas, scripts/crestas.py)
+    Item {
+        id: rest
+        anchors.fill: parent
+        visible: opacity > 0
+        opacity: root.awake ? 0 : 1
+        Behavior on opacity { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+        readonly property real k: Math.max(0.7, Math.min(3, height / 1080))
+        // las cumbres, en esta pantalla: la foto es 16:9 y la llena recortándose
+        readonly property real ridge: 0.5 + (0.462 - 0.5) * Math.max(1, width * 9 / 16 / Math.max(1, height))
+        Loose {
+            id: restHour
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: Math.round((rest.ridge + 0.012) * rest.height - ascent)
+            size: Math.round(320 * rest.k); weight: Font.Bold; alpha: 1
+            text: Qt.formatTime(root.now, "HH:mm")
+        }
+        Image {
+            anchors.fill: parent
+            source: "cumbres-" + (root.day ? "dia" : "noche") + ".webp"
+            sourceSize.width: Math.min(2560, root.width)
+            fillMode: Image.PreserveAspectCrop; smooth: true
+        }
+        Loose {
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: Math.round(restHour.y + restHour.ascent - restHour.size * 0.73 - 34 * rest.k - height)
+            size: Math.round(26 * rest.k); weight: Font.DemiBold
+            text: date.text
+        }
+        Loose {
+            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: Math.round(60 * ui.scale) }
+            size: Math.round(14 * ui.scale); alpha: 0.85
+            text: "Pulsa una tecla para entrar"
+        }
+    }
+    HoverHandler {
+        // el primer punto es donde ya estaba el puntero: despierta solo si de verdad se movió
+        property point first: Qt.point(-1, -1)
+        onPointChanged: {
+            const at = point.position
+            if (first.x < 0) first = Qt.point(at.x, at.y)
+            else if (Math.abs(at.x - first.x) + Math.abs(at.y - first.y) > 8) { root.wake(); first = Qt.point(at.x, at.y) }
+        }
+    }
     // velos apenas visibles arriba y abajo: el texto claro se lee sobre el cielo y sobre el agua
     Rectangle {
         width: parent.width; height: parent.height * 0.4
@@ -78,6 +128,7 @@ Rectangle {
         property int size: 14
         property int weight: Font.Medium
         property real alpha: 0.95
+        readonly property real ascent: main.baselineOffset
         implicitWidth: main.implicitWidth; implicitHeight: main.implicitHeight
         width: implicitWidth; height: implicitHeight
         Repeater {
@@ -116,7 +167,7 @@ Rectangle {
         color: tm.pressed || activeFocus ? Qt.alpha(root.accent, 0.28) : tm.containsMouse ? root.hover : "transparent"
         Behavior on color { ColorAnimation { duration: 140 } }
         activeFocusOnTab: enabled
-        Keys.onPressed: e => { if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Space) { tp.go(); e.accepted = true } else root.typeBack(e) }
+        Keys.onPressed: e => { if (!root.awake) { root.wake(); e.accepted = true } else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Space) { tp.go(); e.accepted = true } else root.typeBack(e) }
         MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tp.go() }
     }
 
@@ -127,8 +178,9 @@ Rectangle {
         transformOrigin: Item.TopLeft
         width: root.width / scale; height: root.height / scale
         readonly property real k: Math.max(0.7, Math.min(1.5, height / 1080))
-        opacity: 0
-        NumberAnimation on opacity { from: 0; to: 1; duration: 500; easing.type: Easing.OutCubic }
+        opacity: root.awake ? 1 : 0
+        visible: true          // el campo tiene que recibir las teclas aun dormido
+        Behavior on opacity { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
 
         // ── Fecha y hora ──
         Loose {
@@ -136,7 +188,7 @@ Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             y: parent.height * 0.09
             size: Math.round(26 * ui.k); weight: Font.DemiBold
-            text: Qt.locale("es_CL").toString(root.now, "dddd d 'de' MMMM")
+            text: { const d = Qt.locale("es_CL").toString(root.now, "dddd d 'de' MMMM"); return d.charAt(0).toUpperCase() + d.slice(1) }
         }
         Loose {
             anchors { horizontalCenter: parent.horizontalCenter; top: date.bottom; topMargin: -Math.round(6 * ui.k) }
@@ -211,7 +263,7 @@ Rectangle {
                 readonly property bool many: userModel.count > 1
                 function next() { root.userIndex = (root.userIndex + 1) % userModel.count; root.failed = false; pass.text = "" }
                 activeFocusOnTab: many
-                Keys.onPressed: e => { if (many && (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Space)) { next(); e.accepted = true } else root.typeBack(e) }
+                Keys.onPressed: e => { root.wake(); if (many && (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Space)) { next(); e.accepted = true } else root.typeBack(e) }
                 MouseArea { anchors.fill: parent; enabled: parent.many; cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: { avatar.next(); pass.forceActiveFocus() } }
             }
             Loose {
@@ -250,9 +302,9 @@ Rectangle {
                 font.family: root.font; font.pixelSize: 14; font.letterSpacing: 3
                 onLengthChanged: dots.sync()
                 focus: true; clip: true
-                onTextEdited: root.failed = false
+                onTextEdited: { root.failed = false; root.wake() }
                 cursorDelegate: Item {}
-                Keys.onPressed: e => { if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { root.enter(); e.accepted = true } else if (e.key === Qt.Key_Escape) { text = ""; e.accepted = true } }
+                Keys.onPressed: e => { const slept = !root.awake; root.wake(); if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { if (!slept || text) root.enter(); e.accepted = true } else if (e.key === Qt.Key_Escape) { text = ""; e.accepted = true } }
                 Label { x: 0; anchors.verticalCenter: parent.verticalCenter; visible: pass.text === ""; text: "Escribe tu contraseña"; color: root.text2; font.pixelSize: 14; font.letterSpacing: 0 }
             }
             Item {
@@ -389,6 +441,8 @@ Rectangle {
         }
     }
 
+    // dormida, los botones no se ven: un clic solo despierta, nunca apaga el equipo
+    MouseArea { anchors.fill: parent; enabled: !root.awake; onPressed: root.wake() }
     // sale del mismo tono que el fondo de GRUB y Plymouth (#0B0B10) con un fundido: sin salto de color
     Rectangle {
         anchors.fill: parent; color: "#0B0B10"

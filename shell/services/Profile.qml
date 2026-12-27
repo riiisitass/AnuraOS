@@ -18,7 +18,12 @@ Singleton {
         + "print(o)\n"
     function choose() { if (!chooser.running) chooser.running = true }
     function use(p) { if (saver.running) return; saver.command = ["python3", "-c", script, p]; saver.running = true }
-    function clear() { Prefs.set("userPhoto", "") }
+    function clear() { Prefs.set("userPhoto", ""); share("") }
+    // el inicio de sesión no puede leer la carpeta personal: la foto se le entrega por el servicio de cuentas del
+    // sistema, que guarda su propia copia y deja a cada persona cambiar solo la suya. Vacía la quita
+    function share(p) {
+        Quickshell.execDetached(["sh", "-c", 'exec busctl call org.freedesktop.Accounts "/org/freedesktop/Accounts/User$(id -u)" org.freedesktop.Accounts.User SetIconFile s "$1"', "sh", p])
+    }
     Process {
         id: chooser
         command: ["sh", "-c", 'd=$(xdg-user-dir PICTURES 2>/dev/null); [ -d "$d" ] || d=$HOME; exec zenity --file-selection --title="Elegir tu foto" --filename="$d/" --file-filter="Imágenes | *.jpg *.jpeg *.png *.webp *.avif *.bmp *.jfif *.JPG *.JPEG *.PNG *.WEBP"']
@@ -29,7 +34,7 @@ Singleton {
         stdout: StdioCollector { id: out }
         onExited: code => {
             const p = out.text.trim()
-            if (code === 0 && p) Prefs.set("userPhoto", p)
+            if (code === 0 && p) { Prefs.set("userPhoto", p); root.share(p) }
             else Notifs.toast("No se pudo usar la foto", "El archivo está dañado o no es una foto compatible", "dialog-warning-symbolic")
         }
     }

@@ -59,4 +59,6 @@ package() {
   install -d "$pkgdir/usr/share/sddm/themes/anura-glass"
   ln -sf /usr/share/anura-glass/assets/wallpapers/lago-noche.jpg "$pkgdir/usr/share/sddm/themes/anura-glass/fondo.jpg"
   ln -sf /usr/share/anura-glass/assets/wallpapers/lago-dia.jpg "$pkgdir/usr/share/sddm/themes/anura-glass/fondo-dia.jpg"
+  ln -sf /usr/share/anura-glass/shell/assets/crestas/lago-dia.webp "$pkgdir/usr/share/sddm/themes/anura-glass/cumbres-dia.webp"
+  ln -sf /usr/share/anura-glass/shell/assets/crestas/lago-noche.webp "$pkgdir/usr/share/sddm/themes/anura-glass/cumbres-noche.webp"
 }

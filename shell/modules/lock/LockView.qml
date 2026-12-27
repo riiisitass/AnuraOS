@@ -26,6 +26,8 @@ Item {
     // En reposo solo se ven el paisaje, la hora y los avisos. Mover el mouse, tocar o escribir trae la foto y la
     // contraseña (lo escrito dormida no se pierde: el campo siempre tiene el teclado). Sin usarla, vuelve a dormirse.
     property bool awake: false
+    // el clima solo se pide si se eligió una ciudad: bloquear no debe averiguar dónde estás
+    Component.onCompleted: if (Prefs.weatherCity !== "") Weather.refresh()
     property real wakeT: awake ? 1 : 0
     Behavior on wakeT { enabled: !Prefs.lightMode; NumberAnimation { duration: root.awake ? Motion.reveal : Motion.ambient } }
     function rise(i) { const q = Math.max(0, Math.min(1, (wakeT * Motion.reveal - i * 80) / 460)); return 1 - Math.pow(1 - q, 3) }
