@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Piezas del arranque (Plymouth) a partir de assets/branding/anura-logo-display.svg.
+"""Piezas del arranque (Plymouth y el fondo de GRUB) a partir de assets/branding/anura-logo-display.svg.
 
     python3 scripts/arranque-piezas.py        # necesita rsvg-convert, numpy, Pillow y la fuente Inter
 
@@ -46,9 +46,29 @@ def fondo():
     luz = np.clip(1 - d, 0, 1)
     luz = luz * luz * (3 - 2 * luz) * 0.17
     rgb = NEGRO + (AZUL * 0.9 - NEGRO) * luz[..., None]
-    ruido = np.random.default_rng(7).random((h, w)) - 0.5   # el mismo en los tres canales: sin motas de color
-    rgb = np.where(luz[..., None] > 0, rgb + ruido[..., None], rgb)
-    guarda(Image.fromarray(np.round(rgb).clip(0, 255).astype(np.uint8)), "fondo.png")
+    guarda(Image.fromarray(tramar(rgb, luz > 0, 7)), "fondo.png")
+
+
+def tramar(rgb, donde, semilla):
+    ruido = np.random.default_rng(semilla).random(donde.shape) - 0.5   # el mismo en los tres canales: sin motas de color
+    return np.round(np.where(donde[..., None], rgb + ruido[..., None], rgb)).clip(0, 255).astype(np.uint8)
+
+
+def grub():
+    """Fondo del menú (brillo arriba, detrás del logo) y su recorte para la terminal, que lleva medio subtítulo encima."""
+    tema = RAIZ / "system/grub/anura-glass"
+    x0, y0, x1, y1 = 357, 273, 1563, 807          # la caja de 01_anura-silencio
+    viejo = np.asarray(Image.open(tema / "fondo.png").convert("RGB"), int)[y0:y1, x0:x1]
+    letras = np.asarray(Image.open(tema / "term_bg.png").convert("RGB"), int) - viejo
+    letras[np.abs(letras).max(axis=2) < 8] = 0
+    y, x = np.mgrid[0:1080, 0:1920].astype(float)
+    luz = np.clip(1 - np.hypot((x - 959.5) / 768, y / 490), 0, 1)
+    luz = luz * luz * (3 - 2 * luz)
+    nuevo = tramar(NEGRO + (np.array([24, 37, 62.]) - NEGRO) * luz[..., None], luz > 0, 11)
+    Image.fromarray(nuevo).save(tema / "fondo.png", optimize=True)
+    caja = (nuevo[y0:y1, x0:x1].astype(int) + letras).clip(0, 255).astype(np.uint8)
+    Image.fromarray(caja).save(tema / "term_bg.png", optimize=True)
+    print(f"  grub: fondo.png {(tema / 'fondo.png').stat().st_size // 1024} KB, term_bg.png {(tema / 'term_bg.png').stat().st_size // 1024} KB")
 
 
 def onda():
@@ -85,6 +105,7 @@ def main():
     guarda(con_alfa((150, 190, 255), reflejo[..., 3] * baja * .34), "reflejo.png")
     print("» Agua y luz")
     fondo()
+    grub()
     onda()
     linea("linea.png", 8, 1.1, 0, (190, 212, 245))
     linea("luz.png", 64, 1.7, .30, (150, 196, 255))

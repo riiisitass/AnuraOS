@@ -42,15 +42,17 @@ PanelWindow {
         reveal: win.lin > 0 ? Math.min(1, win.lin * 8) : 0
     }
 
-    // el símbolo del arranque: late una vez y se disuelve mientras emerge el fondo
-    Rectangle {
+    // el símbolo del arranque, del mismo tamaño y en el mismo sitio que en Plymouth (148 px, 90 sobre el centro
+    // a 1080p; anura-glass.script): late una vez y se disuelve mientras emerge el fondo
+    AnuraLogoAnimated {
+        readonly property real esc: Math.min(win.width, win.height) / 1080
         anchors.centerIn: parent
-        width: 112; height: 112; radius: 30
-        color: Theme.accentSolid
+        anchors.verticalCenterOffset: -90 * esc
+        size: Math.round(148 * esc)
+        playing: false
         opacity: surf.ok ? 1 - Math.max(0, Math.min(1, (win.bootLin - 0.25) / 0.5)) : 0
         scale: 1 + 0.06 * Math.sin(Math.PI * Math.min(1, win.bootLin / 0.45)) - 0.08 * Math.max(0, win.bootLin - 0.45)
         visible: opacity > 0
-        AnuraLogoAnimated { anchors.centerIn: parent; size: 76; onAccent: true; playing: false; idlePulse: false }
     }
 
     // empieza cuando el fondo está cargado; sin el shader compilado (o si falla) no hay intro
