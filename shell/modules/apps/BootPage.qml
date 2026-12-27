@@ -21,6 +21,9 @@ Column {
     readonly property bool factory: saved.fondo === "original" && saved.acento.toUpperCase() === "#3B82F6" && saved.tty === "anura" && saved.letra === "normal"
     function choose(k, v) { const p = Object.assign({}, pick); p[k] = v; pick = p }
     Component.onCompleted: reader.running = true
+    // al elegir la espera, la muestra cuenta de verdad: así se siente cuánto es
+    property int secsLeft: -1
+    Timer { id: count; interval: 1000; repeat: true; onTriggered: if (page.secsLeft > 0) page.secsLeft--; else { stop(); page.secsLeft = -1 } }
 
     Process {
         id: reader
@@ -101,7 +104,7 @@ Column {
         width: parent.width; spacing: Theme.space6
         Rectangle {
             id: menu
-            width: Math.round(parent.width * 0.52); height: Math.round(width * 9 / 16)
+            width: Math.round(parent.width * 0.46); height: Math.round(width * 9 / 16)
             radius: Theme.radiusMd; color: "#0B0B10"
             readonly property real k: width / 1920
             Photo { anchors.fill: parent; radius: parent.radius; source: page.art(page.pick.fondo) }
@@ -127,7 +130,7 @@ Column {
                     }
                 }
             }
-            Txt { anchors.horizontalCenter: parent.horizontalCenter; y: parent.height * 0.31 + 366 * menu.k; width: implicitWidth; text: "Iniciando en " + page.pick.espera + " s…"; color: page.pick.acento; font.pixelSize: Math.max(7, 19 * menu.k) }
+            Txt { anchors.horizontalCenter: parent.horizontalCenter; y: parent.height * 0.31 + 366 * menu.k; width: implicitWidth; text: page.secsLeft === 0 ? "Iniciando AnuraOS…" : "Iniciando en " + (page.secsLeft > 0 ? page.secsLeft : page.pick.espera) + " s…"; color: page.pick.acento; font.pixelSize: Math.max(7, 19 * menu.k) }
             Rectangle { anchors.fill: parent; radius: parent.radius; color: "transparent"; border.width: 1; border.color: Theme.innerBorder }
         }
         Column {
@@ -137,7 +140,7 @@ Column {
             Txt { text: "Fondo"; color: Theme.textSecondary }
             Grid {
                 id: sceneGrid
-                width: parent.width; columns: page.scenes.length === 4 ? 4 : 3; spacing: Theme.space2
+                width: parent.width; columns: page.scenes.length === 4 || width >= 560 ? page.scenes.length : 3; spacing: Theme.space2
                 Repeater {
                     model: page.scenes
                     Column {
@@ -179,7 +182,7 @@ Column {
                 spacing: Theme.space2
                 Repeater {
                     model: ["2", "5", "10", "30"]
-                    GlassButton { required property string modelData; text: modelData + " s"; horizontalPadding: Theme.space3; accent: page.pick.espera === modelData; onClicked: page.choose("espera", modelData) }
+                    GlassButton { required property string modelData; text: modelData + " s"; horizontalPadding: Theme.space3; accent: page.pick.espera === modelData; onClicked: { page.choose("espera", modelData); page.secsLeft = Number(modelData); count.restart() } }
                 }
             }
         }
@@ -209,11 +212,29 @@ Column {
             anchors.verticalCenter: parent.verticalCenter
             spacing: Theme.space3
             Txt { text: "Colores"; color: Theme.textSecondary }
-            Flow {
+            Row {
+                id: pals
                 width: parent.width; spacing: Theme.space2
                 Repeater {
                     model: page.palettes
-                    GlassButton { required property var modelData; text: modelData.t; accent: page.pick.tty === modelData.v; onClicked: page.choose("tty", modelData.v) }
+                    Column {
+                        id: pl
+                        required property var modelData
+                        readonly property bool on: page.pick.tty === modelData.v
+                        width: (pals.width - pals.spacing * 3) / 4; spacing: 4
+                        Rectangle {
+                            width: parent.width; height: 52; radius: Theme.radiusXs + 4; color: pl.modelData.bg
+                            border.width: pl.on ? 3 : 1; border.color: pl.on ? Theme.accentPurple : Theme.innerBorder
+                            Row {
+                                anchors.centerIn: parent
+                                Text { text: "ana"; color: pl.modelData.ok; font.family: "JetBrains Mono"; font.pixelSize: 13 }
+                                Text { text: " ~ $"; color: pl.modelData.fg; font.family: "JetBrains Mono"; font.pixelSize: 13 }
+                            }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: page.choose("tty", pl.modelData.v) }
+                            KeyArea { name: "Colores " + pl.modelData.t; role: Accessible.RadioButton; checked: pl.on; onActivated: page.choose("tty", pl.modelData.v) }
+                        }
+                        Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: pl.modelData.t; font.pixelSize: Theme.labelSize + 1; color: pl.on ? Theme.textPrimary : Theme.textSecondary; font.weight: pl.on ? Font.DemiBold : Font.Normal }
+                    }
                 }
             }
             Txt { text: "Tamaño de la letra"; color: Theme.textSecondary }

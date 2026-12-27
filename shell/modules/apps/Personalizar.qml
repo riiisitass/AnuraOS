@@ -3679,34 +3679,36 @@ AppWindow {
                 }
 
                 Label { text: "Reparar" }
-                Repeater {
-                    model: [
-                        { i: "user-trash-full-symbolic", t: "Liberar espacio", d: "Descargas del sistema, programas que ya nada usa, registros y puntos de restauración antiguos", b: "Limpiar", id: "tarea:limpiar", a: () => StoreTask.cleanup() },
-                        { i: "system-reboot-symbolic", t: "Reparar el arranque", d: "Si Windows se puso primero y AnuraOS ya no arranca solo", b: "Reparar", id: "tarea:arranque", a: () => StoreTask.repairBoot() },
-                        { i: "video-display-symbolic", t: "Reparar los drivers", d: "Si la pantalla, el HDMI o los juegos fallan: actualiza el sistema y reinstala los de tu gráfica", b: "Reparar", id: "tarea:drivers", a: () => StoreTask.repairDrivers() }
-                    ]
-                    Rectangle {
-                        required property var modelData
-                        width: parent.width; height: 64; radius: Theme.radiusXs + 4
-                        color: Theme.cardFill
+                Row {
+                    id: fixes
+                    width: parent.width; spacing: Theme.space3
+                    Repeater {
+                        model: [
+                            { i: "user-trash-full-symbolic", t: "Liberar espacio", d: "Borra descargas del sistema, programas sin uso, registros y puntos antiguos", b: "Limpiar", id: "tarea:limpiar", a: () => StoreTask.cleanup() },
+                            { i: "system-reboot-symbolic", t: "Reparar el arranque", d: "Si Windows se puso primero y AnuraOS ya no arranca solo", b: "Reparar", id: "tarea:arranque", a: () => StoreTask.repairBoot() },
+                            { i: "video-display-symbolic", t: "Reparar los drivers", d: "Si fallan la pantalla, el HDMI o los juegos: actualiza y reinstala los de tu gráfica", b: "Reparar", id: "tarea:drivers", a: () => StoreTask.repairDrivers() }
+                        ]
                         Rectangle {
-                            id: rIc
-                            x: Theme.space4; anchors.verticalCenter: parent.verticalCenter
-                            width: 36; height: 36; radius: 10; color: Theme.hoverTint
-                            Icon { anchors.centerIn: parent; themeName: modelData.i; size: 18 }
-                        }
-                        Column {
-                            anchors { left: rIc.right; leftMargin: Theme.space3; right: rBtn.left; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
-                            spacing: 1
-                            Txt { width: parent.width; text: modelData.t; font.weight: Font.Medium }
-                            Txt { width: parent.width; text: modelData.d; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
-                        }
-                        GlassButton {
-                            id: rBtn
-                            anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
-                            readonly property bool busy: modelData.id !== "" && StoreTask.busyId === modelData.id
-                            text: busy ? Math.round(StoreTask.progress * 100) + " %" : modelData.id !== "" && StoreTask.isQueued(modelData.id) ? "En cola" : modelData.b
-                            onClicked: if (!busy) modelData.a()
+                            id: fix
+                            required property var modelData
+                            readonly property bool busy: StoreTask.busyId === modelData.id
+                            width: (fixes.width - fixes.spacing * 2) / 3; height: 186; radius: Theme.radiusMd
+                            color: Theme.cardFill
+                            Rectangle {
+                                id: fixIc
+                                x: Theme.space4; y: Theme.space4
+                                width: 36; height: 36; radius: 12; color: Theme.tonalContainer
+                                Icon { anchors.centerIn: parent; themeName: fix.modelData.i; size: 20 }
+                            }
+                            Txt { anchors { left: fixIc.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space3; verticalCenter: fixIc.verticalCenter }
+                                  text: fix.modelData.t; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                            Txt { x: Theme.space4; y: 62; width: parent.width - Theme.space4 * 2; text: fix.modelData.d; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight }
+                            GlassButton {
+                                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: Theme.space3 }
+                                text: fix.busy ? Math.round(StoreTask.progress * 100) + " %" : StoreTask.isQueued(fix.modelData.id) ? "En cola" : fix.modelData.b
+                                label: fix.modelData.t
+                                onClicked: if (!fix.busy) fix.modelData.a()
+                            }
                         }
                     }
                 }
@@ -3759,14 +3761,34 @@ AppWindow {
                     GlassButton { id: rbBtn; anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                                   accent: true; text: "Reiniciar ahora"; onClicked: Quickshell.execDetached(["systemctl", "reboot"]) }
                 }
-                Txt { visible: salud.pointsRead && !salud.points.length; width: parent.width; color: Theme.textSecondary
-                      text: salud.pointsFailed ? "No se pudieron leer los puntos. Vuelve a entrar a esta página para intentarlo otra vez." : "Todavía no hay puntos guardados." }
+                Rectangle {
+                    visible: salud.pointsRead && !salud.points.length
+                    width: parent.width; height: 72; radius: Theme.radiusMd; color: Theme.cardFill
+                    Rectangle {
+                        id: noPt
+                        x: Theme.space4; anchors.verticalCenter: parent.verticalCenter
+                        width: 40; height: 40; radius: 20; color: Qt.alpha(salud.pointsFailed ? Theme.warning : Theme.accentPurple, 0.18)
+                        Icon { anchors.centerIn: parent; themeName: salud.pointsFailed ? "dialog-warning-symbolic" : "document-open-recent-symbolic"; size: 20 }
+                    }
+                    Column {
+                        anchors { left: noPt.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
+                        Txt { width: parent.width; font.weight: Font.Medium; text: salud.pointsFailed ? "No se pudieron leer los puntos" : "Todavía no hay puntos guardados" }
+                        Txt { width: parent.width; elide: Text.ElideRight; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1
+                              text: salud.pointsFailed ? "Vuelve a entrar a esta página para intentarlo otra vez" : "El primero se guarda solo al instalar o actualizar algo, o créalo ahora" }
+                    }
+                }
                 Repeater {
                     model: salud.allPoints ? salud.points : salud.points.slice(0, 4)
                     Rectangle {
                         required property var modelData
+                        required property int index
                         readonly property bool armed: salud.pointArmed === modelData.id
-                        width: salud.width; height: 56; radius: Theme.radiusXs + 4
+                        readonly property int shownCount: salud.allPoints ? salud.points.length : Math.min(4, salud.points.length)
+                        // línea de tiempo: el más nuevo arriba
+                        Rectangle { visible: parent.index < parent.shownCount - 1; x: -20; y: parent.height / 2; width: 2; height: parent.height + Theme.space3; color: Qt.alpha(Theme.textPrimary, 0.16) }
+                        Rectangle { x: -25; anchors.verticalCenter: parent.verticalCenter; width: 12; height: 12; radius: 6; color: parent.armed ? Theme.warning : parent.index ? Theme.textSecondary : Theme.accentSolid }
+                        x: 32
+                        width: salud.width - 32; height: 56; radius: Theme.radiusXs + 4
                         color: armed ? Qt.alpha(Theme.warning, 0.12) : Theme.cardFill
                         Column {
                             anchors { left: parent.left; leftMargin: Theme.space4; right: ptBtn.left; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
@@ -3852,57 +3874,74 @@ AppWindow {
             Item {
                 visible: win.page === "acerca"
                 width: parent.width; height: visible ? about.height : 0
-                SectionTitle { width: parent.width; title: "Acerca de"; sub: "Información del sistema y actualizaciones." }
-                Column {
-                    id: about
-                    width: parent.width
-                    topPadding: 110
-                    spacing: Theme.space3
-                    Row {
-                        anchors.horizontalCenter: parent.horizontalCenter; spacing: Theme.space3
-                        Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "AnuraOS"; font.pixelSize: 30; font.weight: Font.Bold }
+                SectionTitle { width: parent.width - copyInfo.width - Theme.space4; title: "Acerca de"; sub: "Información del sistema y actualizaciones." }
+                // la ficha del equipo en texto, para pedir ayuda o comparar
+                GlassButton {
+                    id: copyInfo
+                    anchors.right: parent.right; y: 6
+                    themeIcon: "edit-copy-symbolic"; text: "Copiar ficha del equipo"
+                    onClicked: {
+                        Quickshell.execDetached(["wl-copy", ["AnuraOS " + sysinfo.version, "Procesador: " + sysinfo.cpu, "Gráfica: " + sysinfo.gpu, "Memoria: " + sysinfo.ram,
+                            "Disco: " + sysinfo.disk, "Kernel: " + sysinfo.kernel, "Escritorio: " + sysinfo.hypr].join("\n")])
+                        Notifs.toast("Ficha copiada", "Procesador, gráfica, memoria, disco y versiones", "edit-copy-symbolic")
                     }
+                }
+                // lado a lado si hay ancho; si no, una debajo de la otra
+                Grid {
+                    id: about
+                    readonly property bool wide: width >= 1000
+                    width: parent.width
+                    topPadding: 88; bottomPadding: Theme.space4
+                    columns: wide ? 2 : 1; spacing: Theme.space4
+                    horizontalItemAlignment: Grid.AlignHCenter
                     // el chip del centro es el logo de esta página: animado solo mientras busca o actualiza
                     UpdateSystem {
-                        anchors.horizontalCenter: parent.horizontalCenter
+                        id: upd
                         shown: win.visible && win.page === "acerca"
                     }
                     Rectangle {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: 560; height: info.height + Theme.space2 * 2; radius: Theme.radiusMd
-                        color: Theme.glassElevated; border.width: 1; border.color: Theme.innerBorder
+                        width: about.wide ? about.width - upd.width - about.spacing : about.width
+                        height: about.wide ? Math.max(upd.height, info.height + Theme.space3 * 2) : info.height + Theme.space3 * 2
+                        radius: Theme.radiusLg; color: Theme.cardFill
                         Column {
                             id: info
-                            y: Theme.space2; x: Theme.space4; width: parent.width - Theme.space4 * 2
+                            y: Theme.space3; x: Theme.space4; width: parent.width - Theme.space4 * 2
+                            Item {
+                                width: parent.width; height: 64
+                                AnuraLogo { id: aboutLogo; anchors.verticalCenter: parent.verticalCenter; size: 40 }
+                                Column {
+                                    anchors { left: aboutLogo.right; leftMargin: Theme.space3; right: siteBtn.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                                    Txt { width: parent.width; text: "AnuraOS"; font.pixelSize: Theme.titleSize; font.weight: Font.Bold }
+                                    Txt { width: parent.width; elide: Text.ElideRight; text: sysinfo.version; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+                                }
+                                GlassButton { id: siteBtn; anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: "Sitio web"; onClicked: Qt.openUrlExternally("https://web.anuraos.workers.dev") }
+                            }
                             Repeater {
-                                model: [["Versión de AnuraOS", sysinfo.version], ["Procesador", sysinfo.cpu], ["Gráfica", sysinfo.gpu], ["Memoria", sysinfo.ram], ["Disco", sysinfo.disk],
-                                        ["Núcleo (kernel)", sysinfo.kernel], ["Escritorio", sysinfo.hypr], ["Sitio web", "web.anuraos.workers.dev"]]
+                                model: [["cpu-symbolic", "Procesador", sysinfo.cpu], ["video-display-symbolic", "Gráfica", sysinfo.gpu], ["media-flash-symbolic", "Memoria", sysinfo.ram], ["drive-harddisk-symbolic", "Disco", sysinfo.disk],
+                                        ["user-desktop-symbolic", "Escritorio y kernel", sysinfo.hypr + " · " + sysinfo.kernel]]
                                 Item {
+                                    id: fact
                                     required property var modelData
                                     required property int index
-                                    width: parent.width; height: 46
-                                    Txt { anchors.verticalCenter: parent.verticalCenter; width: parent.width / 2; text: modelData[0]; color: Theme.textSecondary }
-                                    Txt {
-                                        anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-                                        width: Math.min(implicitWidth, parent.width / 2); horizontalAlignment: Text.AlignRight
-                                        text: modelData[1]; font.weight: Font.DemiBold; elide: Text.ElideRight
-                                        color: index === 7 ? (Theme.isDark ? Qt.lighter(Theme.accentPurple, 1.3) : Theme.accentSolid) : Theme.textPrimary
-                                        MouseArea { enabled: index === 7; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Qt.openUrlExternally("https://web.anuraos.workers.dev") }
+                                    readonly property bool disk: index === 3 && sysinfo.diskUsed > 0
+                                    width: parent.width; height: 58
+                                    Rectangle { width: parent.width; height: 1; color: Theme.dividerColor }
+                                    Icon { id: factIc; x: 10; anchors.verticalCenter: parent.verticalCenter; themeName: fact.modelData[0]; size: 20; opacity: 0.8 }
+                                    Column {
+                                        anchors { left: factIc.right; leftMargin: Theme.space3 + 10; right: parent.right; verticalCenter: parent.verticalCenter }
+                                        spacing: 1
+                                        Txt { width: parent.width; text: fact.modelData[1]; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+                                        Txt { width: parent.width; elide: Text.ElideRight; text: fact.modelData[2]; font.weight: Font.DemiBold }
                                     }
-                                    Rectangle { visible: index < 7; anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.dividerColor }
+                                    // cuánto del disco está ocupado
+                                    Rectangle {
+                                        visible: fact.disk
+                                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                                        width: Math.min(150, parent.width * 0.28); height: 8; radius: 4; color: Qt.alpha(Theme.textPrimary, 0.12)
+                                        Rectangle { width: Math.max(8, parent.width * sysinfo.diskUsed); height: 8; radius: 4; color: sysinfo.diskUsed > 0.9 ? Theme.error : sysinfo.diskUsed > 0.8 ? Theme.warning : Theme.accentSolid }
+                                    }
                                 }
                             }
-                        }
-                    }
-                    Item { width: 1; height: Theme.space4 }
-                    // la ficha del equipo en texto, para pedir ayuda o comparar
-                    GlassButton {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        themeIcon: "edit-copy-symbolic"; text: "Copiar ficha del equipo"
-                        onClicked: {
-                            Quickshell.execDetached(["wl-copy", ["AnuraOS " + sysinfo.version, "Procesador: " + sysinfo.cpu, "Gráfica: " + sysinfo.gpu, "Memoria: " + sysinfo.ram,
-                                "Disco: " + sysinfo.disk, "Kernel: " + sysinfo.kernel, "Escritorio: " + sysinfo.hypr].join("\n")])
-                            Notifs.toast("Ficha copiada", "Procesador, gráfica, memoria, disco y versiones", "edit-copy-symbolic")
                         }
                     }
                 }
@@ -3915,6 +3954,7 @@ AppWindow {
                     property string gpu: "…"
                     property string ram: "…"
                     property string disk: "…"
+                    property real diskUsed: 0
                 }
                 Process {
                     running: win.visible && win.page === "acerca"
@@ -3935,6 +3975,7 @@ AppWindow {
                             const kb = parseInt(l[6]) || 0
                             sysinfo.ram = kb ? Math.round(kb / 1048576) + " GB" : "?"
                             const d = (l[7] || "").trim().split(/\s+/).map(Number)
+                            sysinfo.diskUsed = d.length === 2 && d[0] ? 1 - d[1] / d[0] : 0
                             sysinfo.disk = d.length === 2 && d[0] ? Math.round(d[1] / 1e9) + " GB libres de " + Math.round(d[0] / 1e9) + " GB" : "?"
                         }
                     }

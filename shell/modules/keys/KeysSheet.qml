@@ -169,7 +169,7 @@ OverlayWindow {
         visible: room
         height: map.height
         // el dibujo no tiene flechas, F10 ni Impr Pant: esas se dicen con palabras
-        readonly property var names: win.lit ? win.lit.k.map(k => k === "/" ? "" : k) : []
+        readonly property var names: win.lit ? [].concat(...win.lit.k.map(k => k === "/" ? [] : /\s{2}/.test(k) ? k.split(/\s+/).map(x => x === "−" ? "-" : x) : [k])) : []
         KeyboardMap {
             id: map
             width: 560; plain: true; superName: "Super"; layout: Prefs.kbLayout

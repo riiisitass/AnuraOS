@@ -12,6 +12,7 @@ import "../../services"
 OverlayWindow {
     id: win
     name: "dashboard"
+    scrim: true          // sobre una ventana oscura no se sabía dónde terminaba el panel
 
     property int tab: 0
     property var hogs: []      // apps que más gastan (pestaña Rendimiento)
