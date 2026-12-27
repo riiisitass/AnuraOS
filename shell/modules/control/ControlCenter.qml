@@ -140,7 +140,7 @@ OverlayWindow {
             radius: Theme.radiusXl
             width: parent.width
             // si no cabe (pantallas chicas o la lista de Wi-Fi abierta) se desplaza y deja lugar a los avisos
-            height: Math.min(col.implicitHeight + Theme.space4 * 2, stack.height - (Notifs.count > 0 ? 140 : 0))
+            height: Math.min(col.implicitHeight + Theme.space4 * 2, stack.height - (Notifs.count > 1 ? 212 : Notifs.count > 0 ? 140 : 0))
 
             Flickable {
             anchors.fill: parent

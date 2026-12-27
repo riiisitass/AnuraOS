@@ -693,6 +693,8 @@ PanelWindow {
             x: tip.list ? Theme.space2 : 0
             y: tip.list ? Theme.space2 : 0
             width: tip.width - x * 2
+            // la lista se descubre con el recuadro: antes las filas asomaban fuera mientras crecía
+            height: tip.height - y * 2; clip: tip.list
             spacing: 2
             // cabecera (o el tooltip simple, sin ventanas)
             Item {

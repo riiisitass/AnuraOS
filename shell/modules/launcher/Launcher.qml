@@ -37,6 +37,21 @@ OverlayWindow {
         .filter(e => !e.noDisplay && !clutter.includes(e.id) && !Prefs.hiddenApps.includes(e.id))
         .slice().sort((a, b) => a.name.localeCompare(b.name, "es"))
 
+    // «ca» encuentra «Calculadora», no «aplicación»: en descripciones y palabras clave cuenta el inicio de la palabra
+    function wordHit(s, q) { const t = norm(s); return t.startsWith(q) || t.includes(" " + q) }
+    // al buscar, los resultados van en lista (nombre, qué es y dónde está); sin texto, en grilla
+    readonly property bool listView: query !== ""
+    function kindOf(e) {
+        const id = String(e.id || "")
+        return !e.action ? "App" : id.startsWith("ventana:") ? "Ventana abierta" : id.startsWith("archivo:") ? (e.icon === "folder" ? "Carpeta" : "Archivo")
+             : id.startsWith("tienda") ? "Tienda" : id === "web" || id === "url" ? "Web" : /^Personalizar/.test(e.where || "") ? "Ajuste" : id.startsWith("accion:") ? "Acción" : ""
+    }
+    // segunda línea: para qué sirve la app, o dónde está la función
+    function detailOf(e) {
+        if (!e.action) return e.comment || e.genericName || ""
+        if (String(e.id).startsWith("archivo:")) return e.id.slice(8).replace(/\/[^/]*$/, "").replace(Quickshell.env("HOME"), "Carpeta personal").replace(/\//g, " › ")
+        return e.where || ""
+    }
     function norm(s) { return (s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "") }
 
     readonly property string query: search.text.trim()
@@ -292,7 +307,9 @@ OverlayWindow {
             if (q.length >= 2 && !shop.length && !apps.length && !same.length && !direct.length && !timerHits.length)
                 web.unshift({ name: "Buscar «" + query + "» en Anura Store", icon: "system-software-install-symbolic", action: true, id: "tienda",
                               run: () => Overlays.app("store", query.trim()) })
-            return timerHits.concat(direct, w.top, same, apps, w.rest, shop, acts, fileHits, web)
+            // lo que coincide por nombre va antes que lo que solo lo menciona en su descripción
+            const byName = e => norm(e.name).includes(q), starts = a => wordHit(a.name, q)
+            return timerHits.concat(direct, w.top, same, apps.filter(byName), w.rest, acts.filter(starts), apps.filter(e => !byName(e)), shop, acts.filter(a => !starts(a)), fileHits, web)
         }
         return appResults
     }
@@ -300,8 +317,8 @@ OverlayWindow {
     // con texto escrito, cuenta solo las que coinciden con la búsqueda
     function catCount(c) {
         const q = norm(query)
-        const hit = e => !q || norm(e.name).includes(q) || norm(e.genericName).includes(q) || norm(e.comment).includes(q)
-                         || (e.keywords || []).some(k => norm(k).includes(q))
+        const hit = e => !q || norm(e.name).includes(q) || wordHit(e.genericName, q) || wordHit(e.comment, q)
+                         || (e.keywords || []).some(k => wordHit(k, q))
         const pool = (askMode || calc) ? allApps : allApps.filter(hit)
         if (c.frequent) return pool.filter(e => uses(e) > 0).length
         if (c.groups) return q ? pool.length : groups.length   // buscando, «Grupos» muestra la lista de resultados
@@ -341,8 +358,8 @@ OverlayWindow {
             if (!q) { scored.push({ e: e, s: 0 }); continue }
             const n = norm(e.name)
             const s = n.startsWith(q) ? 0 : n.includes(q) ? 1
-                    : (norm(e.genericName).includes(q) || norm(e.comment).includes(q)
-                       || (e.keywords || []).some(k => norm(k).includes(q))) ? 2 : -1
+                    : (wordHit(e.genericName, q) || wordHit(e.comment, q)
+                       || (e.keywords || []).some(k => wordHit(k, q))) ? 2 : -1
             if (s >= 0) scored.push({ e: e, s: s })
         }
         // a igual coincidencia, primero las que más usas
@@ -424,10 +441,18 @@ OverlayWindow {
             color: Theme.surfaceHigh
             border.width: 1
             border.color: search.activeFocus ? Qt.alpha(Theme.accentPurple, 0.55) : Theme.innerBorder
+            IslandButton {
+                id: clearX
+                visible: search.text !== ""
+                anchors { right: parent.right; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
+                width: 28; height: 28; padding: 7; label: "Borrar la búsqueda"
+                onClicked: { search.text = ""; search.forceActiveFocus() }
+                Icon { name: "close"; size: 14; color: Theme.textSecondary }
+            }
             Icon { id: lupa; x: Theme.space4; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 18; color: Theme.textSecondary }
             TextInput {
                 id: search
-                anchors { left: lupa.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
+                anchors { left: lupa.right; leftMargin: Theme.space3; right: parent.right; rightMargin: clearX.visible ? 44 : Theme.space4; verticalCenter: parent.verticalCenter }
                 color: Theme.textPrimary
                 font.family: Theme.fontUi
                 font.pixelSize: Theme.bodySize + 2
@@ -450,15 +475,15 @@ OverlayWindow {
                 // en Grupos no hay una app elegida: ↓ pasa a los íconos y ahí se sigue con las flechas o Tab
                 Keys.onDownPressed: win.groupView ? groupFlow.nextItemInFocusChain(true).forceActiveFocus() : grid.moveCurrentIndexDown()
                 Keys.onUpPressed: grid.moveCurrentIndexUp()
-                Keys.onRightPressed: event => { if (cursorPosition === text.length) grid.moveCurrentIndexRight(); else event.accepted = false }
-                Keys.onLeftPressed: event => { if (cursorPosition === text.length && grid.currentIndex > 0) grid.moveCurrentIndexLeft(); else event.accepted = false }
+                Keys.onRightPressed: event => { if (!win.listView && cursorPosition === text.length) grid.moveCurrentIndexRight(); else event.accepted = false }
+                Keys.onLeftPressed: event => { if (!win.listView && cursorPosition === text.length && grid.currentIndex > 0) grid.moveCurrentIndexLeft(); else event.accepted = false }
                 Keys.onTabPressed: win.category = (win.category + 1) % win.categories.length
                 Keys.onBacktabPressed: win.category = (win.category + win.categories.length - 1) % win.categories.length
                 // Esc con texto lo borra; vacío, cierra
                 Keys.onEscapePressed: event => { if (text !== "") text = ""; else event.accepted = false }
                 Keys.onPressed: event => {
-                    if (event.key === Qt.Key_PageDown) { grid.currentIndex = Math.min(grid.count - 1, grid.currentIndex + 18); event.accepted = true }
-                    else if (event.key === Qt.Key_PageUp) { grid.currentIndex = Math.max(0, grid.currentIndex - 18); event.accepted = true }
+                    if (event.key === Qt.Key_PageDown) { grid.currentIndex = Math.min(grid.count - 1, grid.currentIndex + (win.listView ? grid.rows : grid.rows * 6)); event.accepted = true }
+                    else if (event.key === Qt.Key_PageUp) { grid.currentIndex = Math.max(0, grid.currentIndex - (win.listView ? grid.rows : grid.rows * 6)); event.accepted = true }
                     else if (event.key === Qt.Key_Home && event.modifiers & Qt.ControlModifier) { grid.currentIndex = 0; event.accepted = true }
                     else if (event.key === Qt.Key_End && event.modifiers & Qt.ControlModifier) { grid.currentIndex = grid.count - 1; event.accepted = true }
                 }
@@ -535,7 +560,7 @@ OverlayWindow {
             readonly property bool none: win.query.length >= 2 && win.results.length > 0 && win.results.every(r => r.id === "web" || r.id === "tienda")
             visible: none
             anchors.horizontalCenter: grid.horizontalCenter
-            y: grid.y + grid.cellHeight + Theme.space6
+            y: grid.y + grid.cellHeight * win.results.length + Theme.space6
             width: Math.min(grid.width, 420)
             spacing: Theme.space2
             Icon { anchors.horizontalCenter: parent.horizontalCenter; themeName: "edit-find-symbolic"; size: 32; opacity: 0.6 }
@@ -645,8 +670,10 @@ OverlayWindow {
             anchors.bottom: footerSep.top
             anchors.bottomMargin: Theme.space3
             width: card.width - card.pad * 2
-            cellWidth: Math.floor(width / 6)
-            cellHeight: 132
+            // el alto se reparte entre filas enteras: ninguna queda cortada abajo
+            readonly property int rows: Math.max(1, win.listView ? Math.floor(height / 56) : Math.round(height / 136))
+            cellWidth: win.listView ? width : Math.floor(width / 6)
+            cellHeight: Math.floor(height / rows)
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             model: win.results
@@ -670,7 +697,7 @@ OverlayWindow {
                 required property var modelData
                 // se desvanece al acercarse al borde de la grilla (sin cortes secos arriba ni abajo)
                 readonly property real _top: y - grid.contentY
-                readonly property real _fade: 48
+                readonly property real _fade: win.listView ? 20 : 48
                 // entrada en cascada al abrir: cada ícono aparece y sube un poco después del anterior
                 property real enter: 1
                 Connections {
@@ -701,18 +728,20 @@ OverlayWindow {
                 }
                 Icon {
                     id: appIcon
-                    anchors.horizontalCenter: parent.horizontalCenter
+                    x: win.listView ? Theme.space4 + (36 - width) / 2 : (parent.width - width) / 2
                     // al pasar el mouse el ícono se eleva 3 px con resorte
                     property real lift: cellHover.hovered && !cellTap.pressed ? -3 : 0
                     Behavior on lift { SpringAnimation { spring: 5; damping: 0.4; epsilon: 0.05 } }
-                    y: (cell.modelData.where ? 14 : 24) + lift
-                    size: cell.modelData.where ? 44 : 52
+                    y: win.listView ? (cell.height - height) / 2 : 24 + lift
+                    // los símbolos de una sola línea llenan más que un ícono de app: un poco más chicos
+                    size: !win.listView ? 52 : /-symbolic$/.test(cell.modelData.icon || "") ? 24 : 36
                     themeName: cell.modelData.icon || "application-x-executable"
                     property real s: cellTap.pressed ? 0.92 : cellHover.hovered ? 1.06 : 1
                     scale: s
                     Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: Motion.qtEpsilon } }
                 }
                 Txt {
+                    visible: !win.listView
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.top: appIcon.bottom
                     anchors.topMargin: Theme.space3
@@ -723,16 +752,22 @@ OverlayWindow {
                     wrapMode: Text.WordWrap
                     maximumLineCount: 2
                     elide: Text.ElideRight
-                    // las funciones dicen en qué app del sistema están
-                    Txt {
-                        visible: !!cell.modelData.where
-                        anchors.top: parent.bottom; anchors.topMargin: 2
-                        width: parent.width; horizontalAlignment: Text.AlignHCenter
-                        text: (/ \+ /.test(cell.modelData.where || "") ? "" : "En ") + (cell.modelData.where || "")
-                        color: Theme.textSecondary; font.pixelSize: Theme.labelSize - 1
-                        wrapMode: Text.WordWrap; maximumLineCount: 2
-                        elide: Text.ElideRight
-                    }
+                }
+                // fila de resultado: nombre, detalle y qué es
+                Column {
+                    visible: win.listView
+                    anchors { left: parent.left; leftMargin: Theme.space4 + 36 + Theme.space4; right: kindT.left; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
+                    Txt { width: parent.width; text: cell.modelData.name; font.weight: Font.Medium; elide: Text.ElideRight }
+                    Txt { width: parent.width; visible: text !== ""; text: win.listView ? win.detailOf(cell.modelData) : ""
+                          color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
+                }
+                Txt {
+                    id: kindT
+                    visible: win.listView
+                    anchors { right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
+                    width: implicitWidth
+                    text: win.listView ? win.kindOf(cell.modelData) : ""
+                    color: Theme.textSecondary; font.pixelSize: Theme.labelSize
                 }
                 HoverHandler { id: cellHover; cursorShape: Qt.PointingHandCursor }
                 TapHandler { id: cellTap; onTapped: win.launch(cell.modelData, appIcon) }
@@ -753,6 +788,9 @@ OverlayWindow {
                 }
             }
         }
+
+        ScrollThumb { flick: grid; anchors { right: parent.right; rightMargin: 8 } }
+        ScrollThumb { flick: groupsView; anchors { right: parent.right; rightMargin: 8 } }
 
         // Sin resultados / modo Ribbit
         Column {
@@ -862,7 +900,10 @@ OverlayWindow {
             Row {
                 anchors.centerIn: parent; spacing: Theme.space3
                 Repeater {
-                    model: [{ k: "Enter", t: "abrir" }, { k: "Tab", t: "categoría" }, { k: "Esc", t: "cerrar" }]
+                    // cambian según lo que Enter va a hacer
+                    model: [{ k: "Enter", t: win.calc ? "copiar" : win.askMode ? "preguntar" : "abrir" }]
+                        .concat(win.results[grid.currentIndex]?.reveal ? [{ k: "Ctrl + Enter", t: "ver en su carpeta" }] : [{ k: "Tab", t: "categoría" }],
+                                [{ k: "Esc", t: search.text ? "borrar" : "cerrar" }])
                     Row {
                         required property var modelData
                         spacing: Theme.space1
