@@ -68,22 +68,35 @@ for u in "${LIVE_UNITS[@]}"; do
     find "$T/etc/systemd/system" -name "$u" -exec rm -f -- {} +
 done
 
-msg "4. Creando el swapfile de 4 GiB en @swap"
+# En la partición manual se puede elegir ext4 u otro formato para /: ahí no hay subvolúmenes ni instantáneas.
+con_btrfs=0
+[[ $(stat -f -c %T "$T/") == btrfs ]] && con_btrfs=1
+
+msg "4. Creando el swapfile de 4 GiB"
 if [[ ! -e $T/swap/swapfile ]]; then
-    btrfs filesystem mkswapfile --size 4g "$T/swap/swapfile"
+    if ((con_btrfs)); then
+        btrfs filesystem mkswapfile --size 4g "$T/swap/swapfile"
+    else
+        mkdir -p "$T/swap"
+        mkswap --file --size 4G "$T/swap/swapfile"
+    fi
 fi
 grep -q '^/swap/swapfile ' "$T/etc/fstab" ||
     echo '/swap/swapfile none swap defaults,pri=10 0 0' >> "$T/etc/fstab"
 
-msg "5. Configurando snapper sobre @snapshots"
-# create-config exige que /.snapshots no exista y crea un subvolumen anidado: se cambia por @snapshots (fstab).
-umount "$T/.snapshots"
-rmdir "$T/.snapshots"
-snapper --no-dbus -c root create-config -t anura "$T/"
-btrfs subvolume delete "$T/.snapshots"
-mkdir -p "$T/.snapshots"
-mount "$T/.snapshots"
-chmod 750 "$T/.snapshots"
+if ((con_btrfs)); then
+    msg "5. Configurando snapper sobre @snapshots"
+    # create-config exige que /.snapshots no exista y crea un subvolumen anidado: se cambia por @snapshots (fstab).
+    umount "$T/.snapshots"
+    rmdir "$T/.snapshots"
+    snapper --no-dbus -c root create-config -t anura "$T/"
+    btrfs subvolume delete "$T/.snapshots"
+    mkdir -p "$T/.snapshots"
+    mount "$T/.snapshots"
+    chmod 750 "$T/.snapshots"
+else
+    msg "5. Disco sin Btrfs: AnuraOS queda sin puntos de restauración"
+fi
 
 msg "6. Reponiendo los kernels en /boot"
 # mkarchiso quita /boot del squashfs; cada kernel trae su vmlinuz en /usr/lib/modules/<versión>/.
