@@ -27,7 +27,9 @@ ListView {
         if (!it) { slide.stop(); positionViewAtIndex(i, ListView.Beginning); return }
         slide.to = it.y; slide.restart()
     }
-    NumberAnimation { id: slide; target: root; property: "contentY"; duration: Motion.release; easing.type: Easing.OutCubic }
+    NumberAnimation { id: slide; target: root; property: "contentY"; duration: Motion.release; easing.type: Easing.OutCubic
+                      // el verso anterior se achicó en el camino: se ajusta para que el actual no quede cortado arriba
+                      onFinished: Qt.callLater(() => { root.forceLayout(); if (root.count > 0 && !peek.running) root.positionViewAtIndex(Math.max(0, root.cur), ListView.Beginning) }) }
     Timer { id: peek; interval: 4000; onTriggered: if (root.synced) root.follow() }
     WheelHandler {
         enabled: root.count > 0

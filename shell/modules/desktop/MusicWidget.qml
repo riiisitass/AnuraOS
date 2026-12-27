@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell.Services.Mpris
 import "../../theme"
 import "../../components"
 import "../../services"
@@ -137,15 +136,6 @@ Item {
         Txt { font.family: root.win.ff; width: parent.width; color: Theme.textSecondary; elide: Text.ElideRight
               text: root.hot && Media.active && Media.length > 0 ? root.times(bar2) : Media.artist }
         SeekBar { id: bar2; width: parent.width }
-        Row {
-            anchors.horizontalCenter: parent.horizontalCenter; spacing: Theme.space2
-            Round { width: 36; visible: Media.player?.shuffleSupported ?? false; icon: "media-playlist-shuffle-symbolic"; lit: Media.player?.shuffle ?? false; onTapped: Media.toggleShuffle() }
-            Round { width: 36; glyph: 18; icon: "media-skip-backward-symbolic"; onTapped: Media.previous() }
-            Round { width: 36; glyph: 18; main: true; icon: Media.playing ? "media-playback-pause-symbolic" : "media-playback-start-symbolic"; onTapped: Media.toggle() }
-            Round { width: 36; glyph: 18; icon: "media-skip-forward-symbolic"; onTapped: Media.next() }
-            Round { width: 36; visible: Media.player?.loopSupported ?? false
-                    icon: Media.player?.loopState === MprisLoopState.Track ? "media-playlist-repeat-song-symbolic" : "media-playlist-repeat-symbolic"
-                    lit: Media.player !== null && Media.player.loopState !== MprisLoopState.None; onTapped: Media.cycleLoop() }
-        }
+        MediaControls { anchors.horizontalCenter: parent.horizontalCenter }
     }
 }

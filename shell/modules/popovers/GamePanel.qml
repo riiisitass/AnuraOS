@@ -41,30 +41,48 @@ PopoverCard {
             'f="$1"; mkdir -p "$(dirname "$f")"; [ -s "$f" ] || printf "# AnuraOS: MangoHud\\n" > "$f"; sed -i "/^fps_limit=/d" "$f"; [ "$2" -gt 0 ] && printf "fps_limit=%s\\n" "$2" >> "$f"; true',
             "mh", mhConf, String(n)])
     }
-    onOpenChanged: if (open) mh.reload()
+    onOpenChanged: if (open) look()
+    Component.onCompleted: if (open) look()
+    function look() { mh.reload(); sure = false; front = ({}); frontProc.running = true }
+
+    // ── el juego que quedó debajo del panel ── con el panel abierto Hyprland no tiene ventana activa: se
+    // toma la última que tuvo el foco
+    property var front: ({})
+    property bool sure: false         // ya se pidió cerrar una vez: el segundo clic lo hace
+    Timer { interval: 4000; running: pop.sure; onTriggered: pop.sure = false }
+    Process {
+        id: frontProc
+        command: ["sh", "-c", "hyprctl clients -j | jq -c 'map(select(.mapped and .focusHistoryID == 0)) | .[0] // {} | {a: .address, t: .title, c: .class}'"]
+        stdout: StdioCollector { onStreamFinished: { try { pop.front = JSON.parse(text) } catch (e) { pop.front = ({}) } } }
+    }
 
     // ── apps que suenan ──
     readonly property var apps: Pipewire.nodes.values.filter(n => n.audio && n.isStream && (n.properties["media.class"] || "") === "Stream/Output/Audio")
     // se siguen todos los nodos: las propiedades de uno sin enlazar no se conocen todavía
     PwObjectTracker { objects: pop.open ? Pipewire.nodes.values : [] }
+    function iconOf(n) {
+        const p = n.properties || {}, b = (p["application.process.binary"] || "").toLowerCase()
+        return p["application.icon-name"] || DesktopEntries.heuristicLookup(b)?.icon || b || "applications-multimedia"
+    }
     function label(n) { const p = n.properties || {}; return p["application.name"] || n.description || n.name }
 
     // interruptores
     Repeater {
         model: [
-            { t: "Modo Juego", s: "Sin efectos ni avisos, mouse 1:1 y Ribbit fuera de la memoria", on: () => SystemStatus.gameMode, set: v => SystemStatus.setGameMode(v) },
-            { t: "FPS en pantalla", s: "MangoHud · vale para los juegos que abras después de volver a entrar", on: () => Prefs.mangohud,
+            { t: "Modo Juego", s: "Quita efectos y avisos, y Ribbit deja libre su memoria", on: () => SystemStatus.gameMode, set: v => SystemStatus.setGameMode(v) },
+            { t: "FPS en pantalla", s: "Aparece en los juegos que abras después de cerrar sesión y volver a entrar", on: () => Prefs.mangohud,
               set: v => { Prefs.set("mangohud", v); Quickshell.execDetached(["sh", "-c", 'd="${XDG_CONFIG_HOME:-$HOME/.config}/environment.d"; mkdir -p "$d"; if [ "$1" = 1 ]; then printf "MANGOHUD=1\\n" > "$d/90-anura-mangohud.conf"; else rm -f "$d/90-anura-mangohud.conf"; fi', "mangohud", v ? "1" : "0"]) } }
         ]
         Rectangle {
             required property var modelData
-            width: pop.cardWidth - Theme.space4 * 2; height: 56
+            width: pop.cardWidth - Theme.space4 * 2; height: Math.max(56, words.implicitHeight + Theme.space3 * 2)
             radius: Theme.radiusMd; color: Theme.surfaceHigh; border.width: 1; border.color: Theme.borderSpecular
             Column {
+                id: words
                 anchors { left: parent.left; leftMargin: Theme.space3; right: sw.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                 spacing: 2
                 Txt { width: parent.width; text: modelData.t; font.weight: Font.Medium; elide: Text.ElideRight }
-                Txt { width: parent.width; text: modelData.s; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
+                Txt { width: parent.width; text: modelData.s; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
             }
             Switch {
                 id: sw; label: modelData.t
@@ -76,34 +94,28 @@ PopoverCard {
     }
 
     // límite de FPS
-    Txt { width: parent.width; text: "Límite de cuadros (con MangoHud)"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
-    Row {
-        spacing: Theme.space2
-        Repeater {
-            model: [[60, "60"], [120, "120"], [144, "144"], [0, "Sin límite"]]
-            Rectangle {
-                required property var modelData
-                readonly property bool on: pop.fpsLimit === modelData[0]
-                height: 36; width: lt.implicitWidth + Theme.space4 * 2; radius: Theme.radiusSm
-                color: on ? Theme.tonalContainer : Theme.hoverTint
-                border.width: 1; border.color: "transparent"
-                Txt { id: lt; anchors.centerIn: parent; width: implicitWidth; text: parent.modelData[1]; verticalAlignment: Text.AlignVCenter }
-                HoverHandler { cursorShape: Qt.PointingHandCursor }
-                TapHandler { onTapped: pop.setLimit(parent.modelData[0]) }
-            }
-        }
+    Txt { width: parent.width; text: "Máximo de FPS"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+    SegTabs {
+        readonly property var steps: [60, 120, 144, 0]
+        width: parent.width
+        model: ["60", "120", "144", "Sin límite"]
+        current: steps.indexOf(pop.fpsLimit)
+        onPicked: i => pop.setLimit(steps[i])
     }
 
     // volumen por app: bajar el juego y subir a los amigos sin salir de la partida
-    Txt { width: parent.width; text: pop.apps.length ? "Volumen de cada app" : "Ninguna app está sonando"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+    Txt { visible: pop.apps.length > 0; width: parent.width; text: "Volumen de cada app"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
     Repeater {
         model: pop.apps.slice(0, 4)
         Item {
             required property var modelData
             width: pop.cardWidth - Theme.space4 * 2; height: 40
-            Txt { id: an; width: 120; anchors.verticalCenter: parent.verticalCenter; text: pop.label(modelData); elide: Text.ElideRight }
+            Icon { id: ai; anchors.verticalCenter: parent.verticalCenter; size: 24; themeName: pop.iconOf(modelData) }
+            Txt { id: an; width: 96; anchors { left: ai.right; leftMargin: Theme.space2; verticalCenter: parent.verticalCenter } text: pop.label(modelData); elide: Text.ElideRight }
+            Txt { id: av; width: 40; anchors { right: parent.right; verticalCenter: parent.verticalCenter } horizontalAlignment: Text.AlignRight; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; font.features: { "tnum": 1 }
+                  text: modelData.audio.muted ? "0 %" : Math.round(modelData.audio.volume * 100) + " %" }
             QSlider {
-                anchors { left: an.right; leftMargin: Theme.space3; right: parent.right; verticalCenter: parent.verticalCenter }
+                anchors { left: an.right; leftMargin: Theme.space2; right: av.left; rightMargin: Theme.space1; verticalCenter: parent.verticalCenter }
                 implicitHeight: 20
                 value: modelData.audio.muted ? 0 : modelData.audio.volume
                 onMoved: v => { modelData.audio.muted = false; modelData.audio.volume = v }
@@ -111,12 +123,19 @@ PopoverCard {
         }
     }
 
-    // salida de emergencia
+    // salida de emergencia: dice qué va a cerrar y pide confirmarlo, porque se pierde lo no guardado
     GlassButton {
+        visible: !!pop.front.a
         width: pop.cardWidth - Theme.space4 * 2
         danger: true
         themeIcon: "process-stop-symbolic"
-        text: "Cerrar el juego del frente (Ctrl+Alt+Retroceso)"
-        onClicked: { Overlays.close(); Quickshell.execDetached(["anura-matar-juego"]) }
+        readonly property string what: { const t = pop.front.t || pop.front.c || "la ventana"; return t.length > 28 ? t.slice(0, 27) + "…" : t }
+        text: pop.sure ? "Se pierde lo no guardado. ¿Cerrar?" : "Cerrar a la fuerza «" + what + "»"
+        onClicked: {
+            if (!pop.sure) { pop.sure = true; return }
+            Overlays.close(); Quickshell.execDetached(["anura-matar-juego", pop.front.a])
+        }
     }
+    Txt { visible: !!pop.front.a; width: parent.width; horizontalAlignment: Text.AlignHCenter; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
+          text: "Si el juego no deja abrir este panel: Ctrl + Alt + Retroceso" }
 }

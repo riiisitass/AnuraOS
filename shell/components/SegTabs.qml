@@ -19,7 +19,8 @@ Rectangle {
 
     readonly property real cell: (width - 6) / Math.max(1, model.length)
     Rectangle {
-        x: 3 + root.cell * root.current; y: 3
+        visible: root.current >= 0
+        x: 3 + root.cell * Math.max(0, root.current); y: 3
         width: root.cell; height: root.height - 6
         radius: Theme.radiusXs
         color: Theme.tonalContainer

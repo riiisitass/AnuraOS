@@ -14,6 +14,7 @@ OverlayWindow {
     signal action()
     property int cardWidth: 320
     property bool centered: false     // bajo la isla central en vez de a la derecha
+    property Component backdrop: null  // fondo propio detrás del contenido (los colores de una carátula)
     default property alias body: column.data
 
     GlassPanel {
@@ -38,6 +39,8 @@ OverlayWindow {
         scale: s
         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
         Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: Motion.qtEpsilon } }
+
+        Loader { anchors.fill: parent; sourceComponent: pop.backdrop }
 
         // mientras la tarjeta crece, lo de abajo no asoma fuera de ella
         Item {

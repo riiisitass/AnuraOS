@@ -1,87 +1,95 @@
 import QtQuick
-import Quickshell
 import "../../theme"
 import "../../components"
 import "../../services"
 
-// Isla Dinámica expandida con música (Figma Frame 19B): carátula grande,
-// título, fuente, barra de progreso con tiempos y controles.
+// Lo que suena, al tocar la música de la barra: carátula, controles completos y la letra que avanza con la
+// canción. La tarjeta toma los colores de la carátula. Espacio pausa, ← → saltan 5 segundos.
 PopoverCard {
     id: pop
     name: "music"
     centered: true
     cardWidth: 520
 
-    // ancho de los tiempos según la duración («3:45» o «244:57»), para que nunca se corten
-    readonly property int timeW: Media.length >= 6000 ? 48 : Media.length >= 600 ? 40 : 32
-    function fmt(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2) }
+    property bool lyrics: false
+    // la letra se busca solo si la pides
+    property bool counted: false
+    readonly property bool want: open && lyrics
+    function sync() { if (want !== counted) { counted = want; Media.lyricsUsers += want ? 1 : -1 } }
+    onWantChanged: sync()
+    Component.onDestruction: if (counted) Media.lyricsUsers--
+
+    onKeyPressed: e => {
+        if (e.key === Qt.Key_Space) Media.toggle()
+        else if (e.key === Qt.Key_Right) Media.seekSec(Math.min(Media.length - 1, Media.position + 5))
+        else if (e.key === Qt.Key_Left) Media.seekSec(Math.max(0, Media.position - 5))
+        else return
+        e.accepted = true
+    }
+
+    backdrop: Item {
+        ArtHalo { anchors.fill: parent; radius: Theme.radiusLg; on: pop.open || pop.visible; opacity: Theme.isDark ? 0.34 : 0.14 }
+    }
 
     Row {
         width: parent.width
         spacing: Theme.space4
-        RoundCover { width: 120; height: 120 }
-        Column {
-            width: parent.width - 120 - Theme.space4
-            spacing: Theme.space2
-            Row {
-                width: parent.width
-                Txt { width: parent.width - src.width; text: Media.title; font.pixelSize: Theme.titleSize - 2; font.weight: Font.Bold; elide: Text.ElideRight }
-                Rectangle {
-                    id: src
-                    visible: (Media.player?.identity ?? "") !== ""
-                    width: sl.implicitWidth + Theme.space4; height: 24; radius: 12
-                    color: Qt.alpha(Theme.accentPurple, 0.35)
-                    Txt { id: sl; anchors.centerIn: parent; width: implicitWidth; text: Media.player?.identity ?? ""; font.pixelSize: Theme.labelSize }
-                }
-            }
-            Txt { width: parent.width; text: Media.player?.trackArtist ?? ""; color: Theme.textSecondary; elide: Text.ElideRight }
-            Row {
-                width: parent.width
-                spacing: Theme.space2
-                Txt { anchors.verticalCenter: parent.verticalCenter; width: pop.timeW; horizontalAlignment: Text.AlignHCenter; text: pop.fmt(track.dragFrac >= 0 ? track.dragFrac * Media.length : Media.position); color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
-                Rectangle {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - pop.timeW * 2 - Theme.space2 * 2; height: 4; radius: 2
-                    color: Theme.surfaceHighest
-                    id: track
-                    // mientras se arrastra, la barra sigue al puntero; al soltar se salta ahí
-                    property real dragFrac: -1
-                    readonly property real shown: dragFrac >= 0 ? dragFrac : Media.progress
-                    Rectangle { width: parent.width * track.shown; height: parent.height; radius: 2; color: Theme.textPrimary }
-                    Rectangle { x: parent.width * track.shown - 6; anchors.verticalCenter: parent.verticalCenter; width: 12; height: 12; radius: 6; color: Theme.textPrimary }
-                    MouseArea {
-                        anchors.fill: parent; anchors.margins: -8
-                        enabled: Media.player?.canSeek ?? false
-                        cursorShape: Qt.PointingHandCursor
-                        function frac(m) { return Math.max(0, Math.min(1, (m.x - 8) / (width - 16))) }
-                        onPressed: m => track.dragFrac = frac(m)
-                        onPositionChanged: m => { if (pressed) track.dragFrac = frac(m) }
-                        onReleased: m => { Media.seekTo(frac(m)); track.dragFrac = -1 }
-                        onCanceled: track.dragFrac = -1
+        RoundCover { id: cover; width: 136; height: 136 }
+        Item {
+            width: parent.width - cover.width - Theme.space4; height: cover.height
+            Column {
+                id: song
+                width: parent.width; spacing: 2
+                property real slide: 0
+                transform: Translate { x: song.slide }
+                Item {
+                    width: parent.width; height: name.height
+                    Txt { id: name; width: parent.width - (chip.visible ? chip.width + Theme.space2 : 0); text: Media.title; font.pixelSize: Theme.titleSize - 2; font.weight: Font.Bold; elide: Text.ElideRight }
+                    // con más de un reproductor abierto, un clic pasa al siguiente
+                    Rectangle {
+                        id: chip
+                        visible: sl.text !== ""
+                        readonly property bool many: Media.players.length > 1
+                        anchors { right: parent.right; verticalCenter: name.verticalCenter }
+                        width: Math.min(140, sl.implicitWidth + Theme.space4); height: 24; radius: 12
+                        color: many && ch.hovered ? Theme.tonalContainerHover : Theme.tonalContainer
+                        Txt { id: sl; anchors.centerIn: parent; width: Math.min(implicitWidth, 124); elide: Text.ElideRight; color: Theme.inkOnTonal; font.pixelSize: Theme.labelSize; font.weight: Font.Medium
+                              text: (Media.player?.identity ?? "") + (chip.many ? " ⇄" : "") }
+                        HoverHandler { id: ch; enabled: chip.many; cursorShape: Qt.PointingHandCursor }
+                        TapHandler { enabled: chip.many; onTapped: Media.cyclePlayer() }
+                        KeyArea { enabled: chip.many; name: "Cambiar de reproductor"; onActivated: Media.cyclePlayer() }
                     }
                 }
-                Txt { anchors.verticalCenter: parent.verticalCenter; width: pop.timeW; horizontalAlignment: Text.AlignHCenter; text: pop.fmt(Media.length); color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
-            }
-            Row {
-                anchors.horizontalCenter: parent.horizontalCenter
-                spacing: Theme.space4
-                IslandButton { anchors.verticalCenter: parent.verticalCenter; onClicked: Media.previous(); Icon { themeName: "media-skip-backward-symbolic"; size: 16 } }
-                Rectangle {
-                    width: 44; height: 44; radius: 22
-                    color: Theme.textPrimary
-                    readonly property color glyph: Theme.isDark ? Qt.rgba(0, 0, 0, 0.85) : "white"
-                    Row {   // pausa: dos barras
-                        visible: Media.playing
-                        anchors.centerIn: parent
-                        spacing: 4
-                        Rectangle { width: 4; height: 16; radius: 2; color: parent.parent.glyph }
-                        Rectangle { width: 4; height: 16; radius: 2; color: parent.parent.glyph }
-                    }
-                    Icon { visible: !Media.playing; anchors.centerIn: parent; anchors.horizontalCenterOffset: 1; themeName: "media-playback-start-symbolic"; size: 18; color: parent.glyph }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Media.toggle() }
+                Txt { width: parent.width; color: Theme.textSecondary; elide: Text.ElideRight
+                      text: [Media.player?.trackArtist, Media.player?.trackAlbum].filter(x => x).join(" · ") || (Media.active ? "" : Media.artist) }
+                Connections { target: Media; function onTitleChanged() { if (pop.shown) change.restart() } }
+                ParallelAnimation {
+                    id: change
+                    NumberAnimation { target: song; property: "opacity"; from: 0; to: 1; duration: Motion.ambient; easing.type: Motion.ambientEasing }
+                    NumberAnimation { target: song; property: "slide"; from: 14; to: 0; duration: Motion.ambient; easing.type: Motion.ambientEasing }
                 }
-                IslandButton { anchors.verticalCenter: parent.verticalCenter; onClicked: Media.next(); Icon { themeName: "media-skip-forward-symbolic"; size: 16 } }
             }
+            SeekBar { id: bar; y: 64; width: parent.width }
+            Txt { y: 72; width: implicitWidth; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; font.features: { "tnum": 1 }
+                  visible: Media.length > 0; text: Media.clock(bar.dragging ? bar.dragFrac * Media.length : Media.position) }
+            Txt { y: 72; anchors.right: parent.right; width: implicitWidth; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; font.features: { "tnum": 1 }
+                  visible: Media.length > 0; text: "−" + Media.clock(Media.length * (1 - bar.shown)) }
+            MediaControls { anchors { bottom: parent.bottom; left: parent.left; leftMargin: -8 } mainSize: 44 }
+            GlassButton { anchors { bottom: parent.bottom; bottomMargin: 4; right: parent.right } horizontalPadding: Theme.space3
+                          visible: Media.active; text: "Letra"; accent: pop.lyrics; onClicked: pop.lyrics = !pop.lyrics }
+        }
+    }
+
+    Item {
+        visible: pop.lyrics
+        width: parent.width; height: Media.lyricsState === "ok" ? 176 : 56
+        LyricsList { anchors.fill: parent; visible: Media.lyricsState === "ok"; nowSize: Theme.bodySize + 4 }
+        Row {
+            anchors.centerIn: parent; spacing: Theme.space2
+            visible: Media.lyricsState !== "ok"
+            Spinner { anchors.verticalCenter: parent.verticalCenter; visible: Media.lyricsState === "buscando" }
+            Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; color: Theme.textSecondary
+                  text: Media.lyricsState === "buscando" ? "Buscando la letra…" : "No encontré la letra de esta canción" }
         }
     }
 }
