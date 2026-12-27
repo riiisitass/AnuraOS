@@ -422,27 +422,7 @@ AppWindow {
     }
 
     // dónde vas en la página: aparece solo si hay más de lo que cabe, y se puede arrastrar
-    Rectangle {
-        id: thumb
-        readonly property real room: pageFlick.height - height
-        readonly property real over: pageFlick.contentHeight - pageFlick.height
-        visible: over > 8
-        anchors { right: parent.right; rightMargin: Theme.space2 }
-        y: pageFlick.y + room * Math.max(0, Math.min(1, pageFlick.contentY / Math.max(1, over)))
-        width: thumbM.containsMouse || thumbM.pressed ? 8 : 4; height: Math.max(36, pageFlick.height * pageFlick.height / Math.max(1, pageFlick.contentHeight)); radius: width / 2
-        color: Theme.textSecondary
-        opacity: thumbM.containsMouse || thumbM.pressed ? 0.8 : pageFlick.moving ? 0.6 : 0.3
-        Behavior on opacity { NumberAnimation { duration: Motion.fast } }
-        Behavior on width { NumberAnimation { duration: Motion.fast } }
-        MouseArea {
-            id: thumbM
-            anchors { fill: parent; margins: -6 }
-            hoverEnabled: true; preventStealing: true
-            property real grab: 0
-            onPressed: m => grab = mapToItem(thumb.parent, 0, m.y).y - thumb.y
-            onPositionChanged: m => { if (pressed) pageFlick.contentY = Math.max(0, Math.min(1, (mapToItem(thumb.parent, 0, m.y).y - grab - pageFlick.y) / Math.max(1, thumb.room))) * thumb.over }
-        }
-    }
+    ScrollThumb { flick: pageFlick; anchors { right: parent.right; rightMargin: Theme.space2 } }
     Flickable {
         id: pageFlick
         anchors.fill: parent

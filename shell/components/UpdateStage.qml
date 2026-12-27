@@ -77,10 +77,12 @@ Item {
 
     // ── geometría ──
     readonly property real cx: width / 2
-    readonly property real cy: height * 0.4
-    readonly property real disc: 148
+    // en pantallas bajas todo se achica junto: el botón quedaba fuera de la ventana
+    readonly property real fit: Math.max(0.6, Math.min(1, height / 560))
+    readonly property real cy: height * (fit < 1 ? 0.34 : 0.4)
+    readonly property real disc: 148 * fit
     readonly property real rx: Math.min(width * 0.4, 430)
-    readonly property real ry: 112
+    readonly property real ry: 112 * fit
     readonly property color tint: happy ? Theme.success : st === "error" ? Theme.warning : Theme.accentSolid
 
     readonly property int total: Updates.list.length
@@ -266,7 +268,7 @@ Item {
         property real lift: 0
         width: Math.min(parent.width - Theme.space6 * 2, 560)
         x: (parent.width - width) / 2
-        y: stage.cy + stage.ry + 66 + lift
+        y: stage.cy + stage.ry + 66 * stage.fit + lift
         spacing: Theme.space2
         visible: opacity > 0.01
         opacity: fade * (1 - Math.min(1, stage.land * 3))

@@ -1,6 +1,8 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
+import Quickshell.Widgets
 import "../../theme"
 import "../../components"
 import "../../services"
@@ -134,7 +136,7 @@ AppWindow {
     }
     function shortName(a) { return (a.src === "flatpak" ? a.id.split(".").pop() : a.id).toLowerCase() }
     // con qué gestor está instalada ("Repo", "Flatpak" o "")
-    function installedFrom(a) { const r = installedAs(a); return !r ? "" : r.src === "repo" ? "Repo" : "Flatpak" }
+    function installedFrom(a) { const r = installedAs(a); return !r ? "" : r.src === "repo" ? "Nativa" : "Flatpak" }
     property var installedNames: ({})        // nombre corto → { src, id }
     // una instalación o desinstalación a la vez; al terminar se vuelve a leer qué está instalado (sin sondeo)
     // sin base de paquetes descargada (live o recién instalado), la tienda busca en una copia propia
@@ -225,6 +227,10 @@ AppWindow {
                 const logo = {}
                 for (const a of found) if (a.src === "flatpak") { const k = win.shortName(a); if (!logo[k]) logo[k] = a.id }
                 for (const a of found) if (a.src === "repo") a.fh = logo[a.id.toLowerCase()] ?? ""
+                // primero las apps de Flathub: los repositorios traen también piezas sueltas para programadores.
+                // Si el nombre es justo lo que se buscó, va arriba venga de donde venga
+                const rank = a => win.plain(a.n) === win.plain(search.q) ? 0 : a.src === "flatpak" ? 1 : a.fh ? 2 : 3
+                found.sort((a, b) => rank(a) - rank(b))
                 const mine = win.matches(search.q)
                 win.results = mine.concat(found.filter(r => !mine.some(m => m.id === r.id || (m.alt ?? []).indexOf(r.id) >= 0 || (m.other && m.other.id === r.id) || (r.src === "flatpak" && m.fh === r.id))))
             }
@@ -233,7 +239,8 @@ AppWindow {
         onExited: if (win.query.trim().length > 1 && win.query.trim() !== search.q) win.startSearch()
     }
     // lo del catálogo aparece al instante; pacman y Flathub completan la lista al terminar
-    function matches(q) { q = q.toLowerCase(); const w = WinWords.store(q); return catalog.filter(a => w.indexOf(a.n) >= 0 || a.n.toLowerCase().indexOf(q) >= 0 || a.d.toLowerCase().indexOf(q) >= 0 || a.id.toLowerCase().indexOf(q) >= 0) }
+    function plain(t) { return t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") }      // «musica» también encuentra «Música»
+    function matches(q) { const w = WinWords.store(q.toLowerCase()), p = plain(q); return catalog.filter(a => w.indexOf(a.n) >= 0 || plain(a.n + "\n" + a.d + "\n" + a.id).indexOf(p) >= 0) }
     readonly property bool searching: search.running || debounce.running
     function startSearch() {
         debounce.stop()
@@ -255,6 +262,17 @@ AppWindow {
 
     sidebar: Item {
         anchors.fill: parent
+        Rectangle {
+            id: sidePill
+            property Item target: null
+            property bool settled: false
+            width: parent.width; height: 40; radius: Theme.radiusXs + 2; color: Theme.tonalContainer
+            y: target ? target.y : 0
+            visible: target !== null; opacity: win.query.trim().length > 1 ? 0 : 1
+            Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+            Behavior on y { enabled: sidePill.settled && !Prefs.lightMode; SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: 0.25 } }
+            Timer { running: win.visible; interval: Motion.release; onTriggered: sidePill.settled = true }
+        }
         Column {
             width: parent.width
             spacing: 2
@@ -265,14 +283,16 @@ AppWindow {
                         ["instaladas", "Instaladas", "emblem-ok-symbolic"], ["actualizaciones", "Actualizaciones", "software-update-available-symbolic"]]
                 Rectangle {
                     required property var modelData
-                    readonly property bool on: win.cat === modelData[0]
+                    // al buscar se mira en todas: ninguna queda marcada
+                    readonly property bool on: win.cat === modelData[0] && win.query.trim().length <= 1
+                    readonly property bool mine: win.cat === modelData[0]
+                    onMineChanged: if (mine) sidePill.target = this
+                    Component.onCompleted: if (mine) sidePill.target = this
                     // «Desde Windows» solo aparece si hay una partición de Windows con apps que tengan equivalente
                     visible: modelData[0] !== "windows" || win.fromWindows.length > 0
                     width: parent.width; height: visible ? 40 : 0; radius: Theme.radiusXs + 2
                     color: on ? "transparent" : sm.containsMouse ? Theme.hoverTint : "transparent"
                     Behavior on color { ColorAnimation { duration: Motion.fast } }
-                    gradient: on ? sg : null
-                    Gradient { id: sg; orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.tonalContainer } GradientStop { position: 1; color: Theme.tonalContainer } }
                     Icon { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; themeName: modelData[2]; size: 16; color: parent.on ? Theme.inkOnTonal : Theme.textSecondary }
                     Txt { anchors.verticalCenter: parent.verticalCenter; x: Theme.space3 + 16 + Theme.space3; width: parent.width - x - Theme.space3; text: modelData[1]; color: parent.on ? Theme.inkOnTonal : Theme.textPrimary; font.weight: parent.on ? Font.DemiBold : Font.Normal; elide: Text.ElideRight }
                     // actualizaciones pendientes: un contador a la derecha
@@ -378,6 +398,7 @@ AppWindow {
     Item {
         anchors.fill: parent
         anchors.margins: Theme.space6 + Theme.space2
+        anchors.topMargin: Theme.space4
 
         // buscador y filtros
         Row {
@@ -385,7 +406,7 @@ AppWindow {
             width: parent.width
             spacing: Theme.space3
             Rectangle {
-                width: parent.width - filters.width - countL.width - Theme.space3 * 2; height: 48; radius: Theme.radiusMd
+                width: parent.width - filters.width - Theme.space3; height: 44; radius: 22
                 color: Theme.cardFill; border.width: 1; border.color: q.activeFocus ? Theme.accentPurple : Theme.innerBorder
                 Icon {
                     id: si; x: Theme.space4; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 16; color: Theme.textSecondary
@@ -400,9 +421,19 @@ AppWindow {
                 }
                 // toda la caja recibe el clic, no solo la línea del texto
                 MouseArea { anchors.fill: parent; cursorShape: Qt.IBeamCursor; onPressed: q.forceActiveFocus() }
+                Item {
+                    id: qx
+                    anchors { right: parent.right; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
+                    width: 32; height: 32; visible: q.text !== ""; z: 1
+                    Rectangle { anchors.fill: parent; radius: 16; color: qxA.containsMouse ? Theme.hoverTint : "transparent" }
+                    Icon { anchors.centerIn: parent; name: "close"; size: 12; color: Theme.textSecondary }
+                    MouseArea { id: qxA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { q.text = ""; q.forceActiveFocus() } }
+                    KeyArea { name: "Borrar la búsqueda"; radius: 16; onActivated: { q.text = ""; q.forceActiveFocus() } }
+                }
                 TextInput {
                     id: q
-                    anchors { left: si.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
+                    anchors { left: si.right; leftMargin: Theme.space3; right: qx.left; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
+                    clip: true
                     color: Theme.textPrimary; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize + 1
                     onTextChanged: win.query = text
                     activeFocusOnTab: true; Accessible.name: "Buscar aplicaciones"
@@ -410,17 +441,17 @@ AppWindow {
                     Keys.onReturnPressed: win.startSearch()
                     Keys.onEnterPressed: win.startSearch()
                     Keys.onEscapePressed: event => { if (text !== "") text = ""; else event.accepted = false }
-                    Txt { anchors.fill: parent; visible: q.text === ""; text: "Buscar aplicaciones"; color: Theme.textSecondary; verticalAlignment: Text.AlignVCenter }
+                    Txt { anchors.fill: parent; visible: q.text === ""; elide: Text.ElideRight; text: win.total > 0 ? "Buscar entre " + win.total.toLocaleString(Qt.locale("es_CL"), "f", 0) + " apps" : "Buscar apps"; color: Theme.textSecondary; verticalAlignment: Text.AlignVCenter }
                 }
             }
-            // selector segmentado: una píldora morada se desliza hasta el filtro elegido
+            // selector segmentado: una píldora se desliza hasta el filtro elegido
             Item {
               width: filters.width; height: filters.height
               Rectangle {
                 readonly property Item target: srcRep.count === 3 ? srcRep.itemAt(["todos", "flatpak", "repo"].indexOf(win.source)) : null
                 visible: !!target
                 x: target ? target.x : 0
-                width: target ? target.width : 0; height: 48; radius: 24
+                width: target ? target.width : 0; height: 44; radius: 22
                 color: Theme.tonalContainer
                 Behavior on x { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: 0.1 } }
                 Behavior on width { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: 0.1 } }
@@ -430,11 +461,11 @@ AppWindow {
                 spacing: Theme.space2
                 Repeater {
                     id: srcRep
-                    model: [["todos", "Todos"], ["flatpak", "Flatpak"], ["repo", "Repo"]]
+                    model: [["todos", "Todos"], ["flatpak", "Flatpak"], ["repo", "Nativas"]]
                     Rectangle {
                         required property var modelData
                         readonly property bool on: win.source === modelData[0]
-                        width: fl.implicitWidth + 44; height: 48; radius: 24
+                        width: fl.implicitWidth + 36; height: 44; radius: 22
                         color: on ? "transparent" : Theme.cardFill
                         border.width: on ? 0 : 1; border.color: Theme.innerBorder
                         Txt { id: fl; anchors.centerIn: parent; width: implicitWidth; text: modelData[1]; color: parent.on ? Theme.inkOnTonal : Theme.textPrimary; font.weight: Font.DemiBold }
@@ -444,7 +475,6 @@ AppWindow {
                 }
               }
             }
-            Txt { id: countL; anchors.verticalCenter: parent.verticalCenter; width: 150; horizontalAlignment: Text.AlignRight; text: win.total > 0 ? win.total.toLocaleString(Qt.locale("es_CL"), "f", 0) + " aplicaciones" : ""; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
         }
 
         // destacados
@@ -471,6 +501,19 @@ AppWindow {
             Timer { interval: 7000; repeat: true; running: hero.visible && win.visible && !heroHover.hovered && hero.featured.length > 1
                     onTriggered: hero.go((hero.idx + 1) % hero.featured.length) }
             Timer { id: heroSwap; interval: 180; onTriggered: { hero.idx = hero.next; heroText.opacity = 1 } }
+            // la luz del banner sale del logo de la app: el mismo logo, chico, borroso y muy agrandado
+            ClippingRectangle {
+                anchors.fill: parent; radius: hero.radius; color: "transparent"
+                visible: !Prefs.lightMode
+                AppIcon {
+                    app: hero.cur
+                    width: 120; height: 120; radius: 0; color: "transparent"
+                    x: heroIcon.x + heroIcon.width / 2 - width / 2; anchors.verticalCenter: parent.verticalCenter
+                    scale: 4; opacity: heroText.opacity * 0.4
+                    layer.enabled: true; layer.smooth: true
+                    layer.effect: MultiEffect { blurEnabled: true; blur: 1; blurMax: 48; saturation: 0.3 }
+                }
+            }
             Item {
                 id: heroText
                 anchors.fill: parent
@@ -480,6 +523,7 @@ AppWindow {
                     app: hero.cur
                     x: Theme.space6 + Theme.space2; anchors.verticalCenter: parent.verticalCenter
                     width: 104; height: 104; radius: 26
+                    scale: 0.86 + 0.14 * heroText.opacity       // crece un poco al llegar
                     color: Qt.alpha("white", 0.14)
                 }
                 Column {
@@ -640,7 +684,7 @@ AppWindow {
                     border.width: marked ? 2 : 1; border.color: marked ? Theme.accentPurple : "transparent"
                     Behavior on border.color { ColorAnimation { duration: Motion.fast } }
                     HoverHandler { id: ch }
-                    AppIcon { id: ic; app: modelData; opacity: scene.here && scene.land < 1 && index < scene.inRow ? 0 : 1; x: Theme.space4; y: Theme.space4 }
+                    AppIcon { id: ic; app: modelData; scale: ch.hovered && !Prefs.lightMode ? 1.06 : 1; Behavior on scale { NumberAnimation { duration: Motion.ambient; easing.type: Easing.OutCubic } } opacity: scene.here && scene.land < 1 && index < scene.inRow ? 0 : 1; x: Theme.space4; y: Theme.space4 }
                     // toda la parte de arriba marca, no solo el círculo
                     MouseArea { visible: canPick; width: parent.width; height: ic.y + ic.height; cursorShape: Qt.PointingHandCursor; onClicked: win.mark(modelData.id) }
                     Rectangle {
@@ -658,7 +702,7 @@ AppWindow {
                         anchors { left: ic.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space4 + (tick.visible ? tick.width + Theme.space2 : 0); top: ic.top }
                         Txt { width: parent.width; text: modelData.n; font.weight: Font.Bold; font.pixelSize: Theme.bodySize + 3; elide: Text.ElideRight }
                         // mientras se instala, en qué va; con «¿Cancelar?» a la vista, qué pasa si se acepta
-                        Txt { width: parent.width; color: cardTask.ask ? (Theme.isDark ? Qt.lighter(Theme.error, 1.35) : Theme.error) : Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight; font.features: { "tnum": 1 }
+                        Txt { width: parent.width; color: cardTask.ask ? (Theme.isDark ? Qt.lighter(Theme.error, 1.35) : Theme.error) : Theme.textSecondary; font.pixelSize: Theme.labelSize; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; font.features: { "tnum": 1 }
                               text: cardTask.ask ? "Esto cancelará la descarga, ¿quieres continuar?" : cardTask.visible ? StoreTask.phase + "…" : mainBtn.parent.parent.queued ? "Espera su turno" : modelData.d }
                     }
                     Row {
@@ -666,7 +710,7 @@ AppWindow {
                         spacing: Theme.space2
                         enabled: win.installedReady; opacity: enabled ? 1 : 0
                         Behavior on opacity { NumberAnimation { duration: Motion.fast } }
-                        Chip { visible: !parent.parent.parent.isIn && !modelData.other; label: modelData.src === "flatpak" ? "Flatpak" : "Repo" }
+                        Chip { visible: !parent.parent.parent.isIn && !modelData.other; label: modelData.src === "flatpak" ? "Flatpak" : "Nativa" }
                         // con dos versiones: elegir cuál instalar (la marcada es la que se instala)
                         Repeater {
                             model: !parent.parent.parent.isIn && modelData.other ? [modelData.src, modelData.other.src] : []
@@ -683,7 +727,7 @@ AppWindow {
                                 KeyArea { name: pkT.text; role: Accessible.RadioButton; checked: pk.card.pick === pk.modelData; onActivated: pk.card.pick = pk.modelData }
                             }
                         }
-                        Chip { visible: parent.parent.parent.isIn && grid.cellWidth >= 432; green: true; label: "Instalada · " + (win.installedFrom(modelData) || "Repo") }
+                        Chip { visible: parent.parent.parent.isIn && grid.cellWidth >= 432; green: true; label: "Instalada · " + (win.installedFrom(modelData) || "Nativa") }
                     }
                     GlassButton {
                         id: mainBtn
@@ -738,9 +782,35 @@ AppWindow {
                 }
             }
         }
+        ScrollThumb { flick: grid; anchors { right: parent.right; rightMargin: -Theme.space6 } }
+        // mientras busca: el hueco de las tarjetas que vienen, no una pantalla vacía
+        Grid {
+            id: ghosts
+            visible: grid.count === 0 && !scene.here && win.query.trim().length > 1 && win.searching
+            x: grid.x; y: grid.y; columns: grid.cols
+            SequentialAnimation on opacity {
+                running: ghosts.visible && win.visible && !Prefs.lightMode; loops: Animation.Infinite
+                NumberAnimation { from: 1; to: 0.45; duration: Motion.pulse; easing.type: Easing.InOutSine }
+                NumberAnimation { from: 0.45; to: 1; duration: Motion.pulse; easing.type: Easing.InOutSine }
+            }
+            Repeater {
+                model: grid.cols * Math.max(1, Math.floor(grid.height / grid.cellHeight))
+                Item {
+                    width: grid.cellWidth; height: grid.cellHeight
+                    Rectangle {
+                        anchors { fill: parent; rightMargin: Theme.space6; bottomMargin: Theme.space6 }
+                        radius: Theme.radiusLg; color: Theme.cardFill
+                        Rectangle { x: Theme.space4; y: Theme.space4; width: 52; height: 52; radius: 14; color: Theme.hoverTint }
+                        Rectangle { x: 80; y: 20; width: parent.width * 0.38; height: 14; radius: 7; color: Theme.hoverTint }
+                        Rectangle { x: 80; y: 44; width: parent.width * 0.56; height: 10; radius: 5; color: Theme.hoverTint }
+                        Rectangle { anchors { right: parent.right; bottom: parent.bottom; margins: Theme.space4 } width: 110; height: 32; radius: Theme.radiusXs + 2; color: Theme.hoverTint }
+                    }
+                }
+            }
+        }
         // estado vacío: ícono, mensaje y, si era una búsqueda, un botón para limpiarla
         Column {
-            visible: grid.count === 0 && !scene.here     // ahí ya lo dice la escena
+            visible: grid.count === 0 && !scene.here && !ghosts.visible     // ahí ya lo dice la escena
             anchors.centerIn: grid
             spacing: Theme.space3
             readonly property bool noHits: win.query.trim().length > 1 && !win.searching
