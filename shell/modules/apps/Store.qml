@@ -30,7 +30,17 @@ AppWindow {
     property bool _winScanned: false
 
     // cada vez que se abre: búsqueda limpia y foco en el buscador
-    function show(text) { if (text === "actualizaciones" || text === "instaladas" || text === "packs") { if (text === "actualizaciones") _searched = true; cat = text; text = ""; q.text = "" } query = text || ""; if (q) q.text = query; open(); refresh(); focusLater.restart() }
+    function show(text) { if (text === "desde-windows") { _wantWindows = true; text = ""; openWindows() }
+                          if (text === "actualizaciones" || text === "instaladas" || text === "packs") { if (text === "actualizaciones") _searched = true; cat = text; text = ""; q.text = "" } query = text || ""; if (q) q.text = query; open(); refresh(); focusLater.restart() }
+    // llega desde Personalizar › Desde Windows: la sección se abre cuando termina de mirar qué apps había
+    property bool _wantWindows: false
+    property bool _winDone: false
+    function openWindows() {
+        if (!_wantWindows || !_winDone) return
+        _wantWindows = false
+        if (fromWindows.length) cat = "windows"
+        else Notifs.toast("No reconocí programas de Windows", "Busca el que quieras por su nombre: casi todos tienen uno igual o parecido", "system-software-install-symbolic")
+    }
     Timer { id: focusLater; interval: 120; onTriggered: q.forceActiveFocus() }
     function refresh() { inst.running = true; count.running = true; Updates.check(); updateCatalog(1440)
                          SystemStatus.checkMetered()
@@ -45,7 +55,7 @@ AppWindow {
             win.fromWindows = l.map(a => { const c = win.catalog.find(x => x.id === a.id); return c ? Object.assign({}, c, { d: a.d, from: a.from, featured: false }) : a })
         } }
         // antes la sección «Desde Windows» simplemente no aparecía
-        onExited: code => { if (code !== 0) Notifs.toast("No se pudo mirar qué apps tenías en Windows", "La Tienda funciona igual; para reintentar, cierra la sesión y vuelve a entrar", "dialog-information-symbolic") }
+        onExited: code => { win._winDone = true; if (code === 0) Qt.callLater(win.openWindows); else win._wantWindows = false; if (code !== 0) Notifs.toast("No se pudo mirar qué apps tenías en Windows", "La Tienda funciona igual; para reintentar, cierra la sesión y vuelve a entrar", "dialog-information-symbolic") }
     }
 
     // catálogo: la lista de abajo más la curada de ribbit (tienda-curada.tsv), sin repetir apps

@@ -138,6 +138,21 @@ Singleton {
         return ""
     }
 
+    // qué hace cada tecla junto con estos modificadores (["SUPER", "SHIFT"]) → { "E": "Abrir Archivos" }
+    function usedWith(mods) {
+        const all = ["SUPER", "CTRL", "ALT", "SHIFT"], want = all.filter(m => mods.includes(m)).join(), out = {}
+        const add = (combo, what) => {
+            const p = combo.split("+").map(x => x.trim()).filter(x => x), k = p.filter(x => !all.includes(x.toUpperCase()))
+            if (k.length === 1 && all.filter(m => p.some(x => x.toUpperCase() === m)).join() === want) out[k[0].length === 1 ? k[0].toUpperCase() : keyLabel(k[0])] = what
+        }
+        for (const d of defaults) add(comboOf(d), d.label)
+        for (const k of custom) add(k.combo, "Abrir «" + cmdName(k.cmd) + "»")
+        return out
+    }
+    function cmdIcon(cmd) { const e = cmd.indexOf("gtk-launch ") === 0 ? DesktopEntries.byId(cmd.slice(11)) : null; return e && e.icon || "utilities-terminal-symbolic" }
+    readonly property int changedCount: Object.keys(overrides).length
+    function restoreAll() { const before = overrides; overrides = {}; commit(); return before }
+    function putBack(o) { overrides = o; commit() }
     function setOverride(orig, combo) { const o = Object.assign({}, overrides); o[orig] = combo === "" ? "" : norm(combo); overrides = o; commit() }
     function restore(orig) { const o = Object.assign({}, overrides); delete o[orig]; overrides = o; commit() }
     function addCustom(combo, cmd) { custom = custom.concat([{ combo: norm(combo), cmd: cmd }]); commit() }

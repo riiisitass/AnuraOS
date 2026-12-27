@@ -72,4 +72,9 @@ PanelWindow {
     }
 
     onOpenChanged: if (open) layer.forceActiveFocus()
+    // si desaparece lo que tenía el foco (el campo de la clave al conectarse, un botón que se oculta), nadie recibía
+    // las teclas y Esc dejaba de cerrar: el foco vuelve al panel
+    readonly property Item focused: layer.Window.activeFocusItem
+    onFocusedChanged: Qt.callLater(win.keepFocus)
+    function keepFocus() { if (win.open && (!win.focused || win.focused === layer.Window.contentItem)) layer.forceActiveFocus() }
 }

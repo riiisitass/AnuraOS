@@ -653,7 +653,7 @@ OverlayWindow {
                         width: parent.width; height: 24      // fija: al salir los botones la tarjeta no salta
                         Txt { anchors.verticalCenter: parent.verticalCenter; width: parent.width - nx.width - nm.width - nt.width; text: n.modelData.summary; font.weight: Font.DemiBold; elide: Text.ElideRight }
                         Txt { id: nt; anchors.verticalCenter: parent.verticalCenter; visible: width > 0; width: nHover.hovered ? 0 : implicitWidth
-                              text: Notifs.ago(n.modelData) + (clock.tick ? "" : ""); color: Theme.textSecondary; font.pixelSize: Theme.labelSize; font.features: { "tnum": 1 } }
+                              text: (n.modelData.appName && n.modelData.appName !== "notify-send" && n.modelData.appName !== n.modelData.summary ? n.modelData.appName + " · " : "") + Notifs.ago(n.modelData) + (clock.tick ? "" : ""); color: Theme.textSecondary; font.pixelSize: Theme.labelSize; font.features: { "tnum": 1 } }
                         // silenciar la app que la mandó (aparece al pasar el mouse)
                         IslandButton { id: nm; width: nHover.hovered && n.modelData.appName ? 24 : 0; visible: width > 0; height: 24; padding: 5
                             onClicked: { Notifs.toggleMute(n.modelData.appName); Notifs.toast("«" + n.modelData.appName + "» silenciada", "Sus avisos esperan aquí. Se reactiva en Personalizar › Notificaciones", "notifications-disabled-symbolic") }
@@ -670,15 +670,6 @@ OverlayWindow {
                         elide: Text.ElideRight
                         color: Theme.textSecondary
                         font.pixelSize: Theme.labelSize + 1
-                    }
-                    // de qué app es
-                    Txt {
-                        width: parent.width
-                        visible: text !== ""
-                        text: n.modelData.appName || ""
-                        color: Theme.textSecondary
-                        font.pixelSize: Theme.labelSize - 1
-                        elide: Text.ElideRight
                     }
                     // botones de la notificación
                     Row {

@@ -2436,7 +2436,7 @@ AppWindow {
                     property var mods: []
                     property alias key: keyIn.text
                     readonly property string combo: mods.concat(key.trim() ? [key.trim().length === 1 && !/[^a-z]/i.test(key.trim()) ? key.trim().toUpperCase() : Shortcuts.keyRaw(key.trim())] : []).join(" + ")
-                    function setFrom(c) { const p = c.split("+").map(x => x.trim()); mods = p.filter(x => ["SUPER", "CTRL", "ALT", "SHIFT"].includes(x)); keyIn.text = p.filter(x => !["SUPER", "CTRL", "ALT", "SHIFT"].includes(x)).map(Shortcuts.keyLabel).join("") }
+                    function setFrom(c) { const p = c.split("+").map(x => x.trim()); mods = p.filter(x => ["SUPER", "CTRL", "ALT", "SHIFT"].includes(x)); keyIn.text = p.filter(x => !["SUPER", "CTRL", "ALT", "SHIFT", "SUPER_L"].includes(x)).map(Shortcuts.keyLabel).join("") }
                     spacing: Theme.space2
                     Repeater {
                         model: [["SUPER", "Super"], ["CTRL", "Ctrl"], ["ALT", "Alt"], ["SHIFT", "Mayús"]]
@@ -2487,6 +2487,22 @@ AppWindow {
                         x: Theme.space4; y: Theme.space4; width: parent.width - Theme.space4 * 2
                         spacing: Theme.space3
                         ComboEdit { id: newCombo; mods: ["SUPER"] }
+                        // el teclado: se toca la tecla, y un punto marca las que ya hacen algo con esos modificadores
+                        KeyboardMap {
+                            id: pickMap
+                            readonly property var modNames: ({ "Super": "SUPER", "Ctrl": "CTRL", "Alt": "ALT", "Mayús": "SHIFT" })
+                            width: Math.min(parent.width, 660); anchors.horizontalCenter: parent.horizontalCenter
+                            pickable: true; superName: "Super"; layout: known0 ? Prefs.kbLayout : "us"
+                            readonly property bool known0: rowsOf[Prefs.kbLayout] !== undefined
+                            busy: Shortcuts.usedWith(newCombo.mods)
+                            down: codesOf(newCombo.mods.map(m => Shortcuts.keyLabel(m)).concat([newCombo.key]))
+                            onPicked: name => { const m = modNames[name]; if (!m) newCombo.key = name; else newCombo.mods = newCombo.mods.includes(m) ? newCombo.mods.filter(x => x !== m) : newCombo.mods.concat([m]) }
+                        }
+                        Txt {
+                            width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; font.pixelSize: Theme.labelSize; color: Theme.textSecondary
+                            text: pickMap.hovered && pickMap.busy[pickMap.hovered] ? newCombo.mods.map(m => Shortcuts.keyLabel(m)).concat([pickMap.hovered]).join(" + ") + ": " + pickMap.busy[pickMap.hovered]
+                                                                                    : "Toca las teclas del dibujo. Las que tienen un punto ya hacen algo"
+                        }
                         Rectangle {
                             width: parent.width; height: 40; radius: Theme.radiusSm; color: Qt.alpha(Theme.glassBase, 0.4)
                             border.width: 1; border.color: cmdIn.activeFocus ? Theme.accentPurple : Theme.innerBorder
@@ -2550,7 +2566,8 @@ AppWindow {
                         required property int index
                         width: keysPage.width; height: 46; radius: Theme.radiusMd; color: Theme.surfaceHigh
                         border.width: 1; border.color: Theme.innerBorder
-                        Txt { x: Theme.space4; anchors.verticalCenter: parent.verticalCenter; width: parent.width * 0.45; text: "Abrir «" + Shortcuts.cmdName(modelData.cmd) + "»"; elide: Text.ElideRight }
+                        Icon { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; themeName: Shortcuts.cmdIcon(modelData.cmd); size: 26 }
+                        Txt { x: Theme.space3 * 2 + 26; anchors.verticalCenter: parent.verticalCenter; width: parent.width * 0.45; text: "Abrir «" + Shortcuts.cmdName(modelData.cmd) + "»"; font.weight: Font.DemiBold; elide: Text.ElideRight }
                         Row { anchors.right: delMine.left; anchors.rightMargin: Theme.space4; anchors.verticalCenter: parent.verticalCenter; spacing: 4; Repeater { model: Shortcuts.pretty(modelData.combo); Key { required property string modelData; label: modelData } } }
                         GlassButton { id: delMine; anchors.right: parent.right; anchors.rightMargin: Theme.space2; anchors.verticalCenter: parent.verticalCenter; text: "Quitar"; onClicked: Shortcuts.removeCustom(index) }
                     }
@@ -2580,27 +2597,48 @@ AppWindow {
                     id: keyList
                     function hits(g) { const q = plain(keyFind.text.trim()); return Shortcuts.defaults.filter(d => Shortcuts.groupOf(d) === g && (!q || plain(d.label).includes(q) || plain(Shortcuts.pretty(Shortcuts.comboOf(d)).join(" + ")).includes(q))) }
                 }
-                Txt { visible: !Shortcuts.groups.some(g => keyList.hits(g).length > 0); width: parent.width; text: "Ningún atajo coincide con «" + keyFind.text + "»"; color: Theme.textSecondary }
+                Item {
+                    width: parent.width; height: 36
+                    SegTabs { id: keyTabs; width: Math.min(parent.width - 190, 620); model: ["Todos", "Abrir", "Ventanas", "Escritorios", "Captura y sonido"]; onPicked: i => current = i }
+                    GlassButton {
+                        visible: Shortcuts.changedCount > 0
+                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                        text: "Restaurar todos (" + Shortcuts.changedCount + ")"
+                        onClicked: { const before = Shortcuts.restoreAll(); Notifs.toast("Atajos restaurados", "Volvieron a ser los de AnuraOS", "input-keyboard-symbolic", { actions: [{ t: "Deshacer", a: () => Shortcuts.putBack(before) }] }) }
+                    }
+                }
+                Txt { visible: !Shortcuts.groups.some((g, i) => (keyTabs.current === 0 || keyTabs.current === i + 1) && keyList.hits(g).length > 0); width: parent.width; text: "Ningún atajo coincide con «" + keyFind.text + "»"; color: Theme.textSecondary }
                 Repeater {
                   model: Shortcuts.groups
                   Column {
                     id: keyGroup
                     required property string modelData
+                    required property int index
                     readonly property var items: keyList.hits(modelData)
-                    visible: items.length > 0
+                    visible: items.length > 0 && (keyTabs.current === 0 || keyTabs.current === index + 1)
                     width: keysPage.width; spacing: Theme.space2
                     Txt { width: parent.width; topPadding: Theme.space2; text: keyGroup.modelData; color: Theme.textSecondary; font.weight: Font.DemiBold }
+                    // un grupo es una sola tarjeta con sus filas, no una pila de tarjetas sueltas
+                    Rectangle {
+                    width: parent.width; height: krCol.height; radius: Theme.radiusMd; color: Theme.cardFill
+                    Column {
+                    id: krCol
+                    width: parent.width
                     Repeater {
                     model: keyGroup.items
-                    Rectangle {
+                    Item {
                         id: kr
                         required property var modelData
+                        required property int index
                         property bool editing: false
                         readonly property string cur: Shortcuts.comboOf(modelData)
                         readonly property bool changed: modelData.combo in Shortcuts.overrides
                         width: keysPage.width; height: editing ? 46 + editRow.height + Theme.space3 : 46
-                        radius: Theme.radiusMd; color: Theme.surfaceHigh
-                        border.width: 1; border.color: changed ? Qt.alpha(Theme.accentPurple, 0.6) : Theme.innerBorder
+                        Rectangle { visible: kr.index > 0; x: Theme.space4; width: parent.width - Theme.space4 * 2; height: 1; color: Theme.dividerColor }
+                        Rectangle { visible: krH.hovered && !kr.editing; anchors { fill: parent; margins: 3 } radius: Theme.radiusSm; color: Qt.alpha(Theme.textPrimary, 0.05) }
+                        HoverHandler { id: krH }
+                        // cambiado por ti
+                        Rectangle { visible: kr.changed; x: 6; y: 20; width: 6; height: 6; radius: 3; color: Theme.accentSolid }
                         Txt { x: Theme.space4; y: 23 - height / 2; width: parent.width * 0.45; text: modelData.label; elide: Text.ElideRight }
                         Row {
                             anchors.right: parent.right; anchors.rightMargin: Theme.space2; y: 5; height: 36
@@ -2630,6 +2668,8 @@ AppWindow {
                                 Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; visible: parent.clash !== ""; text: "Ya la usa: " + parent.clash; color: Theme.warning }
                             }
                         }
+                    }
+                    }
                     }
                     }
                   }

@@ -17,7 +17,21 @@ Item {
     })
     readonly property var codes: [[49, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], [24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35],
                                   [38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 51], [94, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61]]
-    readonly property string win: "Windows"
+    property string superName: "Windows"
+    readonly property string win: superName
+    // para elegir una tecla tocándola: las ocupadas llevan un punto y dicen quién las usa
+    property bool pickable: false
+    property var busy: ({})             // nombre de la tecla → qué hace ya
+    property string hovered: ""
+    signal picked(string name)
+    readonly property var named: ({ 22: "Retroceso", 23: "Tab", 36: "Enter", 65: "Espacio", 37: "Ctrl", 105: "Ctrl", 50: "Mayús", 62: "Mayús", 64: "Alt", 133: "Super" })
+    function nameOf(code, text) { return named[code] ?? (/^[A-ZÑ0-9,.+-]$/.test(text) ? text : "") }
+    // qué teclas se encienden para una combinación escrita con sus nombres
+    function codesOf(names) {
+        const d = {}
+        for (const row of keys) for (const k of row) if (nameOf(k[0], k[1]) !== "" && k[0] !== 105 && k[0] !== 62 && names.includes(nameOf(k[0], k[1]))) d[k[0]] = true
+        return d
+    }
     // [código, texto, ancho en teclas]
     readonly property var keys: {
         const r = rowsOf[layout] ?? rowsOf.us, letters = i => r[i].split("").map((c, k) => [codes[i][k], c, 1, c !== rowsOf.us[i][k]])
@@ -44,15 +58,23 @@ Item {
                         id: k
                         required property var modelData
                         readonly property bool on: kb.down[modelData[0]] === true
+                        readonly property string name: kb.pickable ? kb.nameOf(modelData[0], modelData[1]) : ""
+                        readonly property bool taken: name !== "" && kb.busy[name] !== undefined
                         width: kb.u * modelData[2]; height: kb.u * 0.86
                         Rectangle {
                             anchors.fill: parent; anchors.margins: 2; radius: 7
-                            color: k.on ? Theme.accentSolid : k.modelData[3] ? Qt.alpha(Theme.accentPurple, 0.26) : Qt.alpha(Theme.textPrimary, 0.07)
+                            opacity: kb.pickable && k.name === "" ? 0.4 : 1
+                            border.width: kH.hovered && k.name !== "" ? 1 : 0; border.color: Theme.accentSolid
+                            color: k.on ? Theme.accentSolid : k.modelData[3] && !kb.pickable ? Qt.alpha(Theme.accentPurple, 0.26) : Qt.alpha(Theme.textPrimary, 0.07)
                             scale: k.on && !Prefs.calm ? 0.94 : 1
                             Behavior on scale { NumberAnimation { duration: Motion.press } }
                             Txt { anchors.centerIn: parent; width: parent.width - 4; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: k.modelData[1]
                                   color: k.on ? "white" : Theme.textPrimary; font.weight: k.modelData[3] ? Font.DemiBold : Font.Medium
                                   font.pixelSize: k.modelData[1].length > 1 ? Theme.labelSize - 1 : Theme.bodySize }
+                            Rectangle { visible: k.taken && !k.on; anchors { right: parent.right; top: parent.top; margins: 4 } width: 5; height: 5; radius: 2.5; color: Theme.warning }
+                            HoverHandler { id: kH; enabled: kb.pickable; cursorShape: k.name !== "" ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                           onHoveredChanged: if (hovered) kb.hovered = k.name; else if (kb.hovered === k.name) kb.hovered = "" }
+                            TapHandler { enabled: kb.pickable && k.name !== ""; onTapped: kb.picked(k.name) }
                         }
                     }
                 }

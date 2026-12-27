@@ -24,14 +24,15 @@ Column {
         property bool usable: true
         signal toggled()
         width: parent.width; height: 60; radius: Theme.radiusMd
-        color: Theme.cardFill; border.width: 1; border.color: Theme.innerBorder
+        color: on ? Theme.tonalContainer : Theme.cardFill; border.width: 1; border.color: on ? Qt.alpha(Theme.accentPurple, 0.45) : Theme.innerBorder
+        Behavior on color { ColorAnimation { duration: Motion.fast } }
         opacity: usable ? 1 : 0.6
         MouseArea { anchors.fill: parent; enabled: row.usable; cursorShape: Qt.PointingHandCursor; onClicked: row.toggled() }
         Rectangle {
             id: ic
             x: Theme.space3; anchors.verticalCenter: parent.verticalCenter
             width: 36; height: 36; radius: 10
-            color: row.on ? Theme.tonalContainer : Theme.hoverTint
+            color: Qt.alpha(row.on ? Theme.accentPurple : Theme.textPrimary, row.on ? 0.3 : 0.08)
             Behavior on color { ColorAnimation { duration: Motion.fast } }
             Icon { anchors.centerIn: parent; themeName: row.icon; size: 18 }
         }
@@ -131,6 +132,47 @@ Column {
             }
         }
     }
+    // …y cómo es, paso a paso
+    Head { visible: steps.visible; text: "Cómo funciona" }
+    Rectangle {
+        id: steps
+        visible: page.w.phase === "idle" && page.w.present && !page.w.locked
+        width: parent.width; height: 118; radius: Theme.radiusMd; color: Theme.cardFill
+        Rectangle { x: parent.width / 6; y: 33; width: parent.width * 2 / 3; height: 2; color: Qt.alpha(Theme.textPrimary, 0.12) }
+        Row {
+            anchors.fill: parent
+            Repeater {
+                model: [["Busca", "Se lee el disco de Windows, sin tocarlo"], ["Elige", "Ves cuánto pesa cada cosa y marcas lo que quieres"], ["Trae", "Se copia aquí; puedes seguir usando el equipo"]]
+                Item {
+                    id: st
+                    required property var modelData
+                    required property int index
+                    width: steps.width / 3; height: steps.height
+                    Rectangle {
+                        anchors.horizontalCenter: parent.horizontalCenter; y: Theme.space4 + 2; width: 32; height: 32; radius: 16; color: Theme.accentSolid
+                        Txt { anchors.centerIn: parent; width: implicitWidth; text: st.index + 1; color: "white"; font.weight: Font.Bold }
+                    }
+                    Column {
+                        y: 58; x: Theme.space3; width: parent.width - Theme.space3 * 2
+                        Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: st.modelData[0]; font.weight: Font.DemiBold }
+                        Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: st.modelData[1]; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; wrapMode: Text.WordWrap; maximumLineCount: 2 }
+                    }
+                }
+            }
+        }
+    }
+    // los programas no se copian: se buscan sus equivalentes
+    Rectangle {
+        visible: page.w.present && !page.w.locked && (page.w.phase === "idle" || page.w.phase === "done")
+        width: parent.width; height: 64; radius: Theme.radiusMd; color: Theme.cardFill
+        Icon { id: shopI; x: Theme.space4; anchors.verticalCenter: parent.verticalCenter; themeName: "system-software-install-symbolic"; size: 22; tinted: true; color: Theme.isDark ? Qt.lighter(Theme.accentPurple, 1.3) : Theme.accentSolid }
+        Column {
+            anchors { left: shopI.right; leftMargin: Theme.space3; right: shopB.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+            Txt { width: parent.width; text: "¿Y tus programas?"; font.weight: Font.DemiBold }
+            Txt { width: parent.width; elide: Text.ElideRight; text: "La Tienda busca los mismos, o uno parecido, para AnuraOS"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+        }
+        GlassButton { id: shopB; anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter } text: "Ver en la Tienda"; onClicked: Overlays.app("store", "desde-windows") }
+    }
     // avisos: no cabe, LibreWolf abierto, contraseña cancelada…
     Rectangle {
         visible: page.w.notice !== ""
@@ -163,6 +205,19 @@ Column {
         }
     }
 
+    Rectangle {
+        id: room
+        visible: page.w.phase === "ready" && page.w.some
+        readonly property real part: page.w.free > 0 ? page.w.size / page.w.free : 0
+        width: parent.width; height: 58; radius: Theme.radiusMd; color: Theme.cardFill
+        Txt { x: Theme.space4; y: 10; width: parent.width - Theme.space4 * 2; font.pixelSize: Theme.labelSize + 1
+              color: room.part > 1 ? Theme.errorInk : Theme.textPrimary
+              text: room.part > 1 ? "No cabe: faltan " + page.w.human(page.w.size - page.w.free) + ". Desmarca algo" : "Después de traerlo te quedan " + page.w.human(page.w.free - page.w.size) + " libres" }
+        Rectangle {
+            x: Theme.space4; y: 36; width: parent.width - Theme.space4 * 2; height: 8; radius: 4; color: Qt.alpha(Theme.textPrimary, 0.09)
+            Rectangle { width: page.w.size > 0 ? Math.max(8, parent.width * Math.min(1, room.part)) : 0; height: 8; radius: 4; color: room.part > 1 ? Theme.error : Theme.accentSolid; Behavior on width { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } } }
+        }
+    }
     Column {
         visible: page.w.phase === "ready" && page.w.some
         width: parent.width; spacing: Theme.space2
@@ -176,17 +231,22 @@ Column {
             }
         }
         Head { visible: folders.count > 0; text: "Carpetas" }
-        Repeater {
+        Grid {
+          id: foldGrid
+          width: parent.width; columns: width > 600 ? 2 : 1; spacing: Theme.space2
+          Repeater {
             id: folders
             model: page.w.current ? page.w.current.carpetas : []
             PickRow {
                 required property var modelData
+                width: (foldGrid.width - foldGrid.spacing * (foldGrid.columns - 1)) / foldGrid.columns
                 icon: page.icons[modelData.k]; title: modelData.t; usable: modelData.n > 0
                 sub: (modelData.n ? page.w.count(modelData.n, "archivo", "archivos") + " · " + page.w.human(modelData.b) : "")
-                     + (modelData.nube ? (modelData.n ? " · " : "") + modelData.nube + " solo en OneDrive" : "")
+                     + (modelData.nube ? (modelData.n ? " · " : "") + modelData.nube + " en OneDrive" : "")
                 on: !!page.w.picked[modelData.k]
                 onToggled: page.w.toggle(modelData.k)
             }
+          }
         }
         Head { visible: browsers.count > 0; text: "Favoritos del navegador" }
         Repeater {
@@ -224,6 +284,6 @@ Column {
 
     Txt {
         width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 4
-        text: "Lo que ya tienes aquí no se sobrescribe. Las contraseñas guardadas no se pueden traer: Windows las cifra. Tus programas están en la Tienda, en «Desde Windows»."
+        text: "Lo que ya tienes aquí no se sobrescribe. Las contraseñas guardadas no se pueden traer: Windows las cifra."
     }
 }
