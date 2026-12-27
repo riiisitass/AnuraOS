@@ -459,7 +459,7 @@ Singleton {
         _replaySync()
         _resumeSync()
         readSlow()
-        Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.config({ animations = { enabled = true } }) end"])
+        Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.config({ animations = { enabled = true }, misc = { focus_on_activate = true } }) end"])
         Quickshell.execDetached(["pw-metadata", "-n", "settings", "0", "clock.force-quantum", "0"])
         _latency(false)
         Quickshell.execDetached(["systemctl", "--no-ask-password", "stop", "anura-x3d.service"])
@@ -475,7 +475,7 @@ Singleton {
     }
     function gameConfig() {
         if (gameMode) Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.config({ animations = { enabled = false }, "
-            + "decoration = { blur = { enabled = false }, shadow = { enabled = false } }, input = { accel_profile = 'flat' } }) end"])
+            + "decoration = { blur = { enabled = false }, shadow = { enabled = false } }, input = { accel_profile = 'flat' }, misc = { focus_on_activate = false } }) end"])
     }
     // Modo Juego: todo lo que se pueda soltar mientras se juega, y de vuelta como estaba al salir
     // diagnóstico para pedir ayuda: sin tu usuario, el nombre del equipo, direcciones IP ni MAC
@@ -492,7 +492,7 @@ Singleton {
         if (on) Notifs.cue("complete")     // antes de entrar: en Modo Juego no suena nada del sistema
         gameMode = on
         if (on) {
-            // sin animaciones, desenfoque ni sombras; mouse 1:1 (sin aceleración) para apuntar en shooters
+            // sin animaciones, desenfoque ni sombras; ninguna app de fondo pasa al frente sola; mouse 1:1 (sin aceleración) para apuntar en shooters
             gameConfig()
             // Ribbit suelta su modelo: varios GB de RAM o VRAM para el juego
             Ribbit.unload()
@@ -509,7 +509,7 @@ Singleton {
             if (Prefs.gameOtherHz) otherHz.go("jugar")
             // los avisos emergentes callan mientras dure (Notifs mira gameMode; los urgentes sí pasan)
         } else {
-            Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.config({ animations = { enabled = true } }) end"])
+            Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.config({ animations = { enabled = true }, misc = { focus_on_activate = true } }) end"])
             Prefs.apply()        // desenfoque, sombras y mouse según las preferencias (Modo Ligero incluido)
             Quickshell.execDetached(["pw-metadata", "-n", "settings", "0", "clock.force-quantum", "0"])   // PipeWire decide otra vez
             _askPerf = false
