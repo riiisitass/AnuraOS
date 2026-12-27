@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Widgets
 import "../../theme"
+import "../../services/RibbitActions.js" as RibbitActions
 import "../../components"
 import "../../services"
 import "../lock"
@@ -137,7 +138,7 @@ AppWindow {
         ["Widgets", "widgets", "reloj clima musica calendario notas bateria juegos foto"], ["Ciudad del clima", "widgets", "tiempo pronostico ubicacion lugar"], ["Mesas de widgets", "widgets", "perfil guardar"], ["Diseño", "widgets", "tamaño letra fondo opacidad"],
         ["No molestar", "notificaciones", "silencio avisos"], ["Silencio de noche", "notificaciones", "avisos"], ["Tu celular", "notificaciones", "telefono android iphone kde connect"],
         ["Modos", "modos", "modo juego rendimiento ahorro bateria"], ["Juegos de Windows", "modos", "proton fsr mangohud fps steam"], ["DNS", "modos", "internet anuncios adguard quad9 cloudflare privacidad"],
-        ["Sonidos", "sonidos", "audio volumen"], ["Velocidad del puntero", "raton", "mouse raton cursor sensibilidad"], ["Segunda tecla Windows", "raton", "super otra windows mala rota no funciona bloq mayus menu cambiar tecla"], ["Mouse 1:1 siempre", "raton", "aceleracion precision puntero gamer raw input"], ["Mandos", "juegos", "control joystick gamepad xbox dualsense playstation bateria"], ["Modo Consola", "juegos", "big picture steam tele tv sofa mando"], ["Touchpad natural", "raton", "rueda desplazamiento scroll dedos"], ["Invertir la rueda del mouse", "raton", "scroll desplazamiento natural"], ["Repetición de teclas", "raton", "teclado"],
+        ["Sonidos", "sonidos", "audio volumen"], ["Velocidad del puntero", "raton", "mouse raton cursor sensibilidad"], ["Segunda tecla Windows", "raton", "super otra windows mala rota no funciona bloq mayus menu cambiar tecla"], ["Sin aceleración del mouse", "raton", "1:1 aceleracion precision puntero gamer raw input"], ["Mandos", "juegos", "control joystick gamepad xbox dualsense playstation bateria"], ["Modo Consola", "juegos", "big picture steam tele tv sofa mando"], ["Desplazamiento natural", "raton", "touchpad rueda desplazamiento scroll dedos"], ["Invertir la rueda del mouse", "raton", "scroll desplazamiento natural"], ["Repetición de teclas", "raton", "teclado"],
         ["Atajos de teclado", "atajos", "teclas combinaciones"], ["Según el sol", "modos", "amanecer atardecer automatico oscuro luz nocturna horario"], ["Nuevo atajo", "atajos", "teclas"], ["Pantalla", "pantalla", "escala tamaño brillo resolucion"], ["Luz nocturna", "pantalla", "calida noche"], ["Monitores", "pantalla", "hz resolucion segunda pantalla"],
         ["Juegos", "juegos", "steam proton gamescope"], ["¿Funciona mi juego?", "juegos", "compatible compatibilidad antitrampas protondb valorant fortnite roblox"], ["Salud del sistema", "salud", "errores diagnostico"], ["Reparar", "salud", "limpiar espacio arranque restaurar"], ["Llevar tu AnuraOS a otro equipo", "salud", "respaldo exportar backup"],
         ["Desde Windows", "windows", "traer importar copiar archivos carpetas documentos fotos favoritos marcadores chrome edge migrar"],
@@ -1039,7 +1040,7 @@ AppWindow {
                 visible: win.page === "barra"
                 width: win.column(parent.width); height: visible ? implicitHeight : 0
                 spacing: Theme.space3
-                SectionTitle { title: "Barra de tareas"; sub: "Islas superiores y dock." }
+                SectionTitle { title: "Barra de tareas"; sub: "La barra de arriba y el dock." }
                 // vista previa en vivo: islas y dock en miniatura siguen los interruptores de abajo
                 Rectangle {
                     id: barPrev
@@ -1099,7 +1100,7 @@ AppWindow {
                 }
                 ToggleRow { title: "Reloj en la Isla Dinámica"; sub: "Ocúltalo si usas el widget de reloj"; checked: !Desk.hideIslandClock; onToggled: on => Desk.setHideIslandClock(!on) }
                 ToggleRow { title: "Esquina activa"; sub: "Llevar el puntero a la esquina superior izquierda abre el lanzador"; checked: Prefs.hotCorner; onToggled: on => Prefs.set("hotCorner", on) }
-                ToggleRow { title: "App activa en la isla izquierda"; sub: "Muestra el nombre de la ventana enfocada"; checked: Prefs.showActiveApp; onToggled: on => Prefs.set("showActiveApp", on) }
+                ToggleRow { title: "Nombre de la app que estás usando"; sub: "Se ve arriba a la izquierda, junto a AnuraOS"; checked: Prefs.showActiveApp; onToggled: on => Prefs.set("showActiveApp", on) }
                 ToggleRow { title: "Ocultar el dock siempre"; sub: "Aparece al llevar el puntero al borde de abajo"; checked: Prefs.dockAutoHide; onToggled: on => Prefs.set("dockAutoHide", on) }
                 Row {
                     spacing: Theme.space2
@@ -1109,7 +1110,7 @@ AppWindow {
                         GlassButton { required property var modelData; text: modelData[1]; accent: Prefs.dockSize === modelData[0]; onClicked: Prefs.set("dockSize", modelData[0]) }
                     }
                 }
-                ToggleRow { title: "Desenfoque del dock"; sub: "El fondo se ve difuminado tras el dock"; checked: Prefs.blurDock; onToggled: on => Prefs.set("blurDock", on) }
+                ToggleRow { title: "Blur del dock"; sub: "El fondo se ve borroso detrás del dock"; checked: Prefs.blurDock; onToggled: on => Prefs.set("blurDock", on) }
                 ToggleRow { title: "Segundos en el reloj"; sub: "15:05:42 en la Isla Dinámica"; checked: Prefs.clockSeconds; onToggled: on => Prefs.set("clockSeconds", on) }
                 ToggleRow { title: "Reloj de 12 horas"; sub: "3:05 p. m. en vez de 15:05"; checked: Prefs.clock12h; onToggled: on => Prefs.set("clock12h", on) }
                 ToggleRow { title: "Aros de rendimiento"; sub: "Uso de CPU y temperatura en la isla derecha"; checked: Prefs.barPerf; onToggled: on => Prefs.set("barPerf", on) }
@@ -2800,7 +2801,9 @@ AppWindow {
                             salud.checks = text.split("\n").filter(l => l.indexOf("\t") > 0).map(l => {
                                 const f = l.split("\t"), d = f[2] || ""
                                 // «no aplica» no es un aviso: el equipo no tiene esa pieza (NVIDIA, ASUS…)
-                                return { s: f[0] === "warn" && /^no aplica/i.test(d) ? "na" : f[0], n: f[1], d: d }
+                                // (tampoco el chip TPM: AnuraOS no lo usa)
+                                const s = f[0] === "warn" && (/^no aplica/i.test(d) || /^TPM/.test(f[1])) ? "na" : f[0], p = RibbitActions.plain(f[1], d, s === "warn" || s === "err" || /^TPM/.test(f[1]) && s === "na")
+                                return { s: s, n: p.n, d: p.d, raw: f[1], rawD: d }
                             })
                             salud.when = new Date().toLocaleTimeString(Qt.locale("es_ES"), "HH:mm")
                         }
@@ -2891,7 +2894,7 @@ AppWindow {
                                 visible: chk.modelData.s === "err" || chk.modelData.s === "warn"
                                 anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                                 height: 32; text: "¿Qué significa?"; label: "Preguntar a Ribbit qué significa " + chk.modelData.n
-                                onClicked: Ribbit.explainCheck(chk.modelData.n, chk.modelData.d)
+                                onClicked: Ribbit.explainCheck(chk.modelData.raw, chk.modelData.rawD)
                             }
                         }
                     }

@@ -19,6 +19,13 @@ OverlayWindow {
     readonly property string fileName: path.replace(/\/+$/, "").replace(/^.*\//, "")
     property string mime: ""
     property string kind: ""        // image | pdf | text | audio | video | folder | zip | other
+    property bool locked: false     // comprimido con contraseña
+    // solo zip: el índice dice qué archivos van cifrados, sin abrir ninguno
+    Process {
+        id: lockProbe
+        command: ["python3", "-c", "import sys,zipfile\ntry: print(any(i.flag_bits & 1 for i in zipfile.ZipFile(sys.argv[1]).infolist()))\nexcept Exception: pass", win.path]
+        stdout: StdioCollector { onStreamFinished: win.locked = text.trim() === "True" }
+    }
     property string info: ""        // tamaño · fecha (o elementos, en carpetas)
     property string textBody: ""
     property string pdfPng: ""
@@ -146,6 +153,7 @@ OverlayWindow {
         property string of: ""
         onStarted: of = win.path
         command: ["sh", "-c", 'bsdtar -tf "$1" 2>/dev/null | head -5000', "vista", win.path]
+        onRunningChanged: if (running) { win.locked = false; lockProbe.running = true }
         stdout: StdioCollector {
             onStreamFinished: {
                 if (lister.of !== win.path) return
@@ -339,7 +347,7 @@ OverlayWindow {
                     spacing: Theme.space3
                     Icon { size: 48; themeName: win.kind === "zip" ? "package-x-generic" : "folder" }
                     Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; font.weight: Font.DemiBold
-                          text: win.total > win.inside.length ? "Los primeros " + win.inside.length + " de " + win.total : win.total === 1 ? "1 elemento" : win.total + " elementos" }
+                          text: win.total > win.inside.length ? "Los primeros " + win.inside.length + " de " + win.total : (win.total === 1 ? "1 elemento" : win.total + " elementos") + (win.locked ? " · con contraseña" : "") }
                 }
                 Grid {
                     columns: 2; columnSpacing: Theme.space4

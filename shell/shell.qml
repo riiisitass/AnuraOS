@@ -288,6 +288,12 @@ ShellRoot {
             else if (switcherL.active) switcherOff.restart()
         }
     }
+    // Super+H: con las minimizadas a la vista, una barra lo dice y permite traerlas todas
+    LazyLoader { id: minBar; active: false; MinimizedBar {} }
+    Connections {
+        target: Hyprland
+        function onRawEvent(ev) { if (ev.name === "activespecial") minBar.active = ev.data.indexOf("special:minimizadas") === 0 }
+    }
     LazyOverlay { name: "ribbit-capsule"; RibbitCapsule {} }
     LazyOverlay { name: "ribbit-panel"; RibbitPanel {} }
     LazyOverlay { name: "ribbit-welcome"; RibbitWelcome {} }

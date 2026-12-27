@@ -41,27 +41,30 @@ MouseArea {
     // ya no lo tiene: se avisa solo si nadie más lo tomó después
     onModeChanged: if (mode === WlrKeyboardFocus.None) Hyprland.dispatch(`function() if ANURA_TECLAS == "${who}" then ANURA_TECLAS = false end end`)
 
-    // Exclusive hasta que llega, porque OnDemand no recibe el teclado hasta que el mouse se mueve; después queda a pedido.
-    // Se espera a tenerlo y no un tiempo fijo: con 120 ms, un equipo lento lo soltaba antes de recibirlo y en el
-    // escritorio no andaban Espacio, F2, Supr ni las flechas (tarda 600-850 ms en una máquina virtual)
+    // OnDemand no recibe el teclado hasta que el mouse se mueve sobre la capa: se «mueve» a donde ya está hasta que llega
+    // (de 1 a 3 s en una máquina virtual cargada). Con Exclusive también llegaba, pero mientras tanto Hyprland le quita el
+    // mouse a las ventanas: un clic rápido en otra parte se perdía.
     function take() {
         Hyprland.dispatch(giveBack)
         if (has && mode !== WlrKeyboardFocus.None) return
-        mode = WlrKeyboardFocus.Exclusive
-        give.restart()
+        mode = WlrKeyboardFocus.OnDemand
+        nudge.left = 40
+        nudge.restart()
     }
 
     anchors.fill: parent
     z: 1000
     acceptedButtons: Qt.AllButtons
     onPressed: m => { take(); m.accepted = false }
-    onHasChanged: {
-        if (has) { if (give.running) { give.stop(); soften.restart() } }
-        else if (!soften.running && !give.running) mode = WlrKeyboardFocus.None
+    onHasChanged: { nudge.stop(); if (!has) mode = WlrKeyboardFocus.None }
+    Timer {
+        id: nudge
+        property int left: 0
+        interval: 75; repeat: true
+        onTriggered: {
+            // no llegó (un panel lo tenía o el mouse ya está en otra parte): no queda a la espera
+            if (left-- <= 0) { stop(); root.mode = WlrKeyboardFocus.None; return }
+            Hyprland.dispatch("function() local p = hl.get_cursor_pos() if p then hl.dispatch(hl.dsp.cursor.move({ x = p.x, y = p.y })) end end")
+        }
     }
-    // nunca llegó (un panel lo tenía): no se queda con el teclado tomado
-    Timer { id: give; interval: 1500; onTriggered: root.mode = WlrKeyboardFocus.None }
-    Timer { id: soften; interval: 120; onTriggered: { root.mode = WlrKeyboardFocus.OnDemand; check.restart() } }
-    // si no llegó a recibirlo (un panel lo tenía), no queda a la espera
-    Timer { id: check; interval: 400; onTriggered: if (!root.has) root.mode = WlrKeyboardFocus.None }
 }

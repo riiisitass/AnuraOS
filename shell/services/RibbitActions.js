@@ -60,29 +60,42 @@ function known(action) { return (action || "").split("|").filter(function (a) { 
 
 // Avisos de «ribbit doctor» en palabras simples: el modelo chico los inventaba. re sobre el nombre del aviso
 var checks = [
-    { re: /^GPU del escritorio/, a: "arranque", t: "La gráfica dibuja todo lo que ves. Este aviso dice que el escritorio no usa la que más conviene: puede gastar más batería o, si está dibujando el procesador, ir lento. Si está en rojo, reparar los drivers suele resolverlo; si dice que no se pudo comprobar, no es una falla." },
-    { re: /^RTD3/, a: "tareas", t: "Tu portátil puede apagar la gráfica NVIDIA cuando no la usas, para ahorrar batería. Ahora está encendida: normalmente es porque un juego o programa la está usando. Si pasa siempre, la batería durará menos, pero no daña nada." },
-    { re: /^(Módulo NVIDIA|GPU con PRIME)/, a: "arranque", t: "El sistema no logra usar tu gráfica NVIDIA, así que los juegos correrían en la integrada, mucho más lentos. Suele arreglarse reparando los drivers y reiniciando." },
-    { re: /^(ntsync|gamemode|Planificador)/, a: "", t: "Es una ayuda para que los juegos vayan más parejos, y no está funcionando. Puedes jugar igual, quizá con algún tirón más. Prueba actualizar el sistema y reiniciar." },
-    { re: /^zram/, a: "", t: "Falta el espacio de respaldo para cuando la memoria se llena. Con muchas cosas abiertas, el equipo podría trabarse o cerrar programas. Reinicia; si el aviso sigue, usa «Copiar diagnóstico» y pide ayuda." },
+    { re: /^GPU del escritorio/, n: "Gráfica del escritorio", a: "arranque", t: "La gráfica dibuja todo lo que ves. Este aviso dice que el escritorio no usa la que más conviene: puede gastar más batería o, si está dibujando el procesador, ir lento. Si está en rojo, reparar los drivers suele resolverlo; si dice que no se pudo comprobar, no es una falla." },
+    { re: /^RTD3/, n: "Ahorro de la gráfica NVIDIA", s: "La gráfica NVIDIA está encendida: gasta más batería", a: "tareas", t: "Tu portátil puede apagar la gráfica NVIDIA cuando no la usas, para ahorrar batería. Ahora está encendida: normalmente es porque un juego o programa la está usando. Si pasa siempre, la batería durará menos, pero no daña nada." },
+    { re: /^(Módulo NVIDIA|GPU con PRIME)/, n: "Gráfica NVIDIA en los juegos", s: "El sistema no logra usarla. Prueba «Reparar los drivers» y reinicia", a: "arranque", t: "El sistema no logra usar tu gráfica NVIDIA, así que los juegos correrían en la integrada, mucho más lentos. Suele arreglarse reparando los drivers y reiniciando." },
+    { re: /^(ntsync|gamemode|Planificador)/, n: "Ayudas para juegos", s: "Una no está funcionando. Puedes jugar igual, quizá con algún tirón", a: "", t: "Es una ayuda para que los juegos vayan más parejos, y no está funcionando. Puedes jugar igual, quizá con algún tirón más. Prueba actualizar el sistema y reiniciar." },
+    { re: /^zram/, n: "Memoria de reserva", s: "Falta el respaldo para cuando la memoria se llena", a: "", t: "Falta el espacio de respaldo para cuando la memoria se llena. Con muchas cosas abiertas, el equipo podría trabarse o cerrar programas. Reinicia; si el aviso sigue, usa «Copiar diagnóstico» y pide ayuda." },
     { re: /^Servicios/, a: "", t: "Algo que trabaja en segundo plano no pudo iniciar. Muchas veces no se nota. Reinicia el equipo; si el aviso sigue y además algo te falla, usa «Copiar diagnóstico» y pide ayuda." },
     { re: /^Arranque/, a: "", t: "Algún componente tarda más de lo normal al encender. No daña nada: solo demora la llegada al escritorio." },
     { re: /^Cable de red/, a: "", t: "El cable de red va más lento de lo que tu equipo permite. Casi siempre es el cable (uno viejo o dañado) o el puerto del router. Prueba con otro cable, idealmente categoría 5e o superior." },
-    { re: /^IPv6/, a: "red", t: "Tu red ofrece dos formas de conectarse a internet y una de ellas no funciona. Por eso algunas páginas pueden tardar en abrir. Reiniciar el router suele bastar; si no, conviene avisar a tu proveedor." },
-    { re: /^Resizable BAR/, a: "", t: "Es una opción de la placa que deja al procesador usar toda la memoria de la gráfica de una vez. Encendida puede dar algunos FPS más en ciertos juegos. Se activa en la BIOS, no aquí, y no pasa nada si la dejas así." },
-    { re: /^Audio en tiempo real/, a: "sonido", t: "Falta un servicio que le da prioridad al sonido. Si el audio cruje cuando el equipo está exigido, es por esto; si se oye bien, no hay apuro." },
+    { re: /^IPv6/, n: "Conexión a internet", s: "Algunas páginas pueden tardar en abrir. Reiniciar el router suele bastar", a: "red", t: "Tu red ofrece dos formas de conectarse a internet y una de ellas no funciona. Por eso algunas páginas pueden tardar en abrir. Reiniciar el router suele bastar; si no, conviene avisar a tu proveedor." },
+    { re: /^Resizable BAR/, n: "Memoria completa de la gráfica", s: "Está apagada en la BIOS. Encenderla puede dar algunos FPS más", a: "", t: "Es una opción de la placa que deja al procesador usar toda la memoria de la gráfica de una vez. Encendida puede dar algunos FPS más en ciertos juegos. Se activa en la BIOS, no aquí, y no pasa nada si la dejas así." },
+    { re: /^Audio en tiempo real/, n: "Sonido sin cortes", s: "El sonido puede crujir cuando el equipo está exigido", a: "sonido", t: "Falta un servicio que le da prioridad al sonido. Si el audio cruje cuando el equipo está exigido, es por esto; si se oye bien, no hay apuro." },
     { re: /^Salud de/, a: "", t: "El propio disco avisa que está fallando. Copia hoy tus fotos y documentos a otro disco o a la nube y planea cambiarlo: puede dejar de funcionar sin más aviso." },
     { re: /^Mouse a/, a: "raton", t: "Tu mouse avisa su posición miles de veces por segundo y eso ocupa el procesador. Entre 1000 y 2000 Hz se siente igual de preciso y deja más potencia para el juego." },
-    { re: /^Espacio libre/, a: "limpiar", t: "Queda poco espacio. Si se llena del todo, las actualizaciones pueden fallar. «Liberar espacio» borra paquetes viejos e instantáneas antiguas; tus archivos no se tocan." },
-    { re: /^Entrada EFI/, a: "arranque", t: "Es la línea que le dice a la placa que AnuraOS existe. Si se pierde, el equipo puede encender directo en Windows. «Reparar el arranque» la vuelve a crear." },
-    { re: /^(Secure Boot|Firmas de arranque)/, a: "", t: "El arranque seguro solo deja encender sistemas firmados. AnuraOS funciona sin él. Solo importa si tienes juegos de Windows que lo exigen." },
-    { re: /^TPM/, a: "", t: "Es un chip de seguridad que pide Windows 11. AnuraOS no lo necesita." },
+    { re: /^Espacio libre/, a: "limpiar", t: "Queda poco espacio. Si se llena del todo, las actualizaciones pueden fallar. «Liberar espacio» borra descargas del sistema y puntos de restauración antiguos; tus archivos no se tocan." },
+    { re: /^Entrada EFI/, n: "AnuraOS en el arranque del equipo", a: "arranque", t: "Es la línea que le dice a la placa que AnuraOS existe. Si se pierde, el equipo puede encender directo en Windows. «Reparar el arranque» la vuelve a crear." },
+    { re: /^Firmas de arranque/, n: "Firma del arranque", a: "", t: "Son los sellos que revisa el arranque seguro. Si no lo usas, puedes ignorarlo: AnuraOS enciende igual." },
+    { re: /^Secure Boot/, n: "Arranque seguro (Secure Boot)", s: "No está activo para AnuraOS. Funciona igual; solo lo exigen algunos juegos de Windows", a: "", t: "El arranque seguro solo deja encender sistemas firmados. AnuraOS funciona sin él. Solo importa si tienes juegos de Windows que lo exigen." },
+    { re: /^TPM/, n: "Chip de seguridad (TPM)", s: "Este equipo no lo tiene o está apagado. AnuraOS no lo necesita", a: "", t: "Es un chip de seguridad que pide Windows 11. AnuraOS no lo necesita." },
     { re: /^Ajustes de interfaz/, a: "", t: "El archivo con tus ajustes del escritorio se dañó y se usan los de fábrica. Se guardó una copia del archivo dañado; puedes volver a personalizar con normalidad." },
     { re: /^Botones de ventana/, a: "actualizar", t: "Los botones para cerrar y minimizar se están ajustando a la versión nueva del escritorio. Si no aparecen en unos minutos, actualiza el sistema." },
-    { re: /^grub-btrfsd/, a: "puntos", t: "Este servicio agrega tus puntos de restauración al menú de arranque. Sin él puedes seguir restaurando desde Salud, pero no elegir un punto al encender." },
-    { re: /^Keyring/, a: "", t: "Es la caja fuerte donde las apps guardan contraseñas, como la del correo. Si no está en marcha, alguna app puede pedirte la clave otra vez. Suele arreglarse cerrando la sesión y volviendo a entrar." },
-    { re: /^Portales/, a: "", t: "Es lo que usan las apps para abrir archivos o compartir la pantalla. Si no está en marcha, compartir pantalla o adjuntar archivos puede fallar. Cierra la sesión y vuelve a entrar." },
+    { re: /^grub-btrfsd/, n: "Puntos de restauración al encender", s: "No aparecerán en el menú de arranque; desde aquí sí puedes usarlos", a: "puntos", t: "Este servicio agrega tus puntos de restauración al menú de arranque. Sin él puedes seguir restaurando desde Salud, pero no elegir un punto al encender." },
+    { re: /^Keyring/, n: "Contraseñas guardadas", s: "Alguna app puede volver a pedirte la clave. Prueba cerrar la sesión y entrar", a: "", t: "Es la caja fuerte donde las apps guardan contraseñas, como la del correo. Si no está en marcha, alguna app puede pedirte la clave otra vez. Suele arreglarse cerrando la sesión y volviendo a entrar." },
+    { re: /^Portales/, n: "Abrir archivos y compartir pantalla", s: "Puede fallar en algunas apps. Prueba cerrar la sesión y entrar", a: "", t: "Es lo que usan las apps para abrir archivos o compartir la pantalla. Si no está en marcha, compartir pantalla o adjuntar archivos puede fallar. Cierra la sesión y vuelve a entrar." },
     { re: /^Steam/, a: "juegos", t: "Hay juegos que no están usando tu gráfica NVIDIA. En los ajustes de juegos puedes activarla para cada uno; cierra Steam antes." },
     { re: /^Biblioteca de Steam/, a: "windows", t: "Tus juegos están en un disco con formato de Windows, y ahí los juegos con Proton suelen fallar. «Desde Windows» puede copiarlos a este disco." }
 ]
+// lo que está bien, sin nombres de piezas internas
+var fine = [
+    [/^Audio en tiempo real/, "Listo"], [/^Keyring/, "La caja fuerte de las apps funciona"], [/^Portales/, "Funciona"],
+    [/^grub-btrfsd/, "Aparecen en el menú de arranque"], [/^Firmas de arranque/, "Completa"], [/^Entrada EFI/, "El equipo sabe encender con AnuraOS"],
+    [/^zram/, "Activa"], [/^(ntsync|gamemode|Planificador)/, "Funciona"], [/^Botones de ventana/, "Funcionan"]
+]
+// nombre y detalle para Personalizar › Salud: en palabras de todos y sin órdenes de terminal
+function plain(name, detail, bad) {
+    var c = check(name)
+    if (!bad) for (var i = 0; i < fine.length; i++) if (fine[i][0].test(name) && !/^(no aplica|sin )/i.test(detail)) return { n: c && c.n || name, d: fine[i][1] }
+    return { n: c && c.n || name, d: bad && c && c.s || detail.replace(/\s*\([^)]*(sudo|systemctl|journalctl|paquete|\/etc\/|\/dev\/|ribbit )[^)]*\)/g, "") }
+}
 function check(name) { for (var i = 0; i < checks.length; i++) if (checks[i].re.test(name)) return checks[i]; return null }

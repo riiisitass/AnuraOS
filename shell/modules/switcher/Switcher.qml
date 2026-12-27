@@ -19,7 +19,10 @@ OverlayWindow {
     scrim: true
     property bool sticky: false
     // no queda guardada ninguna foto de tus ventanas al soltarse el carrusel
-    Component.onDestruction: Quickshell.execDetached(["sh", "-c", 'rm -rf -- "$XDG_RUNTIME_DIR/anura-ventanas"'])
+    // las miniaturas quedan (en memoria, solo de esta sesión) para mostrarse al instante la próxima vez; al salir se
+    // borran las de ventanas que ya se cerraron
+    Component.onDestruction: Quickshell.execDetached(["sh", "-c", 'cd "$XDG_RUNTIME_DIR/anura-ventanas" 2>/dev/null || exit 0
+for f in *.jpg; do case " $1 " in *" ${f%%-*} "*) ;; *) rm -f -- "$f" ;; esac; done', "limpia", Hyprland.toplevels.values.map(t => t.lastIpcObject?.stableId ?? "").join(" ")])
     onOpenChanged: if (open) { Hyprland.refreshToplevels(); if (sticky) current = 0 }
     onWindowsChanged: current = Math.max(0, Math.min(current, windows.length - 1))
 
@@ -81,6 +84,11 @@ OverlayWindow {
         if (!w) return
         w.close()
         if (windows.length <= 1) Overlays.close()
+    }
+    // las ventanas del propio shell comparten clase: su ícono sale del título (si no, el verde genérico de Quickshell)
+    function iconFor(w) {
+        if (w?.appId === "org.quickshell") return w.title === "Anura Store" ? "anura-tienda" : w.title === "Clips" ? "camera-video" : "preferences-system"
+        return entryFor(w)?.icon ?? "application-x-executable"
     }
     function entryFor(w) { return w ? DesktopEntries.heuristicLookup(w.appId) : null }
 
@@ -163,9 +171,12 @@ OverlayWindow {
                 Connections { target: win; function onOpenChanged() { if (!win.open) card.seen = false } }
                 Process {
                     id: grab
-                    command: ["sh", "-c", 'd="$XDG_RUNTIME_DIR/anura-ventanas"; mkdir -p -m 700 "$d"; f="$d/$1-$(date +%s%N).jpg"
-if timeout 5 grim -T "$1" -t jpeg -q 88 "$f"; then for o in "$d/$1"-*.jpg; do [ "$o" = "$f" ] || rm -f -- "$o"; done; echo "$f"; else rm -f -- "$f"; fi', "foto", card.shotId]
-                    stdout: StdioCollector { onStreamFinished: if (text.trim()) shot.source = "file://" + text.trim() }
+                    // primero la de la vez anterior, si hay; la nueva espera su turno (la elegida va antes). Todas a la vez
+                    // se estorbaban, y en equipos lentos se pasaban del tiempo y no salía ninguna
+                    command: ["sh", "-c", 'd="$XDG_RUNTIME_DIR/anura-ventanas"; mkdir -p -m 700 "$d"; for o in "$d/$1"-*.jpg; do [ -s "$o" ] && echo "$o"; done
+sleep "$2"; exec 9>"$d/turno"; flock -w 40 9 || exit 0; f="$d/$1-$(date +%s%N).tmp"
+if timeout 12 grim -T "$1" -t jpeg -q 88 "$f" 9>&-; then n="${f%.tmp}.jpg"; mv -- "$f" "$n"; echo "$n"; for o in "$d/$1"-*.jpg; do [ "$o" = "$n" ] || rm -f -- "$o"; done; else rm -f -- "$f"; fi', "foto", card.shotId, (Math.abs(card.rel) * 0.15).toFixed(2)]
+                    stdout: SplitParser { onRead: l => { if (l) shot.source = "file://" + l } }
                 }
                 // posición relativa a la ventana elegida, con vuelta circular
                 readonly property int n: win.windows.length
@@ -218,7 +229,7 @@ if timeout 5 grim -T "$1" -t jpeg -q 88 "$f"; then for o in "$d/$1"-*.jpg; do [ 
 
                     // barra de título: ícono, nombre de la ventana y dónde está si no es a la vista
                     // en las de la derecha va al borde que asoma: a la izquierda la tapa la de adelante
-                    Icon { id: ico; x: (card.rel > 0) ? parent.width - width - Theme.space3 : Theme.space3; y: 10; size: 20; themeName: card.entry?.icon ?? "application-x-executable" }
+                    Icon { id: ico; x: (card.rel > 0) ? parent.width - width - Theme.space3 : Theme.space3; y: 10; size: 20; themeName: win.iconFor(card.modelData) }
                     Txt {
                         x: (card.rel > 0) ? Theme.space3 : ico.x + ico.width + Theme.space2
                         anchors.verticalCenter: ico.verticalCenter
@@ -240,15 +251,20 @@ if timeout 5 grim -T "$1" -t jpeg -q 88 "$f"; then for o in "$d/$1"-*.jpg; do [ 
                         color: Theme.sunken(0.35)
                         Icon {
                             anchors.centerIn: parent
+                            // en las de los lados, hacia la parte que asoma: al centro la tapaba la de adelante
+                            anchors.horizontalCenterOffset: card.front ? 0 : (card.rel < 0 ? -1 : 1) * card.shotW * 0.32
                             visible: shot.opacity < 1
-                            themeName: card.entry?.icon ?? "application-x-executable"
+                            themeName: win.iconFor(card.modelData)
                             size: 96
                         }
                         Image {
                             id: shot
                             anchors.fill: parent
                             asynchronous: true; cache: false; smooth: true; mipmap: true
-                            opacity: status === Image.Ready ? 1 : 0
+                            retainWhileLoading: true
+                            property bool got: false      // al cambiar por la nueva no parpadea
+                            onStatusChanged: if (status === Image.Ready) got = true
+                            opacity: got ? 1 : 0
                             Behavior on opacity { NumberAnimation { duration: Motion.fast } }
                         }
                     }
@@ -295,7 +311,7 @@ if timeout 5 grim -T "$1" -t jpeg -q 88 "$f"; then for o in "$d/$1"-*.jpg; do [ 
                 Connections { target: win; function onCurrentChanged() { if (win.shown) hop.restart() } }
                 Hop { id: hop; target: badge }
                 color: Theme.accentPurple
-                Icon { anchors.centerIn: parent; size: 40; themeName: win.entryFor(win.windows[win.current])?.icon ?? "application-x-executable" }
+                Icon { anchors.centerIn: parent; size: 40; themeName: win.iconFor(win.windows[win.current]) }
             }
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -307,7 +323,7 @@ if timeout 5 grim -T "$1" -t jpeg -q 88 "$f"; then for o in "$d/$1"-*.jpg; do [ 
                     id: nm
                     anchors.centerIn: parent
                     width: Math.min(implicitWidth, 400)
-                    text: AppProc.title(win.entryFor(win.windows[win.current]), win.windows[win.current]?.appId ?? "")
+                    text: { const w = win.windows[win.current]; return w?.appId === "org.quickshell" ? w.title : AppProc.title(win.entryFor(w), w?.appId ?? "") }
                     font.weight: Font.DemiBold
                 }
             }

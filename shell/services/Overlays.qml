@@ -18,7 +18,7 @@ Singleton {
     property string _front: ""
     property string _frontKey: ""         // dirección o título, para saber si ya llegó
     function front(selector, key) {
-        _front = selector; _frontKey = key; again.left = 5
+        _front = selector; _frontKey = key; again.left = 12
         Hyprland.dispatch("hl.dsp.focus({ window = '" + selector + "' })")
         again.restart()
     }
