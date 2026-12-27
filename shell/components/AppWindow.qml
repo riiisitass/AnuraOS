@@ -49,6 +49,20 @@ FloatingWindow {
         }
     }
 
+    // Hyprland recuerda el tamaño de la última vez: tras usar otra pantalla (portátil y monitor) la ventana volvía
+    // con el de la anterior, a veces con el contenido más ancho que ella. El que eligió la persona se respeta.
+    onVisibleChanged: if (visible) { Hyprland.refreshToplevels(); sizeCheck.restart() }
+    Timer {
+        id: sizeCheck; interval: 700
+        onTriggered: {
+            if (!win.visible || win.heading === "") return
+            const design = Math.round(win.implicitWidth) + "x" + Math.round(win.implicitHeight), last = Overlays.winSizes[win.heading]
+            const h = Hyprland.toplevels.values.find(t => t.title === win.heading), size = h && h.lastIpcObject ? h.lastIpcObject.size : null
+            Overlays.winSizes[win.heading] = design
+            if ((last && last !== design) || (size && Math.abs(size[0] - win.width) > 2)) refit.restart()
+        }
+    }
+
     // al cerrar un panel del shell (lanzador, menú) Hyprland a veces daba por enfocada la ventana sin devolverle el
     // teclado: el mouse andaba y no se podía escribir hasta reabrirla. Un clic sin foco lo pide de nuevo.
     Item {

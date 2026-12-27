@@ -17,6 +17,7 @@ Singleton {
     // flotante no la sube, así que además se trae arriba, pero solo cuando ya es la activa.
     property string _front: ""
     property string _frontKey: ""         // dirección o título, para saber si ya llegó
+    property var winSizes: ({})      // tamaño de diseño con el que se abrió cada ventana del shell por última vez
     function front(selector, key) {
         _front = selector; _frontKey = key; again.left = 12
         Hyprland.dispatch("hl.dsp.focus({ window = '" + selector + "' })")

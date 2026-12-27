@@ -522,7 +522,7 @@ AppWindow {
                         columns: 2; spacing: Theme.space3
                         readonly property real cw: (parent.width - spacing) / 2
                         Repeater {
-                            model: [["clean", "Clean", "Escritorio despejado, solo lo justo"], ["izquierda", "Izquierda", "Widgets en columna a la izquierda"], ["derecha", "Derecha", "Widgets en columna a la derecha"], ["dashboard", "Dashboard", "Varios widgets en grilla al centro"]]
+                            model: [["clean", "Despejado", "Solo lo justo, casi todo libre"], ["izquierda", "Izquierda", "Widgets en columna a la izquierda"], ["derecha", "Derecha", "Widgets en columna a la derecha"], ["dashboard", "Al centro", "Varios widgets juntos en el medio"]]
                             Option {
                                 id: lo
                                 required property var modelData
@@ -1123,6 +1123,31 @@ AppWindow {
                 width: win.column(parent.width); height: visible ? implicitHeight : 0
                 spacing: Theme.space3
                 SectionTitle { title: "Ribbit"; sub: "Tu asistente. Lo que le escribes, le dices o le muestras se queda en este equipo." }
+                // él mismo, con cosas para pedirle: abren su panel y ya van escritas
+                Rectangle {
+                    width: parent.width; height: Math.max(128, helloCol.implicitHeight + Theme.space4 * 2)
+                    radius: Theme.radiusMd; color: Theme.surfaceHigh; border.width: 1; border.color: Theme.innerBorder
+                    RibbitOrb {
+                        id: helloOrb
+                        anchors { left: parent.left; leftMargin: Theme.space4; verticalCenter: parent.verticalCenter }
+                        size: 88; interactive: true; state: Ribbit.orbState; still: !win.visible || win.page !== "ribbit"
+                    }
+                    Column {
+                        id: helloCol
+                        anchors { left: helloOrb.right; leftMargin: Theme.space4; right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
+                        spacing: Theme.space2
+                        Txt { width: parent.width; text: "¿En qué te ayudo?"; font.pixelSize: Theme.bodySize + 4; font.weight: Font.DemiBold }
+                        Txt { width: parent.width; text: "Se abre con Super + A o desde el dock. Prueba con una de estas:"; color: Theme.textSecondary; elide: Text.ElideRight }
+                        Flow {
+                            width: parent.width; spacing: Theme.space2
+                            Repeater {
+                                model: ["¿Qué puedes hacer?", "Pon el modo oscuro", "¿Cuánto espacio me queda?"]
+                                GlassButton { required property string modelData; height: 32; text: modelData; onClicked: { Overlays.open("ribbit-panel"); Ribbit.send(modelData) } }
+                            }
+                            GlassButton { height: 32; themeIcon: "view-reveal-symbolic"; text: "Ver su presentación"; onClicked: Overlays.open("ribbit-welcome") }
+                        }
+                    }
+                }
                 ToggleRow { title: "Bailar con la música"; sub: "Sigue el compás de lo que suena; en Modo Juego y Modo Ligero se queda quieto"; checked: Prefs.ribbitDance; onToggled: on => Prefs.set("ribbitDance", on) }
                 ToggleRow { title: "Guardar las conversaciones"; sub: "Las últimas 30, para retomarlas desde su panel"; checked: Prefs.ribbitHistory; onToggled: on => Prefs.set("ribbitHistory", on) }
                 Row {
@@ -1758,7 +1783,8 @@ AppWindow {
                 visible: win.page === "modos"
                 width: win.column(parent.width); height: visible ? implicitHeight : 0
                 spacing: Theme.space3
-                SectionTitle { title: "Modos"; sub: "Cambia el comportamiento del sistema con un toque." }
+                SectionTitle { title: "Modos"; sub: "Para jugar, para la noche y para equipos lentos." }
+                Label { text: "Al jugar" }
                 ToggleRow { icon: "input-gaming-symbolic"; title: "Modo Juego"; sub: "Sin animaciones ni Blur mientras juegas"; checked: SystemStatus.gameMode; onToggled: on => SystemStatus.setGameMode(on) }
                 ToggleRow { icon: "media-playlist-shuffle-symbolic"; title: "Modo Juego automático"; sub: "Se activa solo al abrir un juego y se apaga al cerrarlo"; checked: Prefs.autoGameMode; onToggled: on => Prefs.set("autoGameMode", on) }
                 ToggleRow {
@@ -1783,7 +1809,7 @@ AppWindow {
                 }
                 ToggleRow {
                     icon: "utilities-system-monitor-symbolic"
-                    title: "FPS en los juegos"; sub: "Cuadros por segundo y temperatura sobre el juego · se aplica al volver a entrar a la sesión"
+                    title: "FPS en los juegos"; sub: "Muestra sobre el juego qué tan fluido va y la temperatura. Se aplica al volver a entrar a la sesión"
                     checked: Prefs.mangohud
                     onToggled: on => {
                         Prefs.set("mangohud", on)
@@ -1793,34 +1819,36 @@ AppWindow {
                 }
                 ToggleRow {
                     icon: "media-record-symbolic"
-                    title: "Repetición instantánea"; sub: "Graba en segundo plano los últimos 30 s · Alt+F10 los guarda en Vídeos › Clips"
+                    title: "Repetición instantánea"; sub: "Alt + F10 guarda los últimos 30 segundos de lo que jugabas, en Clips"
                     checked: Prefs.replay
                     onToggled: on => Prefs.set("replay", on)
                 }
-                ToggleRow { icon: "night-light-symbolic"; title: "Luz nocturna"; sub: "Tonos cálidos para la noche"; checked: SystemStatus.nightLight; onToggled: on => SystemStatus.setNightLight(on) }
+                Label { text: "De noche" }
+                ToggleRow { icon: "night-light-symbolic"; title: "Luz nocturna"; sub: "Colores cálidos que cansan menos la vista"; checked: SystemStatus.nightLight; onToggled: on => SystemStatus.setNightLight(on) }
                 ToggleRow { icon: "alarm-symbolic"; title: "Luz nocturna automática"; sub: Sun.times ? "Se enciende al anochecer y se apaga al amanecer" : "Se enciende a las 20:00 y se apaga a las 7:00"; checked: Prefs.autoNightLight; onToggled: on => Prefs.set("autoNightLight", on) }
                 ToggleRow { icon: "weather-clear-night-symbolic"; title: "Modo oscuro automático"; sub: Sun.times ? "Oscuro desde el anochecer, claro desde el amanecer" : "Oscuro desde las 19:00, claro desde las 7:00"; checked: Prefs.autoDark; onToggled: on => Prefs.set("autoDark", on) }
                 ToggleRow { icon: "weather-clear-symbolic"; visible: Prefs.autoDark || Prefs.autoNightLight; title: "Según el sol"; sub: Sun.label ? "Hoy " + Sun.label : "Usa el amanecer y el atardecer de tu zona, según tu conexión"; checked: Prefs.sunSchedule; onToggled: on => Prefs.set("sunSchedule", on) }
-                ToggleRow { icon: "power-profile-power-saver-symbolic"; title: "Modo Ligero"; sub: "Sin blur, sombras ni animaciones: para equipos lentos"; checked: Prefs.lightMode; onToggled: on => Prefs.set("lightMode", on) }
+                Label { text: "Si el equipo va lento" }
+                ToggleRow { icon: "power-profile-power-saver-symbolic"; title: "Modo Ligero"; sub: "Sin Blur, sombras ni animaciones"; checked: Prefs.lightMode; onToggled: on => Prefs.set("lightMode", on) }
 
                 // ── Juegos de Windows (Proton y Wine): variables que leen al abrirse ──
                 Label { text: "Juegos de Windows" }
                 ToggleRow {
                     icon: "zoom-in-symbolic"
-                    title: "Escalado FSR"; sub: "Juegos a pantalla completa en menor resolución se ven más nítidos · al volver a entrar"
+                    title: "Más nitidez en baja resolución (FSR)"; sub: "Baja la resolución del juego para ganar fluidez y se verá mejor. Se aplica al volver a entrar a la sesión"
                     checked: Prefs.gameFsr
                     onToggled: on => { Prefs.set("gameFsr", on); win.gameEnv("90-anura-fsr.conf", on ? "WINE_FULLSCREEN_FSR=1" : "") }
                 }
                 ToggleRow {
                     icon: "video-display-symbolic"
-                    title: "Proton en Wayland (experimental)"; sub: "Menos retraso y HDR en juegos compatibles; algunos no abren · al volver a entrar"
+                    title: "Respuesta más rápida (experimental)"; sub: "Menos retraso y HDR con Proton en Wayland; algunos juegos no abren. Se aplica al volver a entrar a la sesión"
                     checked: Prefs.protonWayland
                     onToggled: on => { Prefs.set("protonWayland", on); win.gameEnv("90-anura-proton-wayland.conf", on ? "PROTON_ENABLE_WAYLAND=1" : "") }
                 }
                 // perfil sin mitigaciones del procesador: más FPS en CPU antiguas a cambio de seguridad (pide reiniciar)
                 ToggleRow {
                     icon: "dialog-warning-symbolic"
-                    title: "Rendimiento extremo"; sub: win.mitigOff ? "Protecciones del procesador apagadas · vuelve a encenderlas si no juegas" : "Apaga las protecciones Spectre/Meltdown: +2 a 10 % en CPU antiguas, menos seguridad"
+                    title: "Rendimiento extremo"; sub: win.mitigOff ? "Protecciones del procesador apagadas · vuelve a encenderlas si no juegas" : "Apaga protecciones del procesador: de 2 a 10 % más en equipos antiguos, con menos seguridad"
                     checked: win.mitigOff
                     enabled: win.sysReady && !mitigRun.running
                     onToggled: on => {
@@ -1873,7 +1901,7 @@ AppWindow {
                       text: "Híbrida: el escritorio usa la integrada y los juegos la NVIDIA, que se apaga sola cuando no hace falta. Solo la integrada: la batería dura más, pero los juegos van lentos y el HDMI puede quedar sin imagen. Se aplica al cerrar sesión." }
 
                 // ── Red: DNS del sistema (systemd-resolved con caché y DNS sobre TLS) ──
-                Label { text: "DNS" }
+                Label { text: "Servidor de internet (DNS)" }
                 Row {
                     spacing: Theme.space2
                     Repeater {
@@ -1886,7 +1914,7 @@ AppWindow {
                         }
                     }
                 }
-                Txt { width: parent.width; text: "Automático usa los de tu router. Cloudflare y Quad9 suelen responder más rápido y ocultan las consultas a tu proveedor. Sin anuncios (AdGuard) además bloquea anuncios y rastreadores en todas las apps."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight }
+                Txt { width: parent.width; text: "Es quien encuentra cada página por su nombre. Automático usa el de tu router. Cloudflare y Quad9 suelen responder más rápido y ocultan las consultas a tu proveedor. Sin anuncios (AdGuard) además bloquea anuncios y rastreadores en todas las apps."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight }
 
                 // ── Batería: límite de carga (alarga su vida si el portátil pasa enchufado) ──
                 Label { visible: SystemStatus.hasBattery; text: "Batería" }
@@ -3204,7 +3232,7 @@ AppWindow {
                 spacing: Theme.space6
                 Item {
                     width: parent.width; height: preTitle.height
-                    SectionTitle { id: preTitle; width: parent.width - 220; title: "Presets"; sub: "Fondo, color, modo y transparencia en un clic. «Probar» se revierte solo al cerrar Personalizar." }
+                    SectionTitle { id: preTitle; width: parent.width - 220; title: "Presets"; sub: "Fondo, color, modo y transparencia en un clic. «Probar» es temporal: al cerrar Personalizar vuelve lo tuyo." }
                     Rectangle {
                         anchors.right: parent.right
                         width: sp.implicitWidth + 64; height: 44; radius: Theme.radiusMd
@@ -3228,15 +3256,16 @@ AppWindow {
                             id: pre
                             required property var modelData
                             readonly property int art: parent.columns === 2 ? 132 : 180
+                            readonly property bool match: win.presetMatches(modelData)
+                            readonly property bool used: match && !win._before
                             width: parent.cw; height: preText.y + preText.height + Theme.space4 + 40 + Theme.space4; radius: Theme.radiusLg
-                            color: Theme.glassElevated; border.width: 1; border.color: Theme.innerBorder
+                            color: Theme.glassElevated; border.width: match ? 2 : 1; border.color: match ? Theme.accentPurple : Theme.innerBorder
                             Image { width: parent.width; height: pre.art; source: "file://" + Wallpaper.assetsDir + "/" + modelData.wall; sourceSize.width: 600; fillMode: Image.PreserveAspectCrop
                                 Rectangle { anchors.fill: parent; color: modelData.tint; opacity: modelData.tint === "transparent" ? 0 : 0.45 } }
                             Column {
                                 id: preText
                                 x: Theme.space4; y: pre.art + Theme.space4; width: parent.width - Theme.space4 * 2; spacing: 4
                                 Txt { width: parent.width; text: modelData.name; font.pixelSize: Theme.bodySize + 4; font.weight: Font.Bold }
-                                Txt { width: parent.width; text: modelData.by; color: Theme.isDark ? Qt.lighter(Theme.accentPurple, 1.35) : Theme.accentSolid; font.pixelSize: Theme.labelSize }
                                 Txt { width: parent.width; text: modelData.desc; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
                                 Item { width: 1; height: Theme.space3 }
                                 // qué trae el preset, en fichas: acento, modo y cristal
@@ -3261,8 +3290,8 @@ AppWindow {
                             Row {
                                 anchors { bottom: parent.bottom; bottomMargin: Theme.space4; horizontalCenter: parent.horizontalCenter }
                                 spacing: Theme.space2
-                                GlassButton { width: (pre.width - Theme.space4 * 2 - Theme.space2) / 2; height: 40; radius: Theme.radiusXs + 2; text: "Probar"; onClicked: win.applyPreset(modelData, false) }
-                                GlassButton { width: (pre.width - Theme.space4 * 2 - Theme.space2) / 2; height: 40; radius: Theme.radiusXs + 2; accent: true; text: "Instalar"; onClicked: win.applyPreset(modelData, true) }
+                                GlassButton { width: (pre.width - Theme.space4 * 2 - Theme.space2) / 2; height: 40; radius: Theme.radiusXs + 2; text: pre.match && win._before ? "Probando" : "Probar"; enabled: !pre.match; opacity: enabled ? 1 : 0.5; onClicked: win.applyPreset(modelData, false) }
+                                GlassButton { width: (pre.width - Theme.space4 * 2 - Theme.space2) / 2; height: 40; radius: Theme.radiusXs + 2; accent: true; themeIcon: pre.used ? "object-select-symbolic" : ""; text: pre.used ? "En uso" : "Usar"; onClicked: if (!pre.used) win.applyPreset(modelData, true) }
                             }
                         }
                     }
@@ -3272,20 +3301,21 @@ AppWindow {
     }
 
     readonly property var presets: [
-        { id: "anura-lago", name: "Anura Lago", by: "@anura", desc: "Zafiro profundo · Lago alpino", wall: "lago-noche.jpg", tint: "transparent", accent: "#3B82F6", dark: true, glass: "liquid" },
-        { id: "lago-dia", name: "Lago Día", by: "@anura", desc: "Cielo celeste · Cristal luminoso", wall: "lago-dia.jpg", tint: "transparent", accent: "#2563EB", dark: false, glass: "liquid" },
-        { id: "anura-ondas", name: "Anura Ondas", by: "@anura", desc: "Cristal oscuro · Ondas fluidas", wall: "ondas-noche.jpg", tint: "transparent", accent: "#3B82F6", dark: true, glass: "intenso" },
-        { id: "horizonte-dia", name: "Horizonte Día", by: "@anura", desc: "Bruma matinal · Sin distracciones", wall: "horizonte-dia.jpg", tint: "transparent", accent: "#60A5FA", dark: false, glass: "sutil" }
+        { id: "anura-lago", name: "Anura Lago", by: "@anura", desc: "El lago de noche, en azul", wall: "lago-noche.jpg", tint: "transparent", accent: "#3B82F6", dark: true, glass: "liquid" },
+        { id: "lago-dia", name: "Lago Día", by: "@anura", desc: "El lago de día, claro y luminoso", wall: "lago-dia.jpg", tint: "transparent", accent: "#2563EB", dark: false, glass: "liquid" },
+        { id: "anura-ondas", name: "Anura Ondas", by: "@anura", desc: "Ondas suaves sobre fondo oscuro", wall: "ondas-noche.jpg", tint: "transparent", accent: "#3B82F6", dark: true, glass: "intenso" },
+        { id: "horizonte-dia", name: "Horizonte Día", by: "@anura", desc: "Montañas con niebla, muy tranquilo", wall: "horizonte-dia.jpg", tint: "transparent", accent: "#60A5FA", dark: false, glass: "sutil" }
     ]
     property var _before: null
+    function presetMatches(p) { return Wallpaper.source === Wallpaper.assetsDir + "/" + p.wall && Qt.colorEqual(Wallpaper.accent, p.accent) && Theme.isDark === p.dark && Prefs.glass === p.glass }
     function applyPreset(p, keep) {
-        if (!keep && !_before) _before = { video: VideoWall.video, wall: Wallpaper.current, accent: Wallpaper.accent, auto: Wallpaper.accentFromWallpaper, dark: Theme.isDark, glass: Prefs.glass }
+        if (!keep && !_before) _before = { video: VideoWall.video, wall: Wallpaper.current, accent: String(Wallpaper.accent) /* copia: el color solo quedaba enlazado y volvía el del preset */, auto: Wallpaper.accentFromWallpaper, dark: Theme.isDark, glass: Prefs.glass }
         Wallpaper.set(Wallpaper.assetsDir + "/" + p.wall)
         Wallpaper.setAccent(p.accent)
         Theme.isDark = p.dark
         Prefs.set("glass", p.glass)
-        if (keep) { _before = null; Notifs.toast("Preset instalado", p.name + " ya es tu tema", "object-select-symbolic") }
-        else Notifs.toast("Probando " + p.name, "Se revierte al cerrar Personalizar si no lo instalas", "view-reveal-symbolic")
+        if (keep) { _before = null; Notifs.toast("Preset en uso", p.name + " ya es tu tema", "object-select-symbolic") }
+        else Notifs.toast("Probando " + p.name, "Si no tocas «Usar», al cerrar Personalizar vuelve lo tuyo", "view-reveal-symbolic")
     }
     onVisibleChanged: if (!visible && _before) {
         Wallpaper.set(_before.wall); Wallpaper.setAccent(_before.accent)
