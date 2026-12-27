@@ -162,6 +162,19 @@ PanelWindow {
     property string launching: ""          // id que rebota hasta que abre su ventana
     Timer { id: launchEnd; interval: 4000; onTriggered: dock.launching = "" }
     property bool steamOk: false
+    // Quickshell lee las apps instaladas recién cuando alguien las pide: sin esto, el primer aviso de una app salía sin su
+    // ícono y el menú del navegador sin «Ventana privada»
+    readonly property int appsKnown: DesktopEntries.applications.values.length
+    // atajos propios de cada app en su menú: carpetas de Archivos, ventana privada del navegador, biblioteca de Steam…
+    function shortcuts(app) {
+        if (app.id === "files") return [["Descargas", "DOWNLOAD", "folder-download-symbolic"], ["Documentos", "DOCUMENTS", "folder-documents-symbolic"], ["Imágenes", "PICTURES", "folder-pictures-symbolic"]]
+            .map((d, i) => ({ t: d[0], i: d[2], sep: i === 0, a: () => Quickshell.execDetached(["sh", "-c", 'exec thunar "$(xdg-user-dir "$1")"', "sh", d[1]]) }))
+        const e = app.entry ?? ((app.cmd || []).length ? DesktopEntries.heuristicLookup(app.cmd[0]) : null)
+        const known = { "new-private-window": ["Ventana privada", "view-private-symbolic"], "Library": ["Biblioteca", "applications-games-symbolic"], "Friends": ["Amigos", "system-users-symbolic"] }
+        // con Steam cerrado, sus atajos lo abrirían sin pasar por los avisos de siempre
+        return Array.from(e?.actions ?? []).filter(x => known[x.id] && (app.id !== "games" || app.running || windowsOf(app).length))
+            .map((x, i) => ({ t: known[x.id][0], i: known[x.id][1], sep: i === 0, a: () => x.execute() }))
+    }
     // una ventana sin lanzador conocido (un .exe suelto, un juego) no se puede volver a abrir desde el dock
     function canLaunch(app) { return !!app.entry || !!app.app || (app.cmd || []).length > 0 }
     function launch(app, src) {
@@ -249,16 +262,17 @@ PanelWindow {
             { t: (t.title || app.label) + (dock.minimized(t) ? "  (minimizada)" : ""), i: t.activated ? "object-select-symbolic" : "window-symbolic",
               a: () => dock.focusWin(t) })).concat([
             { t: menu.wins ? "Nueva ventana" : "Abrir", i: "window-new-symbolic", show: dock.canLaunch(menu.app) && !(menu.wins && menu.app.id === "installer"), a: () => dock.launch(menu.app) },
-            { t: menu.wins > 1 ? "Cerrar " + menu.wins + " ventanas" : "Cerrar", i: "window-close-symbolic", show: menu.wins > 0,
+            ...dock.shortcuts(menu.app),
+            { t: menu.wins > 1 ? "Cerrar " + menu.wins + " ventanas" : "Cerrar", i: "window-close-symbolic", show: menu.wins > 0, sep: true,
               a: () => dock.windowsOf(menu.app).forEach(t => t.close()) },
             { t: "Salir de " + menu.app.label, i: "application-exit-symbolic", show: menu.running && (AppProc.binOf(menu.app) !== "" || dock.windowsOf(menu.app).length > 0),
               danger: true, a: () => AppProc.quit(menu.app, dock.windowsOf(menu.app).map(t => t.appId)) },
             { t: "Minimizar todas", i: "window-minimize-symbolic", show: menu.wins > 0,
               a: () => dock.windowsOf(menu.app).forEach(dock.minimize) },
-            { t: Pins.has(menu.app.id) ? "Quitar del dock" : "Fijar en el dock", i: "view-pin-symbolic", show: !!menu.app.entry,
+            { t: Pins.has(menu.app.id) ? "Quitar del dock" : "Fijar en el dock", i: "view-pin-symbolic", show: !!menu.app.entry, sep: menu.wins === 0,
               a: () => Pins.toggle(menu.app.id) },
             // las de fábrica también se pueden quitar; vuelven con «Restaurar» en Personalizar › Barra y dock
-            { t: "Quitar del dock", i: "view-pin-symbolic", show: !menu.app.entry && !menu.app.running && dock.fixedApps.some(f => f.id === menu.app.id),
+            { t: "Quitar del dock", i: "view-pin-symbolic", show: !menu.app.entry && !menu.app.running && dock.fixedApps.some(f => f.id === menu.app.id), sep: menu.wins === 0,
               a: () => { const id = menu.app.id, n = menu.app.label; Pins.hide(id)
                          Notifs.toast(n + " ya no está en el dock", "Sigue en el menú de inicio", "view-pin-symbolic", { actions: [{ t: "Deshacer", a: () => { Pins.hidden = Pins.hidden.filter(x => x !== id); Pins.save() } }] }) } },
             { t: "Acceso en el escritorio", i: "user-desktop-symbolic", show: !!menu.app.entry,
@@ -268,6 +282,7 @@ PanelWindow {
         // de la app perdía el foco), se borraba la opción apretada y el clic se cancelaba: «Salir de…» no hacía nada.
         property var items: []
         GlassPanel {
+            focus: true; Keys.onEscapePressed: menu.visible = false
             anchors.fill: parent; elevated: true; radius: Theme.radiusLg
             tint: Theme.menuSmoke
             borderColor: Theme.menuBorder
@@ -294,6 +309,7 @@ PanelWindow {
                         required property var modelData
                         width: mcol.width; height: 36; radius: Theme.radiusMd
                         color: mh.hovered ? Theme.hoverTint : "transparent"
+                        Rectangle { visible: !!modelData.sep; x: Theme.space2; y: -1; width: parent.width - Theme.space4; height: 1; color: Theme.separator }
                         Behavior on color { ColorAnimation { duration: Motion.fast } }
                         Row {
                             x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; spacing: Theme.space3

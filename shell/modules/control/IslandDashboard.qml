@@ -264,8 +264,12 @@ OverlayWindow {
                                 color: Theme.surfaceHigh; border.width: 1; border.color: Theme.innerBorder
                                 Txt { id: tl; anchors.centerIn: parent; width: implicitWidth; text: pc.modelData.temp() + "°C"; font.pixelSize: Theme.labelSize - 1; color: Theme.textSecondary }
                             }
+                            // sin lectura: se dice, en vez de una raya suelta
+                            Txt { visible: !pc.modelData.ok(); x: Theme.space4; y: 48; width: parent.width - Theme.space4 * 2; wrapMode: Text.WordWrap
+                                  text: "Este equipo no informa el uso de la gráfica"; color: Theme.textSecondary }
                             // cifra y, a su lado, cómo va la carga (con color de estado)
                             Row {
+                                visible: pc.modelData.ok()
                                 x: Theme.space4; y: 44; spacing: Theme.space3
                                 readonly property real v: pc.modelData.v()
                                 readonly property color tone: v >= 0.85 ? Theme.error : v >= 0.6 ? Theme.warning : Theme.success
@@ -297,6 +301,7 @@ OverlayWindow {
                             }
                             Canvas {
                                 id: spark
+                                visible: pc.modelData.ok()
                                 x: Theme.space4; y: 96; width: parent.width - Theme.space4 * 2; height: 24
                                 readonly property var pts: pc.modelData.h()
                                 onPtsChanged: requestPaint()
@@ -306,7 +311,7 @@ OverlayWindow {
                                     const g = c.createLinearGradient(0, 0, width, 0)
                                     g.addColorStop(0, Theme.accentPurple); g.addColorStop(1, Qt.lighter(Theme.accentPurple, 1.4))
                                     c.strokeStyle = g; c.lineWidth = 2; c.lineJoin = "round"; c.beginPath()
-                                    p.forEach((v, i) => { const x = i / 39 * width, y = height - 2 - v * (height - 4); i ? c.lineTo(x, y) : c.moveTo(x, y) })
+                                    p.forEach((v, i) => { const x = width - (p.length - 1 - i) / 39 * width, y = height - 2 - v * (height - 4); i ? c.lineTo(x, y) : c.moveTo(x, y) })
                                     c.stroke()
                                 }
                             }
@@ -349,7 +354,7 @@ OverlayWindow {
                 }
                 // ── Presión del sistema (PSI): cuánto tiempo algo tuvo que esperar por CPU, memoria o disco ──
                 // el uso al 100 % no siempre es un problema; la espera sí (se nota como tirones)
-                Txt { width: parent.width; text: "Presión del sistema · últimos 10 s"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; elide: Text.ElideRight }
+                Txt { width: parent.width; text: "¿Va fluido? · últimos 10 segundos"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; elide: Text.ElideRight }
                 Row {
                     width: parent.width; spacing: Theme.space2
                     Repeater {
@@ -364,7 +369,7 @@ OverlayWindow {
                             Column {
                                 x: Theme.space3 + 8 + Theme.space2; anchors.verticalCenter: parent.verticalCenter; width: parent.width - x - Theme.space2
                                 Txt { width: parent.width; text: modelData[0]; font.pixelSize: Theme.labelSize; color: Theme.textSecondary; elide: Text.ElideRight }
-                                Txt { width: parent.width; text: parent.parent.p < 1 ? "Sin esperas" : parent.parent.p.toFixed(parent.parent.p < 10 ? 1 : 0) + " % en espera"
+                                Txt { width: parent.width; text: parent.parent.p < 5 ? "Fluido" : parent.parent.p < 25 ? "Algo lento" : "Saturado"
                                       font.pixelSize: Theme.labelSize + 1; font.weight: Font.DemiBold; font.features: { "tnum": 1 }; elide: Text.ElideRight }
                             }
                         }
@@ -510,12 +515,12 @@ OverlayWindow {
                 width: parent.width
                 spacing: Theme.space3
                 visible: win.tab === 2
-                Txt { width: parent.width; text: "Widgets disponibles"; font.weight: Font.DemiBold; font.pixelSize: Theme.bodySize + 2 }
+                Txt { width: parent.width; text: "Tus widgets"; font.weight: Font.DemiBold; font.pixelSize: Theme.bodySize + 2 }
                 Row {
                     width: parent.width; spacing: Theme.space3
                     // notas: las primeras tareas del widget de Tareas
                     Rectangle {
-                        width: parent.width; height: 196; radius: Theme.radiusLg
+                        width: parent.width; height: 44 + tkCol.height + Theme.space3 + 40 + Theme.space4; radius: Theme.radiusLg
                         color: Theme.surfaceHigh; border.width: 1; border.color: Theme.innerBorder
                         // son las tareas del widget del escritorio: se titulan así y cuentan las pendientes
                         Txt { x: Theme.space4; y: Theme.space3; width: 120; text: "Tareas"; font.weight: Font.DemiBold }
@@ -523,6 +528,7 @@ OverlayWindow {
                               readonly property int pend: Desk.tasks.filter(t => !t.done).length
                               text: Desk.tasks.length === 0 ? "" : pend === 0 ? "Todo listo" : pend === 1 ? "1 pendiente" : pend + " pendientes" }
                         Column {
+                            id: tkCol
                             x: Theme.space4; y: 44; width: parent.width - Theme.space4 * 2; spacing: Theme.space2
                             Repeater {
                                 model: Desk.tasks.slice(0, 4)
@@ -540,7 +546,24 @@ OverlayWindow {
                                     Txt { width: parent.width - 26; text: modelData.text; color: modelData.done ? Theme.textSecondary : Theme.textPrimary; font.strikeout: modelData.done; font.pixelSize: Theme.labelSize + 1; elide: Text.ElideRight }
                                 }
                             }
-                            Txt { visible: Desk.tasks.length === 0; width: parent.width; text: "Sin tareas. Agrégalas desde el widget de Tareas."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; wrapMode: Text.WordWrap; maximumLineCount: 3 }
+                            Txt { visible: Desk.tasks.length === 0; width: parent.width; text: "Sin tareas. Escribe la primera aquí abajo."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; wrapMode: Text.WordWrap; maximumLineCount: 3 }
+                        }
+                        // agregar sin salir del panel: antes había que ir al widget del escritorio
+                        Rectangle {
+                            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: Theme.space4 }
+                            height: 40; radius: Theme.radiusMd
+                            color: Theme.surfaceHigh; border.width: 1; border.color: tkIn.activeFocus ? Theme.accentPurple : Theme.innerBorder
+                            Txt { id: tkPlus; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "+"; color: Theme.accentPurple; font.pixelSize: Theme.bodySize + 2 }
+                            TextInput {
+                                id: tkIn
+                                anchors { left: tkPlus.right; leftMargin: Theme.space2; right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                                color: Theme.textPrimary; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize
+                                clip: true; selectByMouse: true
+                                Accessible.role: Accessible.EditableText; Accessible.name: "Tarea nueva"
+                                onAccepted: { Desk.addTask(text); text = "" }
+                                Keys.onEscapePressed: Overlays.close()
+                                Txt { anchors.fill: parent; visible: tkIn.text === ""; text: "Escribe una tarea, Enter"; color: Theme.textSecondary }
+                            }
                         }
                     }
                 }

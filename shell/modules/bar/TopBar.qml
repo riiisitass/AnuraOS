@@ -200,6 +200,7 @@ PanelWindow {
             color: "transparent"
             function run(lua) { visible = false; Hyprland.dispatch(lua) }
             GlassPanel {
+                focus: true; Keys.onEscapePressed: appMenu.visible = false
                 anchors.fill: parent
                 elevated: true
                 // los menús emergentes no tienen el desenfoque de Hyprland: tinte casi opaco para leerse

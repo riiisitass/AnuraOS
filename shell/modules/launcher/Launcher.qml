@@ -738,7 +738,7 @@ OverlayWindow {
                     Behavior on lift { SpringAnimation { spring: 5; damping: 0.4; epsilon: 0.05 } }
                     y: win.listView ? (cell.height - height) / 2 : 24 + lift
                     // los símbolos de una sola línea llenan más que un ícono de app: un poco más chicos
-                    size: !win.listView ? 52 : /-symbolic$/.test(cell.modelData.icon || "") ? 24 : 36
+                    size: !win.listView ? (grid.cellHeight < 128 ? 44 : 52) : /-symbolic$/.test(cell.modelData.icon || "") ? 24 : 36
                     themeName: cell.modelData.icon || "application-x-executable"
                     property real s: cellTap.pressed ? 0.92 : cellHover.hovered ? 1.06 : 1
                     scale: s

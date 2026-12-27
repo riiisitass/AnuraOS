@@ -18,7 +18,8 @@ AppWindow {
     property string page: "estilos"
     // ancho de las páginas de una columna: todo el que haya, hasta donde una fila se lee de un vistazo
     function column(w) { return Math.min(w, 880) }
-    function show(p) { if (p) page = p; open() }
+    // una página que no existe dejaba la ventana en blanco
+    function show(p) { if (p) page = groups.some(g => g.p.includes(p)) ? p : "resumen"; open() }
 
     // ── Modos: variables de juegos, protecciones del procesador, DNS y batería ──
     // variables de los juegos en ~/.config/environment.d (las lee la sesión al entrar), como MangoHud
