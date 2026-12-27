@@ -134,7 +134,7 @@ AppWindow {
         ["Animación al desbloquear", "fondo", "onda fusion bloqueo"], ["Efecto agua en el bloqueo", "fondo", "brisa agua lago"],
         ["Transparencia", "estilos", "cristal vidrio sutil solido translucido"], ["Blur", "estilos", "desenfoque difuminado borroso cristal vidrio"], ["Modo Ligero", "estilos", "rendimiento lento ram gpu blur"], ["Distribución de widgets", "estilos", "widgets"],
         ["Nombre para mostrar", "perfil", "usuario nombre foto avatar"], ["Perfil de uso", "perfil", "trabajo juegos estudio"],
-        ["Redondeo de esquinas", "ventanas", "bordes redondas"], ["Botones a la derecha", "ventanas", "cerrar minimizar maximizar izquierda mac"], ["Ventanas en mosaico", "ventanas", "tiling cuadricula"], ["Cerrar la terminal al terminar", "ventanas", "terminal comandos"],
+        ["Redondeo de esquinas", "ventanas", "bordes redondas"], ["Botones de cerrar y minimizar", "ventanas", "derecha izquierda cerrar minimizar maximizar mac"], ["Ventanas sueltas o en mosaico", "ventanas", "tiling cuadricula"], ["Cerrar la terminal al terminar", "ventanas", "terminal comandos"],
         ["Reloj", "bloqueo", "hora letra tipografia fuente bloqueo"], ["Efecto profundidad", "bloqueo", "hora detras personaje anime fondo recorte"], ["Bloquear tras inactividad", "bloqueo", "suspender apagar pantalla tiempo contraseña"], ["Notificaciones en el bloqueo", "bloqueo", "avisos privacidad mensajes"],
         ["Hora en la barra", "barra", "reloj isla dinamica"], ["Abrir el menú Inicio con la esquina", "barra", "esquina activa hot corner lanzador"], ["Ocultar el dock siempre", "barra", "dock esconder"], ["Segundos en el reloj", "barra", "hora"], ["Reloj de 12 horas", "barra", "am pm hora"], ["Porcentaje de batería", "barra", "bateria"], ["Aros de rendimiento", "barra", "cpu temperatura"],
         ["Abrir con la tecla Super", "inicio", "lanzador windows menu"], ["Preguntar a Ribbit con «?»", "inicio", "ia asistente"], ["Ribbit", "ribbit", "ia asistente microfono voz conversaciones historial baile musica dictado"],
@@ -798,6 +798,7 @@ AppWindow {
                             radius: 6
                             color: Qt.alpha(Theme.glassBase, 0.55)
                             border.width: 1; border.color: Qt.alpha("white", 0.3)
+                            Icon { anchors.centerIn: parent; size: Math.min(20, parent.height * 0.6); themeName: Desk.catalog.find(c => c.id === modelData.id)?.icon ?? ""; opacity: 0.9 }
                         }
                     }
                 }
@@ -836,6 +837,55 @@ AppWindow {
                             }
                             MouseArea { id: cardMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.page = modelData[2] }
                             KeyArea { gap: 0; name: modelData[0] + ": " + modelData[1]; onActivated: win.page = modelData[2] }
+                        }
+                    }
+                }
+                // cómo está el equipo, en vivo; cada tarjeta lleva a donde se arregla
+                Label { text: "Tu equipo" }
+                Binding { target: SystemStatus; property: "summary"; value: win.visible && win.page === "resumen" }
+                Grid {
+                    id: eq
+                    columns: width < 860 ? 2 : 4; spacing: Theme.space3; width: parent.width
+                    readonly property real cw: (width - spacing * (columns - 1)) / columns
+                    readonly property bool news: Updates.list.length > 0 || !SystemStatus.hasBattery
+                    Repeater {
+                        model: ["mem", "disk", "net", "last"]      // fijo: si fuera con los datos, las tarjetas se reharían a cada medida
+                        Rectangle {
+                            id: ec
+                            required property string modelData
+                            readonly property string kind: modelData === "last" ? (eq.news ? "upd" : "bat") : modelData
+                            // cuánto va lleno (-1: sin barra)
+                            readonly property real v: kind === "mem" ? SystemStatus.ram : kind === "disk" ? (SystemStatus.diskTotalGb > 0 ? SystemStatus.diskUsedGb / SystemStatus.diskTotalGb : 0) : kind === "bat" ? SystemStatus.battery : -1
+                            readonly property bool bad: kind === "bat" ? v <= 0.15 && !SystemStatus.charging : v >= 0.9
+                            readonly property string name: ({ mem: "Memoria", disk: "Disco", net: "Internet", bat: "Batería", upd: "Actualizaciones" })[kind]
+                            readonly property string big: kind === "mem" || kind === "disk" || kind === "bat" ? Math.round(v * 100) + " %"
+                                : kind === "net" ? (SystemStatus.noInternet ? "Sin internet" : SystemStatus.netLabel)
+                                : Updates.list.length ? (Updates.list.length === 1 ? "1 pendiente" : Updates.list.length + " pendientes") : Updates.checked && !Updates.failed ? "Al día" : "Buscar"
+                            readonly property string small: kind === "mem" ? (SystemStatus.ramTotalGb - SystemStatus.ramUsedGb).toFixed(1) + " GB libres"
+                                : kind === "disk" ? Math.round(SystemStatus.diskTotalGb - SystemStatus.diskUsedGb) + " GB libres"
+                                : kind === "bat" ? (SystemStatus.batteryTime || (SystemStatus.charging ? "Cargando" : "Con batería"))
+                                : kind === "net" ? (SystemStatus.noInternet ? "Toca para ver dónde se corta" : SystemStatus.online ? "Conectado" : "Toca para conectarte")
+                                : Updates.list.length ? "Toca para actualizar" : "Sistema y apps"
+                            function go() { win.page = kind === "mem" ? "salud" : kind === "net" || kind === "bat" ? "red" : "acerca" }
+                            width: eq.cw; height: 112; radius: Theme.radiusMd
+                            color: ecA.containsMouse ? Theme.pressTint : Theme.hoverTint
+                            Behavior on color { ColorAnimation { duration: Motion.fast } }
+                            Row {
+                                x: Theme.space3; y: Theme.space3; spacing: Theme.space2
+                                Icon { anchors.verticalCenter: parent.verticalCenter; size: 16
+                                       themeName: ({ mem: "media-flash-symbolic", disk: "drive-harddisk-symbolic", net: SystemStatus.wired ? "network-wired-symbolic" : "network-wireless-symbolic", bat: "battery-good-symbolic", upd: "software-update-available-symbolic" })[ec.kind] }
+                                Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: ec.name; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+                            }
+                            Txt { x: Theme.space3; y: 38; width: parent.width - Theme.space3 * 2; text: ec.big; font.pixelSize: Theme.titleSize; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                            Txt { x: Theme.space3; y: 68; width: parent.width - Theme.space3 * 2; text: ec.small; color: ec.bad ? Theme.errorInk : Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
+                            Rectangle {
+                                visible: ec.v >= 0
+                                x: Theme.space3; y: 94; width: parent.width - Theme.space3 * 2; height: 6; radius: 3; color: Qt.alpha(Theme.textPrimary, 0.1)
+                                Rectangle { width: Math.max(6, parent.width * Math.min(1, ec.v)); height: 6; radius: 3; color: ec.bad ? Theme.error : ec.kind === "bat" && SystemStatus.charging ? Theme.success : Theme.accentPurple
+                                            Behavior on width { enabled: !Prefs.calm; NumberAnimation { duration: Motion.ambient; easing.type: Easing.OutCubic } } }
+                            }
+                            MouseArea { id: ecA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ec.go() }
+                            KeyArea { gap: 0; name: ec.name + ": " + ec.big + ", " + ec.small; onActivated: ec.go() }
                         }
                     }
                 }
@@ -1013,23 +1063,19 @@ AppWindow {
                 spacing: Theme.space3
                 SectionTitle { title: "Ventanas"; sub: "Esquinas, separación, Blur y botones." }
                 // miniatura en vivo: dos ventanas con el redondeo, la separación, los botones y la atenuación elegidos
-                Rectangle {
+                ClippingRectangle {
                     id: winPrev
-                    width: parent.width; height: 130
-                    radius: Theme.radiusMd; clip: true
-                    border.width: 1; border.color: Theme.innerBorder
-                    gradient: Gradient {
-                        GradientStop { position: 0; color: Qt.alpha(Theme.accentPurple, 0.18) }
-                        GradientStop { position: 1; color: Qt.alpha(Theme.accentPurple, 0.25) }
-                    }
+                    width: parent.width; height: 200
+                    radius: Theme.radiusLg; color: "transparent"
+                    Image { width: winPrev.width; height: winPrev.height; source: Paths.url(Wallpaper.source); sourceSize.width: 1000; fillMode: Image.PreserveAspectCrop }
                     readonly property real g: Prefs.gaps * 0.5 + 2
                     readonly property real r: Prefs.rounding * 0.75
                     component MiniWin: Rectangle {
                         property bool active
                         radius: winPrev.r
-                        color: Theme.menuSmoke
+                        color: Prefs.blurWindows ? Qt.alpha(Theme.glassBase, 0.9) : Qt.alpha(Theme.glassBase, 1)
                         border.width: 1; border.color: active ? Qt.alpha(Theme.accentPurple, 0.8) : Theme.innerBorder
-                        opacity: !active && Prefs.dimInactive ? 0.55 : 1
+                        opacity: !active && Prefs.dimInactive ? 0.72 : 1
                         Behavior on opacity { NumberAnimation { duration: Motion.fast } }
                         Behavior on radius { NumberAnimation { duration: Motion.fast } }
                         // los mismos − □ × sobrios de las ventanas reales (nunca puntos de colores)
@@ -1044,24 +1090,70 @@ AppWindow {
                             Rectangle { width: parent.parent.width * 0.55; height: 5; radius: 3; color: Qt.alpha(Theme.textPrimary, 0.18) }
                             Rectangle { width: parent.parent.width * 0.35; height: 5; radius: 3; color: Qt.alpha(Theme.textPrimary, 0.12) } }
                     }
-                    MiniWin {
-                        active: true
-                        x: winPrev.g; y: winPrev.g
-                        width: (parent.width - winPrev.g * 3) * 0.58; height: parent.height - winPrev.g * 2
-                        Behavior on x { NumberAnimation { duration: Motion.fast } }
-                    }
+                    // sueltas se tapan; en mosaico se reparten el lugar
                     MiniWin {
                         active: false
-                        x: winPrev.g * 2 + (parent.width - winPrev.g * 3) * 0.58; y: winPrev.g
-                        width: (parent.width - winPrev.g * 3) * 0.42; height: parent.height - winPrev.g * 2
+                        x: Prefs.tiling ? winPrev.g * 2 + (winPrev.width - winPrev.g * 3) * 0.58 : winPrev.width * 0.44; y: Prefs.tiling ? winPrev.g : 58
+                        width: Prefs.tiling ? (winPrev.width - winPrev.g * 3) * 0.42 : winPrev.width * 0.42; height: Prefs.tiling ? winPrev.height - winPrev.g * 2 : 120
+                        Behavior on x { NumberAnimation { duration: Motion.ambient; easing.type: Easing.OutCubic } }
+                        Behavior on width { NumberAnimation { duration: Motion.ambient; easing.type: Easing.OutCubic } }
+                    }
+                    MiniWin {
+                        active: true
+                        x: Prefs.tiling ? winPrev.g : winPrev.width * 0.12; y: Prefs.tiling ? winPrev.g : 24
+                        width: Prefs.tiling ? (winPrev.width - winPrev.g * 3) * 0.58 : winPrev.width * 0.46; height: Prefs.tiling ? winPrev.height - winPrev.g * 2 : 130
+                        Behavior on x { NumberAnimation { duration: Motion.ambient; easing.type: Easing.OutCubic } }
+                        Behavior on width { NumberAnimation { duration: Motion.ambient; easing.type: Easing.OutCubic } }
                     }
                 }
+                Row {
+                    id: winPick
+                    width: parent.width; spacing: Theme.space4
+                    component Mini: Rectangle { radius: 5; color: Qt.alpha(Theme.textPrimary, 0.12); border.width: 1; border.color: Qt.alpha(Theme.textPrimary, 0.35) }
+                    Column {
+                        width: (winPick.width - winPick.spacing) / 2; spacing: Theme.space2
+                        Label { text: "Ventanas sueltas o en mosaico" }
+                        Row {
+                            id: wpA
+                            width: parent.width; spacing: Theme.space3
+                            PickTile { width: (wpA.width - wpA.spacing) / 2; height: 128; title: "Sueltas"; sub: "Las mueves tú"; on: !Prefs.tiling; onPicked: Prefs.set("tiling", false)
+                                Item { anchors.centerIn: parent; width: 76; height: 44
+                                    Mini { x: 28; y: 14; width: 48; height: 30 }
+                                    Mini { width: 50; height: 32; color: Qt.tint(Qt.alpha(Theme.glassBase, 1), Qt.alpha(Theme.accentPurple, 0.45)) } } }
+                            PickTile { width: (wpA.width - wpA.spacing) / 2; height: 128; title: "En mosaico"; sub: "Se reparten solas"; on: Prefs.tiling; onPicked: Prefs.set("tiling", true)
+                                Item { anchors.centerIn: parent; width: 76; height: 44
+                                    Mini { width: 42; height: 44; color: Qt.alpha(Theme.accentPurple, 0.45) }
+                                    Mini { x: 46; width: 30; height: 20 }
+                                    Mini { x: 46; y: 24; width: 30; height: 20 } } }
+                        }
+                    }
+                    Column {
+                        width: (winPick.width - winPick.spacing) / 2; spacing: Theme.space2
+                        Label { text: "Botones de cerrar y minimizar" }
+                        Row {
+                            id: wpB
+                            width: parent.width; spacing: Theme.space3
+                            Repeater {
+                                model: [["izquierda", "A la izquierda", "×  □  −"], ["derecha", "A la derecha", "−  □  ×"]]
+                                PickTile {
+                                    id: bt
+                                    required property var modelData
+                                    width: (wpB.width - wpB.spacing) / 2; height: 128
+                                    title: modelData[1]; sub: modelData[0] === "derecha" ? "Como en Windows" : "Como en Mac"
+                                    on: Prefs.windowButtons === modelData[0]; onPicked: Prefs.set("windowButtons", modelData[0])
+                                    Mini { anchors.centerIn: parent; width: 84; height: 44
+                                        Rectangle { y: 16; width: parent.width; height: 1; color: Qt.alpha(Theme.textPrimary, 0.25) }
+                                        Txt { x: bt.modelData[0] === "derecha" ? parent.width - width - 6 : 6; y: 1; width: implicitWidth; text: bt.modelData[2]; font.pixelSize: 10; font.weight: Font.Bold } }
+                                }
+                            }
+                        }
+                    }
+                }
+                Txt { width: parent.width; text: "Super + T cambia una sola ventana entre suelta y mosaico."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; wrapMode: Text.WordWrap }
                 SliderRow { title: "Redondeo de esquinas"; value: Prefs.rounding; from: 0; to: 28; suffix: " px"; onMoved: v => Prefs.set("rounding", Math.round(v)) }
                 SliderRow { title: "Separación del borde"; value: Prefs.gaps; from: 0; to: 32; suffix: " px"; onMoved: v => Prefs.set("gaps", Math.round(v)) }
                 ToggleRow { title: "Blur detrás de las ventanas"; sub: "El fondo se ve borroso a través de ellas"; checked: Prefs.blurWindows; onToggled: on => Prefs.set("blurWindows", on) }
                 ToggleRow { title: "Oscurecer las que no usas"; sub: "La ventana en la que estás resalta sobre las demás"; checked: Prefs.dimInactive; onToggled: on => Prefs.set("dimInactive", on) }
-                ToggleRow { title: "Botones a la derecha"; sub: "Cerrar, minimizar y maximizar. Apagado, van a la izquierda"; checked: Prefs.windowButtons === "derecha"; onToggled: on => Prefs.set("windowButtons", on ? "derecha" : "izquierda") }
-                ToggleRow { title: "Ventanas en mosaico"; sub: "Se reparten la pantalla solas, sin taparse. Super + T cambia una sola"; checked: Prefs.tiling; onToggled: on => Prefs.set("tiling", on) }
                 ToggleRow { title: "Cerrar la terminal al terminar"; sub: "Con lo que ejecutas desde el menú Inicio o Ribbit. Si algo falla, queda abierta para que lo leas"; checked: Prefs.cmdAutoClose; onToggled: on => Prefs.set("cmdAutoClose", on) }
             }
 

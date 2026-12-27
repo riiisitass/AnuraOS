@@ -570,13 +570,58 @@ OverlayWindow {
                         }
                     }
                 }
+                // enfoque y nota: los mismos del escritorio, sin tener que ponerlos ahí
+                Row {
+                    id: duo
+                    width: parent.width; spacing: Theme.space3
+                    Rectangle {
+                        width: (duo.width - duo.spacing) / 2; height: 148; radius: Theme.radiusLg
+                        color: Theme.surfaceHigh; border.width: 1; border.color: Theme.innerBorder
+                        Txt { x: Theme.space4; y: Theme.space3; width: parent.width - Theme.space4 * 2; text: "Pomodoro"; font.weight: Font.DemiBold }
+                        Txt { anchors.right: parent.right; anchors.rightMargin: Theme.space4; y: Theme.space3; width: implicitWidth; text: Focus.onBreak ? "Descanso" : "Enfoque"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+                        Txt { x: Theme.space4; y: 38; width: implicitWidth; text: Focus.text; font.pixelSize: 32; font.weight: Font.Bold; font.features: { "tnum": 1 } }
+                        Rectangle {
+                            x: Theme.space4; y: 84; width: parent.width - Theme.space4 * 2; height: 6; radius: 3; color: Qt.alpha(Theme.textPrimary, 0.1)
+                            Rectangle { visible: Focus.progress > 0; width: Math.max(6, parent.width * Focus.progress); height: 6; radius: 3; color: Focus.onBreak ? Theme.success : Theme.accentPurple }
+                        }
+                        Row {
+                            x: Theme.space4; y: 102; spacing: Theme.space2
+                            GlassButton { height: 34; accent: !Focus.running; text: Focus.running ? "Pausar" : Focus.progress > 0 ? "Seguir" : "Empezar"; onClicked: Focus.toggle() }
+                            GlassButton { height: 34; text: "Reiniciar"; enabled: Focus.progress > 0; opacity: enabled ? 1 : 0.4; onClicked: Focus.reset() }
+                        }
+                    }
+                    Rectangle {
+                        width: (duo.width - duo.spacing) / 2; height: 148; radius: Theme.radiusLg
+                        color: Theme.surfaceHigh; border.width: 1; border.color: ntIn.activeFocus ? Theme.accentPurple : Theme.innerBorder
+                        Txt { x: Theme.space4; y: Theme.space3; width: 120; text: "Nota rápida"; font.weight: Font.DemiBold }
+                        Flickable {
+                            id: ntF
+                            anchors { fill: parent; leftMargin: Theme.space4; rightMargin: Theme.space4; topMargin: 40; bottomMargin: Theme.space3 }
+                            contentHeight: Math.max(height, ntIn.implicitHeight); clip: true; boundsBehavior: Flickable.StopAtBounds
+                            TextEdit {
+                                id: ntIn
+                                width: ntF.width; height: ntF.contentHeight
+                                text: Desk.notes; wrapMode: TextEdit.Wrap; selectByMouse: true
+                                color: Theme.textPrimary; font.family: Theme.fontUi; font.pixelSize: Theme.labelSize + 1
+                                Accessible.role: Accessible.EditableText; Accessible.name: "Nota rápida"
+                                onTextChanged: if (text !== Desk.notes) Desk.setNotes(text)
+                                onCursorRectangleChanged: if (activeFocus) ntF.contentY = Math.max(0, Math.min(ntF.contentHeight - ntF.height, cursorRectangle.y + cursorRectangle.height > ntF.contentY + ntF.height ? cursorRectangle.y + cursorRectangle.height - ntF.height : Math.min(ntF.contentY, cursorRectangle.y)))
+                                Keys.onEscapePressed: Overlays.close()
+                                Txt { width: parent.width; visible: ntIn.text === ""; text: "Escribe aquí. Se guarda sola."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap }
+                            }
+                        }
+                    }
+                }
                 // dispositivos con batería
                 Rectangle {
                     width: parent.width; height: 78; radius: Theme.radiusLg
                     color: Theme.surfaceHigh; border.width: 1; border.color: Theme.innerBorder
                     Txt { x: Theme.space4; y: Theme.space3; width: 200; text: "Dispositivos"; font.weight: Font.DemiBold }
                     Row {
-                        x: Theme.space4; y: 40; spacing: Theme.space6
+                        id: devRow
+                        x: Theme.space4; y: 40; spacing: Theme.space6; width: parent.width - Theme.space4 * 2
+                        // la barra ocupa lo que haya: con un solo aparato quedaba media tarjeta vacía
+                        readonly property real bar: Math.max(70, (width - spacing * Math.max(0, devs.length - 1)) / Math.max(1, devs.length) - 14 - 96 - Theme.space2 * 2)
                         readonly property var devs: [{ n: "Este equipo", i: "computer-symbolic", v: SystemStatus.battery, ok: SystemStatus.hasBattery, ch: SystemStatus.charging, sub: SystemStatus.batteryTime }]
                             .concat(Bluetooth.devices.values.filter(d => d.connected && d.batteryAvailable).map(d => ({ n: d.name, i: "audio-headphones-symbolic", v: d.battery, ok: true })))
                             .filter(d => d.ok)
@@ -588,11 +633,11 @@ OverlayWindow {
                                 Icon { anchors.verticalCenter: parent.verticalCenter; themeName: modelData.i; size: 14 }
                                 Column {
                                     anchors.verticalCenter: parent.verticalCenter; spacing: 3
-                                    Txt { width: 130; text: modelData.n; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
+                                    Txt { width: devRow.bar; text: modelData.n; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
                                     Rectangle {
-                                        width: 130; height: 4; radius: 2; color: Theme.surfaceHigh
+                                        width: devRow.bar; height: 6; radius: 3; color: Qt.alpha(Theme.textPrimary, 0.1)
                                         // verde cargando, rojo si queda poco
-                                        Rectangle { width: parent.width * modelData.v; height: 4; radius: 2
+                                        Rectangle { width: Math.max(6, parent.width * modelData.v); height: 6; radius: 3
                                                     color: modelData.ch ? Theme.success : modelData.v <= 0.15 ? Theme.error : Theme.accentPurple }
                                     }
                                 }
