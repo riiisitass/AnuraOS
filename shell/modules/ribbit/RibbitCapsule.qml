@@ -2,6 +2,7 @@ import QtQuick
 import "../../theme"
 import "../../components"
 import "../../services"
+import "Ideas.js" as Ideas
 
 // Cápsula de Ribbit AI (Figma Frame 36): flota justo encima del dock.
 // Orbe a la izquierda, campo de texto al centro, expandir y enviar a la derecha.
@@ -20,9 +21,9 @@ OverlayWindow {
         const t = input.text.trim()
         if (!t) return
         input.text = ""
-        Ribbit.send(t)
-        Overlays.open("ribbit-panel")
+        ask(t)
     }
+    function ask(t) { Ribbit.send(t); Overlays.open("ribbit-panel") }
 
     GlassPanel {
         id: capsule
@@ -54,6 +55,36 @@ OverlayWindow {
             MouseArea { id: rcM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Overlays.open("ribbit-panel") }
         }
 
+        // sin conversación, tres ideas de un toque; se apartan en cuanto escribes
+        Row {
+            id: ideas
+            readonly property bool on: win.shown && Ribbit.messages.count === 0 && !input.text && !Voice.active
+            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.top; bottomMargin: Theme.space2 }
+            spacing: Theme.space2
+            visible: opacity > 0; opacity: on ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+            Repeater {
+                model: Ideas.list(false).slice(0, 3)
+                Rectangle {
+                    id: chip
+                    required property var modelData
+                    required property int index
+                    width: chR.implicitWidth + 24; height: 32; radius: 16
+                    color: chM.containsMouse ? Theme.surfaceHighest : Theme.menuGlass
+                    border.width: 1; border.color: Theme.smokeBorder
+                    Behavior on color { ColorAnimation { duration: Motion.fast } }
+                    transform: Translate { y: ideas.on ? 0 : 10; Behavior on y { enabled: !Prefs.lightMode; SequentialAnimation { PauseAnimation { duration: chip.index * 45 } NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } } } }
+                    Row {
+                        id: chR; anchors.centerIn: parent; spacing: Theme.space2
+                        Icon { anchors.verticalCenter: parent.verticalCenter; themeName: chip.modelData.i; size: 14; tinted: true; color: Theme.isDark ? Theme.accentCyan : Theme.accentSolid }
+                        Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; font.pixelSize: Theme.labelSize + 1; text: chip.modelData.t }
+                    }
+                    MouseArea { id: chM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.ask(chip.modelData.t) }
+                    KeyArea { name: chip.modelData.t; radius: chip.radius; onActivated: win.ask(chip.modelData.t) }
+                }
+            }
+        }
+
         RibbitOrb {
             id: orb
             anchors { left: parent.left; leftMargin: Theme.space2; verticalCenter: parent.verticalCenter }
@@ -79,7 +110,7 @@ OverlayWindow {
             Txt {
                 anchors.fill: parent
                 visible: !input.text
-                text: "Pregúntale a Ribbit o ejecuta una acción…"
+                text: "Pregúntale o pídele algo a Ribbit…"
                 color: Theme.textSecondary
                 font.pixelSize: Theme.bodySize + 2
             }
@@ -94,27 +125,12 @@ OverlayWindow {
 
             IslandButton {
                 anchors.verticalCenter: parent.verticalCenter
+                label: "Abrir el panel de Ribbit"
                 onClicked: Overlays.open("ribbit-panel")
                 Icon { name: "expand" }
             }
             MicButton { anchors.verticalCenter: parent.verticalCenter }
-            // Enviar: círculo con el gradiente firma
-            Rectangle {
-                anchors.verticalCenter: parent.verticalCenter
-                width: 40; height: 40; radius: 20
-                opacity: input.text.trim() ? 1 : 0.45
-                scale: sendTap.pressed ? 0.92 : sendHover.hovered ? 1.06 : 1
-                Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
-                Behavior on opacity { NumberAnimation { duration: Motion.fast } }
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: Theme.accentPurple }
-                    GradientStop { position: 1.0; color: Theme.accentPurple }
-                }
-                Icon { anchors.centerIn: parent; themeName: "go-up-symbolic"; size: 18; color: "white" }
-                HoverHandler { id: sendHover; cursorShape: Qt.PointingHandCursor }
-                TapHandler { id: sendTap; onTapped: win.submit() }
-            }
+            SendButton { anchors.verticalCenter: parent.verticalCenter; width: 40; height: 40; ready: input.text.trim() !== ""; onClicked: win.submit() }
         }
     }
 

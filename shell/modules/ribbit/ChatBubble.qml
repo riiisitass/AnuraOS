@@ -23,6 +23,41 @@ Item {
     width: parent ? parent.width : maxWidth
     height: bubble.height + (at !== "" ? stamp.height + 2 : 0)
 
+    // botón sobre la tarjeta de código, que es oscura también de día
+    component CodeButton: Rectangle {
+        id: cb
+        signal clicked()
+        property string text: ""
+        property string icon: ""
+        width: cr.implicitWidth + Theme.space3 * 2; height: 28; radius: 14
+        color: Qt.rgba(1, 1, 1, cbT.pressed ? 0.24 : cbH.hovered ? 0.18 : 0.1)
+        Behavior on color { ColorAnimation { duration: Motion.fast } }
+        Row {
+            id: cr; anchors.centerIn: parent; spacing: Theme.space2
+            Icon { visible: cb.icon !== ""; anchors.verticalCenter: parent.verticalCenter; themeName: cb.icon; size: 14; tinted: true; color: "#E6EDF7" }
+            Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: cb.text; color: "#E6EDF7"; font.pixelSize: Theme.labelSize + 1; font.weight: Font.Medium }
+        }
+        HoverHandler { id: cbH; cursorShape: Qt.PointingHandCursor }
+        TapHandler { id: cbT; onTapped: cb.clicked() }
+        KeyArea { name: cb.text; radius: cb.radius; onActivated: cb.clicked() }
+    }
+
+    // copiar la respuesta entera: aparece junto a la hora al acercar el puntero
+    HoverHandler { id: over }
+    Txt {
+        id: copyAll
+        property bool done: false
+        visible: !root.mine && root.at !== "" && opacity > 0
+        opacity: over.hovered || done ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+        anchors { left: stamp.right; leftMargin: Theme.space2; verticalCenter: stamp.verticalCenter }
+        width: implicitWidth; text: done ? "Copiado" : "Copiar respuesta"
+        color: Theme.isDark ? Theme.accentCyan : Theme.accentSolid; font.pixelSize: Theme.labelSize - 1; font.weight: Font.Medium
+        Timer { id: copied; interval: 1600; onTriggered: copyAll.done = false }
+        HoverHandler { cursorShape: Qt.PointingHandCursor }
+        TapHandler { margin: 6; onTapped: { Ribbit.copy(root.text); copyAll.done = true; copied.restart() } }
+    }
+
     // hora debajo de la burbuja, del mismo lado
     Txt {
         id: stamp
@@ -91,7 +126,7 @@ Item {
                         Rectangle {
                             height: code.implicitHeight + Theme.space3 * 2 + 36
                             radius: Theme.radiusXs + 2
-                            color: Qt.rgba(5/255, 5/255, 13/255, 0.75)
+                            color: Theme.isDark ? Qt.rgba(5/255, 5/255, 13/255, 0.75) : "#141B2B"
                             border.width: 1
                             border.color: Theme.borderSpecular
 
@@ -116,9 +151,9 @@ Item {
                             Row {
                                 anchors { right: parent.right; rightMargin: Theme.space2; bottom: parent.bottom; bottomMargin: Theme.space2 }
                                 spacing: Theme.space1
-                                GlassButton { height: 28; horizontalPadding: Theme.space2; text: "Copiar"; icon: "copy"; onClicked: Ribbit.copy(part.modelData.text) }
-                                GlassButton { id: run; visible: link || Format.runnable(part.modelData.lang || ""); height: 28; horizontalPadding: Theme.space2; readonly property bool link: /^\s*(https?:\/\/|www\.)\S+\s*$/.test(part.modelData.text)
-                                              text: link ? "Abrir en el navegador" : "Ejecutar en Terminal"; icon: link ? "" : "terminal"
+                                CodeButton { text: "Copiar"; icon: "edit-copy-symbolic"; onClicked: Ribbit.copy(part.modelData.text) }
+                                CodeButton { id: run; visible: link || Format.runnable(part.modelData.lang || ""); readonly property bool link: /^\s*(https?:\/\/|www\.)\S+\s*$/.test(part.modelData.text)
+                                              text: link ? "Abrir en el navegador" : "Ejecutar en Terminal"; icon: link ? "" : "utilities-terminal-symbolic"
                                               onClicked: link ? Ribbit.openUrl(part.modelData.text.trim().replace(/^www\./, "https://www.")) : Ribbit.runInKitty(part.modelData.text) }
                             }
                         }
