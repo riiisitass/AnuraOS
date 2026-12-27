@@ -72,7 +72,7 @@ PanelWindow {
     // ventanas del propio shell: todas comparten la clase org.quickshell y se distinguen por el título
     readonly property var shellApps: [
         { id: "anura-personalizar", label: "Personalizar", theme: "preferences-system", match: "", title: "Personalizar", app: "personalizar", running: true },
-        { id: "anura-clips", label: "Clips", theme: "video-x-generic", match: "", title: "Clips", app: "clips", running: true }]
+        { id: "anura-clips", label: "Clips", theme: "camera-video", match: "", title: "Clips", app: "clips", running: true }]
     // la clase de la ventana no siempre es el nombre del .desktop («sober» → org.vinegarhq.Sober)
     function lookup(id) {
         const low = id.toLowerCase(), all = DesktopEntries.applications.values

@@ -45,6 +45,11 @@ cat > "\${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/gtk.css" <<'FIN'
 window.background { background-color: alpha(mix(@window_bg_color, #2f62c4, 0.09), 0.86); }
 .view, iconview, treeview.view, scrolledwindow, viewport, notebook > stack, statusbar, .thunar .standard-view { background-color: transparent; }
 .sidebar, placessidebar list, placessidebar { background-color: alpha(@window_fg_color, 0.035); }
+/* abrir y guardar archivo */
+filechooser, filechooser box, filechooser stack, filechooser actionbar, dialog headerbar, window.dialog headerbar { background-color: transparent; background-image: none; box-shadow: none; }
+filechooser paned, filechooser scrolledwindow, filechooser viewport, filechooser placessidebar, filechooser placessidebar list, filechooser treeview.view:not(:selected) { background-color: transparent; background-image: none; }
+filechooser placessidebar row { border-radius: 10px; margin: 1px 6px; }
+filechooser placessidebar row:selected { background-color: alpha(@accent_bg_color, 0.24); color: @window_fg_color; }
 /* Archivos: barra aireada, ruta en pastillas, filas y selección redondeadas */
 .thunar toolbar { background-color: transparent; border: none; box-shadow: none; padding: 6px 8px; }
 .thunar toolbar button { min-height: 32px; min-width: 32px; padding: 0 6px; border-radius: 16px; border: none; box-shadow: none; }
@@ -68,6 +73,29 @@ menu menuitem { min-height: 24px; border-radius: 8px; padding: 4px 10px; }
 FIN
 # el acento elegido en Personalizar también en las apps GTK 3 (las abiertas lo toman al volver a abrirse)
 printf '@define-color accent_bg_color #%s;\\n' "$3" >> "\${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/gtk.css"
+# apps GTK 4 (editor, calculadora, abrir archivo…): los azules de AnuraOS en vez del gris de fábrica, y el acento.
+# Si la persona ya tiene un gtk.css propio, no se toca.
+g4="\${XDG_CONFIG_HOME:-$HOME/.config}/gtk-4.0/gtk.css"
+if [ ! -e "$g4" ] || head -1 "$g4" | grep -q 'AnuraOS'; then
+cat > "$g4" <<FIN
+/* AnuraOS: colores del escritorio; se escribe solo al cambiar el modo o el acento */
+:root {
+    --accent-bg-color: #$3; --accent-fg-color: #ffffff;
+    --window-bg-color: #f3f6fb; --window-fg-color: #11151e; --view-bg-color: #ffffff; --view-fg-color: #11151e;
+    --headerbar-bg-color: #f3f6fb; --headerbar-fg-color: #11151e; --headerbar-backdrop-color: #f3f6fb;
+    --sidebar-bg-color: #eaf0f8; --sidebar-backdrop-color: #eaf0f8; --secondary-sidebar-bg-color: #eaf0f8;
+    --dialog-bg-color: #f3f6fb; --popover-bg-color: #ffffff; --card-bg-color: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+    :root {
+        --window-bg-color: #171c26; --window-fg-color: #e6eaf2; --view-bg-color: #11161f; --view-fg-color: #e6eaf2;
+        --headerbar-bg-color: #171c26; --headerbar-fg-color: #e6eaf2; --headerbar-backdrop-color: #171c26;
+        --sidebar-bg-color: #1c2230; --sidebar-backdrop-color: #1c2230; --secondary-sidebar-bg-color: #1c2230;
+        --dialog-bg-color: #1c2230; --popover-bg-color: #222938; --card-bg-color: rgb(255 255 255 / 6%);
+    }
+}
+FIN
+fi
 # Kitty cambia de paleta sola, también con ventanas abiertas, si encuentra estos archivos. Solo con la configuración
 # de AnuraOS (primera línea) y sin pisar un tema elegido por el usuario.
 k="\${XDG_CONFIG_HOME:-$HOME/.config}/kitty"

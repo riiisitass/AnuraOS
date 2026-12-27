@@ -5,10 +5,11 @@ import Quickshell.Io
 import "../../theme"
 import "../../components"
 import "../../services"
+import "../../services/Format.js" as Format
 
 // Vista rápida (Espacio sobre un archivo del escritorio, o «Vista rápida» en Archivos):
 // fotos, PDF (← y → pasan las páginas), texto, audio y video sin abrir una app. Espacio o Esc la
-// cierran; Enter abre el archivo con su app. Nada queda corriendo al cerrarla.
+// cierran; Enter abre el archivo con su app; ← y → pasan al archivo anterior o siguiente de la carpeta. Nada queda corriendo al cerrarla.
 OverlayWindow {
     id: win
     name: "quicklook"
@@ -23,11 +24,38 @@ OverlayWindow {
     property string pdfPng: ""
     property int pdfPage: 1
     property int pdfPages: 1
+    property var inside: []         // lo primero que hay en una carpeta: [esCarpeta, nombre]
+    property int total: 0
+    // los demás archivos de la misma carpeta, en el orden de Archivos
+    property var around: []
+    readonly property int at: around.indexOf(fileName)
+    readonly property bool media: kind === "audio" || kind === "video"
+    // guiones y configuración: con colores; el texto corriente, tal cual
+    readonly property string lang: ({ sh: "sh", bash: "sh", zsh: "sh", py: "py", js: "js", ts: "js", json: "js", qml: "js", css: "js", c: "js", h: "js", cpp: "js", rs: "js", go: "js", java: "js",
+        lua: "lua", sql: "sql", toml: "sh", yaml: "sh", yml: "sh", conf: "sh", ini: "sh" })[fileName.replace(/^.*\./, "").toLowerCase()] ?? (/shellscript/.test(mime) ? "sh" : /python/.test(mime) ? "py" : "")
     readonly property string pdfOut: Quickshell.env("XDG_RUNTIME_DIR") + "/anura-vista"
 
-    onOpenChanged: {
-        if (open && path) { kind = ""; mime = ""; info = ""; textBody = ""; pdfPng = ""; pdfPage = 1; pdfPages = 1; probe.running = true }
-        if (!open) player.stop()
+    onOpenChanged: { if (open) { around = []; load(); siblings.running = true } else player.stop() }
+    onPathChanged: if (open) Qt.callLater(load)      // después de que las órdenes tomen la ruta nueva
+    function load() {
+        if (!path) return
+        player.stop(); player.source = ""
+        kind = ""; mime = ""; info = ""; textBody = ""; pdfPng = ""; pdfPage = 1; pdfPages = 1; inside = []; total = 0
+        if (probe.running) probe.again = true
+        else probe.running = true
+    }
+    function step(d) {
+        const n = at + d
+        if (at >= 0 && n >= 0 && n < around.length) Overlays.lookPath = path.replace(/[^\/]*\/?$/, "") + around[n]
+    }
+    function clock(ms) { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") }
+    function toggle() { if (player.playbackState === MediaPlayer.PlayingState) player.pause(); else player.play() }
+    Process {
+        id: siblings
+        command: ["sh", "-c", 'find "$(dirname -- "$1")" -mindepth 1 -maxdepth 1 -type f ! -name ".*" -printf "%f\\n" | head -2000', "vista", win.path]
+        stdout: StdioCollector {
+            onStreamFinished: win.around = text.split("\n").filter(x => x).sort((a, b) => a.localeCompare(b, Qt.locale("es_ES").name))
+        }
     }
     function openWith() { Overlays.close(); Quickshell.execDetached(["xdg-open", path]) }
     onKeyPressed: event => {
@@ -35,6 +63,7 @@ OverlayWindow {
         else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { openWith(); event.accepted = true }
         else if (kind === "pdf" && [Qt.Key_Left, Qt.Key_Up, Qt.Key_PageUp].includes(event.key)) { turn(-1); event.accepted = true }
         else if (kind === "pdf" && [Qt.Key_Right, Qt.Key_Down, Qt.Key_PageDown].includes(event.key)) { turn(1); event.accepted = true }
+        else if (event.key === Qt.Key_Left || event.key === Qt.Key_Right) { step(event.key === Qt.Key_Left ? -1 : 1); event.accepted = true }
     }
     // pasar de página: si se aprieta varias veces seguidas, se dibuja solo la última
     function turn(d) {
@@ -47,10 +76,14 @@ OverlayWindow {
     // tipo, tamaño y fecha en una sola pasada
     Process {
         id: probe
+        property bool again: false
+        onExited: if (again) { again = false; Qt.callLater(() => probe.running = true) }
         command: ["sh", "-c", 'f="$1"; if [ -d "$f" ]; then echo "inode/directory"; echo "$(find "$f" -mindepth 1 -maxdepth 1 | wc -l)"; '
-            + 'else file -b --mime-type -- "$f"; stat -c %s -- "$f"; fi; date -r "$f" "+%-d %b %Y, %H:%M"', "vista", win.path]
+            + 'else file -b --mime-type -- "$f"; stat -c %s -- "$f"; fi; date -r "$f" "+%-d %b %Y, %H:%M"; '
+            + '[ -d "$f" ] && find "$f" -mindepth 1 -maxdepth 1 ! -name ".*" -printf "%y%f\\n" | LC_ALL=C sort | head -8', "vista", win.path]
         stdout: StdioCollector {
             onStreamFinished: {
+                if (probe.again) return
                 const l = text.trim().split("\n")
                 win.mime = l[0] || ""
                 const m = win.mime
@@ -63,43 +96,54 @@ OverlayWindow {
                          : m.startsWith("text/") || /json|xml|javascript|x-sh|x-shellscript|toml|yaml|x-empty/.test(m) ? "text"
                          : "other"
                 win.info = (win.kind === "folder" ? (n === 1 ? "1 elemento" : n + " elementos") : win.human(n)) + (l[2] ? " · " + l[2] : "")
+                if (win.kind === "folder") { win.total = n; win.inside = l.slice(3).map(x => [x[0] === "d", x.slice(1)]) }
                 if (win.kind === "text") reader.running = true
                 else if (win.kind === "pdf") pdf.draw()
                 else if (win.kind === "audio" || win.kind === "video") { player.source = Paths.url(win.path); player.play() }
             }
         }
     }
+    function iconOf(n) {
+        const e = n.replace(/^.*\./, "").toLowerCase()
+        return /^(png|jpe?g|webp|gif|svg|bmp|avif)$/.test(e) ? "image-x-generic" : /^(mp4|mkv|webm|mov|avi)$/.test(e) ? "video-x-generic" : /^(mp3|ogg|flac|wav|m4a|opus)$/.test(e) ? "audio-x-generic"
+             : e === "pdf" ? "application-pdf" : /^(zip|rar|7z|gz|xz|zst|tar)$/.test(e) ? "package-x-generic" : /^(xlsx?|ods|csv)$/.test(e) ? "x-office-spreadsheet"
+             : /^(pptx?|odp)$/.test(e) ? "x-office-presentation" : /^(docx?|odt)$/.test(e) ? "x-office-document" : "text-x-generic"
+    }
     function human(b) {
-        if (b < 1024) return b + " B"
-        const u = ["KB", "MB", "GB", "TB"]
+        if (b < 1000) return b === 1 ? "1 byte" : b + " bytes"       // como en Archivos: kB de 1000
+        const u = ["kB", "MB", "GB", "TB"]
         let i = -1
-        do { b /= 1024; i++ } while (b >= 1024 && i < u.length - 1)
+        do { b /= 1000; i++ } while (b >= 1000 && i < u.length - 1)
         return (b < 10 ? b.toFixed(1) : Math.round(b)).toString().replace(".", ",") + " " + u[i]
     }
     // texto: los primeros 64 KB, sin tocar el resto
     Process {
         id: reader
+        property string of: ""
+        onStarted: of = win.path
         command: ["head", "-c", "65536", "--", win.path]
-        stdout: StdioCollector { onStreamFinished: win.textBody = text }
+        stdout: StdioCollector { onStreamFinished: if (reader.of === win.path) win.textBody = text }
     }
     // PDF: la página a la vista como imagen, y cuántas tiene
     Process {
         id: pdf
         property int drawn: 0
+        property string of: ""
         function draw() {
-            drawn = win.pdfPage
+            drawn = win.pdfPage; of = win.path
             command = ["sh", "-c", 'mkdir -p "$(dirname "$2")" && pdftoppm -png -r 90 -f "$3" -l "$3" -singlefile -- "$1" "$2" && echo ok && pdfinfo -- "$1" 2>/dev/null | sed -n "s/^Pages: *//p"', "vista", win.path, win.pdfOut, String(drawn)]
             running = true
         }
         stdout: StdioCollector {
             onStreamFinished: {
                 const l = text.trim().split("\n")
+                if (pdf.of !== win.path) return
                 if (l[0] !== "ok") { win.kind = "other"; return }       // dañado o con contraseña: ficha simple
                 if (+l[1] > 0) win.pdfPages = +l[1]
                 win.pdfPng = "file://" + win.pdfOut + ".png?" + Date.now()
             }
         }
-        onExited: if (win.pdfPage !== drawn) Qt.callLater(draw)
+        onExited: if (win.kind === "pdf" && (win.pdfPage !== drawn || of !== win.path)) Qt.callLater(draw)
     }
     MediaPlayer {
         id: player
@@ -118,8 +162,8 @@ OverlayWindow {
         readonly property real ar: win.kind === "image" && img.implicitHeight > 0 ? img.implicitWidth / img.implicitHeight
                                  : win.kind === "pdf" && page.implicitHeight > 0 ? page.implicitWidth / page.implicitHeight : 0
         width: Math.min(win.width - 160,
-                        ar > 0 ? Math.max(460, Math.min(960, maxStageH * ar + Theme.space4 * 2))
-                        : win.kind === "image" || win.kind === "video" || win.kind === "pdf" ? 960 : win.kind === "text" ? 760 : 460)
+                        ar > 0 ? Math.max(640, Math.min(960, maxStageH * ar + Theme.space4 * 2))
+                        : win.kind === "image" || win.kind === "video" || win.kind === "pdf" ? 960 : win.kind === "text" ? 820 : 640)
         height: Math.min(win.height - win.topZone - win.bottomZone - 48, stage.height + footer.height + Theme.space4 * 3)
         anchors.centerIn: parent
         anchors.verticalCenterOffset: (win.topZone - win.bottomZone) / 2
@@ -141,8 +185,9 @@ OverlayWindow {
             height: win.kind === "image" ? Math.min(maxH, img.implicitHeight > 0 ? width * img.implicitHeight / img.implicitWidth : 360)
                   : win.kind === "pdf" ? Math.min(maxH, page.implicitHeight > 0 ? width * page.implicitHeight / page.implicitWidth : 480)
                   : win.kind === "video" ? Math.min(maxH, width * 9 / 16)
-                  : win.kind === "text" ? Math.min(maxH, Math.max(160, body.paintedHeight + Theme.space4 * 2))
-                  : win.kind === "audio" ? 250
+                  : win.kind === "text" ? Math.min(maxH, Math.max(200, body.paintedHeight + Theme.space4 * 2))
+                  : win.kind === "audio" ? 272
+                  : win.kind === "folder" && win.inside.length ? 104 + Math.ceil(win.inside.length / 2) * 36
                   : 220
 
             Rectangle {
@@ -221,6 +266,7 @@ OverlayWindow {
             }
             Flickable {
                 anchors.fill: parent
+                id: page0
                 anchors.margins: Theme.space4
                 visible: win.kind === "text"
                 contentHeight: body.paintedHeight
@@ -232,19 +278,51 @@ OverlayWindow {
                     readOnly: true
                     selectByMouse: true
                     wrapMode: TextEdit.Wrap
-                    text: win.textBody
+                    readonly property bool painted: win.lang !== "" && win.textBody.length <= 12000
+                    textFormat: TextEdit.RichText      // siempre: al volver a texto simple quedaban los colores del archivo anterior
+                    text: painted ? Format.code(win.textBody, win.lang, Theme.isDark
+                            ? { comment: "#7C8AA5", string: "#F2C78A", number: "#C4A7FF", word: "#7DB7FF", call: "#8BE0D0" }
+                            : { comment: "#5E6B82", string: "#8A4B00", number: "#6B3FC9", word: "#1D4FB8", call: "#0B6B5D" })
+                        : "<div style=\"white-space: pre-wrap\">" + Format.esc(win.textBody) + "</div>"
                     color: Theme.textPrimary
                     selectionColor: Qt.alpha(Theme.accentPurple, 0.45)
                     font.family: "monospace"
                     font.pixelSize: Theme.bodySize - 1
                 }
             }
-            // carpeta, audio y lo demás: ícono grande; el audio, con su barra de avance
+            ScrollThumb { flick: page0 }
+            // carpeta: qué hay dentro
+            Column {
+                visible: win.kind === "folder" && win.inside.length > 0
+                x: Theme.space6; y: Theme.space4
+                width: parent.width - Theme.space6 * 2
+                spacing: Theme.space3
+                Row {
+                    spacing: Theme.space3
+                    Icon { size: 48; themeName: "folder" }
+                    Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; font.weight: Font.DemiBold
+                          text: win.total > win.inside.length ? "Los primeros " + win.inside.length + " de " + win.total : win.total === 1 ? "1 elemento" : win.total + " elementos" }
+                }
+                Grid {
+                    columns: 2; columnSpacing: Theme.space4
+                    readonly property real cell: (parent.width - columnSpacing) / 2
+                    Repeater {
+                        model: win.inside
+                        Item {
+                            required property var modelData
+                            width: parent.cell; height: 36
+                            Icon { id: ii; anchors.verticalCenter: parent.verticalCenter; size: 22; themeName: parent.modelData[0] ? "folder" : win.iconOf(parent.modelData[1]) }
+                            Txt { anchors { left: ii.right; leftMargin: Theme.space2; right: parent.right; verticalCenter: parent.verticalCenter } text: parent.modelData[1]; elide: Text.ElideMiddle }
+                        }
+                    }
+                }
+            }
+            // audio y lo demás: ícono grande; el audio, con su título
             Column {
                 anchors.centerIn: parent
-                anchors.verticalCenterOffset: win.kind === "audio" ? -26 : 0   // deja lugar al botón de reproducir
+                anchors.verticalCenterOffset: win.kind === "audio" ? -32 : 0   // deja lugar a los controles
                 width: parent.width - Theme.space6 * 2
-                visible: win.kind === "folder" || win.kind === "audio" || win.kind === "other" || win.kind === ""
+                visible: win.kind === "folder" && win.inside.length === 0 || win.kind === "audio" || win.kind === "other" || win.kind === ""
                 spacing: Theme.space3
                 Icon {
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -255,29 +333,54 @@ OverlayWindow {
                     scale: win.kind === "audio" && player.playbackState === MediaPlayer.PlayingState ? 1.04 : 1
                     Behavior on scale { SpringAnimation { spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: 0.002 } }
                 }
-                Rectangle {
+                Column {
                     visible: win.kind === "audio"
-                    width: parent.width; height: 4; radius: 2
-                    color: Theme.hoverTint
-                    Rectangle {
-                        width: player.duration > 0 ? parent.width * player.position / player.duration : 0
-                        height: parent.height; radius: 2
-                        color: Theme.accentPurple
+                    width: parent.width; spacing: 2
+                    Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; font.weight: Font.DemiBold; font.pixelSize: Theme.bodySize + 2
+                          text: player.metaData.stringValue(MediaMetaData.Title) || win.fileName.replace(/\.[^.]*$/, "") }
+                    Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; color: Theme.textSecondary; visible: text !== ""
+                          text: player.metaData.stringValue(MediaMetaData.ContributingArtist) || player.metaData.stringValue(MediaMetaData.AlbumArtist) }
+                }
+                Txt { visible: win.kind === "folder"; width: parent.width; horizontalAlignment: Text.AlignHCenter; color: Theme.textSecondary; text: "Carpeta vacía" }
+            }
+            // controles de audio y video: pausa, tiempo y avance (se toca o se arrastra)
+            Rectangle {
+                id: bar
+                visible: win.media
+                readonly property bool onVideo: win.kind === "video"
+                readonly property color ink: onVideo ? "white" : Theme.textPrimary
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: Theme.space3 }
+                height: 48; radius: 24
+                color: onVideo ? Qt.rgba(0, 0, 0, 0.62) : Theme.hoverTint
+                Rectangle {
+                    id: pp
+                    x: 6; anchors.verticalCenter: parent.verticalCenter
+                    width: 36; height: 36; radius: 18
+                    color: Theme.accentSolid
+                    scale: ppArea.pressed ? 0.94 : 1
+                    Behavior on scale { NumberAnimation { duration: Motion.fast } }
+                    Icon { anchors.centerIn: parent; size: 16; color: "white"; tinted: true
+                           themeName: player.playbackState === MediaPlayer.PlayingState ? "media-playback-pause-symbolic" : "media-playback-start-symbolic" }
+                    MouseArea { id: ppArea; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.toggle() }
+                    KeyArea { name: player.playbackState === MediaPlayer.PlayingState ? "Pausar" : "Reproducir"; onActivated: win.toggle() }
+                }
+                Txt { id: now; anchors { left: pp.right; leftMargin: Theme.space3; verticalCenter: parent.verticalCenter } width: 40; text: win.clock(player.position); color: bar.ink; font.pixelSize: Theme.labelSize + 1 }
+                Txt { id: end; anchors { right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter } width: 40; horizontalAlignment: Text.AlignRight; text: win.clock(player.duration); color: bar.ink; opacity: 0.75; font.pixelSize: Theme.labelSize + 1 }
+                Item {
+                    id: track
+                    anchors { left: now.right; leftMargin: Theme.space2; right: end.left; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
+                    height: 28
+                    readonly property real v: player.duration > 0 ? player.position / player.duration : 0
+                    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 4; radius: 2; color: Qt.alpha(bar.ink, 0.24) }
+                    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width * track.v; height: 4; radius: 2; color: bar.onVideo ? "white" : Theme.accentSolid }
+                    Rectangle { x: parent.width * track.v - 6; anchors.verticalCenter: parent.verticalCenter; width: 12; height: 12; radius: 6; color: bar.onVideo ? "white" : Theme.accentSolid }
+                    MouseArea {
+                        anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                        function go(x) { player.position = Math.max(0, Math.min(1, x / width)) * player.duration }
+                        onPressed: m => go(m.x)
+                        onPositionChanged: m => { if (pressed) go(m.x) }
                     }
                 }
-            }
-            // play / pausa para audio y video
-            Rectangle {
-                visible: win.kind === "audio" || win.kind === "video"
-                anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: Theme.space4 }
-                width: 44; height: 44; radius: 22
-                color: playArea.containsMouse ? Qt.rgba(0, 0, 0, 0.7) : Qt.rgba(0, 0, 0, 0.5)
-                Icon {
-                    anchors.centerIn: parent; size: 18; color: "white"
-                    themeName: player.playbackState === MediaPlayer.PlayingState ? "media-playback-pause-symbolic" : "media-playback-start-symbolic"
-                }
-                MouseArea { id: playArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                            onClicked: player.playbackState === MediaPlayer.PlayingState ? player.pause() : player.play() }
             }
         }
 
@@ -298,8 +401,26 @@ OverlayWindow {
                 id: acts
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                 spacing: Theme.space2
+                // anterior y siguiente de la carpeta
+                Row {
+                    visible: win.at >= 0 && win.around.length > 1
+                    anchors.verticalCenter: parent.verticalCenter
+                    component Step: Rectangle {
+                        id: st
+                        property int dir: 1
+                        readonly property bool can: win.at + dir >= 0 && win.at + dir < win.around.length
+                        width: 32; height: 32; radius: 16; color: sh.hovered && can ? Theme.hoverTint : "transparent"
+                        Icon { anchors.centerIn: parent; tinted: true; color: Theme.textPrimary; size: 14; opacity: st.can ? 1 : 0.35; themeName: st.dir < 0 ? "go-previous-symbolic" : "go-next-symbolic" }
+                        HoverHandler { id: sh; cursorShape: Qt.PointingHandCursor }
+                        TapHandler { onTapped: win.step(st.dir) }
+                        KeyArea { name: st.dir < 0 ? "Archivo anterior" : "Archivo siguiente"; onActivated: win.step(st.dir) }
+                    }
+                    Step { dir: -1 }
+                    Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: (win.at + 1) + " de " + win.around.length; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+                    Step { dir: 1 }
+                }
                 GlassButton { visible: win.kind === "text" && win.textBody.trim() !== ""; themeIcon: "help-about-symbolic"; text: "Preguntar a Ribbit"; onClicked: Ribbit.explain(win.textBody) }
-                GlassButton { themeIcon: "folder-open-symbolic"; text: "Mostrar en la carpeta"
+                GlassButton { themeIcon: "folder-open-symbolic"; text: "Carpeta"
                               onClicked: { Overlays.close(); Quickshell.execDetached(["thunar", win.path.replace(/\/[^\/]*\/?$/, "") || "/"]) } }
                 GlassButton { primary: true; text: "Abrir"; onClicked: win.openWith() }
             }

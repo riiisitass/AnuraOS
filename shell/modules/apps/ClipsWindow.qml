@@ -20,20 +20,26 @@ AppWindow {
     property string wanted: ""        // el que pidió el aviso de «Clip guardado»
     property real a: 0                // tramo elegido, en segundos
     property real b: 0
+    property string only: ""          // "" · Clip · Grabación
+    property string strip: ""         // los diez cuadros de la línea de tiempo
+    readonly property var shown: only ? list.filter(v => v.tipo === only) : list
+    readonly property bool mixed: list.some(v => v.tipo === "Clip") && list.some(v => v.tipo !== "Clip")
+    onMixedChanged: if (!mixed) only = ""
     property bool sure: false         // el primer toque en Eliminar avisa; el segundo lo manda a la papelera
     readonly property bool playing: player.playbackState === MediaPlayer.PlayingState
 
     function show(f) { wanted = f || ""; cur = null; open(); reload() }
     function reload() { if (!lister.running) { lister.got = []; lister.running = true } }
     function pick(v) {
-        cur = v; a = 0; b = v.d; sure = false
+        cur = v; a = 0; b = v.d; sure = false; strip = ""
+        stripper.running = false; stripper.command = ["anura-clips", "tira", v.f]; stripper.running = true
         player.source = Paths.url(v.f)
         player.play()
     }
     function back() { player.stop(); player.source = ""; cur = null }
     function toggle() { if (playing) player.pause(); else { if (player.position >= b * 1000 - 60 || player.position < a * 1000) player.position = a * 1000; player.play() } }
     function clock(s) { return Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0") }
-    function size(x) { return x >= 1e9 ? (x / 1e9).toFixed(1).replace(".", ",") + " GB" : x >= 1e6 ? Math.round(x / 1e6) + " MB" : Math.max(1, Math.round(x / 1e3)) + " KB" }
+    function size(x) { return x >= 1e9 ? (x / 1e9).toFixed(1).replace(".", ",") + " GB" : x >= 1e6 ? Math.round(x / 1e6) + " MB" : Math.max(1, Math.round(x / 1e3)) + " kB" }
     function when(t) {
         const d = new Date(t * 1000), n = new Date(), day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()
         const k = Math.round((day(n) - day(d)) / 864e5), h = d.toLocaleTimeString(Qt.locale("es_ES"), "HH:mm")
@@ -42,6 +48,11 @@ AppWindow {
     onVisibleChanged: { Clips.watched = visible; if (!visible) back() }
     Component.onDestruction: Clips.watched = false
 
+    function nudge(s) { player.position = Math.max(a, Math.min(b - 0.05, player.position / 1000 + s)) * 1000 }
+    Process {
+        id: stripper
+        stdout: SplitParser { onRead: l => { if (win.cur && stripper.command[2] === win.cur.f) win.strip = Paths.url(l) } }
+    }
     Process {
         id: lister
         property var got: []
@@ -79,16 +90,52 @@ AppWindow {
     Shortcut { sequence: "I"; enabled: !!win.cur; onActivated: win.a = Math.min(player.position / 1000, win.b - 0.5) }
     Shortcut { sequence: "O"; enabled: !!win.cur; onActivated: win.b = Math.max(player.position / 1000, win.a + 0.5) }
 
+    Shortcut { sequence: "Left"; enabled: !!win.cur; onActivated: win.nudge(-1) }
+    Shortcut { sequence: "Right"; enabled: !!win.cur; onActivated: win.nudge(1) }
+
     // ── Galería ──
+    Item {
+        id: head
+        visible: grid.visible
+        anchors { top: parent.top; left: parent.left; right: parent.right; leftMargin: Theme.space6; rightMargin: Theme.space6 }
+        height: 40
+        Row {
+            visible: win.mixed
+            spacing: Theme.space2
+            Repeater {
+                model: [["", "Todo"], ["Clip", "Clips"], ["Grabación", "Grabaciones"]]
+                Rectangle {
+                    id: chip
+                    required property var modelData
+                    readonly property bool on: win.only === modelData[0]
+                    function pick() { win.only = modelData[0]; grid.positionViewAtBeginning() }
+                    width: chipText.implicitWidth + Theme.space3 * 2; height: 28; radius: 14
+                    color: on ? Theme.tonalContainer : chipArea.containsMouse ? Theme.pressTint : Theme.hoverTint
+                    Behavior on color { ColorAnimation { duration: Motion.fast } }
+                    Txt { id: chipText; anchors.centerIn: parent; width: implicitWidth; text: chip.modelData[1]; font.pixelSize: Theme.labelSize + 1; font.weight: Font.Medium
+                          color: chip.on ? Theme.inkOnTonal : Theme.textSecondary }
+                    MouseArea { id: chipArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: chip.pick() }
+                    KeyArea { name: "Mostrar " + chip.modelData[1]; role: Accessible.RadioButton; checked: chip.on; onActivated: chip.pick() }
+                }
+            }
+        }
+        Txt {
+            anchors { left: win.mixed ? undefined : parent.left; right: win.mixed ? parent.right : undefined }
+            height: 28; verticalAlignment: Text.AlignVCenter; width: implicitWidth
+            color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1
+            text: (win.shown.length === 1 ? "1 video" : win.shown.length + " videos") + " · " + win.size(win.shown.reduce((s, v) => s + v.b, 0)) + " en total"
+        }
+    }
+    ScrollThumb { flick: grid }
     GridView {
         id: grid
         visible: !win.cur && win.list.length > 0
-        anchors { fill: parent; leftMargin: Theme.space6; rightMargin: Theme.space6 - Theme.space3; bottomMargin: Theme.space4 }
+        anchors { fill: parent; topMargin: head.height; leftMargin: Theme.space6; rightMargin: Theme.space6 - Theme.space3; bottomMargin: Theme.space4 }
         readonly property int cols: Math.max(2, Math.floor(width / 290))
         cellWidth: Math.floor(width / cols); cellHeight: Math.round((cellWidth - Theme.space3) * 9 / 16) + 60
         clip: true
         boundsBehavior: Flickable.StopAtBounds
-        model: win.list
+        model: win.shown
         delegate: Item {
             id: cell
             required property var modelData
@@ -108,8 +155,9 @@ AppWindow {
                 }
             }
             Txt { anchors { top: shot.bottom; topMargin: 6 } width: shot.width; text: win.when(cell.modelData.t); font.weight: Font.DemiBold }
-            Txt { anchors { top: shot.bottom; topMargin: 26 } width: shot.width; text: cell.modelData.tipo + " · " + win.size(cell.modelData.b); color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+            Txt { anchors { top: shot.bottom; topMargin: 26 } width: shot.width; text: cell.modelData.tipo + " · " + Math.min(cell.modelData.w, cell.modelData.h) + "p · " + win.size(cell.modelData.b); color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
             MouseArea { id: over; anchors.fill: shot; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.pick(cell.modelData) }
+            KeyArea { anchors.fill: shot; name: "Abrir " + cell.modelData.tipo + ", " + win.when(cell.modelData.t); onActivated: win.pick(cell.modelData) }
         }
     }
 
@@ -136,7 +184,7 @@ AppWindow {
         ClippingRectangle {
             id: stage
             anchors { top: parent.top; horizontalCenter: parent.horizontalCenter }
-            height: parent.height - 156; width: Math.min(parent.width, height * 16 / 9)
+            height: parent.height - 176; width: Math.min(parent.width, height * 16 / 9)
             radius: Theme.radiusMd; color: "black"
             VideoOutput { id: screen; anchors.fill: parent }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.toggle() }
@@ -151,25 +199,35 @@ AppWindow {
         Item {
             id: line
             anchors { top: stage.bottom; topMargin: Theme.space4; left: parent.left; right: parent.right }
-            height: 40
+            height: 60
             readonly property real dur: win.cur ? win.cur.d : 1
             function px(s) { return 12 + (width - 24) * s / dur }
             function sec(x) { return Math.max(0, Math.min(dur, (x - 12) / (width - 24) * dur)) }
-            Rectangle { x: 12; width: parent.width - 24; anchors.verticalCenter: parent.verticalCenter; height: 28; radius: 8; color: Theme.hoverTint }
+            // los cuadros del video; lo que queda fuera del tramo se oscurece
+            ClippingRectangle {
+                x: 12; width: parent.width - 24; anchors.verticalCenter: parent.verticalCenter; height: 48; radius: 8; color: Theme.hoverTint
+                Image {
+                    anchors.fill: parent; source: win.strip; asynchronous: true; fillMode: Image.Stretch
+                    opacity: status === Image.Ready ? 1 : 0
+                    Behavior on opacity { NumberAnimation { duration: Motion.ambient } }
+                }
+                Rectangle { width: line.px(win.a) - 12; height: parent.height; color: Qt.rgba(0, 0, 0, 0.64) }
+                Rectangle { x: line.px(win.b) - 12; width: parent.width - x; height: parent.height; color: Qt.rgba(0, 0, 0, 0.64) }
+            }
             Rectangle {
-                x: line.px(win.a); width: Math.max(2, line.px(win.b) - x); anchors.verticalCenter: parent.verticalCenter; height: 28
-                color: Qt.alpha(Theme.accentPurple, 0.32)
+                x: line.px(win.a); width: Math.max(2, line.px(win.b) - x); anchors.verticalCenter: parent.verticalCenter; height: 52; radius: 4
+                color: "transparent"; border.width: 2; border.color: Theme.accentSolid
             }
             MouseArea { anchors.fill: parent; onPressed: m => player.position = line.sec(m.x) * 1000; onPositionChanged: m => { if (pressed) player.position = line.sec(m.x) * 1000 } }
-            Rectangle { x: line.px(player.position / 1000) - 1; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 34; radius: 1; color: Theme.textPrimary }
+            Rectangle { x: line.px(player.position / 1000) - 1; anchors.verticalCenter: parent.verticalCenter; width: 3; height: 58; radius: 1.5; color: "white"; border.width: 0.5; border.color: Qt.rgba(0, 0, 0, 0.6) }
             component Grip: Rectangle {
                 id: grip
                 property real at
                 signal moved(real s)
                 x: line.px(at) - width / 2; anchors.verticalCenter: parent.verticalCenter
-                width: 12; height: 36; radius: 6
+                width: 14; height: 56; radius: 6
                 color: Theme.accentSolid
-                Rectangle { anchors.centerIn: parent; width: 2; height: 14; radius: 1; color: "white" }
+                Rectangle { anchors.centerIn: parent; width: 2; height: 18; radius: 1; color: "white" }
                 MouseArea {
                     anchors.fill: parent; anchors.margins: -8
                     cursorShape: Qt.SizeHorCursor; preventStealing: true
@@ -183,7 +241,7 @@ AppWindow {
             anchors { top: line.bottom; topMargin: 2; left: parent.left; right: parent.right }
             height: 18
             Txt { width: parent.width / 2; text: win.clock(win.a) + " – " + win.clock(win.b) + " · " + (win.b - win.a).toFixed(1).replace(".", ",") + " s elegidos"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
-            Txt { anchors.right: parent.right; width: parent.width / 2; horizontalAlignment: Text.AlignRight; text: "I y O marcan inicio y fin · Espacio pausa"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+            Txt { anchors.right: parent.right; width: parent.width / 2; horizontalAlignment: Text.AlignRight; text: "I y O marcan inicio y fin · ← → un segundo · Espacio pausa"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
         }
         Row {
             anchors { left: parent.left; bottom: parent.bottom }

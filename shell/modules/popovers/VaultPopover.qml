@@ -22,16 +22,27 @@ OverlayWindow {
     property string err: ""
     property bool reveal: false
     property bool busy: false
+    property string held: ""        // «3 elementos · 12 MB», con la bóveda abierta
+    readonly property bool ready: state === "nueva" ? f1.text.length >= 8 && f1.text === f2.text : state === "cerrada" ? f1.text !== "" : true
+    // 0-4: el largo pesa más que los símbolos (una frase larga es mejor que «P4ss!»)
+    readonly property int strength: {
+        const t = f1.text, kinds = [/[a-zñáéíóú]/, /[A-ZÑÁÉÍÓÚ]/, /\d/, /[^\wñáéíóúÑÁÉÍÓÚ]/].filter(r => r.test(t)).length
+        if (!t) return 0
+        if (t.length < 8 || new Set(t).size < 5 || /^\d+$/.test(t)) return 1
+        return Math.min(4, 1 + (t.length >= 10 ? 1 : 0) + (t.length >= 14 ? 1 : 0) + (kinds >= 3 || t.length >= 18 ? 1 : 0))
+    }
 
     function probe() { state = ""; err = ""; probeProc.running = true }
     onOpenChanged: if (open) { f1.text = ""; f2.text = ""; reveal = false; probe() }
 
     Process {
         id: probeProc
-        command: ["sh", "-c", 'command -v gocryptfs >/dev/null || { echo falta; exit; }; mountpoint -q "$2" && echo abierta || { test -f "$1/gocryptfs.conf" && echo cerrada || echo nueva; }', "sh", win.cipher, win.mnt]
+        command: ["sh", "-c", 'command -v gocryptfs >/dev/null || { echo falta; exit; }; mountpoint -q "$2" && echo abierta || { test -f "$1/gocryptfs.conf" && echo cerrada || echo nueva; }; mountpoint -q "$2" && { find "$2" -mindepth 1 -maxdepth 1 | wc -l; du -sb "$2" 2>/dev/null | cut -f1; }', "sh", win.cipher, win.mnt]
         stdout: StdioCollector {
             onStreamFinished: {
-                win.state = text.trim()
+                const l = text.trim().split("\n"), n = +l[1] || 0, b = +l[2] || 0
+                win.held = n === 0 ? "Está vacía" : (n === 1 ? "1 elemento" : n + " elementos") + " · " + (b >= 1e9 ? (b / 1e9).toFixed(1).replace(".", ",") + " GB" : b >= 1e6 ? Math.round(b / 1e6) + " MB" : Math.max(1, Math.round(b / 1e3)) + " kB")
+                win.state = l[0]
                 if (win.state === "nueva" || win.state === "cerrada") f1.input.forceActiveFocus()
             }
         }
@@ -133,7 +144,7 @@ OverlayWindow {
                 Txt {
                     width: parent.width; horizontalAlignment: Text.AlignHCenter
                     font.pixelSize: Theme.titleSize; font.weight: Font.DemiBold
-                    text: ({ nueva: "Crear tu bóveda", cerrada: "Abrir la bóveda", abierta: "La bóveda está abierta", falta: "Falta gocryptfs" })[win.state] ?? "Bóveda"
+                    text: ({ nueva: "Crear tu bóveda", cerrada: "Abrir la bóveda", abierta: "La bóveda está abierta", falta: "Falta una pieza" })[win.state] ?? "Bóveda"
                 }
                 Txt {
                     width: parent.width; horizontalAlignment: Text.AlignHCenter
@@ -141,8 +152,8 @@ OverlayWindow {
                     color: Theme.textSecondary
                     text: ({ nueva: "Una carpeta cifrada para lo privado. Cerrada, nadie puede leerla, ni desde otro sistema.",
                              cerrada: "Escribe su contraseña para ver tus archivos.",
-                             abierta: "Está en la carpeta Bóveda. Se cierra sola al bloquear la pantalla.",
-                             falta: "Instálalo desde Anura Store o con: sudo pacman -S gocryptfs" })[win.state] ?? ""
+                             abierta: win.held + ". Se cierra sola al bloquear la pantalla.",
+                             falta: "La bóveda usa gocryptfs para cifrar tus archivos. Instálalo desde la Tienda y vuelve a abrirla." })[win.state] ?? ""
                 }
             }
 
@@ -151,13 +162,29 @@ OverlayWindow {
                         hint: win.state === "nueva" ? "Contraseña nueva" : "Contraseña"
                         onAccepted: win.state === "nueva" ? f2.input.forceActiveFocus() : win.submit() }
             PassField { id: f2; visible: win.state === "nueva"; hint: "Repítela"; onAccepted: win.submit() }
+            // qué tan difícil es de adivinar, mientras se escribe
+            Row {
+                visible: win.state === "nueva" && f1.text !== ""
+                width: parent.width; spacing: Theme.space1
+                Repeater {
+                    model: 4
+                    Rectangle {
+                        required property int index
+                        width: 56; height: 4; radius: 2; anchors.verticalCenter: parent.verticalCenter
+                        color: index < win.strength ? (win.strength < 2 ? Theme.error : win.strength < 3 ? Theme.warning : Theme.success) : Theme.hoverTint
+                        Behavior on color { ColorAnimation { duration: Motion.fast } }
+                    }
+                }
+                Txt { leftPadding: Theme.space2; width: implicitWidth; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1
+                      text: f1.text.length < 8 ? "Faltan " + (8 - f1.text.length) : f2.text !== "" && f1.text !== f2.text ? "No coinciden" : ["", "Fácil de adivinar", "Aceptable", "Buena", "Muy buena"][win.strength] }
+            }
             Txt {
                 width: parent.width
                 visible: text !== ""
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap; maximumLineCount: 3
                 text: win.err !== "" ? win.err : win.state === "nueva" ? "Si la olvidas no hay forma de recuperar lo que guardes: anótala en un lugar seguro." : ""
-                color: win.err !== "" ? Theme.error : Theme.warning
+                color: win.err !== "" ? Theme.error : Theme.warningInk
                 font.pixelSize: Theme.labelSize + 1
             }
 
@@ -175,12 +202,14 @@ OverlayWindow {
                     }
                 }
                 GlassButton {
-                    width: parent.half; height: 46; accent: true
-                    visible: win.state !== "falta"
+                    width: parent.half; height: 46; primary: true
+                    opacity: win.ready || win.busy ? 1 : 0.5
+                    Behavior on opacity { NumberAnimation { duration: Motion.fast } }
                     text: win.busy ? (win.state === "abierta" ? "Cerrando…" : "Abriendo…")
-                        : ({ nueva: "Crear y abrir", cerrada: "Abrir", abierta: "Cerrar bóveda" })[win.state] ?? ""
+                        : ({ nueva: "Crear y abrir", cerrada: "Abrir", abierta: "Cerrar bóveda", falta: "Ir a la Tienda" })[win.state] ?? ""
                     onClicked: {
-                        if (win.state === "abierta") { if (!win.busy) { win.err = ""; win.busy = true; closeProc.running = true } }
+                        if (win.state === "falta") Overlays.app("store", "gocryptfs")
+                        else if (win.state === "abierta") { if (!win.busy) { win.err = ""; win.busy = true; closeProc.running = true } }
                         else win.submit()
                     }
                 }

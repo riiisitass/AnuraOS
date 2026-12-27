@@ -116,6 +116,7 @@ QtObject {
     // ── Semánticos ──────────────────────────────────────────
     readonly property color success: "#10B981"
     readonly property color warning: "#F59E0B"
+    readonly property color warningInk: isDark ? "#F59E0B" : "#8A5200"     // para texto: el ámbar no se lee sobre fondo claro
     readonly property color error:   "#EF4444"
     // relleno rojo con texto blanco encima (detener, borrar, contraseña incorrecta): «error» es para texto e íconos
     readonly property color errorFill: "#B3261E"
