@@ -56,7 +56,8 @@ PopoverCard {
         [0x1F9BB, 0x1F9BB], [0x1F9CD, 0x1F9CF], [0x1F9D1, 0x1F9DD], [0x1FAC3, 0x1FAC5], [0x1FAF0, 0x1FAF8]]
     function toned(ch) {
         if (!Prefs.emojiTone || (tab === 0 && !query.trim())) return ch
-        const cp = Array.from(ch), at = cp.map(c => skin.some(r => c.codePointAt(0) >= r[0] && c.codePointAt(0) <= r[1]))
+        // caracteres enteros: aquí Array.from parte en dos los que no caben en 16 bits (casi todos los emojis)
+        const cp = ch.match(/[\uD800-\uDBFF][\uDC00-\uDFFF]|[^]/g) || [], at = cp.map(c => skin.some(r => c.codePointAt(0) >= r[0] && c.codePointAt(0) <= r[1]))
         if (!at[0] || at.filter(x => x).length !== 1) return ch
         const rest = cp.slice(1)
         if (rest[0] === "\uFE0F") rest.shift()      // el tono reemplaza a la marca de «a color»
