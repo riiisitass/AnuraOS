@@ -228,7 +228,7 @@ OverlayWindow {
                 id: wnRow; anchors.centerIn: parent; spacing: Theme.space2
                 Txt { id: wn; anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, win.cw * 0.6); text: win.items[win.current]?.name ?? ""; font.weight: Font.DemiBold }
                 Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 14; color: Theme.separator }
-                Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: (win.current + 1) + " de " + win.n; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+                Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: (win.current + 1) + " de " + win.n; color: Theme.textPrimary; opacity: 0.75; font.pixelSize: Theme.labelSize }
             }
         }
 
@@ -308,7 +308,7 @@ OverlayWindow {
                 anchors.centerIn: parent
                 width: implicitWidth
                 text: "Flechas o rueda para pasar  ·  Enter o clic para usar  ·  Esc para salir"
-                color: Theme.textSecondary
+                color: Theme.textPrimary; opacity: 0.8
                 font.pixelSize: Theme.labelSize + 1
             }
         }

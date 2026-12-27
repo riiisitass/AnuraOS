@@ -261,6 +261,11 @@ ShellRoot {
     property var switcherMru: []
     // Hyprland avisa de una ventana recién abierta antes de que exista su lado de Wayland: solo con ese aviso quedaba
     // última y no primera, y Alt+Tab saltaba a la equivocada
+    // el aviso sale lo actives desde donde lo actives: sin barra ni dock hay que saber cómo volver
+    Connections { target: Desk; function onZenChanged() {
+        if (Desk.zen) Notifs.toast("Modo Zen: solo tus ventanas", "Toca aquí o usa Super + Mayús + Z para volver", "view-fullscreen-symbolic", { tap: () => { Desk.zen = false } })
+        else Notifs.toast("Modo Zen desactivado", "La barra, el dock y los widgets están de vuelta", "view-restore-symbolic")
+    } }
     Connections { target: ToplevelManager; function onActiveToplevelChanged() { shellRoot.used(ToplevelManager.activeToplevel) } }
     Connections { target: Hyprland; function onActiveToplevelChanged() { shellRoot.used(Hyprland.activeToplevel?.wayland) } }
     function used(t) {
@@ -327,7 +332,6 @@ ShellRoot {
         function profile(name: string): string { return Desk.applyProfile(name) ? "ok" : "no existe" }
         function zen(): void {
             Desk.zen = !Desk.zen
-            Notifs.toast(Desk.zen ? "Modo Zen" : "Modo Zen desactivado", Desk.zen ? "Super + Mayús + Z para volver" : "", "")
         }
     }
     IpcHandler {

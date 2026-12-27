@@ -1318,12 +1318,13 @@ AppWindow {
                 Item { width: 1; height: Theme.space2 }
                 Label { text: "Actividades" }
                 Txt { width: parent.width; wrapMode: Text.Wrap; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1
-                      text: "Abre de una vez las apps de lo que vas a hacer, en un escritorio vacío. Abre las apps en un escritorio y guárdalas con un nombre." }
+                      text: "Abre de una vez las apps de lo que vas a hacer, en un escritorio vacío. «Widgets» elige cuáles se muestran al abrirla." }
                 Column {
                     id: acts
                     width: parent.width; spacing: Theme.space2
                     property var list: []
                     property string confirmDel: ""
+                    Timer { interval: 4000; running: acts.confirmDel !== ""; onTriggered: acts.confirmDel = "" }
                     function reload() { actList.running = true }
                     Component.onCompleted: reload()
                     Connections { target: win; function onPageChanged() { if (win.page === "escritorio") acts.reload() } }
@@ -1342,38 +1343,45 @@ AppWindow {
                         Rectangle {
                             id: actRow
                             required property var modelData
-                            width: acts.width; height: 56; radius: Theme.radiusMd
+                            width: acts.width; height: 64; radius: Theme.radiusMd
                             color: actH.hovered ? Theme.hoverTint : Theme.cardFill
                             Behavior on color { ColorAnimation { duration: Motion.fast } }
                             HoverHandler { id: actH }
-                            Txt { x: Theme.space4; anchors.verticalCenter: parent.verticalCenter; width: 120; text: actRow.modelData.nombre; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                            // íconos de sus apps, y debajo del nombre cuáles son
                             Row {
-                                x: 140; anchors.verticalCenter: parent.verticalCenter; spacing: -6
+                                id: actIcons
+                                x: Theme.space4; anchors.verticalCenter: parent.verticalCenter; spacing: -8
                                 Repeater {
-                                    model: actRow.modelData.apps.slice(0, 6)
+                                    model: actRow.modelData.apps.slice(0, 3)
                                     Rectangle {
                                         required property var modelData
-                                        width: 30; height: 30; radius: 15; color: Theme.surfaceHighest
+                                        width: 32; height: 32; radius: 16; color: Theme.surfaceHighest
                                         border.width: 2; border.color: Theme.windowContent
                                         Icon { anchors.centerIn: parent; themeName: modelData.icono; size: 20 }
                                     }
                                 }
-                                Txt { visible: actRow.modelData.apps.length === 0; anchors.verticalCenter: parent.verticalCenter; leftPadding: 6
-                                      width: implicitWidth; text: "Sin apps instaladas"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+                            }
+                            Column {
+                                x: 104; anchors.verticalCenter: parent.verticalCenter; width: actBtns.x - x - Theme.space3; spacing: 2
+                                Txt { width: parent.width; text: actRow.modelData.nombre; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                                Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight
+                                      text: { const n = actRow.modelData.apps.map(a => a.nombre)
+                                              return n.length === 0 ? "Sus apps no están instaladas" : n.length === 1 ? n[0] : n.slice(0, -1).join(", ") + " y " + n[n.length - 1] } }
                             }
                             Row {
+                                id: actBtns
                                 anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                                 spacing: Theme.space2
                                 // mesa de widgets que se pone al abrirla: un clic pasa a la siguiente
                                 GlassButton {
                                     themeIcon: "view-grid-symbolic"
-                                    text: actRow.modelData.perfil || "Sin mesa"
+                                    text: "Widgets: " + (actRow.modelData.perfil || "los de ahora")
                                     onClicked: {
                                         const l = [""].concat(Desk.profileNames), i = l.indexOf(actRow.modelData.perfil || "")
                                         actRun.command = ["anura-actividad", "perfil", actRow.modelData.nombre, l[(i + 1) % l.length]]; actRun.running = true
                                     }
                                 }
-                                GlassButton { text: acts.confirmDel === actRow.modelData.nombre ? "¿Borrar?" : "Borrar"; danger: acts.confirmDel === actRow.modelData.nombre
+                                GlassButton { text: acts.confirmDel === actRow.modelData.nombre ? "¿Borrar?" : ""; themeIcon: "user-trash-symbolic"; label: "Borrar " + actRow.modelData.nombre; danger: acts.confirmDel === actRow.modelData.nombre
                                     onClicked: { if (acts.confirmDel !== actRow.modelData.nombre) { acts.confirmDel = actRow.modelData.nombre; return }
                                                  acts.confirmDel = ""; actRun.command = ["anura-actividad", "borrar", actRow.modelData.nombre]; actRun.running = true } }
                                 GlassButton { text: "Abrir"; primary: true; enabled: actRow.modelData.apps.length > 0
@@ -1393,12 +1401,12 @@ AppWindow {
                                 color: Theme.textPrimary; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize
                                 onAccepted: if (saveAct.enabled) saveAct.clicked()
                                 Txt { anchors.fill: parent; verticalAlignment: Text.AlignVCenter; visible: actName.text === "" && !actName.activeFocus
-                                      text: "Nombre (por ejemplo: Diseño)"; color: Theme.textSecondary; opacity: 0.7 }
+                                      text: "Crear una con las apps abiertas: ponle nombre"; color: Theme.textSecondary; opacity: 0.7 }
                             }
                         }
                         GlassButton {
                             id: saveAct
-                            text: "Guardar las apps abiertas"
+                            text: "Guardar"
                             themeIcon: "document-save-symbolic"
                             enabled: actName.text.trim() !== ""
                             // las apps abiertas en este escritorio (Personalizar no cuenta: no es una app con .desktop)
@@ -1968,7 +1976,7 @@ AppWindow {
                             gradient: Gradient { orientation: Gradient.Horizontal
                                 GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Theme.accentPurple } }
                             Behavior on width { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
-                            Icon { anchors.centerIn: parent; themeName: "preferences-desktop-font-symbolic"; size: 18 * Prefs.scale }
+                            Icon { anchors.centerIn: parent; themeName: "preferences-desktop-font-symbolic"; size: 18 * Prefs.scale; tinted: true; color: "white" }
                         }
                         Column {
                             anchors.verticalCenter: parent.verticalCenter
@@ -2009,11 +2017,11 @@ AppWindow {
                             Column {
                                 id: monTxt
                                 x: 32; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 32 - ordenar.width - Theme.space3
-                                Txt { width: parent.width; text: "Ordenar monitores"; font.weight: Font.DemiBold }
+                                Txt { width: parent.width; text: "Posición y resolución"; font.weight: Font.DemiBold }
                                 Txt { width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 3; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
-                                      text: "Resolución, Hz, posición y escala de cada pantalla. AnuraOS recuerda cómo los dejas para cada combinación y la vuelve a poner al conectarla." }
+                                      text: "Cuál va a la izquierda, su resolución y sus Hz. AnuraOS lo recuerda y lo vuelve a poner cuando conectas los mismos monitores." }
                             }
-                            GlassButton { id: ordenar; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: "Ordenar"; themeIcon: "preferences-desktop-display-symbolic"
+                            GlassButton { id: ordenar; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: "Ajustar"; themeIcon: "preferences-desktop-display-symbolic"
                                 onClicked: { Quickshell.execDetached(["nwg-displays"]); Overlays.close() } }
                         }
                         Repeater {
@@ -2029,7 +2037,7 @@ AppWindow {
                                 Txt {
                                     id: delMon
                                     anchors.right: parent.right; anchors.rightMargin: Theme.space3; anchors.verticalCenter: parent.verticalCenter
-                                    width: implicitWidth; text: "Olvidar"; color: dmH.hovered ? Theme.error : Theme.textSecondary; font.pixelSize: Theme.labelSize
+                                    visible: !monRow.modelData.actual; width: visible ? implicitWidth : 0; text: "Olvidar"; color: dmH.hovered ? Theme.error : Theme.textSecondary; font.pixelSize: Theme.labelSize
                                     HoverHandler { id: dmH; cursorShape: Qt.PointingHandCursor }
                                     TapHandler { onTapped: { Quickshell.execDetached(["anura-monitores", "borrar", monRow.modelData.clave]); monCard.profiles = monCard.profiles.filter(p => p.clave !== monRow.modelData.clave) } }
                                 }

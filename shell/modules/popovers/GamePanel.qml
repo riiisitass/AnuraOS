@@ -70,7 +70,7 @@ PopoverCard {
     Repeater {
         model: [
             { t: "Modo Juego", s: "Quita efectos y avisos, y Ribbit deja libre su memoria", on: () => SystemStatus.gameMode, set: v => SystemStatus.setGameMode(v) },
-            { t: "FPS en pantalla", s: "Aparece en los juegos que abras después de cerrar sesión y volver a entrar", on: () => Prefs.mangohud,
+            { t: "FPS en pantalla", s: "Cierra sesión y vuelve a entrar para verlos en tus juegos", on: () => Prefs.mangohud,
               set: v => { Prefs.set("mangohud", v); Quickshell.execDetached(["sh", "-c", 'd="${XDG_CONFIG_HOME:-$HOME/.config}/environment.d"; mkdir -p "$d"; if [ "$1" = 1 ]; then printf "MANGOHUD=1\\n" > "$d/90-anura-mangohud.conf"; else rm -f "$d/90-anura-mangohud.conf"; fi', "mangohud", v ? "1" : "0"]) } }
         ]
         Rectangle {
@@ -129,8 +129,9 @@ PopoverCard {
         width: pop.cardWidth - Theme.space4 * 2
         danger: true
         themeIcon: "process-stop-symbolic"
-        readonly property string what: { const t = pop.front.t || pop.front.c || "la ventana"; return t.length > 28 ? t.slice(0, 27) + "…" : t }
-        text: pop.sure ? "Se pierde lo no guardado. ¿Cerrar?" : "Cerrar a la fuerza «" + what + "»"
+        // el nombre de la app; los juegos no suelen tener uno y se usa el título de su ventana
+        readonly property string what: { const t = DesktopEntries.heuristicLookup(pop.front.c || "")?.name || pop.front.t || pop.front.c || "la ventana"; return t.length > 28 ? t.slice(0, 27) + "…" : t }
+        text: pop.sure ? "Se pierde lo no guardado. ¿Cerrar?" : "Forzar el cierre de «" + what + "»"
         onClicked: {
             if (!pop.sure) { pop.sure = true; return }
             Overlays.close(); Quickshell.execDetached(["anura-matar-juego", pop.front.a])
