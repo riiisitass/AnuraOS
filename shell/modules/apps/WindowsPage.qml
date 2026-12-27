@@ -233,7 +233,7 @@ Column {
         Head { visible: folders.count > 0; text: "Carpetas" }
         Grid {
           id: foldGrid
-          width: parent.width; columns: width > 600 ? 2 : 1; spacing: Theme.space2
+          width: parent.width; columns: width > 1000 ? 3 : width > 600 ? 2 : 1; spacing: Theme.space2
           Repeater {
             id: folders
             model: page.w.current ? page.w.current.carpetas : []
@@ -249,14 +249,19 @@ Column {
           }
         }
         Head { visible: browsers.count > 0; text: "Favoritos del navegador" }
-        Repeater {
-            id: browsers
-            model: page.w.current ? page.w.current.navegadores : []
-            PickRow {
-                required property var modelData
-                icon: "user-bookmarks-symbolic"; title: modelData.t; sub: page.w.count(modelData.n, "favorito", "favoritos") + " · van a LibreWolf"
-                on: !!page.w.picked[modelData.k]
-                onToggled: page.w.toggle(modelData.k)
+        Grid {
+            id: browGrid
+            width: parent.width; columns: width > 1000 ? 2 : 1; spacing: Theme.space2
+            Repeater {
+                id: browsers
+                model: page.w.current ? page.w.current.navegadores : []
+                PickRow {
+                    required property var modelData
+                    width: (browGrid.width - browGrid.spacing * (browGrid.columns - 1)) / browGrid.columns
+                    icon: "user-bookmarks-symbolic"; title: modelData.t; sub: page.w.count(modelData.n, "favorito", "favoritos") + " · van a LibreWolf"
+                    on: !!page.w.picked[modelData.k]
+                    onToggled: page.w.toggle(modelData.k)
+                }
             }
         }
     }
@@ -270,14 +275,19 @@ Column {
             text: page.w.steam ? "Se copian a tu Steam para no descargarlos enteros. Las partidas que no estén en la nube de Steam no vienen con el juego."
                                : "Para traerlos, abre Steam e inicia sesión una vez. Después ciérralo y busca de nuevo."
         }
-        Repeater {
-            model: page.w.games
-            PickRow {
-                required property var modelData
-                icon: "applications-games-symbolic"; title: modelData.n; usable: page.w.steam && !modelData.aqui
-                sub: modelData.aqui ? "Ya está en este equipo" : page.w.human(modelData.b) + (modelData.titulo ? " · " + modelData.titulo : "")
-                on: !!page.w.picked["j" + modelData.id]
-                onToggled: page.w.toggle("j" + modelData.id)
+        Grid {
+            id: gameGrid
+            width: parent.width; columns: width > 1000 ? 2 : 1; spacing: Theme.space2
+            Repeater {
+                model: page.w.games
+                PickRow {
+                    required property var modelData
+                    width: (gameGrid.width - gameGrid.spacing * (gameGrid.columns - 1)) / gameGrid.columns
+                    icon: "applications-games-symbolic"; title: modelData.n; usable: page.w.steam && !modelData.aqui
+                    sub: modelData.aqui ? "Ya está en este equipo" : page.w.human(modelData.b) + (modelData.titulo ? " · " + modelData.titulo : "")
+                    on: !!page.w.picked["j" + modelData.id]
+                    onToggled: page.w.toggle("j" + modelData.id)
+                }
             }
         }
     }

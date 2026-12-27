@@ -903,12 +903,15 @@ AppWindow {
 
             // ════ Perfil ════
             Column {
+                id: pf
+                readonly property bool wide: width >= 1000
+                readonly property real cw: wide ? (width - Theme.space4) / 2 : win.column(width)
                 visible: win.page === "perfil"
-                width: win.column(parent.width); height: visible ? implicitHeight : 0
+                width: parent.width; height: visible ? implicitHeight : 0
                 spacing: Theme.space3
                 SectionTitle { title: "Perfil"; sub: "Tu nombre, tu foto y para qué usas el equipo." }
                 Rectangle {
-                    width: parent.width; height: 168; radius: Theme.radiusLg; color: Theme.cardFill
+                    width: pf.wide ? parent.width : pf.cw; height: 168; radius: Theme.radiusLg; color: Theme.cardFill
                     border.width: 1; border.color: faceDrop.containsDrag ? Theme.accentPurple : Theme.innerBorder
                     // la foto se toca para cambiarla, o se suelta una imagen encima
                     Item {
@@ -971,85 +974,94 @@ AppWindow {
                         onDropped: d => { d.accept(Qt.CopyAction); const u = d.hasUrls && d.urls.length ? String(d.urls[0]) : ""; if (u.startsWith("file://")) Profile.use(decodeURIComponent(u.slice(7))) }
                     }
                 }
-                Label { text: "Así se ve" }
-                Row {
-                    id: seen
-                    width: parent.width; spacing: Theme.space3
-                    readonly property real w: (width - spacing * 2) / 3
-                    // cada muestra usa la foto y el nombre de ahora, también mientras se escribe
-                    component SeenCard: Column {
-                        property string title
-                        default property alias content: seenBox.data
-                        width: seen.w; spacing: Theme.space2
-                        ClippingRectangle {
-                            id: seenBox
-                            width: parent.width; height: 148; radius: Theme.radiusMd; color: Theme.cardFill
-                            border.width: 1; border.color: Theme.innerBorder
-                        }
-                        Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: parent.title; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
-                    }
-                    SeenCard {
-                        id: seenLock
-                        title: "Pantalla de bloqueo"
-                        Image { width: seen.w; height: 148; source: Wallpaper.current ? Paths.url(Wallpaper.current) : ""; sourceSize.width: 640; fillMode: Image.PreserveAspectCrop; asynchronous: true }
-                        Rectangle { width: seen.w; height: 148; color: Qt.rgba(0, 0, 0, 0.28) }
-                        Column {
-                            x: (seen.w - width) / 2; y: 18; width: seen.w - 32; spacing: 6
-                            Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: Qt.formatTime(new Date(), "HH:mm"); color: "white"; font.pixelSize: 24; font.weight: Font.DemiBold }
-                            UserFace { anchors.horizontalCenter: parent.horizontalCenter; size: 40; onPhoto: true }
-                            Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: nameIn.live; color: "white"; font.pixelSize: Theme.labelSize; font.weight: Font.Medium }
-                        }
-                    }
-                    SeenCard {
-                        title: "Menú Inicio"
-                        Grid {
-                            x: (seen.w - width) / 2; y: 18; columns: 5; spacing: 12
-                            Repeater { model: 10; Rectangle { width: 26; height: 26; radius: 8; color: Qt.alpha(Theme.textPrimary, 0.08) } }
-                        }
-                        Rectangle { y: 96; width: seen.w; height: 1; color: Theme.dividerColor }
+                Grid {
+                    width: parent.width; columns: pf.wide ? 2 : 1; spacing: Theme.space4
+                    Column {
+                        width: pf.cw; spacing: Theme.space3
+                        Label { text: "Así se ve"; topPadding: 0 }
                         Row {
-                            x: Theme.space3; y: 106; spacing: Theme.space2
-                            UserFace { size: 30 }
-                            Txt { width: Math.min(implicitWidth, seen.w - 80); anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: nameIn.live; font.weight: Font.Medium }
-                        }
-                    }
-                    SeenCard {
-                        title: "Saludo al abrir el panel de inicio"
-                        Column {
-                            x: Theme.space4; y: 20; width: seen.w - Theme.space4 * 2; spacing: Theme.space3
-                            Txt { width: parent.width; elide: Text.ElideRight; font.pixelSize: Theme.bodySize + 3; font.weight: Font.DemiBold
-                                  readonly property int h: new Date().getHours()
-                                  text: (h < 5 ? "Buenas noches" : h < 12 ? "Buenos días" : h < 20 ? "Buenas tardes" : "Buenas noches") + ", " + nameIn.live }
-                            Row {
-                                spacing: Theme.space2
-                                Rectangle { width: (seen.w - Theme.space4 * 2 - Theme.space2) * 0.55; height: 70; radius: Theme.radiusSm; color: Qt.alpha(Theme.textPrimary, 0.08) }
+                            id: seen
+                            width: parent.width; spacing: Theme.space3
+                            readonly property real w: (width - spacing * 2) / 3
+                            // cada muestra usa la foto y el nombre de ahora, también mientras se escribe
+                            component SeenCard: Column {
+                                property string title
+                                default property alias content: seenBox.data
+                                width: seen.w; spacing: Theme.space2
+                                ClippingRectangle {
+                                    id: seenBox
+                                    width: parent.width; height: 148; radius: Theme.radiusMd; color: Theme.cardFill
+                                    border.width: 1; border.color: Theme.innerBorder
+                                }
+                                Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: parent.title; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+                            }
+                            SeenCard {
+                                id: seenLock
+                                title: "Pantalla de bloqueo"
+                                Image { width: seen.w; height: 148; source: Wallpaper.current ? Paths.url(Wallpaper.current) : ""; sourceSize.width: 640; fillMode: Image.PreserveAspectCrop; asynchronous: true }
+                                Rectangle { width: seen.w; height: 148; color: Qt.rgba(0, 0, 0, 0.28) }
                                 Column {
-                                    spacing: Theme.space2
-                                    Repeater { model: 2; Rectangle { width: (seen.w - Theme.space4 * 2 - Theme.space2) * 0.45; height: (70 - Theme.space2) / 2; radius: Theme.radiusSm; color: Qt.alpha(Theme.textPrimary, 0.08) } }
+                                    x: (seen.w - width) / 2; y: 18; width: seen.w - 32; spacing: 6
+                                    Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: Qt.formatTime(new Date(), "HH:mm"); color: "white"; font.pixelSize: 24; font.weight: Font.DemiBold }
+                                    UserFace { anchors.horizontalCenter: parent.horizontalCenter; size: 40; onPhoto: true }
+                                    Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: nameIn.live; color: "white"; font.pixelSize: Theme.labelSize; font.weight: Font.Medium }
+                                }
+                            }
+                            SeenCard {
+                                title: "Menú Inicio"
+                                Grid {
+                                    x: (seen.w - width) / 2; y: 18; columns: 5; spacing: 12
+                                    Repeater { model: 10; Rectangle { width: 26; height: 26; radius: 8; color: Qt.alpha(Theme.textPrimary, 0.08) } }
+                                }
+                                Rectangle { y: 96; width: seen.w; height: 1; color: Theme.dividerColor }
+                                Row {
+                                    x: Theme.space3; y: 106; spacing: Theme.space2
+                                    UserFace { size: 30 }
+                                    Txt { width: Math.min(implicitWidth, seen.w - 80); anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: nameIn.live; font.weight: Font.Medium }
+                                }
+                            }
+                            SeenCard {
+                                title: "Panel de inicio"
+                                Column {
+                                    x: Theme.space4; y: 20; width: seen.w - Theme.space4 * 2; spacing: Theme.space3
+                                    Txt { width: parent.width; elide: Text.ElideRight; font.pixelSize: Theme.bodySize + 3; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 11; font.weight: Font.DemiBold
+                                          readonly property int h: new Date().getHours()
+                                          text: (h < 5 ? "Buenas noches" : h < 12 ? "Buenos días" : h < 20 ? "Buenas tardes" : "Buenas noches") + ", " + nameIn.live }
+                                    Row {
+                                        spacing: Theme.space2
+                                        Rectangle { width: (seen.w - Theme.space4 * 2 - Theme.space2) * 0.55; height: 70; radius: Theme.radiusSm; color: Qt.alpha(Theme.textPrimary, 0.08) }
+                                        Column {
+                                            spacing: Theme.space2
+                                            Repeater { model: 2; Rectangle { width: (seen.w - Theme.space4 * 2 - Theme.space2) * 0.45; height: (70 - Theme.space2) / 2; radius: Theme.radiusSm; color: Qt.alpha(Theme.textPrimary, 0.08) } }
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
-                }
-                Label { text: "Para qué usas el equipo" }
-                Row {
-                    id: uses
-                    width: parent.width; spacing: Theme.space3
-                    Repeater {
-                        model: [["trabajo", "Trabajo y estudio"], ["gaming", "Gaming"], ["completo", "Completo"]]
-                        PickTile {
-                            id: use
-                            required property var modelData
-                            width: (uses.width - uses.spacing * 2) / 3; height: 142
-                            title: modelData[1]; sub: Pins.profileText[modelData[0]] ?? ""
-                            on: Prefs.profile === modelData[0]
-                            onPicked: { const old = Prefs.profile; if (old === modelData[0]) return; Prefs.set("profile", modelData[0]); Pins.applyProfile(modelData[0], old) }
-                            // las apps que suma a la barra de abajo
-                            Row {
-                                anchors.centerIn: parent; spacing: Theme.space2
-                                Repeater {
-                                    model: (Pins.byProfile[use.modelData[0]] ?? []).length ? Pins.byProfile[use.modelData[0]] : ["librewolf", "anura-archivos", "anura-tienda"]
-                                    Icon { required property string modelData; themeName: modelData; size: 32 }
+                    Column {
+                        width: pf.cw; spacing: Theme.space3
+                        Label { text: "Para qué usas el equipo"; topPadding: 0 }
+                        Row {
+                            id: uses
+                            width: parent.width; spacing: Theme.space3
+                            Repeater {
+                                model: [["trabajo", "Trabajo y estudio"], ["gaming", "Gaming"], ["completo", "Completo"]]
+                                PickTile {
+                                    id: use
+                                    required property var modelData
+                                    width: (uses.width - uses.spacing * 2) / 3; height: pf.wide ? 170 : 142
+                                    title: modelData[1]; sub: Pins.profileText[modelData[0]] ?? ""
+                                    on: Prefs.profile === modelData[0]
+                                    onPicked: { const old = Prefs.profile; if (old === modelData[0]) return; Prefs.set("profile", modelData[0]); Pins.applyProfile(modelData[0], old) }
+                                    // las apps que suma a la barra de abajo
+                                    Row {
+                                        anchors.centerIn: parent; spacing: Theme.space2
+                                        Repeater {
+                                            model: (Pins.byProfile[use.modelData[0]] ?? []).length ? Pins.byProfile[use.modelData[0]] : ["librewolf", "anura-archivos", "anura-tienda"]
+                                            Icon { required property string modelData; themeName: modelData; size: 32 }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -2938,8 +2950,11 @@ AppWindow {
             // ════ Atajos de teclado ════
             Column {
                 id: keysPage
+                property var peek: []        // teclas del atajo de la lista que está bajo el puntero: se encienden en el dibujo
+                readonly property bool wide: width >= 1000
+                readonly property real cw: wide ? (width - Theme.space4) / 2 : win.column(width)
                 visible: win.page === "atajos"
-                width: win.column(parent.width); height: visible ? implicitHeight : 0
+                width: parent.width; height: visible ? implicitHeight : 0
                 spacing: Theme.space3
                 SectionTitle { title: "Atajos de teclado"; sub: "Cambia los atajos de AnuraOS o crea los tuyos para abrir apps y comandos." }
 
@@ -2990,202 +3005,221 @@ AppWindow {
                     }
                 }
 
-                // ── nuevo atajo ──
-                Label { text: "Nuevo atajo" }
-                Rectangle {
-                    width: parent.width; height: newCol.implicitHeight + Theme.space4 * 2
-                    radius: Theme.radiusMd; color: Theme.cardFill; border.width: 1; border.color: Theme.innerBorder
+                Grid {
+                    id: keysGrid
+                    width: parent.width; columns: keysPage.wide ? 2 : 1; spacing: Theme.space4
                     Column {
-                        id: newCol
-                        x: Theme.space4; y: Theme.space4; width: parent.width - Theme.space4 * 2
-                        spacing: Theme.space3
-                        ComboEdit { id: newCombo; mods: ["SUPER"] }
-                        // el teclado: se toca la tecla, y un punto marca las que ya hacen algo con esos modificadores
-                        KeyboardMap {
-                            id: pickMap
-                            readonly property var modNames: ({ "Super": "SUPER", "Ctrl": "CTRL", "Alt": "ALT", "Mayús": "SHIFT" })
-                            width: Math.min(parent.width, 660); anchors.horizontalCenter: parent.horizontalCenter
-                            pickable: true; superName: "Super"; layout: known0 ? Prefs.kbLayout : "us"
-                            readonly property bool known0: rowsOf[Prefs.kbLayout] !== undefined
-                            busy: Shortcuts.usedWith(newCombo.mods)
-                            down: codesOf(newCombo.mods.map(m => Shortcuts.keyLabel(m)).concat([newCombo.key]))
-                            onPicked: name => { const m = modNames[name]; if (!m) newCombo.key = name; else newCombo.mods = newCombo.mods.includes(m) ? newCombo.mods.filter(x => x !== m) : newCombo.mods.concat([m]) }
+                        id: keysSide
+                        width: keysPage.cw; spacing: Theme.space3
+                        // al lado de la lista, el teclado acompaña al bajar (si cabe entero)
+                        transform: Translate {
+                            y: keysPage.wide && keysSide.height <= pageFlick.height ? Math.max(0, Math.min(pageFlick.contentY - keysPage.y - keysGrid.y, keysGrid.height - keysSide.height)) : 0
                         }
-                        Txt {
-                            width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; font.pixelSize: Theme.labelSize; color: Theme.textSecondary
-                            text: pickMap.hovered && pickMap.busy[pickMap.hovered] ? newCombo.mods.map(m => Shortcuts.keyLabel(m)).concat([pickMap.hovered]).join(" + ") + ": " + pickMap.busy[pickMap.hovered]
-                                                                                    : "Toca las teclas del dibujo. Las que tienen un punto ya hacen algo"
-                        }
+                        // ── nuevo atajo ──
+                        Label { text: "Nuevo atajo"; topPadding: 0; height: 36; verticalAlignment: Text.AlignVCenter }
                         Rectangle {
-                            width: parent.width; height: 40; radius: Theme.radiusSm; color: Qt.alpha(Theme.glassBase, 0.4)
-                            border.width: 1; border.color: cmdIn.activeFocus ? Theme.accentPurple : Theme.innerBorder
-                            TextInput {
-                                id: cmdIn
-                                anchors.fill: parent; anchors.leftMargin: Theme.space3; anchors.rightMargin: Theme.space3
-                                verticalAlignment: TextInput.AlignVCenter; clip: true
-                                color: Theme.textPrimary; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize + 1
-                                Txt { anchors.fill: parent; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; visible: cmdIn.text === "" && !cmdIn.activeFocus
-                                      text: "Qué abre: el nombre de una app (o un comando)"; color: Theme.textSecondary; opacity: 0.7 }
-                            }
-                        }
-                        // apps que coinciden con lo escrito: tocar una la elige
-                        Flow {
-                            id: appPick
-                            property var chosen: null
-                            readonly property var found: chosen && chosen.name === cmdIn.text ? [] : Shortcuts.appsLike(cmdIn.text)
-                            visible: found.length > 0; width: parent.width; spacing: Theme.space2
-                            Repeater {
-                                model: appPick.found
+                            width: parent.width; height: newCol.implicitHeight + Theme.space4 * 2
+                            radius: Theme.radiusMd; color: Theme.cardFill; border.width: 1; border.color: Theme.innerBorder
+                            Column {
+                                id: newCol
+                                x: Theme.space4; y: Theme.space4; width: parent.width - Theme.space4 * 2
+                                spacing: Theme.space3
+                                ComboEdit { id: newCombo; mods: ["SUPER"] }
+                                // el teclado: se toca la tecla, y un punto marca las que ya hacen algo con esos modificadores
+                                KeyboardMap {
+                                    id: pickMap
+                                    readonly property var modNames: ({ "Super": "SUPER", "Ctrl": "CTRL", "Alt": "ALT", "Mayús": "SHIFT" })
+                                    width: Math.min(parent.width, 660); anchors.horizontalCenter: parent.horizontalCenter
+                                    pickable: true; superName: "Super"; layout: known0 ? Prefs.kbLayout : "us"
+                                    readonly property bool known0: rowsOf[Prefs.kbLayout] !== undefined
+                                    busy: Shortcuts.usedWith(newCombo.mods)
+                                    down: codesOf(keysPage.peek.length ? keysPage.peek : newCombo.mods.map(m => Shortcuts.keyLabel(m)).concat([newCombo.key]))
+                                    onPicked: name => { const m = modNames[name]; if (!m) newCombo.key = name; else newCombo.mods = newCombo.mods.includes(m) ? newCombo.mods.filter(x => x !== m) : newCombo.mods.concat([m]) }
+                                }
+                                Txt {
+                                    width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; font.pixelSize: Theme.labelSize; color: Theme.textSecondary
+                                    text: pickMap.hovered && pickMap.busy[pickMap.hovered] ? newCombo.mods.map(m => Shortcuts.keyLabel(m)).concat([pickMap.hovered]).join(" + ") + ": " + pickMap.busy[pickMap.hovered]
+                                                                                            : "Toca las teclas del dibujo. Las que tienen un punto ya hacen algo"
+                                }
                                 Rectangle {
-                                    id: ap
-                                    required property var modelData
-                                    width: apRow.implicitWidth + Theme.space3 * 2; height: 36; radius: 18
-                                    color: apH.hovered ? Theme.tonalContainer : Theme.isDark ? Theme.hoverTint : Theme.inkA(0.06)
-                                    Row { id: apRow; anchors.centerIn: parent; spacing: Theme.space2
-                                        Icon { anchors.verticalCenter: parent.verticalCenter; themeName: ap.modelData.icon; size: 20 }
-                                        Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: ap.modelData.name } }
-                                    function take() { appPick.chosen = modelData; cmdIn.text = modelData.name }
-                                    HoverHandler { id: apH; cursorShape: Qt.PointingHandCursor }
-                                    TapHandler { onTapped: ap.take() }
-                                    KeyArea { name: ap.modelData.name; radius: 18; onActivated: ap.take() }
+                                    width: parent.width; height: 40; radius: Theme.radiusSm; color: Qt.alpha(Theme.glassBase, 0.4)
+                                    border.width: 1; border.color: cmdIn.activeFocus ? Theme.accentPurple : Theme.innerBorder
+                                    TextInput {
+                                        id: cmdIn
+                                        anchors.fill: parent; anchors.leftMargin: Theme.space3; anchors.rightMargin: Theme.space3
+                                        verticalAlignment: TextInput.AlignVCenter; clip: true
+                                        color: Theme.textPrimary; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize + 1
+                                        Txt { anchors.fill: parent; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; visible: cmdIn.text === "" && !cmdIn.activeFocus
+                                              text: "Qué abre: el nombre de una app (o un comando)"; color: Theme.textSecondary; opacity: 0.7 }
+                                    }
+                                }
+                                // apps que coinciden con lo escrito: tocar una la elige
+                                Flow {
+                                    id: appPick
+                                    property var chosen: null
+                                    readonly property var found: chosen && chosen.name === cmdIn.text ? [] : Shortcuts.appsLike(cmdIn.text)
+                                    visible: found.length > 0; width: parent.width; spacing: Theme.space2
+                                    Repeater {
+                                        model: appPick.found
+                                        Rectangle {
+                                            id: ap
+                                            required property var modelData
+                                            width: apRow.implicitWidth + Theme.space3 * 2; height: 36; radius: 18
+                                            color: apH.hovered ? Theme.tonalContainer : Theme.isDark ? Theme.hoverTint : Theme.inkA(0.06)
+                                            Row { id: apRow; anchors.centerIn: parent; spacing: Theme.space2
+                                                Icon { anchors.verticalCenter: parent.verticalCenter; themeName: ap.modelData.icon; size: 20 }
+                                                Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: ap.modelData.name } }
+                                            function take() { appPick.chosen = modelData; cmdIn.text = modelData.name }
+                                            HoverHandler { id: apH; cursorShape: Qt.PointingHandCursor }
+                                            TapHandler { onTapped: ap.take() }
+                                            KeyArea { name: ap.modelData.name; radius: 18; onActivated: ap.take() }
+                                        }
+                                    }
+                                }
+                                Row {
+                                    width: parent.width; spacing: Theme.space3
+                                    readonly property string clash: newCombo.key.trim() ? Shortcuts.usedBy(newCombo.combo, "") : ""
+                                    Txt {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: parent.width - addBtn.width - Theme.space3
+                                        text: parent.clash ? "Esa combinación ya la usa: " + parent.clash : newCombo.key.trim() ? "Quedará: " + Shortcuts.pretty(newCombo.combo).join(" + ") : "Elige las teclas y lo que quieres abrir"
+                                        color: parent.clash ? Theme.warning : Theme.textSecondary; elide: Text.ElideRight
+                                    }
+                                    GlassButton {
+                                        id: addBtn
+                                        accent: true; text: "Agregar"
+                                        enabled: newCombo.key.trim() !== "" && cmdIn.text.trim() !== "" && !parent.clash
+                                        opacity: enabled ? 1 : 0.5
+                                        onClicked: { Shortcuts.addCustom(newCombo.combo, appPick.chosen && appPick.chosen.name === cmdIn.text ? Shortcuts.appCmd(appPick.chosen) : cmdIn.text.trim()); appPick.chosen = null; cmdIn.text = ""; newCombo.key = "" }
+                                    }
                                 }
                             }
                         }
-                        Row {
-                            width: parent.width; spacing: Theme.space3
-                            readonly property string clash: newCombo.key.trim() ? Shortcuts.usedBy(newCombo.combo, "") : ""
-                            Txt {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: parent.width - addBtn.width - Theme.space3
-                                text: parent.clash ? "Esa combinación ya la usa: " + parent.clash : newCombo.key.trim() ? "Quedará: " + Shortcuts.pretty(newCombo.combo).join(" + ") : "Elige las teclas y lo que quieres abrir"
-                                color: parent.clash ? Theme.warning : Theme.textSecondary; elide: Text.ElideRight
+                        // ── los míos ──
+                        Label { visible: Shortcuts.custom.length > 0; text: "Tus atajos" }
+                        Repeater {
+                            model: Shortcuts.custom
+                            Rectangle {
+                                required property var modelData
+                                required property int index
+                                width: keysPage.cw; height: 46; radius: Theme.radiusMd; color: Theme.surfaceHigh
+                                border.width: 1; border.color: Theme.innerBorder
+                                Icon { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; themeName: Shortcuts.cmdIcon(modelData.cmd); size: 26 }
+                                Txt { x: Theme.space3 * 2 + 26; anchors.verticalCenter: parent.verticalCenter; width: parent.width * 0.45; text: "Abrir «" + Shortcuts.cmdName(modelData.cmd) + "»"; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                                Row { anchors.right: delMine.left; anchors.rightMargin: Theme.space4; anchors.verticalCenter: parent.verticalCenter; spacing: 4; Repeater { model: Shortcuts.pretty(modelData.combo); Key { required property string modelData; label: modelData } } }
+                                GlassButton { id: delMine; anchors.right: parent.right; anchors.rightMargin: Theme.space2; anchors.verticalCenter: parent.verticalCenter; text: "Quitar"; onClicked: Shortcuts.removeCustom(index) }
+                            }
+                        }
+                    }
+                    Column {
+                        width: keysPage.cw; spacing: Theme.space3
+                        // ── los de fábrica ──
+                        Item {
+                            width: parent.width; height: 36
+                            Label { anchors.verticalCenter: parent.verticalCenter; topPadding: 0; width: parent.width - keyFind.width - (keyReset.visible ? keyReset.width + Theme.space2 : 0); elide: Text.ElideRight; text: "Atajos de AnuraOS" }
+                            Rectangle {
+                                id: keyFind
+                                property alias text: keyFindIn.text
+                                anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                                width: 200; height: 34; radius: 17; color: Theme.surfaceHigh
+                                border.width: 1; border.color: keyFindIn.activeFocus ? Theme.accentPurple : Theme.innerBorder
+                                Icon { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; themeName: "system-search-symbolic"; size: 14; color: Theme.textSecondary }
+                                TextInput {
+                                    id: keyFindIn
+                                    onTextChanged: if (text.trim() !== "") keyTabs.current = 0      // se busca en todos, no solo en la pestaña elegida
+                                    anchors { left: parent.left; leftMargin: Theme.space3 + 14 + Theme.space2; right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                                    clip: true; maximumLength: 40; color: Theme.textPrimary; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize
+                                    Keys.onEscapePressed: e => { if (text !== "") text = ""; else e.accepted = false }
+                                    activeFocusOnTab: true; Accessible.name: "Buscar un atajo"
+                                    Txt { anchors.fill: parent; visible: keyFindIn.text === ""; text: "Buscar un atajo"; color: Theme.textSecondary }
+                                }
                             }
                             GlassButton {
-                                id: addBtn
-                                accent: true; text: "Agregar"
-                                enabled: newCombo.key.trim() !== "" && cmdIn.text.trim() !== "" && !parent.clash
-                                opacity: enabled ? 1 : 0.5
-                                onClicked: { Shortcuts.addCustom(newCombo.combo, appPick.chosen && appPick.chosen.name === cmdIn.text ? Shortcuts.appCmd(appPick.chosen) : cmdIn.text.trim()); appPick.chosen = null; cmdIn.text = ""; newCombo.key = "" }
+                                visible: Shortcuts.changedCount > 0
+                                id: keyReset; anchors { right: keyFind.left; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
+                                text: "Restaurar " + Shortcuts.changedCount; label: "Restaurar los atajos cambiados"
+                                onClicked: { const before = Shortcuts.restoreAll(); Notifs.toast("Atajos restaurados", "Volvieron a ser los de AnuraOS", "input-keyboard-symbolic", { actions: [{ t: "Deshacer", a: () => Shortcuts.putBack(before) }] }) }
                             }
+                            // sin tildes ni mayúsculas, por lo que hace o por sus teclas
+                            function plain(s) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase() }
+                            id: keyList
+                            function hits(g) { const q = plain(keyFind.text.trim()); return Shortcuts.defaults.filter(d => Shortcuts.groupOf(d) === g && (!q || plain(d.label).includes(q) || plain(Shortcuts.pretty(Shortcuts.comboOf(d)).join(" + ")).includes(q))) }
                         }
-                    }
-                }
-                // ── los míos ──
-                Label { visible: Shortcuts.custom.length > 0; text: "Tus atajos" }
-                Repeater {
-                    model: Shortcuts.custom
-                    Rectangle {
-                        required property var modelData
-                        required property int index
-                        width: keysPage.width; height: 46; radius: Theme.radiusMd; color: Theme.surfaceHigh
-                        border.width: 1; border.color: Theme.innerBorder
-                        Icon { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; themeName: Shortcuts.cmdIcon(modelData.cmd); size: 26 }
-                        Txt { x: Theme.space3 * 2 + 26; anchors.verticalCenter: parent.verticalCenter; width: parent.width * 0.45; text: "Abrir «" + Shortcuts.cmdName(modelData.cmd) + "»"; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                        Row { anchors.right: delMine.left; anchors.rightMargin: Theme.space4; anchors.verticalCenter: parent.verticalCenter; spacing: 4; Repeater { model: Shortcuts.pretty(modelData.combo); Key { required property string modelData; label: modelData } } }
-                        GlassButton { id: delMine; anchors.right: parent.right; anchors.rightMargin: Theme.space2; anchors.verticalCenter: parent.verticalCenter; text: "Quitar"; onClicked: Shortcuts.removeCustom(index) }
-                    }
-                }
-                // ── los de fábrica ──
-                Item {
-                    width: parent.width; height: 36
-                    Label { anchors.verticalCenter: parent.verticalCenter; topPadding: 0; width: parent.width - keyFind.width; text: "Atajos de AnuraOS" }
-                    Rectangle {
-                        id: keyFind
-                        property alias text: keyFindIn.text
-                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                        width: 240; height: 34; radius: 17; color: Theme.surfaceHigh
-                        border.width: 1; border.color: keyFindIn.activeFocus ? Theme.accentPurple : Theme.innerBorder
-                        Icon { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; themeName: "system-search-symbolic"; size: 14; color: Theme.textSecondary }
-                        TextInput {
-                            id: keyFindIn
-                            anchors { left: parent.left; leftMargin: Theme.space3 + 14 + Theme.space2; right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
-                            clip: true; maximumLength: 40; color: Theme.textPrimary; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize
-                            Keys.onEscapePressed: e => { if (text !== "") text = ""; else e.accepted = false }
-                            activeFocusOnTab: true; Accessible.name: "Buscar un atajo"
-                            Txt { anchors.fill: parent; visible: keyFindIn.text === ""; text: "Buscar un atajo"; color: Theme.textSecondary }
+                        Item {
+                            width: parent.width; height: 36
+                            SegTabs { id: keyTabs; width: Math.min(parent.width, 660); model: ["Todos", "Abrir", "Ventanas", "Escritorios", "Captura y sonido"]; onPicked: i => current = i }
                         }
-                    }
-                    // sin tildes ni mayúsculas, por lo que hace o por sus teclas
-                    function plain(s) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase() }
-                    id: keyList
-                    function hits(g) { const q = plain(keyFind.text.trim()); return Shortcuts.defaults.filter(d => Shortcuts.groupOf(d) === g && (!q || plain(d.label).includes(q) || plain(Shortcuts.pretty(Shortcuts.comboOf(d)).join(" + ")).includes(q))) }
-                }
-                Item {
-                    width: parent.width; height: 36
-                    SegTabs { id: keyTabs; width: Math.min(parent.width - 190, 620); model: ["Todos", "Abrir", "Ventanas", "Escritorios", "Captura y sonido"]; onPicked: i => current = i }
-                    GlassButton {
-                        visible: Shortcuts.changedCount > 0
-                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                        text: "Restaurar todos (" + Shortcuts.changedCount + ")"
-                        onClicked: { const before = Shortcuts.restoreAll(); Notifs.toast("Atajos restaurados", "Volvieron a ser los de AnuraOS", "input-keyboard-symbolic", { actions: [{ t: "Deshacer", a: () => Shortcuts.putBack(before) }] }) }
-                    }
-                }
-                Txt { visible: !Shortcuts.groups.some((g, i) => (keyTabs.current === 0 || keyTabs.current === i + 1) && keyList.hits(g).length > 0); width: parent.width; text: "Ningún atajo coincide con «" + keyFind.text + "»"; color: Theme.textSecondary }
-                Repeater {
-                  model: Shortcuts.groups
-                  Column {
-                    id: keyGroup
-                    required property string modelData
-                    required property int index
-                    readonly property var items: keyList.hits(modelData)
-                    visible: items.length > 0 && (keyTabs.current === 0 || keyTabs.current === index + 1)
-                    width: keysPage.width; spacing: Theme.space2
-                    Txt { width: parent.width; topPadding: Theme.space2; text: keyGroup.modelData; color: Theme.textSecondary; font.weight: Font.DemiBold }
-                    // un grupo es una sola tarjeta con sus filas, no una pila de tarjetas sueltas
-                    Rectangle {
-                    width: parent.width; height: krCol.height; radius: Theme.radiusMd; color: Theme.cardFill
-                    Column {
-                    id: krCol
-                    width: parent.width
-                    Repeater {
-                    model: keyGroup.items
-                    Item {
-                        id: kr
-                        required property var modelData
-                        required property int index
-                        property bool editing: false
-                        readonly property string cur: Shortcuts.comboOf(modelData)
-                        readonly property bool changed: modelData.combo in Shortcuts.overrides
-                        width: keysPage.width; height: editing ? 46 + editRow.height + Theme.space3 : 46
-                        Rectangle { visible: kr.index > 0; x: Theme.space4; width: parent.width - Theme.space4 * 2; height: 1; color: Theme.dividerColor }
-                        Rectangle { visible: krH.hovered && !kr.editing; anchors { fill: parent; margins: 3 } radius: Theme.radiusSm; color: Qt.alpha(Theme.textPrimary, 0.05) }
-                        HoverHandler { id: krH }
-                        // cambiado por ti
-                        Rectangle { visible: kr.changed; x: 6; y: 20; width: 6; height: 6; radius: 3; color: Theme.accentSolid }
-                        Txt { x: Theme.space4; y: 23 - height / 2; width: parent.width * 0.45; text: modelData.label; elide: Text.ElideRight }
-                        Row {
-                            anchors.right: parent.right; anchors.rightMargin: Theme.space2; y: 5; height: 36
-                            spacing: Theme.space3
-                            Txt { visible: kr.cur === ""; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "Desactivado"; color: Theme.textSecondary }
-                            Row {
-                                visible: kr.cur !== ""; anchors.verticalCenter: parent.verticalCenter; spacing: 4
-                                Repeater { model: Shortcuts.pretty(kr.cur); Key { required property string modelData; label: modelData } }
+                        Txt { visible: !Shortcuts.groups.some((g, i) => (keyTabs.current === 0 || keyTabs.current === i + 1) && keyList.hits(g).length > 0); width: parent.width; text: "Ningún atajo coincide con «" + keyFind.text + "»"; color: Theme.textSecondary }
+                        Repeater {
+                          model: Shortcuts.groups
+                          Column {
+                            id: keyGroup
+                            required property string modelData
+                            required property int index
+                            readonly property var items: keyList.hits(modelData)
+                            visible: items.length > 0 && (keyTabs.current === 0 || keyTabs.current === index + 1)
+                            width: keysPage.cw; spacing: Theme.space2
+                            Txt { width: parent.width; topPadding: Theme.space2; text: keyGroup.modelData; color: Theme.textSecondary; font.weight: Font.DemiBold }
+                            // un grupo es una sola tarjeta con sus filas, no una pila de tarjetas sueltas
+                            Rectangle {
+                            width: parent.width; height: krCol.height; radius: Theme.radiusMd; color: Theme.cardFill
+                            Column {
+                            id: krCol
+                            width: parent.width
+                            Repeater {
+                            model: keyGroup.items
+                            Item {
+                                id: kr
+                                required property var modelData
+                                required property int index
+                                property bool editing: false
+                                                    // dos atajos seguidos para lo mismo
+                                                    readonly property bool again: index > 0 && keyGroup.items[index - 1]?.label === modelData.label
+                                readonly property string cur: Shortcuts.comboOf(modelData)
+                                readonly property bool changed: modelData.combo in Shortcuts.overrides
+                                width: keysPage.cw; height: editing ? 46 + editRow.height + Theme.space3 : 46
+                                Rectangle { visible: kr.index > 0; x: Theme.space4; width: parent.width - Theme.space4 * 2; height: 1; color: Theme.dividerColor }
+                                Rectangle { visible: krH.hovered && !kr.editing; anchors { fill: parent; margins: 3 } radius: Theme.radiusSm; color: Qt.alpha(Theme.textPrimary, 0.05) }
+                                HoverHandler { id: krH; onHoveredChanged: { const p = Shortcuts.pretty(kr.cur || ""); if (hovered) keysPage.peek = p; else if (String(keysPage.peek) === String(p)) keysPage.peek = [] } }
+                                // cambiado por ti
+                                Rectangle { visible: kr.changed; x: 6; y: 20; width: 6; height: 6; radius: 3; color: Theme.accentSolid }
+                                Txt { x: Theme.space4; y: 23 - height / 2; width: krSide.x - x - Theme.space3; text: kr.again ? "También con" : modelData.label; color: kr.again ? Theme.textSecondary : Theme.textPrimary; elide: Text.ElideRight }
+                                Row {
+                                    id: krSide
+                                    anchors.right: parent.right; anchors.rightMargin: Theme.space2; y: 5; height: 36
+                                    spacing: Theme.space3
+                                    Txt { visible: kr.cur === ""; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "Desactivado"; color: Theme.textSecondary }
+                                    Row {
+                                        visible: kr.cur !== ""; anchors.verticalCenter: parent.verticalCenter; spacing: 4
+                                        Repeater { model: Shortcuts.pretty(kr.cur); Key { required property string modelData; label: modelData } }
+                                    }
+                                    GlassButton { visible: kr.changed && !kr.editing; text: "Restaurar"; onClicked: Shortcuts.restore(kr.modelData.combo) }
+                                    GlassButton { visible: !kr.editing; text: "Cambiar"; onClicked: { editC.setFrom(kr.cur || kr.modelData.combo); kr.editing = true } }
+                                }
+                                Column {
+                                    id: editRow
+                                    visible: kr.editing
+                                    x: Theme.space4; y: 46
+                                    width: parent.width - Theme.space4 * 2
+                                    spacing: Theme.space2
+                                    ComboEdit { id: editC }
+                                    Row {
+                                        spacing: Theme.space2
+                                        readonly property string clash: editC.key.trim() ? Shortcuts.usedBy(editC.combo, kr.modelData.combo) : ""
+                                        GlassButton { accent: true; text: "Guardar"; enabled: editC.key.trim() !== "" && !parent.clash; opacity: enabled ? 1 : 0.5
+                                                      onClicked: { Shortcuts.setOverride(kr.modelData.combo, editC.combo); kr.editing = false } }
+                                        GlassButton { text: "Desactivar"; onClicked: { Shortcuts.setOverride(kr.modelData.combo, ""); kr.editing = false } }
+                                        GlassButton { text: "Cancelar"; onClicked: kr.editing = false }
+                                        Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; visible: parent.clash !== ""; text: "Ya la usa: " + parent.clash; color: Theme.warning }
+                                    }
+                                }
                             }
-                            GlassButton { visible: kr.changed && !kr.editing; text: "Restaurar"; onClicked: Shortcuts.restore(kr.modelData.combo) }
-                            GlassButton { visible: !kr.editing; text: "Cambiar"; onClicked: { editC.setFrom(kr.cur || kr.modelData.combo); kr.editing = true } }
-                        }
-                        Column {
-                            id: editRow
-                            visible: kr.editing
-                            x: Theme.space4; y: 46
-                            width: parent.width - Theme.space4 * 2
-                            spacing: Theme.space2
-                            ComboEdit { id: editC }
-                            Row {
-                                spacing: Theme.space2
-                                readonly property string clash: editC.key.trim() ? Shortcuts.usedBy(editC.combo, kr.modelData.combo) : ""
-                                GlassButton { accent: true; text: "Guardar"; enabled: editC.key.trim() !== "" && !parent.clash; opacity: enabled ? 1 : 0.5
-                                              onClicked: { Shortcuts.setOverride(kr.modelData.combo, editC.combo); kr.editing = false } }
-                                GlassButton { text: "Desactivar"; onClicked: { Shortcuts.setOverride(kr.modelData.combo, ""); kr.editing = false } }
-                                GlassButton { text: "Cancelar"; onClicked: kr.editing = false }
-                                Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; visible: parent.clash !== ""; text: "Ya la usa: " + parent.clash; color: Theme.warning }
                             }
+                            }
+                            }
+                          }
                         }
                     }
-                    }
-                    }
-                    }
-                  }
                 }
             }
 
@@ -3940,8 +3974,10 @@ AppWindow {
             // ════ Salud del sistema: «ribbit doctor» a la vista y las reparaciones de siempre ════
             Column {
                 id: salud
+                readonly property bool wide: width >= 1000
+                readonly property real cw: wide ? (width - Theme.space4) / 2 : win.column(width)
                 visible: win.page === "salud"
-                width: win.column(parent.width); height: visible ? implicitHeight : 0
+                width: parent.width; height: visible ? implicitHeight : 0
                 spacing: Theme.space3
                 property var checks: []          // [{ s: ok|warn|err, n: nombre, d: detalle }]
                 property string when: ""
@@ -4003,7 +4039,7 @@ AppWindow {
 
                 // resumen: un círculo con el estado y la cuenta de avisos
                 Rectangle {
-                    width: parent.width; height: 96; radius: Theme.radiusMd
+                    width: salud.wide ? parent.width : salud.cw; height: 96; radius: Theme.radiusMd
                     color: Theme.glassElevated; border.width: 1; border.color: Theme.innerBorder
                     readonly property color tone: salud.nErr ? Theme.error : salud.nWarn ? Theme.warning : Theme.success
                     Rectangle {
@@ -4044,237 +4080,245 @@ AppWindow {
                     }
                 }
 
-                // cada comprobación: punto de color, nombre y detalle; lo que está bien, en dos columnas
-                Flow {
-                    width: parent.width
-                    spacing: 6
-                    opacity: docProc.running ? 0.55 : 1
-                    Behavior on opacity { NumberAnimation { duration: Motion.fast } }
-                    Repeater {
-                        // lo que está bien queda plegado: así «Reparar» se ve sin bajar
-                        model: salud.showOk ? salud.sorted : salud.sorted.filter(c => c.s === "err" || c.s === "warn")
-                        Rectangle {
-                            id: chk
-                            required property var modelData
-                            required property int index
-                            readonly property color tone: modelData.s === "err" ? Theme.error : modelData.s === "warn" ? Theme.warning
-                                                        : modelData.s === "na" ? Qt.alpha(Theme.textSecondary, 0.5) : Theme.success
-                            width: modelData.s === "err" || modelData.s === "warn" || parent.width < 640 ? parent.width : (parent.width - 6) / 2; height: 52; radius: Theme.radiusXs + 4
-                            color: modelData.s === "ok" || modelData.s === "na" ? Theme.cardFill : Qt.alpha(tone, 0.10)
-                            // entrada en cascada al llegar los resultados
-                            opacity: 0
-                            Component.onCompleted: appear.start()
-                            NumberAnimation on opacity { id: appear; running: false; to: 1; duration: Motion.fast + Math.min(chk.index, 12) * 25; easing.type: Motion.fastEasing }
-                            Rectangle { x: Theme.space4; anchors.verticalCenter: parent.verticalCenter; width: 10; height: 10; radius: 5; color: chk.tone }
-                            Column {
-                                x: Theme.space4 + 10 + Theme.space3
-                                width: parent.width - x - Theme.space4 - (whatIs.visible ? whatIs.width + Theme.space3 : 0)
-                                anchors.verticalCenter: parent.verticalCenter
-                                spacing: 1
-                                Txt { width: parent.width; text: chk.modelData.n; font.weight: Font.Medium }
-                                Txt { width: parent.width; text: chk.modelData.d; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
-                            }
-                            GlassButton {
-                                id: whatIs
-                                visible: chk.modelData.s === "err" || chk.modelData.s === "warn"
-                                anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
-                                height: 32; text: "¿Qué significa?"; label: "Preguntar a Ribbit qué significa " + chk.modelData.n
-                                onClicked: Ribbit.explainCheck(chk.modelData.raw, chk.modelData.rawD)
-                            }
-                        }
-                    }
-                }
-
-                // desplegar / plegar lo que está bien
-                Rectangle {
-                    visible: salud.nFine > 0
-                    width: parent.width; height: 40; radius: Theme.radiusXs + 4
-                    color: okArea.containsMouse ? Theme.hoverTint : "transparent"
-                    Row {
-                        anchors.centerIn: parent
-                        spacing: Theme.space2
-                        Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: 4; color: Theme.success }
-                        Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; color: Theme.textSecondary
-                              text: salud.showOk ? "Ocultar lo que está bien" : (salud.nFine === 1 ? "Ver 1 comprobación que está bien" : "Ver las " + salud.nFine + " comprobaciones que están bien") }
-                        Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "pan-down-symbolic"; size: 14
-                               rotation: salud.showOk ? 180 : 0; Behavior on rotation { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } } }
-                    }
-                    MouseArea { id: okArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: salud.showOk = !salud.showOk }
-                    KeyArea { gap: 0; name: salud.showOk ? "Ocultar lo que está bien" : "Ver lo que está bien"; onActivated: salud.showOk = !salud.showOk }
-                }
-
-                Label { text: "Reparar" }
-                Row {
-                    id: fixes
-                    width: parent.width; spacing: Theme.space3
-                    Repeater {
-                        model: [
-                            { i: "user-trash-full-symbolic", t: "Liberar espacio", d: "Borra descargas del sistema, programas sin uso, registros y puntos antiguos", b: "Limpiar", id: "tarea:limpiar", a: () => StoreTask.cleanup() },
-                            { i: "system-reboot-symbolic", t: "Reparar el arranque", d: "Si Windows se puso primero y AnuraOS ya no arranca solo", b: "Reparar", id: "tarea:arranque", a: () => StoreTask.repairBoot() },
-                            { i: "video-display-symbolic", t: "Reparar los drivers", d: "Si fallan la pantalla, el HDMI o los juegos: actualiza y reinstala los de tu gráfica", b: "Reparar", id: "tarea:drivers", a: () => StoreTask.repairDrivers() }
-                        ]
-                        Rectangle {
-                            id: fix
-                            required property var modelData
-                            readonly property bool busy: StoreTask.busyId === modelData.id
-                            width: (fixes.width - fixes.spacing * 2) / 3; height: 186; radius: Theme.radiusMd
-                            color: Theme.cardFill
-                            Rectangle {
-                                id: fixIc
-                                x: Theme.space4; y: Theme.space4
-                                width: 36; height: 36; radius: 12; color: Theme.tonalContainer
-                                Icon { anchors.centerIn: parent; themeName: fix.modelData.i; size: 20 }
-                            }
-                            Txt { anchors { left: fixIc.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space3; verticalCenter: fixIc.verticalCenter }
-                                  text: fix.modelData.t; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                            Txt { x: Theme.space4; y: 62; width: parent.width - Theme.space4 * 2; text: fix.modelData.d; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight }
-                            GlassButton {
-                                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: Theme.space3 }
-                                text: fix.busy ? Math.round(StoreTask.progress * 100) + " %" : StoreTask.isQueued(fix.modelData.id) ? "En cola" : fix.modelData.b
-                                label: fix.modelData.t
-                                onClicked: if (!fix.busy) fix.modelData.a()
+                Grid {
+                    width: parent.width; columns: salud.wide ? 2 : 1; spacing: Theme.space4
+                    Column {
+                        width: salud.cw; spacing: Theme.space3
+                        // cada comprobación: punto de color, nombre y detalle; lo que está bien, en dos columnas
+                        Flow {
+                            width: parent.width
+                            spacing: 6
+                            opacity: docProc.running ? 0.55 : 1
+                            Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+                            Repeater {
+                                // lo que está bien queda plegado: así «Reparar» se ve sin bajar
+                                model: salud.showOk ? salud.sorted : salud.sorted.filter(c => c.s === "err" || c.s === "warn")
+                                Rectangle {
+                                    id: chk
+                                    required property var modelData
+                                    required property int index
+                                    readonly property color tone: modelData.s === "err" ? Theme.error : modelData.s === "warn" ? Theme.warning
+                                                                : modelData.s === "na" ? Qt.alpha(Theme.textSecondary, 0.5) : Theme.success
+                                    width: modelData.s === "err" || modelData.s === "warn" || parent.width < 640 ? parent.width : (parent.width - 6) / 2; height: 52; radius: Theme.radiusXs + 4
+                                    color: modelData.s === "ok" || modelData.s === "na" ? Theme.cardFill : Qt.alpha(tone, 0.10)
+                                    // entrada en cascada al llegar los resultados
+                                    opacity: 0
+                                    Component.onCompleted: appear.start()
+                                    NumberAnimation on opacity { id: appear; running: false; to: 1; duration: Motion.fast + Math.min(chk.index, 12) * 25; easing.type: Motion.fastEasing }
+                                    Rectangle { x: Theme.space4; anchors.verticalCenter: parent.verticalCenter; width: 10; height: 10; radius: 5; color: chk.tone }
+                                    Column {
+                                        x: Theme.space4 + 10 + Theme.space3
+                                        width: parent.width - x - Theme.space4 - (whatIs.visible ? whatIs.width + Theme.space3 : 0)
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        spacing: 1
+                                        Txt { width: parent.width; text: chk.modelData.n; font.weight: Font.Medium }
+                                        Txt { width: parent.width; text: chk.modelData.d; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+                                    }
+                                    GlassButton {
+                                        id: whatIs
+                                        visible: chk.modelData.s === "err" || chk.modelData.s === "warn"
+                                        anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                                        height: 32; text: "¿Qué significa?"; label: "Preguntar a Ribbit qué significa " + chk.modelData.n
+                                        onClicked: Ribbit.explainCheck(chk.modelData.raw, chk.modelData.rawD)
+                                    }
+                                }
                             }
                         }
-                    }
-                }
-                Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 2
-                      text: "Piden tu contraseña y avisan al terminar." }
 
-                // ── Puntos de restauración: las instantáneas de Btrfs, sin terminal ──
-                Process {
-                    id: snapProc
-                    command: ["ribbit", "snapshots", "--tsv"]
-                    stdout: StdioCollector { onStreamFinished: salud.points = text.split("\n").filter(l => l.indexOf("\t") > 0).map(l => l.split("\t"))
-                        .filter(f => f[2] !== "post" && !/^writable copy/i.test(f[3] || "")).map(f => ({ id: f[0], when: salud.human(f[1]), name: salud.pointName(f[3] || "") })).reverse() }
-                    // el servicio de snapper se apaga solo y a veces no contesta a la primera: se reintenta, y si no
-                    // se pudo leer se dice, en vez de mostrar que no hay puntos
-                    property int tries: 0
-                    onExited: code => {
-                        salud.pointsFailed = code !== 0
-                        if (code !== 0 && ++tries < 4) { pointsAgain.restart(); return }
-                        tries = 0; salud.pointsRead = true
-                    }
-                }
-                Timer { id: pointsAgain; interval: 1500; onTriggered: snapProc.running = true }
-                Process {
-                    id: newPoint
-                    command: ["ribbit", "snapshots", "crear"]
-                    onExited: code => {
-                        if (code === 0) Notifs.toast("Punto creado", "Si algo sale mal, puedes volver a este momento", "emblem-ok-symbolic")
-                        else Notifs.toast("No se pudo crear el punto", "Revisa que quede espacio en el disco", "dialog-warning-symbolic")
-                        snapProc.running = true
-                    }
-                }
-                Timer { id: pointDisarm; interval: 6000; onTriggered: salud.pointArmed = "" }
-                Connections { target: StoreTask; function onFinished() { if (win.page === "salud") snapProc.running = true } }
-                Item {
-                    width: parent.width; height: 36
-                    Label { anchors { left: parent.left; verticalCenter: parent.verticalCenter } text: "Puntos de restauración" }
-                    GlassButton {
-                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                        themeIcon: "list-add-symbolic"; text: newPoint.running ? "Creando…" : "Crear punto ahora"
-                        onClicked: if (!newPoint.running) newPoint.running = true
-                    }
-                }
-                Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 3
-                      text: "Se crea uno solo antes de instalar o actualizar. Al volver a un punto cambian los programas y la configuración del sistema; tu carpeta personal (documentos, fotos y juegos) no se toca." }
-                Rectangle {
-                    visible: StoreTask.rebootPending
-                    width: parent.width; height: 56; radius: Theme.radiusXs + 4; color: Qt.alpha(Theme.success, 0.14)
-                    Txt { anchors { left: parent.left; leftMargin: Theme.space4; right: rbBtn.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
-                          text: "Listo. El cambio se aplica al reiniciar"; font.weight: Font.Medium }
-                    GlassButton { id: rbBtn; anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
-                                  accent: true; text: "Reiniciar ahora"; onClicked: Quickshell.execDetached(["systemctl", "reboot"]) }
-                }
-                Rectangle {
-                    visible: salud.pointsRead && !salud.points.length
-                    width: parent.width; height: 72; radius: Theme.radiusMd; color: Theme.cardFill
-                    Rectangle {
-                        id: noPt
-                        x: Theme.space4; anchors.verticalCenter: parent.verticalCenter
-                        width: 40; height: 40; radius: 20; color: Qt.alpha(salud.pointsFailed ? Theme.warning : Theme.accentPurple, 0.18)
-                        Icon { anchors.centerIn: parent; themeName: salud.pointsFailed ? "dialog-warning-symbolic" : "document-open-recent-symbolic"; size: 20 }
+                        // desplegar / plegar lo que está bien
+                        Rectangle {
+                            visible: salud.nFine > 0
+                            width: parent.width; height: 40; radius: Theme.radiusXs + 4
+                            color: okArea.containsMouse ? Theme.hoverTint : "transparent"
+                            Row {
+                                anchors.centerIn: parent
+                                spacing: Theme.space2
+                                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: 4; color: Theme.success }
+                                Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; color: Theme.textSecondary
+                                      text: salud.showOk ? "Ocultar lo que está bien" : (salud.nFine === 1 ? "Ver 1 comprobación que está bien" : "Ver las " + salud.nFine + " comprobaciones que están bien") }
+                                Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "pan-down-symbolic"; size: 14
+                                       rotation: salud.showOk ? 180 : 0; Behavior on rotation { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } } }
+                            }
+                            MouseArea { id: okArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: salud.showOk = !salud.showOk }
+                            KeyArea { gap: 0; name: salud.showOk ? "Ocultar lo que está bien" : "Ver lo que está bien"; onActivated: salud.showOk = !salud.showOk }
+                        }
+
+                        Label { text: "Reparar" }
+                        Row {
+                            id: fixes
+                            width: parent.width; spacing: Theme.space3
+                            Repeater {
+                                model: [
+                                    { i: "user-trash-full-symbolic", t: "Liberar espacio", d: "Borra descargas del sistema, programas sin uso, registros y puntos antiguos", b: "Limpiar", id: "tarea:limpiar", a: () => StoreTask.cleanup() },
+                                    { i: "system-reboot-symbolic", t: "Reparar el arranque", d: "Si Windows se puso primero y AnuraOS ya no arranca solo", b: "Reparar", id: "tarea:arranque", a: () => StoreTask.repairBoot() },
+                                    { i: "video-display-symbolic", t: "Reparar los drivers", d: "Si fallan la pantalla, el HDMI o los juegos: actualiza y reinstala los de tu gráfica", b: "Reparar", id: "tarea:drivers", a: () => StoreTask.repairDrivers() }
+                                ]
+                                Rectangle {
+                                    id: fix
+                                    required property var modelData
+                                    readonly property bool busy: StoreTask.busyId === modelData.id
+                                    width: (fixes.width - fixes.spacing * 2) / 3; height: 186; radius: Theme.radiusMd
+                                    color: Theme.cardFill
+                                    Rectangle {
+                                        id: fixIc
+                                        x: Theme.space4; y: Theme.space4
+                                        width: 36; height: 36; radius: 12; color: Theme.tonalContainer
+                                        Icon { anchors.centerIn: parent; themeName: fix.modelData.i; size: 20 }
+                                    }
+                                    Txt { anchors { left: fixIc.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space3; verticalCenter: fixIc.verticalCenter }
+                                          text: fix.modelData.t; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                                    Txt { x: Theme.space4; y: 62; width: parent.width - Theme.space4 * 2; text: fix.modelData.d; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight }
+                                    GlassButton {
+                                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: Theme.space3 }
+                                        text: fix.busy ? Math.round(StoreTask.progress * 100) + " %" : StoreTask.isQueued(fix.modelData.id) ? "En cola" : fix.modelData.b
+                                        label: fix.modelData.t
+                                        onClicked: if (!fix.busy) fix.modelData.a()
+                                    }
+                                }
+                            }
+                        }
+                        Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 2
+                              text: "Piden tu contraseña y avisan al terminar." }
                     }
                     Column {
-                        anchors { left: noPt.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
-                        Txt { width: parent.width; font.weight: Font.Medium; text: salud.pointsFailed ? "No se pudieron leer los puntos" : "Todavía no hay puntos guardados" }
-                        Txt { width: parent.width; elide: Text.ElideRight; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1
-                              text: salud.pointsFailed ? "Vuelve a entrar a esta página para intentarlo otra vez" : "El primero se guarda solo al instalar o actualizar algo, o créalo ahora" }
-                    }
-                }
-                Repeater {
-                    model: salud.allPoints ? salud.points : salud.points.slice(0, 4)
-                    Rectangle {
-                        required property var modelData
-                        required property int index
-                        readonly property bool armed: salud.pointArmed === modelData.id
-                        readonly property int shownCount: salud.allPoints ? salud.points.length : Math.min(4, salud.points.length)
-                        // línea de tiempo: el más nuevo arriba
-                        Rectangle { visible: parent.index < parent.shownCount - 1; x: -20; y: parent.height / 2; width: 2; height: parent.height + Theme.space3; color: Qt.alpha(Theme.textPrimary, 0.16) }
-                        Rectangle { x: -25; anchors.verticalCenter: parent.verticalCenter; width: 12; height: 12; radius: 6; color: parent.armed ? Theme.warning : parent.index ? Theme.textSecondary : Theme.accentSolid }
-                        x: 32
-                        width: salud.width - 32; height: 56; radius: Theme.radiusXs + 4
-                        color: armed ? Qt.alpha(Theme.warning, 0.12) : Theme.cardFill
-                        Column {
-                            anchors { left: parent.left; leftMargin: Theme.space4; right: ptBtn.left; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
-                            spacing: 1
-                            Txt { width: parent.width; text: modelData.name; font.weight: Font.Medium; elide: Text.ElideRight }
-                            Txt { width: parent.width; text: parent.parent.armed ? "El sistema vuelve a este momento al reiniciar" : modelData.when; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+                        width: salud.cw; spacing: Theme.space3
+                        // ── Puntos de restauración: las instantáneas de Btrfs, sin terminal ──
+                        Process {
+                            id: snapProc
+                            command: ["ribbit", "snapshots", "--tsv"]
+                            stdout: StdioCollector { onStreamFinished: salud.points = text.split("\n").filter(l => l.indexOf("\t") > 0).map(l => l.split("\t"))
+                                .filter(f => f[2] !== "post" && !/^writable copy/i.test(f[3] || "")).map(f => ({ id: f[0], when: salud.human(f[1]), name: salud.pointName(f[3] || "") })).reverse() }
+                            // el servicio de snapper se apaga solo y a veces no contesta a la primera: se reintenta, y si no
+                            // se pudo leer se dice, en vez de mostrar que no hay puntos
+                            property int tries: 0
+                            onExited: code => {
+                                salud.pointsFailed = code !== 0
+                                if (code !== 0 && ++tries < 4) { pointsAgain.restart(); return }
+                                tries = 0; salud.pointsRead = true
+                            }
+                        }
+                        Timer { id: pointsAgain; interval: 1500; onTriggered: snapProc.running = true }
+                        Process {
+                            id: newPoint
+                            command: ["ribbit", "snapshots", "crear"]
+                            onExited: code => {
+                                if (code === 0) Notifs.toast("Punto creado", "Si algo sale mal, puedes volver a este momento", "emblem-ok-symbolic")
+                                else Notifs.toast("No se pudo crear el punto", "Revisa que quede espacio en el disco", "dialog-warning-symbolic")
+                                snapProc.running = true
+                            }
+                        }
+                        Timer { id: pointDisarm; interval: 6000; onTriggered: salud.pointArmed = "" }
+                        Connections { target: StoreTask; function onFinished() { if (win.page === "salud") snapProc.running = true } }
+                        Item {
+                            width: parent.width; height: 36
+                            Label { topPadding: 0; anchors { left: parent.left; verticalCenter: parent.verticalCenter } text: "Puntos de restauración" }
+                            GlassButton {
+                                anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                                themeIcon: "list-add-symbolic"; text: newPoint.running ? "Creando…" : "Crear punto ahora"
+                                onClicked: if (!newPoint.running) newPoint.running = true
+                            }
+                        }
+                        Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 3
+                              text: "Se crea uno solo antes de instalar o actualizar. Al volver a un punto cambian los programas y la configuración del sistema; tu carpeta personal (documentos, fotos y juegos) no se toca." }
+                        Rectangle {
+                            visible: StoreTask.rebootPending
+                            width: parent.width; height: 56; radius: Theme.radiusXs + 4; color: Qt.alpha(Theme.success, 0.14)
+                            Txt { anchors { left: parent.left; leftMargin: Theme.space4; right: rbBtn.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                                  text: "Listo. El cambio se aplica al reiniciar"; font.weight: Font.Medium }
+                            GlassButton { id: rbBtn; anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                                          accent: true; text: "Reiniciar ahora"; onClicked: Quickshell.execDetached(["systemctl", "reboot"]) }
+                        }
+                        Rectangle {
+                            visible: salud.pointsRead && !salud.points.length
+                            width: parent.width; height: 72; radius: Theme.radiusMd; color: Theme.cardFill
+                            Rectangle {
+                                id: noPt
+                                x: Theme.space4; anchors.verticalCenter: parent.verticalCenter
+                                width: 40; height: 40; radius: 20; color: Qt.alpha(salud.pointsFailed ? Theme.warning : Theme.accentPurple, 0.18)
+                                Icon { anchors.centerIn: parent; themeName: salud.pointsFailed ? "dialog-warning-symbolic" : "document-open-recent-symbolic"; size: 20 }
+                            }
+                            Column {
+                                anchors { left: noPt.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
+                                Txt { width: parent.width; font.weight: Font.Medium; text: salud.pointsFailed ? "No se pudieron leer los puntos" : "Todavía no hay puntos guardados" }
+                                Txt { width: parent.width; elide: Text.ElideRight; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1
+                                      text: salud.pointsFailed ? "Vuelve a entrar a esta página para intentarlo otra vez" : "El primero se guarda solo al instalar o actualizar algo, o créalo ahora" }
+                            }
+                        }
+                        Repeater {
+                            model: salud.allPoints ? salud.points : salud.points.slice(0, 4)
+                            Rectangle {
+                                required property var modelData
+                                required property int index
+                                readonly property bool armed: salud.pointArmed === modelData.id
+                                readonly property int shownCount: salud.allPoints ? salud.points.length : Math.min(4, salud.points.length)
+                                // línea de tiempo: el más nuevo arriba
+                                Rectangle { visible: parent.index < parent.shownCount - 1; x: -20; y: parent.height / 2; width: 2; height: parent.height + Theme.space3; color: Qt.alpha(Theme.textPrimary, 0.16) }
+                                Rectangle { x: -25; anchors.verticalCenter: parent.verticalCenter; width: 12; height: 12; radius: 6; color: parent.armed ? Theme.warning : parent.index ? Theme.textSecondary : Theme.accentSolid }
+                                x: 32
+                                width: salud.width - 32; height: 56; radius: Theme.radiusXs + 4
+                                color: armed ? Qt.alpha(Theme.warning, 0.12) : Theme.cardFill
+                                Column {
+                                    anchors { left: parent.left; leftMargin: Theme.space4; right: ptBtn.left; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
+                                    spacing: 1
+                                    Txt { width: parent.width; text: modelData.name; font.weight: Font.Medium; elide: Text.ElideRight }
+                                    Txt { width: parent.width; text: parent.parent.armed ? "El sistema vuelve a este momento al reiniciar" : modelData.when; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+                                }
+                                GlassButton {
+                                    id: ptBtn
+                                    anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                                    danger: parent.armed
+                                    text: StoreTask.busyId === "tarea:punto" ? "Restaurando…" : parent.armed ? "Toca otra vez" : "Restaurar"
+                                    label: "Restaurar: " + modelData.name + ", " + modelData.when
+                                    onClicked: {
+                                        if (StoreTask.busyId === "tarea:punto") return
+                                        if (!parent.armed) { salud.pointArmed = modelData.id; pointDisarm.restart(); return }
+                                        salud.pointArmed = ""; StoreTask.restorePoint(modelData.id)
+                                    }
+                                }
+                            }
                         }
                         GlassButton {
-                            id: ptBtn
-                            anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
-                            danger: parent.armed
-                            text: StoreTask.busyId === "tarea:punto" ? "Restaurando…" : parent.armed ? "Toca otra vez" : "Restaurar"
-                            label: "Restaurar: " + modelData.name + ", " + modelData.when
-                            onClicked: {
-                                if (StoreTask.busyId === "tarea:punto") return
-                                if (!parent.armed) { salud.pointArmed = modelData.id; pointDisarm.restart(); return }
-                                salud.pointArmed = ""; StoreTask.restorePoint(modelData.id)
+                            visible: salud.points.length > 4
+                            text: salud.allPoints ? "Ver menos" : "Ver los " + salud.points.length + " puntos"
+                            onClicked: salud.allPoints = !salud.allPoints
+                        }
+
+                        // respaldo del entorno: ajustes, dock, fondo y lista de apps en un archivo
+                        Process {
+                            id: respProc
+                            property string out: ""
+                            command: ["sh", "-c", 'f="$HOME/anura-respaldo-$(date +%F).tar.gz"; ribbit respaldo exportar "$f" >/dev/null 2>&1 && echo "$f"']
+                            stdout: StdioCollector { onStreamFinished: respProc.out = text.trim() }
+                            onExited: code => {
+                                if (code === 0 && respProc.out)
+                                    Notifs.toast("Respaldo listo", respProc.out.split("/").pop() + " · en el otro equipo: ribbit respaldo restaurar", "document-save-symbolic",
+                                                 { actions: [{ t: "Mostrar en la carpeta", a: () => Quickshell.execDetached(["xdg-open", Quickshell.env("HOME")]) }] })
+                                else Notifs.toast("No se pudo crear el respaldo", "Prueba en una terminal: ribbit respaldo exportar", "dialog-error-symbolic")
                             }
                         }
-                    }
-                }
-                GlassButton {
-                    visible: salud.points.length > 4
-                    text: salud.allPoints ? "Ver menos" : "Ver los " + salud.points.length + " puntos"
-                    onClicked: salud.allPoints = !salud.allPoints
-                }
-
-                // respaldo del entorno: ajustes, dock, fondo y lista de apps en un archivo
-                Process {
-                    id: respProc
-                    property string out: ""
-                    command: ["sh", "-c", 'f="$HOME/anura-respaldo-$(date +%F).tar.gz"; ribbit respaldo exportar "$f" >/dev/null 2>&1 && echo "$f"']
-                    stdout: StdioCollector { onStreamFinished: respProc.out = text.trim() }
-                    onExited: code => {
-                        if (code === 0 && respProc.out)
-                            Notifs.toast("Respaldo listo", respProc.out.split("/").pop() + " · en el otro equipo: ribbit respaldo restaurar", "document-save-symbolic",
-                                         { actions: [{ t: "Mostrar en la carpeta", a: () => Quickshell.execDetached(["xdg-open", Quickshell.env("HOME")]) }] })
-                        else Notifs.toast("No se pudo crear el respaldo", "Prueba en una terminal: ribbit respaldo exportar", "dialog-error-symbolic")
-                    }
-                }
-                Label { text: "Llevar tu AnuraOS a otro equipo" }
-                Rectangle {
-                    width: parent.width; height: 64; radius: Theme.radiusXs + 4
-                    color: Theme.cardFill
-                    Rectangle {
-                        id: bIc
-                        x: Theme.space4; anchors.verticalCenter: parent.verticalCenter
-                        width: 36; height: 36; radius: 10; color: Theme.hoverTint
-                        Icon { anchors.centerIn: parent; themeName: "document-save-symbolic"; size: 18 }
-                    }
-                    Column {
-                        anchors { left: bIc.right; leftMargin: Theme.space3; right: bBtn.left; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
-                        spacing: 1
-                        Txt { width: parent.width; text: "Exportar mi AnuraOS"; font.weight: Font.Medium }
-                        Txt { width: parent.width; text: "Ajustes, dock, fondo y lista de apps en un archivo; sin contraseñas ni documentos"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
-                    }
-                    GlassButton {
-                        id: bBtn
-                        anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
-                        text: respProc.running ? "Exportando…" : "Exportar"
-                        onClicked: if (!respProc.running) respProc.running = true
+                        Label { text: "Llevar tu AnuraOS a otro equipo" }
+                        Rectangle {
+                            width: parent.width; height: 64; radius: Theme.radiusXs + 4
+                            color: Theme.cardFill
+                            Rectangle {
+                                id: bIc
+                                x: Theme.space4; anchors.verticalCenter: parent.verticalCenter
+                                width: 36; height: 36; radius: 10; color: Theme.hoverTint
+                                Icon { anchors.centerIn: parent; themeName: "document-save-symbolic"; size: 18 }
+                            }
+                            Column {
+                                anchors { left: bIc.right; leftMargin: Theme.space3; right: bBtn.left; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
+                                spacing: 1
+                                Txt { width: parent.width; text: "Exportar mi AnuraOS"; font.weight: Font.Medium }
+                                Txt { width: parent.width; text: "Ajustes, dock, fondo y lista de apps en un archivo; sin contraseñas ni documentos"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+                            }
+                            GlassButton {
+                                id: bBtn
+                                anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                                text: respProc.running ? "Exportando…" : "Exportar"
+                                onClicked: if (!respProc.running) respProc.running = true
+                            }
+                        }
                     }
                 }
             }
@@ -4283,7 +4327,7 @@ AppWindow {
             Loader {
                 visible: win.page === "windows"
                 active: win.visible && win.page === "windows"
-                width: win.column(parent.width); height: visible && item ? item.implicitHeight : 0
+                width: parent.width; height: visible && item ? item.implicitHeight : 0
                 sourceComponent: WindowsPage {}
             }
 

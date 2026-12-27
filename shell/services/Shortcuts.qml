@@ -45,7 +45,8 @@ Singleton {
         [/lupa normal/, "Lupa: tamaño normal"], [/RaiseVolume|5%\+"\)/, "Subir el volumen"], [/set-volume @DEFAULT_AUDIO_SINK@ 5%-/, "Bajar el volumen"],
         [/SINK@ toggle/, "Silenciar"], [/SOURCE@ toggle/, "Silenciar el micrófono"], [/brightnessctl set 5%\+/, "Subir el brillo"],
         [/brightnessctl set 5%-/, "Bajar el brillo"], [/gnome-calculator/, "Calculadora"], [/play-pause/, "Reproducir o pausar"], [/playerctl next/, "Siguiente canción"],
-        [/playerctl previous/, "Canción anterior"]
+        [/playerctl previous/, "Canción anterior"], [/toggle acople/, "Acomodar la ventana en una zona"], [/overlay\("overview"\)/, "Ver todas las ventanas"],
+        [/replay save/, "Guardar los últimos 30 segundos"], [/luz mas/, "Subir la luz del teclado"], [/luz menos/, "Bajar la luz del teclado"], [/luz cambiar/, "Encender o apagar la luz del teclado"]
     ]
     function labelOf(action, comment) {
         for (const n of names) if (n[0].test(action)) return n[1]
