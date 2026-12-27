@@ -16,7 +16,8 @@ Scope {
     property bool showing: false
     property bool hovered: false        // el mouse está encima
     // con botones dura más, para alcanzar a usarlos
-    readonly property int life: current && (current.actions || []).length ? 9000 : 5000
+    readonly property int life: (current && (current.actions || []).length ? 9000 : 5000) * (Prefs.toastTime === "corto" ? 0.6 : Prefs.toastTime === "largo" ? 2.4 : 1)
+    readonly property string place: Prefs.toastPlace
 
     Connections {
         target: Notifs
@@ -83,19 +84,41 @@ Scope {
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
             exclusionMode: ExclusionMode.Ignore
-            anchors { top: true; right: true }
+            // sin borde lateral, la pantalla lo centra
+            anchors { top: win.place !== "abajo"; bottom: win.place === "abajo"; right: win.place !== "centro" }
             margins.top: Theme.barMargin + Theme.barHeight + Theme.space3
-            margins.right: Theme.barMargin
+            margins.bottom: Theme.barMargin + Theme.dockHeight
+            margins.right: win.place === "centro" ? 0 : Theme.barMargin
             implicitWidth: card.width
             implicitHeight: card.height + Theme.space6
             color: "transparent"
             visible: on || card.opacity > 0.01
             mask: Region { item: card }
 
+            // los que esperan asoman por debajo, como un montón de tarjetas. Solo se dibuja lo que asoma: el aviso es
+            // translúcido y se veían a través de él
+            Repeater {
+                model: 2
+                Item {
+                    id: under
+                    required property int index
+                    readonly property bool wanted: win.queue.length > index && swipe.dx === 0
+                    x: 26 + 14 * index; width: card.width - x * 2
+                    y: card.y + card.height + 8 * index; height: 8; clip: true
+                    opacity: wanted ? card.opacity * (index ? 0.55 : 0.9) : 0
+                    Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+                    Rectangle {
+                        width: parent.width; height: 40; radius: 14
+                        y: under.wanted ? -33 : -40
+                        Behavior on y { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+                        color: Theme.surfaceHighest; border.width: 1; border.color: Theme.smokeBorder
+                    }
+                }
+            }
             GlassPanel {
-                // cristal ahumado como el resto del escritorio
-                tint: Prefs.blurIslands ? Theme.glassSmoke : Theme.glassElevated
-                borderColor: Theme.smokeBorder
+                // más claro y firme que el resto del cristal: suele caer sobre una ventana y se confundía con ella
+                tint: Qt.alpha(Qt.tint(Qt.alpha(Theme.glassBase, 1), Theme.surfaceHigh), Prefs.solid ? 1 : 0.95)
+                borderColor: Qt.alpha(Theme.textPrimary, 0.16)
                 veil: Prefs.blurIslands
                 id: card
                 elevated: true
@@ -105,7 +128,7 @@ Scope {
                 readonly property int textEnd: Math.max(40, body.implicitHeight) + pad * 2     // hasta aquí, sin botones ni vista previa
                 height: textEnd + extras.height
                 opacity: (view.on ? 1 : 0) * (1 - Math.min(1, swipe.dx / width))
-                property real dy: view.on ? 0 : -10
+                property real dy: view.on ? 0 : win.place === "abajo" ? 10 : -10
                 y: dy
                 x: swipe.dx
                 Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
@@ -130,7 +153,7 @@ Scope {
                             text: win.current ? win.current.summary : ""
                             font.weight: Font.DemiBold
                         }
-                        Txt { id: when; anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, 110)
+                        Txt { id: when; opacity: win.hovered ? 0 : 1; anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, 110)
                               // de quién es: en los del propio sistema sobra
                               text: (win.current && win.current.appName && !["notify-send", "AnuraOS"].includes(win.current.appName) ? win.current.appName + " · " : "") + (win.queue.length ? "+" + win.queue.length : "ahora"); font.pixelSize: Theme.labelSize; color: Theme.textSecondary }
                     }
@@ -148,6 +171,15 @@ Scope {
                     }
                 }
 
+                // cerrar: ocupa el lugar del nombre de la app, así nada se corre
+                Rectangle {
+                    id: shut
+                    anchors { right: parent.right; top: parent.top; margins: Theme.space3 }
+                    width: 26; height: 26; radius: 13; visible: win.hovered
+                    color: shutH.hovered ? Qt.alpha(Theme.textPrimary, 0.2) : Qt.alpha(Theme.textPrimary, 0.1)
+                    Icon { anchors.centerIn: parent; themeName: "window-close-symbolic"; size: 12; tinted: true; color: Theme.textPrimary }
+                    HoverHandler { id: shutH; cursorShape: Qt.PointingHandCursor }
+                }
                 // Barra de tiempo restante
                 Rectangle {
                     id: bar
@@ -222,6 +254,7 @@ Scope {
                 TapHandler {
                     // un clic en «Editar», «Abrir»… también llegaba aquí y abría además el Centro de control
                     onTapped: (point) => {
+                        if (shut.contains(shut.mapFromItem(card, point.position))) { win.showing = false; return }
                         const p = actionsRow.mapFromItem(card, point.position)
                         if (actionsRow.visible && actionsRow.contains(p)) return
                         win.showing = false; if (win.current && win.current.tap) win.current.tap(); else Overlays.open("control") }

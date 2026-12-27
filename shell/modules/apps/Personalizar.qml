@@ -140,7 +140,7 @@ AppWindow {
         ["Abrir con la tecla Super", "inicio", "lanzador windows menu"], ["Preguntar a Ribbit con «?»", "inicio", "ia asistente"], ["Ribbit", "ribbit", "ia asistente microfono voz conversaciones historial baile musica dictado"],
         ["Papelera en el escritorio", "escritorio", "basura"], ["Papelera en el dock", "escritorio", "basura"], ["Vaciar la papelera sola", "escritorio", "borrar basura"], ["Actividades", "escritorio", "abrir apps juntas"],
         ["Widgets", "widgets", "reloj clima musica calendario notas bateria juegos foto"], ["Ciudad del clima", "widgets", "tiempo pronostico ubicacion lugar"], ["Mesas de widgets", "widgets", "perfil guardar"], ["Diseño", "widgets", "tamaño letra fondo opacidad"],
-        ["No molestar", "notificaciones", "silencio avisos"], ["Silencio de noche", "notificaciones", "avisos"], ["Tu celular", "notificaciones", "telefono android iphone kde connect"],
+        ["No molestar", "notificaciones", "silencio avisos"], ["Silencio de noche", "notificaciones", "avisos"], ["Dónde salen los avisos", "notificaciones", "posicion lugar esquina centro notificaciones"], ["Cuánto duran los avisos", "notificaciones", "tiempo segundos notificaciones"], ["Tu celular", "notificaciones", "telefono android iphone kde connect"],
         ["Modos", "modos", "modo juego rendimiento ahorro bateria"], ["Juegos de Windows", "modos", "proton fsr mangohud fps steam"], ["DNS", "red", "internet anuncios adguard quad9 cloudflare privacidad lento paginas"], ["Límite de carga de la batería", "red", "bateria carga limite 80 cuidar pila"], ["Probar el teclado", "raton", "tecla no funciona falla teclas"], ["Probar el mouse", "raton", "boton no funciona clic falla rueda"],
         ["Sonidos", "sonidos", "audio volumen aviso temporizador captura usb papelera"], ["Velocidad del puntero", "raton", "mouse raton cursor sensibilidad"], ["Lupa", "acceso", "zoom agrandar acercar ver mejor accesibilidad"], ["Más contraste", "acceso", "ver mejor leer accesibilidad bordes texto"], ["Menos movimiento", "acceso", "animaciones quitar mareo accesibilidad"], ["Letra de las apps", "acceso", "texto grande fuente tamaño leer accesibilidad"], ["Tamaño del puntero", "raton", "cursor flecha grande chico ver mejor accesibilidad mouse raton"], ["Velocidad de la rueda", "raton", "scroll desplazamiento mouse raton"], ["Mouse para zurdos", "raton", "zurdo izquierda botones invertir clic mano"], ["Pausar al escribir", "raton", "touchpad palma puntero salta solo"], ["Idioma del teclado", "raton", "distribucion ñ español latino ingles teclas"], ["Segunda tecla Windows", "raton", "super otra windows mala rota no funciona bloq mayus menu cambiar tecla"], ["Sin aceleración del mouse", "raton", "1:1 aceleracion precision puntero gamer raw input"], ["Mandos", "juegos", "control joystick gamepad xbox dualsense playstation bateria"], ["Modo Consola", "juegos", "big picture steam tele tv sofa mando"], ["Desplazamiento natural", "raton", "touchpad rueda desplazamiento scroll dedos"], ["Invertir la rueda del mouse", "raton", "scroll desplazamiento natural"], ["Repetición de teclas", "raton", "teclado"],
         ["Atajos de teclado", "atajos", "teclas combinaciones"], ["Según el sol", "modos", "amanecer atardecer automatico oscuro luz nocturna horario"], ["Nuevo atajo", "atajos", "teclas"], ["Pantalla", "pantalla", "escala tamaño brillo resolucion"], ["Luz nocturna", "pantalla", "calida noche"], ["Monitores", "pantalla", "hz resolucion segunda pantalla"],
@@ -1779,29 +1779,127 @@ AppWindow {
                 visible: win.page === "notificaciones"
                 width: win.column(parent.width); height: visible ? implicitHeight : 0
                 spacing: Theme.space3
-                SectionTitle { title: "Notificaciones"; sub: "Aparecen bajo la barra y quedan guardadas en el Centro de Control." }
-                ToggleRow { title: "No molestar"
-                    sub: !Notifs.doNotDisturb ? "Los avisos no saltan; quedan guardados" : Notifs.dndUntil > 0 ? "Hasta las " + Qt.formatTime(new Date(Notifs.dndUntil), "HH:mm") + ". Los avisos quedan guardados" : "Hasta que lo apagues. Los avisos quedan guardados"
-                    checked: Notifs.doNotDisturb; onToggled: on => { Notifs.dndUntil = 0; Notifs.doNotDisturb = on } }
-                Row {
-                    spacing: Theme.space2
-                    Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth + Theme.space2; leftPadding: Theme.space4; text: "Solo por un rato"; color: Theme.textSecondary }
-                    Repeater {
-                        model: [[30, "30 min"], [60, "1 hora"], [120, "2 horas"]]
-                        GlassButton { required property var modelData; height: 32; text: modelData[1]; label: "No molestar por " + modelData[1]; onClicked: Notifs.dndFor(modelData[0]) }
+                SectionTitle { title: "Notificaciones"; sub: "Saltan un momento y quedan guardadas en el Centro de Control." }
+                Rectangle {
+                    width: parent.width; height: dndCol.implicitHeight + Theme.space4 * 2; radius: Theme.radiusMd
+                    color: Notifs.doNotDisturb ? Theme.tonalContainer : Theme.cardFill
+                    Behavior on color { ColorAnimation { duration: Motion.fast } }
+                    Column {
+                        id: dndCol
+                        x: Theme.space4; y: Theme.space4; width: parent.width - Theme.space4 * 2; spacing: Theme.space3
+                        Item {
+                            width: parent.width; height: 40
+                            Rectangle {
+                                width: 40; height: 40; radius: 13; color: Notifs.doNotDisturb ? Theme.accentSolid : Qt.alpha(Theme.textPrimary, 0.08)
+                                Icon { anchors.centerIn: parent; themeName: Notifs.doNotDisturb ? "notifications-disabled-symbolic" : "preferences-system-notifications-symbolic"; size: 20; tinted: true; color: Notifs.doNotDisturb ? "white" : Theme.textPrimary }
+                            }
+                            Column {
+                                x: 40 + Theme.space3; anchors.verticalCenter: parent.verticalCenter; width: parent.width - x - 60
+                                Txt { width: parent.width; text: "No molestar"; font.weight: Font.DemiBold }
+                                Txt { width: parent.width; elide: Text.ElideRight; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
+                                      text: !Notifs.doNotDisturb ? "Los avisos no saltan; quedan guardados" : Notifs.dndUntil > 0 ? "Hasta las " + Qt.formatTime(new Date(Notifs.dndUntil), "HH:mm") + ". Los avisos quedan guardados" : "Hasta que lo apagues. Los avisos quedan guardados" }
+                            }
+                            Switch { anchors { right: parent.right; verticalCenter: parent.verticalCenter } label: "No molestar"; checked: Notifs.doNotDisturb; onToggled: on => { Notifs.dndUntil = 0; Notifs.doNotDisturb = on } }
+                        }
+                        Row {
+                            spacing: Theme.space2
+                            Repeater {
+                                model: [[30, "30 min"], [60, "1 hora"], [120, "2 horas"], [0, "Hasta mañana"]]
+                                GlassButton { required property var modelData; height: 32; text: modelData[1]; label: "No molestar: " + modelData[1]; onClicked: if (modelData[0]) Notifs.dndFor(modelData[0]); else Notifs.dndTomorrow() }
+                            }
+                        }
                     }
                 }
-                ToggleRow { title: "Silencio de noche"; sub: "De " + Prefs.quietFrom + ":00 a " + Prefs.quietTo + ":00 las notificaciones esperan en el Centro de Control"; checked: Prefs.quietNights; onToggled: on => Prefs.set("quietNights", on) }
-                SliderRow { visible: Prefs.quietNights; title: "Desde las"; value: Prefs.quietFrom; from: 0; to: 23; suffix: ":00"; onMoved: v => Prefs.set("quietFrom", Math.round(v)) }
-                SliderRow { visible: Prefs.quietNights; title: "Hasta las"; value: Prefs.quietTo; from: 0; to: 23; suffix: ":00"; onMoved: v => Prefs.set("quietTo", Math.round(v)) }
-                Txt { width: parent.width; visible: Notifs.seenApps.length > 0 || Prefs.mutedApps.length > 0; text: "Avisos por app"; font.weight: Font.DemiBold; topPadding: Theme.space2 }
-                Repeater {
-                    model: Notifs.seenApps.concat(Prefs.mutedApps.filter(a => Notifs.seenApps.indexOf(a) < 0))
-                    ToggleRow {
-                        required property string modelData
-                        title: modelData; sub: Prefs.mutedApps.indexOf(modelData) >= 0 ? "Silenciada: sus notificaciones no saltan" : "Sus notificaciones aparecen como aviso"
-                        checked: Prefs.mutedApps.indexOf(modelData) < 0
-                        onToggled: Notifs.toggleMute(modelData)
+                Rectangle {
+                    width: parent.width; height: quietCol.implicitHeight + Theme.space4 * 2; radius: Theme.radiusMd; color: Theme.cardFill
+                    Column {
+                        id: quietCol
+                        x: Theme.space4; y: Theme.space4; width: parent.width - Theme.space4 * 2; spacing: Theme.space4
+                        Item {
+                            width: parent.width; height: 40
+                            Column {
+                                anchors.verticalCenter: parent.verticalCenter; width: parent.width - 60
+                                Txt { width: parent.width; text: "Silencio de noche"; font.weight: Font.DemiBold }
+                                Txt { width: parent.width; elide: Text.ElideRight; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
+                                      text: Prefs.quietNights ? "De " + quiet.hh(quiet.a) + " a " + quiet.hh(quiet.b) + ", todos los días. Arrastra las orillas para cambiarlo" : "Todos los días, a las horas que elijas" }
+                            }
+                            Switch { anchors { right: parent.right; verticalCenter: parent.verticalCenter } label: "Silencio de noche"; checked: Prefs.quietNights; onToggled: on => Prefs.set("quietNights", on) }
+                        }
+                        QuietBand { id: quiet; visible: Prefs.quietNights; width: parent.width; from: Prefs.quietFrom; to: Prefs.quietTo; onPicked: (a, b) => { Prefs.set("quietFrom", a); Prefs.set("quietTo", b) } }
+                    }
+                }
+
+                Label { text: "Dónde salen" }
+                Row {
+                    id: placeRow
+                    width: parent.width; spacing: Theme.space3
+                    Repeater {
+                        model: [["derecha", "Arriba a la derecha"], ["centro", "Arriba al centro"], ["abajo", "Abajo a la derecha"]]
+                        PickTile {
+                            id: placeTile
+                            required property var modelData
+                            width: (placeRow.width - placeRow.spacing * 2) / 3; height: 132
+                            title: modelData[1]; on: Prefs.toastPlace === modelData[0]
+                            onPicked: { Prefs.set("toastPlace", modelData[0]); Notifs.toast("Saldrán aquí", "Así se verá cada aviso", "preferences-system-notifications-symbolic") }
+                            // la pantalla en chico: barra, dock y el aviso en su lugar
+                            Rectangle {
+                                id: mini
+                                anchors { centerIn: parent; verticalCenterOffset: 5 }
+                                width: 124; height: 70; radius: 8; color: Qt.alpha(Theme.textPrimary, 0.1); border.width: 1; border.color: Qt.alpha(Theme.textPrimary, 0.22)
+                                Rectangle { x: 5; y: 5; width: parent.width - 10; height: 5; radius: 2.5; color: Qt.alpha(Theme.textPrimary, 0.25) }
+                                Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: parent.height - 12; width: 44; height: 7; radius: 3; color: Qt.alpha(Theme.textPrimary, 0.25) }
+                                Rectangle {
+                                    width: 42; height: 15; radius: 4; color: Theme.accentSolid
+                                    x: placeTile.modelData[0] === "centro" ? (mini.width - width) / 2 : mini.width - width - 5
+                                    y: placeTile.modelData[0] === "abajo" ? mini.height - height - 15 : 14
+                                    Rectangle { x: 4; y: 4; width: 7; height: 7; radius: 2; color: "white" }
+                                    Rectangle { x: 14; y: 5; width: 22; height: 2; radius: 1; color: "white" }
+                                    Rectangle { x: 14; y: 9; width: 15; height: 2; radius: 1; color: "white"; opacity: 0.6 }
+                                }
+                            }
+                        }
+                    }
+                }
+                Rectangle {
+                    width: parent.width; height: 60; radius: Theme.radiusMd; color: Theme.cardFill
+                    readonly property var opts: ["corto", "normal", "largo"]
+                    Column {
+                        x: Theme.space4; anchors.verticalCenter: parent.verticalCenter; width: parent.width - durTabs.width - Theme.space4 * 3
+                        Txt { width: parent.width; text: "Cuánto se quedan"; font.weight: Font.DemiBold }
+                        Txt { width: parent.width; elide: Text.ElideRight; text: "Con el mouse encima, esperan. Los que tienen botones duran más"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+                    }
+                    SegTabs { id: durTabs; width: 290; anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                              model: ["3 segundos", "5 segundos", "12 segundos"]; current: Math.max(0, parent.opts.indexOf(Prefs.toastTime)); onPicked: i => Prefs.set("toastTime", parent.opts[i]) }
+                }
+
+                Label { text: "Avisos por app" }
+                Txt { visible: appMute.apps.length === 0; width: parent.width; text: "Cuando una app te avise, saldrá aquí para que puedas silenciarla"; color: Theme.textSecondary }
+                Grid {
+                    id: appMute
+                    readonly property var apps: Prefs.knownApps.concat(Prefs.mutedApps.filter(a => !Prefs.knownApps.includes(a)))
+                    visible: apps.length > 0
+                    width: parent.width; columns: width > 560 ? 2 : 1; spacing: Theme.space2
+                    Repeater {
+                        model: appMute.apps
+                        Rectangle {
+                            id: am
+                            required property string modelData
+                            readonly property bool muted: Prefs.mutedApps.includes(modelData)
+                            width: (appMute.width - appMute.spacing * (appMute.columns - 1)) / appMute.columns; height: 56; radius: Theme.radiusMd; color: Theme.cardFill
+                            readonly property string icon: Notifs.iconOf({ appName: modelData })
+                            Icon { visible: am.icon !== ""; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; size: 30; opacity: am.muted ? 0.4 : 1; themeName: am.icon }
+                            // sin ícono conocido, su inicial
+                            Rectangle {
+                                visible: am.icon === ""; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; width: 30; height: 30; radius: 9; color: Theme.accentSolid; opacity: am.muted ? 0.4 : 1
+                                Txt { anchors.centerIn: parent; width: implicitWidth; text: am.modelData.charAt(0).toUpperCase(); color: "white"; font.weight: Font.Bold }
+                            }
+                            Column {
+                                x: Theme.space3 * 2 + 30; anchors.verticalCenter: parent.verticalCenter; width: parent.width - x - 44 - Theme.space4 - Theme.space2
+                                Txt { width: parent.width; elide: Text.ElideRight; text: am.modelData; font.weight: Font.DemiBold }
+                                Txt { width: parent.width; elide: Text.ElideRight; text: am.muted ? "Silenciada: solo se guardan" : "Sus avisos saltan"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+                            }
+                            Switch { anchors { right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter } label: "Avisos de " + am.modelData; checked: !am.muted; onToggled: Notifs.toggleMute(am.modelData) }
+                        }
                     }
                 }
                 // las dos acciones lado a lado; borrar dice cuántas hay y se apaga si no queda ninguna
@@ -1809,7 +1907,7 @@ AppWindow {
                     spacing: Theme.space2
                     GlassButton { themeIcon: "edit-clear-all-symbolic"; enabled: Notifs.count > 0; opacity: enabled ? 1 : 0.45
                         text: Notifs.count === 1 ? "Borrar la notificación" : Notifs.count > 0 ? "Borrar las " + Notifs.count + " notificaciones" : "No hay notificaciones guardadas"; onClicked: { Notifs.clearAll(); Notifs.toast("Notificaciones borradas", "El Centro de Control quedó vacío", "edit-clear-all-symbolic") } }
-                    GlassButton { themeIcon: "preferences-system-notifications-symbolic"; text: "Probar un aviso"; onClicked: Notifs.toast("Así se ven los avisos", "Aparecen aquí, bajo la barra de arriba", "preferences-system-notifications-symbolic") }
+                    GlassButton { themeIcon: "preferences-system-notifications-symbolic"; text: "Probar un aviso"; onClicked: Notifs.toast("Así se ven los avisos", "Clic para abrirlo; arrástralo para quitarlo", "preferences-system-notifications-symbolic") }
                 }
 
                 // Tu celular: KDE Connect no viene en la ISO; se instala (unos 26 MB) y arranca solo si lo activas

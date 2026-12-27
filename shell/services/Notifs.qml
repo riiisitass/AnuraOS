@@ -19,6 +19,8 @@ Singleton {
     // No molestar por un rato: se apaga solo a esa hora (0 = sin límite)
     property double dndUntil: 0
     function dndFor(minutes) { doNotDisturb = true; dndUntil = Date.now() + minutes * 60000; dndTimer.restart() }
+    // hasta las 8 de la mañana que viene
+    function dndTomorrow() { const n = new Date(), m = new Date(n); m.setHours(8, 0, 0, 0); if (m <= n) m.setDate(m.getDate() + 1); dndFor((m - n) / 60000) }
     Timer {
         id: dndTimer
         interval: 15000; repeat: true; running: root.dndUntil > 0
@@ -80,7 +82,6 @@ Singleton {
         run(["anura-papelera", "vaciar"], ["Papelera vacía", "Se borró todo de forma definitiva", "user-trash-symbolic"],
             ["No se pudo vaciar del todo", "Algunos archivos están en uso o no tienes permiso para borrarlos"], ok => { if (ok) cue("trash-empty") })
     }
-    property var seenApps: []                // apps que mandaron algo en esta sesión (para silenciarlas)
     // en silencio: de noche (si está activado) o mientras corre un enfoque del Pomodoro. Solo calla los
     // avisos de las apps (quedan en el centro de control); los del sistema y del propio Pomodoro sí salen
     readonly property bool quietNow: (Prefs.quietNights && inQuiet(Clock.now.getHours()))
@@ -135,7 +136,7 @@ Singleton {
         onNotification: n => {
             n.tracked = true
             root.times[n.id] = Date.now()
-            root.seenApps = root.seenApps.indexOf(n.appName) < 0 && n.appName ? root.seenApps.concat([n.appName]) : root.seenApps
+            if (n.appName && n.appName !== "notify-send" && !Prefs.knownApps.includes(n.appName)) Prefs.set("knownApps", Prefs.knownApps.concat([n.appName]).slice(-40))
             // no molestar, horas de silencio o app silenciada: queda en el centro, sin aviso (las urgentes sí avisan)
             const urgent = n.urgency === NotificationUrgency.Critical
             if (urgent || (!root.doNotDisturb && !root.quietNow && !SystemStatus.gameMode && Prefs.mutedApps.indexOf(n.appName) < 0)) {
