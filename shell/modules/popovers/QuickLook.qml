@@ -397,7 +397,7 @@ OverlayWindow {
                     font.pixelSize: stage.brief ? Theme.bodySize + 6 : prose ? Theme.bodySize + 1 : Theme.bodySize - 1
                 }
             }
-            ScrollThumb { flick: page0 }
+            ScrollThumb { flick: page0; anchors { right: parent.right; rightMargin: 6 } }
             // carpeta: qué hay dentro
             Column {
                 visible: (win.kind === "folder" || win.kind === "zip") && win.inside.length > 0

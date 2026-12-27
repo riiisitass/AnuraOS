@@ -10,6 +10,7 @@ Singleton {
     id: root
 
     property string active: ""
+    property string typed: ""        // texto con el que se abre el menú Inicio (los ejemplos de Personalizar)
     signal appRequested(string name, string page)   // ventanas Personalizar / Store
     function app(name, page) { close(); appRequested(name, page ?? "") }
     // Pasa una ventana adelante (selector de Hyprland). Mientras un panel tiene el teclado Hyprland ignora el pedido, y
@@ -30,7 +31,7 @@ Singleton {
         onTriggered: {
             if (root.active !== "" || left-- <= 0) return
             const a = Hyprland.activeToplevel
-            if (a && (a.address === root._frontKey || a.title === root._frontKey)) { Hyprland.dispatch("hl.dsp.window.bring_to_top()"); return }
+            if (a && (a.address === root._frontKey || a.title === root._frontKey)) { Hyprland.dispatch("hl.dsp.window.alter_zorder({ mode = 'top', window = '" + root._front + "' })"); return }
             Hyprland.dispatch("hl.dsp.focus({ window = '" + root._front + "' })")
             restart()
         }

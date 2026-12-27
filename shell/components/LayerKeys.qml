@@ -16,21 +16,23 @@ MouseArea {
     // Un clic en la ventana activa le devuelve el teclado: Hyprland solo lo hace al cambiar de ventana. Se registra
     // desde aquí y no en hypr/keybinds.lua, que está en la carpeta del usuario y las actualizaciones no la tocan.
     // Solo actúa si una capa lo tomó antes (ANURA_TECLAS); el resto del tiempo, también jugando, el clic pasa de largo.
-    // Si la capa todavía no terminó de recibirlo, Hyprland ignora el pedido: se repite hasta que lo suelte.
+    // Si la capa todavía no terminó de recibirlo, Hyprland ignora el pedido: se repite hasta que lo suelte. Si el clic
+    // cerró la ventana, se deja de pedir: Hyprland mostraba un error en pantalla por enfocar una que ya no está.
     readonly property string who: "k" + Math.random().toString(36).slice(2)
     readonly property string giveBack: `function()
         ANURA_TECLAS = "${who}"
-        if ANURA_CLIC2 then return end
-        ANURA_CLIC2 = true
+        if ANURA_CLIC3 then return end
+        ANURA_CLIC3 = true
         for _, b in ipairs({ "mouse:272", "mouse:273" }) do
             hl.bind(b, function()
                 local w, p, de = hl.get_active_window(), hl.get_cursor_pos(), ANURA_TECLAS
                 if not de or not w or not p or p.x < w.at.x or p.y < w.at.y or p.x >= w.at.x + w.size.x or p.y >= w.at.y + w.size.y then return end
-                local veces = 0
+                local veces, dir = 0, w.address
                 local function pide()
-                    if ANURA_TECLAS ~= de or veces > 8 then return end
+                    local n = hl.get_active_window()
+                    if ANURA_TECLAS ~= de or veces > 8 or not n or n.address ~= dir then return end
                     veces = veces + 1
-                    hl.dispatch(hl.dsp.focus({ window = w }))
+                    hl.dispatch(hl.dsp.focus({ window = n }))
                     hl.timer(pide, { timeout = 250, type = "oneshot" })
                 end
                 pide()

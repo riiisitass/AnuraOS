@@ -13,7 +13,9 @@ Item {
     readonly property real y0: Math.min(...boxes.map(b => b.y))
     readonly property real sw: Math.max(1, Math.max(...boxes.map(b => b.x + b.w)) - x0)
     readonly property real sh: Math.max(1, Math.max(...boxes.map(b => b.y + b.h)) - y0)
-    readonly property real k: Math.min((width - 40) / sw, (height - 26) / sh)
+    // sin pantallas todavía, 0: con la lista vacía sw valía 1 y la escala salía 184; al llegar la lista se pedía una
+    // imagen de 353274×198714 y el equipo se quedaba sin memoria
+    readonly property real k: boxes.length ? Math.max(0, Math.min((width - 40) / sw, (height - 26) / sh)) : 0
     height: 210
     Repeater {
         model: Monitors.list
@@ -24,7 +26,7 @@ Item {
             readonly property bool sel: modelData.name === map.current
             x: (map.width - map.sw * map.k) / 2 + (b.x - map.x0) * map.k + 3
             y: (map.height - 18 - map.sh * map.k) / 2 + (b.y - map.y0) * map.k + 3
-            width: Math.max(40, b.w * map.k - 6); height: Math.max(30, b.h * map.k - 6)
+            width: Math.max(40, Math.min(map.width, b.w * map.k - 6)); height: Math.max(30, Math.min(map.height, b.h * map.k - 6))
             Behavior on width { enabled: !Prefs.calm; NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
             Behavior on height { enabled: !Prefs.calm; NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
             // pie: solo con una pantalla; con varias estorbaría a la de abajo

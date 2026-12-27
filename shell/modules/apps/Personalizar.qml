@@ -1562,70 +1562,106 @@ AppWindow {
 
             // ════ Menú Inicio ════
             Column {
+                id: mi
+                readonly property bool wide: width >= 1000
+                readonly property real cw: wide ? (width - Theme.space4) / 2 : win.column(width)
                 visible: win.page === "inicio"
-                width: win.column(parent.width); height: visible ? implicitHeight : 0
+                width: parent.width; height: visible ? implicitHeight : 0
                 spacing: Theme.space3
                 SectionTitle { title: "Menú Inicio"; sub: "Se abre con el logo de AnuraOS o con la tecla Super (la de Windows)." }
-                // antes estos dos interruptores no hacían nada
-                ToggleRow { title: "Abrir con la tecla Super"; sub: "Apagado, sigue abriéndose con Super + Espacio"; checked: Prefs.superLauncher; onToggled: on => Prefs.set("superLauncher", on) }
-                ToggleRow { title: "Preguntar a Ribbit con «?»"; sub: "Escribe ? y tu pregunta en el buscador"; checked: Prefs.askWithQuestion; onToggled: on => Prefs.set("askWithQuestion", on) }
-                // atajos del lanzador dibujados como teclas
-                Rectangle {
-                    width: parent.width; height: kcol.implicitHeight + Theme.space4 * 2
-                    radius: Theme.radiusMd; color: Theme.surfaceHigh
-                    border.width: 1; border.color: Theme.innerBorder
-                    component Key: Rectangle {
-                        property string label
-                        width: Math.max(28, kt.implicitWidth + 16); height: 26; radius: 7
-                        color: Theme.isDark ? Theme.menuSmoke : Theme.inkA(0.05); border.width: 1; border.color: Theme.innerBorder
-                        Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 1 } height: 3; radius: 6; color: Theme.pressTint }
-                        Txt { id: kt; anchors.centerIn: parent; anchors.verticalCenterOffset: -1; text: parent.label; font.pixelSize: Theme.labelSize; font.weight: Font.DemiBold }
-                    }
+                Grid {
+                    width: parent.width; columns: mi.wide ? 2 : 1; spacing: Theme.space4
                     Column {
-                        id: kcol
-                        x: Theme.space4; y: Theme.space4; width: parent.width - Theme.space4 * 2
-                        spacing: Theme.space3
-                        Txt { text: "Atajos"; font.weight: Font.DemiBold; width: parent.width; elide: Text.ElideRight }
+                        width: mi.cw; spacing: Theme.space3
+                        Label { text: "Qué puedes escribir"; topPadding: 0 }
+                        Txt { width: parent.width; text: "No solo busca apps. Toca un ejemplo para probarlo."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; elide: Text.ElideRight }
                         Repeater {
-                            model: [[["Super"], "Abrir o cerrar el menú"], [["Super", "Espacio"], "Abrirlo siempre, aunque Super esté desactivado"], [["?"], "Al empezar a escribir: preguntarle a Ribbit"], [["Esc"], "Cerrar el menú"]]
-                            Row {
+                            model: [["accessories-calculator-symbolic", "15% de 89900", "Cuentas y porcentajes"], ["view-refresh-symbolic", "10 millas a km", "Convierte medidas, peso y temperatura"],
+                                    ["alarm-symbolic", "temporizador 10 min", "Te avisa cuando se cumple"], ["folder-symbolic", "~/Descargas", "Abre una carpeta"],
+                                    ["system-software-install-symbolic", "photoshop", "Nombres de Windows: encuentra algo parecido"], ["system-shutdown-symbolic", "apagar", "Acciones del equipo: apagar, wifi, sonido…"]]
+                            Rectangle {
+                                id: ex
                                 required property var modelData
-                                spacing: Theme.space2
-                                Row { width: 150; spacing: 4
-                                    Repeater { model: modelData[0]
-                                        Row { required property string modelData; required property int index; spacing: 4
-                                            Txt { visible: index > 0; anchors.verticalCenter: parent.verticalCenter; text: "+"; color: Theme.textSecondary }
-                                            Key { label: modelData } } } }
-                                Txt { anchors.verticalCenter: parent.verticalCenter; width: kcol.width - 160; text: modelData[1]; color: Theme.textSecondary; elide: Text.ElideRight }
+                                function go() { Overlays.typed = modelData[1]; win.visible = false; Overlays.open("launcher") }
+                                width: mi.cw; height: 60; radius: Theme.radiusMd
+                                color: exA.containsMouse ? Theme.hoverTint : Theme.cardFill; border.width: 1; border.color: exA.containsMouse ? Theme.accentPurple : Theme.innerBorder
+                                Behavior on color { ColorAnimation { duration: Motion.fast } }
+                                Icon { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; themeName: ex.modelData[0]; size: 20 }
+                                Column {
+                                    x: 48; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 88; spacing: 1
+                                    Txt { width: parent.width; text: ex.modelData[1]; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                                    Txt { width: parent.width; text: ex.modelData[2]; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
+                                }
+                                Icon { anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter } themeName: "go-next-symbolic"; size: 14; opacity: exA.containsMouse ? 1 : 0.4 }
+                                MouseArea { id: exA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ex.go() }
+                                KeyArea { radius: ex.radius; name: "Probar " + ex.modelData[1]; onActivated: ex.go() }
                             }
                         }
                     }
-                }
-                                    
-                Row {
-                    spacing: Theme.space2
-                    GlassButton { icon: "search"; text: "Abrir el menú Inicio"; onClicked: { win.visible = false; Overlays.open("launcher") } }
-                    GlassButton {
-                        themeIcon: "edit-clear-history-symbolic"; text: "Borrar Frecuentes"
-                        visible: Object.keys(Prefs.launches).length > 0
-                        onClicked: { Prefs.set("launches", {}); Notifs.toast("Frecuentes borradas", "El menú Inicio vuelve a aprender qué usas", "edit-clear-history-symbolic") }
-                    }
-                }
-                // apps ocultas desde el lanzador (clic derecho › Ocultar)
-                Txt { visible: Prefs.hiddenApps.length > 0; width: parent.width; text: "Apps ocultas"; font.weight: Font.DemiBold; topPadding: Theme.space2 }
-                Repeater {
-                    model: Prefs.hiddenApps
-                    Rectangle {
-                        required property string modelData
-                        readonly property var entry: DesktopEntries.byId(modelData)
-                        width: parent.width; height: 44; radius: Theme.radiusMd
-                        color: Theme.cardFill; border.width: 1; border.color: Theme.innerBorder
-                        Icon { id: hi; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; themeName: parent.entry ? parent.entry.icon : "application-x-executable"; size: 24 }
-                        Txt { anchors { left: hi.right; leftMargin: Theme.space3; right: showBtn.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
-                              text: parent.entry ? parent.entry.name : parent.modelData; elide: Text.ElideRight }
-                        GlassButton { id: showBtn; anchors { right: parent.right; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
-                                      height: 32
-                                      text: "Mostrar"; onClicked: Prefs.set("hiddenApps", Prefs.hiddenApps.filter(x => x !== parent.modelData)) }
+                    Column {
+                        width: mi.cw; spacing: Theme.space3
+                        Label { text: "Cómo se abre"; topPadding: 0 }
+                        // antes estos dos interruptores no hacían nada
+                        ToggleRow { title: "Abrir con la tecla Super"; sub: "Apagado, sigue abriéndose con Super + Espacio"; checked: Prefs.superLauncher; onToggled: on => Prefs.set("superLauncher", on) }
+                        ToggleRow { title: "Preguntar a Ribbit con «?»"; sub: "Escribe ? y tu pregunta en el buscador"; checked: Prefs.askWithQuestion; onToggled: on => Prefs.set("askWithQuestion", on) }
+                        // atajos del lanzador dibujados como teclas
+                        Rectangle {
+                            width: parent.width; height: kcol.implicitHeight + Theme.space4 * 2
+                            radius: Theme.radiusMd; color: Theme.surfaceHigh
+                            border.width: 1; border.color: Theme.innerBorder
+                            component Key: Rectangle {
+                                property string label
+                                width: Math.max(28, kt.implicitWidth + 16); height: 26; radius: 7
+                                color: Theme.isDark ? Theme.menuSmoke : Theme.inkA(0.05); border.width: 1; border.color: Theme.innerBorder
+                                Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 1 } height: 3; radius: 6; color: Theme.pressTint }
+                                Txt { id: kt; anchors.centerIn: parent; anchors.verticalCenterOffset: -1; text: parent.label; font.pixelSize: Theme.labelSize; font.weight: Font.DemiBold }
+                            }
+                            Column {
+                                id: kcol
+                                x: Theme.space4; y: Theme.space4; width: parent.width - Theme.space4 * 2
+                                spacing: Theme.space3
+                                Txt { text: "Atajos"; font.weight: Font.DemiBold; width: parent.width; elide: Text.ElideRight }
+                                Repeater {
+                                    model: [[["Super"], "Abrir o cerrar el menú"], [["Super", "Espacio"], "Abrirlo siempre, aunque Super esté desactivado"], [["?"], "Al empezar a escribir: preguntarle a Ribbit"], [["Esc"], "Cerrar el menú"]]
+                                    Row {
+                                        required property var modelData
+                                        spacing: Theme.space2
+                                        Row { width: 150; spacing: 4
+                                            Repeater { model: modelData[0]
+                                                Row { required property string modelData; required property int index; spacing: 4
+                                                    Txt { visible: index > 0; anchors.verticalCenter: parent.verticalCenter; text: "+"; color: Theme.textSecondary }
+                                                    Key { label: modelData } } } }
+                                        Txt { anchors.verticalCenter: parent.verticalCenter; width: kcol.width - 160; text: modelData[1]; color: Theme.textSecondary; elide: Text.ElideRight }
+                                    }
+                                }
+                            }
+                        }
+                        Row {
+                            spacing: Theme.space2
+                            GlassButton { icon: "search"; text: "Abrir el menú Inicio"; onClicked: { win.visible = false; Overlays.open("launcher") } }
+                            GlassButton {
+                                themeIcon: "edit-clear-history-symbolic"; text: "Borrar Frecuentes"
+                                visible: Object.keys(Prefs.launches).length > 0
+                                onClicked: { Prefs.set("launches", {}); Notifs.toast("Frecuentes borradas", "El menú Inicio vuelve a aprender qué usas", "edit-clear-history-symbolic") }
+                            }
+                        }
+                        // apps ocultas desde el lanzador (clic derecho › Ocultar)
+                        Txt { visible: Prefs.hiddenApps.length > 0; width: parent.width; text: "Apps ocultas"; font.weight: Font.DemiBold; topPadding: Theme.space2 }
+                        Repeater {
+                            model: Prefs.hiddenApps
+                            Rectangle {
+                                required property string modelData
+                                readonly property var entry: DesktopEntries.byId(modelData)
+                                width: parent.width; height: 44; radius: Theme.radiusMd
+                                color: Theme.cardFill; border.width: 1; border.color: Theme.innerBorder
+                                Icon { id: hi; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; themeName: parent.entry ? parent.entry.icon : "application-x-executable"; size: 24 }
+                                Txt { anchors { left: hi.right; leftMargin: Theme.space3; right: showBtn.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                                      text: parent.entry ? parent.entry.name : parent.modelData; elide: Text.ElideRight }
+                                GlassButton { id: showBtn; anchors { right: parent.right; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
+                                              height: 32
+                                              text: "Mostrar"; onClicked: Prefs.set("hiddenApps", Prefs.hiddenApps.filter(x => x !== parent.modelData)) }
+                            }
+                        }
                     }
                 }
             }
@@ -2480,129 +2516,158 @@ AppWindow {
 
             // ════ Pantalla ════
             Column {
+                id: pn
+                readonly property bool wide: width >= 1000
+                readonly property real cw: wide ? (width - Theme.space4) / 2 : win.column(width)
                 visible: win.page === "pantalla"
-                width: win.column(parent.width); height: visible ? implicitHeight : 0
+                width: parent.width; height: visible ? implicitHeight : 0
                 spacing: Theme.space3
                 SectionTitle { title: "Pantalla"; sub: "Tus monitores, el tamaño de todo y la luz nocturna." }
-                Rectangle {
-                    id: scr
-                    width: parent.width; height: scrCol.implicitHeight + Theme.space4 * 2; radius: Theme.radiusMd; color: Theme.cardFill
-                    property string pick: ""
-                    readonly property var mon: Monitors.list.find(m => m.name === pick) ?? Monitors.list.find(m => m.focused) ?? Monitors.list[0] ?? null
-                    property bool more: false
-                    readonly property var sizes: mon ? Monitors.sizes(mon) : []
-                    readonly property var shown: more ? sizes : sizes.filter(o => o.now || o.best || o.fits).slice(0, 7)
-                    Component.onCompleted: if (win.page === "pantalla") Monitors.refresh()
-                    Connections { target: win; function onPageChanged() { if (win.page === "pantalla") Monitors.refresh() } }
+                Grid {
+                    width: parent.width; columns: pn.wide ? 2 : 1; spacing: Theme.space4
                     Column {
-                        id: scrCol
-                        x: Theme.space4; y: Theme.space4; width: parent.width - Theme.space4 * 2; spacing: Theme.space3
-                        MonitorMap { width: parent.width; current: scr.mon?.name ?? ""; onPicked: name => { scr.pick = name; scr.more = false } }
-                        Txt { width: parent.width; text: "Resolución"; font.weight: Font.DemiBold }
-                        Flow {
-                            width: parent.width; spacing: Theme.space2
-                            Repeater {
-                                model: scr.shown
-                                GlassButton {
-                                    required property var modelData
-                                    text: modelData.w + " × " + modelData.h + (modelData.best ? " · recomendada" : ""); accent: modelData.now
-                                    onClicked: Monitors.setSize(scr.mon.name, modelData.w, modelData.h)
-                                }
-                            }
-                            GlassButton { visible: scr.more || scr.shown.length < scr.sizes.length; text: scr.more ? "Ver menos" : "Ver todas"; onClicked: scr.more = !scr.more }
-                        }
-                        Txt { visible: hzFlow.visible; width: parent.width; text: "Fluidez"; font.weight: Font.DemiBold }
-                        Flow {
-                            id: hzFlow
-                            readonly property var rates: scr.mon ? Monitors.rates(scr.mon) : []
-                            visible: rates.length > 1
-                            width: parent.width; spacing: Theme.space2
-                            Repeater {
-                                model: hzFlow.rates
-                                GlassButton {
-                                    required property real modelData
-                                    text: Math.round(modelData) + " Hz"; accent: Math.round(scr.mon?.refreshRate ?? 0) === Math.round(modelData)
-                                    onClicked: Monitors.setMode(scr.mon.name, scr.mon.width, scr.mon.height, modelData)
-                                }
-                            }
-                        }
-                        Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; wrapMode: Text.WordWrap; maximumLineCount: 2
-                              text: hzFlow.visible ? "Más Hz se ve más fluido. Si algo no se ve bien, vuelve solo a los 15 segundos." : "Si algo no se ve bien, vuelve solo a los 15 segundos." }
-                    }
-                }
-                Label { text: "Tamaño de todo" }
-                Row {
-                    id: sizeRow
-                    width: parent.width; spacing: Theme.space3
-                    Repeater {
-                        model: [[1, "Normal"], [1.25, "Grande"], [1.5, "Muy grande"], [2, "Enorme"]]
-                        PickTile {
-                            required property var modelData
-                            width: (sizeRow.width - sizeRow.spacing * 3) / 4
-                            title: modelData[1] + " · " + modelData[0] * 100 + " %"; on: Prefs.scale === modelData[0]; onPicked: Prefs.tryScale(modelData[0])
-                            Txt { anchors { centerIn: parent; verticalCenterOffset: 4 } width: implicitWidth; text: "Aa"; font.pixelSize: 20 * parent.parent.modelData[0]; font.weight: Font.DemiBold }
-                        }
-                    }
-                }
-                Txt { width: parent.width; text: "Crecen a la vez los textos, las ventanas y la barra. En pantallas chicas o 4K, Grande o Muy grande se leen mejor."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
-                Label { text: SystemStatus.hasBacklight ? "Brillo y luz nocturna" : "Luz nocturna" }
-                SliderRow { visible: SystemStatus.hasBacklight; title: "Brillo"; value: SystemStatus.brightness * 100; from: 5; to: 100; suffix: " %"; onMoved: v => SystemStatus.setBrightness(v / 100) }
-                ToggleRow { title: "Luz nocturna"; sub: "Tonos cálidos que cansan menos la vista de noche"; checked: SystemStatus.nightLight; onToggled: on => SystemStatus.setNightLight(on) }
-                SliderRow { visible: SystemStatus.nightLight || Prefs.autoNightLight; title: "Calidez"; minLabel: "Suave"; maxLabel: "Fuerte"
-                            value: 5500 - Prefs.nightTemp; from: 0; to: 3000; onMoved: v => Prefs.set("nightTemp", 5500 - Math.round(v / 100) * 100) }
-                ToggleRow { title: "Luz nocturna automática"; sub: Sun.times ? "Se enciende al anochecer y se apaga al amanecer" : "Se enciende a las 20:00 y se apaga a las 7:00"; checked: Prefs.autoNightLight; onToggled: on => Prefs.set("autoNightLight", on) }
-                ToggleRow { visible: Prefs.autoDark || Prefs.autoNightLight; title: "Según el sol"; sub: Sun.label ? "Hoy " + Sun.label : "Usa el amanecer y el atardecer de tu zona, según tu conexión"; checked: Prefs.sunSchedule; onToggled: on => Prefs.set("sunSchedule", on) }
-
-                // varios monitores: nwg-displays para ordenarlos; AnuraOS recuerda la disposición de cada combinación
-                Item { width: 1; height: Theme.space2 }
-                Label { text: "Varios monitores" }
-                Rectangle {
-                    id: monCard
-                    width: parent.width; height: monCol.implicitHeight + Theme.space4 * 2; radius: Theme.radiusMd; color: Theme.cardFill
-                    property var profiles: []
-                    function reload() { monList.running = true }
-                    Component.onCompleted: reload()
-                    Connections { target: win; function onPageChanged() { if (win.page === "pantalla") monCard.reload() } }
-                    Process {
-                        id: monList
-                        command: ["anura-monitores", "lista"]
-                        stdout: StdioCollector { onStreamFinished: { try { monCard.profiles = JSON.parse(text) } catch (e) { console.warn("monitores:", text); monCard.profiles = [] } } }
-                    }
-                    Column {
-                        id: monCol
-                        x: Theme.space4; y: Theme.space4; width: parent.width - Theme.space4 * 2; spacing: Theme.space3
-                        Item {
-                            width: parent.width; height: Math.max(40, monTxt.implicitHeight)
-                            Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "video-display-symbolic"; size: 20 }
+                        width: pn.cw; spacing: Theme.space3
+                        Rectangle {
+                            id: scr
+                            width: parent.width; height: scrCol.implicitHeight + Theme.space4 * 2; radius: Theme.radiusMd; color: Theme.cardFill
+                            property string pick: ""
+                            readonly property var mon: Monitors.list.find(m => m.name === pick) ?? Monitors.list.find(m => m.focused) ?? Monitors.list[0] ?? null
+                            property bool more: false
+                            readonly property var sizes: mon ? Monitors.sizes(mon) : []
+                            readonly property var shown: more ? sizes : sizes.filter(o => o.now || o.best || o.fits).slice(0, 7)
+                            Component.onCompleted: if (win.page === "pantalla") Monitors.refresh()
+                            Connections { target: win; function onPageChanged() { if (win.page === "pantalla") Monitors.refresh() } }
                             Column {
-                                id: monTxt
-                                x: 32; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 32 - ordenar.width - Theme.space3
-                                Txt { width: parent.width; text: "Ordenar los monitores"; font.weight: Font.DemiBold }
-                                Txt { width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 3; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
-                                      text: "Cuál va a la izquierda, o que muestren lo mismo. AnuraOS lo recuerda y lo vuelve a poner cuando conectas los mismos." }
+                                id: scrCol
+                                x: Theme.space4; y: Theme.space4; width: parent.width - Theme.space4 * 2; spacing: Theme.space3
+                                MonitorMap { width: parent.width; current: scr.mon?.name ?? ""; onPicked: name => { scr.pick = name; scr.more = false } }
+                                Txt { width: parent.width; text: "Resolución"; font.weight: Font.DemiBold }
+                                Flow {
+                                    width: parent.width; spacing: Theme.space2
+                                    Repeater {
+                                        model: scr.shown
+                                        GlassButton {
+                                            required property var modelData
+                                            text: modelData.w + " × " + modelData.h + (modelData.best ? " · recomendada" : ""); accent: modelData.now
+                                            onClicked: Monitors.setSize(scr.mon.name, modelData.w, modelData.h)
+                                        }
+                                    }
+                                    GlassButton { visible: scr.more || scr.shown.length < scr.sizes.length; text: scr.more ? "Ver menos" : "Ver todas"; onClicked: scr.more = !scr.more }
+                                }
+                                Txt { visible: hzFlow.visible; width: parent.width; text: "Fluidez"; font.weight: Font.DemiBold }
+                                Flow {
+                                    id: hzFlow
+                                    readonly property var rates: scr.mon ? Monitors.rates(scr.mon) : []
+                                    visible: rates.length > 1
+                                    width: parent.width; spacing: Theme.space2
+                                    Repeater {
+                                        model: hzFlow.rates
+                                        GlassButton {
+                                            required property real modelData
+                                            text: Math.round(modelData) + " Hz"; accent: Math.round(scr.mon?.refreshRate ?? 0) === Math.round(modelData)
+                                            onClicked: Monitors.setMode(scr.mon.name, scr.mon.width, scr.mon.height, modelData)
+                                        }
+                                    }
+                                }
+                                Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; wrapMode: Text.WordWrap; maximumLineCount: 2
+                                      text: hzFlow.visible ? "Más Hz se ve más fluido. Si algo no se ve bien, vuelve solo a los 15 segundos." : "Si algo no se ve bien, vuelve solo a los 15 segundos." }
                             }
-                            GlassButton { id: ordenar; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: "Ajustar"; themeIcon: "preferences-desktop-display-symbolic"
-                                onClicked: { Quickshell.execDetached(["nwg-displays"]); Overlays.close() } }
                         }
-                        Repeater {
-                            model: monCard.profiles.length > 1 || Monitors.list.length > 1 ? monCard.profiles : []     // con una sola no dice nada
-                            Rectangle {
-                                id: monRow
-                                required property var modelData
-                                width: monCol.width; height: 40; radius: Theme.radiusSm; color: Theme.surfaceHigh
-                                Txt { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 130
-                                      text: monRow.modelData.monitores.map(n => /^(eDP|LVDS|DSI)/.test(n) ? "Pantalla del equipo" : /^[A-Za-z-]+-\d+$/.test(n) ? "Pantalla" : n).join(" + ") || "Pantalla"; elide: Text.ElideRight; font.pixelSize: Theme.labelSize + 1 }
-                                Txt { visible: monRow.modelData.actual; anchors.right: delMon.left; anchors.rightMargin: Theme.space3; anchors.verticalCenter: parent.verticalCenter
-                                      width: implicitWidth; text: "En uso"; color: Theme.accentPurple; font.pixelSize: Theme.labelSize; font.weight: Font.DemiBold }
-                                Txt {
-                                    id: delMon
-                                    anchors.right: parent.right; anchors.rightMargin: Theme.space3; anchors.verticalCenter: parent.verticalCenter
-                                    visible: !monRow.modelData.actual; width: visible ? implicitWidth : 0; text: "Olvidar"; color: dmH.hovered ? Theme.error : Theme.textSecondary; font.pixelSize: Theme.labelSize
-                                    HoverHandler { id: dmH; cursorShape: Qt.PointingHandCursor }
-                                    TapHandler { onTapped: { Quickshell.execDetached(["anura-monitores", "borrar", monRow.modelData.clave]); monCard.profiles = monCard.profiles.filter(p => p.clave !== monRow.modelData.clave) } }
+                        // varios monitores: nwg-displays para ordenarlos; AnuraOS recuerda la disposición de cada combinación
+                        Label { text: "Varios monitores" }
+                        Rectangle {
+                            id: monCard
+                            width: parent.width; height: monCol.implicitHeight + Theme.space4 * 2; radius: Theme.radiusMd; color: Theme.cardFill
+                            property var profiles: []
+                            function reload() { monList.running = true }
+                            Component.onCompleted: reload()
+                            Connections { target: win; function onPageChanged() { if (win.page === "pantalla") monCard.reload() } }
+                            Process {
+                                id: monList
+                                command: ["anura-monitores", "lista"]
+                                stdout: StdioCollector { onStreamFinished: { try { monCard.profiles = JSON.parse(text) } catch (e) { console.warn("monitores:", text); monCard.profiles = [] } } }
+                            }
+                            Column {
+                                id: monCol
+                                x: Theme.space4; y: Theme.space4; width: parent.width - Theme.space4 * 2; spacing: Theme.space3
+                                Item {
+                                    width: parent.width; height: Math.max(40, monTxt.implicitHeight)
+                                    Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "video-display-symbolic"; size: 20 }
+                                    Column {
+                                        id: monTxt
+                                        x: 32; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 32 - ordenar.width - Theme.space3
+                                        Txt { width: parent.width; text: "Ordenar los monitores"; font.weight: Font.DemiBold }
+                                        Txt { width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 3; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
+                                              text: "Cuál va a la izquierda, o que muestren lo mismo. AnuraOS lo recuerda y lo vuelve a poner cuando conectas los mismos." }
+                                    }
+                                    GlassButton { id: ordenar; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: "Ajustar"; themeIcon: "preferences-desktop-display-symbolic"
+                                        onClicked: { Quickshell.execDetached(["nwg-displays"]); Overlays.close() } }
+                                }
+                                Repeater {
+                                    model: monCard.profiles.length > 1 || Monitors.list.length > 1 ? monCard.profiles : []     // con una sola no dice nada
+                                    Rectangle {
+                                        id: monRow
+                                        required property var modelData
+                                        width: monCol.width; height: 40; radius: Theme.radiusSm; color: Theme.surfaceHigh
+                                        Txt { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 130
+                                              text: monRow.modelData.monitores.map(n => /^(eDP|LVDS|DSI)/.test(n) ? "Pantalla del equipo" : /^[A-Za-z-]+-\d+$/.test(n) ? "Pantalla" : n).join(" + ") || "Pantalla"; elide: Text.ElideRight; font.pixelSize: Theme.labelSize + 1 }
+                                        Txt { visible: monRow.modelData.actual; anchors.right: delMon.left; anchors.rightMargin: Theme.space3; anchors.verticalCenter: parent.verticalCenter
+                                              width: implicitWidth; text: "En uso"; color: Theme.accentPurple; font.pixelSize: Theme.labelSize; font.weight: Font.DemiBold }
+                                        Txt {
+                                            id: delMon
+                                            anchors.right: parent.right; anchors.rightMargin: Theme.space3; anchors.verticalCenter: parent.verticalCenter
+                                            visible: !monRow.modelData.actual; width: visible ? implicitWidth : 0; text: "Olvidar"; color: dmH.hovered ? Theme.error : Theme.textSecondary; font.pixelSize: Theme.labelSize
+                                            HoverHandler { id: dmH; cursorShape: Qt.PointingHandCursor }
+                                            TapHandler { onTapped: { Quickshell.execDetached(["anura-monitores", "borrar", monRow.modelData.clave]); monCard.profiles = monCard.profiles.filter(p => p.clave !== monRow.modelData.clave) } }
+                                        }
+                                    }
                                 }
                             }
                         }
+                    }
+                    Column {
+                        width: pn.cw; spacing: Theme.space3
+                        Label { text: "Tamaño de todo"; topPadding: 0 }
+                        Row {
+                            id: sizeRow
+                            width: parent.width; spacing: Theme.space3
+                            Repeater {
+                                model: [[1, "Normal"], [1.25, "Grande"], [1.5, "Muy grande"], [2, "Enorme"]]
+                                PickTile {
+                                    required property var modelData
+                                    width: (sizeRow.width - sizeRow.spacing * 3) / 4
+                                    title: modelData[1] + " · " + modelData[0] * 100 + " %"; on: Prefs.scale === modelData[0]; onPicked: Prefs.tryScale(modelData[0])
+                                    Txt { anchors { centerIn: parent; verticalCenterOffset: 4 } width: implicitWidth; text: "Aa"; font.pixelSize: 20 * parent.parent.modelData[0]; font.weight: Font.DemiBold }
+                                }
+                            }
+                        }
+                        Txt { width: parent.width; text: "Crecen a la vez los textos, las ventanas y la barra. En pantallas chicas o 4K, Grande o Muy grande se leen mejor."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
+                        Label { text: SystemStatus.hasBacklight ? "Brillo y luz nocturna" : "Luz nocturna" }
+                        SliderRow { visible: SystemStatus.hasBacklight; title: "Brillo"; value: SystemStatus.brightness * 100; from: 5; to: 100; suffix: " %"; onMoved: v => SystemStatus.setBrightness(v / 100) }
+                        // la mitad derecha, con la calidez elegida
+                        ClippingRectangle {
+                            id: nl
+                            readonly property real warm: (5500 - Prefs.nightTemp) / 3000
+                            width: parent.width; height: 120; radius: Theme.radiusMd; color: "transparent"
+                            Image { width: nl.width; height: nl.height; source: Paths.url(Wallpaper.source); sourceSize.width: 900; fillMode: Image.PreserveAspectCrop; asynchronous: true }
+                            Rectangle { x: nl.width / 2; width: nl.width / 2; height: nl.height; color: Qt.rgba(1, 0.5, 0.1, 0.1 + 0.26 * nl.warm); Behavior on color { ColorAnimation { duration: Motion.fast } } }
+                            Rectangle { x: nl.width / 2 - 1; width: 2; height: nl.height; color: Qt.rgba(1, 1, 1, 0.8) }
+                            Repeater {
+                                model: ["Normal", "Luz nocturna"]
+                                Rectangle {
+                                    required property string modelData
+                                    required property int index
+                                    x: index * nl.width / 2 + 10; y: nl.height - height - 10; width: nlT.implicitWidth + 20; height: 24; radius: 12; color: Qt.rgba(0, 0, 0, 0.55)
+                                    Txt { id: nlT; anchors.centerIn: parent; width: implicitWidth; text: parent.modelData; color: "white"; font.pixelSize: Theme.labelSize; font.weight: Font.DemiBold }
+                                }
+                            }
+                        }
+                        ToggleRow { title: "Luz nocturna"; sub: "Tonos cálidos que cansan menos la vista de noche"; checked: SystemStatus.nightLight; onToggled: on => SystemStatus.setNightLight(on) }
+                        SliderRow { visible: SystemStatus.nightLight || Prefs.autoNightLight; title: "Calidez"; minLabel: "Suave"; maxLabel: "Fuerte"
+                                    value: 5500 - Prefs.nightTemp; from: 0; to: 3000; onMoved: v => Prefs.set("nightTemp", 5500 - Math.round(v / 100) * 100) }
+                        ToggleRow { title: "Luz nocturna automática"; sub: Sun.times ? "Se enciende al anochecer y se apaga al amanecer" : "Se enciende a las 20:00 y se apaga a las 7:00"; checked: Prefs.autoNightLight; onToggled: on => Prefs.set("autoNightLight", on) }
+                        ToggleRow { visible: Prefs.autoDark || Prefs.autoNightLight; title: "Según el sol"; sub: Sun.label ? "Hoy " + Sun.label : "Usa el amanecer y el atardecer de tu zona, según tu conexión"; checked: Prefs.sunSchedule; onToggled: on => Prefs.set("sunSchedule", on) }
+
                     }
                 }
             }

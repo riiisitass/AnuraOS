@@ -203,7 +203,7 @@ AppWindow {
         Connections { target: SystemStatus; function onRecordingChanged() { if (!SystemStatus.recording && win.visible) fresh.restart() } }
         Timer { id: fresh; interval: 1500; onTriggered: win.reload() }
     }
-    ScrollThumb { flick: grid }
+    ScrollThumb { flick: grid; anchors { right: parent.right; rightMargin: 6 } }
     GridView {
         id: grid
         visible: !win.cur && win.list.length > 0

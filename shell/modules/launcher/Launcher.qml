@@ -388,7 +388,7 @@ OverlayWindow {
 
     readonly property string userName: Prefs.shownName
 
-    onOpenChanged: if (open) { search.text = ""; category = 0; grid.currentIndex = 0; grid.positionViewAtBeginning(); search.forceActiveFocus() }
+    onOpenChanged: if (open) { search.text = Overlays.typed; Overlays.typed = ""; category = 0; grid.currentIndex = 0; grid.positionViewAtBeginning(); search.forceActiveFocus() }
     onResultsChanged: { grid.currentIndex = 0; grid.positionViewAtBeginning() }
 
     function launch(e, src) {

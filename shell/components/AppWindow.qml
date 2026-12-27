@@ -37,15 +37,31 @@ FloatingWindow {
 
     // Al cambiar la escala con la ventana abierta, Hyprland mantenía su tamaño anterior y a 125 % o 150 %
     // se salía de la pantalla (y el dock la tapaba): se pide el tamaño nuevo y se vuelve a centrar.
-    onImplicitWidthChanged: refit.restart()
-    onImplicitHeightChanged: refit.restart()
+    onImplicitWidthChanged: fit()
+    onImplicitHeightChanged: fit()
+    function fit() { refit.left = 4; refit.restart() }
     Timer {
         id: refit; interval: 300
+        property int left: 0
         onTriggered: {
             if (!win.visible || win.heading === "") return
             const sel = "title:^(" + win.heading + ")$"
             Hyprland.dispatch("hl.dsp.window.resize({ x = " + Math.round(win.implicitWidth) + ", y = " + Math.round(win.implicitHeight) + ", relative = false, window = '" + sel + "' })")
             Hyprland.dispatch("hl.dsp.window.center({ window = '" + sel + "' })")
+            // recién abierta, Hyprland la agranda pero rechaza centrarla («No floating window found») y quedaba con
+            // medio cuerpo fuera de la pantalla: se mira dónde quedó y se vuelve a pedir
+            Hyprland.refreshToplevels()
+            refitCheck.restart()
+        }
+    }
+
+    Timer {
+        id: refitCheck; interval: 500
+        onTriggered: {
+            const h = Hyprland.toplevels.values.find(t => t.title === win.heading), o = h && h.lastIpcObject
+            if (!win.visible || !o || !o.at || refit.left-- <= 0) return
+            const sx = win.screen ? win.screen.x : 0, sw = win.screen ? win.screen.width : win.scr.width
+            if (Math.abs(o.at[0] - sx + o.size[0] / 2 - sw / 2) > 4) refit.restart()
         }
     }
 
@@ -59,7 +75,7 @@ FloatingWindow {
             const design = Math.round(win.implicitWidth) + "x" + Math.round(win.implicitHeight), last = Overlays.winSizes[win.heading]
             const h = Hyprland.toplevels.values.find(t => t.title === win.heading), size = h && h.lastIpcObject ? h.lastIpcObject.size : null
             Overlays.winSizes[win.heading] = design
-            if ((last && last !== design) || (size && Math.abs(size[0] - win.width) > 2)) refit.restart()
+            if ((last && last !== design) || (size && Math.abs(size[0] - win.width) > 2)) win.fit()
         }
     }
 
