@@ -498,7 +498,7 @@ AppWindow {
                         ToggleRow { title: "Dock"; sub: "Blur tras el dock inferior"; checked: Prefs.blurDock; onToggled: on => Prefs.set("blurDock", on) }
                     }
                     Label { text: "Opciones generales" }
-                    ToggleRow { title: "Modo Ligero"; sub: "Desactiva blur y sombras para ahorrar GPU"; checked: Prefs.lightMode; onToggled: on => Prefs.set("lightMode", on) }
+                    ToggleRow { title: "Modo Ligero"; sub: "Sin blur, sombras ni animaciones: para equipos lentos"; checked: Prefs.lightMode; onToggled: on => Prefs.set("lightMode", on) }
                     Row {
                         width: parent.width; spacing: Theme.space3
                         ToggleRow { width: (parent.width - parent.spacing) * 0.4; title: "Auto-ocultar widgets"; sub: "Se esconden mientras haya ventanas abiertas"; checked: Prefs.autoHideWidgets; onToggled: on => Prefs.set("autoHideWidgets", on) }
@@ -1771,7 +1771,7 @@ AppWindow {
                 }
                 ToggleRow {
                     icon: "utilities-system-monitor-symbolic"
-                    title: "FPS en los juegos"; sub: "MangoHud sobre juegos Vulkan y OpenGL · se aplica al volver a entrar a la sesión"
+                    title: "FPS en los juegos"; sub: "Cuadros por segundo y temperatura sobre el juego · se aplica al volver a entrar a la sesión"
                     checked: Prefs.mangohud
                     onToggled: on => {
                         Prefs.set("mangohud", on)
@@ -1789,7 +1789,7 @@ AppWindow {
                 ToggleRow { icon: "alarm-symbolic"; title: "Luz nocturna automática"; sub: Sun.times ? "Se enciende al anochecer y se apaga al amanecer" : "Se enciende a las 20:00 y se apaga a las 7:00"; checked: Prefs.autoNightLight; onToggled: on => Prefs.set("autoNightLight", on) }
                 ToggleRow { icon: "weather-clear-night-symbolic"; title: "Modo oscuro automático"; sub: Sun.times ? "Oscuro desde el anochecer, claro desde el amanecer" : "Oscuro desde las 19:00, claro desde las 7:00"; checked: Prefs.autoDark; onToggled: on => Prefs.set("autoDark", on) }
                 ToggleRow { icon: "weather-clear-symbolic"; visible: Prefs.autoDark || Prefs.autoNightLight; title: "Según el sol"; sub: Sun.label ? "Hoy " + Sun.label : "Usa el amanecer y el atardecer de tu zona, según tu conexión"; checked: Prefs.sunSchedule; onToggled: on => Prefs.set("sunSchedule", on) }
-                ToggleRow { icon: "power-profile-power-saver-symbolic"; title: "Modo Ligero"; sub: "Desactiva blur y sombras para ahorrar GPU"; checked: Prefs.lightMode; onToggled: on => Prefs.set("lightMode", on) }
+                ToggleRow { icon: "power-profile-power-saver-symbolic"; title: "Modo Ligero"; sub: "Sin blur, sombras ni animaciones: para equipos lentos"; checked: Prefs.lightMode; onToggled: on => Prefs.set("lightMode", on) }
 
                 // ── Juegos de Windows (Proton y Wine): variables que leen al abrirse ──
                 Label { text: "Juegos de Windows" }
@@ -1899,7 +1899,7 @@ AppWindow {
                 visible: win.page === "pantalla"
                 width: win.column(parent.width); height: visible ? implicitHeight : 0
                 spacing: Theme.space3
-                SectionTitle { title: "Pantalla"; sub: "Tamaño de los textos y ventanas, brillo y luz nocturna." }
+                SectionTitle { title: "Pantalla"; sub: SystemStatus.hasBacklight ? "Tamaño de los textos y ventanas, brillo y luz nocturna." : "Tamaño de los textos y ventanas, y luz nocturna." }
                 Row {
                     spacing: Theme.space2
                     Txt { anchors.verticalCenter: parent.verticalCenter; width: 150; text: "Tamaño de todo"; color: Theme.textSecondary; elide: Text.ElideRight }
@@ -2200,11 +2200,15 @@ AppWindow {
                 visible: win.page === "sonidos"
                 width: parent.width; height: visible ? implicitHeight : 0
                 spacing: Theme.space3
-                SectionTitle { title: "Sonidos"; sub: "El paquete de sonidos del escritorio." }
+                SectionTitle { title: "Sonidos"; sub: "Cómo suenan los avisos. Toca uno para escucharlo." }
+                // un solo interruptor: antes «Sonidos del sistema» encendido convivía con «Sin sonidos» apagado
+                ToggleRow { property string last: "original"      // al volver a encender, el que estaba
+                            title: "Sonidos del escritorio"; sub: checked ? "Encendidos" : "Todo en silencio"; checked: Prefs.sound !== "ninguno"
+                            onToggled: on => { if (!on) last = Prefs.sound; Prefs.set("sound", on ? last : "ninguno"); if (on) Notifs.chime(last) } }
                 Grid {
                     columns: 4; spacing: Theme.space3; width: parent.width
                     readonly property real cw: (width - spacing * 3) / 4
-                    // con «Sin sonidos» los paquetes se atenúan: siguen eligibles, pero se nota que están en pausa
+                    // en silencio los paquetes se atenúan: siguen eligibles, pero se nota que están en pausa
                     opacity: Prefs.sound === "ninguno" ? 0.45 : 1
                     Behavior on opacity { NumberAnimation { duration: Motion.fast } }
                     Repeater {
@@ -2239,10 +2243,9 @@ AppWindow {
                         }
                     }
                 }
-                ToggleRow { title: "Sonidos del sistema"; sub: "Un toque breve al capturar la pantalla, conectar un USB, vaciar la papelera o entrar al Modo Juego"
+                ToggleRow { title: "También en acciones"; sub: "Un toque breve al capturar la pantalla, conectar un USB, vaciar la papelera o entrar al Modo Juego"
                             enabled: Prefs.sound !== "ninguno"; opacity: enabled ? 1 : 0.45
                             checked: Prefs.systemSounds; onToggled: on => { Prefs.set("systemSounds", on); if (on) Notifs.cue("complete") } }
-                ToggleRow { title: "Sin sonidos"; sub: "Silencia los sonidos del escritorio"; checked: Prefs.sound === "ninguno"; onToggled: on => Prefs.set("sound", on ? "ninguno" : "original") }
             }
 
             // ════ Juegos: ajustes por juego (anura-juego) y «¿El juego no abre?» ════
@@ -2569,7 +2572,7 @@ AppWindow {
                 // ── Resumen de partida ──
                 ToggleRow {
                     icon: "utilities-system-monitor-symbolic"
-                    title: "Resumen al cerrar un juego"; sub: "FPS, tirones y temperaturas de la partida. Los mide MangoHud, sin mostrarse"
+                    title: "Resumen al cerrar un juego"; sub: "FPS, tirones y temperaturas de la partida. Se miden sin mostrar nada sobre el juego"
                     checked: Prefs.gameSummary
                     onToggled: on => GameWatch.setSummary(on)
                 }
@@ -2661,7 +2664,7 @@ AppWindow {
                                 }
                             }
                             ToggleRow { icon: "video-display-symbolic"; title: "Gráfica dedicada"; sub: "En portátiles con dos gráficas: el juego usa la potente"; checked: juegos.cfg.gpu ?? juegos.hybrid; onToggled: on => juegos.set("gpu", on) }
-                            ToggleRow { icon: "utilities-system-monitor-symbolic"; title: "FPS en pantalla"; sub: "MangoHud: FPS, temperaturas y uso de la gráfica"; checked: !!juegos.cfg.mangohud; onToggled: on => juegos.set("mangohud", on) }
+                            ToggleRow { icon: "utilities-system-monitor-symbolic"; title: "FPS en pantalla"; sub: "Cuadros por segundo, temperaturas y uso de la gráfica"; checked: !!juegos.cfg.mangohud; onToggled: on => juegos.set("mangohud", on) }
                             ToggleRow { icon: "preferences-desktop-display-symbolic"; title: "Proton con Wayland"; sub: "Menos latencia; si el juego falla, apágalo"; checked: !!juegos.cfg.wayland; onToggled: on => juegos.set("wayland", on) }
                             ToggleRow { icon: "zoom-in-symbolic"; title: "FSR de Proton"; sub: "Juega a menor resolución en pantalla completa y escala con FSR"; checked: !!juegos.cfg.fsr; onToggled: on => juegos.set("fsr", on) }
                             Txt { width: parent.width; font.weight: Font.DemiBold; topPadding: Theme.space2; text: "Gamescope" }
@@ -2915,7 +2918,7 @@ AppWindow {
                 Label { text: "Reparar" }
                 Repeater {
                     model: [
-                        { i: "user-trash-full-symbolic", t: "Liberar espacio", d: "Paquetes viejos, huérfanos, registros e instantáneas antiguas", b: "Limpiar", id: "tarea:limpiar", a: () => StoreTask.cleanup() },
+                        { i: "user-trash-full-symbolic", t: "Liberar espacio", d: "Descargas del sistema, programas que ya nada usa, registros y puntos de restauración antiguos", b: "Limpiar", id: "tarea:limpiar", a: () => StoreTask.cleanup() },
                         { i: "system-reboot-symbolic", t: "Reparar el arranque", d: "Si Windows se puso primero y AnuraOS ya no arranca solo", b: "Reparar", id: "tarea:arranque", a: () => StoreTask.repairBoot() },
                         { i: "video-display-symbolic", t: "Reparar los drivers", d: "Si la pantalla, el HDMI o los juegos fallan: actualiza el sistema y reinstala los de tu gráfica", b: "Reparar", id: "tarea:drivers", a: () => StoreTask.repairDrivers() }
                     ]

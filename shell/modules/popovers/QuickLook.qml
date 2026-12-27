@@ -18,13 +18,16 @@ OverlayWindow {
     required property string path
     readonly property string fileName: path.replace(/\/+$/, "").replace(/^.*\//, "")
     property string mime: ""
-    property string kind: ""        // image | pdf | text | audio | video | folder | other
+    property string kind: ""        // image | pdf | text | audio | video | folder | zip | other
     property string info: ""        // tamaño · fecha (o elementos, en carpetas)
     property string textBody: ""
     property string pdfPng: ""
     property int pdfPage: 1
     property int pdfPages: 1
-    property var inside: []         // lo primero que hay en una carpeta: [esCarpeta, nombre]
+    property var inside: []         // lo primero que hay en una carpeta o un comprimido: [esCarpeta, nombre]
+    // Word, LibreOffice y presentaciones: dónde guardan el texto y con qué termina cada párrafo
+    readonly property var office: /wordprocessingml/.test(mime) ? ["word/document.xml", /<\/w:p>/g] : /presentationml/.test(mime) ? ["ppt/slides/slide*.xml", /<\/a:p>/g]
+        : /opendocument\.(text|presentation)$/.test(mime) ? ["content.xml", /<\/text:(p|h)>/g] : null
     property int total: 0
     // los demás archivos de la misma carpeta, en el orden de Archivos
     property var around: []
@@ -93,11 +96,14 @@ OverlayWindow {
                          : m === "application/pdf" ? "pdf"
                          : m.startsWith("audio/") ? "audio"
                          : m.startsWith("video/") ? "video"
-                         : m.startsWith("text/") || /json|xml|javascript|x-sh|x-shellscript|toml|yaml|x-empty/.test(m) ? "text"
+                         : win.office ? "text"
+                         : /^application\/(zip|x-tar|gzip|x-xz|x-bzip2|zstd|x-7z-compressed|x-rar|vnd\.rar)$/.test(m) ? "zip"
+                         : m.startsWith("text/") || /json|[\/+]xml$|javascript|x-sh|x-shellscript|toml|yaml|x-empty/.test(m) ? "text"
                          : "other"
                 win.info = (win.kind === "folder" ? (n === 1 ? "1 elemento" : n + " elementos") : win.human(n)) + (l[2] ? " · " + l[2] : "")
                 if (win.kind === "folder") { win.total = n; win.inside = l.slice(3).map(x => [x[0] === "d", x.slice(1)]) }
                 if (win.kind === "text") reader.running = true
+                else if (win.kind === "zip") lister.running = true
                 else if (win.kind === "pdf") pdf.draw()
                 else if (win.kind === "audio" || win.kind === "video") { player.source = Paths.url(win.path); player.play() }
             }
@@ -121,8 +127,38 @@ OverlayWindow {
         id: reader
         property string of: ""
         onStarted: of = win.path
-        command: ["head", "-c", "65536", "--", win.path]
-        stdout: StdioCollector { onStreamFinished: if (reader.of === win.path) win.textBody = text }
+        command: win.office ? ["sh", "-c", 'bsdtar -xOf "$1" "$2" 2>/dev/null | head -c 1500000', "vista", win.path, win.office[0]]
+                            : ["head", "-c", "65536", "--", win.path]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (reader.of !== win.path) return
+                if (!win.office) { win.textBody = text; return }
+                const t = text.replace(win.office[1], "\n").replace(/<(w:tab|text:tab)\/>/g, "    ").replace(/<(w:br|text:line-break)\/>/g, "\n").replace(/<[^>]*>/g, "")
+                    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&").replace(/\n{3,}/g, "\n\n").trim()
+                if (t === "") win.kind = "other"        // con contraseña, dañado o solo con imágenes: ficha simple
+                else win.textBody = t.slice(0, 65536)
+            }
+        }
+    }
+    // comprimidos: qué traen, sin descomprimirlos
+    Process {
+        id: lister
+        property string of: ""
+        onStarted: of = win.path
+        command: ["sh", "-c", 'bsdtar -tf "$1" 2>/dev/null | head -5000', "vista", win.path]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (lister.of !== win.path) return
+                const top = {}
+                for (const l of text.split("\n")) {
+                    const p = l.replace(/^\.?\/+/, ""), i = p.indexOf("/")
+                    if (p) top[i < 0 ? p : p.slice(0, i)] = top[i < 0 ? p : p.slice(0, i)] || i >= 0
+                }
+                const n = Object.keys(top).sort((a, b) => top[b] - top[a] || a.localeCompare(b))
+                if (!n.length) { win.kind = "other"; return }
+                win.total = n.length; win.inside = n.slice(0, 8).map(x => [top[x], x])
+            }
+        }
     }
     // PDF: la página a la vista como imagen, y cuántas tiene
     Process {
@@ -287,7 +323,7 @@ OverlayWindow {
                     color: Theme.textPrimary
                     selectionColor: Qt.alpha(Theme.accentPurple, 0.45)
                     // notas y textos con la letra de siempre; código y tablas de texto, con la de ancho fijo
-                    readonly property bool prose: win.lang === "" && !/\t| {3,}|[{};]\s*$/m.test(win.textBody.slice(0, 4000))
+                    readonly property bool prose: win.office !== null || win.lang === "" && !/\t| {3,}|[{};]\s*$/m.test(win.textBody.slice(0, 4000))
                     font.family: prose ? Theme.fontUi : Theme.fontMono
                     font.pixelSize: prose ? Theme.bodySize + 1 : Theme.bodySize - 1
                 }
@@ -295,13 +331,13 @@ OverlayWindow {
             ScrollThumb { flick: page0 }
             // carpeta: qué hay dentro
             Column {
-                visible: win.kind === "folder" && win.inside.length > 0
+                visible: (win.kind === "folder" || win.kind === "zip") && win.inside.length > 0
                 x: Theme.space6; y: Theme.space4
                 width: parent.width - Theme.space6 * 2
                 spacing: Theme.space3
                 Row {
                     spacing: Theme.space3
-                    Icon { size: 48; themeName: "folder" }
+                    Icon { size: 48; themeName: win.kind === "zip" ? "package-x-generic" : "folder" }
                     Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; font.weight: Font.DemiBold
                           text: win.total > win.inside.length ? "Los primeros " + win.inside.length + " de " + win.total : win.total === 1 ? "1 elemento" : win.total + " elementos" }
                 }
@@ -324,7 +360,7 @@ OverlayWindow {
                 anchors.centerIn: parent
                 anchors.verticalCenterOffset: win.kind === "audio" ? -32 : 0   // deja lugar a los controles
                 width: parent.width - Theme.space6 * 2
-                visible: win.kind === "folder" && win.inside.length === 0 || win.kind === "audio" || win.kind === "other" || win.kind === ""
+                visible: (win.kind === "folder" || win.kind === "zip") && win.inside.length === 0 || win.kind === "audio" || win.kind === "other" || win.kind === ""
                 spacing: Theme.space3
                 Icon {
                     anchors.horizontalCenter: parent.horizontalCenter
