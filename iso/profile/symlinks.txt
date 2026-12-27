@@ -35,6 +35,3 @@ etc/systemd/system/sound.target.wants/livecd-alsa-unmuter.service -> ../livecd-a
 etc/systemd/system/multi-user.target.wants/vboxservice.service -> /usr/lib/systemd/system/vboxservice.service
 etc/systemd/system/multi-user.target.wants/vmtoolsd.service -> /usr/lib/systemd/system/vmtoolsd.service
 etc/systemd/system/multi-user.target.wants/vmware-vmblock-fuse.service -> /usr/lib/systemd/system/vmware-vmblock-fuse.service
-etc/systemd/system/multi-user.target.wants/hv_fcopy_daemon.service -> /usr/lib/systemd/system/hv_fcopy_daemon.service
-etc/systemd/system/multi-user.target.wants/hv_kvp_daemon.service -> /usr/lib/systemd/system/hv_kvp_daemon.service
-etc/systemd/system/multi-user.target.wants/hv_vss_daemon.service -> /usr/lib/systemd/system/hv_vss_daemon.service
