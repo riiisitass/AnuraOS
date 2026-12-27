@@ -16,8 +16,12 @@ OverlayWindow {
     working: toWindows.running      // liberar el menú cortaba el pedido de contraseña a los 8 s
 
     readonly property string userName: Prefs.shownName
-    // en pantallas bajas el anillo se achica: «Bloquear» quedaba cortado por arriba
-    readonly property real ring: Math.max(240, Math.min(300, height / 2 - 88))
+    // Cabe entre la barra y el dock: en pantallas bajas primero se achica el anillo y, si no alcanza, el conjunto.
+    // Desde el centro ocupa ring + 32 hacia arriba («Bloquear») y ring + 90 hacia abajo (fila inferior).
+    readonly property real safeTop: Theme.barMargin + Theme.barHeight + Theme.space2
+    readonly property real safeBottom: height - Theme.barMargin - Theme.dockHeight - Theme.space2
+    readonly property real ring: Math.max(240, Math.min(300, (safeBottom - safeTop - 122) / 2))
+    readonly property real fit: height > 0 ? Math.min(1, (safeBottom - safeTop) / (ring * 2 + 122)) : 1
     // acción bajo el puntero: el centro explica qué va a pasar
     property string hint: ""
     // ¿hay un Windows en el menú del firmware? (equipos con arranque dual)
@@ -27,7 +31,7 @@ OverlayWindow {
         command: ["sh", "-c", "efibootmgr 2>/dev/null | grep -q 'Windows Boot Manager'"]
         onExited: code => win.hasWindows = code === 0
     }
-    readonly property point c: Qt.point(width / 2, height / 2 - 40)
+    readonly property point c: Qt.point(width / 2, Math.min(height / 2 - 40, safeBottom - (ring + 90) * fit))
 
     // BootNext: Windows arranca una sola vez y el siguiente encendido vuelve a AnuraOS. Avisa al instante
     // y, si el firmware no lo acepta, dice por qué en vez de dejar todo igual sin explicación.
@@ -78,7 +82,7 @@ OverlayWindow {
         property real s: win.shown ? 1 : 0.9
         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
         Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: Motion.qtEpsilon } }
-        transform: Scale { origin.x: win.c.x; origin.y: win.c.y; xScale: stage.s; yScale: stage.s }
+        transform: Scale { origin.x: win.c.x; origin.y: win.c.y; xScale: stage.s * win.fit; yScale: stage.s * win.fit }
 
         // Anillo punteado
         Repeater {
@@ -87,7 +91,7 @@ OverlayWindow {
                 required property int index
                 readonly property real a: index / 72 * Math.PI * 2
                 // sin puntos bajo los cuatro botones (arriba, abajo, izquierda, derecha)
-                visible: Math.abs(Math.sin(a * 2)) > 0.36
+                visible: Math.abs(Math.cos(a)) * win.ring > 122 && Math.abs(Math.sin(a)) * win.ring > 44
                 width: 3; height: 3; radius: 1.5
                 color: Theme.isDark ? Qt.alpha(Theme.textSecondary, 0.35) : Qt.alpha("white", 0.6)
                 x: win.c.x + Math.cos(a) * win.ring - 1.5
