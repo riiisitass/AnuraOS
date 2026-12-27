@@ -9,7 +9,7 @@ Text {
     color: Theme.textPrimary
     verticalAlignment: Text.AlignVCenter
     elide: Text.ElideRight
-    maximumLineCount: 1
+    maximumLineCount: wrapMode === Text.NoWrap ? 1 : 12    // quien pide varias líneas las tiene: antes se cortaba en la primera
     lineHeight: 1.0
     // dentro de algo agrandado (widgets «Grande»), curvas: nítidas a cualquier tamaño
     property Item _host: null

@@ -564,37 +564,51 @@ PanelWindow {
         Column {
             spacing: Theme.space2
             Row {
-                width: parent.width
-                Txt { font.family: win.ff; width: parent.width - 12; text: "Nota"; font.weight: Font.DemiBold }
+                width: parent.width; spacing: Theme.space2
+                readonly property int words: Desk.notes.trim() === "" ? 0 : Desk.notes.trim().split(/\s+/).length
+                Txt { font.family: win.ff; width: parent.width - wc.width - 10 - Theme.space2 * 2; text: "Nota"; font.weight: Font.DemiBold }
+                Txt { id: wc; font.family: win.ff; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
+                      text: parent.words === 0 ? "" : parent.words === 1 ? "1 palabra" : parent.words + " palabras" }
                 Rectangle { width: 10; height: 10; radius: 5; anchors.verticalCenter: parent.verticalCenter
                             color: ({ morado: Theme.accentPurple, cian: Theme.accentCyan })[win.o("color", "amarillo")] ?? Theme.warning }
             }
-            TextEdit {
+            // la nota larga se desplaza con la rueda y sigue al cursor: antes el texto se salía de la tarjeta
+            Flickable {
+                id: noteFlick
                 width: parent.width
                 height: win.ch / win.sz - Theme.space6 * 2 - 28
-                text: Desk.notes
-                wrapMode: TextEdit.Wrap
-                color: Theme.textPrimary
-                selectionColor: Qt.alpha(Theme.accentPurple, 0.5)
-                font.family: win.ff
-                font.pixelSize: win.o("big", false) ? Theme.bodySize + 4 : Theme.bodySize
-                onTextChanged: if (text !== Desk.notes) Desk.setNotes(text)
-                // texto guía arriba, donde empieza a escribirse, con un lápiz
-                Row {
-                    visible: parent.text === "" && !parent.activeFocus
-                    spacing: Theme.space2
-                    opacity: 0.8
-                    Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "document-edit-symbolic"; size: 14 }
-                    Txt { font.family: win.ff; width: implicitWidth; text: "Escribe una nota…"; color: Theme.textSecondary }
+                contentWidth: width; contentHeight: note.height
+                clip: true; boundsBehavior: Flickable.StopAtBounds
+                function follow(r) {
+                    if (r.y < contentY) contentY = r.y
+                    else if (r.y + r.height > contentY + height) contentY = r.y + r.height - height
                 }
-                // contador discreto de palabras abajo a la derecha
-                Txt { font.family: win.ff;
-                    anchors.right: parent.right; anchors.bottom: parent.bottom
-                    width: implicitWidth
-                    readonly property int words: parent.text.trim() === "" ? 0 : parent.text.trim().split(/\s+/).length
-                    visible: words > 0
-                    text: words === 1 ? "1 palabra" : words + " palabras"
-                    color: Theme.textSecondary; font.pixelSize: Theme.labelSize - 1; opacity: 0.7
+                TextEdit {
+                    id: note
+                    width: noteFlick.width - Theme.space2
+                    height: Math.max(implicitHeight, noteFlick.height)
+                    text: Desk.notes
+                    wrapMode: TextEdit.Wrap
+                    color: Theme.textPrimary
+                    selectionColor: Qt.alpha(Theme.accentPurple, 0.5)
+                    font.family: win.ff
+                    font.pixelSize: win.o("big", false) ? Theme.bodySize + 4 : Theme.bodySize
+                    onTextChanged: if (text !== Desk.notes) Desk.setNotes(text)
+                    onCursorRectangleChanged: if (activeFocus) noteFlick.follow(cursorRectangle)
+                    // texto guía arriba, donde empieza a escribirse, con un lápiz
+                    Row {
+                        visible: note.text === "" && !note.activeFocus
+                        spacing: Theme.space2
+                        opacity: 0.8
+                        Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "document-edit-symbolic"; size: 14 }
+                        Txt { font.family: win.ff; width: implicitWidth; text: "Escribe una nota…"; color: Theme.textSecondary }
+                    }
+                }
+                Rectangle {   // por dónde va
+                    visible: noteFlick.contentHeight > noteFlick.height + 1
+                    x: noteFlick.width - width; width: 3; radius: 1.5; color: Theme.separator
+                    height: Math.max(20, noteFlick.height * noteFlick.height / noteFlick.contentHeight)
+                    y: noteFlick.contentY + (noteFlick.height - height) * noteFlick.contentY / Math.max(1, noteFlick.contentHeight - noteFlick.height)
                 }
             }
         }
@@ -684,7 +698,7 @@ PanelWindow {
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: Theme.space3
                 GlassButton { accent: true; width: 150; themeIcon: Focus.running ? "media-playback-pause-symbolic" : "media-playback-start-symbolic"; text: Focus.running ? "Pausar" : "Iniciar"; onClicked: Focus.toggle() }
-                GlassButton { themeIcon: "view-refresh-symbolic"; onClicked: Focus.reset() }
+                GlassButton { themeIcon: "view-refresh-symbolic"; enabled: Focus.running || Focus.left < Focus.total; opacity: enabled ? 1 : 0.45; Accessible.name: "Empezar de nuevo"; onClicked: Focus.reset() }
             }
         }
     }
@@ -725,9 +739,13 @@ PanelWindow {
             ListView {
                 anchors { top: head.bottom; topMargin: Theme.space3; bottom: input.top; bottomMargin: Theme.space3 }
                 width: parent.width
+                id: taskList
                 clip: true
                 spacing: Theme.space2
                 model: Desk.tasks
+                // marcar o borrar rehace la lista: se queda donde estaba en vez de saltar arriba
+                function keep(change) { const y = contentY; change(); forceLayout(); contentY = Math.max(0, Math.min(y, contentHeight - height)) }
+                Connections { target: Desk; function onRestoring(change) { taskList.keep(change) } }
                 // estado vacío: ícono y mensaje centrados en vez de un hueco
                 Column {
                     visible: Desk.tasks.length === 0
@@ -740,8 +758,10 @@ PanelWindow {
                 }
                 delegate: Rectangle {
                     id: tk
-                    visible: !(win.o("hideDone", false) && modelData.done)
-                    height: visible ? Math.max(40, tkText.implicitHeight + Theme.space3 * 2) : -ListView.view.spacing
+                    // aparte de «visible», que es falso mientras el widget aún no se muestra: la lista nacía desplazada
+                    readonly property bool listed: !(win.o("hideDone", false) && modelData.done)
+                    visible: listed
+                    height: listed ? Math.max(40, tkText.implicitHeight + Theme.space3 * 2) : -ListView.view.spacing
                     HoverHandler { id: tkHover }
                     required property var modelData
                     required property int index
@@ -788,14 +808,14 @@ PanelWindow {
                                 NumberAnimation { target: box; property: "scale"; to: 1; duration: Motion.fast; easing.type: Easing.OutBack }
                             }
                         }
-                        ScriptAction { script: Desk.toggleTask(tk.index) }
+                        ScriptAction { script: { const i = tk.index; taskList.keep(() => Desk.toggleTask(i)) } }
                     }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                        onClicked: if (tk.modelData.done) Desk.toggleTask(tk.index); else if (!markAnim.running) markAnim.start() }
+                        onClicked: if (tk.modelData.done) { const i = tk.index; taskList.keep(() => Desk.toggleTask(i)) } else if (!markAnim.running) markAnim.start() }
                     IslandButton { id: del; width: 28; height: 28; padding: 7; anchors { right: parent.right; rightMargin: Theme.space1; verticalCenter: parent.verticalCenter }
                         opacity: tkHover.hovered ? 1 : 0
                         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
-                        onClicked: Desk.removeTask(tk.index); Icon { name: "close"; size: 12; color: Theme.textSecondary } }
+                        onClicked: { const i = tk.index; taskList.keep(() => Desk.removeTask(i)) } Icon { name: "close"; size: 12; color: Theme.textSecondary } }
                 }
             }
             Rectangle {
@@ -812,7 +832,7 @@ PanelWindow {
                     color: Theme.textPrimary
                     font.family: win.ff; font.pixelSize: Theme.bodySize
                     clip: true
-                    onAccepted: { Desk.addTask(text); text = "" }
+                    onAccepted: { Desk.addTask(text); text = ""; taskList.forceLayout(); taskList.positionViewAtEnd() }
                     Txt { font.family: win.ff; anchors.fill: parent; visible: ti.text === ""; text: "Escribe una tarea, Enter"; color: Theme.textSecondary }
                 }
             }

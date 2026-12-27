@@ -44,11 +44,11 @@ PanelWindow {
             Row {
                 spacing: Theme.space3
                 Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "dialog-warning-symbolic"; size: 20; color: Theme.warning }
-                Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "La aplicación no responde"; font.weight: Font.Bold; font.pixelSize: Theme.bodySize + 3 }
+                Txt { anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, card.width - Theme.space6 * 2 - 20 - Theme.space3); text: "«" + win.app + "» no responde"; font.weight: Font.Bold; font.pixelSize: Theme.bodySize + 3 }
             }
             Txt {
                 width: parent.width
-                text: "«" + win.app + "» dejó de responder. Puedes esperar o forzar su cierre."
+                text: "Puede estar ocupada: espera un poco. Si la cierras a la fuerza, pierdes lo que no hayas guardado."
                 color: Theme.textSecondary; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight
             }
             Row {
@@ -59,7 +59,6 @@ PanelWindow {
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter; width: implicitWidth
                     text: "Sin respuesta desde hace " + (win.secs < 60 ? win.secs + " s" : Math.floor(win.secs / 60) + " min " + (win.secs % 60) + " s")
-                       + (win.pid > 0 ? "  ·  PID " + win.pid : "")
                     color: Theme.textSecondary; font.pixelSize: Theme.labelSize
                 }
             }
@@ -69,7 +68,7 @@ PanelWindow {
             spacing: Theme.space2
             GlassButton { width: 170; height: 42; radius: Theme.radiusXs + 2; text: "Esperar"; onClicked: win.shown = false }
             GlassButton {
-                width: 170; height: 42; radius: Theme.radiusXs + 2; danger: true; text: "Forzar cierre"
+                width: 170; height: 42; radius: Theme.radiusXs + 2; danger: true; text: "Cerrar a la fuerza"
                 onClicked: { if (win.pid > 0) Quickshell.execDetached(["kill", "-9", String(win.pid)]); win.shown = false }
             }
         }

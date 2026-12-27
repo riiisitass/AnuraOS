@@ -795,7 +795,7 @@ AppWindow {
                     Column {
                         anchors.verticalCenter: parent.verticalCenter
                         Txt { width: Math.min(implicitWidth, 420); text: Prefs.shownName; font.pixelSize: Theme.titleSize; font.weight: Font.Bold }
-                        Txt { width: implicitWidth; text: "AnuraOS · Arch Linux"; color: Theme.textSecondary }
+                        Txt { width: implicitWidth; text: "Usuario: " + Quickshell.env("USER"); color: Theme.textSecondary }
                         Item { width: 1; height: Theme.space2 }
                         Row {
                             spacing: Theme.space2

@@ -451,8 +451,16 @@ Singleton {
     }
     function addTask(t) { if (t.trim()) { tasks = tasks.concat([{ text: t.trim(), done: false }]); save() } }
     function toggleTask(i) { tasks = tasks.map((t, j) => j === i ? { text: t.text, done: !t.done } : t); save() }
-    function clearDone() { tasks = tasks.filter(t => !t.done); save() }
-    function removeTask(i) { tasks = tasks.filter((t, j) => j !== i); save() }
+    // borrar se puede deshacer desde el aviso: cada tarea vuelve a su lugar, sin tocar lo que se agregó después
+    signal restoring(var change)    // la lista a la vista hace el cambio sin moverse de donde estaba
+    function _drop(gone, title, body) {
+        const back = tasks.map((t, i) => [i, t]).filter(p => gone(p[1], p[0]))
+        if (!back.length) return
+        tasks = tasks.filter((t, i) => !gone(t, i)); save()
+        Notifs.toast(title, body, "user-trash-symbolic", { actions: [{ t: "Deshacer", a: () => { let done = false; const put = () => { if (done) return; done = true; const l = tasks.slice(); for (const p of back) l.splice(Math.min(p[0], l.length), 0, p[1]); tasks = l; save() }; restoring(put); put() } }] })
+    }
+    function clearDone() { const n = tasks.filter(t => t.done).length; _drop(t => t.done, n === 1 ? "1 tarea borrada" : n + " tareas borradas", "Las que ya estaban hechas") }
+    function removeTask(i) { _drop((t, j) => j === i, "Tarea borrada", tasks[i]?.text ?? "") }
     function setNotes(t) { notes = t; saveLater.restart() }
     function setHideIslandClock(v) { hideIslandClock = v; save() }
 
