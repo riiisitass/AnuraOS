@@ -28,7 +28,7 @@ OverlayWindow {
         tint: Theme.menuGlass
         borderColor: Theme.menuBorder
         radius: Theme.radiusLg
-        width: 700
+        width: 760
         height: grid.y + grid.height + Theme.space6
         x: Math.min(Desk.menuAt.x + 300, win.width - width - Theme.barMargin)
         y: Math.max(win.topZone + Theme.space4, Math.min(Desk.menuAt.y, win.height - win.bottomZone - height - Theme.space4))
@@ -44,7 +44,7 @@ OverlayWindow {
             anchors.rightMargin: Theme.space6
             y: Theme.space6 + 4
             width: implicitWidth
-            text: "Clic para agregar o quitar"
+            text: Desk.widgets.length === 0 ? "Toca uno para ponerlo en el escritorio" : Desk.widgets.length === 1 ? "1 en tu escritorio" : Desk.widgets.length + " en tu escritorio"
             color: Theme.textSecondary
             font.pixelSize: Theme.labelSize
         }
@@ -61,38 +61,50 @@ OverlayWindow {
                     id: tile
                     required property var modelData
                     readonly property bool on: Desk.has(modelData.id)
-                    width: grid.cw; height: 132
+                    width: grid.cw; height: 160
                     radius: Theme.radiusMd
                     color: th.hovered ? Theme.pressTint : Theme.hoverTint
                     Behavior on color { ColorAnimation { duration: Motion.fast } }
                     border.width: 1
                     border.color: on ? Qt.alpha(Theme.accentPurple, 0.7) : Theme.borderSpecular
+                    // entran en fila, y se hunden un poco al tocarlos
+                    required property int index
+                    property real come: Prefs.lightMode || win.shown ? 1 : 0
+                    Behavior on come { SequentialAnimation { PauseAnimation { duration: win.shown ? tile.index * 18 : 0 } NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } } }
+                    opacity: come
+                    transform: Translate { y: (1 - tile.come) * Theme.space3 }
+                    scale: tap.pressed ? 0.97 : 1
+                    Behavior on scale { NumberAnimation { duration: Motion.press; easing.type: Easing.OutQuad } }
 
                     // miniatura
                     Rectangle {
                         x: Theme.space2; y: Theme.space2
-                        width: parent.width - Theme.space2 * 2; height: 90
+                        width: parent.width - Theme.space2 * 2; height: 88
                         radius: Theme.radiusXs + 2
                         color: Theme.sunken(0.28)
                         Loader {
                             anchors.centerIn: parent
                             asynchronous: true
                             sourceComponent: ({ clock: thClock, weather: thWeather, music: thMusic, perf: thPerf, calendar: thCal, notes: thNotes, pomodoro: thPomo, tasks: thTasks,
-                                                battery: thIcon, games: thIcon, photo: thIcon, ribbit: thIcon })[tile.modelData.id]
-                            property string glyph: tile.modelData.icon
+                                                battery: thBatt, games: thGames, photo: thPhoto, ribbit: thRibbit })[tile.modelData.id]
                         }
                         Rectangle {
-                            visible: tile.on
+                            scale: tile.on ? 1 : 0; visible: scale > 0
+                            Behavior on scale { NumberAnimation { duration: Motion.release; easing.type: Easing.OutBack } }
                             anchors { right: parent.right; top: parent.top; margins: 6 }
                             width: 18; height: 18; radius: 9
                             color: Theme.accentPurple
                             Icon { anchors.centerIn: parent; themeName: "object-select-symbolic"; size: 11; color: "white" }
                         }
                     }
-                    Txt { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 10 }
-                        width: parent.width - 16; horizontalAlignment: Text.AlignHCenter; text: tile.modelData.name; font.pixelSize: Theme.labelSize + 1; font.weight: Font.Medium }
+                    Column {
+                        x: Theme.space3; y: 102; width: parent.width - x * 2; spacing: 2
+                        Txt { width: parent.width; text: tile.modelData.name; font.weight: Font.DemiBold }
+                        Txt { width: parent.width; text: tile.modelData.desc; color: Theme.textSecondary; font.pixelSize: Theme.labelSize - 1; wrapMode: Text.WordWrap; maximumLineCount: 2 }
+                    }
                     HoverHandler { id: th; cursorShape: Qt.PointingHandCursor }
-                    TapHandler { onTapped: win.pick(tile.modelData.id) }
+                    TapHandler { id: tap; onTapped: win.pick(tile.modelData.id) }
+                    KeyArea { name: tile.modelData.name + ". " + tile.modelData.desc; role: Accessible.CheckBox; checked: tile.on; onActivated: win.pick(tile.modelData.id) }
                 }
             }
         }
@@ -131,7 +143,13 @@ OverlayWindow {
     }
 
     // ── Miniaturas ──
-    Component { id: thIcon; Icon { themeName: parent?.glyph ?? ""; size: 34; color: Theme.accentPurple; tinted: true } }
+    Component { id: thBatt; RingMeter { size: 56; line: 5; value: 0.8; tint: Theme.success; Icon { anchors.centerIn: parent; themeName: "computer-laptop-symbolic"; size: 20 } } }
+    Component { id: thGames; Row { spacing: 6; Repeater { model: [Theme.accentPurple, Theme.success, Theme.warning]
+        Rectangle { required property color modelData; width: 34; height: 48; radius: 6; color: Qt.alpha(modelData, 0.75)
+            Icon { anchors.centerIn: parent; themeName: "applications-games-symbolic"; size: 16; color: "white" } } } } }
+    Component { id: thPhoto; Rectangle { width: 84; height: 60; radius: 8; color: Theme.surfaceHigh; border.width: 3; border.color: "white"
+        Image { anchors { fill: parent; margins: 3 } asynchronous: true; fillMode: Image.PreserveAspectCrop; sourceSize.width: 200; source: Paths.url(Wallpaper.assetsDir + "/horizonte-dia.jpg") } } }
+    Component { id: thRibbit; RibbitOrb { size: 56; still: true; reactive: false } }
     Component { id: thClock; Column { Txt { width: implicitWidth; text: Clock.time; font.pixelSize: 26; font.weight: Font.DemiBold } Txt { width: implicitWidth; text: Clock.date; color: Theme.textSecondary; font.pixelSize: 10 } } }
     Component { id: thWeather; Row { spacing: 6; Icon { themeName: Weather.icon; size: 26 } Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: Weather.temp || "19°"; font.pixelSize: 22; font.weight: Font.DemiBold } } }
     Component { id: thMusic; Row { spacing: 8

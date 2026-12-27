@@ -136,10 +136,13 @@ PanelWindow {
         // sin fondo, el borde solo aparece al pasar el puntero o arrastrar, para saber qué se mueve
         borderColor: Desk.stackHot === win.wid ? Theme.accentPurple : cardHover.hovered || win.dragging ? Qt.rgba(1, 1, 1, Theme.isDark ? 0.42 : 0.85) : win.noBg ? "transparent" : Theme.smokeBorder
         HoverHandler { id: cardHover }
-        scale: Desk.clean || Desk.zen || !win.onTop ? 0.96 : 1
+        // recién puesto en el escritorio entra creciendo, no de golpe
+        property bool born: false
+        Component.onCompleted: born = true
+        scale: !born ? 0.9 : Desk.clean || Desk.zen || !win.onTop ? 0.96 : 1
         // Auto-ocultar: se desvanecen mientras el escritorio actual tiene ventanas
         readonly property bool hiddenByWindows: Prefs.autoHideWidgets && !win.dragging && (Hyprland.focusedWorkspace?.toplevels?.values?.length ?? 0) > 0
-        opacity: Fusion.chrome < 0.5 || hiddenByWindows || !win.onTop || Desk.clean || Desk.zen || win.ghostOn ? 0 : 1
+        opacity: !born || Fusion.chrome < 0.5 || hiddenByWindows || !win.onTop || Desk.clean || Desk.zen || win.ghostOn ? 0 : 1
         // arrastrando sigue «visible» aunque transparente: si no, se perdería el puntero a mitad de camino
         visible: opacity > 0 || win.dragging
         Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
@@ -455,10 +458,11 @@ PanelWindow {
                         onPaint: {
                             const c = getContext("2d"); c.reset()
                             const p = pts; if (p.length < 2) return
-                            const n = 39, xy = i => [i / n * width, height - 1 - p[i] * (height - 2)]
-                            c.beginPath(); c.moveTo(0, height)
+                            const n = 39, off = n - (p.length - 1), xy = i => [(i + off) / n * width,      // lo de ahora, siempre a la derecha
+                                                                                  height - 1 - p[i] * (height - 2)]
+                            c.beginPath(); c.moveTo(off / n * width, height)
                             p.forEach((v, i) => { const q = xy(i); c.lineTo(q[0], q[1]) })
-                            c.lineTo((p.length - 1) / n * width, height); c.closePath()
+                            c.lineTo(width, height); c.closePath()
                             c.fillStyle = Qt.alpha(Theme.accentPurple, 0.16); c.fill()
                             c.beginPath()
                             p.forEach((v, i) => { const q = xy(i); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]) })
@@ -486,7 +490,7 @@ PanelWindow {
                 const first = win.o("sunday", false) ? new Date(y, m, 1).getDay() : (new Date(y, m, 1).getDay() + 6) % 7
                 const days = new Date(y, m + 1, 0).getDate()
                 const out = []
-                for (let i = 0; i < 42; i++) { const d = i - first + 1; out.push(d >= 1 && d <= days ? d : 0) }
+                for (let i = 0; i < Math.ceil((first + days) / 7) * 7; i++) { const d = i - first + 1; out.push(d >= 1 && d <= days ? d : 0) }
                 return out
             }
             Item {
@@ -520,6 +524,8 @@ PanelWindow {
                 columns: 7
                 width: parent.width
                 readonly property real cw: width / 7
+                // cuatro, cinco o seis semanas: siempre reparten todo el alto, sin una franja vacía abajo
+                readonly property real rh: (win.ch / win.sz - win.pad * 2 - 28 - cal.spacing - 24) / (cal.cells.length / 7)
                 Repeater {
                     model: win.o("sunday", false) ? ["D", "L", "M", "X", "J", "V", "S"] : ["L", "M", "X", "J", "V", "S", "D"]
                     Txt { font.family: win.ff; required property string modelData; width: g.cw; height: 24; horizontalAlignment: Text.AlignHCenter; text: modelData; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
@@ -533,10 +539,10 @@ PanelWindow {
                         readonly property bool weekend: win.o("sunday", false) ? (index % 7 === 0 || index % 7 === 6) : (index % 7 >= 5)
                         // días ya pasados más apagados: se ve de un vistazo cuánto mes queda
                         readonly property bool past: cal.shift < 0 || (cal.thisMonth && modelData > 0 && modelData < cal.now.getDate())
-                        opacity: past ? 0.4 : 1
-                        width: g.cw; height: 30
+                        opacity: past ? 0.55 : 1
+                        width: g.cw; height: g.rh
                         Rectangle {
-                            anchors.centerIn: parent; width: 26; height: 26; radius: 13
+                            anchors.centerIn: parent; width: 28; height: 28; radius: 14
                             visible: cal.thisMonth && modelData === cal.now.getDate()
                             color: Theme.accentPurple
                         }
@@ -644,12 +650,10 @@ PanelWindow {
                         ctx.strokeStyle = g
                         const end = -Math.PI / 2 + Math.PI * 2 * Math.max(0.001, 1 - p)
                         ctx.beginPath(); ctx.arc(c, c, r, -Math.PI / 2, end); ctx.stroke()
-                        // punta luminosa al final del arco
+                        // un punto blanco marca por dónde va
                         const ex = c + r * Math.cos(end), ey = c + r * Math.sin(end)
-                        const glow = ctx.createRadialGradient(ex, ey, 0, ex, ey, 12)
-                        glow.addColorStop(0, Theme.textPrimary); glow.addColorStop(0.35, Theme.accentPurple); glow.addColorStop(1, "transparent")
-                        ctx.fillStyle = glow
-                        ctx.beginPath(); ctx.arc(ex, ey, 12, 0, Math.PI * 2); ctx.fill()
+                        ctx.fillStyle = "white"
+                        ctx.beginPath(); ctx.arc(ex, ey, 3, 0, Math.PI * 2); ctx.fill()
                     }
                 }
                 Column {
@@ -737,7 +741,8 @@ PanelWindow {
                 delegate: Rectangle {
                     id: tk
                     visible: !(win.o("hideDone", false) && modelData.done)
-                    height: visible ? 40 : -ListView.view.spacing
+                    height: visible ? Math.max(40, tkText.implicitHeight + Theme.space3 * 2) : -ListView.view.spacing
+                    HoverHandler { id: tkHover }
                     required property var modelData
                     required property int index
                     width: ListView.view.width
@@ -760,11 +765,13 @@ PanelWindow {
                     Txt { font.family: win.ff; id: tkText
                         anchors { left: box.right; leftMargin: Theme.space3; right: del.left; verticalCenter: parent.verticalCenter }
                         text: tk.modelData.text
+                        wrapMode: Text.Wrap; maximumLineCount: 2
                         font.strikeout: tk.modelData.done
                         color: tk.modelData.done ? Theme.textSecondary : Theme.textPrimary
                         // al marcarla, la línea se dibuja de izquierda a derecha antes de guardarla
                         Rectangle {
                             id: strike
+                            visible: tkText.lineCount === 1      // en dos líneas cruzaría por el medio de ambas
                             anchors.verticalCenter: parent.verticalCenter
                             width: 0; height: 1.5; radius: 1
                             color: Theme.textSecondary
@@ -785,7 +792,9 @@ PanelWindow {
                     }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                         onClicked: if (tk.modelData.done) Desk.toggleTask(tk.index); else if (!markAnim.running) markAnim.start() }
-                    IslandButton { id: del; width: 28; height: 28; padding: 7; anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                    IslandButton { id: del; width: 28; height: 28; padding: 7; anchors { right: parent.right; rightMargin: Theme.space1; verticalCenter: parent.verticalCenter }
+                        opacity: tkHover.hovered ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
                         onClicked: Desk.removeTask(tk.index); Icon { name: "close"; size: 12; color: Theme.textSecondary } }
                 }
             }
