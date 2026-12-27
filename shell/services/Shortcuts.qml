@@ -44,7 +44,7 @@ Singleton {
         [/duckduckgo/, "Abrir el navegador"], [/lupa mas/, "Lupa: acercar"], [/lupa menos/, "Lupa: alejar"],
         [/lupa normal/, "Lupa: tamaño normal"], [/RaiseVolume|5%\+"\)/, "Subir el volumen"], [/set-volume @DEFAULT_AUDIO_SINK@ 5%-/, "Bajar el volumen"],
         [/SINK@ toggle/, "Silenciar"], [/SOURCE@ toggle/, "Silenciar el micrófono"], [/brightnessctl set 5%\+/, "Subir el brillo"],
-        [/brightnessctl set 5%-/, "Bajar el brillo"], [/play-pause/, "Reproducir o pausar"], [/playerctl next/, "Siguiente canción"],
+        [/brightnessctl set 5%-/, "Bajar el brillo"], [/gnome-calculator/, "Calculadora"], [/play-pause/, "Reproducir o pausar"], [/playerctl next/, "Siguiente canción"],
         [/playerctl previous/, "Canción anterior"]
     ]
     function labelOf(action, comment) {

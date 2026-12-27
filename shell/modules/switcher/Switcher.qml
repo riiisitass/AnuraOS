@@ -23,15 +23,30 @@ OverlayWindow {
     }
     property int current: 0
 
+    // Hyprland avisa cuándo se suelta Alt (`ipc call switcher release`). Son dos avisos sueltos y pueden llegar
+    // al revés: si se soltó recién, el Alt + Tab que llega después cambia de ventana sin mostrar el selector.
+    property double releasedAt: 0
+    property double activatedAt: 0
+    property var picked: null            // la recién elegida: tarda un momento en figurar como la última usada
+    function altReleased() {
+        if (open || Overlays.active === "switcher") activate()
+        else if (Date.now() - activatedAt > 600) releasedAt = Date.now()
+    }
     function next(step) {
         // recién abierto: Alt+Tab va a la ventana anterior y Alt+Mayús+Tab a la última
-        if (!open) { current = windows.length > 1 ? (step < 0 ? windows.length - 1 : 1) : 0; Overlays.open("switcher"); return }
+        if (!open && Overlays.active !== "switcher") {
+            const now = Date.now() - activatedAt < 600 ? windows.indexOf(picked) : -1
+            current = windows.length > 1 ? (step < 0 ? windows.length - 1 : now > 0 ? 0 : 1) : 0
+            if (Date.now() - releasedAt < 300) { releasedAt = 0; activate(); return }
+            Overlays.open("switcher"); return
+        }
         if (windows.length) current = (current + step + windows.length) % windows.length
     }
     function hyprOf(t) { return Hyprland.toplevels.values.find(h => h.wayland === t) ?? null }
     function minimized(t) { const h = hyprOf(t); return !!(h && h.workspace && h.workspace.name.indexOf("special:minimizadas") === 0) }
     function activate() {
         const w = windows[current]
+        activatedAt = Date.now(); picked = w ?? null
         Overlays.close()
         if (!w) return
         // si estaba minimizada, primero vuelve al escritorio actual

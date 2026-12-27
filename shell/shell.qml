@@ -483,6 +483,7 @@ ShellRoot {
         target: "switcher"
         function next(): void { switcherOff.stop(); switcherL.active = true; switcherL.item.next(1) }
         function prev(): void { switcherOff.stop(); switcherL.active = true; switcherL.item.next(-1) }
+        function release(): void { switcherOff.stop(); switcherL.active = true; switcherL.item.altReleased() }
     }
     // Impr Pant: captura inteligente
     IpcHandler {

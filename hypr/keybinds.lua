@@ -57,6 +57,21 @@ hl.bind(mod .. " + P", function()
 end)
 hl.bind("ALT + Tab", hl.dsp.exec_cmd(qs .. "switcher next"))
 hl.bind("ALT + SHIFT + Tab", hl.dsp.exec_cmd(qs .. "switcher prev"))
+-- Alt + Tab muy rápido: Alt se soltaba antes de que el selector tuviera el teclado, así que quedaba abierto
+-- esperando. Hyprland sí lo ve siempre. Solo avisa si hubo un Alt + Tab; Alt sigue llegando a la app.
+do
+    local eligiendo = false
+    for _, k in ipairs({ "ALT + Tab", "ALT + SHIFT + Tab" }) do
+        hl.bind(k, function() eligiendo = true end, { non_consuming = true })
+    end
+    for _, k in ipairs({ "ALT + Alt_L", "ALT + SHIFT + Alt_L" }) do
+        hl.bind(k, function()
+            if not eligiendo then return end
+            eligiendo = false
+            hl.exec_cmd(qs .. "switcher release")
+        end, { release = true, non_consuming = true, transparent = true })
+    end
+end
 -- como en Windows: Super+← / Super+→ acoplan la ventana a media pantalla (otra vez: vuelve a su tamaño)
 hl.bind(mod .. " + left", hl.dsp.exec_cmd("anura-ventana izquierda"))
 hl.bind(mod .. " + right", hl.dsp.exec_cmd("anura-ventana derecha"))
@@ -163,5 +178,8 @@ do
     end
 end
 hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
+-- los audífonos Bluetooth mandan «pausa» y «parar» por separado
+for _, k in ipairs({ "XF86AudioPause", "XF86AudioStop" }) do hl.bind(k, hl.dsp.exec_cmd("playerctl play-pause"), { locked = true }) end
+hl.bind("XF86Calculator", hl.dsp.exec_cmd("gnome-calculator"))
 hl.bind("XF86AudioNext",  hl.dsp.exec_cmd("playerctl next"),       { locked = true })
 hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"),   { locked = true })
