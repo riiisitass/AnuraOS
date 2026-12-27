@@ -39,6 +39,8 @@ Singleton {
 
     function open(name) { active = name }
     function close() { active = "" }
+    // al terminar la bienvenida, Ribbit se presenta una sola vez (lo abre shell.qml: la bienvenida ya no existe)
+    property bool meetRibbit: false
     // vista rápida: el archivo que se muestra (Espacio en el escritorio, «Vista rápida» en Archivos)
     property string lookPath: ""
     function quickLook(path) { close(); lookPath = path; open("quicklook") }

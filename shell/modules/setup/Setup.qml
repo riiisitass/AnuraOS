@@ -46,6 +46,7 @@ OverlayWindow {
         if (fresh || touched.profile) { const old = Prefs.profile; Prefs.set("profile", profile); Pins.applyProfile(profile, old) }
         if ((fresh || touched.sound) && Prefs.sound !== sound) Prefs.set("sound", sound)
     }
+    property bool skipped: false               // quien se salta la bienvenida quiere llegar ya: sin presentación
     property bool leaving: false               // salida suave hacia el escritorio
 
     readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/anura"
@@ -69,6 +70,7 @@ OverlayWindow {
 
     function finish(skip) {
         if (leaving) return          // un segundo Enter durante la salida
+        skipped = !!skip
         if (!skip) apply()
         // saltado al repetirlo: nada se aplicó, así que tampoco se anota
         if (skip && !fresh) { leaving = true; bye.restart(); return }
@@ -77,7 +79,7 @@ OverlayWindow {
         leaving = true
         bye.restart()
     }
-    Timer { id: bye; interval: 380; onTriggered: { Overlays.close(); Ribbit.celebrate(8) } }
+    Timer { id: bye; interval: 380; onTriggered: { if (!skipped) Overlays.meetRibbit = true; Overlays.close(); Ribbit.celebrate(8) } }
     // muestra del tema de sonido (los mismos .wav que suenan con cada aviso)
     function preview(id) { Notifs.chime(id) }
 

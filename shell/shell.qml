@@ -224,7 +224,17 @@ ShellRoot {
             else if (name === "clips") { clipsOff.stop(); if (clipsL.item && !clipsL.item.visible) clipsL.active = false; clipsL.active = true; clipsL.item.show(page) }
             else { persOff.stop(); if (persL.item && !persL.item.visible) persL.active = false; persL.active = true; persL.item.show(page) }
         }
-        function onActiveChanged() { if (Overlays.active !== "setup" && setupL.item) shellRoot.setupNeeded = false }
+        function onActiveChanged() {
+            if (Overlays.active !== "setup" && setupL.item) shellRoot.setupNeeded = false
+            if (Overlays.active === "" && Overlays.meetRibbit) { Overlays.meetRibbit = false; meetT.start() }
+        }
+    }
+    // un respiro para ver el escritorio terminado antes de que Ribbit salude
+    Timer { id: meetT; interval: 1400; onTriggered: if (Overlays.active === "" && !metRibbit.loaded) Overlays.open("ribbit-welcome") }
+    FileView {
+        id: metRibbit
+        path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/anura/ribbit-welcome-seen"
+        printErrors: false
     }
 
     // Escritorio: papelera y widgets en la pantalla principal
