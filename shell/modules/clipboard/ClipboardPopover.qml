@@ -303,16 +303,16 @@ PopoverCard {
                     id: actions
                     anchors { right: parent.right; rightMargin: Theme.space2; top: parent.top; topMargin: Theme.space2 }
                     spacing: 2
-                    opacity: hover.hovered || row.modelData.pinned ? 1 : 0.45
+                    opacity: hover.hovered || row.modelData.pinned ? 1 : 0.75
                     IslandButton {
-                        width: 24; height: 24; padding: 5
+                        width: 28; height: 28; padding: 6
                         visible: row.kind !== "image"       // solo se fija texto
                         label: row.modelData.pinned ? "Dejar de fijar" : "Fijar"
                         onClicked: pop.togglePin(row.modelData)
                         Icon { name: "pin"; size: 14; color: row.modelData.pinned ? Theme.accentPurple : Theme.textSecondary }
                     }
                     IslandButton {
-                        width: 24; height: 24; padding: 5
+                        width: 28; height: 28; padding: 6
                         label: "Quitar"
                         onClicked: pop.remove(row.modelData)
                         Icon { name: "close"; size: 14; color: Theme.textSecondary }

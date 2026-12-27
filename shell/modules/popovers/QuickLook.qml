@@ -286,8 +286,10 @@ OverlayWindow {
                         : "<div style=\"white-space: pre-wrap\">" + Format.esc(win.textBody) + "</div>"
                     color: Theme.textPrimary
                     selectionColor: Qt.alpha(Theme.accentPurple, 0.45)
-                    font.family: "monospace"
-                    font.pixelSize: Theme.bodySize - 1
+                    // notas y textos con la letra de siempre; código y tablas de texto, con la de ancho fijo
+                    readonly property bool prose: win.lang === "" && !/\t| {3,}|[{};]\s*$/m.test(win.textBody.slice(0, 4000))
+                    font.family: prose ? Theme.fontUi : Theme.fontMono
+                    font.pixelSize: prose ? Theme.bodySize + 1 : Theme.bodySize - 1
                 }
             }
             ScrollThumb { flick: page0 }

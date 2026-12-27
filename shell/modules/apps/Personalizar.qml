@@ -137,7 +137,7 @@ AppWindow {
         ["Widgets", "widgets", "reloj clima musica calendario notas bateria juegos foto"], ["Ciudad del clima", "widgets", "tiempo pronostico ubicacion lugar"], ["Mesas de widgets", "widgets", "perfil guardar"], ["Diseño", "widgets", "tamaño letra fondo opacidad"],
         ["No molestar", "notificaciones", "silencio avisos"], ["Silencio de noche", "notificaciones", "avisos"], ["Tu celular", "notificaciones", "telefono android iphone kde connect"],
         ["Modos", "modos", "modo juego rendimiento ahorro bateria"], ["Juegos de Windows", "modos", "proton fsr mangohud fps steam"], ["DNS", "modos", "internet anuncios adguard quad9 cloudflare privacidad"],
-        ["Sonidos", "sonidos", "audio volumen"], ["Velocidad del puntero", "raton", "mouse raton cursor sensibilidad"], ["Otra tecla Super", "raton", "windows mala rota no funciona bloq mayus menu cambiar tecla"], ["Mouse 1:1 siempre", "raton", "aceleracion precision puntero gamer raw input"], ["Mandos", "juegos", "control joystick gamepad xbox dualsense playstation bateria"], ["Modo Consola", "juegos", "big picture steam tele tv sofa mando"], ["Touchpad natural", "raton", "rueda desplazamiento scroll dedos"], ["Invertir la rueda del mouse", "raton", "scroll desplazamiento natural"], ["Repetición de teclas", "raton", "teclado"],
+        ["Sonidos", "sonidos", "audio volumen"], ["Velocidad del puntero", "raton", "mouse raton cursor sensibilidad"], ["Segunda tecla Windows", "raton", "super otra windows mala rota no funciona bloq mayus menu cambiar tecla"], ["Mouse 1:1 siempre", "raton", "aceleracion precision puntero gamer raw input"], ["Mandos", "juegos", "control joystick gamepad xbox dualsense playstation bateria"], ["Modo Consola", "juegos", "big picture steam tele tv sofa mando"], ["Touchpad natural", "raton", "rueda desplazamiento scroll dedos"], ["Invertir la rueda del mouse", "raton", "scroll desplazamiento natural"], ["Repetición de teclas", "raton", "teclado"],
         ["Atajos de teclado", "atajos", "teclas combinaciones"], ["Según el sol", "modos", "amanecer atardecer automatico oscuro luz nocturna horario"], ["Nuevo atajo", "atajos", "teclas"], ["Pantalla", "pantalla", "escala tamaño brillo resolucion"], ["Luz nocturna", "pantalla", "calida noche"], ["Monitores", "pantalla", "hz resolucion segunda pantalla"],
         ["Juegos", "juegos", "steam proton gamescope"], ["¿Funciona mi juego?", "juegos", "compatible compatibilidad antitrampas protondb valorant fortnite roblox"], ["Salud del sistema", "salud", "errores diagnostico"], ["Reparar", "salud", "limpiar espacio arranque restaurar"], ["Llevar tu AnuraOS a otro equipo", "salud", "respaldo exportar backup"],
         ["Desde Windows", "windows", "traer importar copiar archivos carpetas documentos fotos favoritos marcadores chrome edge migrar"],
@@ -2018,7 +2018,7 @@ AppWindow {
                 }
                 Row {
                     spacing: Theme.space2
-                    Txt { anchors.verticalCenter: parent.verticalCenter; width: 150; text: "Otra tecla Super"; color: Theme.textSecondary; elide: Text.ElideRight }
+                    Txt { anchors.verticalCenter: parent.verticalCenter; width: 150; text: "Segunda tecla Windows"; color: Theme.textSecondary; elide: Text.ElideRight }
                     Repeater {
                         model: [["", "Ninguna"], ["caps", "Bloq Mayús"], ["menu", "Menú"]]
                         GlassButton { required property var modelData; text: modelData[1]; accent: Prefs.superAlt === modelData[0]; onClicked: Prefs.set("superAlt", modelData[0]) }
@@ -2026,14 +2026,32 @@ AppWindow {
                 }
                 Txt { visible: Prefs.superAlt !== ""; width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap
                       text: Prefs.superAlt === "caps" ? "Bloq Mayús ahora hace lo mismo que la tecla Windows. Para escribir en mayúsculas, mantén Mayús." : "La tecla Menú ahora hace lo mismo que la tecla Windows." }
+                Item { width: 1; height: Theme.space2 }
+                Label { text: "Mouse" }
                 SliderRow { title: "Velocidad del puntero"; minLabel: "Lenta"; maxLabel: "Rápida"; value: Prefs.mouseSpeed; from: -1; to: 1
                             shown: Prefs.mouseSpeed === 0 ? "Normal" : (Prefs.mouseSpeed > 0 ? "+" : "") + Math.round(Prefs.mouseSpeed * 100) + " %"; onMoved: v => Prefs.set("mouseSpeed", Math.round(v * 10) / 10) }
-                ToggleRow { title: "Mouse 1:1 siempre"; sub: "Sin aceleración: el puntero se mueve justo lo que mueves la mano. En Modo Juego ya es así"; checked: Prefs.mouseFlat; onToggled: on => Prefs.set("mouseFlat", on) }
-                ToggleRow { title: "Touchpad natural"; sub: "El contenido sigue a los dedos, como en Windows"; checked: Prefs.touchNatural; onToggled: on => Prefs.set("touchNatural", on) }
+                ToggleRow { title: "Sin aceleración del mouse"; sub: "El puntero se mueve justo lo que mueves la mano. En Modo Juego ya es así"; checked: Prefs.mouseFlat; onToggled: on => Prefs.set("mouseFlat", on) }
                 ToggleRow { title: "Invertir la rueda del mouse"; sub: "Apagado: igual que en Windows"; checked: Prefs.naturalScroll; onToggled: on => Prefs.set("naturalScroll", on) }
+                Item { width: 1; height: Theme.space2 }
+                Label { text: "Touchpad" }
+                ToggleRow { title: "Desplazamiento natural"; sub: "El contenido sigue a los dedos, como en Windows"; checked: Prefs.touchNatural; onToggled: on => Prefs.set("touchNatural", on) }
                 ToggleRow { title: "Tocar para hacer clic"; sub: "Un toque en el touchpad es un clic"; checked: Prefs.tapClick; onToggled: on => Prefs.set("tapClick", on) }
-                SliderRow { title: "Repetición de teclas"; minLabel: "Lenta"; maxLabel: "Rápida"; value: Prefs.repeatRate; from: 10; to: 50; suffix: " por segundo"; onMoved: v => Prefs.set("repeatRate", Math.round(v)) }
-                SliderRow { title: "Espera antes de repetir"; minLabel: "Corta"; maxLabel: "Larga"; value: Prefs.repeatDelay; from: 200; to: 1000; suffix: " ms"; onMoved: v => Prefs.set("repeatDelay", Math.round(v / 50) * 50) }
+                Item { width: 1; height: Theme.space2 }
+                Label { text: "Teclado" }
+                SliderRow { title: "Repetición de teclas"; minLabel: "Lenta"; maxLabel: "Rápida"; value: Prefs.repeatRate; from: 10; to: 50; shown: Math.round(Prefs.repeatRate) + " por seg."; onMoved: v => Prefs.set("repeatRate", Math.round(v)) }
+                SliderRow { title: "Espera antes de repetir"; minLabel: "Corta"; maxLabel: "Larga"; value: Prefs.repeatDelay; from: 200; to: 1000; shown: (Prefs.repeatDelay / 1000).toFixed(2).replace(".", ",") + " s"; onMoved: v => Prefs.set("repeatDelay", Math.round(v / 50) * 50) }
+                // para sentir los dos ajustes sin salir de la página
+                Rectangle {
+                    width: parent.width; height: 48; radius: Theme.radiusMd; color: Theme.cardFill
+                    border.width: 1; border.color: tryIn.activeFocus ? Theme.accentPurple : "transparent"
+                    TextInput {
+                        id: tryIn
+                        anchors { left: parent.left; right: parent.right; margins: Theme.space4; verticalCenter: parent.verticalCenter }
+                        color: Theme.textPrimary; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize; clip: true; maximumLength: 200
+                        Accessible.role: Accessible.EditableText; Accessible.name: "Probar la repetición de teclas"
+                        Txt { anchors.fill: parent; visible: tryIn.text === ""; text: "Pruébalo aquí: mantén una tecla apretada"; color: Theme.textSecondary; elide: Text.ElideRight }
+                    }
+                }
             }
 
             // ════ Atajos de teclado ════

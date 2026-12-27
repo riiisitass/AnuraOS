@@ -88,8 +88,17 @@ OverlayWindow {
                         width: Math.min(implicitWidth, head.width - orb.width - Theme.space6); elide: Text.ElideRight
                         text: Ribbit.busy ? (Ribbit.stage !== "" ? Ribbit.stage + "…" : Ribbit.streaming ? "Escribiendo…" : Ribbit.starting ? "Despertando…" : "Pensando…")
                             : Ribbit.online ? "Funciona en tu equipo" + (Ribbit.ramGb > 0.05 ? " · usa " + Ribbit.ramGb.toLocaleString(Qt.locale("es_CL"), "f", 1) + " GB de memoria" : "")
-                            : Ribbit.engine ? "En reposo" : "Falta instalar su motor para conversar"
+                            : Ribbit.engine ? "En reposo" : "Le falta su motor de IA"
                         color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1
+                    }
+                    // antes solo lo decía: había que escribirle algo para que ofreciera instalarlo
+                    Txt {
+                        visible: !Ribbit.online && !Ribbit.engine && !Ribbit.busy
+                        width: implicitWidth; text: "Instalar"; font.pixelSize: Theme.labelSize + 1; font.weight: Font.DemiBold
+                        color: Theme.isDark ? Theme.accentCyan : Theme.accentSolid; font.underline: insH.hovered
+                        HoverHandler { id: insH; cursorShape: Qt.PointingHandCursor }
+                        TapHandler { onTapped: Ribbit.installEngine() }
+                        KeyArea { name: "Instalar el motor de Ribbit"; role: Accessible.Button; onActivated: Ribbit.installEngine() }
                     }
                 }
             }

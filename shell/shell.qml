@@ -306,6 +306,7 @@ ShellRoot {
         function open(name: string): void { Overlays.open(name) }
         function close(): void { Overlays.close() }
         function shut(name: string): void { if (Overlays.active === name) Overlays.close() }
+        function active(): string { return Overlays.active }     // cuál está abierto ("" si ninguno); lo usan las pruebas
         // tecla Super suelta: abre el lanzador si está permitido en Personalizar
         function superKey(): void { if (Prefs.superLauncher) Overlays.toggle("launcher") }
     }

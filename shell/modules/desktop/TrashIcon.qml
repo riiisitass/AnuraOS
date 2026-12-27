@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Io
 import "../../theme"
 import "../../components"
 import "../../services"
@@ -68,7 +69,19 @@ PanelWindow {
     // clic derecho: abrir o vaciar (vaciar pide confirmar con un segundo clic)
     TapHandler {
         acceptedButtons: Qt.RightButton
-        onTapped: { tmenu.confirm = false; trows.current = -1; tmenu.visible = true }
+        onTapped: { tmenu.confirm = false; trows.current = -1; if (win.full) sizeProc.running = true; tmenu.visible = true }
+    }
+    // cuánto hay dentro: se cuenta al abrir el menú, para saber qué se borra al vaciar
+    Process {
+        id: sizeProc
+        property string info: ""
+        command: ["sh", "-c", 'd="${XDG_DATA_HOME:-$HOME/.local/share}/Trash/files"; ls -A "$d" 2>/dev/null | wc -l; du -sb "$d" 2>/dev/null | cut -f1']
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const l = text.trim().split("\n"), n = +l[0] || 0, b = +l[1] || 0
+                sizeProc.info = n === 0 ? "" : (n === 1 ? "1 elemento" : n + " elementos") + " · " + (b >= 1e9 ? (b / 1e9).toFixed(1).replace(".", ",") + " GB" : b >= 1e6 ? Math.round(b / 1e6) + " MB" : Math.max(1, Math.round(b / 1e3)) + " kB")
+            }
+        }
     }
     PopupWindow {
         id: tmenu
@@ -76,26 +89,32 @@ PanelWindow {
         anchor.window: win
         anchor.rect.x: 48; anchor.rect.y: 80
         grabFocus: true
-        implicitWidth: 240; implicitHeight: trows.implicitHeight + Theme.space2 * 2
+        implicitWidth: 240; implicitHeight: trows.y + trows.implicitHeight + Theme.space2
         color: "transparent"
         GlassPanel {
             anchors.fill: parent; elevated: true; radius: Theme.radiusLg
             tint: Theme.menuSmoke
             borderColor: Theme.menuBorder
+            Column {
+                id: thead
+                x: Theme.space2 + Theme.space3; y: Theme.space3; width: parent.width - x * 2
+                Txt { width: parent.width; text: "Papelera"; font.weight: Font.DemiBold }
+                Txt { width: parent.width; text: !win.full ? "Está vacía" : sizeProc.info || "Con archivos"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
+            }
             MenuRows {
                 id: trows
-                x: Theme.space2; y: Theme.space2; width: parent.width - Theme.space4
+                x: Theme.space2; y: thead.y + thead.height + Theme.space2; width: parent.width - Theme.space4
                 onChosen: tmenu.visible = false
                 Keys.onEscapePressed: tmenu.visible = false
-                items: [
+                items: win.full ? [
                     { t: "Abrir la papelera", i: "user-trash-symbolic", a: () => Quickshell.execDetached(["thunar", "trash:///"]) },
                     // cada archivo vuelve a su carpeta de origen (la que guarda su .trashinfo)
-                    { t: "Restaurar todo", i: "edit-undo-symbolic", dim: !win.full, a: () => Notifs.run(["anura-papelera", "restaurar"], ["Papelera restaurada", "Todo volvió a su lugar", "edit-undo-symbolic"],
+                    { t: "Restaurar todo", i: "edit-undo-symbolic", a: () => Notifs.run(["anura-papelera", "restaurar"], ["Papelera restaurada", "Todo volvió a su lugar", "edit-undo-symbolic"],
                                                ["No todo se pudo restaurar", "Lo que falta sigue en la papelera"]) },
                     { sep: true },
-                    { t: tmenu.confirm ? "¿Seguro? Clic para vaciar" : "Vaciar la papelera", i: "edit-clear-all-symbolic", danger: true, dim: !win.full, keep: !tmenu.confirm,
+                    { t: tmenu.confirm ? "¿Seguro? Clic para vaciar" : "Vaciar la papelera", i: "edit-clear-all-symbolic", danger: true, keep: !tmenu.confirm,
                       a: () => { if (tmenu.confirm) Notifs.emptyTrash(); else tmenu.confirm = true } }
-                ]
+                ] : [{ t: "Abrir la papelera", i: "user-trash-symbolic", a: () => Quickshell.execDetached(["thunar", "trash:///"]) }]
             }
         }
     }

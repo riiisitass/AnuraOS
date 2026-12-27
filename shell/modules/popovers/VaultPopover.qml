@@ -99,8 +99,6 @@ OverlayWindow {
 
     GlassPanel {
         id: card
-        // los campos no cuelgan de la capa que escucha Esc: sin esto, con el cursor en la contraseña no cerraba
-        Keys.onEscapePressed: Overlays.close()
         elevated: true
         blockInput: true
         radius: Theme.radiusXl
