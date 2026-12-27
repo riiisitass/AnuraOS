@@ -380,7 +380,7 @@ OverlayWindow {
             }
             Connections { target: win; function onStepChanged() { if (win.step > 0) { if (win.calm) head.n = win.step; else headSwap.restart() } } }
             Txt { width: parent.width; text: "Paso " + head.n + " de 4"; color: Theme.textSecondary; font.weight: Font.Medium }
-            Txt { width: parent.width; text: ["", "Elige el estilo de tu escritorio", "Colores y fondo", "Material y rendimiento", "Sonidos del escritorio"][head.n]; font.pixelSize: 40; font.weight: Font.Bold }
+            Txt { width: parent.width; text: ["", "Elige el estilo de tu escritorio", "Colores y fondo", "Transparencia y rendimiento", "Sonidos del escritorio"][head.n]; font.pixelSize: 40; font.weight: Font.Bold }
             Txt {
                 width: parent.width
                 text: ["", "Cómo se acomodan el dock y las ventanas. Puedes cambiarlo cuando quieras.", "Elige un color de acento y un fondo. El modo claro u oscuro sigue al fondo.", "Ajusta el nivel de transparencia y efectos según tu equipo.", "Toca el botón de reproducir para escuchar una muestra."][head.n]
@@ -647,9 +647,9 @@ OverlayWindow {
                 spacing: Theme.space6
                 readonly property real cw: (parent.width - spacing * 2) / 3
                 Repeater {
-                    model: [["glass", "Tonal Translúcido", "Planos tonales sin bordes sobre cristal esmerilado real. El recomendado.", 0.25],
-                            ["translucido", "Sutil", "Más transparencia: el fondo se siente vivo detrás de cada panel.", 0.5],
-                            ["solido", "Sólido", "Paneles opacos y nítidos, sin transparencia. Máximo rendimiento y batería.", 0.92]]
+                    model: [["glass", "Equilibrado", "Se ve un poco el fondo detrás de las ventanas.", 0.25],
+                            ["translucido", "Sutil", "Más transparencia: el fondo se ve claramente detrás de todo.", 0.5],
+                            ["solido", "Sólido", "Sin transparencia. Lo más rápido y lo que menos batería gasta.", 0.92]]
                     Choice {
                         required property var modelData
                         required property int index
