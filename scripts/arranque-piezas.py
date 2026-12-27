@@ -94,6 +94,20 @@ def linea(nombre, alto, nucleo, halo, color):
     guarda(con_alfa(color, a), nombre)
 
 
+def quieto():
+    """Último cuadro de «La gota» para el escritorio (anura-gota): mismas piezas y sitios que anura-glass.script, a 1080p."""
+    lienzo = Image.new("RGBA", (1920, 1080), (11, 11, 16, 255))
+    for nombre, factor, x, y, alfa in (("fondo", 1, 0, -40, 1), ("reflejo", .5, 0, 82, 1), ("linea", .5, 0, -4, .3), ("luz", .5, 0, -4, 1),
+                                       ("nombre", .5, 0, 96, 1), ("logo-ola-sup", .5, 0, -90, 1), ("logo-ola-inf", .5, 0, -90, 1), ("logo-gota", .5, 42, -117, 1)):
+        im = Image.open(TEMA / f"{nombre}.png").convert("RGBA")
+        if factor != 1:
+            im = im.resize((im.width // 2, im.height // 2), Image.LANCZOS)
+        if alfa != 1:
+            im.putalpha(im.getchannel("A").point(lambda v: int(v * alfa)))
+        lienzo.alpha_composite(im, (960 + x - im.width // 2, 540 + y - im.height // 2))
+    lienzo.convert("RGB").save(RAIZ / "shell/assets/arranque.png", optimize=True)
+
+
 def main():
     print("» Símbolo")
     for nombre, pieza in (("ola-sup", OLA_SUP), ("ola-inf", OLA_INF)):
@@ -125,6 +139,7 @@ def main():
              '<rect x="21" y="24.5" width="13" height="10.5" rx="2.6"/><path d="M23.6 24.5v-3.4a3.9 3.9 0 0 1 7.8 0v3.4"/></g>')
     guarda(svg(campo, "0 0 360 52", 720, 104), "campo.png")
     guarda(svg('<circle cx="6" cy="6" r="4.2" fill="#FFF" fill-opacity=".95"/>', "0 0 12 12", 24, 24), "punto.png")
+    quieto()
 
 
 if __name__ == "__main__":

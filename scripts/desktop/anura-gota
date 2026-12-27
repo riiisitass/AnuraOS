@@ -1,0 +1,21 @@
+#!/bin/sh
+# AnuraOS: deja quieto en pantalla el último cuadro del arranque («La gota») hasta que el escritorio aparece.
+# Desde un USB o un disco lento el shell tarda varios segundos en leerse y quedaba un vacío con el cursor.
+# Solo al iniciar la sesión: si el shell se reabre (la marca anura-intro ya existe) no se repite. Sin swaybg no hace nada.
+marca="${XDG_RUNTIME_DIR:-/tmp}/anura-intro"
+img="$HOME/.config/anura/shell/assets/arranque.png"
+[ -e "$marca" ] || [ ! -r "$img" ] && exit 0
+command -v swaybg >/dev/null || exit 0
+# el símbolo mide según el lado corto, como en Plymouth: hasta 16:9 se llena la pantalla, en las más anchas se ajusta al alto
+modo=$(hyprctl monitors -j 2>/dev/null | jq -r '.[0] | if .width * 9 > .height * 16 then "fit" else "fill" end' 2>/dev/null)
+swaybg -m "${modo:-fill}" -c 0b0b10 -i "$img" >/dev/null 2>&1 &
+pid=$!
+trap 'kill $pid 2>/dev/null' EXIT
+trap 'exit 0' INT TERM
+# hasta que el fondo del escritorio está puesto encima (aparece con un fundido corto). Nunca más de 40 s
+n=0
+while [ $n -lt 160 ] && kill -0 $pid 2>/dev/null; do
+    hyprctl layers 2>/dev/null | grep -q 'namespace: anura-wallpaper' && break
+    sleep 0.25; n=$((n + 1))
+done
+sleep 3

@@ -23,7 +23,9 @@ PanelWindow {
     anchors { top: true; bottom: true; left: true; right: true }
     // el mismo tono que GRUB, Plymouth y el inicio de sesión: al entrar, el fondo aparece con fundido sobre él
     // con fondo animado (services/VideoWall.qml) queda transparente: el video de mpvpaper está debajo
-    color: VideoWall.playing ? "transparent" : Theme.bootBlack
+    // y transparente hasta que la primera foto termina de aparecer: debajo sigue el símbolo del arranque (anura-gota)
+    property bool settled: false
+    color: VideoWall.playing || !settled ? "transparent" : Theme.bootBlack
     // mpvpaper se crea después que esta ventana y en la misma capa, así que quedaría encima y se llevaría
     // los clics del escritorio: al empezar el video esta ventana se vuelve a mostrar para quedar arriba
     property bool remapping: false
@@ -48,6 +50,7 @@ PanelWindow {
         asynchronous: true
         cache: false
         opacity: bg._a && status === Image.Ready && !VideoWall.playing ? 1 : 0
+        onOpacityChanged: if (opacity === 1) bg.settled = true
         Behavior on opacity { NumberAnimation { duration: Motion.ambient * 2; easing.type: Motion.ambientEasing } }
     }
     Image {

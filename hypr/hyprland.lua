@@ -44,6 +44,7 @@ do
 end
 
 hl.on("hyprland.start", function()
+    hl.exec_cmd("anura-gota")     -- lo primero: el símbolo del arranque sigue en pantalla mientras carga el escritorio
     hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE XDG_DATA_DIRS")
     -- Polkit: el agente es el shell (modules/polkit), no hace falta hyprpolkitagent
     -- mismo cursor (Bibata) en Hyprland, en las apps GTK/Qt y en XWayland: antes las flechas de
