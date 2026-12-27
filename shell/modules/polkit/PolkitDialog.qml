@@ -37,11 +37,12 @@ Scope {
     // para qué se pide, en palabras simples. Una orden se muestra siempre con su ruta: es lo que se va a permitir
     function reason(m) {
         const run = m.match(/^Authentication is needed to run [`'"](.+)['"] as (?:the super user|user (.+))$/)
-        if (run) return "Para ejecutar " + run[1] + (run[2] ? " como " + run[2] : " como administrador")
+        if (run) return "Un programa quiere abrir esto como " + (run[2] || "administrador") + ":"
         const es = m.match(/^Se (?:requiere|necesita) (?:autenticación|autenticarse|tu contraseña) para (?:para )?(.+)$/i)
         if (es) return "Para " + es[1]
         return m || "Una aplicación quiere hacer cambios en el equipo"
     }
+    readonly property string order: ((flow?.message ?? "").match(/^Authentication is needed to run [`'"](.+)['"] as /) ?? ["", ""])[1]
     function checkCaps() { capsLater.restart() }
     onShownChanged: if (shown) checkCaps()
     Timer { id: capsLater; interval: 80; onTriggered: capsProc.running = true }
@@ -125,6 +126,15 @@ Scope {
                     text: win.reason(win.flow?.message ?? "")
                     color: Theme.textSecondary
                 }
+                // la ruta aparte y entera: es lo que se va a permitir
+                Rectangle {
+                    visible: win.order !== ""
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: Math.min(parent.width, ord.implicitWidth + Theme.space4 * 2); height: ord.height + Theme.space2 * 2
+                    radius: Theme.radiusXs + 2; color: Qt.alpha(Theme.textPrimary, 0.07)
+                    Txt { id: ord; anchors.centerIn: parent; width: Math.min(implicitWidth, col.width - Theme.space4 * 2); horizontalAlignment: Text.AlignHCenter
+                          wrapMode: Text.WrapAnywhere; maximumLineCount: 4; text: win.order; font.family: Theme.fontMono; font.pixelSize: Theme.labelSize + 1 }
+                }
             }
             // contraseña
             Rectangle {
@@ -171,10 +181,11 @@ Scope {
             }
             Txt {
                 width: parent.width
-                visible: text !== ""
+                // siempre ocupa su línea: al fallar, el cuadro crecía y los botones se corrían bajo el puntero
                 horizontalAlignment: Text.AlignHCenter
-                text: win.busy ? "" : Overlays.authNote(win.flow?.supplementaryMessage ?? "") || (win.wrong ? "Contraseña incorrecta. Inténtalo de nuevo." : win.caps ? "Bloq Mayús está activado" : "")
-                color: win.wrong || win.flow?.supplementaryIsError ? Theme.error : win.caps ? Theme.warning : Theme.textSecondary
+                readonly property string note: Overlays.authNote(win.flow?.supplementaryMessage ?? "")
+                text: win.busy ? "Comprobando…" : note || (win.wrong ? "Contraseña incorrecta. Inténtalo de nuevo." : win.caps ? "Bloq Mayús está activado" : win.isMe ? "Es la misma con la que entras al equipo" : "Pídesela a quien administra el equipo")
+                color: win.busy ? Theme.textSecondary : win.wrong || win.flow?.supplementaryIsError ? Theme.errorInk : win.caps ? Theme.warningInk : Theme.textSecondary
                 font.pixelSize: Theme.labelSize + 1
             }
 

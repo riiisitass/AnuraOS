@@ -6,9 +6,8 @@ import "../../theme"
 import "../../components"
 import "../../services"
 
-// Red (Figma Frame 32): conexión actual con un diagrama radial
-// (IP local, velocidad y señal alrededor del ícono), pestañas Wi-Fi /
-// Bluetooth y debajo el estado o la lista de redes y dispositivos.
+// Red: pestañas Wi-Fi / Bluetooth. La primera muestra el camino equipo → router → internet, lo que se baja y
+// sube ahora, y las redes; la segunda, los dispositivos con su batería.
 PopoverCard {
     id: pop
     name: "network"
@@ -16,7 +15,10 @@ PopoverCard {
     cardWidth: 360
 
     property int tab: 0
-    property var info: ({ ip: "—", speed: "—", signal: "—", security: "", ssid: "" })
+    property var info: ({ ip: "—", speed: "—", signal: "—", security: "", ssid: "", dev: "" })
+    readonly property bool low: height > 0 && height < 900      // pantallas bajas: menos detalles, para que todo quepa
+    readonly property int few: low ? 2 : 4
+    property bool all: false            // «Ver todas»: la lista entera, sin los detalles de arriba
     property var networks: []           // [{ ssid, signal, security, inUse }]
     property string _netKey: ""
     // la red que pide contraseña va arriba aunque su señal sea baja. No es un enlace directo: al cambiar se rehacen
@@ -36,7 +38,7 @@ PopoverCard {
 
     onOpenChanged: {
         if (open) { tab = Overlays.netTab; place(); refresh(); ping = "…"; pinger.running = true; if (tab === 1) btSearch() }
-        else { btStop(); Overlays.netTab = 0; SystemStatus.askKey = ""; if (pairProc.running) pairProc.running = false }
+        else { btStop(); all = false; Overlays.netTab = 0; SystemStatus.askKey = ""; if (pairProc.running) pairProc.running = false }
     }
     Connections { target: Overlays; function onNetTabChanged() { if (pop.open) pop.tab = Overlays.netTab } }
     onTabChanged: if (open) { if (tab === 1) btSearch(); else btStop() }
@@ -102,7 +104,7 @@ PopoverCard {
         command: ["sh", "-c", `
             ip=$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \\([0-9.]*\\).*/\\1/p')
             dev=$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* dev \\([^ ]*\\).*/\\1/p')
-            echo "ip=$ip"
+            echo "ip=$ip"; echo "dev=$dev"
             if [ -z "$dev" ]; then :   # sin conexión no hay cable ni señal que mostrar
             elif [ -d "/sys/class/net/$dev/wireless" ]; then
                 nmcli -t -f IN-USE,SSID,SIGNAL,RATE,SECURITY dev wifi 2>/dev/null | sed -n 's/^\\*/wifi=*/p' | head -1
@@ -112,7 +114,7 @@ PopoverCard {
             fi`]
         stdout: StdioCollector {
             onStreamFinished: {
-                const o = { ip: "—", speed: "—", signal: "—", security: "", ssid: "" }
+                const o = { ip: "—", speed: "—", signal: "—", security: "", ssid: "", dev: "" }
                 for (const l of text.split("\n")) {
                     const i = l.indexOf("=")
                     if (l.startsWith("wifi=")) {      // el nombre de la red puede llevar «:»
@@ -146,118 +148,6 @@ PopoverCard {
         }
     }
 
-    // Subtítulo: nombre de la red en morado
-    Txt {
-        width: parent.width
-        topPadding: -Theme.space3
-        text: SystemStatus.wired ? "Conexión por cable" : pop.info.ssid || SystemStatus.netLabel
-        color: Theme.accentPurple
-        font.pixelSize: Theme.labelSize + 1
-        font.weight: Font.Medium
-    }
-
-    property bool copied: false
-    Timer { id: uncopy; interval: 1600; onTriggered: pop.copied = false }
-
-    // ── Diagrama radial ──
-    Item {
-        id: diagram
-        width: parent.width
-        height: 190
-        readonly property point c: Qt.point(width / 2, height / 2)
-
-        // anillos guía
-        Repeater {
-            model: [150, 96]
-            Rectangle {
-                required property int modelData
-                x: diagram.c.x - modelData / 2; y: diagram.c.y - modelData / 2
-                width: modelData; height: modelData; radius: modelData / 2
-                color: "transparent"
-                border.width: 1
-                border.color: Qt.alpha(Theme.borderSpecular, 0.5)
-            }
-        }
-        // pulso: un anillo sale del centro y se desvanece mientras hay conexión
-        Rectangle {
-            id: pulse
-            property real d: 52
-            x: diagram.c.x - d / 2; y: diagram.c.y - d / 2
-            width: d; height: d; radius: d / 2
-            color: "transparent"
-            border.width: 1.5
-            border.color: Theme.accentPurple
-            opacity: SystemStatus.online || SystemStatus.wired ? 1 - (d - 52) / 110 : 0
-            NumberAnimation on d {
-                // solo con el panel abierto: seguía 8 s después de cerrarlo (hasta liberarse)
-                running: pop.open && !SystemStatus.gameMode
-                from: 52; to: 160; duration: Motion.drift; loops: Animation.Infinite; easing.type: Easing.OutCubic
-            }
-        }
-        // fichas en las cuatro esquinas, del mismo ancho y pegadas a los bordes: simétricas y sin salirse
-        readonly property real chipW: Math.min(124, (width - Theme.space2) / 2 - 48)
-        readonly property real chipDx: c.x - chipW / 2
-        readonly property real chipDy: 46
-        // radios hacia las fichas
-        Repeater {
-            model: [ { x: -1, y: -1 }, { x: 1, y: -1 }, { x: -1, y: 1 }, { x: 1, y: 1 } ]
-            Rectangle {
-                required property var modelData
-                readonly property real tx: modelData.x * (diagram.chipDx - diagram.chipW / 2)
-                readonly property real ty: modelData.y * diagram.chipDy
-                readonly property real len: Math.sqrt(tx * tx + ty * ty)
-                x: diagram.c.x; y: diagram.c.y
-                width: len; height: 1
-                color: Qt.alpha(Theme.accentPurple, 0.55)
-                transformOrigin: Item.Left
-                rotation: Math.atan2(ty, tx) * 180 / Math.PI
-            }
-        }
-        Rectangle {
-            x: diagram.c.x - 26; y: diagram.c.y - 26
-            width: 52; height: 52; radius: 26
-            color: Theme.accentSolid
-            Icon {
-                anchors.centerIn: parent; size: 22; color: "white"
-                themeName: SystemStatus.wired ? "network-wired-symbolic" : SystemStatus.online ? "network-wireless-signal-excellent-symbolic" : "network-offline-symbolic"
-            }
-        }
-        Repeater {
-            model: [
-                { t: () => pop.copied ? "Copiada" : "Dirección IP", v: () => pop.info.ip, x: -1, y: -1, copy: true },
-                { t: () => "Velocidad", v: () => pop.info.speed,  x: 1,  y: -1 },
-                { t: () => pop.ping.indexOf("·") >= 0 ? "Respuesta · pérdida" : "Respuesta", v: () => pop.ping, x: -1, y: 1 },
-                { t: () => SystemStatus.wired ? "Internet" : "Señal", v: () => !SystemStatus.wired ? pop.info.signal : SystemStatus.online && !SystemStatus.noInternet ? "Funciona" : "Sin acceso", x: 1, y: 1 }
-            ]
-            Rectangle {
-                id: chip
-                required property var modelData
-                readonly property bool canCopy: !!modelData.copy && pop.info.ip !== "—"
-                width: diagram.chipW
-                height: 44
-                x: diagram.c.x + modelData.x * diagram.chipDx - width / 2
-                y: diagram.c.y + modelData.y * diagram.chipDy - height / 2
-                radius: Theme.radiusXs + 2
-                color: chipArea.containsMouse ? Theme.surfaceHighest : Theme.surfaceHigh
-                border.width: 1; border.color: Theme.borderSpecular
-                Behavior on color { ColorAnimation { duration: Motion.fast } }
-                // la IP se copia con un clic
-                MouseArea {
-                    id: chipArea
-                    anchors.fill: parent; enabled: chip.canCopy; hoverEnabled: enabled; cursorShape: Qt.PointingHandCursor
-                    onClicked: { Quickshell.execDetached(["wl-copy", pop.info.ip]); pop.copied = true; uncopy.restart() }
-                }
-                Column {
-                    id: chipCol
-                    anchors.centerIn: parent
-                    width: parent.width - Theme.space3 * 2
-                    Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: modelData.t(); color: Theme.textSecondary; font.pixelSize: Theme.labelSize - 1 }
-                    Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: modelData.v(); font.pixelSize: Theme.labelSize + 1; font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
-                }
-            }
-        }
-    }
-
     SegTabs {
         width: parent.width
         model: [SystemStatus.hasWifi || !SystemStatus.wired ? "Wi-Fi" : "Cable", "Bluetooth"]
@@ -267,31 +157,125 @@ PopoverCard {
         onPicked: i => Overlays.netTab = pop.tab = i
     }
 
-    // Estado de la conexión
-    Rectangle {
+    property bool copied: false
+    Timer { id: uncopy; interval: 1600; onTriggered: pop.copied = false }
+
+    // ── La conexión ──
+    readonly property bool fine: SystemStatus.online && !SystemStatus.noInternet
+    readonly property bool lossy: fine && ping.indexOf("·") >= 0
+    Column {
         width: parent.width
-        height: 40
-        visible: pop.tab === 0
-        radius: Theme.radiusXs + 2
-        color: Theme.surfaceHigh
-        border.width: 1; border.color: Theme.borderSpecular
-        Txt {
-            x: Theme.space3; anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - 50
-            text: !SystemStatus.online ? "Sin conexión"
-                : SystemStatus.noInternet ? "Conectado, pero sin internet"
-                : SystemStatus.wired ? (SystemStatus.hasWifi ? "Conectado por cable" : "Por cable · este equipo no tiene Wi-Fi")
-                : "Conectado · " + (pop.info.security ? "Seguridad " + pop.info.security : "Red abierta")
-            font.pixelSize: Theme.labelSize + 1
+        visible: pop.tab === 0 && !pop.all
+        spacing: Theme.space3
+        NetPath {
+            width: parent.width
+            live: pop.open && pop.tab === 0
+            router: SystemStatus.wired || !SystemStatus.wifi ? "Router" : SystemStatus.wifi.name
+            linked: SystemStatus.online; outside: pop.fine
         }
-        Icon {
-            anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
-            themeName: SystemStatus.online && !SystemStatus.noInternet ? "object-select-symbolic" : "network-offline-symbolic"
-            size: 16
-            tinted: true; color: SystemStatus.noInternet ? Theme.warning : SystemStatus.online ? Theme.success : Theme.textSecondary
+        Column {
+            width: parent.width
+            spacing: 2
+            Txt {
+                width: parent.width; elide: Text.ElideRight; font.weight: Font.DemiBold
+                color: SystemStatus.noInternet ? Theme.errorInk : Theme.textPrimary
+                text: !SystemStatus.online ? (SystemStatus.hasWifi && pop.wifiOff ? "El Wi-Fi está apagado" : "Sin conexión")
+                    : SystemStatus.noInternet ? "El router no tiene internet" : pop.lossy ? "La conexión falla a ratos" : "Todo funciona"
+            }
+            Txt {
+                width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 2
+                color: Theme.textSecondary; font.pixelSize: Theme.labelSize
+                text: !SystemStatus.online ? (!SystemStatus.hasWifi ? "Conecta un cable de red" : pop.wifiOff ? "Enciéndelo para ver las redes" : "Elige tu red en la lista")
+                    : SystemStatus.noInternet ? "Reinícialo. Si sigue igual, llama a tu compañía"
+                    : pop.lossy ? (SystemStatus.wired ? "Revisa el cable o reinicia el router" : "Acércate al router o reinícialo")
+                    : (SystemStatus.wired ? "Por cable" : pop.info.security ? "Red con contraseña" : "Red abierta: evita escribir claves aquí")
+                      + (/^\d/.test(pop.ping) ? " · responde en " + pop.ping : "")
+            }
+        }
+        NetTraffic { visible: SystemStatus.online && !pop.low; width: parent.width; live: pop.open && pop.tab === 0 && !pop.all && !pop.low && SystemStatus.online; dev: pop.info.dev }
+        // datos sueltos; la dirección se copia con un clic
+        Rectangle {
+            visible: SystemStatus.online
+            width: parent.width; height: 48; radius: Theme.radiusSm; color: Theme.cardFill
+            Row {
+                anchors { fill: parent; leftMargin: Theme.space3; rightMargin: Theme.space3 }
+                Repeater {
+                    model: [ { t: pop.copied ? "Copiada" : "Dirección IP", v: pop.info.ip, copy: true },
+                             { t: "Enlace", v: pop.info.speed },
+                             { t: SystemStatus.wired ? "Conexión" : "Señal", v: pop.info.signal } ]
+                    Item {
+                        id: fact
+                        required property var modelData
+                        readonly property bool canCopy: !!modelData.copy && pop.info.ip !== "—"
+                        width: parent.width / 3; height: parent.height
+                        function copy() { Quickshell.execDetached(["wl-copy", pop.info.ip]); pop.copied = true; uncopy.restart() }
+                        Column {
+                            anchors.verticalCenter: parent.verticalCenter; width: parent.width - Theme.space2
+                            Txt { width: parent.width; elide: Text.ElideRight; text: fact.modelData.t; color: Theme.textSecondary; font.pixelSize: Theme.labelSize - 1 }
+                            Txt { width: parent.width; elide: Text.ElideRight; text: fact.modelData.v; font.pixelSize: Theme.labelSize + 1; font.weight: Font.DemiBold
+                                  color: factArea.containsMouse ? Theme.accentPurple : Theme.textPrimary }
+                        }
+                        MouseArea { id: factArea; anchors.fill: parent; enabled: fact.canCopy; hoverEnabled: enabled; cursorShape: Qt.PointingHandCursor; onClicked: fact.copy() }
+                        KeyArea { visible: fact.canCopy; name: "Copiar la dirección IP"; onActivated: fact.copy() }
+                    }
+                }
+            }
         }
     }
 
+    // encender o apagar lo de esta pestaña
+    Item {
+        width: parent.width; height: 40
+        visible: pop.tab === 0 ? SystemStatus.hasWifi : SystemStatus.btAvailable
+        readonly property bool on: pop.tab === 0 ? !pop.wifiOff : SystemStatus.btEnabled
+        Column {
+            anchors.verticalCenter: parent.verticalCenter; width: parent.width - 60
+            Txt { width: parent.width; text: pop.tab === 0 ? "Wi-Fi" : "Bluetooth"; font.weight: Font.DemiBold }
+            Txt { width: parent.width; elide: Text.ElideRight; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
+                  text: pop.tab === 0 && SystemStatus.wifiWaking ? SystemStatus.wifiWakingText : !parent.parent.on ? (SystemStatus.airplane && SystemStatus.btAvailable && SystemStatus.hasWifi ? "Apagado por el modo avión" : "Apagado")
+                      : pop.tab === 1 ? (SystemStatus.btConnected ? SystemStatus.btConnected + (SystemStatus.btConnected === 1 ? " conectado" : " conectados") : pop.btSearching ? "Buscando…" : "Encendido")
+                      : listProc.running && listProc.scan ? "Buscando redes…" : pop.networks.length + (pop.networks.length === 1 ? " red a la vista" : " redes a la vista") }
+        }
+        Switch {
+            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+            label: pop.tab === 0 ? "Wi-Fi" : "Bluetooth"
+            checked: parent.on; enabled: !SystemStatus.wifiWaking; opacity: enabled ? 1 : 0.5
+            onToggled: on => { if (pop.tab === 0) SystemStatus.setWifi(on); else if (SystemStatus.airplane) SystemStatus.setAirplane(false); else SystemStatus.setBluetooth(on) }
+        }
+    }
+
+    // la red en uso: soltarla u olvidarla
+    Rectangle {
+        id: used
+        visible: pop.tab === 0 && SystemStatus.wifi !== null
+        width: parent.width; height: 52; radius: Theme.radiusSm; color: Theme.tonalContainer
+        property bool sure: false          // olvidar pide un segundo clic
+        Timer { interval: 3000; running: used.sure; onTriggered: used.sure = false }
+        Icon { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; size: 16; themeName: "network-wireless-signal-excellent-symbolic"; tinted: true; color: Theme.inkOnTonal }
+        Column {
+            x: 40; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 40 - usedAct.width - Theme.space3 * 2
+            Txt { width: parent.width; elide: Text.ElideRight; text: SystemStatus.wifi?.name ?? ""; font.weight: Font.Medium; color: Theme.inkOnTonal }
+            Txt { width: parent.width; elide: Text.ElideRight; text: "Conectado"; font.pixelSize: Theme.labelSize; color: Theme.inkOnTonal; opacity: 0.8 }
+        }
+        Row {
+            id: usedAct
+            anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+            spacing: Theme.space4
+            Repeater {
+                model: used.sure ? ["¿Olvidar la clave? Toca otra vez"] : ["Olvidar", "Desconectar"]
+                Txt {
+                    id: word
+                    required property string modelData
+                    width: implicitWidth; text: modelData; font.pixelSize: Theme.labelSize; font.weight: Font.Medium
+                    color: used.sure ? Theme.errorInk : Theme.inkOnTonal
+                    font.underline: wordArea.containsMouse
+                    function go() { if (modelData === "Desconectar") SystemStatus.wifi.disconnect(); else if (used.sure) { used.sure = false; SystemStatus.wifi.forget() } else used.sure = true }
+                    MouseArea { id: wordArea; anchors.fill: parent; anchors.margins: -8; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: word.go() }
+                    KeyArea { name: word.modelData; onActivated: word.go() }
+                }
+            }
+        }
+    }
     // Redes Wi-Fi disponibles
     Txt {
         width: parent.width
@@ -299,17 +283,6 @@ PopoverCard {
         text: SystemStatus.wifiWaking ? SystemStatus.wifiWakingText : "Este equipo no tiene adaptador Wi-Fi"
         color: Theme.textSecondary
         font.pixelSize: Theme.labelSize + 1
-    }
-    // apagado o en modo avión: se enciende desde aquí
-    Rectangle {
-        width: parent.width; height: 48
-        visible: pop.tab === 0 && SystemStatus.hasWifi && (pop.wifiOff || SystemStatus.wifiWaking)
-        radius: Theme.radiusXs + 2; color: Theme.surfaceHigh
-        Txt { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; width: parent.width - onBtn.width - Theme.space3 * 3
-              text: SystemStatus.wifiRestarting ? "Reiniciando el Wi-Fi…" : SystemStatus.wifiWaking ? "Encendiendo y buscando tu red…" : SystemStatus.airplane ? "Modo avión activado" : "El Wi-Fi está apagado" }
-        GlassButton { id: onBtn; visible: !SystemStatus.wifiWaking; accent: true; text: "Encender"
-                      anchors { right: parent.right; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
-                      onClicked: SystemStatus.setWifi(true) }
     }
     Txt {
         width: parent.width; horizontalAlignment: Text.AlignHCenter
@@ -324,12 +297,16 @@ PopoverCard {
         onClicked: SystemStatus.restartWifi()
     }
     Repeater {
-        model: pop.tab === 0 && !pop.wifiOff ? pop.networks.filter(n => !n.inUse).sort((a, b) => (b.ssid === pop.first) - (a.ssid === pop.first)).slice(0, 5) : []
+        model: pop.tab === 0 && !pop.wifiOff ? pop.networks.filter(n => !n.inUse).sort((a, b) => (b.ssid === pop.first) - (a.ssid === pop.first)).slice(0, pop.all ? (pop.low ? 8 : 12) : pop.few) : []
         Rectangle {
             id: net
             required property var modelData
             // primero intenta con la clave guardada; si falla y la red es protegida, pide la contraseña aquí mismo
             readonly property string ssid: modelData.ssid
+            // se conectó por otro lado (o ya se despidió): sale arriba, aquí sobra
+            readonly property bool current: SystemStatus.wifi?.name === ssid && !busy && !done
+            visible: !current
+            onCurrentChanged: if (current) { pw.text = ""; asking = false }
             property bool asking: false
             property bool reveal: false
             property bool busy: false
@@ -346,9 +323,10 @@ PopoverCard {
             Component.onCompleted: claim()
             readonly property string note: done ? "Conectado" : busy ? (tryConn.typed ? "Comprobando la contraseña…" : "Conectando…")
                                          : wrong !== "" ? wrong : stale ? (asking ? "La guardada ya no sirve: escribe la nueva" : "La contraseña guardada ya no sirve") : ""
-            readonly property color noteInk: done ? Theme.success : busy ? Theme.accentPurple : Theme.error
+            readonly property string hint: SystemStatus.knows(ssid) ? "Guardada" : modelData.security === "" ? "Abierta, sin contraseña" : "Con contraseña"
+            readonly property color noteInk: done ? Theme.success : busy ? Theme.accentPurple : Theme.errorInk
             width: pop.cardWidth - Theme.space4 * 2
-            readonly property int head: note !== "" ? 50 : 38
+            readonly property int head: 50
             height: head + (asking ? 44 : 0)
             Behavior on height { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
             clip: true
@@ -362,7 +340,7 @@ PopoverCard {
                 Column {
                     x: 40; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 80
                     Txt { width: parent.width; text: net.ssid; elide: Text.ElideRight; font.weight: net.busy || net.done ? Font.DemiBold : Font.Normal }
-                    Txt { visible: net.note !== ""; width: parent.width; text: net.note; elide: Text.ElideRight; color: net.noteInk; font.pixelSize: Theme.labelSize; font.weight: Font.Medium }
+                    Txt { visible: text !== ""; width: parent.width; text: net.note || net.hint; elide: Text.ElideRight; color: net.note !== "" ? net.noteInk : Theme.textSecondary; font.pixelSize: Theme.labelSize; font.weight: net.note !== "" ? Font.Medium : Font.Normal }
                 }
                 // a la derecha: candado, rueda mientras conecta, visto al lograrlo
                 Spinner { anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter } visible: net.busy }
@@ -453,7 +431,7 @@ PopoverCard {
         Icon {
             anchors.horizontalCenter: parent.horizontalCenter
             themeName: SystemStatus.btEnabled ? "bluetooth-active-symbolic" : "bluetooth-disabled-symbolic"
-            size: 24; opacity: 0.55
+            size: 32; opacity: 0.55
         }
         Txt {
             width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
@@ -468,10 +446,6 @@ PopoverCard {
             color: Theme.textSecondary; font.pixelSize: Theme.labelSize
             text: "Pon tus audífonos, mando o teclado en modo de emparejamiento"
         }
-        Item { width: 1; height: Theme.space1; visible: btOn.visible }
-        GlassButton { id: btOn; visible: SystemStatus.btAvailable && !SystemStatus.btEnabled; accent: true; text: "Encender"
-                      anchors.horizontalCenter: parent.horizontalCenter
-                      onClicked: if (SystemStatus.airplane) SystemStatus.setAirplane(false); else SystemStatus.setBluetooth(true) }
     }
     Repeater {
         id: btList
@@ -479,17 +453,29 @@ PopoverCard {
         Rectangle {
             id: bt
             required property var modelData
+            readonly property string kind: {
+                const k = modelData.icon || ""
+                return /headset|headphone/.test(k) ? "Audífonos" : /gaming/.test(k) ? "Mando" : /keyboard/.test(k) ? "Teclado" : /mouse/.test(k) ? "Mouse"
+                     : /phone/.test(k) ? "Celular" : /computer/.test(k) ? "Computadora" : /audio/.test(k) ? "Parlante" : "Dispositivo"
+            }
+            readonly property int charge: modelData.connected && modelData.batteryAvailable ? Math.round(modelData.battery * 100) : -1
             property bool sure: false       // olvidar pide un segundo clic
             Timer { interval: 3000; running: bt.sure; onTriggered: bt.sure = false }
             width: pop.cardWidth - Theme.space4 * 2
-            height: 40
-            radius: Theme.radiusXs + 2
+            height: 52
+            radius: Theme.radiusSm
             color: bt.modelData.connected ? Theme.tonalContainer : bh.hovered ? Theme.hoverTint : "transparent"
             Behavior on color { ColorAnimation { duration: Motion.fast } }
             Icon { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; size: 16; themeName: bt.modelData.icon ? bt.modelData.icon + "-symbolic" : "bluetooth-active-symbolic"
                    tinted: bt.modelData.connected; color: bt.modelData.connected ? Theme.inkOnTonal : Theme.textPrimary }
-            Txt { x: 40; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 40 - btAct.width - Theme.space3 * 2; elide: Text.ElideRight; text: bt.modelData.name || bt.modelData.address
-                  color: bt.modelData.connected ? Theme.inkOnTonal : Theme.textPrimary }
+            Column {
+                x: 40; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 40 - btAct.width - Theme.space3 * 2
+                Txt { width: parent.width; elide: Text.ElideRight; text: bt.modelData.name || bt.modelData.address; font.weight: Font.Medium
+                      color: bt.modelData.connected ? Theme.inkOnTonal : Theme.textPrimary }
+                Txt { width: parent.width; elide: Text.ElideRight; font.pixelSize: Theme.labelSize
+                      text: bt.kind + (bt.charge >= 0 && bt.charge <= 15 ? " · batería baja" : "")
+                      color: bt.modelData.connected ? Theme.inkOnTonal : Theme.textSecondary; opacity: bt.modelData.connected ? 0.8 : 1 }
+            }
             HoverHandler { id: bh; cursorShape: Qt.PointingHandCursor }
             // debajo de «Olvidar»: con un TapHandler, olvidar también desconectaba
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: bt.modelData.connected = !bt.modelData.connected }
@@ -499,12 +485,14 @@ PopoverCard {
                 spacing: Theme.space2
                 // «Olvidar» a la izquierda del estado: a la derecha aparecía justo donde se iba a tocar «Conectar»
                 Txt { visible: bh.hovered || bt.sure; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth
-                      text: bt.sure ? "¿Olvidar? Toca otra vez" : "Olvidar"; color: Theme.error; font.pixelSize: Theme.labelSize; font.weight: Font.Medium
+                      text: bt.sure ? "¿Olvidar? Toca otra vez" : "Olvidar"; color: Theme.errorInk; font.pixelSize: Theme.labelSize; font.weight: Font.Medium
                       MouseArea { anchors.fill: parent; anchors.margins: -8; cursorShape: Qt.PointingHandCursor; onClicked: if (bt.sure) bt.modelData.forget(); else bt.sure = true } }
                 Txt { visible: !bt.sure; anchors.verticalCenter: parent.verticalCenter
                       width: implicitWidth
-                      text: bt.modelData.state === BluetoothDeviceState.Connecting ? "Conectando…" : bt.modelData.connected ? (bt.modelData.batteryAvailable ? Math.round(bt.modelData.battery * 100) + " %" : "Conectado") : "Conectar"
+                      text: bt.modelData.state === BluetoothDeviceState.Connecting ? "Conectando…" : bt.modelData.connected ? "Conectado" : "Conectar"
                       color: bt.modelData.connected ? Theme.inkOnTonal : Theme.accentPurple; font.pixelSize: Theme.labelSize }
+                RingMeter { visible: bt.charge >= 0; anchors.verticalCenter: parent.verticalCenter; size: 30; value: bt.charge / 100; label: bt.charge
+                            tint: bt.charge <= 15 ? Theme.error : Theme.success }
             }
         }
     }
@@ -570,13 +558,19 @@ PopoverCard {
         spacing: Theme.space2
         // sin adaptador no hay nada que buscar: el botón no sale
         GlassButton { themeIcon: "view-refresh-symbolic"; text: "Buscar"
-            visible: pop.tab === 0 ? SystemStatus.hasWifi : SystemStatus.btAvailable
+            visible: pop.tab === 0 ? SystemStatus.hasWifi && !pop.wifiOff : SystemStatus.btAvailable && SystemStatus.btEnabled
             enabled: pop.tab === 0 ? SystemStatus.hasWifi : SystemStatus.btEnabled && !pop.btSearching; opacity: enabled ? 1 : 0.4
             onClicked: pop.tab === 0 ? pop.rescan() : pop.btSearch() }
         GlassButton { visible: pop.tab === 1 && SystemStatus.btAvailable && !SystemStatus.airplane; themeIcon: "system-reboot-symbolic"
             text: SystemStatus.btRestarting ? "Reiniciando…" : "Reiniciar"; label: "Reiniciar el Bluetooth"
             enabled: !SystemStatus.btRestarting; opacity: enabled ? 1 : 0.4; onClicked: SystemStatus.restartBluetooth() }
-        GlassButton { visible: pop.tab === 0; themeIcon: "preferences-system-symbolic"; text: "Configuración"
+        GlassButton {
+            readonly property int more: pop.networks.filter(n => !n.inUse).length - pop.few
+            visible: pop.tab === 0 && SystemStatus.hasWifi && !pop.wifiOff && more > 0
+            text: pop.all ? "Ver menos" : "Ver " + more + " más"
+            onClicked: pop.all = !pop.all
+        }
+        GlassButton { visible: pop.tab === 0; themeIcon: "preferences-system-symbolic"; text: "Opciones"
             onClicked: { Overlays.close(); Quickshell.execDetached(["sh", "-c", "command -v nm-connection-editor >/dev/null && exec nm-connection-editor || exec kitty nmtui"]) } }
     }
 }
