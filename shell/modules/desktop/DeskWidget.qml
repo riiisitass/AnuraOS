@@ -139,7 +139,7 @@ PanelWindow {
         scale: Desk.clean || Desk.zen || !win.onTop ? 0.96 : 1
         // Auto-ocultar: se desvanecen mientras el escritorio actual tiene ventanas
         readonly property bool hiddenByWindows: Prefs.autoHideWidgets && !win.dragging && (Hyprland.focusedWorkspace?.toplevels?.values?.length ?? 0) > 0
-        opacity: hiddenByWindows || !win.onTop || Desk.clean || Desk.zen || win.ghostOn ? 0 : 1
+        opacity: Fusion.chrome < 0.5 || hiddenByWindows || !win.onTop || Desk.clean || Desk.zen || win.ghostOn ? 0 : 1
         // arrastrando sigue «visible» aunque transparente: si no, se perdería el puntero a mitad de camino
         visible: opacity > 0 || win.dragging
         Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }

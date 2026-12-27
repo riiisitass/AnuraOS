@@ -70,6 +70,8 @@ Singleton {
     // vuelven al llevar el puntero al borde, como con una ventana a pantalla completa
     property bool zen: false
     property real zenFade: 1            // opacidad de íconos del escritorio (1 → 0 al entrar)
+    // al iniciar sesión y al desbloquear, los íconos entran con la barra y el dock (no asoman antes que la intro)
+    readonly property real iconFade: zenFade * Fusion.chrome
     onZenChanged: { zenAnim.to = zen ? 0 : 1; zenAnim.restart() }
     property NumberAnimation _zenAnim: NumberAnimation {
         id: zenAnim; target: root; property: "zenFade"; duration: Motion.ambient; easing.type: Motion.ambientEasing

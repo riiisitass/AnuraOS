@@ -9,7 +9,7 @@ import "../../services"
 // Doble clic la abre en Thunar (desde ahí se vacía).
 PanelWindow {
     visible: Desk.zenFade > 0.01
-    contentItem.opacity: Desk.zenFade
+    contentItem.opacity: Desk.iconFade
     id: win
     required property var screenRef
     screen: screenRef

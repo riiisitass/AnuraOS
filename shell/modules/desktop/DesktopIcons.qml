@@ -30,7 +30,7 @@ PanelWindow {
     readonly property int leftX: Theme.barMargin + Theme.space4
     color: "transparent"
     visible: Prefs.showDesktopFiles && files.length > 0 && Desk.zenFade > 0.01
-    contentItem.opacity: Desk.zenFade
+    contentItem.opacity: Desk.iconFade
     // al arrastrar o al renombrar, toda la ventana (renombrando, un clic en el escritorio vacío tiene
     // que llegar aquí para confirmar el nombre); si no, solo la casilla de cada ícono (con íconos
     // sueltos por la pantalla, el recuadro que los envolvía tapaba el escritorio: ni menú ni selección)
