@@ -53,20 +53,12 @@ PanelWindow {
         }
         Connections { target: Desk; function onTrashDropped() { gulp.restart() } }
     }
-    Txt {
+    DeskLabel {
         anchors.horizontalCenter: parent.horizontalCenter
         y: 62
         width: parent.width
-        horizontalAlignment: Text.AlignHCenter
         text: "Papelera"
-        font.pixelSize: Theme.labelSize + 1
-        // contraste según el fondo justo debajo de la etiqueta (Wallpaper.lightAt): tinta sobre claro,
-        // blanco con sombra suave sobre oscuro
-        readonly property bool lit: Wallpaper.lightAt(win.margins.left + x, win.margins.top + y, width, 34)
-        color: lit ? Theme.ink : "#FFFFFF"
-        font.weight: lit ? Font.DemiBold : Font.Medium
-        style: Text.Raised
-        styleColor: lit ? Qt.rgba(1, 1, 1, 0.72) : Qt.rgba(0, 0, 0, 0.58)
+        deskX: win.margins.left + x; deskY: win.margins.top + y
     }
     HoverHandler { id: hover }
     TapHandler {

@@ -147,15 +147,16 @@ Singleton {
     // luminancia del fondo en una grilla de 32×18 (recortado como en pantalla): cada etiqueta del
     // escritorio elige tinta o blanco según lo que tiene justo debajo (un bosque oscuro en un fondo claro)
     property var lumaGrid: []
-    function lightAt(x, y, w, h) {
+    // 1 si debajo todo es claro, -1 si es oscuro, 0 si hay de los dos y ninguna tinta se lee en todo el nombre
+    function toneAt(x, y, w, h) {
         const g = lumaGrid, s = Quickshell.screens[0]
-        if (g.length !== 576 || !s) return Theme.wallIsLight
+        if (g.length !== 576 || !s) return Theme.wallIsLight ? 1 : -1
         const cx = v => Math.max(0, Math.min(31, Math.floor(v / s.width * 32)))
         const cy = v => Math.max(0, Math.min(17, Math.floor(v / s.height * 18)))
-        let sum = 0, n = 0
+        let lo = 1, hi = 0
         for (let r = cy(y); r <= cy(y + h); r++)
-            for (let c = cx(x); c <= cx(x + w); c++) { sum += g[r * 32 + c]; n++ }
-        return sum / n > 0.56
+            for (let c = cx(x); c <= cx(x + w); c++) { const v = g[r * 32 + c]; lo = Math.min(lo, v); hi = Math.max(hi, v) }
+        return lo > 0.52 ? 1 : hi < 0.6 ? -1 : 0
     }
     function setAccent(c) { accentFromWallpaper = false; accent = c; Theme.accentPurple = c; save() }
     function setAccentFromWallpaper(on) { accentFromWallpaper = on; applyAccent(); save() }

@@ -507,24 +507,15 @@ PanelWindow {
                 icon: win.iconFor(it.modelData)
                 size: 48
             }
-            Txt {
+            DeskLabel {
                 visible: win.renaming !== it.modelData.name
                 x: 4; y: 60; width: parent.width - 8
-                horizontalAlignment: Text.AlignHCenter
                 text: win.labelFor(it.modelData)
-                font.pixelSize: Theme.labelSize + 1
-                wrapMode: Text.WrapAtWordBoundaryOrAnywhere   // corta en guiones y espacios antes que a mitad de palabra
+                selected: it.on
                 // nombre completo al pasar el mouse o al seleccionar; si no, dos líneas
-                maximumLineCount: hov.hovered || it.on ? 5 : 2
+                lines: hov.hovered || it.on ? 5 : 2
                 z: hov.hovered || it.on ? 5 : 0
-                elide: Text.ElideRight
-                // contraste según el fondo justo debajo de la etiqueta (Wallpaper.lightAt): tinta sobre claro,
-                // blanco con sombra suave sobre oscuro
-                readonly property bool lit: Wallpaper.lightAt(win.leftX + it.x + x, win.topY + it.y + y, width, 34)
-                color: lit ? Theme.ink : "#FFFFFF"
-                font.weight: lit ? Font.DemiBold : Font.Medium
-                style: Text.Raised
-                styleColor: lit ? Qt.rgba(1, 1, 1, 0.72) : Qt.rgba(0, 0, 0, 0.58)
+                deskX: win.leftX + it.x + x; deskY: win.topY + it.y + y
             }
             Rectangle {
                 visible: win.renaming === it.modelData.name
