@@ -224,10 +224,10 @@ PopoverCard {
         }
         Repeater {
             model: [
-                { t: () => pop.copied ? "Copiada" : "IP local", v: () => pop.info.ip, x: -1, y: -1, copy: true },
+                { t: () => pop.copied ? "Copiada" : "Dirección IP", v: () => pop.info.ip, x: -1, y: -1, copy: true },
                 { t: () => "Velocidad", v: () => pop.info.speed,  x: 1,  y: -1 },
-                { t: () => pop.ping.indexOf("·") >= 0 ? "Latencia · pérdida" : "Latencia", v: () => pop.ping, x: -1, y: 1 },
-                { t: () => SystemStatus.wired ? "Tipo" : "Señal", v: () => pop.info.signal, x: 1, y: 1 }
+                { t: () => pop.ping.indexOf("·") >= 0 ? "Respuesta · pérdida" : "Respuesta", v: () => pop.ping, x: -1, y: 1 },
+                { t: () => SystemStatus.wired ? "Internet" : "Señal", v: () => !SystemStatus.wired ? pop.info.signal : SystemStatus.online && !SystemStatus.noInternet ? "Funciona" : "Sin acceso", x: 1, y: 1 }
             ]
             Rectangle {
                 id: chip
@@ -260,9 +260,9 @@ PopoverCard {
 
     SegTabs {
         width: parent.width
-        model: ["Wi-Fi", "Bluetooth"]
+        model: [SystemStatus.hasWifi || !SystemStatus.wired ? "Wi-Fi" : "Cable", "Bluetooth"]
         // punto verde si el equipo tiene ese adaptador, gris si no
-        dots: [SystemStatus.hasWifi, SystemStatus.btAvailable]
+        dots: [SystemStatus.hasWifi || SystemStatus.wired, SystemStatus.btAvailable]
         current: pop.tab
         onPicked: i => Overlays.netTab = pop.tab = i
     }

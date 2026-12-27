@@ -18,13 +18,13 @@ OverlayWindow {
     // «librewolf» → «LibreWolf»: el nombre con que se la conoce, si tiene lanzador
     // nombres de procesos que no le dicen nada a nadie
     readonly property var procNames: ({ "llama-server": "Ribbit", "steamwebhelper": "Steam", "steam": "Steam", "whisper-cli": "Ribbit" })
-    function appName(n) { if (procNames[n]) return procNames[n]; const e = DesktopEntries.heuristicLookup(n); return e && e.name ? e.name : n }
+    function appName(n) { if (procNames[n]) return procNames[n]; const e = DesktopEntries.heuristicLookup(n); return AppNames.label(e) || n }
     property int armedPid: -1  // app con «¿Cerrar…?» esperando confirmación
     readonly property var tabs: ["Inicio", "Rendimiento", "Widgets"]
     readonly property string userName: Prefs.shownName      // el nombre elegido en Personalizar › Perfil
     readonly property string greeting: {
         const h = Clock.now.getHours()
-        return h < 6 ? "Buenas noches" : h < 12 ? "Buenos días" : h < 20 ? "Buenas tardes" : "Buenas noches"
+        return h < 5 ? "Buenas noches" : h < 12 ? "Buenos días" : h < 20 ? "Buenas tardes" : "Buenas noches"
     }
 
     onOpenChanged: if (open) { tab = Overlays.dashTab; month.reset(); Weather.refresh() } else { Overlays.dashTab = 0 }

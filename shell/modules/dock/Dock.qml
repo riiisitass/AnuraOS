@@ -40,7 +40,7 @@ PanelWindow {
         return last !== low && last.length > 3 ? [esc(low), esc(last) + "(_.*)?"] : [esc(low)]
     }
     function entryApp(e, id) {
-        return { id: id, label: e.name, theme: e.icon || "application-x-executable", entry: e,
+        return { id: id, label: AppNames.label(e), theme: e.icon || "application-x-executable", entry: e,
                  match: "^(" + classesOf(id).concat(classesOf(e.id)).join("|") + ")$" }
     }
     // Fijas + las que el usuario fijó desde el lanzador (Pins)

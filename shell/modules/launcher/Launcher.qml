@@ -32,10 +32,11 @@ OverlayWindow {
     readonly property var clutter: ["lftp", "lstopo", "qv4l2", "qvidcap", "stoken-gui", "stoken-gui-small",
         "thunar-bulk-rename", "thunar-settings", "thunar-volman-settings", "xfce4-about", "qt6ct",
         "kvantummanager", "calamares", "vim", "avahi-discover", "bssh", "bvnc", "electron", "cmake-gui",
-        "vkcube", "vkcubepp"]   // demos de prueba de vulkan-tools (la ISO trae vulkaninfo para diagnosticar)
+        "vkcube", "vkcubepp",
+        "mpv", "cups"]   // demos de prueba de vulkan-tools (la ISO trae vulkaninfo para diagnosticar)
     readonly property var allApps: DesktopEntries.applications.values
         .filter(e => !e.noDisplay && !clutter.includes(e.id) && !Prefs.hiddenApps.includes(e.id))
-        .slice().sort((a, b) => a.name.localeCompare(b.name, "es"))
+        .slice().sort((a, b) => AppNames.label(a).localeCompare(AppNames.label(b), "es"))
 
     // «ca» encuentra «Calculadora», no «aplicación»: en descripciones y palabras clave cuenta el inicio de la palabra
     function wordHit(s, q) { const t = norm(s); return t.startsWith(q) || t.includes(" " + q) }
@@ -48,7 +49,7 @@ OverlayWindow {
     }
     // segunda línea: para qué sirve la app, o dónde está la función
     function detailOf(e) {
-        if (!e.action) return e.comment || e.genericName || ""
+        if (!e.action) return [AppNames.own(e) ? e.name : "", e.comment || e.genericName].filter(x => x).join(" · ")
         if (String(e.id).startsWith("archivo:")) return e.id.slice(8).replace(/\/[^/]*$/, "").replace(Quickshell.env("HOME"), "Carpeta personal").replace(/\//g, " › ")
         return e.where || ""
     }
@@ -246,10 +247,10 @@ OverlayWindow {
         for (const h of Hyprland.toplevels.values) {
             if (!h.wayland || !h.workspace) continue
             const id = h.wayland.appId || "", e = DesktopEntries.heuristicLookup(id)
-            const byTitle = norm(h.title).includes(q), byApp = norm(e ? e.name : id).includes(q)
+            const byTitle = norm(h.title).includes(q), byApp = norm(e ? AppNames.label(e) + " " + e.name : id).includes(q)
             if (!byTitle && !byApp) continue
             const many = byApp && !!e && (e.categories || []).some(c => c === "TerminalEmulator" || c === "FileManager")
-            ;(many ? rest : top).push({ name: h.title || (e ? e.name : id), icon: e ? e.icon : "application-x-executable", action: true, id: "ventana:" + h.address,
+            ;(many ? rest : top).push({ name: h.title || (e ? AppNames.label(e) : id), icon: e ? e.icon : "application-x-executable", action: true, id: "ventana:" + h.address,
                 where: h.workspace.name.indexOf("special:") === 0 ? "el dock, minimizada" : "Escritorio " + h.workspace.name + " · Ir a la ventana", run: () => win.goTo(h) })
         }
         return { top: top.slice(0, 4), rest: rest.slice(0, 4) }
@@ -308,8 +309,11 @@ OverlayWindow {
                 web.unshift({ name: "Buscar «" + query + "» en Anura Store", icon: "system-software-install-symbolic", action: true, id: "tienda",
                               run: () => Overlays.app("store", query.trim()) })
             // lo que coincide por nombre va antes que lo que solo lo menciona en su descripción
-            const byName = e => norm(e.name).includes(q), starts = a => wordHit(a.name, q)
-            return timerHits.concat(direct, w.top, same, apps.filter(byName), w.rest, acts.filter(starts), apps.filter(e => !byName(e)), shop, acts.filter(a => !starts(a)), fileHits, web)
+            const byName = e => norm(e.name).includes(q) || norm(AppNames.label(e)).includes(q), starts = a => wordHit(a.name, q)
+            // «Impresoras» y «Administrador de tareas» son a la vez app y acción: sale una sola vez
+            const twin = a => apps.concat(same).some(e => AppNames.label(e) === a.name)
+            return timerHits.concat(direct, w.top, same, apps.filter(byName), w.rest, acts.filter(a => starts(a) && !twin(a)), apps.filter(e => !byName(e)), shop,
+                                     fileHits.filter(starts), acts.filter(a => !starts(a) && !twin(a)), fileHits.filter(f => !starts(f)), web)
         }
         return appResults
     }
@@ -317,7 +321,7 @@ OverlayWindow {
     // con texto escrito, cuenta solo las que coinciden con la búsqueda
     function catCount(c) {
         const q = norm(query)
-        const hit = e => !q || norm(e.name).includes(q) || wordHit(e.genericName, q) || wordHit(e.comment, q)
+        const hit = e => !q || norm(e.name).includes(q) || norm(AppNames.label(e)).includes(q) || wordHit(e.genericName, q) || wordHit(e.comment, q)
                          || (e.keywords || []).some(k => wordHit(k, q))
         const pool = (askMode || calc) ? allApps : allApps.filter(hit)
         if (c.frequent) return pool.filter(e => uses(e) > 0).length
@@ -356,8 +360,8 @@ OverlayWindow {
         for (const e of allApps) {
             if (cat.length && !(e.categories || []).some(c => cat.includes(c))) continue
             if (!q) { scored.push({ e: e, s: 0 }); continue }
-            const n = norm(e.name)
-            const s = n.startsWith(q) ? 0 : n.includes(q) ? 1
+            const n = norm(AppNames.label(e)), o = norm(e.name)      // el nombre original también vale
+            const s = n.startsWith(q) || o.startsWith(q) ? 0 : n.includes(q) || o.includes(q) ? 1
                     : (wordHit(e.genericName, q) || wordHit(e.comment, q)
                        || (e.keywords || []).some(k => wordHit(k, q))) ? 2 : -1
             if (s >= 0) scored.push({ e: e, s: s })
@@ -365,7 +369,7 @@ OverlayWindow {
         // a igual coincidencia, primero las que más usas
         if (!q) return scored.map(x => x.e)          // ya vienen por nombre
         // el sort de QML no es estable: el desempate por nombre evita que el orden salga revuelto
-        return scored.sort((a, b) => (a.s - b.s) || (uses(b.e) - uses(a.e)) || a.e.name.localeCompare(b.e.name, "es")).map(x => x.e)
+        return scored.sort((a, b) => (a.s - b.s) || (uses(b.e) - uses(a.e)) || AppNames.label(a.e).localeCompare(AppNames.label(b.e), "es")).map(x => x.e)
     }
 
     readonly property string userName: Prefs.shownName
@@ -458,7 +462,7 @@ OverlayWindow {
                 font.pixelSize: Theme.bodySize + 2
                 clip: true
                 Accessible.name: "Buscar apps y ajustes"
-                Accessible.description: win.results[grid.currentIndex]?.name ?? ""
+                Accessible.description: AppNames.label(win.results[grid.currentIndex])
                 Txt {
                     anchors.fill: parent
                     visible: search.text === ""
@@ -642,16 +646,16 @@ OverlayWindow {
                                         TapHandler { id: giTap; onTapped: win.launch(gi.modelData, giIcon) }
                                         KeyArea {
                                             id: giKey
-                                            name: gi.modelData.name
+                                            name: AppNames.label(gi.modelData)
                                             onActivated: win.launch(gi.modelData, giIcon)
                                             Keys.onRightPressed: nextItemInFocusChain(true).forceActiveFocus()
                                             Keys.onLeftPressed: nextItemInFocusChain(false).forceActiveFocus()
                                             Keys.onDownPressed: nextItemInFocusChain(true).forceActiveFocus()
                                             Keys.onUpPressed: search.forceActiveFocus()
-                                            onActiveFocusChanged: box.hov = activeFocus ? gi.modelData.name : ""
+                                            onActiveFocusChanged: box.hov = activeFocus ? AppNames.label(gi.modelData) : ""
                                         }
                                         // al pasar el puntero, el título de la caja muestra el nombre de la app
-                                        Connections { target: giHover; function onHoveredChanged() { box.hov = giHover.hovered ? gi.modelData.name : "" } }
+                                        Connections { target: giHover; function onHoveredChanged() { box.hov = giHover.hovered ? AppNames.label(gi.modelData) : "" } }
                                     }
                                 }
                             }
@@ -747,7 +751,7 @@ OverlayWindow {
                     anchors.topMargin: Theme.space3
                     width: parent.width - Theme.space3 * 2
                     horizontalAlignment: Text.AlignHCenter
-                    text: cell.modelData.name
+                    text: AppNames.label(cell.modelData)
                     font.weight: Font.Medium
                     wrapMode: Text.WordWrap
                     maximumLineCount: 2
@@ -757,7 +761,7 @@ OverlayWindow {
                 Column {
                     visible: win.listView
                     anchors { left: parent.left; leftMargin: Theme.space4 + 36 + Theme.space4; right: kindT.left; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
-                    Txt { width: parent.width; text: cell.modelData.name; font.weight: Font.Medium; elide: Text.ElideRight }
+                    Txt { width: parent.width; text: AppNames.label(cell.modelData); font.weight: Font.Medium; elide: Text.ElideRight }
                     Txt { width: parent.width; visible: text !== ""; text: win.listView ? win.detailOf(cell.modelData) : ""
                           color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
                 }
@@ -771,7 +775,7 @@ OverlayWindow {
                 }
                 HoverHandler { id: cellHover; cursorShape: Qt.PointingHandCursor }
                 TapHandler { id: cellTap; onTapped: win.launch(cell.modelData, appIcon) }
-                Accessible.role: Accessible.Button; Accessible.name: cell.modelData.name
+                Accessible.role: Accessible.Button; Accessible.name: AppNames.label(cell.modelData)
                 Accessible.selectable: true; Accessible.selected: cell.sel
                 Accessible.onPressAction: win.launch(cell.modelData, appIcon)
                 // clic derecho: abrir, fijar en el dock o desinstalar

@@ -101,6 +101,12 @@ Singleton {
         const m = t.match(/(?:^|[^\d])(\d{3}[ -]\d{3}|\d{4,8})(?![\d])/)
         return m ? m[1].replace(/[ -]/g, "") : ""
     }
+    // muchas apps avisan sin mandar su ícono: se toma el de la app instalada con ese nombre
+    function iconOf(n) {
+        if (n.appIcon) return n.appIcon
+        if (n.desktopEntry) { const d = DesktopEntries.byId(n.desktopEntry); if (d?.icon) return d.icon }
+        return !n.appName || ["notify-send", "AnuraOS"].includes(n.appName) ? "" : DesktopEntries.heuristicLookup(n.appName)?.icon || ""
+    }
     function defaultAction(n) {
         const d = (n.actions || []).find(a => a.identifier === "default")
         return d ? () => d.invoke() : null
@@ -127,7 +133,7 @@ Singleton {
                 // un recordatorio se queda hasta que se cierra: vence justo cuando nadie mira la pantalla
                 const stay = urgent && n.appName === "Ribbit"
                 root.chime("")
-                root.toastRequested({ summary: n.summary, body: n.body, icon: n.appIcon || "", photo: n.image || "", appName: n.appName,
+                root.toastRequested({ summary: n.summary, body: n.body, icon: root.iconOf(n), photo: n.image || "", appName: n.appName,
                                       // los botones de la notificación (p. ej. «Responder», «Abrir») también en el aviso
                                       actions: stay ? [{ t: "Listo", a: () => n.dismiss() }] : root.buttons(n), tap: root.defaultAction(n), urgent: urgent, stay: stay })
             }

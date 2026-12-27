@@ -15,7 +15,7 @@ PanelWindow {
     property bool shown: false
     property int secs: 0
     // la clase de la ventana («org.gnome.Papers») pasa al nombre de la app («Papers»)
-    function show(a, p) { app = DesktopEntries.heuristicLookup(a)?.name || a; pid = p; secs = 6; shown = true }
+    function show(a, p) { app = AppNames.label(DesktopEntries.heuristicLookup(a)) || a; pid = p; secs = 6; shown = true }
     function clear(p) { if (p === pid) shown = false }
     // cuánto lleva sin responder, para decidir con datos
     Timer { running: win.shown; interval: 1000; repeat: true; onTriggered: win.secs++ }

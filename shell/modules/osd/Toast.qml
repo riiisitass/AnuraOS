@@ -114,7 +114,7 @@ Scope {
                 NotifBadge {
                     id: badge
                     x: card.pad; y: card.pad
-                    icon: win.current ? win.current.icon : ""
+                    icon: win.current ? win.current.icon || Notifs.iconOf({ appName: win.current.appName }) : ""
                     photo: win.current ? win.current.photo || "" : ""
                 }
 

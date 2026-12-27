@@ -70,6 +70,7 @@ OverlayWindow {
         property string themeIcon: ""
         property string label: ""
         property real value: 0
+        property string note: ""          // en vez del porcentaje
         signal moved(real v)
         signal iconClicked()
         spacing: Theme.space3
@@ -98,7 +99,7 @@ OverlayWindow {
                     id: srPct
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                     width: implicitWidth
-                    text: Math.round(Math.max(0, Math.min(1, sr.value)) * 100) + " %"
+                    text: sr.note || Math.round(Math.max(0, Math.min(1, sr.value)) * 100) + " %"
                     font.pixelSize: Theme.labelSize; font.weight: Font.DemiBold; font.features: { "tnum": 1 }
                     color: Theme.textSecondary
                 }
@@ -361,6 +362,7 @@ OverlayWindow {
                              : SystemStatus.volume < 0.34 ? "audio-volume-low-symbolic" : SystemStatus.volume < 0.67 ? "audio-volume-medium-symbolic" : "audio-volume-high-symbolic"
                     label: SystemStatus.sinks.length > 1 ? SystemStatus.sinkName(SystemStatus.defaultSink) : "Volumen"
                     value: SystemStatus.muted ? 0 : SystemStatus.volume
+                    note: SystemStatus.muted ? "Silenciado" : ""
                     onMoved: v => SystemStatus.setVolume(v)
                     onIconClicked: SystemStatus.toggleMute()
                 }
@@ -640,7 +642,7 @@ OverlayWindow {
                 NotifBadge {
                     id: badge
                     x: Theme.space4; anchors.verticalCenter: parent.verticalCenter
-                    icon: n.modelData.appIcon || ""; photo: n.modelData.image || ""
+                    icon: Notifs.iconOf(n.modelData); photo: n.modelData.image || ""
                 }
                 HoverHandler { id: nHover }
                 Column {
