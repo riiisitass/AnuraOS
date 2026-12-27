@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import "../../theme"
 import "../../components"
 import "../../services"
@@ -21,7 +22,9 @@ Rectangle {
         anchors { left: parent.left; right: parent.right; top: sub.bottom; bottom: parent.bottom; margins: Theme.space2; topMargin: Theme.space3 }
         clip: true; spacing: 2
         boundsBehavior: Flickable.StopAtBounds
-        model: Chats.list
+        model: ScriptModel { values: Chats.list; objectProp: "id" }
+        remove: ListRemove {}
+        displaced: ListMove { settle: false }
         delegate: Rectangle {
             id: row
             required property var modelData

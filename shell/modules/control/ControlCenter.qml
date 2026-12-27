@@ -522,7 +522,11 @@ OverlayWindow {
             spacing: Theme.space3
             clip: true
             interactive: contentHeight > height
-            model: Notifs.list.slice().reverse()
+            readonly property var items: Notifs.list.slice().reverse()
+            // con un arreglo suelto, cerrar un aviso volvía a crear todas las tarjetas
+            model: ScriptModel { values: notifs.items }
+            add: ListAdd {}
+            displaced: ListMove {}
             // avisos seguidos de la misma app se apilan: el primero adelante y los demás asomando detrás
             property string openApp: ""
             function keyOf(m) { return m ? (m.appName || m.summary || "") : "" }
@@ -531,11 +535,20 @@ OverlayWindow {
                 required property var modelData
                 required property int index
                 readonly property string gkey: notifs.keyOf(modelData)
-                readonly property var all: notifs.model
+                readonly property var all: notifs.items
                 readonly property bool lead: index === 0 || notifs.keyOf(all[index - 1]) !== gkey
                 readonly property int groupSize: { if (!lead) return 0; let k = 1; while (index + k < all.length && notifs.keyOf(all[index + k]) === gkey) k++; return k }
                 readonly property bool folded: notifs.openApp !== gkey
                 visible: lead || !folded
+                // se va la tarjeta y después se cierra el aviso: al cerrarlo su contenido desaparece
+                SequentialAnimation {
+                    id: leave
+                    ParallelAnimation {
+                        NumberAnimation { target: n; property: "opacity"; to: 0; duration: Motion.fast; easing.type: Motion.fastEasing }
+                        NumberAnimation { target: n; property: "scale"; to: 0.94; duration: Motion.fast; easing.type: Motion.fastEasing }
+                    }
+                    ScriptAction { script: if (n.modelData) Notifs.dismiss(n.modelData) }
+                }
                 z: -index
                 elevated: true
                 blockInput: true
@@ -591,7 +604,7 @@ OverlayWindow {
                         IslandButton { id: nm; width: nHover.hovered && n.modelData.appName ? 24 : 0; visible: width > 0; height: 24; padding: 5
                             onClicked: { Notifs.toggleMute(n.modelData.appName); Notifs.toast("«" + n.modelData.appName + "» silenciada", "Sus avisos esperan aquí. Se reactiva en Personalizar › Notificaciones", "notifications-disabled-symbolic") }
                             Icon { themeName: "notifications-disabled-symbolic"; size: 12; color: Theme.textSecondary } }
-                        IslandButton { id: nx; width: 24; height: 24; padding: 5; onClicked: Notifs.dismiss(n.modelData); Icon { name: "close"; size: 12; color: Theme.textSecondary } }
+                        IslandButton { id: nx; width: 24; height: 24; padding: 5; onClicked: leave.start(); Icon { name: "close"; size: 12; color: Theme.textSecondary } }
                     }
                     Txt {
                         width: parent.width

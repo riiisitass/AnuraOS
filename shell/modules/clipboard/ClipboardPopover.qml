@@ -41,8 +41,8 @@ PopoverCard {
 
     readonly property var visibleEntries: {
         const q = norm(query.trim())
-        const pinned = pins.map(p => ({ id: "", text: p.v, full: p.t, pinned: true }))
-        const rest = entries.filter(e => !pins.some(p => p.v === e.text)).map(e => ({ id: e.id, text: e.text, pinned: false }))
+        const pinned = pins.map(p => ({ key: "fijo:" + p.v, id: "", text: p.v, full: p.t, pinned: true }))
+        const rest = entries.filter(e => !pins.some(p => p.v === e.text)).map(e => ({ key: e.id, id: e.id, text: e.text, pinned: false }))
         return pinned.concat(rest).filter(e => q === "" || norm(e.text).includes(q)).slice(0, 60)
     }
 
@@ -176,7 +176,11 @@ PopoverCard {
         clip: true
         spacing: Theme.space2
         boundsBehavior: Flickable.StopAtBounds
-        model: pop.visibleEntries
+        // solo cambia lo que cambió: al borrar o fijar, las demás filas se corren en vez de rehacerse todas
+        model: ScriptModel { values: pop.visibleEntries; objectProp: "key" }
+        add: ListAdd {}
+        remove: ListRemove {}
+        displaced: ListMove {}
         highlightFollowsCurrentItem: false
 
         delegate: Rectangle {
