@@ -1,12 +1,14 @@
 [Unit]
 Description=Unmute All Sound Card Controls For Use With The Live Arch Environment
 # This needs to run after the audio device becomes available.
-Wants=systemd-udev-settle.service
-After=systemd-udev-settle.service sound.target
+# No pedir aqui systemd-udev-settle: se arranca aunque la condicion no se cumpla y un solo
+# dispositivo atascado retrasa 2 minutos todo el arranque.
+After=sound.target
 ConditionKernelCommandLine=accessibility=on
 
 [Service]
 Type=oneshot
+ExecStartPre=-/usr/bin/udevadm settle --timeout=10
 ExecStart=/usr/local/bin/livecd-sound -u
 
 [Install]
