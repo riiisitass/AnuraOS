@@ -1159,84 +1159,129 @@ AppWindow {
 
             // ════ Bloqueo ════
             Column {
+                id: lk
                 visible: win.page === "bloqueo"
-                width: win.column(parent.width); height: visible ? implicitHeight : 0
-                spacing: Theme.space3
+                width: parent.width; height: visible ? implicitHeight : 0
+                spacing: Theme.space4
+                readonly property bool wide: width >= 1000
+                readonly property var plain: ({ lockClock: "inter", lockTone: "", lockGlass: false, lockScale: 1, lockWeight: 0, lockBright: 1, lockTall: false, lockShortDate: false, lockX: 0.5, lockY: 0.09 })
+                readonly property bool touched: Object.keys(plain).some(k => Prefs[k] !== plain[k])
+                function restore() {
+                    const was = {}
+                    for (const k in plain) { was[k] = Prefs[k]; Prefs.set(k, plain[k]) }
+                    Notifs.toast("Diseño original", "La hora del bloqueo volvió a como venía", "system-lock-screen-symbolic", { actions: [{ t: "Deshacer", a: () => { for (const k in was) Prefs.set(k, was[k]) } }] })
+                }
                 SectionTitle { title: "Bloqueo"; sub: "Usa tu fondo y muestra la hora, música, avisos y batería." }
-                ClippingRectangle {
-                    width: parent.width; height: width * 0.5; radius: Theme.radiusLg; color: "transparent"
-                    Image { anchors.fill: parent; source: Paths.url(Wallpaper.source); sourceSize.width: 900; fillMode: Image.PreserveAspectCrop }
-                    LockFace { anchors.fill: parent; k: parent.height / 940; edit: true; awake: faceH.hovered }
-                    HoverHandler { id: faceH }
-                    // avisos y contraseña, en miniatura
-                    Rectangle {
-                        visible: Prefs.lockNotifs !== "no"
-                        anchors { right: parent.right; top: parent.top; margins: 12 } width: 172; height: 38; radius: 12; color: Theme.menuSmoke
-                        Icon { x: 10; anchors.verticalCenter: parent.verticalCenter; themeName: "notifications-symbolic"; size: 14 }
-                        Column { x: 32; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 40
-                            Txt { width: parent.width; text: Prefs.lockNotifs === "todo" ? "Camila" : "Mensajes"; font.pixelSize: 10; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                            Txt { width: parent.width; text: Prefs.lockNotifs === "todo" ? "¿Nos vemos a las 8?" : "Desbloquea para ver el mensaje"; font.pixelSize: 9; color: Theme.textSecondary; elide: Text.ElideRight } }
-                    }
-                    Rectangle {
-                        anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 16
-                        width: 200; height: 26; radius: 13; color: Theme.menuSmoke; border.width: 1; border.color: Theme.innerBorder
-                        Icon { x: 10; anchors.verticalCenter: parent.verticalCenter; themeName: "system-lock-screen-symbolic"; size: 12 }
-                        Txt { x: 28; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 36; text: "Contraseña"; font.pixelSize: 11; color: Theme.textSecondary; elide: Text.ElideRight }
-                    }
-                }
-                Row {
-                    spacing: Theme.space2
-                    GlassButton { themeIcon: "view-reveal-symbolic"; text: "Vista previa"; onClicked: Quickshell.execDetached(["qs", "-p", Quickshell.shellDir + "/shell.qml", "ipc", "call", "lock", "preview"]) }
-                    GlassButton { themeIcon: "system-lock-screen-symbolic"; text: "Bloquear ahora"; onClicked: Quickshell.execDetached(["anura-bloquear"]) }
-                }
-                Txt { width: parent.width; text: "Arrastra la hora para ponerla donde quieras; doble clic la vuelve a su lugar."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
-                // tipografía del reloj: cada opción se muestra escrita en su letra
-                Label { text: "Reloj" }
-                Row {
-                    spacing: Theme.space2
-                    Repeater {
-                        model: ["inter", "fina", "serif", "redonda", "geometrica"]
-                        Rectangle {
-                            id: ckTile
-                            required property string modelData
-                            readonly property var st: Prefs.lockClocks[modelData]
-                            readonly property bool on: Prefs.lockClock === modelData
-                            width: 104; height: 76; radius: Theme.radiusMd
-                            color: on ? Theme.tonalContainer : ckH.hovered ? Theme.hoverTint : Theme.cardFill
-                            border.width: on ? 2 : 1; border.color: on ? Theme.accentPurple : Theme.innerBorder
-                            Behavior on color { ColorAnimation { duration: Motion.fast } }
-                            Txt { anchors.horizontalCenter: parent.horizontalCenter; y: 8; width: implicitWidth; text: "09:41"
-                                  font.family: ckTile.st.f; font.weight: ckTile.st.w; font.pixelSize: 28 }
-                            Txt { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 8; width: implicitWidth
-                                  text: ckTile.st.n; color: ckTile.on ? Theme.textPrimary : Theme.textSecondary; font.pixelSize: Theme.labelSize }
-                            HoverHandler { id: ckH; cursorShape: Qt.PointingHandCursor }
-                            TapHandler { onTapped: { Prefs.set("lockWeight", 0); Prefs.set("lockClock", ckTile.modelData) } }
+                // la muestra al lado de los ajustes de la hora: se ve cada cambio sin subir ni bajar
+                Grid {
+                    id: lkTop
+                    width: parent.width; columns: lk.wide ? 2 : 1; spacing: Theme.space4
+                    Column {
+                        width: lk.wide ? lkTop.width * 0.54 : win.column(lkTop.width); spacing: Theme.space3
+                        ClippingRectangle {
+                            id: lkPrev
+                            property bool woke: true
+                            readonly property real s: height / 700       // un poco más grande que lo real: a escala no se leía
+                            width: parent.width; height: width * 0.5625; radius: Theme.radiusLg; color: "transparent"
+                            Image { width: lkPrev.width; height: lkPrev.height; source: Paths.url(Wallpaper.source); sourceSize.width: 1200; fillMode: Image.PreserveAspectCrop }
+                            LockFace { id: lkFace; width: lkPrev.width; height: lkPrev.height; k: height / 940; edit: true; awake: lkPrev.woke }
+                            Rectangle {
+                                visible: Prefs.lockNotifs !== "no" && !Prefs.lockClassic
+                                anchors { right: parent.right; top: parent.top; margins: 12 } width: 172; height: 38; radius: 12; color: Theme.menuSmoke
+                                Icon { x: 10; anchors.verticalCenter: parent.verticalCenter; themeName: "notifications-symbolic"; size: 14 }
+                                Column { x: 32; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 40
+                                    Txt { width: parent.width; text: Prefs.lockNotifs === "todo" ? "Camila" : "Mensajes"; font.pixelSize: 10; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                                    Txt { width: parent.width; text: Prefs.lockNotifs === "todo" ? "¿Nos vemos a las 8?" : "Desbloquea para ver el mensaje"; font.pixelSize: 9; color: Theme.textSecondary; elide: Text.ElideRight } }
+                            }
+                            // tu foto, tu nombre y la contraseña, como al mover el mouse
+                            Column {
+                                id: lkWho
+                                anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 40 * lkPrev.s }
+                                spacing: 8 * lkPrev.s
+                                opacity: lkPrev.woke ? 1 : 0
+                                transform: Translate { y: lkPrev.woke ? 0 : 14; Behavior on y { enabled: !Prefs.calm; NumberAnimation { duration: Motion.ambient; easing.type: Easing.OutCubic } } }
+                                Behavior on opacity { NumberAnimation { duration: Motion.ambient } }
+                                UserFace { anchors.horizontalCenter: parent.horizontalCenter; size: Math.round(88 * lkPrev.s); onPhoto: true; opacity: lkPrev.height - 40 * lkPrev.s - lkWho.height > lkFace.bottomEdge ? 1 : 0 }
+                                Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: Prefs.shownName; color: "white"; font.pixelSize: 11; font.weight: Font.DemiBold }
+                                Rectangle {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    width: 200; height: 26; radius: 13; color: Theme.menuSmoke; border.width: 1; border.color: Theme.innerBorder
+                                    Icon { x: 10; anchors.verticalCenter: parent.verticalCenter; themeName: "system-lock-screen-symbolic"; size: 12 }
+                                    Txt { x: 28; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 36; text: "Contraseña"; font.pixelSize: 11; color: Theme.textSecondary; elide: Text.ElideRight }
+                                }
+                            }
+                        }
+                        SegTabs { width: parent.width; model: ["En reposo", "Al mover el mouse"]; current: lkPrev.woke ? 1 : 0; onPicked: i => lkPrev.woke = i === 1 }
+                        Txt { width: parent.width; text: "Arrastra la hora para ponerla donde quieras; doble clic la vuelve a su lugar."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; wrapMode: Text.WordWrap }
+                        Flow {
+                            width: parent.width; spacing: Theme.space2
+                            GlassButton { themeIcon: "view-reveal-symbolic"; text: "Vista previa"; onClicked: Quickshell.execDetached(["qs", "-p", Quickshell.shellDir + "/shell.qml", "ipc", "call", "lock", "preview"]) }
+                            GlassButton { themeIcon: "system-lock-screen-symbolic"; text: "Bloquear ahora"; onClicked: Quickshell.execDetached(["anura-bloquear"]) }
+                            GlassButton { themeIcon: "edit-undo-symbolic"; text: "Diseño original"; enabled: lk.touched; opacity: enabled ? 1 : 0.4; onClicked: lk.restore() }
                         }
                     }
-                }
-                Row {
-                    spacing: Theme.space3
-                    Txt { anchors.verticalCenter: parent.verticalCenter; width: 70; text: "Color"; color: Theme.textSecondary }
-                    Repeater {
-                        model: ["", "#BFDBFE", "#A5F3FC", "#A7F3D0", "#FDE68A", "#FECACA"]
-                        Rectangle {
-                            id: toneDot
-                            required property string modelData
-                            required property int index
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 28; height: 28; radius: 14
-                            color: modelData || "white"
-                            border.width: Prefs.lockTone === modelData ? 3 : 1; border.color: Prefs.lockTone === modelData ? Theme.accentPurple : Theme.innerBorder
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Prefs.set("lockTone", toneDot.modelData) }
-                            KeyArea { name: "Color del reloj " + (["blanco", "zafiro", "cian", "verde", "ámbar", "coral"][toneDot.index] ?? ""); role: Accessible.RadioButton; checked: Prefs.lockTone === toneDot.modelData; onActivated: Prefs.set("lockTone", toneDot.modelData) }
+                    Column {
+                        id: lkSet
+                        width: lk.wide ? lkTop.width * 0.46 - lkTop.spacing : win.column(lkTop.width); spacing: Theme.space3
+                        // tipografía del reloj: cada opción se muestra escrita en su letra
+                        Label { text: "Reloj"; topPadding: 0 }
+                        Row {
+                            id: ckRow
+                            width: parent.width; spacing: Theme.space2
+                            Repeater {
+                                model: ["inter", "fina", "serif", "redonda", "geometrica"]
+                                PickTile {
+                                    id: ckTile
+                                    required property string modelData
+                                    readonly property var st: Prefs.lockClocks[modelData]
+                                    width: (ckRow.width - ckRow.spacing * 4) / 5; height: 80
+                                    title: st.n; on: Prefs.lockClock === modelData
+                                    onPicked: { Prefs.set("lockWeight", 0); Prefs.set("lockClock", modelData) }
+                                    Txt { anchors { centerIn: parent; verticalCenterOffset: 4 } width: implicitWidth; text: "09:41"
+                                          font.family: ckTile.st.f; font.weight: ckTile.st.w; font.pixelSize: Math.min(28, ckTile.width * 0.27) }
+                                }
+                            }
                         }
+                        Row {
+                            spacing: Theme.space2
+                            Txt { anchors.verticalCenter: parent.verticalCenter; width: 70; text: "Color"; color: Theme.textSecondary }
+                            Repeater {
+                                model: ["", "#BFDBFE", "#A5F3FC", "#A7F3D0", "#FDE68A", "#FECACA"]
+                                Rectangle {
+                                    id: toneDot
+                                    required property string modelData
+                                    required property int index
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 28; height: 28; radius: 14
+                                    color: modelData || "white"
+                                    border.width: Prefs.lockTone === modelData ? 3 : 1; border.color: Prefs.lockTone === modelData ? Theme.accentPurple : Theme.innerBorder
+                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Prefs.set("lockTone", toneDot.modelData) }
+                                    KeyArea { name: "Color del reloj " + (["blanco", "zafiro", "cian", "verde", "ámbar", "coral"][toneDot.index] ?? ""); role: Accessible.RadioButton; checked: Prefs.lockTone === toneDot.modelData; onActivated: Prefs.set("lockTone", toneDot.modelData) }
+                                }
+                            }
+                        }
+                        Row {
+                            spacing: Theme.space2
+                            Txt { anchors.verticalCenter: parent.verticalCenter; width: 70; text: "Acabado"; color: Theme.textSecondary }
+                            GlassButton { text: "Sólido"; accent: !Prefs.lockGlass; onClicked: Prefs.set("lockGlass", false) }
+                            GlassButton { text: "Cristal"; accent: Prefs.lockGlass; onClicked: Prefs.set("lockGlass", true) }
+                        }
+                        SliderRow { title: "Tamaño"; value: Math.round(Prefs.lockScale * 100); from: 50; to: 160; suffix: " %"; onMoved: v => Prefs.set("lockScale", Math.round(v / 5) / 20) }
+                        SliderRow { title: "Grosor"; minLabel: "Fino"; maxLabel: "Grueso"; value: Prefs.lockWeight || Prefs.lockClockStyle.w; from: 100; to: 900; onMoved: v => Prefs.set("lockWeight", Math.round(v / 100) * 100) }
+                        SliderRow { title: "Brillo"; value: Math.round(Prefs.lockBright * 100); from: 30; to: 100; suffix: " %"; onMoved: v => Prefs.set("lockBright", Math.round(v) / 100) }
                     }
-                    Item { width: Theme.space2; height: 1 }
-                    GlassButton { text: "Sólido"; accent: !Prefs.lockGlass; onClicked: Prefs.set("lockGlass", false) }
-                    GlassButton { text: "Cristal"; accent: Prefs.lockGlass; onClicked: Prefs.set("lockGlass", true) }
                 }
-                ToggleRow { title: "Efecto profundidad"; sub: Depth.status; checked: Prefs.clockDepth; onToggled: on => Prefs.set("clockDepth", on) }
-                ToggleRow { visible: Prefs.clockDepth; title: "Aunque tape la hora"; sub: "El personaje pasa siempre por delante, también si cubre los números"; checked: Prefs.depthAlways; onToggled: on => Prefs.set("depthAlways", on) }
+                Grid {
+                    id: lkMore
+                    width: parent.width; columns: lk.wide ? 2 : 1; spacing: Theme.space3
+                    readonly property real cw: columns === 2 ? (width - spacing) / 2 : win.column(width)
+                    ToggleRow { width: lkMore.cw; title: "Dígitos altos"; sub: "La hora se estira hacia arriba"; checked: Prefs.lockTall; onToggled: on => Prefs.set("lockTall", on) }
+                    ToggleRow { width: lkMore.cw; title: "Fecha corta"; sub: "«" + Clock.date + "» en vez de «" + Clock.longDate + "»"; checked: Prefs.lockShortDate; onToggled: on => Prefs.set("lockShortDate", on) }
+                    ToggleRow { width: lkMore.cw; title: "Efecto profundidad"; sub: Depth.status; checked: Prefs.clockDepth; onToggled: on => Prefs.set("clockDepth", on) }
+                    ToggleRow { width: lkMore.cw; visible: Prefs.clockDepth; title: "Aunque tape la hora"; sub: "El personaje pasa siempre por delante, también si cubre los números"; checked: Prefs.depthAlways; onToggled: on => Prefs.set("depthAlways", on) }
+                    ToggleRow { width: lkMore.cw; title: "Fondo de álbum al ampliar la carátula"; sub: "Los colores de la carátula llenan la pantalla"; checked: Prefs.lockAlbum; onToggled: on => Prefs.set("lockAlbum", on) }
+                    ToggleRow { width: lkMore.cw; title: "Bloqueo clásico"; sub: "Más sencillo: sin música, letras de canciones ni avisos"; checked: Prefs.lockClassic; onToggled: on => Prefs.set("lockClassic", on) }
+                }
                 Row {
                     visible: Prefs.clockDepth
                     spacing: Theme.space3
@@ -1248,23 +1293,66 @@ AppWindow {
                     Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
                           text: Depth.hasBig ? "Personajes de anime con más detalle" : "Opcional: más detalle en personajes de anime" }
                 }
-                SliderRow { title: "Tamaño"; value: Math.round(Prefs.lockScale * 100); from: 50; to: 160; suffix: " %"; onMoved: v => Prefs.set("lockScale", Math.round(v / 5) / 20) }
-                SliderRow { title: "Grosor"; minLabel: "Fino"; maxLabel: "Grueso"; value: Prefs.lockWeight || Prefs.lockClockStyle.w; from: 100; to: 900; onMoved: v => Prefs.set("lockWeight", Math.round(v / 100) * 100) }
-                SliderRow { title: "Brillo"; value: Math.round(Prefs.lockBright * 100); from: 30; to: 100; suffix: " %"; onMoved: v => Prefs.set("lockBright", Math.round(v) / 100) }
-                ToggleRow { title: "Dígitos altos"; sub: "La hora se estira hacia arriba"; checked: Prefs.lockTall; onToggled: on => Prefs.set("lockTall", on) }
-                ToggleRow { title: "Fecha corta"; sub: "«" + Clock.date + "» en vez de «" + Clock.longDate + "»"; checked: Prefs.lockShortDate; onToggled: on => Prefs.set("lockShortDate", on) }
                 Label { text: "Notificaciones en el bloqueo" }
                 Row {
-                    spacing: Theme.space2
+                    id: ntPick
+                    width: win.column(parent.width); spacing: Theme.space3
                     Repeater {
-                        model: [["todo", "Mostrar el mensaje"], ["privado", "Solo la app"], ["no", "Ocultar"]]
-                        GlassButton { required property var modelData; text: modelData[1]; accent: Prefs.lockNotifs === modelData[0]; onClicked: Prefs.set("lockNotifs", modelData[0]) }
+                        model: [["todo", "Mostrar el mensaje", "Se lee sin desbloquear"], ["privado", "Solo la app", "Sin decir qué dice"], ["no", "Ocultar", "No aparece nada"]]
+                        PickTile {
+                            id: nk
+                            required property var modelData
+                            width: (ntPick.width - ntPick.spacing * 2) / 3; height: 124
+                            title: modelData[1]; sub: modelData[2]
+                            on: Prefs.lockNotifs === modelData[0]; onPicked: Prefs.set("lockNotifs", modelData[0])
+                            Rectangle {
+                                anchors { centerIn: parent; verticalCenterOffset: 4 }
+                                width: Math.min(172, parent.width - 24); height: 38; radius: 12
+                                color: nk.modelData[0] === "no" ? "transparent" : Qt.alpha(Theme.textPrimary, 0.1); border.width: 1; border.color: Qt.alpha(Theme.textPrimary, 0.2)
+                                Icon { x: 10; anchors.verticalCenter: parent.verticalCenter; themeName: nk.modelData[0] === "no" ? "notifications-disabled-symbolic" : "notifications-symbolic"; size: 14; opacity: nk.modelData[0] === "no" ? 0.5 : 1 }
+                                Column {
+                                    visible: nk.modelData[0] !== "no"
+                                    x: 32; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 40; spacing: 4
+                                    Txt { width: parent.width; text: nk.modelData[0] === "todo" ? "Camila" : "Mensajes"; font.pixelSize: 10; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                                    Txt { visible: nk.modelData[0] === "todo"; width: parent.width; text: "¿Nos vemos a las 8?"; font.pixelSize: 9; elide: Text.ElideRight }
+                                    Rectangle { visible: nk.modelData[0] === "privado"; width: parent.width * 0.75; height: 6; radius: 3; color: Qt.alpha(Theme.textPrimary, 0.25) }
+                                }
+                            }
+                        }
                     }
                 }
-                ToggleRow { title: "Fondo de álbum al ampliar la carátula"; sub: "Los colores de la carátula llenan la pantalla"; checked: Prefs.lockAlbum; onToggled: on => Prefs.set("lockAlbum", on) }
-                ToggleRow { title: "Bloqueo clásico"; sub: "Más sencillo: sin música, letras de canciones ni avisos"; checked: Prefs.lockClassic; onToggled: on => Prefs.set("lockClassic", on) }
-                Label { text: "Tiempos" }
-                SliderRow { title: "Bloquear tras inactividad"; value: Prefs.lockMinutes; from: 1; to: 60; suffix: " min"; onMoved: v => Prefs.set("lockMinutes", Math.round(v)) }
+                Label { text: "Si dejas de usarlo" }
+                // qué pasa y en qué orden, según lo elegido abajo
+                Rectangle {
+                    id: idle
+                    width: win.column(parent.width); height: 96; radius: Theme.radiusMd; color: Theme.cardFill
+                    readonly property var mins: ({ lock: Prefs.lockMinutes, off: Prefs.screenOffMinutes, sleep: Prefs.suspendMinutes })
+                    readonly property real cell: (width - Theme.space4 * 2) / 4
+                    function say(m) { return m === 0 ? "Nunca" : m < 60 ? "A los " + m + " min" : m === 60 ? "En 1 hora" : "En " + m / 60 + " horas" }
+                    function rank(k) {
+                        const all = ["lock", "off", "sleep"], v = x => mins[x] || 100000
+                        return 1 + all.filter(o => v(o) < v(k) || (v(o) === v(k) && all.indexOf(o) < all.indexOf(k))).length
+                    }
+                    Rectangle { x: Theme.space4 + idle.cell / 2; y: 35; width: idle.cell * 3; height: 2; color: Qt.alpha(Theme.textPrimary, 0.15) }
+                    Repeater {
+                        model: [["now", "Dejas de usarlo", "input-mouse-symbolic"], ["lock", "Se bloquea", "system-lock-screen-symbolic"], ["off", "Se apaga la pantalla", "video-display-symbolic"], ["sleep", "Se suspende", "weather-clear-night-symbolic"]]
+                        Item {
+                            id: stp
+                            required property var modelData
+                            readonly property bool never: modelData[0] !== "now" && idle.mins[modelData[0]] === 0
+                            x: Theme.space4 + idle.cell * (modelData[0] === "now" ? 0 : idle.rank(modelData[0])); width: idle.cell; height: idle.height
+                            Behavior on x { enabled: !Prefs.calm; NumberAnimation { duration: Motion.ambient; easing.type: Easing.OutCubic } }
+                            Rectangle {
+                                anchors.horizontalCenter: parent.horizontalCenter; y: 18; width: 36; height: 36; radius: 18
+                                color: stp.never || stp.modelData[0] === "now" ? Qt.tint(Qt.alpha(Theme.glassBase, 1), Qt.alpha(Theme.textPrimary, 0.12)) : Theme.accentSolid
+                                Icon { anchors.centerIn: parent; themeName: stp.modelData[2]; size: 16; tinted: true; color: stp.never || stp.modelData[0] === "now" ? Theme.textSecondary : "white" }
+                            }
+                            Txt { y: 58; width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: stp.modelData[1]; font.pixelSize: Theme.labelSize; font.weight: Font.DemiBold; color: stp.never ? Theme.textSecondary : Theme.textPrimary }
+                            Txt { y: 74; width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: stp.modelData[0] === "now" ? "Ahora" : idle.say(idle.mins[stp.modelData[0]]); font.pixelSize: Theme.labelSize; color: Theme.textSecondary }
+                        }
+                    }
+                }
+                SliderRow { width: win.column(parent.width); title: "Bloquear tras inactividad"; value: Prefs.lockMinutes; from: 1; to: 60; suffix: " min"; onMoved: v => Prefs.set("lockMinutes", Math.round(v)) }
                 Row {
                     spacing: Theme.space2
                     Txt { anchors.verticalCenter: parent.verticalCenter; width: 170; text: "Apagar la pantalla tras"; color: Theme.textSecondary; elide: Text.ElideRight }
