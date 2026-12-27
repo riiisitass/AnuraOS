@@ -379,7 +379,7 @@ Singleton {
     }
     // cajas para dibujar el escritorio en pequeño (components/DeskMap): el de ahora, o un conjunto guardado o de fábrica
     function boxesOf(p) {
-        if (!p) return widgets.filter(w => onTop(w.id)).map(w => { const c = sizeOf(w.id); return { id: w.id, x: w.x, y: w.y, w: c.w, h: c.h } })
+        if (!p) return widgets.filter(w => onTop(w.id)).map(w => { const c = sizeOf(w.id); return { id: w.id, x: w.x, y: w.y, w: c.w, h: c.h, n: mates(w.id).length } })
         const dim = id => {
             const o = (p.opts || p.o || {})[id] || {}, i = info(id) || { w: 300, h: 200 }
             const big = id === "clock" && o.style === "grande", cover = id === "music" && o.style === "portada"
@@ -393,7 +393,7 @@ Singleton {
                 if (!w.stack) return true
                 if (seen[w.stack]) return false
                 return seen[w.stack] = true
-            }).map(w => Object.assign({ id: w.id, x: w.x, y: w.y }, dim(w.id)))
+            }).map(w => Object.assign({ id: w.id, x: w.x, y: w.y, n: w.stack ? p.widgets.filter(o => o.stack === w.stack).length : 1 }, dim(w.id)))
         }
         // de fábrica: en columnas desde la izquierda, parecido a como quedarán
         const H = Quickshell.screens[0]?.height ?? 1080, out = []

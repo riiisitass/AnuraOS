@@ -27,7 +27,9 @@ Singleton {
     }
     function _names(list) { return [...new Set(list.map(_app))] }
 
-    readonly property var micNodes: _cand.filter(n => _cls(n) === "Stream/Input/Audio" && (n.properties || {})["stream.capture.sink"] !== "true")
+    // el medidor del panel de Sonido escucha el micrófono para mostrar su nivel: solo se descuenta con ese panel a la vista
+    function _meter(n) { return Overlays.active === "volume" && (n.properties || {})["application.name"] === "Quickshell Peak Detect" }
+    readonly property var micNodes: _cand.filter(n => _cls(n) === "Stream/Input/Audio" && (n.properties || {})["stream.capture.sink"] !== "true" && !_meter(n))
     readonly property var camNodes: _cand.filter(n => _cls(n) === "Stream/Input/Video")
     readonly property var screenNodes: _cand.filter(n => _cls(n) === "Video/Source" && /xdph|hyprland/i.test((n.name || "") + " " + ((n.properties || {})["node.name"] || "")))
 

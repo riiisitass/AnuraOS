@@ -32,7 +32,31 @@ OverlayWindow {
         return Math.min(4, 1 + (t.length >= 10 ? 1 : 0) + (t.length >= 14 ? 1 : 0) + (kinds >= 3 || t.length >= 18 ? 1 : 0))
     }
 
-    function probe() { state = ""; err = ""; probeProc.running = true }
+    property var recent: []         // lo último guardado: [{ path, dir }]
+    property bool caps: false
+    function checkCaps() { capsLater.restart() }
+    Timer { id: capsLater; interval: 80; onTriggered: capsProc.running = true }
+    Process {
+        id: capsProc
+        command: ["hyprctl", "devices", "-j"]
+        stdout: StdioCollector { onStreamFinished: { try { win.caps = (JSON.parse(text).keyboards || []).some(k => k.main && k.capsLock) } catch (e) { /* solo falta el aviso */ } } }
+    }
+    Process {
+        id: recentProc
+        command: ["sh", "-c", 'find "$1" -mindepth 1 -maxdepth 1 ! -name ".*" -printf "%T@\\t%y\\t%f\\n" 2>/dev/null | sort -rn | head -4', "sh", win.mnt]
+        stdout: StdioCollector { onStreamFinished: win.recent = text.split("\n").filter(l => l).map(l => { const f = l.split("\t"); return { path: win.mnt + "/" + f.slice(2).join("\t"), name: f.slice(2).join("\t"), dir: f[1] === "d" } }) }
+    }
+    // qué programa no deja cerrarla
+    Process {
+        id: whoProc
+        command: ["sh", "-c", 'find /proc/[0-9]*/cwd /proc/[0-9]*/fd -maxdepth 1 \\( -lname "$1" -o -lname "$1/*" \\) 2>/dev/null | cut -d/ -f3 | sort -u | while read -r p; do cat "/proc/$p/comm"; done | sort -u | head -3', "sh", win.mnt]
+        stdout: StdioCollector { onStreamFinished: {
+            const l = text.split("\n").filter(x => x).map(x => AppProc.title(DesktopEntries.heuristicLookup(x), x))
+            if (l.length) win.err = "Hay archivos de la bóveda abiertos en " + l.join(", ") + ". Ciérralo y vuelve a intentar"
+        } }
+    }
+
+    function probe() { state = ""; err = ""; recent = []; checkCaps(); probeProc.running = true }
     onOpenChanged: if (open) { f1.text = ""; f2.text = ""; reveal = false; probe() }
 
     Process {
@@ -43,6 +67,7 @@ OverlayWindow {
                 const l = text.trim().split("\n"), n = +l[1] || 0, b = +l[2] || 0
                 win.held = n === 0 ? "Está vacía" : (n === 1 ? "1 elemento" : n + " elementos") + " · " + (b >= 1e9 ? (b / 1e9).toFixed(1).replace(".", ",") + " GB" : b >= 1e6 ? Math.round(b / 1e6) + " MB" : Math.max(1, Math.round(b / 1e3)) + " kB")
                 win.state = l[0]
+                if (win.state === "abierta") recentProc.running = true
                 if (win.state === "nueva" || win.state === "cerrada") f1.input.forceActiveFocus()
             }
         }
@@ -79,7 +104,11 @@ OverlayWindow {
         onExited: code => {
             win.busy = false
             if (code === 0) { Notifs.toast("Bóveda cerrada", "Sus archivos quedaron cifrados", "folder-locked-symbolic"); Overlays.close() }
-            else win.err = /busy|ocupado/i.test(closeOut.text) ? "Algo tiene abierto un archivo de la bóveda: ciérralo y vuelve a intentar" : "No se pudo cerrar la bóveda"
+            else {
+                const held = /busy|ocupado/i.test(closeOut.text)
+                win.err = held ? "Algo tiene abierto un archivo de la bóveda: ciérralo y vuelve a intentar" : "No se pudo cerrar la bóveda"
+                if (held) whoProc.running = true
+            }
         }
     }
 
@@ -127,16 +156,33 @@ OverlayWindow {
             width: card.width - Theme.space6 * 2
             spacing: Theme.space4
 
-            // candado: se abre (gira y se aclara) cuando la bóveda está abierta
+            // candado dibujado: el arco se levanta y gira al abrirse
             Rectangle {
+                id: lock
+                readonly property bool isOpen: win.state === "abierta"
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: 72; height: 72; radius: 20
-                color: win.state === "abierta" ? Qt.alpha(Theme.success, 0.9) : Theme.accentPurple
+                width: 84; height: 84; radius: 26
+                color: isOpen ? Theme.success : Theme.accentSolid
                 Behavior on color { ColorAnimation { duration: Motion.ambient } }
-                Icon {
-                    anchors.centerIn: parent; size: 30; color: "white"
-                    themeName: win.state === "abierta" ? "folder-open-symbolic" : "system-lock-screen-symbolic"
+                Item {
+                    anchors.centerIn: parent; anchors.verticalCenterOffset: 1
+                    width: 36; height: 44
+                    Item {
+                        x: 7; width: 22; clip: true; height: 24
+                        y: lock.isOpen ? -5 : 1
+                        transformOrigin: Item.BottomRight; rotation: lock.isOpen ? 22 : 0
+                        Behavior on y { enabled: !Prefs.calm; NumberAnimation { duration: Motion.ambient; easing.type: Easing.OutBack } }
+                        Behavior on rotation { enabled: !Prefs.calm; NumberAnimation { duration: Motion.ambient; easing.type: Easing.OutBack } }
+                        Rectangle { width: 22; height: 40; radius: 11; color: "transparent"; border.width: 4.5; border.color: "white" }
+                    }
+                    Rectangle {
+                        anchors.bottom: parent.bottom; width: 36; height: 25; radius: 8; color: "white"
+                        Rectangle { anchors.centerIn: parent; width: 5; height: 10; radius: 2.5; color: lock.color }
+                    }
                 }
+                // mientras comprueba la contraseña late una vez y otra
+                SequentialAnimation on scale { running: win.busy && !Prefs.calm; loops: Animation.Infinite; alwaysRunToEnd: true
+                    NumberAnimation { to: 0.94; duration: Motion.ambient; easing.type: Easing.InOutQuad } NumberAnimation { to: 1; duration: Motion.ambient; easing.type: Easing.InOutQuad } }
             }
             Column {
                 width: parent.width
@@ -157,6 +203,25 @@ OverlayWindow {
                 }
             }
 
+            // lo último que guardaste: se abre desde aquí
+            Column {
+                visible: win.state === "abierta" && win.recent.length > 0
+                width: parent.width; spacing: 2
+                Repeater {
+                    model: win.recent
+                    Rectangle {
+                        id: rf
+                        required property var modelData
+                        width: parent.width; height: 40; radius: Theme.radiusSm; color: rfArea.containsMouse ? Theme.hoverTint : "transparent"
+                        function go() { Quickshell.execDetached(["xdg-open", modelData.path]); Overlays.close() }
+                        Icon { id: rfIc; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; size: 18; themeName: rf.modelData.dir ? "folder" : /\.(png|jpe?g|webp|gif)$/i.test(rf.modelData.name) ? "image-x-generic" : /\.pdf$/i.test(rf.modelData.name) ? "application-pdf" : "text-x-generic" }
+                        Txt { anchors { left: rfIc.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter } text: rf.modelData.name; elide: Text.ElideMiddle }
+                        MouseArea { id: rfArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: rf.go() }
+                        KeyArea { gap: 0; radius: rf.radius; name: "Abrir " + rf.modelData.name; onActivated: rf.go() }
+                    }
+                }
+            }
+
             // contraseña (y su repetición al crear)
             PassField { id: f1; visible: win.state === "nueva" || win.state === "cerrada"; eye: true
                         hint: win.state === "nueva" ? "Contraseña nueva" : "Contraseña"
@@ -165,12 +230,13 @@ OverlayWindow {
             // qué tan difícil es de adivinar, mientras se escribe
             Row {
                 visible: win.state === "nueva" && f1.text !== ""
+                id: meter
                 width: parent.width; spacing: Theme.space1
                 Repeater {
                     model: 4
                     Rectangle {
                         required property int index
-                        width: 56; height: 4; radius: 2; anchors.verticalCenter: parent.verticalCenter
+                        width: (meter.width - 124) / 4 - meter.spacing; height: 5; radius: 2.5; anchors.verticalCenter: parent.verticalCenter
                         color: index < win.strength ? (win.strength < 2 ? Theme.error : win.strength < 3 ? Theme.warning : Theme.success) : Theme.hoverTint
                         Behavior on color { ColorAnimation { duration: Motion.fast } }
                     }
@@ -183,9 +249,19 @@ OverlayWindow {
                 visible: text !== ""
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap; maximumLineCount: 3
-                text: win.err !== "" ? win.err : win.state === "nueva" ? "Si la olvidas no hay forma de recuperar lo que guardes: anótala en un lugar seguro." : ""
-                color: win.err !== "" ? Theme.error : Theme.warningInk
+                text: win.err !== "" ? win.err : win.caps && (win.state === "nueva" || win.state === "cerrada") ? "Bloq Mayús está activado" : ""
+                color: win.err !== "" ? Theme.errorInk : Theme.warningInk
                 font.pixelSize: Theme.labelSize + 1
+            }
+
+            // al crearla: lo único que no tiene arreglo, imposible de pasar por alto
+            Rectangle {
+                visible: win.state === "nueva"
+                width: parent.width; height: warnT.implicitHeight + Theme.space3 * 2; radius: Theme.radiusSm; color: Qt.alpha(Theme.warning, 0.13)
+                Icon { id: warnI; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; size: 18; tinted: true; color: Theme.warningInk; themeName: "dialog-warning-symbolic" }
+                Txt { id: warnT; anchors { left: warnI.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                      wrapMode: Text.WordWrap; maximumLineCount: 3; font.pixelSize: Theme.labelSize + 1
+                      text: "Si olvidas la contraseña, nadie puede recuperar lo que guardes. Anótala en un lugar seguro." }
             }
 
             Row {
@@ -245,6 +321,7 @@ OverlayWindow {
             activeFocusOnTab: true; Accessible.name: pf.hint; Accessible.passwordEdit: true
             onTextChanged: if (text !== "") win.err = ""
             onAccepted: pf.accepted()
+            Keys.onPressed: e => { if (e.key === Qt.Key_CapsLock) win.checkCaps(); e.accepted = false }
             Txt { anchors.fill: parent; visible: ti.text === ""; text: pf.hint; color: Theme.textSecondary; font.letterSpacing: 0 }
         }
         IslandButton {
