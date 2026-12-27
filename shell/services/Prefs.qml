@@ -210,8 +210,6 @@ Singleton {
         return 1
     }
     function apply() {
-        // Sutil: más transparencia; Equilibrado: la de diseño; Sólido: opaco del todo (0 % transparencia)
-        Theme.glassOpacity = glass === "solido" ? 0.3 : (glass === "sutil" || glass === "intenso") ? -0.12 : 0
         // en Modo Juego siguen apagados aunque se cambie un ajuste a mitad del juego
         const on = b => (b && !lightMode && !SystemStatus.gameMode) ? "true" : "false"
         const rule = (ns, b) => 'hl.layer_rule({ name = "glass-' + ns + '", match = { namespace = "^' + ns + '$" }, blur = ' + on(b) + ', ignore_alpha = 0 })'
@@ -259,6 +257,12 @@ Singleton {
     Connections {
         target: Hyprland
         function onRawEvent(ev) { if (ev.name === "configreloaded" && root._loaded) reapply.restart() }
+    }
+    // Sutil: más transparencia; Equilibrado: la de diseño; Sólido: opaco del todo (0 % transparencia).
+    // Sin blur (Modo Ligero y Modo Juego) también opaco: si no, el texto de atrás se lee a través de menús y ventanas
+    Binding {
+        target: Theme; property: "glassOpacity"
+        value: root.glass === "solido" || root.lightMode || SystemStatus.gameMode ? 0.3 : root.glass === "sutil" || root.glass === "intenso" ? -0.12 : 0
     }
     Timer { id: reapply; interval: 400; onTriggered: { root.apply(); SystemStatus.gameConfig() } }
     Connections {
