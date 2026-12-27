@@ -138,7 +138,7 @@ AppWindow {
         ["Widgets", "widgets", "reloj clima musica calendario notas bateria juegos foto"], ["Ciudad del clima", "widgets", "tiempo pronostico ubicacion lugar"], ["Mesas de widgets", "widgets", "perfil guardar"], ["Diseño", "widgets", "tamaño letra fondo opacidad"],
         ["No molestar", "notificaciones", "silencio avisos"], ["Silencio de noche", "notificaciones", "avisos"], ["Tu celular", "notificaciones", "telefono android iphone kde connect"],
         ["Modos", "modos", "modo juego rendimiento ahorro bateria"], ["Juegos de Windows", "modos", "proton fsr mangohud fps steam"], ["DNS", "modos", "internet anuncios adguard quad9 cloudflare privacidad"],
-        ["Sonidos", "sonidos", "audio volumen"], ["Velocidad del puntero", "raton", "mouse raton cursor sensibilidad"], ["Segunda tecla Windows", "raton", "super otra windows mala rota no funciona bloq mayus menu cambiar tecla"], ["Sin aceleración del mouse", "raton", "1:1 aceleracion precision puntero gamer raw input"], ["Mandos", "juegos", "control joystick gamepad xbox dualsense playstation bateria"], ["Modo Consola", "juegos", "big picture steam tele tv sofa mando"], ["Desplazamiento natural", "raton", "touchpad rueda desplazamiento scroll dedos"], ["Invertir la rueda del mouse", "raton", "scroll desplazamiento natural"], ["Repetición de teclas", "raton", "teclado"],
+        ["Sonidos", "sonidos", "audio volumen"], ["Velocidad del puntero", "raton", "mouse raton cursor sensibilidad"], ["Tamaño del puntero", "raton", "cursor flecha grande chico ver mejor accesibilidad mouse raton"], ["Velocidad de la rueda", "raton", "scroll desplazamiento mouse raton"], ["Mouse para zurdos", "raton", "zurdo izquierda botones invertir clic mano"], ["Pausar al escribir", "raton", "touchpad palma puntero salta solo"], ["Idioma del teclado", "raton", "distribucion ñ español latino ingles teclas"], ["Segunda tecla Windows", "raton", "super otra windows mala rota no funciona bloq mayus menu cambiar tecla"], ["Sin aceleración del mouse", "raton", "1:1 aceleracion precision puntero gamer raw input"], ["Mandos", "juegos", "control joystick gamepad xbox dualsense playstation bateria"], ["Modo Consola", "juegos", "big picture steam tele tv sofa mando"], ["Desplazamiento natural", "raton", "touchpad rueda desplazamiento scroll dedos"], ["Invertir la rueda del mouse", "raton", "scroll desplazamiento natural"], ["Repetición de teclas", "raton", "teclado"],
         ["Atajos de teclado", "atajos", "teclas combinaciones"], ["Según el sol", "modos", "amanecer atardecer automatico oscuro luz nocturna horario"], ["Nuevo atajo", "atajos", "teclas"], ["Pantalla", "pantalla", "escala tamaño brillo resolucion"], ["Luz nocturna", "pantalla", "calida noche"], ["Monitores", "pantalla", "hz resolucion segunda pantalla"],
         ["Juegos", "juegos", "steam proton gamescope"], ["¿Funciona mi juego?", "juegos", "compatible compatibilidad antitrampas protondb valorant fortnite roblox"], ["Salud del sistema", "salud", "errores diagnostico"], ["Reparar", "salud", "limpiar espacio arranque restaurar"], ["Llevar tu AnuraOS a otro equipo", "salud", "respaldo exportar backup"],
         ["Desde Windows", "windows", "traer importar copiar archivos carpetas documentos fotos favoritos marcadores chrome edge migrar"],
@@ -2053,11 +2053,34 @@ AppWindow {
                 visible: win.page === "raton"
                 width: win.column(parent.width); height: visible ? implicitHeight : 0
                 spacing: Theme.space3
-                SectionTitle { title: "Mouse y teclado"; sub: "Velocidad del puntero, rueda, touchpad y repetición de teclas." }
+                SectionTitle { title: "Mouse y teclado"; sub: "Puntero, rueda, touchpad e idioma del teclado." }
+                Label { text: "Mouse" }
+                SliderRow { title: "Velocidad del puntero"; minLabel: "Lenta"; maxLabel: "Rápida"; value: Prefs.mouseSpeed; from: -1; to: 1
+                            shown: Prefs.mouseSpeed === 0 ? "Normal" : (Prefs.mouseSpeed > 0 ? "+" : "") + Math.round(Prefs.mouseSpeed * 100) + " %"; onMoved: v => Prefs.set("mouseSpeed", Math.round(v * 10) / 10) }
+                Row {
+                    spacing: Theme.space2
+                    Txt { anchors.verticalCenter: parent.verticalCenter; width: 150; text: "Tamaño del puntero"; color: Theme.textSecondary; elide: Text.ElideRight }
+                    Repeater {
+                        model: [[24, "Normal"], [36, "Grande"], [48, "Muy grande"]]
+                        GlassButton { required property var modelData; text: modelData[1]; accent: Prefs.cursorSize === modelData[0]; onClicked: Prefs.set("cursorSize", modelData[0]) }
+                    }
+                }
+                SliderRow { title: "Velocidad de la rueda"; minLabel: "Lenta"; maxLabel: "Rápida"; value: Prefs.wheelSpeed; from: 0.5; to: 3
+                            shown: Prefs.wheelSpeed === 1 ? "Normal" : "× " + Prefs.wheelSpeed.toFixed(2).replace(".", ",").replace(/,?0+$/, ""); onMoved: v => Prefs.set("wheelSpeed", Math.round(v * 4) / 4) }
+                ToggleRow { title: "Mouse para zurdos"; sub: "Cambia el clic izquierdo por el derecho"; checked: Prefs.leftHanded; onToggled: on => Prefs.set("leftHanded", on) }
+                ToggleRow { title: "Sin aceleración del mouse"; sub: "El puntero se mueve justo lo que mueves la mano. En Modo Juego ya es así"; checked: Prefs.mouseFlat; onToggled: on => Prefs.set("mouseFlat", on) }
+                ToggleRow { title: "Invertir la rueda del mouse"; sub: "Apagado: igual que en Windows"; checked: Prefs.naturalScroll; onToggled: on => Prefs.set("naturalScroll", on) }
+                Item { width: 1; height: Theme.space2 }
+                Label { text: "Touchpad" }
+                ToggleRow { title: "Desplazamiento natural"; sub: "El contenido sigue a los dedos, como en Windows"; checked: Prefs.touchNatural; onToggled: on => Prefs.set("touchNatural", on) }
+                ToggleRow { title: "Tocar para hacer clic"; sub: "Un toque en el touchpad es un clic"; checked: Prefs.tapClick; onToggled: on => Prefs.set("tapClick", on) }
+                ToggleRow { title: "Pausar al escribir"; sub: "Evita que la palma mueva el puntero mientras escribes"; checked: Prefs.touchPause; onToggled: on => Prefs.set("touchPause", on) }
+                Item { width: 1; height: Theme.space2 }
+                Label { text: "Teclado" }
                 // la distribución del teclado vivía en «Ventanas», donde nadie la busca
                 Row {
                     spacing: Theme.space2
-                    Txt { anchors.verticalCenter: parent.verticalCenter; width: 150; text: "Distribución"; color: Theme.textSecondary; elide: Text.ElideRight }
+                    Txt { anchors.verticalCenter: parent.verticalCenter; width: 150; text: "Idioma del teclado"; color: Theme.textSecondary; elide: Text.ElideRight }
                     Repeater {
                         readonly property var base: [["latam", "Latinoamericano"], ["es", "Español (España)"], ["us", "Inglés (EE. UU.)"]]
                         // la elegida al instalar, si es otra (portugués, francés…)
@@ -2075,18 +2098,6 @@ AppWindow {
                 }
                 Txt { visible: Prefs.superAlt !== ""; width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap
                       text: Prefs.superAlt === "caps" ? "Bloq Mayús ahora hace lo mismo que la tecla Windows. Para escribir en mayúsculas, mantén Mayús." : "La tecla Menú ahora hace lo mismo que la tecla Windows." }
-                Item { width: 1; height: Theme.space2 }
-                Label { text: "Mouse" }
-                SliderRow { title: "Velocidad del puntero"; minLabel: "Lenta"; maxLabel: "Rápida"; value: Prefs.mouseSpeed; from: -1; to: 1
-                            shown: Prefs.mouseSpeed === 0 ? "Normal" : (Prefs.mouseSpeed > 0 ? "+" : "") + Math.round(Prefs.mouseSpeed * 100) + " %"; onMoved: v => Prefs.set("mouseSpeed", Math.round(v * 10) / 10) }
-                ToggleRow { title: "Sin aceleración del mouse"; sub: "El puntero se mueve justo lo que mueves la mano. En Modo Juego ya es así"; checked: Prefs.mouseFlat; onToggled: on => Prefs.set("mouseFlat", on) }
-                ToggleRow { title: "Invertir la rueda del mouse"; sub: "Apagado: igual que en Windows"; checked: Prefs.naturalScroll; onToggled: on => Prefs.set("naturalScroll", on) }
-                Item { width: 1; height: Theme.space2 }
-                Label { text: "Touchpad" }
-                ToggleRow { title: "Desplazamiento natural"; sub: "El contenido sigue a los dedos, como en Windows"; checked: Prefs.touchNatural; onToggled: on => Prefs.set("touchNatural", on) }
-                ToggleRow { title: "Tocar para hacer clic"; sub: "Un toque en el touchpad es un clic"; checked: Prefs.tapClick; onToggled: on => Prefs.set("tapClick", on) }
-                Item { width: 1; height: Theme.space2 }
-                Label { text: "Teclado" }
                 SliderRow { title: "Repetición de teclas"; minLabel: "Lenta"; maxLabel: "Rápida"; value: Prefs.repeatRate; from: 10; to: 50; shown: Math.round(Prefs.repeatRate) + " por seg."; onMoved: v => Prefs.set("repeatRate", Math.round(v)) }
                 SliderRow { title: "Espera antes de repetir"; minLabel: "Corta"; maxLabel: "Larga"; value: Prefs.repeatDelay; from: 200; to: 1000; shown: (Prefs.repeatDelay / 1000).toFixed(2).replace(".", ",") + " s"; onMoved: v => Prefs.set("repeatDelay", Math.round(v / 50) * 50) }
                 // para sentir los dos ajustes sin salir de la página

@@ -60,7 +60,7 @@ Column {
             id: badge
             x: Theme.space4 + 4; y: 20
             width: 56; height: 56; radius: 28
-            readonly property color tone: page.w.phase === "done" && !page.w.result.cancelado ? Theme.success : Theme.accentPurple
+            readonly property color tone: page.w.phase === "done" && !page.w.result.cancelado ? Theme.success : Theme.isDark ? Qt.lighter(Theme.accentPurple, 1.3) : Theme.accentSolid
             color: Qt.alpha(tone, 0.18)
             Icon { anchors.centerIn: parent; size: 26; tinted: true; color: badge.tone; themeName: page.w.phase === "done" && !page.w.result.cancelado ? "object-select-symbolic" : "computer-symbolic" }
         }
@@ -123,7 +123,7 @@ Column {
                 color: Theme.cardFill; border.width: 1; border.color: Theme.innerBorder
                 Column {
                     x: Theme.space4; y: Theme.space4; width: parent.width - Theme.space4 * 2; spacing: 4
-                    Icon { themeName: what.modelData[0]; size: 22; tinted: true; color: Theme.accentPurple }
+                    Icon { themeName: what.modelData[0]; size: 24; tinted: true; color: Theme.isDark ? Qt.lighter(Theme.accentPurple, 1.3) : Theme.accentSolid }
                     Item { width: 1; height: 4 }
                     Txt { width: parent.width; text: what.modelData[1]; font.weight: Font.DemiBold }
                     Txt { width: parent.width; text: what.modelData[2]; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 3 }
