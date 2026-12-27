@@ -18,7 +18,7 @@ OverlayWindow {
     property var info: ({})
     readonly property bool ready: !!info.addr
     // el ícono de la app sale de su .desktop, como en Alt + Tab: muchas no lo llaman igual que su ventana
-    readonly property string appIcon: !info.clase ? "" : DesktopEntries.heuristicLookup(info.clase)?.icon || info.clase.toLowerCase()
+    readonly property string appIcon: !info.clase ? "" : AppProc.windowIcon(info.clase, info.titulo) || info.clase.toLowerCase()
     // zona bajo el puntero: [fx, fy, fw, fh] o null
     property var hot: null
     property int sel: 0                  // diseño elegido con el teclado
@@ -55,8 +55,14 @@ OverlayWindow {
         Overlays.close()
     }
 
-    // teclado: ←/→ recorren las zonas de un diseño, ↑/↓ cambian de diseño, Enter coloca
+    // teclado: ←/→ recorren las zonas de un diseño, ↑/↓ cambian de diseño, 1 a 6 lo eligen (otra vez el mismo número, su
+    // zona siguiente), Enter coloca
     onKeyPressed: e => {
+        const num = e.key - Qt.Key_1
+        if (num >= 0 && num < layouts.length) {
+            zoneSel = sel === num ? (zoneSel + 1) % layouts[num].z.length : 0; sel = num
+            hot = layouts[sel].z[zoneSel]; return
+        }
         const L = layouts[sel].z
         if (e.key === Qt.Key_Right) zoneSel = (zoneSel + 1) % L.length
         else if (e.key === Qt.Key_Left) zoneSel = (zoneSel + L.length - 1) % L.length
@@ -107,6 +113,9 @@ OverlayWindow {
     // ── Tarjeta con los diseños ────────────────────────────
     GlassPanel {
         id: card
+        // firme: el fantasma pasa por detrás y su borde cruzaba los diseños
+        tint: Qt.alpha(Qt.tint(Qt.alpha(Theme.glassBase, 1), Theme.surfaceHigh), Prefs.solid ? 1 : 0.97)
+        borderColor: Theme.panelBorder
         elevated: true
         blockInput: true
         radius: Theme.radiusXl
@@ -141,7 +150,7 @@ OverlayWindow {
             visible: win.ready
             anchors { top: grid.bottom; topMargin: Theme.space3; horizontalCenter: parent.horizontalCenter }
             width: grid.width; horizontalAlignment: Text.AlignHCenter
-            text: "Clic en una zona · o flechas y Enter"
+            text: "Clic en una zona · o elige con 1 a 6 y las flechas, y pulsa Enter"
             color: Theme.textSecondary; font.pixelSize: Theme.labelSize
         }
         Grid {
@@ -202,7 +211,7 @@ OverlayWindow {
                             }
                         }
                     }
-                    Txt { width: mini.width; horizontalAlignment: Text.AlignHCenter; text: tile.modelData.n
+                    Txt { width: mini.width; horizontalAlignment: Text.AlignHCenter; text: (tile.index + 1) + " · " + tile.modelData.n
                           color: win.sel === tile.index ? Theme.textPrimary : Theme.textSecondary; font.pixelSize: Theme.labelSize }
                 }
             }

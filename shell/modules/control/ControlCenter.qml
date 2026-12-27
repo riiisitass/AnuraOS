@@ -435,8 +435,8 @@ OverlayWindow {
         Item {
             id: notifHead
             // sin avisos y sin lugar, la tarjeta «Todo al día» no se muestra a medias
-            readonly property bool fits: y + height + Theme.space3 + 72 <= stack.height
-            visible: fits || Notifs.count > 0
+            readonly property bool fits: y + 72 <= stack.height
+            visible: Notifs.count > 0
             anchors.top: card.bottom
             anchors.topMargin: Theme.space4
             width: parent.width
@@ -447,14 +447,14 @@ OverlayWindow {
                 width: notifTitle.implicitWidth + 24; height: 26
                 implicitWidth: 0; implicitHeight: 0
                 radius: 13
-                tint: Prefs.blurIslands && Theme.isDark ? Theme.glassSmoke : Theme.glassElevated
+                tint: Prefs.blurIslands ? Theme.menuGlass : Theme.glassElevated
                 borderColor: Theme.panelBorder
                 Txt {
                     id: notifTitle
                     anchors.centerIn: parent
-                    text: Notifs.count > 0 ? "Notificaciones · " + Notifs.count : "Notificaciones"
+                    text: "Notificaciones · " + Notifs.count
                     font.weight: Font.DemiBold
-                    color: Notifs.count > 0 ? Theme.textPrimary : Theme.textSecondary
+                    color: Theme.textPrimary
                 }
             }
             GlassPanel {
@@ -463,7 +463,7 @@ OverlayWindow {
                 width: clearBtn.implicitWidth + 24; height: 26
                 implicitWidth: 0; implicitHeight: 0
                 radius: 13
-                tint: Prefs.blurIslands && Theme.isDark ? Theme.glassSmoke : Theme.glassElevated
+                tint: Prefs.blurIslands ? Theme.menuGlass : Theme.glassElevated
                 borderColor: Theme.panelBorder
                 Txt {
                     id: clearBtn
@@ -479,11 +479,11 @@ OverlayWindow {
         // sin notificaciones: tarjeta de vidrio con campana, en vez de texto suelto sobre el fondo
         GlassPanel {
             visible: Notifs.count === 0 && notifHead.fits
-            anchors { top: notifHead.bottom; topMargin: Theme.space3 }
+            anchors { top: card.bottom; topMargin: Theme.space3 }
             width: parent.width; height: 72
             implicitWidth: 0; implicitHeight: 0
             radius: Theme.radiusLg
-            tint: Prefs.blurIslands && Theme.isDark ? Theme.glassSmoke : Theme.glassElevated
+            tint: Prefs.blurIslands ? Theme.menuGlass : Theme.glassElevated
             borderColor: Theme.panelBorder
             veil: Prefs.blurIslands
             Row {
@@ -602,7 +602,7 @@ OverlayWindow {
                 blockInput: true
             // cristal ahumado como la barra y los widgets (el overlay tiene blur); más denso que ellos para leerse
             tint: Prefs.blurIslands ? Theme.menuGlass : Theme.glassElevated
-            borderColor: n.urgent ? Qt.alpha(Theme.warning, 0.7) : Theme.smokeBorder
+            borderColor: n.urgent ? Qt.alpha(Theme.warning, 0.7) : Theme.panelBorder
             veil: Prefs.blurIslands
                 radius: Theme.radiusLg
                 width: notifs.width

@@ -216,13 +216,14 @@ OverlayWindow {
         Rectangle {
             visible: win.n > 0
             anchors.horizontalCenter: parent.horizontalCenter
-            y: stage.cy + win.ch / 2 - height / 2
+            // entero dentro de la imagen: a caballo del borde, la línea azul lo cruzaba
+            y: stage.cy + win.ch / 2 - height - Theme.space4
             z: 20
             width: wnRow.implicitWidth + Theme.space6 * 2
             Behavior on width { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
             height: 38; radius: 19
-            color: Theme.glassElevated
-            border.width: 1; border.color: Theme.borderSpecular
+            color: Qt.alpha(Theme.glassBase, Prefs.solid ? 1 : 0.82)
+            border.width: 1; border.color: Theme.panelBorder
             // nombre y en qué lugar de la colección va
             Row {
                 id: wnRow; anchors.centerIn: parent; spacing: Theme.space2

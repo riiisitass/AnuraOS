@@ -27,6 +27,7 @@ OverlayWindow {
 
     GlassPanel {
         id: capsule
+        borderColor: Theme.panelBorder
         elevated: true
         blockInput: true
         radius: Theme.radiusFull
@@ -45,7 +46,7 @@ OverlayWindow {
             width: rcRow.implicitWidth + 24; height: 30; radius: 15
             color: rcM.containsMouse ? Theme.pressTint : Theme.glassElevated
             Behavior on color { ColorAnimation { duration: Motion.fast } }
-            border.width: 1; border.color: "transparent"
+            border.width: 1; border.color: Theme.panelBorder
             Row {
                 id: rcRow; anchors.centerIn: parent; spacing: Theme.space2
                 Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "mail-reply-sender-symbolic"; size: 14 }
@@ -71,7 +72,7 @@ OverlayWindow {
                     required property int index
                     width: chR.implicitWidth + 24; height: 32; radius: 16
                     color: chM.containsMouse ? Theme.surfaceHighest : Theme.menuGlass
-                    border.width: 1; border.color: Theme.smokeBorder
+                    border.width: 1; border.color: Theme.panelBorder
                     Behavior on color { ColorAnimation { duration: Motion.fast } }
                     transform: Translate { y: ideas.on ? 0 : 10; Behavior on y { enabled: !Prefs.calm; SequentialAnimation { PauseAnimation { duration: chip.index * 45 } NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } } } }
                     Row {

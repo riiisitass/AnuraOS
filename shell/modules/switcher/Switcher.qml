@@ -85,11 +85,7 @@ for f in *.jpg; do case " $1 " in *" ${f%%-*} "*) ;; *) rm -f -- "$f" ;; esac; d
         w.close()
         if (windows.length <= 1) Overlays.close()
     }
-    // las ventanas del propio shell comparten clase: su ícono sale del título (si no, el verde genérico de Quickshell)
-    function iconFor(w) {
-        if (w?.appId === "org.quickshell") return w.title === "Anura Store" ? "anura-tienda" : w.title === "Clips" ? "camera-video" : "preferences-system"
-        return entryFor(w)?.icon ?? "application-x-executable"
-    }
+    function iconFor(w) { return AppProc.windowIcon(w?.appId, w?.title) || "application-x-executable" }
     function entryFor(w) { return w ? DesktopEntries.heuristicLookup(w.appId) : null }
 
     onKeyPressed: event => {

@@ -69,8 +69,13 @@ PanelWindow {
     // con un respiro al borde: guardados a 100 % y vistos a 125 % o 150 % quedaban pegados al
     // costado y cortados abajo
     readonly property real edge: Theme.space4
-    readonly property real px: Math.max(edge, Math.min(sw - card.width - edge, pos.x + dx))
-    readonly property real py: Math.max(minY, Math.min(sh - card.height - edge, pos.y + dy))
+    // dónde descansa: en una pantalla más chica que la de antes sube hasta quedar sobre el dock, no detrás de él (el mismo
+    // margen que Desk.freeSpot). Sin tarjeta se queda donde se soltó
+    readonly property real maxY: sh - card.height - edge
+    readonly property real restX: Math.max(edge, Math.min(sw - card.width - edge, pos.x))
+    readonly property real restY: Math.max(minY, Math.min(Prefs.dockAutoHide || noBg ? maxY : sh - card.height - 100, pos.y))
+    readonly property real px: Math.max(edge, Math.min(sw - card.width - edge, restX + dx))
+    readonly property real py: Math.max(minY, Math.min(maxY, restY + dy))
     anchors { top: true; left: true }
     // quieto durante el arrastre: el puntero se mide contra una ventana que no se mueve
     property real holdX: 0
@@ -113,6 +118,29 @@ PanelWindow {
         holdX = px; holdY = py
         dragging = true
         card.grabToImage(r => { win._grab = r; win.shot = r.url }, Qt.size(Math.ceil(card.width * devicePixelRatio), Math.ceil(card.height * devicePixelRatio)))
+    }
+    // arrastre: lo llaman el fondo de la tarjeta y las piezas que la cubren entera (la cara de Ribbit)
+    function dragTo(x, y) {
+        if (!dragging) startDrag()
+        dx = x; dy = y
+        Desk.drag = { id: wid, x: px, y: py, w: card.width, h: card.height, ox: 0, oy: 0 }
+        Desk.stackHot = noBg ? "" : Desk.stackTarget(wid, px, py, card.width, card.height)
+    }
+    function drop() {
+        if (win.dragging && Desk.stackHot !== "") {
+            // soltado encima de otro: comparten el hueco
+            Desk.join(win.wid, Desk.stackHot)
+            dropHold.restart()
+        } else if (win.dragging) {
+            let p = Prefs.snapGrid ? Desk.snap(win.px, win.py) : Desk.alignTo(win.wid, win.px, win.py)
+            if (win.noBg) p = Qt.point(Math.round(win.px), Math.round(win.py))
+            else p = Desk.freeSpot(win.wid, p.x, p.y, card.width, card.height, win.sw, win.sh)
+            Desk.move(win.wid, p.x, p.y)
+            dropHold.restart()
+        }
+        win.dx = 0; win.dy = 0
+        win.dragging = false
+        Desk.drag = null; Desk.stackHot = ""
     }
     color: "transparent"
     implicitWidth: cw
@@ -173,30 +201,11 @@ PanelWindow {
                 if (!(m.buttons & Qt.LeftButton)) return
                 const p = g(m)
                 if (!win.dragging && Math.hypot(p.x - start.x, p.y - start.y) < 10) return
-                if (!win.dragging) win.startDrag()
-                win.dx = p.x - start.x; win.dy = p.y - start.y
-                Desk.drag = { id: win.wid, x: win.px, y: win.py, w: card.width, h: card.height, ox: 0, oy: 0 }
-                Desk.stackHot = win.noBg ? "" : Desk.stackTarget(win.wid, win.px, win.py, card.width, card.height)
+                win.dragTo(p.x - start.x, p.y - start.y)
             }
             // si algo le quita el puntero a mitad de camino, el widget queda donde iba: antes volvía a su sitio
-            onReleased: drop()
-            onCanceled: drop()
-            function drop() {
-                if (win.dragging && Desk.stackHot !== "") {
-                    // soltado encima de otro: comparten el hueco
-                    Desk.join(win.wid, Desk.stackHot)
-                    dropHold.restart()
-                } else if (win.dragging) {
-                    let p = Prefs.snapGrid ? Desk.snap(win.px, win.py) : Desk.alignTo(win.wid, win.px, win.py)
-                    if (win.noBg) p = Qt.point(Math.round(win.px), Math.round(win.py))
-                    else p = Desk.freeSpot(win.wid, p.x, p.y, card.width, card.height, win.sw, win.sh)
-                    Desk.move(win.wid, p.x, p.y)
-                    dropHold.restart()
-                }
-                win.dx = 0; win.dy = 0
-                win.dragging = false
-                Desk.drag = null; Desk.stackHot = ""
-            }
+            onReleased: win.drop()
+            onCanceled: win.drop()
             onClicked: m => { if (m.button === Qt.RightButton) wmenu.openAt(m.x, m.y) }
         }
 

@@ -71,6 +71,7 @@ OverlayWindow {
 
     GlassPanel {
         id: card
+        borderColor: Theme.panelBorder
         elevated: true
         blockInput: true
         radius: Theme.radiusLg + 4

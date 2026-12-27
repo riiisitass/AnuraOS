@@ -25,6 +25,12 @@ Item {
         scale: fh.hovered ? 1.05 : 1
         Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
         HoverHandler { id: fh; cursorShape: Qt.PointingHandCursor }
+        // el campo cubre casi toda la cápsula: sin esto no había de dónde tomarla para moverla
+        DragHandler {
+            target: null; dragThreshold: 10
+            onActiveTranslationChanged: if (active) root.win.dragTo(activeTranslation.x, activeTranslation.y)
+            onActiveChanged: if (!active) root.win.drop()
+        }
         Timer { id: openLater; interval: 280; onTriggered: Overlays.toggle("ribbit-panel") }
         TapHandler { onTapped: { Ribbit.poke(); if (tapCount > 1) openLater.stop(); else openLater.restart() } }
     }

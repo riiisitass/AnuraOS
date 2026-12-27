@@ -237,7 +237,8 @@ Singleton {
             for (let gx = leftLimit; gx + w <= sw - 16; gx += step / 2) cands.push(Qt.point(gx, gy))
         cands.sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))
         for (const c of cands) if (inside(c.x, c.y) && free(c.x, c.y)) return c
-        return Qt.point(x, y)
+        // sin hueco libre: al menos dentro de la pantalla y sobre el dock
+        return P(Math.max(leftLimit, Math.min(x, sw - 16 - w)), Math.max(origin.y, Math.min(y, sh - 100 - h)))
     }
 
     // tamaño real en pantalla, con el tamaño elegido en sus opciones (chico/normal/grande)

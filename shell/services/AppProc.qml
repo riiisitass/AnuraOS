@@ -11,6 +11,12 @@ Singleton {
 
     // nombre corto de una app para la persona («Archivos», no «Administrador de archivos Thunar»)
     function title(e, id) { return ({ thunar: "Archivos", kitty: "Terminal" })[String(id || e?.id || "").toLowerCase()] ?? (AppNames.label(e) || id || "") }
+    // ícono de una ventana por su clase. Las del propio shell comparten clase: el suyo sale del título (si no, el verde
+    // genérico de Quickshell)
+    function windowIcon(cls, wtitle) {
+        if (cls === "org.quickshell") return wtitle === "Anura Store" ? "anura-tienda" : wtitle === "Clips" ? "camera-video" : "preferences-system"
+        return cls ? DesktopEntries.heuristicLookup(cls)?.icon ?? "" : ""
+    }
     // abre una app. Quickshell no mira «Terminal=true»: las de consola (nvtop…) arrancaban sin ventana y no se veía nada
     function launch(e) {
         if (!e) return
