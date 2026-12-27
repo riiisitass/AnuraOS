@@ -30,7 +30,7 @@ Singleton {
         [/overlay\("keys"\)/, "Ver los atajos"], [/overlay\("dashboard"\)/, "Panel de inicio"],
         [/overlay\("wallpapers"\)/, "Fondos de pantalla"], [/missioncenter/, "Administrador de tareas"],
         [/app personalizar/, "Abrir Personalizar"], [/window\.close/, "Cerrar la ventana"],
-        [/fullscreen\(\)/, "Pantalla completa"], [/float\(/, "Ventana flotante o acoplada"],
+        [/anura-tecla perfil/, "Cambiar entre ahorro y rendimiento"], [/fullscreen\(\)/, "Pantalla completa"], [/float\(/, "Ventana flotante o acoplada"],
         [/switcher next/, "Cambiar de ventana"], [/switcher prev/, "Cambiar de ventana (al revés)"],
         [/ventana izquierda/, "Ventana a la izquierda"], [/ventana derecha/, "Ventana a la derecha"],
         [/ventana centrar/, "Centrar la ventana"], [/ventana escritorio/, "Mostrar el escritorio"],
@@ -96,19 +96,45 @@ Singleton {
     function comboOf(d) { return d.combo in overrides ? overrides[d.combo] : d.combo }
     // teclas para mostrar un atajo de fábrica (["Super", "E"]) con lo que el usuario cambió; null si lo desactivó
     readonly property var keyNames: ({ "Super": "SUPER", "Ctrl": "CTRL", "Alt": "ALT", "Mayús": "SHIFT", "Esc": "Escape", "Impr Pant": "Print", "Espacio": "Space", "Enter": "Return",
-                                       "/": "slash", ".": "period", "↑": "up", "↓": "down", "←": "left", "→": "right" })
+                                       "/": "slash", ".": "period", "↑": "up", "↓": "down", "←": "left", "→": "right",
+                                       ",": "comma", "+": "plus", "-": "minus", "=": "equal", "Ñ": "ntilde", "Supr": "Delete", "Retroceso": "BackSpace", "Inicio": "Home", "Fin": "End",
+                                       "Re Pág": "Prior", "Av Pág": "Next", "Insert": "Insert", "+ numérico": "KP_Add", "- numérico": "KP_Subtract",
+                                       "Subir volumen": "XF86AudioRaiseVolume", "Bajar volumen": "XF86AudioLowerVolume", "Silencio": "XF86AudioMute", "Micrófono": "XF86AudioMicMute",
+                                       "Subir brillo": "XF86MonBrightnessUp", "Bajar brillo": "XF86MonBrightnessDown", "Subir luz del teclado": "XF86KbdBrightnessUp", "Bajar luz del teclado": "XF86KbdBrightnessDown",
+                                       "Luz del teclado": "XF86KbdLightOnOff", "Tecla del fabricante": "XF86Launch4", "Reproducir": "XF86AudioPlay", "Calculadora": "XF86Calculator", "Siguiente": "XF86AudioNext", "Anterior": "XF86AudioPrev" })
+    // nombre de una tecla para mostrarla, y al revés: «Enter» ↔ «Return»
+    function keyLabel(k) { return Object.keys(keyNames).find(n => keyNames[n].toLowerCase() === k.toLowerCase()) ?? k }
+    function keyRaw(t) { const n = Object.keys(keyNames).find(x => x.toLowerCase() === t.toLowerCase()); return n ? keyNames[n] : t }
+    // «SUPER + Return» → ["Super", "Enter"]; soltar Super se escribe «SUPER + SUPER_L» y es una sola tecla
+    function pretty(combo) { return combo.split("+").map(k => k.trim()).filter(k => k && k !== "SUPER_L").map(keyLabel) }
+    // una app elegida por su nombre se guarda como «gtk-launch id»: se muestra su nombre, no el comando
+    function appCmd(entry) { return "gtk-launch " + entry.id }
+    function cmdName(cmd) { const e = cmd.indexOf("gtk-launch ") === 0 ? DesktopEntries.byId(cmd.slice(11)) : null; return e ? e.name : cmd }
+    function appsLike(text) {
+        const n = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(), q = n(text.trim())
+        if (q.length < 2) return []
+        return DesktopEntries.applications.values.filter(e => !e.noDisplay && n(e.name).includes(q)).sort((a, b) => n(a.name).indexOf(q) - n(b.name).indexOf(q)).slice(0, 4)
+    }
+    // en qué grupo de la página va cada atajo
+    readonly property var groups: ["Abrir", "Ventanas", "Escritorios", "Captura, sonido y pantalla"]
+    function groupOf(d) {
+        const t = d.action + " " + d.combo
+        return /workspace = |ventana escritorio/.test(t) && !/special:minimizadas/.test(t) ? groups[2]
+             : /XF86(?!Calc|Launch)|screenshot|capture|clip|lupa|gamemode|gamepanel|night|luz/i.test(t) && !/clipboard/.test(t) ? groups[3]
+             : /window|ventana|switcher|toggle_special|float|acople|snap|minimizadas/i.test(t) ? groups[1] : groups[0]
+    }
     function shown(keys) {
         const orig = keys.map(k => keyNames[k] ?? k).join(" + ")
         if (!(orig in overrides)) return keys
         if (!overrides[orig]) return null
-        return overrides[orig].split(" + ").map(k => Object.keys(keyNames).find(n => keyNames[n].toLowerCase() === k.toLowerCase()) ?? k)
+        return overrides[orig].split(" + ").map(keyLabel)
     }
     // quién usa ya esta combinación (para avisar antes de pisar otro atajo)
     function usedBy(combo, exceptCombo) {
         // «ALT + SUPER + X» y «SUPER + ALT + x» son la misma, se marquen en el orden que se marquen
         const same = x => x.split("+").map(p => p.trim().toLowerCase()).filter(p => p).sort().join("+"), c = same(combo)
         for (const d of defaults) if (d.combo !== exceptCombo && same(comboOf(d)) === c) return d.label
-        for (const k of custom) if (k.combo !== exceptCombo && same(k.combo) === c) return "«" + k.cmd + "»"
+        for (const k of custom) if (k.combo !== exceptCombo && same(k.combo) === c) return "«" + cmdName(k.cmd) + "»"
         return ""
     }
 

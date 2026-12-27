@@ -21,7 +21,7 @@ OverlayWindow {
     readonly property var columns: factory.map(c => ({ title: c.title, items: c.items.map(x => ({ k: Shortcuts.shown(x.k), t: x.t })).filter(x => x.k) }))
         .map((c, i) => i === 2 && mine.length ? { title: c.title, items: c.items, more: mine } : c)
     // los que la persona agregó en Personalizar › Atajos
-    readonly property var mine: Shortcuts.custom.filter(x => x.combo).map(x => ({ t: x.cmd, k: x.combo.split(" + ").map(k => Object.keys(Shortcuts.keyNames).find(n => Shortcuts.keyNames[n].toLowerCase() === k.toLowerCase()) ?? k) }))
+    readonly property var mine: Shortcuts.custom.filter(x => x.combo).map(x => ({ t: Shortcuts.cmdName(x.cmd), k: x.combo.split(" + ").map(k => Object.keys(Shortcuts.keyNames).find(n => Shortcuts.keyNames[n].toLowerCase() === k.toLowerCase()) ?? k) }))
     readonly property bool none: !columns.some(c => c.items.concat(c.more ?? []).some(x => hit(x)))
     readonly property var factory: [
         { title: "Sistema", items: [

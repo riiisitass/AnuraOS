@@ -16,7 +16,14 @@ Item {
     property bool accent: false
     property bool primary: false
     property bool danger: false
-    property bool onCard: false       // sobre una tarjeta blanca: de día, tinta suave en vez de blanco sobre blanco
+    // sobre una tarjeta blanca: de día, tinta suave en vez de blanco sobre blanco. Se nota solo mirando lo que hay detrás
+    property bool onCard: carded()
+    function carded() {
+        if (Theme.isDark) return false
+        for (let p = root.parent, i = 0; p && i < 7; p = p.parent, i++)
+            if (p.radius > 0 && p.color !== undefined && (Qt.colorEqual(p.color, Theme.surfaceHigh) || Qt.colorEqual(p.color, Theme.surfaceHighest))) return true
+        return false
+    }
     property color iconTint: "transparent"   // color propio del ícono (p. ej. el punto rojo de grabar)
     property bool iconPulse: false           // el ícono late suave (grabando)
     property string label: ""        // nombre para el lector de pantalla si el botón es solo un ícono

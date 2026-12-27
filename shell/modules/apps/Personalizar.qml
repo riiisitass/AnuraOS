@@ -855,7 +855,7 @@ AppWindow {
                 visible: win.page === "ventanas"
                 width: win.column(parent.width); height: visible ? implicitHeight : 0
                 spacing: Theme.space3
-                SectionTitle { title: "Ventanas"; sub: "Bordes, separación y desenfoque de las ventanas." }
+                SectionTitle { title: "Ventanas"; sub: "Esquinas, separación, Blur y botones." }
                 // miniatura en vivo: dos ventanas con el redondeo, la separación, los botones y la atenuación elegidos
                 Rectangle {
                     id: winPrev
@@ -885,8 +885,8 @@ AppWindow {
                             font.pixelSize: 9; color: Theme.textSecondary
                         }
                         Column { x: 10; y: 22; spacing: 5
-                            Rectangle { width: parent.parent.width * 0.55; height: 5; radius: 3; color: Theme.surfaceHigh }
-                            Rectangle { width: parent.parent.width * 0.35; height: 5; radius: 3; color: Theme.surfaceHigh } }
+                            Rectangle { width: parent.parent.width * 0.55; height: 5; radius: 3; color: Qt.alpha(Theme.textPrimary, 0.18) }
+                            Rectangle { width: parent.parent.width * 0.35; height: 5; radius: 3; color: Qt.alpha(Theme.textPrimary, 0.12) } }
                     }
                     MiniWin {
                         active: true
@@ -902,11 +902,11 @@ AppWindow {
                 }
                 SliderRow { title: "Redondeo de esquinas"; value: Prefs.rounding; from: 0; to: 28; suffix: " px"; onMoved: v => Prefs.set("rounding", Math.round(v)) }
                 SliderRow { title: "Separación del borde"; value: Prefs.gaps; from: 0; to: 32; suffix: " px"; onMoved: v => Prefs.set("gaps", Math.round(v)) }
-                ToggleRow { title: "Desenfoque tras ventanas"; sub: "Las ventanas translúcidas dejan ver el fondo difuminado"; checked: Prefs.blurWindows; onToggled: on => Prefs.set("blurWindows", on) }
-                ToggleRow { title: "Atenuar ventanas inactivas"; sub: "La ventana activa resalta sobre las demás"; checked: Prefs.dimInactive; onToggled: on => Prefs.set("dimInactive", on) }
-                ToggleRow { title: "Botones a la derecha"; sub: "Cerrar, minimizar y maximizar como en Windows (apagado: a la izquierda, como en macOS)"; checked: Prefs.windowButtons === "derecha"; onToggled: on => Prefs.set("windowButtons", on ? "derecha" : "izquierda") }
-                ToggleRow { title: "Ventanas en mosaico"; sub: "Las ventanas nuevas se reparten la pantalla en vez de flotar · Super+T cambia una sola"; checked: Prefs.tiling; onToggled: on => Prefs.set("tiling", on) }
-                ToggleRow { title: "Cerrar la terminal al terminar"; sub: "Los comandos que ejecutas desde el menú Inicio o Ribbit se cierran solos a los 3 s · si fallan, queda abierta"; checked: Prefs.cmdAutoClose; onToggled: on => Prefs.set("cmdAutoClose", on) }
+                ToggleRow { title: "Blur detrás de las ventanas"; sub: "El fondo se ve borroso a través de ellas"; checked: Prefs.blurWindows; onToggled: on => Prefs.set("blurWindows", on) }
+                ToggleRow { title: "Oscurecer las que no usas"; sub: "La ventana en la que estás resalta sobre las demás"; checked: Prefs.dimInactive; onToggled: on => Prefs.set("dimInactive", on) }
+                ToggleRow { title: "Botones a la derecha"; sub: "Cerrar, minimizar y maximizar. Apagado, van a la izquierda"; checked: Prefs.windowButtons === "derecha"; onToggled: on => Prefs.set("windowButtons", on ? "derecha" : "izquierda") }
+                ToggleRow { title: "Ventanas en mosaico"; sub: "Se reparten la pantalla solas, sin taparse. Super + T cambia una sola"; checked: Prefs.tiling; onToggled: on => Prefs.set("tiling", on) }
+                ToggleRow { title: "Cerrar la terminal al terminar"; sub: "Con lo que ejecutas desde el menú Inicio o Ribbit. Si algo falla, queda abierta para que lo leas"; checked: Prefs.cmdAutoClose; onToggled: on => Prefs.set("cmdAutoClose", on) }
             }
 
             // ════ Bloqueo ════
@@ -1198,7 +1198,7 @@ AppWindow {
                     component Key: Rectangle {
                         property string label
                         width: Math.max(28, kt.implicitWidth + 16); height: 26; radius: 7
-                        color: Theme.menuSmoke; border.width: 1; border.color: Theme.innerBorder
+                        color: Theme.isDark ? Theme.menuSmoke : Theme.inkA(0.05); border.width: 1; border.color: Theme.innerBorder
                         Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 1 } height: 3; radius: 6; color: Theme.pressTint }
                         Txt { id: kt; anchors.centerIn: parent; anchors.verticalCenterOffset: -1; text: parent.label; font.pixelSize: Theme.labelSize; font.weight: Font.DemiBold }
                     }
@@ -2107,8 +2107,8 @@ AppWindow {
                     id: ce
                     property var mods: []
                     property alias key: keyIn.text
-                    readonly property string combo: mods.concat(key.trim() ? [key.trim().length === 1 ? key.trim().toUpperCase() : key.trim()] : []).join(" + ")
-                    function setFrom(c) { const p = c.split("+").map(x => x.trim()); mods = p.filter(x => ["SUPER", "CTRL", "ALT", "SHIFT"].includes(x)); keyIn.text = p.filter(x => !["SUPER", "CTRL", "ALT", "SHIFT"].includes(x)).join("") }
+                    readonly property string combo: mods.concat(key.trim() ? [key.trim().length === 1 && !/[^a-z]/i.test(key.trim()) ? key.trim().toUpperCase() : Shortcuts.keyRaw(key.trim())] : []).join(" + ")
+                    function setFrom(c) { const p = c.split("+").map(x => x.trim()); mods = p.filter(x => ["SUPER", "CTRL", "ALT", "SHIFT"].includes(x)); keyIn.text = p.filter(x => !["SUPER", "CTRL", "ALT", "SHIFT"].includes(x)).map(Shortcuts.keyLabel).join("") }
                     spacing: Theme.space2
                     Repeater {
                         model: [["SUPER", "Super"], ["CTRL", "Ctrl"], ["ALT", "Alt"], ["SHIFT", "Mayús"]]
@@ -2116,7 +2116,7 @@ AppWindow {
                             required property var modelData
                             readonly property bool on: ce.mods.includes(modelData[0])
                             height: 36; radius: Theme.radiusSm; width: mT.implicitWidth + Theme.space4 * 2
-                            color: on ? Theme.tonalContainer : Theme.hoverTint
+                            color: on ? Theme.tonalContainer : Theme.isDark ? Theme.hoverTint : Theme.inkA(0.06)
                             border.width: 1; border.color: "transparent"
                             Txt { id: mT; anchors.centerIn: parent; width: implicitWidth; text: modelData[1]; verticalAlignment: Text.AlignVCenter }
                             HoverHandler { cursorShape: Qt.PointingHandCursor }
@@ -2125,15 +2125,26 @@ AppWindow {
                     }
                     Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "+"; color: Theme.textSecondary }
                     Rectangle {
-                        width: 96; height: 36; radius: Theme.radiusSm; color: Theme.surfaceHigh
+                        width: Math.max(128, keyIn.contentWidth + Theme.space4 * 2); height: 36; radius: Theme.radiusSm; color: Theme.isDark ? Theme.surfaceHigh : Theme.inkA(0.06)
                         border.width: 1; border.color: keyIn.activeFocus ? Theme.accentPurple : Theme.innerBorder
                         TextInput {
                             id: keyIn
                             anchors.fill: parent; anchors.leftMargin: Theme.space3; anchors.rightMargin: Theme.space3
                             verticalAlignment: TextInput.AlignVCenter; horizontalAlignment: TextInput.AlignHCenter
                             color: Theme.textPrimary; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize + 1
-                            maximumLength: 14
-                            Txt { anchors.fill: parent; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; visible: keyIn.text === "" && !keyIn.activeFocus; text: "Tecla"; color: Theme.textSecondary; opacity: 0.7 }
+                            // se elige pulsándola, no escribiendo su nombre
+                            activeFocusOnTab: true; Accessible.name: "Tecla del atajo"
+                            readonly property var special: ({ [Qt.Key_Return]: "Enter", [Qt.Key_Enter]: "Enter", [Qt.Key_Space]: "Espacio", [Qt.Key_Escape]: "Esc", [Qt.Key_Delete]: "Supr", [Qt.Key_Home]: "Inicio", [Qt.Key_End]: "Fin",
+                                [Qt.Key_PageUp]: "Re Pág", [Qt.Key_PageDown]: "Av Pág", [Qt.Key_Insert]: "Insert", [Qt.Key_Up]: "↑", [Qt.Key_Down]: "↓", [Qt.Key_Left]: "←", [Qt.Key_Right]: "→", [Qt.Key_Print]: "Impr Pant" })
+                            Keys.onPressed: e => {
+                                if (e.key === Qt.Key_Tab || e.key === Qt.Key_Backtab) return
+                                e.accepted = true
+                                if (e.key === Qt.Key_Backspace) text = ""
+                                else if (e.key >= Qt.Key_F1 && e.key <= Qt.Key_F12) text = "F" + (e.key - Qt.Key_F1 + 1)
+                                else if (special[e.key]) text = special[e.key]
+                                else if (/^\S$/.test(e.text)) text = e.text.toUpperCase()
+                            }
+                            Txt { anchors.fill: parent; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; visible: keyIn.text === "" && !keyIn.activeFocus; text: "Pulsa una tecla"; color: Theme.textSecondary; opacity: 0.7 }
                         }
                     }
                 }
@@ -2157,7 +2168,30 @@ AppWindow {
                                 verticalAlignment: TextInput.AlignVCenter; clip: true
                                 color: Theme.textPrimary; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize + 1
                                 Txt { anchors.fill: parent; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; visible: cmdIn.text === "" && !cmdIn.activeFocus
-                                      text: "Qué abre: una app o un comando (por ejemplo: librewolf, gnome-calculator)"; color: Theme.textSecondary; opacity: 0.7 }
+                                      text: "Qué abre: el nombre de una app (o un comando)"; color: Theme.textSecondary; opacity: 0.7 }
+                            }
+                        }
+                        // apps que coinciden con lo escrito: tocar una la elige
+                        Flow {
+                            id: appPick
+                            property var chosen: null
+                            readonly property var found: chosen && chosen.name === cmdIn.text ? [] : Shortcuts.appsLike(cmdIn.text)
+                            visible: found.length > 0; width: parent.width; spacing: Theme.space2
+                            Repeater {
+                                model: appPick.found
+                                Rectangle {
+                                    id: ap
+                                    required property var modelData
+                                    width: apRow.implicitWidth + Theme.space3 * 2; height: 36; radius: 18
+                                    color: apH.hovered ? Theme.tonalContainer : Theme.isDark ? Theme.hoverTint : Theme.inkA(0.06)
+                                    Row { id: apRow; anchors.centerIn: parent; spacing: Theme.space2
+                                        Icon { anchors.verticalCenter: parent.verticalCenter; themeName: ap.modelData.icon; size: 20 }
+                                        Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: ap.modelData.name } }
+                                    function take() { appPick.chosen = modelData; cmdIn.text = modelData.name }
+                                    HoverHandler { id: apH; cursorShape: Qt.PointingHandCursor }
+                                    TapHandler { onTapped: ap.take() }
+                                    KeyArea { name: ap.modelData.name; radius: 18; onActivated: ap.take() }
+                                }
                             }
                         }
                         Row {
@@ -2166,7 +2200,7 @@ AppWindow {
                             Txt {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: parent.width - addBtn.width - Theme.space3
-                                text: parent.clash ? "Esa combinación ya la usa: " + parent.clash : newCombo.key.trim() ? "Quedará: " + newCombo.combo : "Elige las teclas y lo que quieres abrir"
+                                text: parent.clash ? "Esa combinación ya la usa: " + parent.clash : newCombo.key.trim() ? "Quedará: " + Shortcuts.pretty(newCombo.combo).join(" + ") : "Elige las teclas y lo que quieres abrir"
                                 color: parent.clash ? Theme.warning : Theme.textSecondary; elide: Text.ElideRight
                             }
                             GlassButton {
@@ -2174,7 +2208,7 @@ AppWindow {
                                 accent: true; text: "Agregar"
                                 enabled: newCombo.key.trim() !== "" && cmdIn.text.trim() !== "" && !parent.clash
                                 opacity: enabled ? 1 : 0.5
-                                onClicked: { Shortcuts.addCustom(newCombo.combo, cmdIn.text.trim()); cmdIn.text = ""; newCombo.key = "" }
+                                onClicked: { Shortcuts.addCustom(newCombo.combo, appPick.chosen && appPick.chosen.name === cmdIn.text ? Shortcuts.appCmd(appPick.chosen) : cmdIn.text.trim()); appPick.chosen = null; cmdIn.text = ""; newCombo.key = "" }
                             }
                         }
                     }
@@ -2188,15 +2222,48 @@ AppWindow {
                         required property int index
                         width: keysPage.width; height: 46; radius: Theme.radiusMd; color: Theme.surfaceHigh
                         border.width: 1; border.color: Theme.innerBorder
-                        Txt { x: Theme.space4; anchors.verticalCenter: parent.verticalCenter; width: parent.width * 0.45; text: "Abrir «" + modelData.cmd + "»"; elide: Text.ElideRight }
-                        Txt { anchors.right: delMine.left; anchors.rightMargin: Theme.space4; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: modelData.combo; font.family: Theme.fontMono; color: Theme.textSecondary }
+                        Txt { x: Theme.space4; anchors.verticalCenter: parent.verticalCenter; width: parent.width * 0.45; text: "Abrir «" + Shortcuts.cmdName(modelData.cmd) + "»"; elide: Text.ElideRight }
+                        Row { anchors.right: delMine.left; anchors.rightMargin: Theme.space4; anchors.verticalCenter: parent.verticalCenter; spacing: 4; Repeater { model: Shortcuts.pretty(modelData.combo); Key { required property string modelData; label: modelData } } }
                         GlassButton { id: delMine; anchors.right: parent.right; anchors.rightMargin: Theme.space2; anchors.verticalCenter: parent.verticalCenter; text: "Quitar"; onClicked: Shortcuts.removeCustom(index) }
                     }
                 }
                 // ── los de fábrica ──
-                Label { text: "Atajos de AnuraOS" }
+                Item {
+                    width: parent.width; height: 36
+                    Label { anchors.verticalCenter: parent.verticalCenter; topPadding: 0; width: parent.width - keyFind.width; text: "Atajos de AnuraOS" }
+                    Rectangle {
+                        id: keyFind
+                        property alias text: keyFindIn.text
+                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                        width: 240; height: 34; radius: 17; color: Theme.surfaceHigh
+                        border.width: 1; border.color: keyFindIn.activeFocus ? Theme.accentPurple : Theme.innerBorder
+                        Icon { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; themeName: "system-search-symbolic"; size: 14; color: Theme.textSecondary }
+                        TextInput {
+                            id: keyFindIn
+                            anchors { left: parent.left; leftMargin: Theme.space3 + 14 + Theme.space2; right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                            clip: true; maximumLength: 40; color: Theme.textPrimary; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize
+                            Keys.onEscapePressed: e => { if (text !== "") text = ""; else e.accepted = false }
+                            activeFocusOnTab: true; Accessible.name: "Buscar un atajo"
+                            Txt { anchors.fill: parent; visible: keyFindIn.text === ""; text: "Buscar un atajo"; color: Theme.textSecondary }
+                        }
+                    }
+                    // sin tildes ni mayúsculas, por lo que hace o por sus teclas
+                    function plain(s) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase() }
+                    id: keyList
+                    function hits(g) { const q = plain(keyFind.text.trim()); return Shortcuts.defaults.filter(d => Shortcuts.groupOf(d) === g && (!q || plain(d.label).includes(q) || plain(Shortcuts.pretty(Shortcuts.comboOf(d)).join(" + ")).includes(q))) }
+                }
+                Txt { visible: !Shortcuts.groups.some(g => keyList.hits(g).length > 0); width: parent.width; text: "Ningún atajo coincide con «" + keyFind.text + "»"; color: Theme.textSecondary }
                 Repeater {
-                    model: Shortcuts.defaults
+                  model: Shortcuts.groups
+                  Column {
+                    id: keyGroup
+                    required property string modelData
+                    readonly property var items: keyList.hits(modelData)
+                    visible: items.length > 0
+                    width: keysPage.width; spacing: Theme.space2
+                    Txt { width: parent.width; topPadding: Theme.space2; text: keyGroup.modelData; color: Theme.textSecondary; font.weight: Font.DemiBold }
+                    Repeater {
+                    model: keyGroup.items
                     Rectangle {
                         id: kr
                         required property var modelData
@@ -2208,9 +2275,13 @@ AppWindow {
                         border.width: 1; border.color: changed ? Qt.alpha(Theme.accentPurple, 0.6) : Theme.innerBorder
                         Txt { x: Theme.space4; y: 23 - height / 2; width: parent.width * 0.45; text: modelData.label; elide: Text.ElideRight }
                         Row {
-                            anchors.right: parent.right; anchors.rightMargin: Theme.space2; y: 5
+                            anchors.right: parent.right; anchors.rightMargin: Theme.space2; y: 5; height: 36
                             spacing: Theme.space3
-                            Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: kr.cur === "" ? "Desactivado" : kr.cur; font.family: Theme.fontMono; color: kr.changed ? Theme.textPrimary : Theme.textSecondary }
+                            Txt { visible: kr.cur === ""; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "Desactivado"; color: Theme.textSecondary }
+                            Row {
+                                visible: kr.cur !== ""; anchors.verticalCenter: parent.verticalCenter; spacing: 4
+                                Repeater { model: Shortcuts.pretty(kr.cur); Key { required property string modelData; label: modelData } }
+                            }
                             GlassButton { visible: kr.changed && !kr.editing; text: "Restaurar"; onClicked: Shortcuts.restore(kr.modelData.combo) }
                             GlassButton { visible: !kr.editing; text: "Cambiar"; onClicked: { editC.setFrom(kr.cur || kr.modelData.combo); kr.editing = true } }
                         }
@@ -2232,6 +2303,8 @@ AppWindow {
                             }
                         }
                     }
+                    }
+                  }
                 }
             }
 
