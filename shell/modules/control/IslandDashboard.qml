@@ -27,7 +27,7 @@ OverlayWindow {
         return h < 6 ? "Buenas noches" : h < 12 ? "Buenos días" : h < 20 ? "Buenas tardes" : "Buenas noches"
     }
 
-    onOpenChanged: if (open) { tab = Overlays.dashTab; Weather.refresh() } else { Overlays.dashTab = 0 }
+    onOpenChanged: if (open) { tab = Overlays.dashTab; month.reset(); Weather.refresh() } else { Overlays.dashTab = 0 }
     Connections {
         target: Overlays
         function onDashTabChanged() { if (Overlays.active === "dashboard") win.tab = Overlays.dashTab }
@@ -144,89 +144,91 @@ OverlayWindow {
                     }
                 }
 
-                MediaCard { width: parent.width; showProgress: true; artSize: 100 }
-
                 Row {
                     width: parent.width
                     spacing: Theme.space4
                     readonly property real half: (width - spacing) / 2
 
-                    Rectangle {
-                        width: parent.half; height: 150
-                        radius: Theme.radiusLg
-                        color: Theme.surfaceHigh
-                        border.width: 1; border.color: Theme.innerBorder
-                        Txt { x: Theme.space4; y: Theme.space4; width: parent.width - Theme.space4 * 2; text: "Accesos rápidos"; font.weight: Font.DemiBold }
-                        Grid {
-                            x: Theme.space4; y: 48
-                            columns: 2; spacing: Theme.space2
-                            readonly property real cw: (parent.width - Theme.space4 * 2 - spacing) / 2
-                            Repeater {
-                                model: [
-                                    { t: "Captura", i: "camera-photo-symbolic", a: "shot" },
-                                    { t: "Grabar",  i: "media-record-symbolic", a: "rec" },
-                                    { t: "Terminal", i: "utilities-terminal-symbolic", a: "term" },
-                                    { t: "Enfoque", i: "weather-clear-night-symbolic", a: "focus" }
-                                ]
-                                GlassButton {
-                                    required property var modelData
-                                    width: parent.cw; height: 40; radius: Theme.radiusXs + 2
-                                    themeIcon: modelData.i; text: modelData.t
-                                    // Enfoque encendido se ve relleno (en vez de un ✓ en el texto); Grabar con su punto rojo
-                                    accent: modelData.a === "focus" && Notifs.doNotDisturb
-                                    iconTint: modelData.a === "rec" ? Theme.error : "transparent"
-                                    onClicked: {
-                                        if (modelData.a === "shot") Overlays.capture()
-                                        else if (modelData.a === "rec") Overlays.open("control")
-                                        else if (modelData.a === "term") { Overlays.close(); Quickshell.execDetached(["kitty"]) }
-                                        else Notifs.doNotDisturb = !Notifs.doNotDisturb
+                    MonthCard { id: month; width: parent.half }
+                    Column {
+                        width: parent.half; spacing: Theme.space4
+                        Rectangle {
+                            width: parent.width; height: 150
+                            radius: Theme.radiusLg
+                            color: Theme.surfaceHigh
+                            border.width: 1; border.color: Theme.innerBorder
+                            Row {
+                                x: Theme.space4; y: Theme.space4
+                                spacing: Theme.space3
+                                Icon { themeName: Weather.icon; size: 22 }
+                                Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: Weather.place !== "" ? "Clima · " + Weather.place : "Clima"; font.weight: Font.DemiBold }
+                            }
+                            // los dos días siguientes, arriba a la derecha
+                            Row {
+                                anchors { right: parent.right; rightMargin: Theme.space4; top: parent.top; topMargin: Theme.space4 }
+                                spacing: Theme.space3
+                                Repeater {
+                                    model: Weather.days.slice(1, 3)
+                                    Column {
+                                        required property var modelData
+                                        spacing: 2
+                                        Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: modelData.day; color: Theme.textSecondary; font.pixelSize: Theme.labelSize - 1 }
+                                        Icon { anchors.horizontalCenter: parent.horizontalCenter; themeName: modelData.icon; size: 18 }
+                                        Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: modelData.max + "° · " + modelData.min + "°"; font.pixelSize: Theme.labelSize - 1 }
+                                    }
+                                }
+                            }
+                            Column {
+                                x: Theme.space4
+                                anchors.bottom: parent.bottom; anchors.bottomMargin: Theme.space4
+                                width: parent.width - Theme.space4 * 2
+                                Txt {
+                                    width: parent.width
+                                    // Figma: «12° Nublado» en una línea (el estado, corto: hasta la primera coma o «en»)
+                                    text: Weather.temp !== "" ? Weather.temp + " " + Weather.desc.split(/,| en /)[0] : "Sin datos del clima"
+                                    font.pixelSize: Theme.titleSize + 2; font.weight: Font.Bold
+                                    elide: Text.ElideRight
+                                }
+                                Txt { width: parent.width; text: Weather.temp !== "" ? Weather.range : "Se necesita conexión a internet"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+                            }
+                        }
+                        Rectangle {
+                            width: parent.width; height: 150
+                            radius: Theme.radiusLg
+                            color: Theme.surfaceHigh
+                            border.width: 1; border.color: Theme.innerBorder
+                            Txt { x: Theme.space4; y: Theme.space4; width: parent.width - Theme.space4 * 2; text: "Accesos rápidos"; font.weight: Font.DemiBold }
+                            Grid {
+                                x: Theme.space4; y: 48
+                                columns: 2; spacing: Theme.space2
+                                readonly property real cw: (parent.width - Theme.space4 * 2 - spacing) / 2
+                                Repeater {
+                                    model: [
+                                        { t: "Captura", i: "camera-photo-symbolic", a: "shot" },
+                                        { t: "Grabar",  i: "media-record-symbolic", a: "rec" },
+                                        { t: "Terminal", i: "utilities-terminal-symbolic", a: "term" },
+                                        { t: "Enfoque", i: "weather-clear-night-symbolic", a: "focus" }
+                                    ]
+                                    GlassButton {
+                                        required property var modelData
+                                        width: parent.cw; height: 40; radius: Theme.radiusXs + 2
+                                        themeIcon: modelData.i; text: modelData.t
+                                        // Enfoque encendido se ve relleno (en vez de un ✓ en el texto); Grabar con su punto rojo
+                                        accent: modelData.a === "focus" && Notifs.doNotDisturb
+                                        iconTint: modelData.a === "rec" ? Theme.error : "transparent"
+                                        onClicked: {
+                                            if (modelData.a === "shot") Overlays.capture()
+                                            else if (modelData.a === "rec") Overlays.open("control")
+                                            else if (modelData.a === "term") { Overlays.close(); Quickshell.execDetached(["kitty"]) }
+                                            else Notifs.doNotDisturb = !Notifs.doNotDisturb
+                                        }
                                     }
                                 }
                             }
                         }
                     }
-
-                    Rectangle {
-                        width: parent.half; height: 150
-                        radius: Theme.radiusLg
-                        color: Theme.surfaceHigh
-                        border.width: 1; border.color: Theme.innerBorder
-                        Row {
-                            x: Theme.space4; y: Theme.space4
-                            spacing: Theme.space3
-                            Icon { themeName: Weather.icon; size: 22 }
-                            Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: Weather.place !== "" ? "Clima · " + Weather.place : "Clima"; font.weight: Font.DemiBold }
-                        }
-                        // los dos días siguientes, arriba a la derecha
-                        Row {
-                            anchors { right: parent.right; rightMargin: Theme.space4; top: parent.top; topMargin: Theme.space4 }
-                            spacing: Theme.space3
-                            Repeater {
-                                model: Weather.days.slice(1, 3)
-                                Column {
-                                    required property var modelData
-                                    spacing: 2
-                                    Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: modelData.day; color: Theme.textSecondary; font.pixelSize: Theme.labelSize - 1 }
-                                    Icon { anchors.horizontalCenter: parent.horizontalCenter; themeName: modelData.icon; size: 18 }
-                                    Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: modelData.max + "° · " + modelData.min + "°"; font.pixelSize: Theme.labelSize - 1 }
-                                }
-                            }
-                        }
-                        Column {
-                            x: Theme.space4
-                            anchors.bottom: parent.bottom; anchors.bottomMargin: Theme.space4
-                            width: parent.width - Theme.space4 * 2
-                            Txt {
-                                width: parent.width
-                                // Figma: «12° Nublado» en una línea (el estado, corto: hasta la primera coma o «en»)
-                                text: Weather.temp !== "" ? Weather.temp + " " + Weather.desc.split(/,| en /)[0] : "Sin datos del clima"
-                                font.pixelSize: Theme.titleSize + 2; font.weight: Font.Bold
-                                elide: Text.ElideRight
-                            }
-                            Txt { width: parent.width; text: Weather.temp !== "" ? Weather.range : "Se necesita conexión a internet"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
-                        }
-                    }
                 }
+                MediaCard { width: parent.width; showProgress: true; artSize: 100 }
             }
 
             // ── Rendimiento (Frame 10B) ──
@@ -511,38 +513,9 @@ OverlayWindow {
                 Txt { width: parent.width; text: "Widgets disponibles"; font.weight: Font.DemiBold; font.pixelSize: Theme.bodySize + 2 }
                 Row {
                     width: parent.width; spacing: Theme.space3
-                    // calendario del mes
-                    Rectangle {
-                        id: calc
-                        width: (parent.width - parent.spacing) / 2; height: 196; radius: Theme.radiusLg
-                        color: Theme.surfaceHigh; border.width: 1; border.color: Theme.innerBorder
-                        readonly property date now: new Date()
-                        readonly property int first: (new Date(now.getFullYear(), now.getMonth(), 1).getDay() + 6) % 7
-                        readonly property int days: new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
-                        Txt { x: Theme.space4; y: Theme.space3; width: 140; text: { const m = Qt.locale("es_CL").standaloneMonthName(calc.now.getMonth()); return m.charAt(0).toUpperCase() + m.slice(1) } font.weight: Font.DemiBold }
-                        Txt { anchors.right: parent.right; anchors.rightMargin: Theme.space4; y: Theme.space3; width: implicitWidth; text: calc.now.getFullYear(); color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
-                        Grid {
-                            x: Theme.space3; y: 38; columns: 7
-                            readonly property real cw: (calc.width - Theme.space3 * 2) / 7
-                            Repeater {
-                                model: ["L", "M", "X", "J", "V", "S", "D"]
-                                Txt { required property string modelData; width: parent.cw; height: 18; horizontalAlignment: Text.AlignHCenter; text: modelData; color: Theme.textSecondary; font.pixelSize: Theme.labelSize - 2 }
-                            }
-                            Repeater {
-                                model: calc.first + calc.days
-                                Item {
-                                    required property int index
-                                    readonly property int day: index - calc.first + 1
-                                    width: parent.cw; height: 21
-                                    Rectangle { anchors.centerIn: parent; width: 19; height: 19; radius: 10; visible: parent.day === calc.now.getDate(); color: Theme.accentPurple }
-                                    Txt { anchors.fill: parent; horizontalAlignment: Text.AlignHCenter; visible: parent.day > 0; text: parent.day; font.pixelSize: Theme.labelSize - 1; color: parent.day === calc.now.getDate() ? "white" : Theme.textPrimary }
-                                }
-                            }
-                        }
-                    }
                     // notas: las primeras tareas del widget de Tareas
                     Rectangle {
-                        width: (parent.width - parent.spacing) / 2; height: 196; radius: Theme.radiusLg
+                        width: parent.width; height: 196; radius: Theme.radiusLg
                         color: Theme.surfaceHigh; border.width: 1; border.color: Theme.innerBorder
                         // son las tareas del widget del escritorio: se titulan así y cuentan las pendientes
                         Txt { x: Theme.space4; y: Theme.space3; width: 120; text: "Tareas"; font.weight: Font.DemiBold }

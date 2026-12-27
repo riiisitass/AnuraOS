@@ -156,6 +156,9 @@ PopoverCard {
         font.weight: Font.Medium
     }
 
+    property bool copied: false
+    Timer { id: uncopy; interval: 1600; onTriggered: pop.copied = false }
+
     // ── Diagrama radial ──
     Item {
         id: diagram
@@ -221,20 +224,29 @@ PopoverCard {
         }
         Repeater {
             model: [
-                { t: () => "IP local",  v: () => pop.info.ip,     x: -1, y: -1 },
+                { t: () => pop.copied ? "Copiada" : "IP local", v: () => pop.info.ip, x: -1, y: -1, copy: true },
                 { t: () => "Velocidad", v: () => pop.info.speed,  x: 1,  y: -1 },
                 { t: () => pop.ping.indexOf("·") >= 0 ? "Latencia · pérdida" : "Latencia", v: () => pop.ping, x: -1, y: 1 },
-                { t: () => "Señal",     v: () => pop.info.signal, x: 1,  y: 1 }
+                { t: () => SystemStatus.wired ? "Tipo" : "Señal", v: () => pop.info.signal, x: 1, y: 1 }
             ]
             Rectangle {
+                id: chip
                 required property var modelData
+                readonly property bool canCopy: !!modelData.copy && pop.info.ip !== "—"
                 width: diagram.chipW
                 height: 44
                 x: diagram.c.x + modelData.x * diagram.chipDx - width / 2
                 y: diagram.c.y + modelData.y * diagram.chipDy - height / 2
                 radius: Theme.radiusXs + 2
-                color: Theme.glassElevated
+                color: chipArea.containsMouse ? Theme.surfaceHighest : Theme.surfaceHigh
                 border.width: 1; border.color: Theme.borderSpecular
+                Behavior on color { ColorAnimation { duration: Motion.fast } }
+                // la IP se copia con un clic
+                MouseArea {
+                    id: chipArea
+                    anchors.fill: parent; enabled: chip.canCopy; hoverEnabled: enabled; cursorShape: Qt.PointingHandCursor
+                    onClicked: { Quickshell.execDetached(["wl-copy", pop.info.ip]); pop.copied = true; uncopy.restart() }
+                }
                 Column {
                     id: chipCol
                     anchors.centerIn: parent
@@ -246,51 +258,13 @@ PopoverCard {
         }
     }
 
-    // ── Pestañas ──
-    Rectangle {
+    SegTabs {
         width: parent.width
-        height: 36
-        radius: Theme.radiusXs + 2
-        color: Theme.surfaceHigh
-        border.width: 1; border.color: Theme.borderSpecular
-        Row {
-            anchors.fill: parent
-            anchors.margins: 3
-            Repeater {
-                model: ["Wi-Fi", "Bluetooth"]
-                Rectangle {
-                    id: seg
-                    required property string modelData
-                    required property int index
-                    width: parent.width / 2
-                    height: parent.height
-                    radius: Theme.radiusXs
-                    // pestaña elegida: pastilla pastel tonal
-                    color: pop.tab === index ? Theme.tonalContainer : "transparent"
-                    Behavior on color { ColorAnimation { duration: Motion.fast } }
-                    // punto de estado: verde si el equipo tiene ese adaptador, gris si no
-                    Row {
-                        anchors.centerIn: parent
-                        spacing: 6
-                        Rectangle {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 6; height: 6; radius: 3
-                            readonly property bool ok: seg.index === 0 ? SystemStatus.hasWifi : SystemStatus.btAvailable
-                            color: ok ? Theme.success : Theme.textSecondary
-                            opacity: ok ? 1 : 0.6
-                        }
-                        Txt {
-                            width: implicitWidth
-                            text: seg.modelData
-                            font.weight: Font.Medium
-                            font.pixelSize: Theme.labelSize + 1
-                            color: pop.tab === seg.index ? Theme.inkOnTonal : Theme.textSecondary
-                        }
-                    }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Overlays.netTab = pop.tab = seg.index }
-                }
-            }
-        }
+        model: ["Wi-Fi", "Bluetooth"]
+        // punto verde si el equipo tiene ese adaptador, gris si no
+        dots: [SystemStatus.hasWifi, SystemStatus.btAvailable]
+        current: pop.tab
+        onPicked: i => Overlays.netTab = pop.tab = i
     }
 
     // Estado de la conexión
@@ -306,7 +280,7 @@ PopoverCard {
             width: parent.width - 50
             text: !SystemStatus.online ? "Sin conexión"
                 : SystemStatus.noInternet ? "Conectado, pero sin internet"
-                : SystemStatus.wired ? "Conectado · Cable Ethernet"
+                : SystemStatus.wired ? (SystemStatus.hasWifi ? "Conectado por cable" : "Por cable · este equipo no tiene Wi-Fi")
                 : "Conectado · " + (pop.info.security ? "Seguridad " + pop.info.security : "Red abierta")
             font.pixelSize: Theme.labelSize + 1
         }
@@ -314,14 +288,14 @@ PopoverCard {
             anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
             themeName: SystemStatus.online && !SystemStatus.noInternet ? "object-select-symbolic" : "network-offline-symbolic"
             size: 16
-            color: SystemStatus.noInternet ? Theme.warning : SystemStatus.online ? Theme.success : Theme.textSecondary
+            tinted: true; color: SystemStatus.noInternet ? Theme.warning : SystemStatus.online ? Theme.success : Theme.textSecondary
         }
     }
 
     // Redes Wi-Fi disponibles
     Txt {
         width: parent.width
-        visible: pop.tab === 0 && !SystemStatus.hasWifi
+        visible: pop.tab === 0 && !SystemStatus.hasWifi && (!SystemStatus.wired || SystemStatus.wifiWaking)
         text: SystemStatus.wifiWaking ? SystemStatus.wifiWakingText : "Este equipo no tiene adaptador Wi-Fi"
         color: Theme.textSecondary
         font.pixelSize: Theme.labelSize + 1
@@ -594,8 +568,9 @@ PopoverCard {
     Row {
         width: parent.width
         spacing: Theme.space2
-        // sin adaptador Wi-Fi no hay redes que buscar: el botón se apaga
+        // sin adaptador no hay nada que buscar: el botón no sale
         GlassButton { themeIcon: "view-refresh-symbolic"; text: "Buscar"
+            visible: pop.tab === 0 ? SystemStatus.hasWifi : SystemStatus.btAvailable
             enabled: pop.tab === 0 ? SystemStatus.hasWifi : SystemStatus.btEnabled && !pop.btSearching; opacity: enabled ? 1 : 0.4
             onClicked: pop.tab === 0 ? pop.rescan() : pop.btSearch() }
         GlassButton { visible: pop.tab === 1 && SystemStatus.btAvailable && !SystemStatus.airplane; themeIcon: "system-reboot-symbolic"

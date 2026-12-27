@@ -74,6 +74,8 @@ PopoverCard {
 
     function label(n) {
         const p = n.properties || {}
+        // sin tarjeta de sonido PipeWire inventa una salida que no suena
+        if (n.name === "auto_null") return "Sin salida de audio"
         return p["application.name"] || n.description || n.nickname || n.name
     }
     function iconFor(n) {
@@ -92,11 +94,14 @@ PopoverCard {
             anchors.centerIn: parent
             width: 136; height: 136
             readonly property real v: SystemStatus.muted ? 0 : SystemStatus.volume
+            property real drawn: v
+            // al silenciar o cambiar de golpe el anillo se vacía o llena; arrastrando sigue al puntero
+            Behavior on drawn { enabled: pop.shown && !dialArea.turning && !Prefs.lightMode; NumberAnimation { duration: Motion.ambient; easing.type: Easing.OutCubic } }
 
             Canvas {
                 id: ring
                 anchors.fill: parent
-                property real v: dial.v
+                property real v: dial.drawn
                 onVChanged: requestPaint()
                 Connections { target: Theme; function onIsDarkChanged() { ring.requestPaint() } }
                 onPaint: {
@@ -108,10 +113,7 @@ PopoverCard {
                     ctx.strokeStyle = Theme.hoverTint
                     ctx.beginPath(); ctx.arc(c, c, r, 0, Math.PI * 2); ctx.stroke()
                     if (v <= 0) return
-                    const g = ctx.createLinearGradient(0, 0, width, height)
-                    g.addColorStop(0, Theme.accentPurple)
-                    g.addColorStop(1, Theme.accentPurple)
-                    ctx.strokeStyle = g
+                    ctx.strokeStyle = Theme.accentPurple
                     ctx.beginPath()
                     ctx.arc(c, c, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, v))
                     ctx.stroke()
@@ -136,46 +138,39 @@ PopoverCard {
                 }
             }
             MouseArea {
+                id: dialArea
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
-                onClicked: SystemStatus.toggleMute()
+                // clic: silenciar; arrastrar por el anillo: girarlo como una perilla
+                property bool turning: false
+                property point from: Qt.point(0, 0)
+                onPressed: m => { turning = false; from = Qt.point(m.x, m.y) }
+                function angle(x, y) { return Math.atan2(x - width / 2, height / 2 - y) / (Math.PI * 2) }
+                property real last: 0
+                property real turned: 0
+                onPositionChanged: m => {
+                    if (!turning && Math.hypot(m.x - from.x, m.y - from.y) < 6) return
+                    // cuenta cuánto se giró desde donde se agarró: no salta al ángulo del puntero ni de 100 a 0
+                    if (!turning) { turning = true; last = angle(from.x, from.y); turned = SystemStatus.muted ? 0 : SystemStatus.volume; if (SystemStatus.muted) SystemStatus.toggleMute() }
+                    const a = angle(m.x, m.y)
+                    let d = a - last
+                    if (d > 0.5) d -= 1; else if (d < -0.5) d += 1
+                    last = a
+                    turned = Math.max(0, Math.min(1, turned + d))
+                    SystemStatus.setVolume(turned)
+                }
+                onReleased: { if (!turning) SystemStatus.toggleMute(); turning = false }
+                onCanceled: turning = false
                 StepWheel { onStep: dir => SystemStatus.setVolume(Math.max(0, Math.min(1, SystemStatus.volume + dir * 0.05))) }
             }
         }
     }
 
-    // ── Pestañas ──
-    Rectangle {
+    SegTabs {
         width: parent.width
-        height: 36
-        radius: Theme.radiusXs + 2
-        color: Theme.surfaceHigh
-        border.width: 1; border.color: Theme.borderSpecular
-        Row {
-            anchors.fill: parent
-            anchors.margins: 3
-            Repeater {
-                model: ["Salidas", "Entradas", "Apps"]
-                Rectangle {
-                    id: seg
-                    required property string modelData
-                    required property int index
-                    width: parent.width / 3
-                    height: parent.height
-                    radius: Theme.radiusXs
-                    color: pop.tab === index ? Theme.tonalContainer : "transparent"
-                    Behavior on color { ColorAnimation { duration: Motion.fast } }
-                    Txt {
-                        anchors.centerIn: parent; width: implicitWidth
-                        text: seg.modelData
-                        font.weight: Font.Medium
-                        font.pixelSize: Theme.labelSize + 1
-                        color: pop.tab === seg.index ? Theme.inkOnTonal : Theme.textSecondary
-                    }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { pop.picked = true; pop.tab = seg.index } }
-                }
-            }
-        }
+        model: ["Salidas", "Entradas", "Apps"]
+        current: pop.tab
+        onPicked: i => { pop.picked = true; pop.tab = i }
     }
 
     // estado vacío con ícono y una pista de qué aparecerá aquí
@@ -214,6 +209,15 @@ PopoverCard {
             color: row.isDefault ? Theme.tonalContainer : Theme.hoverTint
             border.width: 1
             border.color: "transparent"
+            readonly property bool choosable: pop.tab < 2 && !row.isDefault
+            readonly property color ink: row.isDefault ? Theme.inkOnTonal : Theme.textPrimary
+            function choose() {
+                if (pop.tab === 0) Pipewire.preferredDefaultAudioSink = row.modelData
+                else if (pop.tab === 1) Pipewire.preferredDefaultAudioSource = row.modelData
+            }
+            Behavior on color { ColorAnimation { duration: Motion.fast } }
+            // toda la fila la elige, no solo el nombre (el deslizador y el silencio van encima)
+            MouseArea { anchors.fill: parent; enabled: row.choosable; cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: row.choose() }
 
             Icon {
                 id: ri
@@ -224,16 +228,23 @@ PopoverCard {
             Column {
                 anchors { left: ri.right; leftMargin: Theme.space3; right: mute.left; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
                 spacing: 2
-                Txt {
-                    width: parent.width
-                    text: pop.label(row.modelData)
-                    font.weight: Font.Medium
-                    MouseArea {
-                        anchors.fill: parent
-                        enabled: pop.tab < 2 && !row.isDefault
-                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                        onClicked: pop.tab === 0 ? (Pipewire.preferredDefaultAudioSink = row.modelData)
-                                                 : (Pipewire.preferredDefaultAudioSource = row.modelData)
+                Item {
+                    width: parent.width; height: name.implicitHeight
+                    Txt {
+                        id: name
+                        width: Math.min(implicitWidth, parent.width - pct.width - (used.visible ? 20 : 0) - Theme.space2)
+                        text: pop.label(row.modelData); color: row.ink
+                        font.weight: Font.Medium; elide: Text.ElideRight
+                    }
+                    Icon { id: used; visible: row.isDefault && pop.rows.length > 1; anchors { left: name.right; leftMargin: Theme.space1; verticalCenter: parent.verticalCenter }
+                           themeName: "object-select-symbolic"; size: 14; tinted: true; color: Theme.inkOnTonal }
+                    Txt {
+                        id: pct
+                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                        width: implicitWidth
+                        text: row.modelData.audio.muted ? "Silencio" : Math.round(row.modelData.audio.volume * 100) + "%"
+                        color: row.isDefault ? Theme.inkOnTonal : Theme.textSecondary
+                        font.pixelSize: Theme.labelSize; font.features: { "tnum": 1 }
                     }
                 }
                 // por dónde suena la app (con dos o más salidas): clic la pasa a la siguiente
@@ -259,18 +270,20 @@ PopoverCard {
                 QSlider {
                     width: parent.width
                     implicitHeight: 20
+                    label: "Volumen de " + pop.label(row.modelData)
                     value: row.modelData.audio.muted ? 0 : row.modelData.audio.volume
                     onMoved: v => { row.modelData.audio.muted = false; row.modelData.audio.volume = v }
                 }
             }
             IslandButton {
                 id: mute
+                label: (row.modelData.audio.muted ? "Activar " : "Silenciar ") + pop.label(row.modelData)
                 anchors { right: parent.right; rightMargin: Theme.space1; verticalCenter: parent.verticalCenter }
                 onClicked: row.modelData.audio.muted = !row.modelData.audio.muted
                 Icon {
                     size: 14
                     themeName: row.modelData.audio.muted ? "audio-volume-muted-symbolic" : "audio-volume-high-symbolic"
-                    color: row.modelData.audio.muted ? Theme.error : Theme.textSecondary
+                    tinted: true; color: row.modelData.audio.muted ? Theme.error : row.isDefault ? Theme.inkOnTonal : Theme.textSecondary
                 }
             }
         }
@@ -286,7 +299,7 @@ PopoverCard {
         Column {
             anchors { left: nsIcon.right; leftMargin: Theme.space3; right: nsSwitch.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
             Txt { width: parent.width; text: "Micrófono sin ruido"; font.weight: Font.Medium }
-            Txt { width: parent.width; text: "Quita ventilador, teclado y eco en llamadas"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+            Txt { width: parent.width; text: "Quita ventilador y teclado en llamadas"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
         }
         Switch {
             id: nsSwitch; label: "Micrófono sin ruido"
