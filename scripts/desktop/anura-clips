@@ -2,6 +2,8 @@
 # AnuraOS · Clips: lista, recorta y achica los videos de Vídeos › Clips (Alt+F10) y Vídeos › Grabaciones.
 #   anura-clips lista                          una línea JSON por video, el más nuevo primero
 #   anura-clips tira <video>                   diez cuadros del video en una sola imagen, para la línea de tiempo
+#   anura-clips nombrar <video> <nombre>       le cambia el nombre (nunca pisa otro archivo)
+#   anura-clips restaurar <video>              lo saca de la papelera
 #   anura-clips recortar <video> <desde> <hasta>   copia ese tramo sin recodificar (instantáneo, misma calidad)
 #   anura-clips discord  <video> <desde> <hasta>   lo deja en menos de 10 MB, con la gráfica si puede (escribe «avance 0-100»)
 # Los dos últimos terminan con «ok <archivo>» o «error <motivo>». El original nunca se toca.
@@ -83,18 +85,46 @@ def tira(f, n=10):
     if not m:
         sys.exit(1)
     os.makedirs(CACHE, exist_ok=True)
-    fin = os.path.join(CACHE, hashlib.sha1(f"{f}|{e.st_mtime}|{e.st_size}".encode()).hexdigest() + ".tira.jpg")
+    fin = os.path.join(CACHE, hashlib.sha1(f"{f}|{e.st_mtime}|{e.st_size}".encode()).hexdigest() + ".tira3.jpg")
     if not os.path.exists(fin):
         with tempfile.TemporaryDirectory(prefix="anura-tira-") as tmp:
             for i in range(n):
                 subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{m[0] * (i + 0.5) / n:.3f}", "-i", f, "-frames:v", "1",
-                                "-vf", "scale=160:90:force_original_aspect_ratio=increase,crop=160:90", "-q:v", "4", os.path.join(tmp, f"{i}.jpg")],
+                                "-vf", "scale=320:180:force_original_aspect_ratio=increase,crop=320:180", "-q:v", "4", os.path.join(tmp, f"{i}.jpg")],
                                stdin=subprocess.DEVNULL)
+                # cerca del final puede no haber otro cuadro: se repite el anterior en vez de dejar un hueco negro
+                if i and not os.path.exists(os.path.join(tmp, f"{i}.jpg")) and os.path.exists(os.path.join(tmp, f"{i - 1}.jpg")):
+                    shutil.copy(os.path.join(tmp, f"{i - 1}.jpg"), os.path.join(tmp, f"{i}.jpg"))
             if subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", os.path.join(tmp, "%d.jpg"), "-vf", f"tile={n}x1", "-frames:v", "1", "-q:v", "4",
                                os.path.join(tmp, "t.jpg")], stdin=subprocess.DEVNULL).returncode:
                 sys.exit(1)
             shutil.move(os.path.join(tmp, "t.jpg"), fin)
     di(fin)
+
+
+def nombrar(f, nombre):
+    nombre = " ".join("".join(" " if c in "/\\\0\n\r\t" else c for c in nombre).split()).lstrip(".")
+    if not nombre:
+        salir("Escribe un nombre")
+    ext = os.path.splitext(f)[1]
+    if len((nombre + ext).encode()) > 240:
+        salir("El nombre es demasiado largo")
+    fin = os.path.join(os.path.dirname(f), nombre + ext)
+    if fin != f:
+        if os.path.lexists(fin):
+            salir("Ya hay un video con ese nombre")
+        os.rename(f, fin)
+    di("ok " + fin)
+
+
+def restaurar(f):
+    if os.path.lexists(f):
+        salir("Ya hay un video con ese nombre")
+    r = subprocess.run(["gio", "trash", "--list"], capture_output=True, text=True).stdout
+    u = [l.split("\t")[0] for l in r.splitlines() if "\t" in l and l.split("\t", 1)[1] == f]
+    if not u or subprocess.run(["gio", "trash", "--restore", u[-1]]).returncode:
+        salir("Ya no está en la papelera")
+    di("ok " + f)
 
 
 def libre(f, sufijo, ext=".mp4"):
@@ -224,6 +254,14 @@ if len(sys.argv) == 2 and sys.argv[1] == "lista":
     lista()
 elif len(sys.argv) == 3 and sys.argv[1] == "tira":
     tira(os.path.abspath(sys.argv[2]))
+elif len(sys.argv) == 4 and sys.argv[1] == "nombrar":
+    try:
+        nombrar(os.path.abspath(sys.argv[2]), sys.argv[3])
+    except OSError as e:
+        print(e, file=sys.stderr)
+        salir("No se pudo cambiar el nombre")
+elif len(sys.argv) == 3 and sys.argv[1] == "restaurar":
+    restaurar(os.path.abspath(sys.argv[2]))
 elif len(sys.argv) == 5 and sys.argv[1] in ("recortar", "discord"):
     try:
         {"recortar": recortar, "discord": lambda: achicar(LIMITE, "Discord")}[sys.argv[1]]()
@@ -237,5 +275,5 @@ elif len(sys.argv) == 7 and sys.argv[1] == "achicar":     # lo usa anura-convert
         print(e, file=sys.stderr)
         salir("No se pudo guardar (¿queda espacio en el disco?)")
 else:
-    print("uso: anura-clips lista | tira <video> | recortar <video> <desde> <hasta> | discord <video> <desde> <hasta> | achicar <video> <desde> <hasta> <MB> <sufijo>", file=sys.stderr)
+    print("uso: anura-clips lista | tira <video> | nombrar <video> <nombre> | restaurar <video> | recortar <video> <desde> <hasta> | discord <video> <desde> <hasta> | achicar <video> <desde> <hasta> <MB> <sufijo>", file=sys.stderr)
     sys.exit(2)

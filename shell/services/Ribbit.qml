@@ -930,8 +930,8 @@ Singleton {
     function help() {
         _tour = 0
         _chips = [0, 1, 2, 3].map(i => examples(Actions.groups[i])[0]).concat(["Más ideas"])
-        return "Pídemelo con tus palabras. Al instante puedo:\n\n**Cambiar tu equipo:** " + (SystemStatus.hasBacklight ? "brillo, " : "") + "volumen, modo oscuro, Wi-Fi, fondo.\n\n**Organizarte:** recordatorios, temporizadores, notas y tareas.\n\n"
-             + "**Abrir y buscar:** apps, carpetas, páginas y capturas.\n\n**Contarte:** clima, batería, espacio y cuentas."
+        return "Pídemelo con tus palabras. Al instante puedo:\n\n**Ajustes:** " + (SystemStatus.hasBacklight ? "brillo, " : "") + "volumen, modo oscuro.\n\n**Tu día:** recordatorios, notas y tareas.\n\n"
+             + "**Abrir:** apps, carpetas y páginas.\n\n**Contarte:** clima, espacio y cuentas."
              + (online || engine ? "\n\nY además conversar, resumir y leer tus archivos." : "\n\nPara conversar y leer tus archivos me falta mi motor de IA.")
     }
     readonly property string offlineActions: "motor|" + Actions.say(["¿Qué puedes hacer?"])
