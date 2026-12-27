@@ -167,8 +167,8 @@ PopoverCard {
     Txt {
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width - 160
-        text: pop.query.trim() ? (pop.shown.length ? pop.shown.length + " resultados" : "Nada con «" + pop.query.trim() + "»")
-            : pop.tab === 0 ? (pop.recent.length ? "Recientes" : "Aún no usas emojis: aquí quedarán los últimos")
+        text: pop.query.trim() ? (pop.shown.length ? pop.shown.length + " resultados" : "Sin resultados para «" + pop.query.trim() + "»")
+            : pop.tab === 0 ? (pop.recent.length ? "Recientes" : "Los emojis que uses aparecerán aquí")
             : pop.groups[pop.tab - 1]?.g ?? ""
         color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight
     }
@@ -182,7 +182,7 @@ PopoverCard {
         visible: grid.count === 0
         spacing: Theme.space2
         Icon { anchors.horizontalCenter: parent.horizontalCenter; themeName: pop.query.trim() ? "system-search-symbolic" : "document-open-recent-symbolic"; size: 28; opacity: 0.5 }
-        Txt { width: implicitWidth; anchors.horizontalCenter: parent.horizontalCenter; color: Theme.textSecondary; text: pop.query.trim() ? "Prueba con otra palabra" : "Elige uno y aparecerá aquí" }
+        Txt { width: implicitWidth; anchors.horizontalCenter: parent.horizontalCenter; color: Theme.textSecondary; text: pop.query.trim() ? "Prueba con otra palabra" : "Los emojis que elijas aparecerán aquí" }
     }
     GridView {
         id: grid
@@ -228,7 +228,7 @@ PopoverCard {
             anchors { left: bigBox.visible ? bigBox.right : parent.left; leftMargin: bigBox.visible ? Theme.space3 : 0; right: parent.right; verticalCenter: parent.verticalCenter }
             spacing: 2
             Txt { visible: !!parent.parent.cur; width: parent.width; text: parent.parent.cur?.[1] ?? ""; font.weight: Font.DemiBold; elide: Text.ElideRight }
-            Txt { width: parent.width; text: "Enter pega · Mayús+Enter solo copia · Tab cambia de grupo"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
+            Txt { width: parent.width; text: "Enter pega · Mayús+Enter copia · Tab cambia de grupo"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
         }
     }
 }

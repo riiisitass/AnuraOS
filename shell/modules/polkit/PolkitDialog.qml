@@ -37,10 +37,10 @@ Scope {
     // para qué se pide, en palabras simples. Una orden se muestra siempre con su ruta: es lo que se va a permitir
     function reason(m) {
         const run = m.match(/^Authentication is needed to run [`'"](.+)['"] as (?:the super user|user (.+))$/)
-        if (run) return "Un programa quiere abrir esto como " + (run[2] || "administrador") + ":"
+        if (run) return "Un programa solicita abrir este elemento como " + (run[2] || "administrador") + ":"
         const es = m.match(/^Se (?:requiere|necesita) (?:autenticación|autenticarse|tu contraseña) para (?:para )?(.+)$/i)
         if (es) return "Para " + es[1]
-        return m || "Una aplicación quiere hacer cambios en el equipo"
+        return m || "Una aplicación solicita realizar cambios en el equipo"
     }
     readonly property string order: ((flow?.message ?? "").match(/^Authentication is needed to run [`'"](.+)['"] as /) ?? ["", ""])[1]
     function checkCaps() { capsLater.restart() }
@@ -184,7 +184,7 @@ Scope {
                 // siempre ocupa su línea: al fallar, el cuadro crecía y los botones se corrían bajo el puntero
                 horizontalAlignment: Text.AlignHCenter
                 readonly property string note: Overlays.authNote(win.flow?.supplementaryMessage ?? "")
-                text: win.busy ? "Comprobando…" : note || (win.wrong ? "Contraseña incorrecta. Inténtalo de nuevo." : win.caps ? "Bloq Mayús está activado" : win.isMe ? "Es la misma con la que entras al equipo" : "Pídesela a quien administra el equipo")
+                text: win.busy ? "Comprobando…" : note || (win.wrong ? "Contraseña incorrecta. Inténtalo de nuevo." : win.caps ? "Bloq Mayús está activado" : win.isMe ? "Usa la contraseña de inicio de sesión" : "Solicítala al administrador del equipo")
                 color: win.busy ? Theme.textSecondary : win.wrong || win.flow?.supplementaryIsError ? Theme.errorInk : win.caps ? Theme.warningInk : Theme.textSecondary
                 font.pixelSize: Theme.labelSize + 1
             }

@@ -58,7 +58,7 @@ OverlayWindow {
             const n = ssid
             SystemStatus.joining = ""
             if ((code === 10 || code === 11) && win.open) SystemStatus.typeKey(n)
-            else if (code === 10 || code === 11) Notifs.toast("Falta la contraseña", "Escríbela en el panel de Red para conectarte a " + n, "network-wireless-offline-symbolic",
+            else if (code === 10 || code === 11) Notifs.toast("Se requiere la contraseña", "Escríbela en el panel de Red para conectarte a " + n, "network-wireless-offline-symbolic",
                                                               { actions: [{ t: "Escribirla", a: () => SystemStatus.typeKey(n) }], tap: () => SystemStatus.typeKey(n) })
             else if (code !== 0) Notifs.toast("No se pudo conectar", ssid + " no respondió", "network-wireless-offline-symbolic")
             wifiList.running = true
@@ -297,7 +297,7 @@ OverlayWindow {
                         }
                         Txt { visible: sub.kind === "wifi" && win.wifiNets.length === 0; width: parent.width; topPadding: Theme.space2; bottomPadding: Theme.space2
                               horizontalAlignment: Text.AlignHCenter; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
-                              text: SystemStatus.wifiWaking ? SystemStatus.wifiWakingText : !SystemStatus.wifiEnabled || SystemStatus.airplane ? "El Wi-Fi está apagado" : wifiList.running ? "Buscando redes…" : "No hay redes a la vista" }
+                              text: SystemStatus.wifiWaking ? SystemStatus.wifiWakingText : !SystemStatus.wifiEnabled || SystemStatus.airplane ? "Wi-Fi desactivado" : wifiList.running ? "Buscando redes…" : "No se encontraron redes" }
 
                         // Bluetooth: emparejados (clic conecta o desconecta)
                         Repeater {
@@ -468,7 +468,7 @@ OverlayWindow {
                 Txt {
                     id: clearBtn
                     anchors.centerIn: parent
-                    text: "Limpiar todo"
+                    text: "Borrar todo"
                     color: Theme.isDark ? Theme.accentCyan : Theme.accentSolid
                     font.weight: Font.Medium
                 }
@@ -656,7 +656,7 @@ OverlayWindow {
                               text: (n.modelData.appName && n.modelData.appName !== "notify-send" && n.modelData.appName !== n.modelData.summary ? n.modelData.appName + " · " : "") + Notifs.ago(n.modelData) + (clock.tick ? "" : ""); color: Theme.textSecondary; font.pixelSize: Theme.labelSize; font.features: { "tnum": 1 } }
                         // silenciar la app que la mandó (aparece al pasar el mouse)
                         IslandButton { id: nm; width: nHover.hovered && n.modelData.appName ? 24 : 0; visible: width > 0; height: 24; padding: 5
-                            onClicked: { Notifs.toggleMute(n.modelData.appName); Notifs.toast("«" + n.modelData.appName + "» silenciada", "Sus avisos esperan aquí. Se reactiva en Personalizar › Notificaciones", "notifications-disabled-symbolic") }
+                            onClicked: { Notifs.toggleMute(n.modelData.appName); Notifs.toast("«" + n.modelData.appName + "» silenciada", "Las notificaciones silenciadas se guardan aquí. Se configura en Personalizar › Notificaciones", "notifications-disabled-symbolic") }
                             Icon { themeName: "notifications-disabled-symbolic"; size: 12; color: Theme.textSecondary } }
                         IslandButton { id: nx; width: nHover.hovered ? 24 : 0; visible: width > 0; height: 24; padding: 5; onClicked: leave.start(); Icon { name: "close"; size: 12; color: Theme.textSecondary } }
                     }

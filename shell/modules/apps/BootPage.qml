@@ -47,7 +47,7 @@ Column {
         const l = [{ v: "original", t: "Original" }, { v: walls + "/lago-noche.jpg", t: "Lago" }, { v: walls + "/ondas-noche.jpg", t: "Ondas" }, { v: walls + "/horizonte-noche.jpg", t: "Horizonte" }]
         const base = Wallpaper.baseName(own)
         if (!["lago-noche", "ondas-noche", "horizonte-noche"].includes(base)) l.push({ v: own, t: "Tu fondo" })
-        if (pick.fondo !== "original" && !l.some(s => s.v === pick.fondo)) l.push({ v: pick.fondo, t: "El de ahora" })
+        if (pick.fondo !== "original" && !l.some(s => s.v === pick.fondo)) l.push({ v: pick.fondo, t: "Actual" })
         return l
     }
     function art(v) { return v === "original" ? Qt.resolvedUrl("../../assets/arranque-fondo.jpg") : Paths.url(v) }
@@ -73,7 +73,7 @@ Column {
             id: head
             width: parent.width - acts.width - Theme.space4; spacing: 4
             Txt { width: parent.width; text: "Arranque"; font.pixelSize: 30; font.weight: Font.Bold }
-            Txt { width: parent.width; text: page.changes.length && !page.live ? "Al aplicar se pide tu contraseña. El menú se ve la próxima vez que enciendas." : "El menú que sale al encender y la terminal de texto."; color: Theme.textSecondary }
+            Txt { width: parent.width; text: page.changes.length && !page.live ? "Se requiere tu contraseña para aplicar los cambios. El menú se mostrará en el próximo inicio." : "Configura el menú de inicio del equipo y la terminal de texto."; color: Theme.textSecondary }
         }
         // arriba y no al final: se ve siempre junto a la vista previa
         Row {
@@ -82,7 +82,7 @@ Column {
             spacing: Theme.space2
             visible: !page.live
             GlassButton { visible: page.changes.length > 0 && !page.busy; text: "Descartar"; onClicked: page.pick = page.saved }
-            GlassButton { visible: page.changes.length === 0 && !page.factory && !page.busy; text: "Volver al original"; onClicked: StoreTask.styleBoot(["restaurar"]) }
+            GlassButton { visible: page.changes.length === 0 && !page.factory && !page.busy; text: "Restablecer valores predeterminados"; onClicked: StoreTask.styleBoot(["restaurar"]) }
             GlassButton {
                 primary: true; enabled: page.changes.length > 0 && !page.busy; opacity: enabled || page.busy ? 1 : 0.45
                 text: page.busy ? "Aplicando…" : "Aplicar"
@@ -95,7 +95,7 @@ Column {
         width: parent.width; height: 48; radius: Theme.radiusMd; color: Theme.cardFill
         Icon { id: li; x: Theme.space4; anchors.verticalCenter: parent.verticalCenter; themeName: "dialog-information-symbolic"; size: 18 }
         Txt { anchors { left: li.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
-              text: "Estás probando AnuraOS desde el USB: esto se aplica cuando lo instales." }
+              text: "Estas opciones estarán disponibles después de instalar AnuraOS." }
     }
 
     // ════ Menú de arranque ════
@@ -177,7 +177,7 @@ Column {
                     }
                 }
             }
-            Txt { text: "Espera antes de iniciar solo"; color: Theme.textSecondary }
+            Txt { text: "Tiempo de espera antes de iniciar"; color: Theme.textSecondary }
             Row {
                 spacing: Theme.space2
                 Repeater {
@@ -246,7 +246,7 @@ Column {
                 }
             }
             Txt { width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 2; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1
-                  text: "Se abre con Ctrl + Alt + F3, por si el escritorio falla." }
+                  text: "Se abre con Ctrl + Alt + F3 si el escritorio no responde." }
         }
     }
 

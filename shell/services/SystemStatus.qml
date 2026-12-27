@@ -48,8 +48,8 @@ Singleton {
                 if (reason !== ConnectionFailReason.NoSecrets || root.joining === n || root.badKey === n) return
                 root.badKey = n
                 if (Overlays.active === "network") return      // ya se ve en la lista
-                Notifs.toast("¿Cambió la clave del Wi-Fi?", n + " ya no acepta la contraseña guardada", "network-wireless-offline-symbolic",
-                             { actions: [{ t: "Escribir la nueva", a: () => root.typeKey(n) }], tap: () => root.typeKey(n) })
+                Notifs.toast("Contraseña de Wi-Fi no válida", n + " ya no acepta la contraseña guardada", "network-wireless-offline-symbolic",
+                             { actions: [{ t: "Escribir contraseña", a: () => root.typeKey(n) }], tap: () => root.typeKey(n) })
             }
         }
     }
@@ -59,7 +59,7 @@ Singleton {
     // encender también sale del modo avión, espera a que vuelva la tarjeta, busca redes y reconecta la guardada
     readonly property bool wifiWaking: wifiOn.running      // «Encendiendo…» en los paneles
     readonly property bool wifiRestarting: wifiOn.running && wifiOn.mode === "reiniciar"
-    readonly property string wifiWakingText: wifiRestarting ? "Reiniciando el Wi-Fi…" : "Encendiendo el Wi-Fi…"
+    readonly property string wifiWakingText: wifiRestarting ? "Reiniciando el Wi-Fi…" : "Activando el Wi-Fi…"
     // una línea de «nmcli -t» en sus campos («\\:» es un dos puntos del nombre). A mano: el motor de Qt no
     // separa con (?<!…) y la línea entera quedaba en un solo campo, así que nunca aparecía ninguna red
     function nmFields(line) {
@@ -84,7 +84,7 @@ Singleton {
         property string mode: "encender"
         command: ["anura-wifi", mode]
         onExited: code => {
-            if (mode === "reiniciar" && code !== 0) Notifs.toast("No se pudo reiniciar el Wi-Fi", "Reinicia el equipo si sigues sin ver redes", "network-wireless-offline-symbolic")
+            if (mode === "reiniciar" && code !== 0) Notifs.toast("No se pudo reiniciar el Wi-Fi", "Reinicia el equipo si las redes no aparecen", "network-wireless-offline-symbolic")
             mode = "encender"; root.wifiReady()
         }
     }
@@ -142,8 +142,8 @@ Singleton {
     property bool caffeine: false
     function setCaffeine(on) {
         caffeine = on
-        Notifs.toast(on ? "Mantener activo: encendido" : "Mantener activo: apagado",
-                     on ? "La pantalla no se apagará ni se bloqueará sola" : "La pantalla vuelve a apagarse sola", "")
+        Notifs.toast(on ? "Mantener activo: activado" : "Mantener activo: desactivado",
+                     on ? "La pantalla no se apagará ni se bloqueará automáticamente" : "La pantalla volverá a apagarse automáticamente", "")
     }
     // termina junto con el shell aunque este se caiga
     Process {
@@ -191,9 +191,9 @@ Singleton {
         if (btRestarting) return
         btRestarting = true
         Notifs.run(["sh", "-c", "rfkill block bluetooth && sleep 2 && rfkill unblock bluetooth && sleep 2"], null,
-            ["No se pudo reiniciar el Bluetooth", "Reinicia el equipo si sigue sin responder", "bluetooth-disabled-symbolic"],
+            ["No se pudo reiniciar el Bluetooth", "Reinicia el equipo si el problema continúa", "bluetooth-disabled-symbolic"],
             ok => { btRestarting = false; setBluetooth(true)
-                    if (ok) Notifs.toast("Bluetooth reiniciado", "Tus dispositivos se conectan solos o con un toque", "bluetooth-active-symbolic") })
+                    if (ok) Notifs.toast("Bluetooth reiniciado", "Los dispositivos se conectarán automáticamente o desde el panel", "bluetooth-active-symbolic") })
     }
 
     // ── Modo avión: corta todas las radios (Wi-Fi, Bluetooth, celular) con rfkill; al salir vuelven ──
@@ -204,11 +204,11 @@ Singleton {
         airplane = on
         if (!on) {
             wifiOn.running = true
-            Notifs.toast("Modo avión desactivado", "Wi-Fi y Bluetooth vuelven a encenderse", "airplane-mode-symbolic")
+            Notifs.toast("Modo avión desactivado", "Se activaron Wi-Fi y Bluetooth", "airplane-mode-symbolic")
             return
         }
-        Notifs.run(["anura-wifi", "avion", "on"], ["Modo avión activado", "Wi-Fi y Bluetooth apagados", "airplane-mode-symbolic"],
-                   ["No se pudo activar el modo avión", "Las radios siguen encendidas", "dialog-warning-symbolic"], () => rfState.running = true)
+        Notifs.run(["anura-wifi", "avion", "on"], ["Modo avión activado", "Wi-Fi y Bluetooth desactivados", "airplane-mode-symbolic"],
+                   ["No se pudo activar el modo avión", "Wi-Fi y Bluetooth siguen activados", "dialog-warning-symbolic"], () => rfState.running = true)
     }
     // El estado sale siempre de rfkill y se vuelve a leer con cada cambio («rfkill event» duerme hasta que pasa algo).
     // Antes se leía una vez al arrancar: si la tarjeta Wi-Fi aparecía después, «Modo avión» quedaba encendido.
@@ -250,9 +250,9 @@ Singleton {
             + 'for i in $(seq 20); do sleep 0.5; pactl set-default-source anura-mic-limpio 2>/dev/null && exit 0; done; '
             + 'rm -f "$f"; systemctl --user restart pipewire.service; exit 1',
             "sin-ruido", _noiseConf, on ? "1" : "0", conf],
-            on ? ["Micrófono sin ruido", "Ya filtra el ruido y el eco en llamadas y grabaciones", "audio-input-microphone-symbolic"]
-               : ["Micrófono normal", "Se quitó el filtro de ruido", "audio-input-microphone-symbolic"],
-            ["No se pudo cambiar el micrófono", "El filtro de ruido no arrancó: quedó el micrófono de siempre", "dialog-warning-symbolic"],
+            on ? ["Micrófono sin ruido", "Reduce el ruido y el eco en llamadas y grabaciones", "audio-input-microphone-symbolic"]
+               : ["Micrófono normal", "Se desactivó el filtro de ruido", "audio-input-microphone-symbolic"],
+            ["No se pudo cambiar el micrófono", "No se pudo iniciar el filtro de ruido. Se restauró el micrófono anterior", "dialog-warning-symbolic"],
             ok => { if (!ok) root.noiseSuppress = false })
     }
     Process {
@@ -371,17 +371,17 @@ Singleton {
         command: ["sh", "-c", 'command -v wf-recorder >/dev/null || { echo falta; exit 9; }; d=$(xdg-user-dir VIDEOS 2>/dev/null); [ -d "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Vídeos"; d="$d/Grabaciones"; mkdir -p "$d"; f="$d/Grabación $(date "+%Y-%m-%d a las %H.%M.%S").mp4"; echo "$f"; exec wf-recorder ${1:+-o "$1"} -f "$f" >/dev/null 2>&1', "grabar", root._recOn]
         stdout: SplitParser { onRead: l => { if (l !== "falta") root.recFile = l } }
         onExited: code => {
-            if (code === 9) { Notifs.toast("Falta wf-recorder", "Instálalo para grabar la pantalla", "dialog-warning-symbolic"); return }
+            if (code === 9) { Notifs.toast("Falta wf-recorder", "Se requiere para grabar la pantalla", "dialog-warning-symbolic"); return }
             const f = root.recFile
             if (!f) return
             root.recFile = ""
             // 0 = detenida a propósito; otro código, el grabador se cayó o no pudo empezar
-            if (code !== 0) { Notifs.toast("La grabación se detuvo sola", "No se pudo grabar la pantalla; revisa el espacio en disco y vuelve a intentarlo", "dialog-warning-symbolic"); return }
+            if (code !== 0) { Notifs.toast("La grabación se detuvo", "No se pudo grabar la pantalla. Comprueba el espacio en disco e inténtalo de nuevo", "dialog-warning-symbolic"); return }
             const secs = Math.round((Date.now() - root.recStart) / 1000)
             Notifs.toast("Grabación guardada", "Vídeos › Grabaciones · " + Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0"), "media-record-symbolic",
                 { tap: () => Quickshell.execDetached(["xdg-open", f]),
                   actions: [{ t: "Ver", a: () => Quickshell.execDetached(["xdg-open", f]) },
-                            { t: "Mostrar en la carpeta", a: () => Paths.reveal(f) }] })
+                            { t: "Mostrar en su carpeta", a: () => Paths.reveal(f) }] })
         }
     }
 
@@ -419,8 +419,8 @@ Singleton {
             // se cayó enseguida: la gráfica o el sistema no lo permiten; se apaga y se dice por qué
             if (Date.now() - root._replayStart < 8000) {
                 Prefs.set("replay", false)
-                const why = code === 9 ? "Falta gpu-screen-recorder: instálalo desde la Tienda"
-                          : /llvmpipe|opengl/i.test(root._replayErr) ? "Necesita una gráfica con controlador (no funciona en máquinas virtuales)"
+                const why = code === 9 ? "Se requiere gpu-screen-recorder. Instálalo desde la Tienda"
+                          : /llvmpipe|opengl/i.test(root._replayErr) ? "Requiere una gráfica con controlador. No está disponible en máquinas virtuales"
                           : (root._replayErr || "La gráfica no permite grabar en segundo plano")
                 Notifs.toast("Repetición no disponible", why, "dialog-warning-symbolic")
             } else replayRetry.restart()    // se cayó después de un rato: se vuelve a encender
@@ -428,7 +428,7 @@ Singleton {
     }
     function saveReplay() {
         if (!replay.running) {
-            Notifs.toast("Repetición apagada", "Actívala para guardar los últimos 30 s con Alt+F10", "media-record-symbolic",
+            Notifs.toast("Repetición desactivada", "Actívala para guardar los últimos 30 s con Alt+F10", "media-record-symbolic",
                 { actions: [{ t: "Activar", a: () => Prefs.set("replay", true) }] })
             return
         }
@@ -447,11 +447,11 @@ Singleton {
         onExited: code => {
             const f = replaySave.file
             replaySave.file = ""
-            if (code !== 0 || !f) { Notifs.toast("No se pudo guardar el clip", "Vuelve a intentarlo en unos segundos", "dialog-warning-symbolic"); return }
+            if (code !== 0 || !f) { Notifs.toast("No se pudo guardar el clip", "Inténtalo de nuevo en unos segundos", "dialog-warning-symbolic"); return }
             Notifs.toast("Clip guardado", "Vídeos › Clips · últimos 30 s", "media-record-symbolic",
                 { tap: () => Overlays.app("clips", f),
                   actions: [{ t: "Ver y recortar", a: () => Overlays.app("clips", f) },
-                            { t: "Mostrar en la carpeta", a: () => Paths.reveal(f) }] })
+                            { t: "Mostrar en su carpeta", a: () => Paths.reveal(f) }] })
         }
     }
 
@@ -489,8 +489,8 @@ Singleton {
             + 'ribbit doctor --tsv 2>/dev/null | awk -F"\\t" \'{ e = $1 == "ok" ? "[ok]  " : $1 == "warn" && $3 ~ /^no aplica/ ? "[n/a] " : $1 == "warn" ? "[aviso]" : "[error]"; print e " " $2 ": " $3 }\'; } '
             + '| sed -E -e "s/\\b$(id -un)\\b/usuario/g" -e "s/\\b$(cat /etc/hostname 2>/dev/null || echo zzzz)\\b/equipo/g" '
             + '-e "s/([0-9]{1,3}\\.){3}[0-9]{1,3}/x.x.x.x/g" -e "s/([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}/xx:xx:xx:xx:xx:xx/g" | { t=$(cat); [ -n "$t" ] && printf "%s\\n" "$t" | wl-copy; }'],
-            ["Diagnóstico copiado", "Sin tu usuario, nombre de equipo ni direcciones · pégalo al pedir ayuda", "edit-copy-symbolic"],
-            ["No se pudo copiar el diagnóstico", "Vuelve a intentarlo"])
+            ["Diagnóstico copiado", "No incluye tu usuario, el nombre del equipo ni direcciones · pégalo al solicitar ayuda", "edit-copy-symbolic"],
+            ["No se pudo copiar el diagnóstico", "Inténtalo de nuevo"])
     }
     function setGameMode(on) {
         if (on === gameMode) return
@@ -632,7 +632,7 @@ Singleton {
         if (!root._hotSince) root._hotSince = Date.now()
         if (Date.now() - root._hotSince >= 40000 && Date.now() - root._hotWarned > 600000) {
             root._hotWarned = Date.now()
-            Notifs.toast("El equipo está muy caliente", t + " °C hace más de 30 s. Revisa que las rejillas no estén tapadas o limpia el polvo", "temperature-symbolic", { urgent: true })
+            Notifs.toast("Temperatura del equipo elevada", t + " °C durante más de 30 s. Comprueba que las rejillas de ventilación estén despejadas y limpias", "temperature-symbolic", { urgent: true })
         }
     }
     Process {

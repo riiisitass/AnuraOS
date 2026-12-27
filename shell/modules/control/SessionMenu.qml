@@ -25,9 +25,9 @@ OverlayWindow {
     readonly property real fit: height > 0 ? Math.min(1, (safeBottom - safeTop) / (ring * 2 + 122)) : 1
     // acción bajo el puntero: el centro explica qué va a pasar
     property string hint: ""
-    readonly property var about: ({ lock: "Tus apps siguen abiertas detrás de la contraseña", logout: "Se cierran tus apps y vuelves a la pantalla de inicio",
-                                    reboot: "Se cierra todo y el equipo vuelve a encender", poweroff: "Se cierra todo y el equipo se apaga" })
-    readonly property string note: armed ? "Pulsa " + verbs[armed][1] + " otra vez para " + verbs[armed][0].charAt(0).toLowerCase() + verbs[armed][0].slice(1)
+    readonly property var about: ({ lock: "Bloquea la sesión y mantiene las apps abiertas", logout: "Cierra las apps y vuelve a la pantalla de inicio de sesión",
+                                    reboot: "Cierra todas las apps y reinicia el equipo", poweroff: "Cierra todas las apps y apaga el equipo" })
+    readonly property string note: armed ? "Presiona " + verbs[armed][1] + " otra vez para " + verbs[armed][0].charAt(0).toLowerCase() + verbs[armed][0].slice(1)
                                          : hint !== "" ? hint : sel ? about[sel] : ""
     // ¿hay un Windows en el menú del firmware? (equipos con arranque dual)
     property bool hasWindows: false
@@ -45,7 +45,7 @@ OverlayWindow {
         command: ["pkexec", "/usr/lib/anura/reiniciar-en-windows"]
         stderr: StdioCollector { id: winErr }
         onExited: code => { if (code !== 0) Notifs.toast("No se pudo reiniciar en Windows",
-            winErr.text.trim().split("\n").pop() || "Elige «Windows Boot Manager» en el menú de arranque del equipo", "dialog-warning-symbolic") }
+            winErr.text.trim().split("\n").pop() || "Selecciona «Windows Boot Manager» en el menú de arranque del equipo", "dialog-warning-symbolic") }
     }
     // apps con ventana: se perdería lo que no esté guardado
     readonly property var apps: Array.from(new Set(ToplevelManager.toplevels.values.map(t => t.appId || t.title)))
@@ -64,7 +64,7 @@ OverlayWindow {
     function run(a) {
         Overlays.close()
         if (a === "windows") {
-            Notifs.toast("Reiniciando en Windows", "Se cierran tus apps y Windows arranca una vez", "system-reboot-symbolic")
+            Notifs.toast("Reiniciando en Windows", "Cierra las apps e inicia Windows una vez", "system-reboot-symbolic")
             toWindows.running = true
             return
         }
@@ -140,7 +140,7 @@ OverlayWindow {
                 // en dos líneas si hace falta: en una sola se salía del círculo
                 Txt { anchors.horizontalCenter: parent.horizontalCenter; width: 208; height: 36; horizontalAlignment: Text.AlignHCenter
                       wrapMode: Text.WordWrap; maximumLineCount: 2; font.pixelSize: Theme.labelSize + 1; font.weight: win.armed ? Font.DemiBold : Font.Normal
-                      text: win.note !== "" ? win.note : win.apps.length ? win.appsText : "Sin apps abiertas"
+                      text: win.note !== "" ? win.note : win.apps.length ? win.appsText : "No hay apps abiertas"
                       color: win.armed && Theme.isDark ? Theme.warning : win.note !== "" ? Theme.textPrimary : Theme.textSecondary }
             }
         }
@@ -250,7 +250,7 @@ OverlayWindow {
                         }
                     }
                     HoverHandler { id: ph; cursorShape: Qt.PointingHandCursor
-                        onHoveredChanged: if (pill.modelData.a === "windows") win.hint = hovered ? "Windows arranca una vez; el próximo encendido vuelve a AnuraOS" : "" }
+                        onHoveredChanged: if (pill.modelData.a === "windows") win.hint = hovered ? "Inicia Windows una vez. El próximo inicio vuelve a AnuraOS" : "" }
                     TapHandler { id: pt; onTapped: pill.modelData.a === "cancel" ? Overlays.close() : win.run(pill.modelData.a) }
                 }
             }

@@ -39,7 +39,7 @@ AppWindow {
         if (!_wantWindows || !_winDone) return
         _wantWindows = false
         if (fromWindows.length) cat = "windows"
-        else Notifs.toast("No reconocí programas de Windows", "Busca el que quieras por su nombre: casi todos tienen uno igual o parecido", "system-software-install-symbolic")
+        else Notifs.toast("No se reconocieron programas de Windows", "Busca una app por su nombre para encontrarla o ver una alternativa", "system-software-install-symbolic")
     }
     Timer { id: focusLater; interval: 120; onTriggered: q.forceActiveFocus() }
     function refresh() { inst.running = true; count.running = true; Updates.check(); updateCatalog(1440)
@@ -55,7 +55,7 @@ AppWindow {
             win.fromWindows = l.map(a => { const c = win.catalog.find(x => x.id === a.id); return c ? Object.assign({}, c, { d: a.d, from: a.from, featured: false }) : a })
         } }
         // antes la sección «Desde Windows» simplemente no aparecía
-        onExited: code => { win._winDone = true; if (code === 0) Qt.callLater(win.openWindows); else win._wantWindows = false; if (code !== 0) Notifs.toast("No se pudo mirar qué apps tenías en Windows", "La Tienda funciona igual; para reintentar, cierra la sesión y vuelve a entrar", "dialog-information-symbolic") }
+        onExited: code => { win._winDone = true; if (code === 0) Qt.callLater(win.openWindows); else win._wantWindows = false; if (code !== 0) Notifs.toast("No se pudieron consultar las apps de Windows", "La Tienda sigue disponible. Para intentarlo de nuevo, cierra sesión y vuelve a entrar", "dialog-information-symbolic") }
     }
 
     // catálogo: la lista de abajo más la curada de ribbit (tienda-curada.tsv), sin repetir apps
@@ -90,7 +90,7 @@ AppWindow {
     function installChosen(anyway) {
         if (!chosen.length) return
         if (SystemStatus.metered && !anyway) {
-            Notifs.toast("Estás usando datos móviles", "Instalar varias apps puede gastar bastantes datos", "network-cellular-symbolic",
+            Notifs.toast("Conexión de uso medido", "Instalar varias apps puede consumir muchos datos", "network-cellular-symbolic",
                          { actions: [{ t: "Descargar igual", a: () => win.installChosen(true) }] })
             return
         }
@@ -170,7 +170,7 @@ AppWindow {
     }
     function install(a, anyway) {
         if (SystemStatus.metered && !anyway) {
-            Notifs.toast("Estás usando datos móviles", "Instalar " + a.n + " puede gastar bastantes datos", "network-cellular-symbolic",
+            Notifs.toast("Conexión de uso medido", "Instalar " + a.n + " puede gastar bastantes datos", "network-cellular-symbolic",
                          { actions: [{ t: "Descargar igual", a: () => win.install(a, true) }] })
             return
         }
@@ -184,7 +184,7 @@ AppWindow {
         else if (t.src === "flatpak") Quickshell.execDetached(["flatpak", "run", t.id])
         // recién instalada o con un .desktop de otro nombre (mousepad → org.xfce.mousepad): se busca el lanzador
         // cuyo Exec es el programa y se abre con gio, sin terminal. Solo los programas de consola van a kitty.
-        else Quickshell.execDetached(["sh", "-c", 'for d in "$HOME/.local/share/applications" /usr/share/applications /var/lib/flatpak/exports/share/applications; do for f in "$d"/*.desktop; do [ -f "$f" ] || continue; grep -qi "^NoDisplay=true" "$f" && continue; e=$(grep -m1 "^Exec=" "$f"); case "$e" in "Exec=$1"|"Exec=$1 %"*|"Exec=/usr/bin/$1"|"Exec=/usr/bin/$1 %"*) exec gio launch "$f" ;; esac; done; done; command -v "$1" >/dev/null && exec kitty --hold "$1"; notify-send -a AnuraOS "No encontré «$1»" "Búscalo en el menú Inicio."', "abrir", t.id])
+        else Quickshell.execDetached(["sh", "-c", 'for d in "$HOME/.local/share/applications" /usr/share/applications /var/lib/flatpak/exports/share/applications; do for f in "$d"/*.desktop; do [ -f "$f" ] || continue; grep -qi "^NoDisplay=true" "$f" && continue; e=$(grep -m1 "^Exec=" "$f"); case "$e" in "Exec=$1"|"Exec=$1 %"*|"Exec=/usr/bin/$1"|"Exec=/usr/bin/$1 %"*) exec gio launch "$f" ;; esac; done; done; command -v "$1" >/dev/null && exec kitty --hold "$1"; notify-send -a AnuraOS "No encontré «$1»" "Está disponible en el menú Inicio."', "abrir", t.id])
     }
 
     Process {
@@ -374,7 +374,7 @@ AppWindow {
             if (tb.ask) { tb.ask = false; StoreTask.cancel() } else tb.ask = true
         }
         TapHandler { onTapped: tb.tap() }
-        KeyArea { enabled: StoreTask.cancelable; name: tb.ask ? "Confirmar: cancelar la descarga" : "Cancelar la descarga"; onActivated: tb.tap() }
+        KeyArea { enabled: StoreTask.cancelable; name: tb.ask ? "Confirmar la cancelación" : "Cancelar la descarga"; onActivated: tb.tap() }
     }
 
     component Chip: Rectangle {
@@ -618,7 +618,7 @@ AppWindow {
             visible: !scene.here || scene.landed
             width: parent.width
             text: win.query.trim().length > 1 ? "Resultados" : ({ inicio: "Populares", juegos: "Juegos", internet: "Internet", multimedia: "Multimedia", trabajo: "Trabajo",
-                    sistema: "Sistema", packs: (win.packs.find(p => p.key === win.pack) ?? {}).t ?? "Packs", windows: "Lo que usabas en Windows", instaladas: "Instaladas", actualizaciones: win.updates.length === 1 ? "1 actualización" : win.updates.length + " actualizaciones" })[win.cat] || ""
+                    sistema: "Sistema", packs: (win.packs.find(p => p.key === win.pack) ?? {}).t ?? "Packs", windows: "Apps que usabas en Windows", instaladas: "Instaladas", actualizaciones: win.updates.length === 1 ? "1 actualización" : win.updates.length + " actualizaciones" })[win.cat] || ""
             // cuántas hay en la sección, en gris junto al título
             Txt {
                 x: parent.contentWidth + Theme.space2
@@ -713,7 +713,7 @@ AppWindow {
                         Txt { width: parent.width; text: modelData.n; font.weight: Font.Bold; font.pixelSize: Theme.bodySize + 3; elide: Text.ElideRight }
                         // mientras se instala, en qué va; con «¿Cancelar?» a la vista, qué pasa si se acepta
                         Txt { width: parent.width; color: cardTask.ask ? (Theme.isDark ? Qt.lighter(Theme.error, 1.35) : Theme.error) : Theme.textSecondary; font.pixelSize: Theme.labelSize; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; font.features: { "tnum": 1 }
-                              text: cardTask.ask ? "Esto cancelará la descarga, ¿quieres continuar?" : cardTask.visible ? StoreTask.phase + "…" : mainBtn.parent.parent.queued ? "Espera su turno" : modelData.d }
+                              text: cardTask.ask ? "Se cancelará la descarga. ¿Quieres continuar?" : cardTask.visible ? StoreTask.phase + "…" : mainBtn.parent.parent.queued ? "En espera" : modelData.d }
                     }
                     Row {
                         anchors { left: ic.right; leftMargin: Theme.space3; bottom: parent.bottom; bottomMargin: Theme.space4 }
@@ -836,14 +836,14 @@ AppWindow {
             Txt {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: Math.min(implicitWidth, grid.width - Theme.space6 * 2); elide: Text.ElideRight
-                text: win.query.trim().length > 1 && win.searching ? "Buscando…" : count.running ? "Descargando la lista de apps…" : win.query.trim().length > 1 ? "Sin resultados para «" + win.query.trim() + "»" : "No hay apps para mostrar"
+                text: win.query.trim().length > 1 && win.searching ? "Buscando…" : count.running ? "Descargando el catálogo de apps…" : win.query.trim().length > 1 ? "Sin resultados para «" + win.query.trim() + "»" : "No hay apps para mostrar"
                 font.pixelSize: Theme.bodySize + 2; font.weight: Font.Medium
             }
             Txt {
                 visible: parent.noHits
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: implicitWidth
-                text: "Prueba con otro nombre o revisa cómo está escrito"
+                text: "Comprueba la ortografía o prueba con otro nombre"
                 color: Theme.textSecondary
             }
             GlassButton {

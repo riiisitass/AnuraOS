@@ -99,7 +99,7 @@ PanelWindow {
                 id: thead
                 x: Theme.space2 + Theme.space3; y: Theme.space3; width: parent.width - x * 2
                 Txt { width: parent.width; text: "Papelera"; font.weight: Font.DemiBold }
-                Txt { width: parent.width; text: !win.full ? "Está vacía" : sizeProc.info || "Con archivos"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
+                Txt { width: parent.width; text: !win.full ? "Vacía" : sizeProc.info || "Con archivos"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
             }
             MenuRows {
                 id: trows
@@ -109,10 +109,10 @@ PanelWindow {
                 items: win.full ? [
                     { t: "Abrir la papelera", i: "user-trash-symbolic", a: () => Quickshell.execDetached(["thunar", "trash:///"]) },
                     // cada archivo vuelve a su carpeta de origen (la que guarda su .trashinfo)
-                    { t: "Restaurar todo", i: "edit-undo-symbolic", a: () => Notifs.run(["anura-papelera", "restaurar"], ["Papelera restaurada", "Todo volvió a su lugar", "edit-undo-symbolic"],
-                                               ["No todo se pudo restaurar", "Lo que falta sigue en la papelera"]) },
+                    { t: "Restaurar todo", i: "edit-undo-symbolic", a: () => Notifs.run(["anura-papelera", "restaurar"], ["Papelera restaurada", "Los elementos se restauraron", "edit-undo-symbolic"],
+                                               ["No se pudieron restaurar todos los elementos", "Los elementos restantes siguen en la papelera"]) },
                     { sep: true },
-                    { t: tmenu.confirm ? "¿Seguro? Clic para vaciar" : "Vaciar la papelera", i: "edit-clear-all-symbolic", danger: true, keep: !tmenu.confirm,
+                    { t: tmenu.confirm ? "Confirmar y vaciar" : "Vaciar la papelera", i: "edit-clear-all-symbolic", danger: true, keep: !tmenu.confirm,
                       a: () => { if (tmenu.confirm) Notifs.emptyTrash(); else tmenu.confirm = true } }
                 ] : [{ t: "Abrir la papelera", i: "user-trash-symbolic", a: () => Quickshell.execDetached(["thunar", "trash:///"]) }]
             }

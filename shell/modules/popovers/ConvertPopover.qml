@@ -13,16 +13,16 @@ OverlayWindow {
     readonly property var files: Overlays.convertFiles
     property string kind: ""          // foto | video | audio | mixto | nada
     readonly property var options: ({
-        foto: [["Más liviana", "Hasta 1920 px · ideal para mandar", ["foto", "jpg", "1920"], "zoom-out-symbolic"],
-               ["JPG", "Se abre en todas partes", ["foto", "jpg", "0"], "image-x-generic-symbolic"],
+        foto: [["Más liviana", "Hasta 1920 px · recomendado para compartir", ["foto", "jpg", "1920"], "zoom-out-symbolic"],
+               ["JPG", "Compatible con todos los dispositivos", ["foto", "jpg", "0"], "image-x-generic-symbolic"],
                ["PNG", "Sin pérdida y con transparencia", ["foto", "png", "0"], "image-x-generic-symbolic"],
-               ["WebP", "Pesa menos con la misma calidad", ["foto", "webp", "0"], "image-x-generic-symbolic"]],
+               ["WebP", "Menor tamaño con la misma calidad", ["foto", "webp", "0"], "image-x-generic-symbolic"]],
         video: [["Más liviano", "MP4 de hasta 1080p", ["video", "liviano"], "zoom-out-symbolic"],
                 ["Para WhatsApp", "Menos de 16 MB", ["video", "whatsapp"], "phone-symbolic"],
                 ["Para Discord", "Menos de 10 MB", ["video", "discord"], "document-send-symbolic"],
-                ["Solo el sonido", "Un MP3 con el audio", ["video", "mp3"], "audio-x-generic-symbolic"]],
-        audio: [["MP3", "Se escucha en todas partes", ["audio", "mp3"], "audio-x-generic-symbolic"],
-                ["Opus", "Pesa mucho menos", ["audio", "ogg"], "zoom-out-symbolic"],
+                ["Solo el sonido", "Extrae el audio en MP3", ["video", "mp3"], "audio-x-generic-symbolic"]],
+        audio: [["MP3", "Compatible con todos los reproductores", ["audio", "mp3"], "audio-x-generic-symbolic"],
+                ["Opus", "Reduce el tamaño al máximo", ["audio", "ogg"], "zoom-out-symbolic"],
                 ["FLAC", "Sin pérdida", ["audio", "flac"], "audio-x-generic-symbolic"],
                 ["WAV", "Para editar", ["audio", "wav"], "audio-x-generic-symbolic"]]
     })
@@ -62,7 +62,7 @@ OverlayWindow {
             spacing: Theme.space4
             Column {
                 width: parent.width; spacing: 2
-                Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Convertir o achicar"; font.pixelSize: Theme.titleSize - 2; font.weight: Font.DemiBold }
+                Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Convertir o reducir tamaño"; font.pixelSize: Theme.titleSize - 2; font.weight: Font.DemiBold }
             }
             FileCard { id: what; width: parent.width; files: win.files }
             Column {
@@ -89,7 +89,7 @@ OverlayWindow {
                             opacity: opt.fits ? 0.6 : 1
                             anchors { left: optIc.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                             Txt { width: parent.width; text: opt.modelData[0]; font.weight: Font.DemiBold }
-                            Txt { width: parent.width; text: opt.fits ? "Ya pesa menos: no hace falta" : opt.modelData[1]; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; elide: Text.ElideRight }
+                            Txt { width: parent.width; text: opt.fits ? "El archivo ya tiene un tamaño menor" : opt.modelData[1]; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; elide: Text.ElideRight }
                         }
                         HoverHandler { id: optHover; cursorShape: Qt.PointingHandCursor }
                         TapHandler { id: optTap; onTapped: Convert.start(opt.modelData[2], win.files) }
@@ -99,7 +99,7 @@ OverlayWindow {
             Txt {
                 visible: !Convert.busy && (win.kind === "mixto" || win.kind === "nada")
                 width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; maximumLineCount: 3; color: Theme.textSecondary
-                text: win.kind === "mixto" ? "Elige archivos del mismo tipo: solo fotos, solo videos o solo audio." : "Este tipo de archivo no se puede convertir aquí."
+                text: win.kind === "mixto" ? "Selecciona archivos del mismo tipo, como fotos, videos o audio." : "Este tipo de archivo no es compatible."
             }
             Column {
                 visible: Convert.busy
@@ -109,14 +109,14 @@ OverlayWindow {
                     width: parent.width; height: 6; radius: 3; color: Theme.hoverTint
                     Rectangle { height: 6; radius: 3; color: Theme.accentSolid; width: Math.max(6, parent.width * Convert.progress / 100); Behavior on width { NumberAnimation { duration: Motion.fast } } }
                 }
-                Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; text: "Puedes cerrar esto: te aviso al terminar" }
+                Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; text: "Puedes cerrar esta ventana. Se te notificará al finalizar" }
             }
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter; spacing: Theme.space2
                 GlassButton { visible: Convert.busy; text: "Detener"; onClicked: { Convert.cancel(); Overlays.close() } }
                 GlassButton { text: "Cerrar"; onClicked: Overlays.close() }
             }
-            Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; text: "El original no se toca y nada sale de tu equipo" }
+            Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; text: "El original no se modifica y el proceso se realiza en este equipo" }
         }
     }
 }

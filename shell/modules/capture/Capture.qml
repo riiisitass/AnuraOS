@@ -64,7 +64,7 @@ OverlayWindow {
         command: ["sh", "-c", "p() { hyprctl eval \"hl.config({ cursor = { invisible = $1 } })\" >/dev/null 2>&1; }; trap 'p false' EXIT; p true; sleep 0.05; grim -o \"$1\" \"$2\"",
                   "sh", win.scr?.name ?? "", win.frozen]
         onExited: code => {
-            if (code !== 0) { Notifs.toast("No se pudo capturar", "Vuelve a intentarlo", "dialog-warning-symbolic"); return }
+            if (code !== 0) { Notifs.toast("No se pudo realizar la captura", "Inténtalo de nuevo", "dialog-warning-symbolic"); return }
             shot.source = ""; shot.source = "file://" + win.frozen; win.ready = true
             Overlays.open("capture")
         }
@@ -96,7 +96,7 @@ OverlayWindow {
             Stickies.screen = scr
             Stickies.add(path, s.x, s.y, s.width, s.height)
         }, Qt.size(Math.round(s.width), Math.round(s.height)))
-        if (!ok) { Overlays.close(); Notifs.toast("No se pudo capturar", "Vuelve a intentarlo", "dialog-warning-symbolic") }
+        if (!ok) { Overlays.close(); Notifs.toast("No se pudo realizar la captura", "Inténtalo de nuevo", "dialog-warning-symbolic") }
     }
     function run(action) {
         holdWindow()
@@ -119,7 +119,7 @@ OverlayWindow {
             act.command = ["sh", "-c", cmds[action]]
             act.running = true
         }, Qt.size(Math.round(win.sel.width), Math.round(win.sel.height)))
-        if (!ok) { Overlays.close(); Notifs.toast("No se pudo capturar", "Vuelve a intentarlo", "dialog-warning-symbolic") }
+        if (!ok) { Overlays.close(); Notifs.toast("No se pudo realizar la captura", "Inténtalo de nuevo", "dialog-warning-symbolic") }
     }
     // guardar lo que ya se copió (desde el aviso)
     function saveCopied() {
@@ -130,7 +130,7 @@ OverlayWindow {
     // pantalla completa dentro de unos segundos (para menús que se cierran al capturar)
     function delayed(sec) {
         Overlays.close()
-        Notifs.toast("Captura en " + sec + " s", "Prepara la pantalla; se guarda en Imágenes › Capturas", "alarm-symbolic")
+        Notifs.toast("Captura en " + sec + " s", "La captura se guardará en Imágenes › Capturas", "alarm-symbolic")
         Quickshell.execDetached(["sh", "-c", "sleep " + sec + "; exec anura-screenshot completa"])
     }
     // cuentagotas: copia el color de un punto (hyprpicker)
@@ -157,7 +157,7 @@ OverlayWindow {
         stdout: StdioCollector {
             onStreamFinished: {
                 const c = text.trim()
-                if (c === "falta") Notifs.toast("Falta hyprpicker", "Instálalo para elegir colores", "dialog-warning-symbolic")
+                if (c === "falta") Notifs.toast("Falta hyprpicker", "Se requiere para seleccionar colores", "dialog-warning-symbolic")
                 else if (/^#[0-9a-fA-F]{6}$/.test(c)) {
                     // el HEX ya quedó en el portapapeles (y en su historial); RGB y HSL a un clic
                     const f = win.colorFormats(c)
@@ -189,18 +189,18 @@ OverlayWindow {
         stdout: StdioCollector {
             onStreamFinished: {
                 const t = text.trim()
-                if (t.startsWith("falta:")) Notifs.toast("Falta " + t.slice(6), "Instálalo para usar esta función", "dialog-warning-symbolic")
+                if (t.startsWith("falta:")) Notifs.toast("Falta " + t.slice(6), "Se requiere para usar esta función", "dialog-warning-symbolic")
                 // sin respuesta = el comando falló (disco lleno, carpeta sin permiso…)
                 else if (t === "") Notifs.toast(act.action === "save" ? "No se pudo guardar la captura" : act.action === "edit" ? "No se pudo abrir el editor" : "No se pudo copiar la captura",
-                    act.action === "save" ? "Revisa el espacio libre y los permisos de Imágenes" : "Vuelve a intentarlo", "dialog-warning-symbolic")
-                else if (act.action === "copy") Notifs.toast("Captura copiada", "Pégala con Ctrl+V donde quieras", "edit-copy-symbolic",
+                    act.action === "save" ? "Comprueba el espacio libre y los permisos de la carpeta Imágenes" : "Inténtalo de nuevo", "dialog-warning-symbolic")
+                else if (act.action === "copy") Notifs.toast("Captura copiada", "Presiona Ctrl+V para pegarla", "edit-copy-symbolic",
                     { image: win.cutPath, actions: [{ t: "Guardar también", a: () => win.saveCopied() }] })
-                else if (act.action === "save") Notifs.toast("Captura guardada", "Imágenes › Capturas · también quedó copiada", "camera-photo-symbolic",
+                else if (act.action === "save") Notifs.toast("Captura guardada", "Imágenes › Capturas · copiada al portapapeles", "camera-photo-symbolic",
                     { image: t, tap: () => Quickshell.execDetached(["xdg-open", t]),
                       actions: [{ t: "Abrir", a: () => Quickshell.execDetached(["xdg-open", t]) },
-                                { t: "Mostrar en la carpeta", a: () => Paths.reveal(t) },
-                                { t: "Al celular", a: () => Quickshell.execDetached(["qs", "-p", Quickshell.shellDir + "/shell.qml", "ipc", "call", "share", "file", t]) }] })
-                else if (act.action === "qr") Notifs.toast(t.length > 3 ? "QR copiado" : "No se encontró un QR", t.slice(3), "edit-copy-symbolic")
+                                { t: "Mostrar en su carpeta", a: () => Paths.reveal(t) },
+                                { t: "Enviar al celular", a: () => Quickshell.execDetached(["qs", "-p", Quickshell.shellDir + "/shell.qml", "ipc", "call", "share", "file", t]) }] })
+                else if (act.action === "qr") Notifs.toast(t.length > 3 ? "QR copiado" : "No se encontró un código QR", t.slice(3), "edit-copy-symbolic")
                 else if (act.action === "ocr") Notifs.toast(t.length > 4 ? "Texto copiado" : "No se encontró texto", t.slice(4).split("\n")[0], "edit-copy-symbolic",
                     t.length > 4 ? { actions: [{ t: "Traducir", a: () => Ribbit.translate(t.slice(4)) }, { t: "Preguntar a Ribbit", a: () => Ribbit.explain(t.slice(4)) }] } : undefined)
             }
@@ -434,7 +434,7 @@ OverlayWindow {
         Row {
             id: help
             anchors.centerIn: parent; spacing: Theme.space3
-            Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: parent.parent.picked ? "Listo para capturar" : win.mode === "window" ? "Clic en una ventana" : "Arrastra para elegir"; color: "white" }
+            Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: parent.parent.picked ? "Captura de pantalla" : win.mode === "window" ? "Selecciona una ventana" : "Arrastra para seleccionar un área"; color: "white" }
             Repeater {
                 model: help.parent.picked ? [{ k: "Enter", t: "copiar" }, { k: "Ctrl+S", t: "guardar" }, { k: "E", t: "editar" }, { k: "F", t: "fijar" }, { k: "Esc", t: "salir" }]
                      : [{ k: "R", t: "región" }, { k: "V", t: "ventana" }, { k: "P", t: "pantalla" }, { k: "Esc", t: "salir" }]

@@ -70,10 +70,10 @@ PopoverCard {
             const n = pop.pairName
             pop.pairing = ""; pop.pairAsk = ""
             if (!pop.open) return
-            if (code === 0) Notifs.toast("Conectado a " + n, "Se conectará solo la próxima vez", "bluetooth-active-symbolic")
-            else if (code === 3) Notifs.toast(n + " quedó emparejado", "Tócalo en la lista para conectarlo", "bluetooth-active-symbolic")
-            else if (code === 4) Notifs.toast("No se emparejó " + n, "El código no coincidió o el dispositivo lo rechazó", "bluetooth-disabled-symbolic")
-            else Notifs.toast("No se pudo emparejar " + n, "Acércalo y ponlo en modo de emparejamiento", "bluetooth-disabled-symbolic")
+            if (code === 0) Notifs.toast("Conectado a " + n, "Se conectará automáticamente", "bluetooth-active-symbolic")
+            else if (code === 3) Notifs.toast(n + " emparejado", "Selecciónalo en la lista para conectarlo", "bluetooth-active-symbolic")
+            else if (code === 4) Notifs.toast("No se emparejó " + n, "El código no coincide o el dispositivo rechazó la conexión", "bluetooth-disabled-symbolic")
+            else Notifs.toast("No se pudo emparejar " + n, "Acerca el dispositivo y activa el modo de emparejamiento", "bluetooth-disabled-symbolic")
         }
     }
     // latencia y pérdida hacia internet (3 paquetes a 1.1.1.1), medidas al abrir
@@ -179,16 +179,16 @@ PopoverCard {
             Txt {
                 width: parent.width; elide: Text.ElideRight; font.weight: Font.DemiBold
                 color: SystemStatus.noInternet ? Theme.errorInk : Theme.textPrimary
-                text: !SystemStatus.online ? (SystemStatus.hasWifi && pop.wifiOff ? "El Wi-Fi está apagado" : "Sin conexión")
-                    : SystemStatus.noInternet ? "El router no tiene internet" : pop.lossy ? "La conexión falla a ratos" : "Todo funciona"
+                text: !SystemStatus.online ? (SystemStatus.hasWifi && pop.wifiOff ? "Wi-Fi desactivado" : "Sin conexión")
+                    : SystemStatus.noInternet ? "El router no tiene conexión a internet" : pop.lossy ? "La conexión es inestable" : "Conexión correcta"
             }
             Txt {
                 width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 2
                 color: Theme.textSecondary; font.pixelSize: Theme.labelSize
-                text: !SystemStatus.online ? (!SystemStatus.hasWifi ? "Conecta un cable de red" : pop.wifiOff ? "Enciéndelo para ver las redes" : "Elige tu red en la lista")
-                    : SystemStatus.noInternet ? "Reinícialo. Si sigue igual, llama a tu compañía"
-                    : pop.lossy ? (SystemStatus.wired ? "Revisa el cable o reinicia el router" : "Acércate al router o reinícialo")
-                    : (SystemStatus.wired ? "Por cable" : pop.info.security ? "Red con contraseña" : "Red abierta: evita escribir claves aquí")
+                text: !SystemStatus.online ? (!SystemStatus.hasWifi ? "Conecta un cable de red" : pop.wifiOff ? "Actívalo para ver las redes" : "Selecciona una red de la lista")
+                    : SystemStatus.noInternet ? "Reinicia el router o contacta a tu proveedor"
+                    : pop.lossy ? (SystemStatus.wired ? "Comprueba el cable o reinicia el router" : "Acércate al router o reinícialo")
+                    : (SystemStatus.wired ? "Por cable" : pop.info.security ? "Red con contraseña" : "Red abierta. Evita ingresar datos confidenciales")
                       + (/^\d/.test(pop.ping) ? " · responde en " + pop.ping : "")
             }
         }
@@ -232,9 +232,9 @@ PopoverCard {
             anchors.verticalCenter: parent.verticalCenter; width: parent.width - 60
             Txt { width: parent.width; text: pop.tab === 0 ? "Wi-Fi" : "Bluetooth"; font.weight: Font.DemiBold }
             Txt { width: parent.width; elide: Text.ElideRight; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
-                  text: pop.tab === 0 && SystemStatus.wifiWaking ? SystemStatus.wifiWakingText : !parent.parent.on ? (SystemStatus.airplane && SystemStatus.btAvailable && SystemStatus.hasWifi ? "Apagado por el modo avión" : "Apagado")
+                  text: pop.tab === 0 && SystemStatus.wifiWaking ? SystemStatus.wifiWakingText : !parent.parent.on ? (SystemStatus.airplane && SystemStatus.btAvailable && SystemStatus.hasWifi ? "Desactivado por el modo avión" : "Apagado")
                       : pop.tab === 1 ? (SystemStatus.btConnected ? SystemStatus.btConnected + (SystemStatus.btConnected === 1 ? " conectado" : " conectados") : pop.btSearching ? "Buscando…" : "Encendido")
-                      : listProc.running && listProc.scan ? "Buscando redes…" : pop.networks.length + (pop.networks.length === 1 ? " red a la vista" : " redes a la vista") }
+                      : listProc.running && listProc.scan ? "Buscando redes…" : pop.networks.length + (pop.networks.length === 1 ? " red disponible" : " redes disponibles") }
         }
         Switch {
             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
@@ -262,7 +262,7 @@ PopoverCard {
             anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
             spacing: Theme.space4
             Repeater {
-                model: used.sure ? ["¿Olvidar la clave? Toca otra vez"] : ["Olvidar", "Desconectar"]
+                model: used.sure ? ["¿Quieres olvidar esta red?"] : ["Olvidar", "Desconectar"]
                 Txt {
                     id: word
                     required property string modelData
@@ -287,7 +287,7 @@ PopoverCard {
     Txt {
         width: parent.width; horizontalAlignment: Text.AlignHCenter
         visible: pop.tab === 0 && SystemStatus.hasWifi && !pop.wifiOff && !SystemStatus.wifiWaking && pop.networks.length === 0
-        text: listProc.running ? "Buscando redes…" : "No hay redes a la vista"
+        text: listProc.running ? "Buscando redes…" : "No se encontraron redes"
         color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1
     }
     GlassButton {
@@ -321,9 +321,9 @@ PopoverCard {
             // viene del aviso «¿cambió la contraseña?» o del Centro de control: el campo ya abierto
             function claim() { if (pop.open && SystemStatus.askKey === ssid) { SystemStatus.askKey = ""; asking = true } }
             Component.onCompleted: claim()
-            readonly property string note: done ? "Conectado" : busy ? (tryConn.typed ? "Comprobando la contraseña…" : "Conectando…")
-                                         : wrong !== "" ? wrong : stale ? (asking ? "La guardada ya no sirve: escribe la nueva" : "La contraseña guardada ya no sirve") : ""
-            readonly property string hint: SystemStatus.knows(ssid) ? "Guardada" : modelData.security === "" ? "Abierta, sin contraseña" : "Con contraseña"
+            readonly property string note: done ? "Conectado" : busy ? (tryConn.typed ? "Verificando la contraseña…" : "Conectando…")
+                                         : wrong !== "" ? wrong : stale ? (asking ? "La contraseña cambió. Escribe la nueva" : "La contraseña guardada no es válida") : ""
+            readonly property string hint: SystemStatus.knows(ssid) ? "Guardada" : modelData.security === "" ? "Red abierta, sin contraseña" : "Con contraseña"
             readonly property color noteInk: done ? Theme.success : busy ? Theme.accentPurple : Theme.errorInk
             width: pop.cardWidth - Theme.space4 * 2
             readonly property int head: 50
@@ -393,9 +393,9 @@ PopoverCard {
                 x: parent.width - width - Theme.space2; y: net.head
                 accent: !net.busy; primary: net.busy; text: net.done ? "Listo" : net.busy ? "Conectando" : "Conectar"
                 enabled: pw.text.length >= 8 && !net.busy && !net.done; opacity: enabled || net.busy || net.done ? 1 : 0.5
-                onClicked: if (pw.text.length >= 8) net.tryKey(pw.text); else if (pw.text !== "") { net.wrong = "Son 8 caracteres como mínimo"; shake.restart() }
+                onClicked: if (pw.text.length >= 8) net.tryKey(pw.text); else if (pw.text !== "") { net.wrong = "Debe tener al menos 8 caracteres"; shake.restart() }
             }
-            Timer { id: goodbye; interval: Motion.reveal; onTriggered: { pw.text = ""; net.asking = false; net.done = false; pop._netKey = ""; if (pop.open) Overlays.close(); Notifs.toast("Conectado a " + net.ssid, "La red quedó guardada", "network-wireless-symbolic") } }
+            Timer { id: goodbye; interval: Motion.reveal; onTriggered: { pw.text = ""; net.asking = false; net.done = false; pop._netKey = ""; if (pop.open) Overlays.close(); Notifs.toast("Conectado a " + net.ssid, "La red se guardó", "network-wireless-symbolic") } }
             Process {
                 id: tryConn
                 property string key: ""
@@ -412,10 +412,10 @@ PopoverCard {
                     if (code === 10 || code === 11) {
                         const typed = tryConn.typed
                         net.asking = true
-                        if (typed) { net.wrong = "Contraseña incorrecta, revísala"; pw.selectAll(); pw.forceActiveFocus(); shake.restart() }
+                        if (typed) { net.wrong = "Contraseña incorrecta"; pw.selectAll(); pw.forceActiveFocus(); shake.restart() }
                         else if (tryConn.saved) SystemStatus.badKey = n
-                        if (typed && !pop.open) Notifs.toast("Contraseña incorrecta", "Revisa la clave de " + n, "network-wireless-offline-symbolic")
-                    } else Notifs.toast("No se pudo conectar", n + " no respondió. Acércate al router o prueba de nuevo", "network-wireless-offline-symbolic")
+                        if (typed && !pop.open) Notifs.toast("Contraseña incorrecta", "Comprueba la contraseña de " + n, "network-wireless-offline-symbolic")
+                    } else Notifs.toast("No se pudo conectar", n + " no respondió. Acércate al router e inténtalo de nuevo", "network-wireless-offline-symbolic")
                 }
             }
         }
@@ -437,14 +437,14 @@ PopoverCard {
             width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
             font.weight: Font.Medium
             text: !SystemStatus.btAvailable ? "Este equipo no tiene Bluetooth"
-                : !SystemStatus.btEnabled ? (SystemStatus.airplane ? "Modo avión activado" : "El Bluetooth está apagado")
-                : pop.btSearching ? "Buscando dispositivos…" : "No hay dispositivos a la vista"
+                : !SystemStatus.btEnabled ? (SystemStatus.airplane ? "Modo avión activado" : "Bluetooth desactivado")
+                : pop.btSearching ? "Buscando dispositivos…" : "No se encontraron dispositivos"
         }
         Txt {
             visible: SystemStatus.btEnabled
             width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; maximumLineCount: 2
             color: Theme.textSecondary; font.pixelSize: Theme.labelSize
-            text: "Pon tus audífonos, mando o teclado en modo de emparejamiento"
+            text: "Activa el modo de emparejamiento en los audífonos, el control o el teclado"
         }
     }
     Repeater {
@@ -485,7 +485,7 @@ PopoverCard {
                 spacing: Theme.space2
                 // «Olvidar» a la izquierda del estado: a la derecha aparecía justo donde se iba a tocar «Conectar»
                 Txt { visible: bh.hovered || bt.sure; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth
-                      text: bt.sure ? "¿Olvidar? Toca otra vez" : "Olvidar"; color: Theme.errorInk; font.pixelSize: Theme.labelSize; font.weight: Font.Medium
+                      text: bt.sure ? "¿Olvidar? Confirmar" : "Olvidar"; color: Theme.errorInk; font.pixelSize: Theme.labelSize; font.weight: Font.Medium
                       MouseArea { anchors.fill: parent; anchors.margins: -8; cursorShape: Qt.PointingHandCursor; onClicked: if (bt.sure) bt.modelData.forget(); else bt.sure = true } }
                 Txt { visible: !bt.sure; anchors.verticalCenter: parent.verticalCenter
                       width: implicitWidth
@@ -530,8 +530,8 @@ PopoverCard {
                 spacing: Theme.space2
                 visible: nr.asking
                 Txt { width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 2; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
-                      text: pop.pairAsk === "clave" ? "Escribe este código en el dispositivo y pulsa Enter:"
-                          : pop.pairAsk === "confirmar" ? "¿Ves este mismo código en el dispositivo?" : "Escribe el código que muestra el dispositivo:" }
+                      text: pop.pairAsk === "clave" ? "Escribe este código en el dispositivo y presiona Enter:"
+                          : pop.pairAsk === "confirmar" ? "¿El dispositivo muestra este código?" : "Escribe el código que muestra el dispositivo:" }
                 Txt { visible: pop.pairAsk !== "pedir"; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: pop.pairCode
                       font.pixelSize: 24; font.weight: Font.DemiBold; font.letterSpacing: 4; font.features: { "tnum": 1 } }
                 Rectangle {

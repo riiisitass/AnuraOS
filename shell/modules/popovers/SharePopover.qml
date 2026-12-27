@@ -39,14 +39,14 @@ OverlayWindow {
                 else if (l.startsWith("error ")) win.error = l.slice(6)
             }
         }
-        onExited: if (again) { again = false; if (win.open) running = true } else if (win.open && !win.error) win.error = win.left <= 1 ? "Se acabó el tiempo: vuelve a compartirlo si hace falta" : "Se dejó de compartir"
+        onExited: if (again) { again = false; if (win.open) running = true } else if (win.open && !win.error) win.error = win.left <= 1 ? "El tiempo para compartir terminó" : "Se detuvo el uso compartido"
     }
     Process {
         id: qr
         command: ["qrencode", "-t", "PNG", "-s", "8", "-m", "2", "-o", win.qrFile, win.url]
         onExited: code => {
             if (code === 0) { qrImg.source = ""; qrImg.source = "file://" + win.qrFile }
-            else win.error = "Falta qrencode para dibujar el código"
+            else win.error = "Se requiere qrencode para mostrar el código"
         }
     }
     Timer { interval: 1000; repeat: true; running: win.open && win.url !== "" && !win.error && win.left > 0; onTriggered: win.left-- }
@@ -104,7 +104,7 @@ OverlayWindow {
                     visible: win.error !== ""
                     spacing: Theme.space2
                     Icon { anchors.horizontalCenter: parent.horizontalCenter; themeName: "dialog-warning-symbolic"; size: 28; opacity: 0.8 }
-                    Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; maximumLineCount: 4; text: Companion.running ? "El celular está conectado para mandarte cosas. Hay que desconectarlo para compartir este archivo." : win.error; color: Theme.textSecondary }
+                    Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; maximumLineCount: 4; text: Companion.running ? "Hay un celular conectado para enviar archivos. Desconéctalo para compartir este archivo." : win.error; color: Theme.textSecondary }
                 }
             }
 
@@ -114,7 +114,7 @@ OverlayWindow {
                 wrapMode: Text.WordWrap
                 maximumLineCount: 3
                 visible: !win.error
-                text: win.url ? "Apunta la cámara del celular al código. Tiene que estar en la misma red Wi-Fi." : "Preparando…"
+                text: win.url ? "Escanea el código con la cámara del celular. Ambos dispositivos deben estar en la misma red Wi-Fi." : "Preparando…"
                 color: Theme.textSecondary
                 font.pixelSize: Theme.labelSize + 1
             }

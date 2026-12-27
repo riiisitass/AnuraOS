@@ -48,7 +48,7 @@ PanelWindow {
             }
             Txt {
                 width: parent.width
-                text: "Puede estar ocupada: espera un poco. Si la cierras a la fuerza, pierdes lo que no hayas guardado."
+                text: "Es posible que la app esté ocupada. Si fuerzas el cierre, perderás los cambios sin guardar."
                 color: Theme.textSecondary; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight
             }
             Row {
@@ -58,7 +58,7 @@ PanelWindow {
                         NumberAnimation { to: 0.3; duration: Motion.pulse } NumberAnimation { to: 1; duration: Motion.pulse } } }
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter; width: implicitWidth
-                    text: "Sin respuesta desde hace " + (win.secs < 60 ? win.secs + " s" : Math.floor(win.secs / 60) + " min " + (win.secs % 60) + " s")
+                    text: "No responde desde hace " + (win.secs < 60 ? win.secs + " s" : Math.floor(win.secs / 60) + " min " + (win.secs % 60) + " s")
                     color: Theme.textSecondary; font.pixelSize: Theme.labelSize
                 }
             }
@@ -68,7 +68,7 @@ PanelWindow {
             spacing: Theme.space2
             GlassButton { width: 170; height: 42; radius: Theme.radiusXs + 2; text: "Esperar"; onClicked: win.shown = false }
             GlassButton {
-                width: 170; height: 42; radius: Theme.radiusXs + 2; danger: true; text: "Cerrar a la fuerza"
+                width: 170; height: 42; radius: Theme.radiusXs + 2; danger: true; text: "Forzar cierre"
                 onClicked: { if (win.pid > 0) Quickshell.execDetached(["kill", "-9", String(win.pid)]); win.shown = false }
             }
         }

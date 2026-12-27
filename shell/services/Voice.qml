@@ -62,8 +62,8 @@ Singleton {
                 if (f[0] === "nivel") root.levels = root.levels.concat([+f[1]]).slice(-40)
                 else if (f[0] === "silencio") root.hushed = true
                 else if (f[0] === "transcribiendo") { root.listening = false; root.transcribing = true }
-                else if (f[0] === "texto") { root.listening = false; root.transcribing = false; if (f[1]) root.heard(f[1]); else root.error = "No te oí: acércate o revisa el micrófono en Sonido" }
-                else if (f[0] === "error") { root.error = f[1] === "falta" ? "Falta instalar la voz" : f[1]; if (f[1] === "falta") { root.canHear = false; root.needed() } }
+                else if (f[0] === "texto") { root.listening = false; root.transcribing = false; if (f[1]) root.heard(f[1]); else root.error = "No se detectó tu voz. Acércate o comprueba el micrófono en Sonido" }
+                else if (f[0] === "error") { root.error = f[1] === "falta" ? "Reconocimiento de voz no instalado" : f[1]; if (f[1] === "falta") { root.canHear = false; root.needed() } }
             }
         }
         onExited: { root.listening = false; root.transcribing = false; if (root._again) { root._again = false; Qt.callLater(root.toggle) } }
@@ -72,8 +72,8 @@ Singleton {
     Timer { id: forget; interval: 5000; onTriggered: root.error = "" }
 
     function prepare(which) {
-        StoreTask.start("voz", "La instalación", "El oído de Ribbit", ["anura-voz", "preparar", which || "base"],
-            { ok: ["Ribbit ya puede oírte", "Toca el micrófono y habla"], started: which === "precisa" ? "Descargando unos 190 MB" : "Descargando unos 60 MB", done: ok => { root.check(); root.prepared(ok) } })
+        StoreTask.start("voz", "La instalación", "Reconocimiento de voz de Ribbit", ["anura-voz", "preparar", which || "base"],
+            { ok: ["Reconocimiento de voz instalado", "Selecciona el micrófono y habla"], started: which === "precisa" ? "Descargando unos 190 MB" : "Descargando unos 60 MB", done: ok => { root.check(); root.prepared(ok) } })
     }
     Component.onCompleted: check()
 }

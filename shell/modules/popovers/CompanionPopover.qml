@@ -42,7 +42,7 @@ OverlayWindow {
                 Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; font.pixelSize: Theme.titleSize - 2; font.weight: Font.DemiBold
                       text: Companion.connected ? Companion.device + " conectado" : win.ask ? "¿Es tu celular?" : "Conectar el celular" }
                 Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; maximumLineCount: 2; color: Theme.textSecondary
-                      text: Companion.connected ? "Puedes cerrar esta tarjeta: queda una píldora en la barra" : win.ask ? win.ask.dev + " quiere conectarse" : "Fotos, archivos, texto y música, sin instalar nada" }
+                      text: Companion.connected ? "Puedes cerrar esta ventana. La conexión seguirá visible en la barra" : win.ask ? win.ask.dev + " quiere conectarse" : "Fotos, archivos, texto y música sin instalar nada" }
             }
 
             // permiso: el número tiene que ser el mismo que muestra el celular
@@ -54,7 +54,7 @@ OverlayWindow {
                     Txt { anchors.centerIn: parent; width: implicitWidth; text: win.ask ? win.ask.num.split("").join(" ") : ""; font.pixelSize: 46; font.weight: Font.Bold; font.features: { "tnum": 1 } }
                 }
                 Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; maximumLineCount: 3; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1
-                      text: "Permítelo solo si el celular muestra este mismo número" }
+                      text: "Permite el acceso solo si el celular muestra este número" }
                 Row {
                     anchors.horizontalCenter: parent.horizontalCenter; spacing: Theme.space2
                     GlassButton { text: "Rechazar"; onClicked: Companion.deny(win.ask) }
@@ -85,7 +85,7 @@ OverlayWindow {
             Txt {
                 visible: !Companion.connected && !win.ask && !win.failed
                 width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; maximumLineCount: 3; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1
-                text: "Apunta la cámara al código. Los dos tienen que estar en la misma red Wi-Fi; mejor la de tu casa que una pública."
+                text: "Escanea el código con la cámara. Ambos dispositivos deben estar en la misma red Wi-Fi. Evita las redes públicas."
             }
 
             // conectado: lo que llegó
@@ -97,7 +97,7 @@ OverlayWindow {
                     Item {
                         width: parent.width; height: 60
                         Txt { anchors { left: parent.left; leftMargin: Theme.space4; right: showBtn.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
-                              text: Companion.files === 0 ? "Todavía no llega ningún archivo" : Companion.files === 1 ? "1 archivo recibido" : Companion.files + " archivos recibidos" }
+                              text: Companion.files === 0 ? "No se han recibido archivos" : Companion.files === 1 ? "1 archivo recibido" : Companion.files + " archivos recibidos" }
                         GlassButton { id: showBtn; visible: Companion.files > 0; width: visible ? implicitWidth : 0; anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                                       text: "Mostrar"; onClicked: { Overlays.close(); Paths.reveal(Companion.recent[0]) } }
                     }
@@ -134,7 +134,7 @@ OverlayWindow {
                     }
                 }
                 Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; maximumLineCount: 2; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1
-                      text: "Se cierra sola a los 5 minutos sin el celular, o en una hora" }
+                      text: "Se cierra tras 5 minutos sin conexión o después de una hora" }
             }
 
             Row {

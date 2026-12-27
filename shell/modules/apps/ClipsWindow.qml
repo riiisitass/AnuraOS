@@ -39,7 +39,7 @@ AppWindow {
         if (cur) back()
         list = list.filter(x => x.f !== f)
         Notifs.run(["gio", "trash", f], null, ["No se pudo eliminar", f.split("/").pop()], ok => {
-            if (ok) Notifs.toast("En la papelera", f.split("/").pop(), "user-trash-symbolic", { actions: [{ t: "Deshacer", a: () => Notifs.run(["anura-clips", "restaurar", f], null, ["No se pudo recuperar", "Búscalo en la papelera"], () => win.reload()) }] })
+            if (ok) Notifs.toast("En la papelera", f.split("/").pop(), "user-trash-symbolic", { actions: [{ t: "Deshacer", a: () => Notifs.run(["anura-clips", "restaurar", f], null, ["No se pudo restaurar", "El archivo está en la papelera"], () => win.reload()) }] })
             else win.reload()
         })
     }
@@ -48,7 +48,7 @@ AppWindow {
         property string file: ""
         stdout: SplitParser {
             onRead: l => {
-                if (l.startsWith("error ")) { Notifs.toast("No se cambió el nombre", l.slice(6), "dialog-warning-symbolic"); return }
+                if (l.startsWith("error ")) { Notifs.toast("No se pudo cambiar el nombre", l.slice(6), "dialog-warning-symbolic"); return }
                 if (!l.startsWith("ok ")) return
                 const f = l.slice(3), n = f.split("/").pop().replace(/\.[^.]+$/, "")
                 const swap = v => v.f === namer.file ? Object.assign({}, v, { f: f, n: n }) : v
@@ -119,10 +119,10 @@ AppWindow {
         target: Clips
         function onSaved(f) {
             if (!win.visible) return
-            Notifs.toast("Guardado", f.split("/").pop(), "media-record-symbolic", { actions: [{ t: "Mostrar en la carpeta", a: () => Clips.reveal(f) }] })
+            Notifs.toast("Guardado", f.split("/").pop(), "media-record-symbolic", { actions: [{ t: "Mostrar en su carpeta", a: () => Clips.reveal(f) }] })
             win.reload()
         }
-        function onFailed(why) { if (win.visible) Notifs.toast("No se guardó el video", why, "dialog-warning-symbolic") }
+        function onFailed(why) { if (win.visible) Notifs.toast("No se pudo guardar el video", why, "dialog-warning-symbolic") }
     }
     MediaPlayer {
         id: player
@@ -253,7 +253,7 @@ AppWindow {
                 opacity: cell.near ? 1 : 0; visible: opacity > 0
                 Behavior on opacity { NumberAnimation { duration: Motion.fast } }
                 Repeater {
-                    model: [["phone-symbolic", "Pasar al celular", () => Overlays.share(cell.modelData.f)], ["folder-symbolic", "Mostrar en la carpeta", () => Clips.reveal(cell.modelData.f)], ["user-trash-symbolic", "Eliminar", () => win.remove(cell.modelData)]]
+                    model: [["phone-symbolic", "Enviar al celular", () => Overlays.share(cell.modelData.f)], ["folder-symbolic", "Mostrar en su carpeta", () => Clips.reveal(cell.modelData.f)], ["user-trash-symbolic", "Eliminar", () => win.remove(cell.modelData)]]
                     RoundTool { required property var modelData; icon: modelData[0]; name: modelData[1]; onPicked: modelData[2]() }
                 }
             }
@@ -266,11 +266,11 @@ AppWindow {
         anchors.centerIn: parent
         width: 460; spacing: Theme.space3
         Icon { anchors.horizontalCenter: parent.horizontalCenter; themeName: "media-record-symbolic"; size: 40; opacity: 0.55 }
-        Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Todavía no hay clips"; font.pixelSize: Theme.bodySize + 4; font.weight: Font.DemiBold }
+        Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "No hay clips"; font.pixelSize: Theme.bodySize + 4; font.weight: Font.DemiBold }
         Txt {
             width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; maximumLineCount: 3; color: Theme.textSecondary
-            text: Prefs.replay ? "Pulsa Alt + F10 cuando pase algo bueno: se guardan los últimos 30 segundos."
-                               : "Con la repetición instantánea, Alt + F10 guarda los últimos 30 segundos de lo que jugabas."
+            text: Prefs.replay ? "Presiona Alt + F10 durante el juego para guardar los últimos 30 segundos."
+                               : "Con la repetición instantánea activada, Alt + F10 guarda los últimos 30 segundos de juego."
         }
         GlassButton { visible: !Prefs.replay; anchors.horizontalCenter: parent.horizontalCenter; primary: true; text: "Activar repetición"; onClicked: Prefs.set("replay", true) }
     }
@@ -301,7 +301,7 @@ AppWindow {
                     onAccepted: { win.rename(text); focus = false }
                     onActiveFocusChanged: if (activeFocus) selectAll()
                     Keys.onEscapePressed: { text = win.own(win.cur); focus = false }
-                    Txt { visible: !nameField.text; anchors.verticalCenter: parent.verticalCenter; width: parent.width; text: nameField.activeFocus ? "Escribe un nombre" : "Ponle un nombre"; color: Theme.textSecondary }
+                    Txt { visible: !nameField.text; anchors.verticalCenter: parent.verticalCenter; width: parent.width; text: nameField.activeFocus ? "Escribe un nombre" : "Escribe un nombre"; color: Theme.textSecondary }
                 }
                 Icon { anchors { right: parent.right; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter } themeName: "document-edit-symbolic"; size: 15; opacity: 0.6 }
             }
@@ -403,7 +403,7 @@ AppWindow {
             spacing: Theme.space2
             GlassButton { visible: Clips.busy !== ""; text: "Cancelar"; onClicked: Clips.cancel() }
             GlassButton { visible: Clips.busy === ""; themeIcon: "folder-symbolic"; text: "Carpeta"; onClicked: Clips.reveal(win.cur.f) }
-            GlassButton { visible: Clips.busy === ""; themeIcon: "phone-symbolic"; text: "Al celular"; onClicked: { player.pause(); Overlays.share(win.cur.f) } }
+            GlassButton { visible: Clips.busy === ""; themeIcon: "phone-symbolic"; text: "Enviar al celular"; onClicked: { player.pause(); Overlays.share(win.cur.f) } }
             GlassButton { themeIcon: "document-save-symbolic"; text: Clips.busy === "discord" ? "Preparando… " + Clips.progress + " %" : "Para Discord (10 MB)"; enabled: Clips.busy === ""; onClicked: if (Clips.busy === "") Clips.start("discord", win.cur.f, win.a, win.b) }
             GlassButton {
                 primary: true; themeIcon: "edit-cut-symbolic"; text: Clips.busy === "recortar" ? "Guardando…" : "Guardar recorte"

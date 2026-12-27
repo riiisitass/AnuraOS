@@ -52,17 +52,17 @@ Column {
     UseRow {
         visible: SystemStatus.recording
         icon: "media-record-symbolic"; tint: Theme.error
-        title: "Grabando la pantalla"; sub: Math.floor(root.secs / 60) + ":" + String(root.secs % 60).padStart(2, "0")
+        title: "Grabación de pantalla en curso"; sub: Math.floor(root.secs / 60) + ":" + String(root.secs % 60).padStart(2, "0")
         action: "Detener"; danger: true
         onClicked: SystemStatus.toggleRecord()
     }
     UseRow {
         visible: Privacy.mic
         icon: SystemStatus.micMuted ? "microphone-disabled-symbolic" : "audio-input-microphone-symbolic"
-        title: Privacy.micApps; sub: SystemStatus.micMuted ? "Micrófono silenciado: no te escucha" : "Está usando el micrófono"
+        title: Privacy.micApps; sub: SystemStatus.micMuted ? "Micrófono silenciado" : "Usando el micrófono"
         action: SystemStatus.micMuted ? "Activar" : "Silenciar"
         onClicked: SystemStatus.toggleMic()
     }
-    UseRow { visible: Privacy.camera; icon: "camera-web-symbolic"; tint: Theme.success; title: Privacy.camApps; sub: "Está usando la cámara" }
-    UseRow { visible: Privacy.screen; icon: "video-display-symbolic"; title: "Pantalla compartida"; sub: "Se detiene desde la app que la comparte" }
+    UseRow { visible: Privacy.camera; icon: "camera-web-symbolic"; tint: Theme.success; title: Privacy.camApps; sub: "Usando la cámara" }
+    UseRow { visible: Privacy.screen; icon: "video-display-symbolic"; title: "Pantalla compartida"; sub: "Para detenerla, usa la app que comparte la pantalla" }
 }

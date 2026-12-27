@@ -58,7 +58,7 @@ Rectangle {
         function onInformationMessage(message) {
             if (!/lock|bloquead/i.test(message)) return
             const min = message.match(/(\d+)\s*min/i)
-            root.locked = "Demasiados intentos. Vuelve a probar en " + (min && +min[1] === 1 ? "1 minuto" : (min ? min[1] : "10") + " minutos")
+            root.locked = "Demasiados intentos. Vuelve a intentarlo en " + (min && +min[1] === 1 ? "1 minuto" : (min ? min[1] : "10") + " minutos")
         }
         function onLoginFailed() { root.checking = false; root.failed = true; pass.text = ""; shake.restart(); pass.forceActiveFocus() }
         function onLoginSucceeded() { root.failed = false }
@@ -104,7 +104,7 @@ Rectangle {
         Loose {
             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: Math.round(60 * ui.scale) }
             size: Math.round(14 * ui.scale); alpha: 0.85
-            text: "Pulsa una tecla para entrar"
+            text: "Presiona una tecla para iniciar sesión"
         }
     }
     HoverHandler {
@@ -371,7 +371,7 @@ Rectangle {
             onNoteChanged: if (note) { last = note; bad = root.failed }
             property real noteT: note !== "" ? 1 : 0
             Behavior on noteT { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-            Loose { visible: help.noteT < 1; opacity: 1 - help.noteT; anchors.centerIn: parent; text: root.checking ? "Iniciando sesión…" : "Pulsa Enter para iniciar sesión"; size: 13; alpha: 0.9 }
+            Loose { visible: help.noteT < 1; opacity: 1 - help.noteT; anchors.centerIn: parent; text: root.checking ? "Iniciando sesión…" : "Presiona Enter para iniciar sesión"; size: 13; alpha: 0.9 }
             Rectangle {
                 visible: help.noteT > 0; opacity: help.noteT
                 anchors.centerIn: parent; anchors.verticalCenterOffset: -6 * (1 - help.noteT)

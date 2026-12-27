@@ -21,6 +21,6 @@ case ${1:-} in
                 error "«$nombre» está en uso" "No lo quites todavía: cierra los archivos y ventanas que lo usan y vuelve a expulsarlo"
         done
         udisksctl power-off -b "$disco" >/dev/null 2>&1    # no todos los lectores se apagan; ya está desmontado
-        notify-send -a AnuraOS -i drive-removable-media "Ya puedes quitarlo" "$nombre" ;;
+        notify-send -a AnuraOS -i drive-removable-media "Es seguro retirar el dispositivo" "$nombre" ;;
     *) echo "Uso: anura-usb abrir|expulsar <dispositivo>" >&2; exit 2 ;;
 esac

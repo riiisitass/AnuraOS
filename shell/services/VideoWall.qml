@@ -49,7 +49,7 @@ Singleton {
 
     // elegir un video: instala mpvpaper si falta, saca el cuadro fijo y lo deja corriendo
     function use(path) {
-        if (!/\.(mp4|webm|mkv|mov)$/i.test(path)) { status = "Ese archivo no es un video compatible (.mp4, .webm, .mkv)"; return }
+        if (!/\.(mp4|webm|mkv|mov)$/i.test(path)) { status = "El archivo no es un video compatible (.mp4, .webm, .mkv)"; return }
         status = "Preparando el fondo animado…"
         prep.running = false              // otro video todavía preparándose: ya no se quiere
         const poster = posterBase + "-" + Date.now() + ".jpg"
@@ -73,9 +73,9 @@ Singleton {
                 if (r === "") return          // cancelado: se eligió otro video
                 if (r === "falta") {
                     const v = prep.pending
-                    root.status = "Instalando lo que falta para los fondos animados…"
-                    if (!StoreTask.repo("mpvpaper", "Fondos animados", { ok: ["Fondos animados listos", "Poniendo tu video"],
-                        done: ok => { if (ok) root.use(v); else root.status = "No se pudo instalar mpvpaper (¿sin internet?)" } })) root.status = "Ya se está instalando lo que falta"
+                    root.status = "Instalando los componentes para fondos animados…"
+                    if (!StoreTask.repo("mpvpaper", "Fondos animados", { ok: ["Fondos animados disponibles", "Aplicando el video"],
+                        done: ok => { if (ok) root.use(v); else root.status = "No se pudo instalar mpvpaper. Comprueba tu conexión" } })) root.status = "Instalación de componentes en curso"
                     return
                 }
                 root.video = prep.pending

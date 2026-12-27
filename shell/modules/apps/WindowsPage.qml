@@ -49,7 +49,7 @@ Column {
     Column {
         width: parent.width; spacing: 4
         Txt { width: parent.width; text: "Desde Windows"; font.pixelSize: 30; font.weight: Font.Bold }
-        Txt { width: parent.width; text: "Trae tus carpetas, favoritos y juegos de Steam. Windows solo se lee: nada cambia allá."; color: Theme.textSecondary }
+        Txt { width: parent.width; text: "Transfiere tus carpetas, favoritos y juegos de Steam. La instalación de Windows no se modifica."; color: Theme.textSecondary }
     }
     Item { width: 1; height: Theme.space2 }
 
@@ -70,23 +70,23 @@ Column {
             spacing: 2
             Txt {
                 width: parent.width; font.pixelSize: Theme.bodySize + 4; font.weight: Font.DemiBold
-                text: page.w.phase === "scanning" ? "Leyendo Windows…"
-                    : page.w.phase === "ready" ? (page.w.some ? "Elige qué traer" : "No hay nada que traer")
+                text: page.w.phase === "scanning" ? "Analizando Windows…"
+                    : page.w.phase === "ready" ? (page.w.some ? "Selecciona el contenido" : "No hay contenido para transferir")
                     : page.w.phase === "copying" ? (page.w.marks ? "Importando favoritos…" : "Copiando…")
                     : page.w.phase === "done" ? (page.w.result.cancelado ? "Copia detenida" : "Listo")
                     : page.w.locked ? "Windows está cifrado con BitLocker"
-                    : page.w.present ? "Windows está en este equipo"
-                    : page.w.probed ? "No se ve ningún Windows" : ""
+                    : page.w.present ? "Se detectó Windows en este equipo"
+                    : page.w.probed ? "No se detectó Windows" : ""
             }
             Txt {
                 width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 2
-                text: page.w.phase === "scanning" ? (page.w.status ? "Midiendo " + page.w.status : "Escribe tu contraseña para poder leer el disco")
+                text: page.w.phase === "scanning" ? (page.w.status ? "Midiendo " + page.w.status : "Se requiere tu contraseña para leer el disco")
                     : page.w.phase === "ready" ? (page.w.some ? page.w.human(page.w.size) + " por copiar · " + page.w.human(page.w.free) + " libres aquí" : "No se encontraron carpetas personales, favoritos ni juegos")
                     : page.w.phase === "copying" ? (page.w.marks ? "Se guardan en LibreWolf" : page.w.human(page.w.done) + " de " + page.w.human(page.w.total) + (page.w.status ? " · " + page.w.status : ""))
                     : page.w.phase === "done" ? page.w.summary(page.w.result)
-                    : page.w.locked ? "En Windows, desactiva BitLocker (o «Cifrado de dispositivo») y vuelve"
-                    : page.w.present ? "Busca tus archivos: se pide tu contraseña una vez"
-                    : page.w.probed ? "Si está en otro disco, conéctalo y busca de nuevo" : ""
+                    : page.w.locked ? "En Windows, desactiva BitLocker (o «Cifrado de dispositivo») y vuelve a intentarlo"
+                    : page.w.present ? "Busca tus archivos. Se solicitará tu contraseña una vez"
+                    : page.w.probed ? "Si Windows está en otro disco, conéctalo y busca de nuevo" : ""
             }
         }
         Row {
@@ -96,9 +96,9 @@ Column {
             GlassButton { visible: page.w.busy && !page.w.marks; text: "Detener"; onClicked: page.w.cancel() }
             GlassButton { visible: page.w.phase === "idle" && page.w.present && !page.w.locked; primary: true; text: "Buscar mis archivos"; onClicked: page.w.scan() }
             GlassButton { visible: page.w.phase === "idle" && page.w.probed && (!page.w.present || page.w.locked); text: "Buscar de nuevo"; onClicked: page.w.probe() }
-            GlassButton { visible: page.w.phase === "ready" && page.w.some; primary: true; text: "Traer"; enabled: page.w.any; opacity: enabled ? 1 : 0.5; onClicked: page.w.copy() }
+            GlassButton { visible: page.w.phase === "ready" && page.w.some; primary: true; text: "Transferir"; enabled: page.w.any; opacity: enabled ? 1 : 0.5; onClicked: page.w.copy() }
             GlassButton { visible: page.w.phase === "done"; text: "Abrir mis carpetas"; onClicked: Quickshell.execDetached(["xdg-open", Quickshell.env("HOME")]) }
-            GlassButton { visible: page.w.phase === "done"; text: "Traer más"; onClicked: page.w.again() }
+            GlassButton { visible: page.w.phase === "done"; text: "Transferir más"; onClicked: page.w.again() }
         }
         Rectangle {
             id: bar
@@ -115,8 +115,8 @@ Column {
         width: parent.width; columns: 3; spacing: Theme.space3
         Repeater {
             model: [["folder-documents-symbolic", "Tus carpetas", "Documentos, imágenes, música, videos, escritorio y descargas"],
-                    ["user-bookmarks-symbolic", "Favoritos", "Los del navegador, a la barra de LibreWolf"],
-                    ["applications-games-symbolic", "Juegos de Steam", "Se copian para no descargarlos enteros"]]
+                    ["user-bookmarks-symbolic", "Favoritos", "Se agregan a la barra de marcadores de LibreWolf"],
+                    ["applications-games-symbolic", "Juegos de Steam", "Se copian para evitar descargarlos de nuevo"]]
             Rectangle {
                 id: what
                 required property var modelData
@@ -142,7 +142,7 @@ Column {
         Row {
             anchors.fill: parent
             Repeater {
-                model: [["Busca", "Se lee el disco de Windows, sin tocarlo"], ["Elige", "Ves cuánto pesa cada cosa y marcas lo que quieres"], ["Trae", "Se copia aquí; puedes seguir usando el equipo"]]
+                model: [["Busca", "El disco de Windows se lee sin modificarlo"], ["Elige", "Revisa el tamaño del contenido y selecciona lo que quieras transferir"], ["Trae", "Transferencia en curso. Puedes seguir usando el equipo"]]
                 Item {
                     id: st
                     required property var modelData
@@ -168,8 +168,8 @@ Column {
         Icon { id: shopI; x: Theme.space4; anchors.verticalCenter: parent.verticalCenter; themeName: "system-software-install-symbolic"; size: 22; tinted: true; color: Theme.isDark ? Qt.lighter(Theme.accentPurple, 1.3) : Theme.accentSolid }
         Column {
             anchors { left: shopI.right; leftMargin: Theme.space3; right: shopB.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
-            Txt { width: parent.width; text: "¿Y tus programas?"; font.weight: Font.DemiBold }
-            Txt { width: parent.width; elide: Text.ElideRight; text: "La Tienda busca los mismos, o uno parecido, para AnuraOS"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+            Txt { width: parent.width; text: "Tus programas de Windows"; font.weight: Font.DemiBold }
+            Txt { width: parent.width; elide: Text.ElideRight; text: "La Tienda busca los mismos programas o alternativas para AnuraOS"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
         }
         GlassButton { id: shopB; anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter } text: "Ver en la Tienda"; onClicked: Overlays.app("store", "desde-windows") }
     }
@@ -190,15 +190,15 @@ Column {
             model: {
                 const r = page.w.result, l = []
                 if (!r) return l
-                if (r.juegos.length) l.push("Al abrir Steam aparecen instalados: " + r.juegos.join(", ") + ". Puede bajar lo que cambia para Linux antes de jugar.")
-                if (r.revisar.length) l.push("Quedaron incompletos: " + r.revisar.join(", ") + ". En Steam pulsa «Instalar»: revisa lo copiado y baja solo lo que falta.")
-                if (r.renombrados) l.push(page.w.count(r.renombrados, "archivo tenía", "archivos tenían") + " el mismo nombre que uno tuyo: quedaron los dos, el de Windows con «(de Windows)» al final.")
-                if (r.nube) l.push(page.w.count(r.nube, "archivo está", "archivos están") + " solo en OneDrive, no en el disco. Descárgalos desde onedrive.com.")
+                if (r.juegos.length) l.push("Disponibles al abrir Steam: " + r.juegos.join(", ") + ". Es posible que Steam descargue archivos adicionales para Linux.")
+                if (r.revisar.length) l.push("Transferencia incompleta: " + r.revisar.join(", ") + ". En Steam, selecciona «Instalar» para descargar los archivos que faltan.")
+                if (r.renombrados) l.push(page.w.count(r.renombrados, "archivo tenía", "archivos tenían") + " el mismo nombre que un archivo existente. Se conservaron ambos, y el de Windows termina en «(de Windows)».")
+                if (r.nube) l.push(page.w.count(r.nube, "archivo está", "archivos están") + " solo en OneDrive. Descárgalos desde onedrive.com.")
                 if (r.fallos) l.push(page.w.count(r.fallos, "archivo no se pudo copiar", "archivos no se pudieron copiar") + ": " + r.ejemplos.join(", ") + (r.fallos > r.ejemplos.length ? "…" : ""))
-                if (r.fav && r.fav.nuevos) l.push("Los favoritos están en la barra de marcadores de LibreWolf (Ctrl + Mayús + B para verla).")
-                if (r.fav && r.fav.ya) l.push("Algunos favoritos ya se habían traído y no se repitieron.")
-                if (r.fav && r.fav.html) l.push("LibreWolf no los importó solo. Quedaron en Documentos, en «" + r.fav.html + "»: impórtalo desde su gestor de marcadores.")
-                if (r.fav && r.fav.fallo) l.push("Los favoritos no se pudieron guardar.")
+                if (r.fav && r.fav.nuevos) l.push("Los favoritos están en la barra de marcadores de LibreWolf (Ctrl + Mayús + B para mostrarla).")
+                if (r.fav && r.fav.ya) l.push("Se omitieron los favoritos que ya se habían transferido.")
+                if (r.fav && r.fav.html) l.push("LibreWolf no pudo importarlos. Se guardaron en Documentos, en «" + r.fav.html + "». Impórtalos desde el gestor de marcadores.")
+                if (r.fav && r.fav.fallo) l.push("No se pudieron guardar los favoritos.")
                 return l
             }
             Txt { required property string modelData; width: page.width; text: modelData; color: Theme.textSecondary; wrapMode: Text.WordWrap; maximumLineCount: 4 }
@@ -212,7 +212,7 @@ Column {
         width: parent.width; height: 58; radius: Theme.radiusMd; color: Theme.cardFill
         Txt { x: Theme.space4; y: 10; width: parent.width - Theme.space4 * 2; font.pixelSize: Theme.labelSize + 1
               color: room.part > 1 ? Theme.errorInk : Theme.textPrimary
-              text: room.part > 1 ? "No cabe: faltan " + page.w.human(page.w.size - page.w.free) + ". Desmarca algo" : "Después de traerlo te quedan " + page.w.human(page.w.free - page.w.size) + " libres" }
+              text: room.part > 1 ? "No cabe: faltan " + page.w.human(page.w.size - page.w.free) + ". Desmarca algo" : "Espacio disponible después de transferir: " + page.w.human(page.w.free - page.w.size) + " libres" }
         Rectangle {
             x: Theme.space4; y: 36; width: parent.width - Theme.space4 * 2; height: 8; radius: 4; color: Qt.alpha(Theme.textPrimary, 0.09)
             Rectangle { width: page.w.size > 0 ? Math.max(8, parent.width * Math.min(1, room.part)) : 0; height: 8; radius: 4; color: room.part > 1 ? Theme.error : Theme.accentSolid; Behavior on width { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } } }
@@ -258,7 +258,7 @@ Column {
                 PickRow {
                     required property var modelData
                     width: (browGrid.width - browGrid.spacing * (browGrid.columns - 1)) / browGrid.columns
-                    icon: "user-bookmarks-symbolic"; title: modelData.t; sub: page.w.count(modelData.n, "favorito", "favoritos") + " · van a LibreWolf"
+                    icon: "user-bookmarks-symbolic"; title: modelData.t; sub: page.w.count(modelData.n, "favorito", "favoritos") + " · se guardan en LibreWolf"
                     on: !!page.w.picked[modelData.k]
                     onToggled: page.w.toggle(modelData.k)
                 }
@@ -272,8 +272,8 @@ Column {
         Head { text: "Juegos de Steam" }
         Txt {
             width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 3
-            text: page.w.steam ? "Se copian a tu Steam para no descargarlos enteros. Las partidas que no estén en la nube de Steam no vienen con el juego."
-                               : "Para traerlos, abre Steam e inicia sesión una vez. Después ciérralo y busca de nuevo."
+            text: page.w.steam ? "Se copian a tu biblioteca de Steam para evitar descargarlos de nuevo. Las partidas que no estén en la nube de Steam no se incluyen."
+                               : "Para transferirlos, abre Steam e inicia sesión. Después, ciérralo y busca de nuevo."
         }
         Grid {
             id: gameGrid
@@ -294,6 +294,6 @@ Column {
 
     Txt {
         width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 4
-        text: "Lo que ya tienes aquí no se sobrescribe. Las contraseñas guardadas no se pueden traer: Windows las cifra."
+        text: "Los archivos existentes no se sobrescriben. Las contraseñas guardadas no se pueden transferir porque Windows las cifra."
     }
 }

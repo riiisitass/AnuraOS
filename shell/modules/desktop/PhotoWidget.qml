@@ -61,8 +61,8 @@ Item {
         visible: root.current === ""
         anchors.centerIn: parent; width: parent.width; spacing: Theme.space2
         Icon { anchors.horizontalCenter: parent.horizontalCenter; themeName: "image-x-generic-symbolic"; size: 36; opacity: 0.5 }
-        Txt { font.family: root.win.ff; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Sin fotos todavía"; font.weight: Font.DemiBold }
+        Txt { font.family: root.win.ff; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "No hay fotos"; font.weight: Font.DemiBold }
         Txt { font.family: root.win.ff; width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; maximumLineCount: 3; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
-              text: "Guarda fotos en Imágenes, o en Archivos: clic derecho › «Poner en el marco de foto»" }
+              text: "Guarda fotos en Imágenes o, en Archivos, haz clic derecho y selecciona «Poner en el marco de foto»" }
     }
 }

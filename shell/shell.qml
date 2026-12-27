@@ -263,8 +263,8 @@ ShellRoot {
     // última y no primera, y Alt+Tab saltaba a la equivocada
     // el aviso sale lo actives desde donde lo actives: sin barra ni dock hay que saber cómo volver
     Connections { target: Desk; function onZenChanged() {
-        if (Desk.zen) Notifs.toast("Modo Zen: solo tus ventanas", "Toca aquí o usa Super + Mayús + Z para volver", "view-fullscreen-symbolic", { tap: () => { Desk.zen = false } })
-        else Notifs.toast("Modo Zen desactivado", "La barra, el dock y los widgets están de vuelta", "view-restore-symbolic")
+        if (Desk.zen) Notifs.toast("Modo Zen activado", "Haz clic aquí o presiona Super + Mayús + Z para salir", "view-fullscreen-symbolic", { tap: () => { Desk.zen = false } })
+        else Notifs.toast("Modo Zen desactivado", "Se restauraron la barra, el dock y los widgets", "view-restore-symbolic")
     } }
     Connections { target: ToplevelManager; function onActiveToplevelChanged() { shellRoot.used(ToplevelManager.activeToplevel) } }
     Connections { target: Hyprland; function onActiveToplevelChanged() { shellRoot.used(Hyprland.activeToplevel?.wayland) } }
@@ -541,7 +541,7 @@ ShellRoot {
         function toggle(): void {
             SystemStatus.setGameMode(!SystemStatus.gameMode)
             Notifs.toast(SystemStatus.gameMode ? "Modo Juego activado" : "Modo Juego desactivado",
-                         SystemStatus.gameMode ? "Sin efectos ni avisos, mouse sin aceleración y Ribbit fuera de la memoria" : "Todo volvió a la normalidad",
+                         SystemStatus.gameMode ? "Efectos y notificaciones desactivados, mouse sin aceleración y memoria de Ribbit liberada" : "Se restauró la configuración habitual",
                          "input-gaming-symbolic")
         }
     }

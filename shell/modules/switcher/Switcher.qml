@@ -144,7 +144,7 @@ for f in *.png; do case " $1 " in *" ${f%%-*} "*) ;; *) rm -f -- "$f" ;; esac; d
             Txt {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: implicitWidth
-                text: "Abre una app desde el dock o con Super"
+                text: "Abre una app desde el dock o el menú Inicio"
                 color: Theme.textSecondary
                 font.pixelSize: Theme.labelSize + 1
             }

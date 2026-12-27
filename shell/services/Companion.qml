@@ -40,14 +40,14 @@ Singleton {
             const was = root.connected, q = quiet
             quiet = false; root.connected = false; root.waiting = []; root.url = ""
             Quickshell.execDetached(["rm", "-f", root.qrFile])
-            if (!q && !root.error) root.error = "Se cerró la conexión"
+            if (!q && !root.error) root.error = "Conexión finalizada"
             if (was && !q) Notifs.toast("Celular desconectado", root.error, "phone-symbolic")
         }
     }
     Process {
         id: qr
         command: ["qrencode", "-t", "PNG", "-s", "8", "-m", "2", "-o", root.qrFile, root.url]
-        onExited: code => { if (code === 0) root.qrReady(); else root.error = "Falta qrencode para dibujar el código" }
+        onExited: code => { if (code === 0) root.qrReady(); else root.error = "Se requiere qrencode para mostrar el código" }
     }
     function _line(l) {
         const i = l.indexOf(" "), k = i < 0 ? l : l.slice(0, i), v = i < 0 ? "" : l.slice(i + 1)
@@ -65,7 +65,7 @@ Singleton {
             texts = [t].concat(texts).slice(0, 3)
             const actions = [{ t: "Copiar", a: () => root.copy(t) }]
             if (isLink(t)) actions.push({ t: "Abrir", a: () => root.openLink(t) })
-            Notifs.toast("Texto del celular", t.trim().slice(0, 160), "phone-symbolic", { actions: actions })
+            Notifs.toast("Texto recibido del celular", t.trim().slice(0, 160), "phone-symbolic", { actions: actions })
         } else if (k === "orden") {
             if (v === "toggle") Media.toggle()
             else if (v === "next") Media.next()
@@ -87,7 +87,7 @@ Singleton {
             list = []
             if (!l.length) return
             const pic = l.length === 1 && /\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(l[0])
-            Notifs.toast(l.length === 1 ? "Llegó del celular" : l.length + " archivos del celular", l.length === 1 ? l[0].split("/").pop() : "Están en Descargas › Del celular", "phone-symbolic",
+            Notifs.toast(l.length === 1 ? "Archivo recibido del celular" : l.length + " archivos del celular", l.length === 1 ? l[0].split("/").pop() : "Guardados en Descargas › Del celular", "phone-symbolic",
                          { image: pic ? l[0] : "", tap: l.length === 1 ? () => Overlays.quickLook(l[0]) : null, actions: [{ t: "Mostrar", a: () => Paths.reveal(l[0]) }] })
         }
     }

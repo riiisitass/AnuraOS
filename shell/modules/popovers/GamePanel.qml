@@ -151,8 +151,8 @@ PopoverCard {
     // interruptores
     Repeater {
         model: [
-            { t: "Modo Juego", s: "Quita efectos y avisos, y Ribbit deja libre su memoria", on: () => SystemStatus.gameMode, set: v => SystemStatus.setGameMode(v) },
-            { t: "FPS en pantalla", s: Prefs.mangohud && !pop.hudReady ? "Cierra sesión y vuelve a entrar para verlos en tus juegos" : Prefs.mangohud ? "Mayús derecho + F12 los oculta o los muestra" : "Cuántos cuadros por segundo da el juego, en una esquina", on: () => Prefs.mangohud,
+            { t: "Modo Juego", s: "Desactiva efectos y notificaciones y libera la memoria de Ribbit", on: () => SystemStatus.gameMode, set: v => SystemStatus.setGameMode(v) },
+            { t: "FPS en pantalla", s: Prefs.mangohud && !pop.hudReady ? "Cierra sesión y vuelve a entrar para aplicarlo en tus juegos" : Prefs.mangohud ? "Mayús derecha + F12 los muestra u oculta" : "Muestra los cuadros por segundo en una esquina", on: () => Prefs.mangohud,
               set: v => { Prefs.set("mangohud", v); Quickshell.execDetached(["sh", "-c", 'd="${XDG_CONFIG_HOME:-$HOME/.config}/environment.d"; mkdir -p "$d"; if [ "$1" = 1 ]; then printf "MANGOHUD=1\\n" > "$d/90-anura-mangohud.conf"; else rm -f "$d/90-anura-mangohud.conf"; fi', "mangohud", v ? "1" : "0"]) } }
         ]
         Rectangle {
@@ -178,7 +178,7 @@ PopoverCard {
     // límite de FPS: lo aplica MangoHud, así que sin «FPS en pantalla» no haría nada y se dice
     Column {
         width: parent.width; spacing: Theme.space2
-        Txt { width: parent.width; text: limits.enabled ? "Máximo de FPS" : "Máximo de FPS · enciende «FPS en pantalla» para usarlo"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+        Txt { width: parent.width; text: limits.enabled ? "Máximo de FPS" : "Límite de FPS · requiere activar «FPS en pantalla»"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
         SegTabs {
             id: limits
             // el tope de tu pantalla entra en la lista si no es uno de los de siempre (75, 165, 240…)
@@ -219,12 +219,12 @@ PopoverCard {
         themeIcon: "process-stop-symbolic"
         // el nombre de la app; los juegos no suelen tener uno y se usa el título de su ventana
         readonly property string what: { const t = pop.frontName || "la ventana"; return t.length > 28 ? t.slice(0, 27) + "…" : t }
-        text: pop.sure ? "Se pierde lo no guardado. ¿Cerrar?" : "Forzar el cierre de «" + what + "»"
+        text: pop.sure ? "Perderás los cambios sin guardar. ¿Cerrar?" : "Forzar el cierre de «" + what + "»"
         onClicked: {
             if (!pop.sure) { pop.sure = true; return }
             Overlays.close(); Quickshell.execDetached(["anura-matar-juego", pop.front.a])
         }
     }
     Txt { visible: !!pop.front.a; width: parent.width; horizontalAlignment: Text.AlignHCenter; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
-          text: "Si el juego no deja abrir este panel: Ctrl + Alt + Retroceso" }
+          text: "Si el panel no se abre durante el juego, presiona Ctrl + Alt + Retroceso" }
 }

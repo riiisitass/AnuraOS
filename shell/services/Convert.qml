@@ -13,7 +13,7 @@ Singleton {
     property int count: 0             // cuántos van, de total
     property int total: 0
     function start(what, files) {
-        if (busy) { Notifs.toast("Ya se está convirtiendo algo", "Espera a que termine", "document-save-as-symbolic"); return }
+        if (busy) { Notifs.toast("Hay una conversión en curso", "Espera a que finalice", "document-save-as-symbolic"); return }
         if (!files.length) return
         proc.done = []; proc.why = ""; proc.removed = ""; proc.was = 0; proc.now = 0; total = files.length; count = 0
         proc.weigh = what[0] === "foto" || what[0] === "audio" || what[0] === "video" && what[1] !== "mp3"
@@ -45,11 +45,11 @@ Singleton {
             root.busy = false
             if (stopped) { stopped = false; return }
             const name = one ? ok[0].split("/").pop() : ok.length + " archivos"
-            if (!ok.length) { Notifs.toast(clean ? "No se hizo la copia" : "No se pudo convertir", why || "Algo falló", "dialog-warning-symbolic"); return }
-            const actions = (one ? [{ t: "Al celular", a: () => Overlays.share(ok[0]) }] : [])
+            if (!ok.length) { Notifs.toast(clean ? "No se pudo crear la copia" : "No se pudo convertir", why || "No se pudo completar", "dialog-warning-symbolic"); return }
+            const actions = (one ? [{ t: "Enviar al celular", a: () => Overlays.share(ok[0]) }] : [])
                 .concat([{ t: "Mostrar", a: () => Paths.reveal(ok[0]) }])
             const miss = ok.length < root.total ? " · " + (root.total - ok.length) + " no se pudo: " + why : ""
-            if (clean) Notifs.toast(one ? "Copia sin rastros lista" : "Copias sin rastros listas", (removed ? "Se quitó: " + removed : "No traía datos tuyos") + miss, "security-high-symbolic", { actions: actions })
+            if (clean) Notifs.toast(one ? "Copia sin metadatos creada" : "Copias sin metadatos creadas", (removed ? "Se quitó: " + removed : "No contenía datos personales") + miss, "security-high-symbolic", { actions: actions })
             else {
                 // «2,4 MB → 380 KB (84 % menos)»; sacar el sonido de un video no se compara
                 const less = was > 0 ? Math.round((1 - now / was) * 100) : 0

@@ -54,7 +54,7 @@ Singleton {
                     root._seen = true
                     if (SystemStatus.gameMode) return
                     root._auto = true; SystemStatus.setGameMode(true)
-                    Notifs.toast("Modo Juego", Prefs.gameFreeze ? "Efectos y apps de fondo en pausa mientras juegas" : "Animaciones y desenfoque en pausa mientras juegas", "input-gaming-symbolic")
+                    Notifs.toast("Modo Juego", Prefs.gameFreeze ? "Efectos y apps en segundo plano en pausa" : "Animaciones y blur en pausa", "input-gaming-symbolic")
                 }
             }
         }
@@ -87,7 +87,7 @@ Singleton {
     }
     function played(min) { return min < 60 ? min + " min" : Math.floor(min / 60) + " h" + (min % 60 ? " " + (min % 60) + " min" : "") }
     function details(r) {
-        return [r.fps + " FPS" + (r.antes && Math.abs(r.fps - r.antes) >= 3 ? " (" + (r.fps > r.antes ? "+" : "−") + Math.abs(r.fps - r.antes) + " que la vez pasada)" : ""),
+        return [r.fps + " FPS" + (r.antes && Math.abs(r.fps - r.antes) >= 3 ? " (" + (r.fps > r.antes ? "+" : "−") + Math.abs(r.fps - r.antes) + " que la sesión anterior)" : ""),
                 "en lo más pesado " + r.bajos,
                 r.tirones === 0 ? "sin tirones" : r.tirones === 1 ? "1 tirón" : r.tirones + " tirones",
                 r.gpu ? "gráfica hasta " + r.gpu + "°" : "", r.cpu ? "procesador hasta " + r.cpu + "°" : ""].filter(x => x).join(" · ")
@@ -100,7 +100,7 @@ Singleton {
                 let r = null
                 try { r = JSON.parse(text) } catch (e) { return }
                 Notifs.toast(r.nombre + " · " + root.played(r.minutos),
-                             r.fps ? root.details(r) : "No hubo datos de FPS: este juego no deja medirlos o falta volver a entrar a la sesión", "input-gaming-symbolic",
+                             r.fps ? root.details(r) : "Datos de FPS no disponibles. El juego no permite medirlos o debes volver a iniciar sesión", "input-gaming-symbolic",
                              { tap: () => Overlays.app("personalizar", "juegos"), actions: r.fps ? [{ t: "Ver partidas", a: () => Overlays.app("personalizar", "juegos") }] : [] })
                 root.summaryReady()
             }
@@ -118,7 +118,7 @@ Singleton {
             onStreamFinished: {
                 const own = text.trim() === "propio"
                 if (own && Prefs.gameSummary) Notifs.toast("Resumen de partida", "Tienes tu propio MangoHud.conf: agrega ahí output_folder con la ruta completa de ~/.cache/anura/partidas, log_interval=0 y control=anura-mangohud-%p", "input-gaming-symbolic")
-                else Notifs.toast("Resumen de partida", Prefs.gameSummary ? (Quickshell.env("MANGOHUD") === "1" ? "Listo: se mide desde el próximo juego" : "Se mide desde que vuelvas a entrar a la sesión") : "Desactivado", "input-gaming-symbolic")
+                else Notifs.toast("Resumen de partida", Prefs.gameSummary ? (Quickshell.env("MANGOHUD") === "1" ? "La medición comenzará con el próximo juego" : "La medición comenzará al volver a iniciar sesión") : "Desactivado", "input-gaming-symbolic")
             }
         }
     }

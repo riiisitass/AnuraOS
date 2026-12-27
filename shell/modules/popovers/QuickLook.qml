@@ -537,7 +537,7 @@ OverlayWindow {
                 GlassButton { visible: win.kind === "text" && win.textBody.trim() !== ""; themeIcon: "help-about-symbolic"; text: "Preguntar a Ribbit"; onClicked: Ribbit.explain(win.textBody) }
                 GlassButton { visible: win.kind !== "folder"; width: height; horizontalPadding: 0; themeIcon: "phone-symbolic"; label: "Compartir con el celular"; onClicked: Overlays.share(win.path) }
                 // abre la carpeta con el archivo ya marcado; si Archivos no contesta, al menos la carpeta
-                GlassButton { width: height; horizontalPadding: 0; themeIcon: "folder-open-symbolic"; label: "Ver en su carpeta"
+                GlassButton { width: height; horizontalPadding: 0; themeIcon: "folder-open-symbolic"; label: "Mostrar en su carpeta"
                               onClicked: { Overlays.close(); Paths.reveal(win.path) } }
                 GlassButton { primary: true; text: "Abrir"; onClicked: win.openWith() }
             }

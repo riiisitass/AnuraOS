@@ -139,9 +139,9 @@ OverlayWindow {
             Column {
                 anchors { left: hIc.visible ? hIc.right : parent.left; leftMargin: hIc.visible ? Theme.space3 : 0; right: parent.right; verticalCenter: parent.verticalCenter }
                 Txt { width: parent.width; font.weight: Font.DemiBold; elide: Text.ElideRight
-                      text: win.ready ? "Acomodar ventana" : "No hay una ventana para acomodar" }
+                      text: win.ready ? "Acomodar ventana" : "No hay ventanas para acomodar" }
                 Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight
-                      text: win.ready ? (win.info.titulo || win.info.clase) : "Abre o elige una ventana y vuelve a pulsar Super+Z" }
+                      text: win.ready ? (win.info.titulo || win.info.clase) : "Selecciona una ventana y presiona Super+Z de nuevo" }
             }
         }
 
@@ -150,7 +150,7 @@ OverlayWindow {
             visible: win.ready
             anchors { top: grid.bottom; topMargin: Theme.space3; horizontalCenter: parent.horizontalCenter }
             width: grid.width; horizontalAlignment: Text.AlignHCenter
-            text: "Clic en una zona · o elige con 1 a 6 y las flechas, y pulsa Enter"
+            text: "Haz clic en una zona o usa las teclas 1 a 6 o las flechas y presiona Enter"
             color: Theme.textSecondary; font.pixelSize: Theme.labelSize
         }
         Grid {

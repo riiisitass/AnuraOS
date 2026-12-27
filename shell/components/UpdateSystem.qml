@@ -205,17 +205,17 @@ Rectangle {
         Txt {
             width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
             font.pixelSize: Theme.bodySize + 7; font.weight: Font.Bold; font.features: { "tnum": 1 }
-            text: ({ idle: "Actualización del sistema", searching: "Revisando el sistema", none: "Todo está al día", error: "No se pudo buscar",
+            text: ({ idle: "Actualización del sistema", searching: "Comprobando el sistema", none: "Todo está al día", error: "No se pudo completar la búsqueda",
                      found: texts.total === 1 ? "1 actualización" : Math.round(texts.total * (1 - Math.pow(1 - sys.reveal, 3))) + " actualizaciones",
                      downloading: "Descargando", installing: "Instalando", done: "Sistema actualizado" })[sys.st]
         }
         Txt {
             width: parent.width; horizontalAlignment: Text.AlignHCenter; color: Theme.textSecondary; elide: Text.ElideRight
-            text: ({ idle: "Kernel, controladores, escritorio y apps", searching: ["Preguntando a los repositorios", "Mirando tus apps instaladas", "Preguntando a Flathub"][Updates.step] + sys.clock, none: "No hay nada nuevo por instalar",
-                     error: "Revisa tu conexión a internet y vuelve a intentarlo", found: "Antes de empezar se guarda un punto para volver atrás",
-                     downloading: sys.idle > 20 ? "Sin avances hace " + sys.idle + " s · revisa tu conexión" : StoreTask.detail || "Puedes seguir usando el equipo",
-                     installing: sys.idle > 20 ? "Sigue trabajando en este paso (" + sys.idle + " s) · no apagues el equipo" : "No apagues el equipo hasta que termine",
-                     done: "Si cambió el kernel, se usará al reiniciar" })[sys.st]
+            text: ({ idle: "Kernel, controladores, escritorio y apps", searching: ["Consultando los repositorios", "Buscando apps instaladas", "Consultando Flathub"][Updates.step] + sys.clock, none: "No hay actualizaciones disponibles",
+                     error: "Comprueba tu conexión a internet y vuelve a intentarlo", found: "Se creará un punto de restauración antes de actualizar",
+                     downloading: sys.idle > 20 ? "Sin avances hace " + sys.idle + " s · comprueba tu conexión" : StoreTask.detail || "Puedes seguir usando el equipo durante la actualización",
+                     installing: sys.idle > 20 ? "Este paso sigue en curso (" + sys.idle + " s) · no apagues el equipo" : "No apagues el equipo hasta que finalice la actualización",
+                     done: "Si se actualizó el kernel, se usará a partir del próximo reinicio" })[sys.st]
         }
         // el avance de verdad: al buscar, un tramo por paso terminado; al descargar e instalar, el porcentaje
         Item {

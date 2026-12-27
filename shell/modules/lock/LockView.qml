@@ -274,7 +274,7 @@ Item {
                         Component.onDestruction: Media.lyricsUsers--
                         LyricsList { id: lyr; anchors { fill: parent; bottomMargin: 40 } nowSize: 24; restSize: 18; spacing: Theme.space3 }
                         Txt { visible: lyr.count === 0; anchors.centerIn: parent; width: implicitWidth; color: Theme.textSecondary
-                              text: Media.lyricsState === "buscando" ? "Buscando la letra…" : "No encontré la letra" }
+                              text: Media.lyricsState === "buscando" ? "Buscando la letra…" : "Letra no disponible" }
                         Row { anchors { right: parent.right; bottom: parent.bottom } spacing: Theme.space2
                             Chip { text: "Portada"; onTapped: root.music = "portada" }
                             Chip { text: "Fondo de álbum"; on: Prefs.lockAlbum; onTapped: Prefs.set("lockAlbum", !Prefs.lockAlbum) } }
@@ -438,7 +438,7 @@ Item {
             visible: !root.preview && opacity > 0
             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 60 }
             width: implicitWidth
-            text: "Pulsa una tecla para entrar"
+            text: "Presiona una tecla para desbloquear"
             color: Qt.rgba(1, 1, 1, 0.8); font.weight: Font.Medium
             opacity: root.part(4) * (1 - Math.min(1, root.wakeT * 3))
             layer.enabled: visible

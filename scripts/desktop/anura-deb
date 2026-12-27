@@ -108,7 +108,7 @@ def instalar(f):
     # fuera de la carpeta personal, la caja ve los archivos del equipo en /run/host
     ruta = f if f.startswith(os.path.expanduser("~") + "/") else "/run/host" + f
     if caja("sudo", "apt-get", "update").returncode:
-        print("\nNo se pudo preparar la caja. Revisa tu conexión a internet y vuelve a intentarlo.")
+        print("\nNo se pudo preparar la caja. Comprueba tu conexión a internet y vuelve a intentarlo.")
         return 1
     if caja("sudo", "env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "install", "-y", ruta).returncode:
         print(f"\n{paq} no se pudo instalar: arriba dice por qué.")

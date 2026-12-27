@@ -39,8 +39,8 @@ Singleton {
             if (f) root.saved(f); else root.failed(why || "No se pudo guardar el video")
             if (root.watched) return
             if (f) Notifs.toast(verb === "discord" ? "Video listo para Discord" : "Recorte guardado", f.split("/").pop(), "media-record-symbolic",
-                                { actions: [{ t: "Mostrar en la carpeta", a: () => root.reveal(f) }] })
-            else Notifs.toast("No se guardó el video", why, "dialog-warning-symbolic")
+                                { actions: [{ t: "Mostrar en su carpeta", a: () => root.reveal(f) }] })
+            else Notifs.toast("No se pudo guardar el video", why, "dialog-warning-symbolic")
         }
     }
 }

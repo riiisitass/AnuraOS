@@ -56,20 +56,20 @@ AppWindow {
         id: mitigRun
         property bool before: false
         onExited: code => code === 0
-            ? Notifs.toast("Rendimiento extremo", win.mitigOff ? "Listo: se aplica al reiniciar" : "Protecciones activas de nuevo al reiniciar", "system-reboot-symbolic")
-            : (win.mitigOff = before, Notifs.toast("Rendimiento extremo", code === 126 ? "No se cambió: cancelaste la contraseña" : "No se pudo aplicar", "dialog-warning-symbolic"))
+            ? Notifs.toast("Rendimiento extremo", win.mitigOff ? "El cambio se aplicará al reiniciar" : "Las protecciones se activarán al reiniciar", "system-reboot-symbolic")
+            : (win.mitigOff = before, Notifs.toast("Rendimiento extremo", code === 126 ? "No se guardaron los cambios. Se requiere tu contraseña." : "No se pudo aplicar el cambio", "dialog-warning-symbolic"))
     }
     Process {
         id: dnsRun
-        onExited: code => { if (code !== 0) { Notifs.toast("DNS", code === 126 ? "No se cambió: cancelaste la contraseña" : "No se pudo cambiar", "dialog-warning-symbolic"); win.dns = before } }
+        onExited: code => { if (code !== 0) { Notifs.toast("DNS", code === 126 ? "No se guardaron los cambios. Se requiere tu contraseña." : "No se pudo realizar el cambio", "dialog-warning-symbolic"); win.dns = before } }
         property string before: "auto"
     }
     Process {
         id: batRun
         property int before: 100     // si no se aplica, el botón vuelve a lo que había
         onExited: code => {
-            if (code === 0) Notifs.toast("Batería", "Cargará hasta el " + Prefs.chargeLimit + " %", "battery-good-charging-symbolic")
-            else { Prefs.set("chargeLimit", before); Notifs.toast("Batería", code === 126 ? "No se cambió: cancelaste la contraseña" : "Este equipo no permite limitar la carga", "dialog-warning-symbolic") }
+            if (code === 0) Notifs.toast("Batería", "Límite de carga: " + Prefs.chargeLimit + " %", "battery-good-charging-symbolic")
+            else { Prefs.set("chargeLimit", before); Notifs.toast("Batería", code === 126 ? "No se guardaron los cambios. Se requiere tu contraseña." : "Este equipo no admite límite de carga", "dialog-warning-symbolic") }
         }
     }
 
@@ -88,7 +88,7 @@ AppWindow {
         { t: "Barra e inicio", i: "barra", p: ["barra", "inicio", "ribbit"] },
         { t: "Escritorio", i: "escritorio", p: ["escritorio", "widgets"] },
         { t: "Bloqueo", i: "bloqueo", p: ["bloqueo"] },
-        { t: "Avisos y sonido", i: "notificaciones", p: ["notificaciones", "sonidos"] },
+        { t: "Notificaciones y sonido", i: "notificaciones", p: ["notificaciones", "sonidos"] },
         { t: "Pantalla", i: "pantalla", p: ["pantalla", "acceso"] },
         { t: "Mouse y teclado", i: "raton", p: ["raton", "atajos"] },
         { t: "Modos y juegos", i: "juegos", p: ["modos", "juegos"] },
@@ -139,13 +139,13 @@ AppWindow {
         ["Reloj", "bloqueo", "hora letra tipografia fuente bloqueo"], ["Efecto profundidad", "bloqueo", "hora detras personaje anime fondo recorte"], ["Bloquear tras inactividad", "bloqueo", "suspender apagar pantalla tiempo contraseña"], ["Notificaciones en el bloqueo", "bloqueo", "avisos privacidad mensajes"],
         ["Hora en la barra", "barra", "reloj isla dinamica"], ["Abrir el menú Inicio con la esquina", "barra", "esquina activa hot corner lanzador"], ["Ocultar el dock siempre", "barra", "dock esconder"], ["Segundos en el reloj", "barra", "hora"], ["Reloj de 12 horas", "barra", "am pm hora 24"], ["Tamaño del dock", "barra", "grande chico iconos"], ["Porcentaje de batería", "barra", "bateria"], ["Aros de rendimiento", "barra", "cpu temperatura"],
         ["Abrir con la tecla Super", "inicio", "lanzador windows menu"], ["Preguntar a Ribbit con «?»", "inicio", "ia asistente"], ["Ribbit", "ribbit", "ia asistente microfono voz conversaciones historial baile musica dictado"],
-        ["Dónde va la papelera", "escritorio", "basura papelera en el escritorio dock ocultar"], ["Vaciar la papelera sola", "escritorio", "borrar basura"], ["Actividades", "escritorio", "abrir apps juntas"],
+        ["Ubicación de la papelera", "escritorio", "basura papelera en el escritorio dock ocultar"], ["Vaciar la papelera automáticamente", "escritorio", "borrar basura"], ["Actividades", "escritorio", "abrir apps juntas"],
         ["Widgets", "widgets", "reloj clima musica calendario notas bateria juegos foto"], ["Ciudad del clima", "widgets", "tiempo pronostico ubicacion lugar"], ["Mesas de widgets", "widgets", "perfil guardar"], ["Diseño", "widgets", "tamaño letra fondo opacidad"],
-        ["No molestar", "notificaciones", "silencio avisos"], ["Silencio de noche", "notificaciones", "avisos"], ["Dónde salen los avisos", "notificaciones", "posicion lugar esquina centro notificaciones"], ["Cuánto duran los avisos", "notificaciones", "tiempo segundos notificaciones"], ["Tu celular", "notificaciones", "telefono android iphone kde connect"],
+        ["No molestar", "notificaciones", "silencio avisos"], ["Silencio nocturno", "notificaciones", "avisos"], ["Posición de las notificaciones", "notificaciones", "posicion lugar esquina centro notificaciones"], ["Duración de las notificaciones", "notificaciones", "tiempo segundos notificaciones"], ["Tu celular", "notificaciones", "telefono android iphone kde connect"],
         ["Modos", "modos", "modo juego rendimiento ahorro bateria"], ["Juegos de Windows", "modos", "proton fsr mangohud fps steam"], ["DNS", "red", "internet anuncios adguard quad9 cloudflare privacidad lento paginas"], ["Límite de carga de la batería", "red", "bateria carga limite 80 cuidar pila"], ["Probar el teclado", "raton", "tecla no funciona falla teclas"], ["Probar el mouse", "raton", "boton no funciona clic falla rueda"],
-        ["Sonidos", "sonidos", "audio volumen aviso temporizador captura usb papelera"], ["Velocidad del puntero", "raton", "mouse raton cursor sensibilidad"], ["Lupa", "acceso", "zoom agrandar acercar ver mejor accesibilidad"], ["Más contraste", "acceso", "ver mejor leer accesibilidad bordes texto"], ["Menos movimiento", "acceso", "animaciones quitar mareo accesibilidad"], ["Letra de las apps", "acceso", "texto grande fuente tamaño leer accesibilidad"], ["Tamaño del puntero", "raton", "cursor flecha grande chico ver mejor accesibilidad mouse raton"], ["Velocidad de la rueda", "raton", "scroll desplazamiento mouse raton"], ["Mouse para zurdos", "raton", "zurdo izquierda botones invertir clic mano"], ["Pausar al escribir", "raton", "touchpad palma puntero salta solo"], ["Idioma del teclado", "raton", "distribucion ñ español latino ingles teclas"], ["Segunda tecla Windows", "raton", "super otra windows mala rota no funciona bloq mayus menu cambiar tecla"], ["Sin aceleración del mouse", "raton", "1:1 aceleracion precision puntero gamer raw input"], ["Mandos", "juegos", "control joystick gamepad xbox dualsense playstation bateria"], ["Modo Consola", "juegos", "big picture steam tele tv sofa mando"], ["Desplazamiento natural", "raton", "touchpad rueda desplazamiento scroll dedos"], ["Invertir la rueda del mouse", "raton", "scroll desplazamiento natural"], ["Repetición de teclas", "raton", "teclado"],
+        ["Sonidos", "sonidos", "audio volumen aviso temporizador captura usb papelera"], ["Velocidad del puntero", "raton", "mouse raton cursor sensibilidad"], ["Lupa", "acceso", "zoom agrandar acercar ver mejor accesibilidad"], ["Más contraste", "acceso", "ver mejor leer accesibilidad bordes texto"], ["Menos movimiento", "acceso", "animaciones quitar mareo accesibilidad"], ["Letra de las apps", "acceso", "texto grande fuente tamaño leer accesibilidad"], ["Tamaño del puntero", "raton", "cursor flecha grande chico ver mejor accesibilidad mouse raton"], ["Velocidad de la rueda", "raton", "scroll desplazamiento mouse raton"], ["Mouse para zurdos", "raton", "zurdo izquierda botones invertir clic mano"], ["Pausar al escribir", "raton", "touchpad palma puntero salta solo"], ["Idioma del teclado", "raton", "distribucion ñ español latino ingles teclas"], ["Segunda tecla Windows", "raton", "super otra windows mala rota no funciona bloq mayus menu cambiar tecla"], ["Sin aceleración del mouse", "raton", "1:1 aceleracion precision puntero gamer raw input"], ["Controles", "juegos", "control joystick gamepad xbox dualsense playstation bateria"], ["Modo Consola", "juegos", "big picture steam tele tv sofa mando"], ["Desplazamiento natural", "raton", "touchpad rueda desplazamiento scroll dedos"], ["Invertir la rueda del mouse", "raton", "scroll desplazamiento natural"], ["Repetición de teclas", "raton", "teclado"],
         ["Atajos de teclado", "atajos", "teclas combinaciones"], ["Según el sol", "modos", "amanecer atardecer automatico oscuro luz nocturna horario"], ["Nuevo atajo", "atajos", "teclas"], ["Pantalla", "pantalla", "escala tamaño brillo resolucion"], ["Luz nocturna", "pantalla", "calida noche"], ["Monitores", "pantalla", "hz resolucion segunda pantalla"],
-        ["Juegos", "juegos", "steam proton gamescope"], ["¿Funciona mi juego?", "juegos", "compatible compatibilidad antitrampas protondb valorant fortnite roblox"], ["Salud del sistema", "salud", "errores diagnostico"], ["Reparar", "salud", "limpiar espacio arranque restaurar"], ["Llevar tu AnuraOS a otro equipo", "salud", "respaldo exportar backup"],
+        ["Juegos", "juegos", "steam proton gamescope"], ["Compatibilidad de juegos", "juegos", "compatible compatibilidad antitrampas protondb valorant fortnite roblox"], ["Salud del sistema", "salud", "errores diagnostico"], ["Reparar", "salud", "limpiar espacio arranque restaurar"], ["Transferir AnuraOS a otro equipo", "salud", "respaldo exportar backup"],
         ["Desde Windows", "windows", "traer importar copiar archivos carpetas documentos fotos favoritos marcadores chrome edge migrar"],
         ["Menú de arranque", "arranque", "grub inicio encender fondo color espera segundos windows"], ["Terminal de texto", "arranque", "tty consola colores letra fuente"],
         ["Acerca de", "acerca", "version cpu ram gráfica"], ["Presets", "presets", "comunidad compartir"]
@@ -521,14 +521,14 @@ AppWindow {
                     id: estL
                     width: parent.width * 0.52 - Theme.space6
                     spacing: Theme.space3
-                    SectionTitle { title: "Estilos"; sub: "Transparencia, blur y dónde van los widgets." }
+                    SectionTitle { title: "Estilos"; sub: "Transparencia, blur y distribución de los widgets." }
                     Item { width: 1; height: Theme.space4 }
                     Label { id: perfilLbl; text: "Transparencia" }
                     Row {
                         spacing: Theme.space3
                         readonly property real cw: (estL.width - spacing * 2) / 3
                         Repeater {
-                            model: [["sutil", "Sutil", "Deja ver más el fondo", 0.5], ["liquid", "Equilibrado", "La recomendada", 0.75], ["solido", "Sólido", "Opaco, sin transparencia", 1.0]]
+                            model: [["sutil", "Sutil", "Muestra más el fondo", 0.5], ["liquid", "Equilibrado", "Recomendada", 0.75], ["solido", "Sólido", "Opaco, sin transparencia", 1.0]]
                             Option {
                                 required property var modelData
                                 width: parent.cw; height: 164
@@ -567,12 +567,12 @@ AppWindow {
                         ToggleRow { title: "Dock"; sub: "Blur tras el dock inferior"; checked: Prefs.blurDock; onToggled: on => Prefs.set("blurDock", on) }
                     }
                     Label { text: "Opciones generales" }
-                    ToggleRow { title: "Modo Ligero"; sub: "Sin blur, sombras ni animaciones: para equipos lentos"; checked: Prefs.lightMode; onToggled: on => Prefs.set("lightMode", on) }
-                    Row {
+                    ToggleRow { title: "Modo Ligero"; sub: "Desactiva el blur, las sombras y las animaciones para mejorar el rendimiento"; checked: Prefs.lightMode; onToggled: on => Prefs.set("lightMode", on) }
+                    Column {
                         width: parent.width; spacing: Theme.space3
-                        ToggleRow { width: (parent.width - parent.spacing) * 0.4; title: "Auto-ocultar widgets"; sub: "Se esconden mientras haya ventanas abiertas"; checked: Prefs.autoHideWidgets; onToggled: on => Prefs.set("autoHideWidgets", on) }
+                        ToggleRow { title: "Ocultar widgets automáticamente"; sub: "Los widgets se ocultan mientras haya ventanas abiertas"; checked: Prefs.autoHideWidgets; onToggled: on => Prefs.set("autoHideWidgets", on) }
                         Rectangle {
-                            width: (parent.width - parent.spacing) * 0.6; height: 48; radius: Theme.radiusMd
+                            width: parent.width; height: 48; radius: Theme.radiusMd
                             color: Theme.cardFill; border.width: 1; border.color: Theme.innerBorder
                             Txt { x: Theme.space4; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 60; text: "Excepciones de opacidad"; font.weight: Font.DemiBold }
                             Txt { anchors.right: parent.right; anchors.rightMargin: Theme.space4; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "›"; color: Theme.textSecondary; font.pixelSize: 18 }
@@ -590,7 +590,7 @@ AppWindow {
                         columns: 2; spacing: Theme.space3
                         readonly property real cw: (parent.width - spacing) / 2
                         Repeater {
-                            model: [["clean", "Despejado", "Solo lo justo, casi todo libre"], ["izquierda", "Izquierda", "Widgets en columna a la izquierda"], ["derecha", "Derecha", "Widgets en columna a la derecha"], ["dashboard", "Al centro", "Varios widgets juntos en el medio"]]
+                            model: [["clean", "Despejado", "Pocos widgets y más espacio libre"], ["izquierda", "Izquierda", "Widgets en columna a la izquierda"], ["derecha", "Derecha", "Widgets en columna a la derecha"], ["dashboard", "Al centro", "Widgets agrupados en el centro"]]
                             Option {
                                 id: lo
                                 required property var modelData
@@ -621,7 +621,7 @@ AppWindow {
                 visible: win.page === "fondo"
                 width: parent.width; height: visible ? implicitHeight : 0
                 spacing: Theme.space3
-                SectionTitle { title: "Fondo y colores"; sub: "Elige el fondo, el color de acento y el modo." }
+                SectionTitle { title: "Fondo y colores"; sub: "Personaliza el fondo, el color de acento y el modo." }
                 Label { text: "Fondo de pantalla" }
                 // qué mostrar, dónde se guardan y volver a buscar
                 Flow {
@@ -647,7 +647,7 @@ AppWindow {
                 Txt {
                     visible: wpTabs.kind === "animados" && VideoWall.list.length === 0 && !VideoWall.scanning
                     width: parent.width; wrapMode: Text.WordWrap; color: Theme.textSecondary
-                    text: "Todavía no hay videos. Guarda un .mp4 o .webm en la carpeta y toca «Actualizar»."
+                    text: "No hay videos. Guarda un archivo .mp4 o .webm en la carpeta y selecciona «Actualizar»."
                 }
                 Flow {
                     width: parent.width; spacing: Theme.space3
@@ -699,7 +699,7 @@ AppWindow {
                 }
                 Row {
                     spacing: Theme.space2
-                    Txt { anchors.verticalCenter: parent.verticalCenter; width: 150; text: "Cambiar solo"; color: Theme.textSecondary; elide: Text.ElideRight }
+                    Txt { anchors.verticalCenter: parent.verticalCenter; width: 150; text: "Frecuencia"; color: Theme.textSecondary; elide: Text.ElideRight }
                     Repeater {
                         model: [[0, "Nunca"], [15, "Cada 15 min"], [30, "30 min"], [60, "1 hora"], [1440, "1 día"]]
                         GlassButton { required property var modelData; text: modelData[1]; accent: Prefs.wallRotate === modelData[0]; onClicked: Prefs.set("wallRotate", modelData[0]) }
@@ -709,7 +709,7 @@ AppWindow {
                 // fondo animado (services/VideoWall.qml): se elige en Archivos con clic derecho en el video
                 Row {
                     spacing: Theme.space2
-                    GlassButton { themeIcon: "folder-pictures-symbolic"; text: "Ver en grande y elegir"; onClicked: { win.visible = false; Overlays.open("wallpapers") } }
+                    GlassButton { themeIcon: "folder-pictures-symbolic"; text: "Ver todos los fondos"; onClicked: { win.visible = false; Overlays.open("wallpapers") } }
                     GlassButton {
                         themeIcon: "video-x-generic-symbolic"; text: "Elegir video…"
                         onClicked: Wallpaper.choose(true)
@@ -720,7 +720,7 @@ AppWindow {
                     width: parent.width; wrapMode: Text.WordWrap; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
                     text: VideoWall.status !== "" ? VideoWall.status
                         : VideoWall.video !== "" ? "Fondo animado: " + VideoWall.video.replace(/^.*\//, "") + (VideoWall.shouldPause ? " · en pausa" : "")
-                        : "En Archivos, clic derecho en un video .mp4 o .webm › «Usar como fondo animado». Va sin sonido, en bucle, y se pausa al jugar o con una ventana a pantalla completa."
+                        : "En Archivos, haz clic derecho en un video .mp4 o .webm y selecciona «Usar como fondo animado». Se reproduce sin sonido y se pausa al jugar o al usar una app a pantalla completa."
                 }
                 Item { width: 1; height: Theme.space2 }
                 Label { text: "Color de acento" }
@@ -749,21 +749,21 @@ AppWindow {
                         color: Theme.textSecondary
                         readonly property var names: ["Azul zafiro", "Cian", "Verde", "Ámbar", "Rojo", "Gris"]   // en el orden de Theme.accents
                         text: {
-                            if (Wallpaper.accentFromWallpaper) return "Tomado del fondo"
+                            if (Wallpaper.accentFromWallpaper) return "Según el fondo"
                             const i = Theme.accents.findIndex(c => Qt.colorEqual(c, Theme.accentPurple))
                             return i >= 0 && i < names.length ? names[i] : ""
                         }
                     }
                 }
-                ToggleRow { title: "Colores del fondo"; sub: "El acento sigue al fondo de pantalla"; checked: Wallpaper.accentFromWallpaper; onToggled: on => Wallpaper.setAccentFromWallpaper(on) }
-                ToggleRow { title: "Modo oscuro"; sub: "Descansa la vista de noche"; checked: Theme.isDark; onToggled: on => ThemeFade.set(on) }
+                ToggleRow { title: "Colores del fondo"; sub: "El color de acento se adapta al fondo de pantalla"; checked: Wallpaper.accentFromWallpaper; onToggled: on => Wallpaper.setAccentFromWallpaper(on) }
+                ToggleRow { title: "Modo oscuro"; sub: "Reduce la fatiga visual"; checked: Theme.isDark; onToggled: on => ThemeFade.set(on) }
                 // Fusión Anura: la onda «Gota de Cristal» y el agua del bloqueo
                 Label { text: "Animación del fondo" }
-                ToggleRow { title: "Animación al desbloquear"; sub: "Una onda abre el escritorio al desbloquear y al iniciar la sesión"; checked: Prefs.unlockAnim; onToggled: on => Prefs.set("unlockAnim", on) }
+                ToggleRow { title: "Animación al desbloquear"; sub: "Muestra una onda al desbloquear y al iniciar sesión"; checked: Prefs.unlockAnim; onToggled: on => Prefs.set("unlockAnim", on) }
                 ToggleRow {
                     title: "Efecto agua en el bloqueo"
-                    sub: Fusion.lowPower ? "Sin aceleración gráfica no se anima (máquina virtual o sin controlador)"
-                       : "La parte baja de tu fondo ondea como el agua mientras está bloqueado"
+                    sub: Fusion.lowPower ? "La animación requiere aceleración gráfica, que no está disponible en este equipo"
+                       : "Agrega movimiento de agua a la parte inferior del fondo mientras el equipo está bloqueado"
                     checked: Fusion.water
                     onToggled: on => Prefs.set("lockWater", on ? "si" : "no")
                 }
@@ -774,7 +774,7 @@ AppWindow {
                 visible: win.page === "resumen"
                 width: parent.width; height: visible ? implicitHeight : 0
                 spacing: Theme.space4
-                SectionTitle { title: "Resumen"; sub: "Tu escritorio de un vistazo." }
+                SectionTitle { title: "Resumen"; sub: "Estado general de tu escritorio." }
                 ClippingRectangle {
                     width: parent.width; height: Math.min(260, width * 0.36); radius: Theme.radiusLg; color: "transparent"
                     Image { anchors.fill: parent; source: Paths.url(Wallpaper.source); sourceSize.width: 1200; fillMode: Image.PreserveAspectCrop }
@@ -808,7 +808,7 @@ AppWindow {
                     readonly property real cw: (width - spacing * (columns - 1)) / columns
                     Repeater {
                         model: [["Fondo", Wallpaper.prettyName(Wallpaper.source), "fondo"], ["Transparencia", Prefs.glass === "solido" ? "Sólido" : (Prefs.glass === "sutil" || Prefs.glass === "intenso") ? "Sutil" : "Equilibrado", "estilos"],
-                                ["Modo", Theme.isDark ? "Oscuro" : "Claro", "fondo"], ["Widgets", Desk.widgets.length === 0 ? "Ninguno en el escritorio" : Desk.widgets.length === 1 ? "1 en el escritorio" : Desk.widgets.length + " en el escritorio", "widgets"]]
+                                ["Modo", Theme.isDark ? "Oscuro" : "Claro", "fondo"], ["Widgets", Desk.widgets.length === 0 ? "No hay widgets en el escritorio" : Desk.widgets.length === 1 ? "1 en el escritorio" : Desk.widgets.length + " en el escritorio", "widgets"]]
                         Rectangle {
                             required property var modelData
                             width: parent.cw; height: 64; radius: Theme.radiusMd
@@ -865,8 +865,8 @@ AppWindow {
                             readonly property string small: kind === "mem" ? (SystemStatus.ramTotalGb - SystemStatus.ramUsedGb).toFixed(1) + " GB libres"
                                 : kind === "disk" ? Math.round(SystemStatus.diskTotalGb - SystemStatus.diskUsedGb) + " GB libres"
                                 : kind === "bat" ? (SystemStatus.batteryTime || (SystemStatus.charging ? "Cargando" : "Con batería"))
-                                : kind === "net" ? (SystemStatus.noInternet ? "Toca para ver dónde se corta" : SystemStatus.online ? "Conectado" : "Toca para conectarte")
-                                : Updates.list.length ? "Toca para actualizar" : "Sistema y apps"
+                                : kind === "net" ? (SystemStatus.noInternet ? "Selecciona para diagnosticar la conexión" : SystemStatus.online ? "Conectado" : "Selecciona para conectarte")
+                                : Updates.list.length ? "Selecciona para actualizar" : "Sistema y apps"
                             function go() { win.page = kind === "mem" ? "salud" : kind === "net" || kind === "bat" ? "red" : "acerca" }
                             width: eq.cw; height: 112; radius: Theme.radiusMd
                             color: ecA.containsMouse ? Theme.pressTint : Theme.hoverTint
@@ -895,7 +895,7 @@ AppWindow {
                 Flow {
                     width: parent.width; spacing: Theme.space3
                     GlassButton { height: 40; themeIcon: "preferences-desktop-wallpaper-symbolic"; text: "Cambiar fondo"; onClicked: { win.visible = false; Overlays.open("wallpapers") } }
-                    GlassButton { height: 40; themeIcon: Theme.isDark ? "weather-clear-symbolic" : "weather-clear-night-symbolic"; text: Theme.isDark ? "Pasar a modo claro" : "Pasar a modo oscuro"; onClicked: ThemeFade.toggle() }
+                    GlassButton { height: 40; themeIcon: Theme.isDark ? "weather-clear-symbolic" : "weather-clear-night-symbolic"; text: Theme.isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"; onClicked: ThemeFade.toggle() }
                     GlassButton { height: 40; themeIcon: "view-app-grid-symbolic"; text: "Agregar widgets"; onClicked: { win.visible = false; Overlays.open("widgets") } }
                     GlassButton { height: 40; themeIcon: "input-keyboard-symbolic"; text: "Atajos de teclado"; onClicked: { win.visible = false; Overlays.open("keys") } }
                 }
@@ -909,7 +909,7 @@ AppWindow {
                 visible: win.page === "perfil"
                 width: parent.width; height: visible ? implicitHeight : 0
                 spacing: Theme.space3
-                SectionTitle { title: "Perfil"; sub: "Tu nombre, tu foto y para qué usas el equipo." }
+                SectionTitle { title: "Perfil"; sub: "Tu nombre, tu foto y el uso principal del equipo." }
                 Rectangle {
                     width: pf.wide ? parent.width : pf.cw; height: 168; radius: Theme.radiusLg; color: Theme.cardFill
                     border.width: 1; border.color: faceDrop.containsDrag ? Theme.accentPurple : Theme.innerBorder
@@ -935,7 +935,7 @@ AppWindow {
                     Column {
                         anchors { left: faceBox.right; leftMargin: Theme.space6; right: parent.right; rightMargin: Theme.space6; verticalCenter: parent.verticalCenter }
                         spacing: Theme.space2
-                        Txt { width: parent.width; text: "Cómo te llama AnuraOS"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+                        Txt { width: parent.width; text: "Nombre que se muestra en AnuraOS"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
                         Rectangle {
                             width: Math.min(parent.width, 460); height: 46; radius: Theme.radiusMd; color: Qt.alpha(Theme.textPrimary, 0.06)
                             border.width: 1; border.color: nameIn.activeFocus ? Theme.accentPurple : Theme.innerBorder
@@ -978,7 +978,7 @@ AppWindow {
                     width: parent.width; columns: pf.wide ? 2 : 1; spacing: Theme.space4
                     Column {
                         width: pf.cw; spacing: Theme.space3
-                        Label { text: "Así se ve"; topPadding: 0 }
+                        Label { text: "Vista previa"; topPadding: 0 }
                         Row {
                             id: seen
                             width: parent.width; spacing: Theme.space3
@@ -1041,7 +1041,7 @@ AppWindow {
                     }
                     Column {
                         width: pf.cw; spacing: Theme.space3
-                        Label { text: "Para qué usas el equipo"; topPadding: 0 }
+                        Label { text: "Uso principal del equipo"; topPadding: 0 }
                         Row {
                             id: uses
                             width: parent.width; spacing: Theme.space3
@@ -1074,7 +1074,7 @@ AppWindow {
                 visible: win.page === "ventanas"
                 width: win.column(parent.width); height: visible ? implicitHeight : 0
                 spacing: Theme.space3
-                SectionTitle { title: "Ventanas"; sub: "Esquinas, separación, Blur y botones." }
+                SectionTitle { title: "Ventanas"; sub: "Esquinas, separación, blur y botones de las ventanas." }
                 // miniatura en vivo: dos ventanas con el redondeo, la separación, los botones y la atenuación elegidos
                 ClippingRectangle {
                     id: winPrev
@@ -1129,11 +1129,11 @@ AppWindow {
                         Row {
                             id: wpA
                             width: parent.width; spacing: Theme.space3
-                            PickTile { width: (wpA.width - wpA.spacing) / 2; height: 128; title: "Sueltas"; sub: "Las mueves tú"; on: !Prefs.tiling; onPicked: Prefs.set("tiling", false)
+                            PickTile { width: (wpA.width - wpA.spacing) / 2; height: 128; title: "Sueltas"; sub: "Posición libre"; on: !Prefs.tiling; onPicked: Prefs.set("tiling", false)
                                 Item { anchors.centerIn: parent; width: 76; height: 44
                                     Mini { x: 28; y: 14; width: 48; height: 30 }
                                     Mini { width: 50; height: 32; color: Qt.tint(Qt.alpha(Theme.glassBase, 1), Qt.alpha(Theme.accentPurple, 0.45)) } } }
-                            PickTile { width: (wpA.width - wpA.spacing) / 2; height: 128; title: "En mosaico"; sub: "Se reparten solas"; on: Prefs.tiling; onPicked: Prefs.set("tiling", true)
+                            PickTile { width: (wpA.width - wpA.spacing) / 2; height: 128; title: "En mosaico"; sub: "Se distribuyen automáticamente"; on: Prefs.tiling; onPicked: Prefs.set("tiling", true)
                                 Item { anchors.centerIn: parent; width: 76; height: 44
                                     Mini { width: 42; height: 44; color: Qt.alpha(Theme.accentPurple, 0.45) }
                                     Mini { x: 46; width: 30; height: 20 }
@@ -1162,12 +1162,12 @@ AppWindow {
                         }
                     }
                 }
-                Txt { width: parent.width; text: "Super + T cambia una sola ventana entre suelta y mosaico."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; wrapMode: Text.WordWrap }
+                Txt { width: parent.width; text: "Presiona Super + T para alternar una ventana entre suelta y mosaico."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; wrapMode: Text.WordWrap }
                 SliderRow { title: "Redondeo de esquinas"; value: Prefs.rounding; from: 0; to: 28; suffix: " px"; onMoved: v => Prefs.set("rounding", Math.round(v)) }
-                SliderRow { title: "Separación del borde"; value: Prefs.gaps; from: 0; to: 32; suffix: " px"; onMoved: v => Prefs.set("gaps", Math.round(v)) }
-                ToggleRow { title: "Blur detrás de las ventanas"; sub: "El fondo se ve borroso a través de ellas"; checked: Prefs.blurWindows; onToggled: on => Prefs.set("blurWindows", on) }
-                ToggleRow { title: "Oscurecer las que no usas"; sub: "La ventana en la que estás resalta sobre las demás"; checked: Prefs.dimInactive; onToggled: on => Prefs.set("dimInactive", on) }
-                ToggleRow { title: "Cerrar la terminal al terminar"; sub: "Con lo que ejecutas desde el menú Inicio o Ribbit. Si algo falla, queda abierta para que lo leas"; checked: Prefs.cmdAutoClose; onToggled: on => Prefs.set("cmdAutoClose", on) }
+                SliderRow { title: "Separación de los bordes"; value: Prefs.gaps; from: 0; to: 32; suffix: " px"; onMoved: v => Prefs.set("gaps", Math.round(v)) }
+                ToggleRow { title: "Blur detrás de las ventanas"; sub: "Difumina el fondo a través de las ventanas"; checked: Prefs.blurWindows; onToggled: on => Prefs.set("blurWindows", on) }
+                ToggleRow { title: "Atenuar ventanas inactivas"; sub: "Destaca la ventana activa sobre las demás"; checked: Prefs.dimInactive; onToggled: on => Prefs.set("dimInactive", on) }
+                ToggleRow { title: "Cerrar la terminal al terminar"; sub: "Se aplica a los comandos del menú Inicio y de Ribbit. Si ocurre un error, la terminal permanece abierta"; checked: Prefs.cmdAutoClose; onToggled: on => Prefs.set("cmdAutoClose", on) }
             }
 
             // ════ Bloqueo ════
@@ -1182,9 +1182,9 @@ AppWindow {
                 function restore() {
                     const was = {}
                     for (const k in plain) { was[k] = Prefs[k]; Prefs.set(k, plain[k]) }
-                    Notifs.toast("Diseño original", "La hora del bloqueo volvió a como venía", "system-lock-screen-symbolic", { actions: [{ t: "Deshacer", a: () => { for (const k in was) Prefs.set(k, was[k]) } }] })
+                    Notifs.toast("Diseño original", "Se restableció el reloj del bloqueo", "system-lock-screen-symbolic", { actions: [{ t: "Deshacer", a: () => { for (const k in was) Prefs.set(k, was[k]) } }] })
                 }
-                SectionTitle { title: "Bloqueo"; sub: "Usa tu fondo y muestra la hora, música, avisos y batería." }
+                SectionTitle { title: "Bloqueo"; sub: "Muestra tu fondo, la hora, la música, las notificaciones y la batería." }
                 // la muestra al lado de los ajustes de la hora: se ve cada cambio sin subir ni bajar
                 Grid {
                     id: lkTop
@@ -1204,7 +1204,7 @@ AppWindow {
                                 Icon { x: 10; anchors.verticalCenter: parent.verticalCenter; themeName: "notifications-symbolic"; size: 14 }
                                 Column { x: 32; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 40
                                     Txt { width: parent.width; text: Prefs.lockNotifs === "todo" ? "Camila" : "Mensajes"; font.pixelSize: 10; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                                    Txt { width: parent.width; text: Prefs.lockNotifs === "todo" ? "¿Nos vemos a las 8?" : "Desbloquea para ver el mensaje"; font.pixelSize: 9; color: Theme.textSecondary; elide: Text.ElideRight } }
+                                    Txt { width: parent.width; text: Prefs.lockNotifs === "todo" ? "¿Nos vemos a las 8?" : "Contenido oculto"; font.pixelSize: 9; color: Theme.textSecondary; elide: Text.ElideRight } }
                             }
                             // tu foto, tu nombre y la contraseña, como al mover el mouse
                             Column {
@@ -1225,7 +1225,7 @@ AppWindow {
                             }
                         }
                         SegTabs { width: parent.width; model: ["En reposo", "Al mover el mouse"]; current: lkPrev.woke ? 1 : 0; onPicked: i => lkPrev.woke = i === 1 }
-                        Txt { width: parent.width; text: "Arrastra la hora para ponerla donde quieras; doble clic la vuelve a su lugar."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; wrapMode: Text.WordWrap }
+                        Txt { width: parent.width; text: "Arrastra la hora para cambiar su posición. Haz doble clic para restablecerla."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; wrapMode: Text.WordWrap }
                         Flow {
                             width: parent.width; spacing: Theme.space2
                             GlassButton { themeIcon: "view-reveal-symbolic"; text: "Vista previa"; onClicked: Quickshell.execDetached(["qs", "-p", Quickshell.shellDir + "/shell.qml", "ipc", "call", "lock", "preview"]) }
@@ -1291,9 +1291,9 @@ AppWindow {
                     ToggleRow { width: lkMore.cw; title: "Dígitos altos"; sub: "La hora se estira hacia arriba"; checked: Prefs.lockTall; onToggled: on => Prefs.set("lockTall", on) }
                     ToggleRow { width: lkMore.cw; title: "Fecha corta"; sub: "«" + Clock.date + "» en vez de «" + Clock.longDate + "»"; checked: Prefs.lockShortDate; onToggled: on => Prefs.set("lockShortDate", on) }
                     ToggleRow { width: lkMore.cw; title: "Efecto profundidad"; sub: Depth.status; checked: Prefs.clockDepth; onToggled: on => Prefs.set("clockDepth", on) }
-                    ToggleRow { width: lkMore.cw; visible: Prefs.clockDepth; title: "Aunque tape la hora"; sub: "El personaje pasa siempre por delante, también si cubre los números"; checked: Prefs.depthAlways; onToggled: on => Prefs.set("depthAlways", on) }
-                    ToggleRow { width: lkMore.cw; title: "Fondo de álbum al ampliar la carátula"; sub: "Los colores de la carátula llenan la pantalla"; checked: Prefs.lockAlbum; onToggled: on => Prefs.set("lockAlbum", on) }
-                    ToggleRow { width: lkMore.cw; title: "Bloqueo clásico"; sub: "Más sencillo: sin música, letras de canciones ni avisos"; checked: Prefs.lockClassic; onToggled: on => Prefs.set("lockClassic", on) }
+                    ToggleRow { width: lkMore.cw; visible: Prefs.clockDepth; title: "Priorizar al personaje"; sub: "El personaje se muestra siempre delante del reloj, aunque cubra los números"; checked: Prefs.depthAlways; onToggled: on => Prefs.set("depthAlways", on) }
+                    ToggleRow { width: lkMore.cw; title: "Fondo de álbum al ampliar la carátula"; sub: "Aplica los colores de la carátula a toda la pantalla"; checked: Prefs.lockAlbum; onToggled: on => Prefs.set("lockAlbum", on) }
+                    ToggleRow { width: lkMore.cw; title: "Bloqueo clásico"; sub: "Versión simple, sin música, letras de canciones ni notificaciones"; checked: Prefs.lockClassic; onToggled: on => Prefs.set("lockClassic", on) }
                 }
                 Row {
                     visible: Prefs.clockDepth
@@ -1304,14 +1304,14 @@ AppWindow {
                         onClicked: Depth.downloading ? Depth.cancel() : Depth.hasBig ? Depth.removeBig() : Depth.improve()
                     }
                     Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
-                          text: Depth.hasBig ? "Personajes de anime con más detalle" : "Opcional: más detalle en personajes de anime" }
+                          text: Depth.hasBig ? "Mayor detalle en personajes de anime" : "Opcional. Mejora el detalle en personajes de anime" }
                 }
                 Label { text: "Notificaciones en el bloqueo" }
                 Row {
                     id: ntPick
                     width: win.column(parent.width); spacing: Theme.space3
                     Repeater {
-                        model: [["todo", "Mostrar el mensaje", "Se lee sin desbloquear"], ["privado", "Solo la app", "Sin decir qué dice"], ["no", "Ocultar", "No aparece nada"]]
+                        model: [["todo", "Mostrar el contenido", "Visible sin desbloquear"], ["privado", "Solo la app", "Oculta el contenido del mensaje"], ["no", "Ocultar", "No aparece nada"]]
                         PickTile {
                             id: nk
                             required property var modelData
@@ -1334,7 +1334,7 @@ AppWindow {
                         }
                     }
                 }
-                Label { text: "Si dejas de usarlo" }
+                Label { text: "Por inactividad" }
                 // qué pasa y en qué orden, según lo elegido abajo
                 Rectangle {
                     id: idle
@@ -1348,7 +1348,7 @@ AppWindow {
                     }
                     Rectangle { x: Theme.space4 + idle.cell / 2; y: 35; width: idle.cell * 3; height: 2; color: Qt.alpha(Theme.textPrimary, 0.15) }
                     Repeater {
-                        model: [["now", "Dejas de usarlo", "input-mouse-symbolic"], ["lock", "Se bloquea", "system-lock-screen-symbolic"], ["off", "Se apaga la pantalla", "video-display-symbolic"], ["sleep", "Se suspende", "weather-clear-night-symbolic"]]
+                        model: [["now", "Sin actividad", "input-mouse-symbolic"], ["lock", "Se bloquea", "system-lock-screen-symbolic"], ["off", "La pantalla se apaga", "video-display-symbolic"], ["sleep", "Se suspende", "weather-clear-night-symbolic"]]
                         Item {
                             id: stp
                             required property var modelData
@@ -1392,7 +1392,7 @@ AppWindow {
                 spacing: Theme.space4
                 readonly property bool wide: width >= 1000
                 readonly property real cw: wide ? (width - spacing) / 2 : win.column(width)
-                SectionTitle { title: "Barra de tareas"; sub: "La barra de arriba y el dock." }
+                SectionTitle { title: "Barra de tareas"; sub: "Configura la barra superior y el dock." }
                 // en vivo sobre tu fondo: sigue cada ajuste de abajo
                 ClippingRectangle {
                     id: barPrev
@@ -1457,7 +1457,7 @@ AppWindow {
                     Column {
                         width: bp.cw; spacing: Theme.space3
                         Label { text: "Arriba" }
-                        ToggleRow { title: "Hora en la barra"; sub: "Al centro, arriba. Puedes ocultarla si usas el widget de reloj"; checked: !Desk.hideIslandClock; onToggled: on => Desk.setHideIslandClock(!on) }
+                        ToggleRow { title: "Hora en la barra"; sub: "Se muestra en el centro. Puedes ocultarla si usas el widget de reloj"; checked: !Desk.hideIslandClock; onToggled: on => Desk.setHideIslandClock(!on) }
                         Row {
                             id: fmtRow
                             width: parent.width; spacing: Theme.space3
@@ -1472,11 +1472,11 @@ AppWindow {
                                 }
                             }
                         }
-                        ToggleRow { title: "Segundos en el reloj"; sub: "15:05:42 en vez de 15:05"; checked: Prefs.clockSeconds; onToggled: on => Prefs.set("clockSeconds", on) }
-                        ToggleRow { title: "Nombre de la app que estás usando"; sub: "Se ve arriba a la izquierda, junto a AnuraOS"; checked: Prefs.showActiveApp; onToggled: on => Prefs.set("showActiveApp", on) }
-                        ToggleRow { title: "Aros de rendimiento"; sub: "Uso de CPU y temperatura en la isla derecha"; checked: Prefs.barPerf; onToggled: on => Prefs.set("barPerf", on) }
-                        ToggleRow { title: "Porcentaje de batería"; sub: "Junto al ícono, en la isla derecha"; checked: Prefs.batteryPercent; onToggled: on => Prefs.set("batteryPercent", on) }
-                        ToggleRow { title: "Abrir el menú Inicio con la esquina"; sub: "Basta con llevar el puntero arriba a la izquierda"; checked: Prefs.hotCorner; onToggled: on => Prefs.set("hotCorner", on) }
+                        ToggleRow { title: "Segundos en el reloj"; sub: "Muestra 15:05:42 en lugar de 15:05"; checked: Prefs.clockSeconds; onToggled: on => Prefs.set("clockSeconds", on) }
+                        ToggleRow { title: "Nombre de la app activa"; sub: "Se muestra en la esquina superior izquierda, junto a AnuraOS"; checked: Prefs.showActiveApp; onToggled: on => Prefs.set("showActiveApp", on) }
+                        ToggleRow { title: "Aros de rendimiento"; sub: "Muestra el uso de CPU y la temperatura en la isla derecha"; checked: Prefs.barPerf; onToggled: on => Prefs.set("barPerf", on) }
+                        ToggleRow { title: "Porcentaje de batería"; sub: "Se muestra junto al ícono de la batería"; checked: Prefs.batteryPercent; onToggled: on => Prefs.set("batteryPercent", on) }
+                        ToggleRow { title: "Abrir el menú Inicio con la esquina"; sub: "Lleva el puntero a la esquina superior izquierda para abrirlo"; checked: Prefs.hotCorner; onToggled: on => Prefs.set("hotCorner", on) }
                     }
                     Column {
                         width: bp.cw; spacing: Theme.space3
@@ -1500,11 +1500,11 @@ AppWindow {
                                 }
                             }
                         }
-                        ToggleRow { title: "Ocultar el dock siempre"; sub: "Aparece al llevar el puntero al borde de abajo"; checked: Prefs.dockAutoHide; onToggled: on => Prefs.set("dockAutoHide", on) }
-                        ToggleRow { title: "Blur del dock"; sub: "El fondo se ve borroso detrás del dock"; checked: Prefs.blurDock; onToggled: on => Prefs.set("blurDock", on) }
-                        ToggleRow { title: "Papelera en el dock"; sub: "Al final, en lugar de la del escritorio"; checked: Prefs.dockTrash; onToggled: on => Prefs.set("dockTrash", on) }
+                        ToggleRow { title: "Ocultar el dock siempre"; sub: "Mostrar al acercar el puntero al borde inferior"; checked: Prefs.dockAutoHide; onToggled: on => Prefs.set("dockAutoHide", on) }
+                        ToggleRow { title: "Blur del dock"; sub: "Difumina el fondo detrás del dock"; checked: Prefs.blurDock; onToggled: on => Prefs.set("blurDock", on) }
+                        ToggleRow { title: "Papelera en el dock"; sub: "Se muestra al final del dock en lugar del escritorio"; checked: Prefs.dockTrash; onToggled: on => Prefs.set("dockTrash", on) }
                         // quitó o movió apps: volver al orden de fábrica
-                        GlassButton { themeIcon: "edit-undo-symbolic"; text: "Restaurar el orden y las apps del dock"; enabled: Pins.custom; opacity: enabled ? 1 : 0.4; onClicked: Pins.reset() }
+                        GlassButton { themeIcon: "edit-undo-symbolic"; text: "Restablecer el orden y las apps del dock"; enabled: Pins.custom; opacity: enabled ? 1 : 0.4; onClicked: Pins.reset() }
                     }
                 }
             }
@@ -1517,7 +1517,7 @@ AppWindow {
                 visible: win.page === "ribbit"
                 width: parent.width; height: visible ? implicitHeight : 0
                 spacing: Theme.space3
-                SectionTitle { title: "Ribbit"; sub: "Tu asistente. Lo que le escribes, le dices o le muestras se queda en este equipo." }
+                SectionTitle { title: "Ribbit"; sub: "Asistente de AnuraOS. Tus conversaciones, tu voz y tus archivos permanecen en este equipo." }
                 // él mismo, con cosas para pedirle: abren su panel y ya van escritas
                 Rectangle {
                     width: rb.wide ? parent.width : rb.cw; height: Math.max(128, helloCol.implicitHeight + Theme.space4 * 2)
@@ -1532,11 +1532,11 @@ AppWindow {
                         anchors { left: helloOrb.right; leftMargin: Theme.space4; right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
                         spacing: Theme.space2
                         Txt { width: parent.width; text: "¿En qué te ayudo?"; font.pixelSize: Theme.bodySize + 4; font.weight: Font.DemiBold }
-                        Txt { width: parent.width; text: "Se abre con Super + A o desde el dock. Toca una de las frases de abajo y lo hace."; color: Theme.textSecondary; elide: Text.ElideRight }
+                        Txt { width: parent.width; text: "Ábrelo con Super + A o desde el dock. Selecciona una sugerencia para probarla."; color: Theme.textSecondary; elide: Text.ElideRight }
                         Flow {
                             width: parent.width; spacing: Theme.space2
                             GlassButton { height: 32; accent: true; text: "Hablar con Ribbit"; onClicked: Overlays.open("ribbit-panel") }
-                            GlassButton { height: 32; themeIcon: "view-reveal-symbolic"; text: "Ver su presentación"; onClicked: Overlays.open("ribbit-welcome") }
+                            GlassButton { height: 32; themeIcon: "view-reveal-symbolic"; text: "Ver la presentación"; onClicked: Overlays.open("ribbit-welcome") }
                         }
                     }
                 }
@@ -1544,7 +1544,7 @@ AppWindow {
                     width: parent.width; columns: rb.wide ? 2 : 1; spacing: Theme.space4
                     Column {
                         width: rb.cw; spacing: Theme.space3
-                        Label { text: "Qué puedes pedirle"; topPadding: 0 }
+                        Label { text: "Funciones disponibles"; topPadding: 0 }
                         // las mismas frases de un toque de su panel, por temas
                         Repeater {
                             model: RibbitActions.groups
@@ -1570,16 +1570,16 @@ AppWindow {
                     }
                     Column {
                         width: rb.cw; spacing: Theme.space3
-                        Label { text: "Cómo es contigo"; topPadding: 0 }
-                        ToggleRow { title: "Bailar con la música"; sub: "Sigue el compás de lo que suena; en Modo Juego y Modo Ligero se queda quieto"; checked: Prefs.ribbitDance; onToggled: on => Prefs.set("ribbitDance", on) }
-                        ToggleRow { title: "Guardar las conversaciones"; sub: "Las últimas 30, para retomarlas desde su panel"; checked: Prefs.ribbitHistory; onToggled: on => Prefs.set("ribbitHistory", on) }
+                        Label { text: "Personalidad"; topPadding: 0 }
+                        ToggleRow { title: "Bailar con la música"; sub: "Sigue el ritmo de la música. Se desactiva en Modo Juego y Modo Ligero"; checked: Prefs.ribbitDance; onToggled: on => Prefs.set("ribbitDance", on) }
+                        ToggleRow { title: "Guardar las conversaciones"; sub: "Conserva las últimas 30 conversaciones en su panel"; checked: Prefs.ribbitHistory; onToggled: on => Prefs.set("ribbitHistory", on) }
                         Row {
                             visible: Chats.list.length > 0
                             spacing: Theme.space2
                             GlassButton {
                                 id: ribbitWipe
                                 property bool sure: false
-                                text: sure ? "Toca otra vez para borrarlas" : Chats.list.length === 1 ? "Borrar la conversación guardada" : "Borrar las " + Chats.list.length + " conversaciones"
+                                text: sure ? "Selecciona de nuevo para borrarlas" : Chats.list.length === 1 ? "Borrar la conversación guardada" : "Borrar las " + Chats.list.length + " conversaciones"
                                 onClicked: if (sure) { sure = false; Chats.wipe() } else { sure = true; ribbitUnsure.restart() }
                                 Timer { id: ribbitUnsure; interval: 4000; onTriggered: ribbitWipe.sure = false }
                             }
@@ -1587,13 +1587,13 @@ AppWindow {
                         Label { text: "Micrófono" }
                         Txt {
                             width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 3; color: Theme.textSecondary
-                            text: Voice.canHear ? "Toca el micrófono de su panel o pulsa Super+Ctrl+A y habla. El audio se transcribe aquí y no se guarda."
-                                                : "Para hablarle hace falta un modelo de voz que funciona sin internet. Se descarga una sola vez."
+                            text: Voice.canHear ? "Selecciona el micrófono en el panel o presiona Super+Ctrl+A. El audio se procesa en este equipo y no se guarda."
+                                                : "El reconocimiento de voz requiere un modelo que funciona sin conexión. Se descarga una sola vez."
                         }
                         Row {
                             spacing: Theme.space2
                             Repeater {
-                                model: [["base", "Rápido · 60 MB"], ["precisa", "Más preciso · 190 MB"]]
+                                model: [["base", "Rápido · 60 MB"], ["precisa", "Mayor precisión · 190 MB"]]
                                 GlassButton {
                                     required property var modelData
                                     text: Voice.preparing ? "Instalando…" : modelData[1]; accent: Voice.canHear && Voice.model === modelData[0]
@@ -1614,17 +1614,17 @@ AppWindow {
                 visible: win.page === "inicio"
                 width: parent.width; height: visible ? implicitHeight : 0
                 spacing: Theme.space3
-                SectionTitle { title: "Menú Inicio"; sub: "Se abre con el logo de AnuraOS o con la tecla Super (la de Windows)." }
+                SectionTitle { title: "Menú Inicio"; sub: "Se abre con el logotipo de AnuraOS o con la tecla Super (Windows)." }
                 Grid {
                     width: parent.width; columns: mi.wide ? 2 : 1; spacing: Theme.space4
                     Column {
                         width: mi.cw; spacing: Theme.space3
-                        Label { text: "Qué puedes escribir"; topPadding: 0 }
-                        Txt { width: parent.width; text: "No solo busca apps. Toca un ejemplo para probarlo."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; elide: Text.ElideRight }
+                        Label { text: "Búsquedas disponibles"; topPadding: 0 }
+                        Txt { width: parent.width; text: "También permite estas búsquedas. Selecciona un ejemplo para probarlo."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; elide: Text.ElideRight }
                         Repeater {
-                            model: [["accessories-calculator-symbolic", "15% de 89900", "Cuentas y porcentajes"], ["view-refresh-symbolic", "10 millas a km", "Convierte medidas, peso y temperatura"],
-                                    ["alarm-symbolic", "temporizador 10 min", "Te avisa cuando se cumple"], ["folder-symbolic", "~/Descargas", "Abre una carpeta"],
-                                    ["system-software-install-symbolic", "photoshop", "Nombres de Windows: encuentra algo parecido"], ["system-shutdown-symbolic", "apagar", "Acciones del equipo: apagar, wifi, sonido…"]]
+                            model: [["accessories-calculator-symbolic", "15% de 89900", "Operaciones y porcentajes"], ["view-refresh-symbolic", "10 millas a km", "Conversión de medidas, peso y temperatura"],
+                                    ["alarm-symbolic", "temporizador 10 min", "Notificación al finalizar el tiempo"], ["folder-symbolic", "~/Descargas", "Acceso a carpetas"],
+                                    ["system-software-install-symbolic", "photoshop", "Alternativas a programas de Windows"], ["system-shutdown-symbolic", "apagar", "Acciones del sistema, como apagar, Wi-Fi o sonido"]]
                             Rectangle {
                                 id: ex
                                 required property var modelData
@@ -1646,10 +1646,10 @@ AppWindow {
                     }
                     Column {
                         width: mi.cw; spacing: Theme.space3
-                        Label { text: "Cómo se abre"; topPadding: 0 }
+                        Label { text: "Formas de abrirlo"; topPadding: 0 }
                         // antes estos dos interruptores no hacían nada
-                        ToggleRow { title: "Abrir con la tecla Super"; sub: "Apagado, sigue abriéndose con Super + Espacio"; checked: Prefs.superLauncher; onToggled: on => Prefs.set("superLauncher", on) }
-                        ToggleRow { title: "Preguntar a Ribbit con «?»"; sub: "Escribe ? y tu pregunta en el buscador"; checked: Prefs.askWithQuestion; onToggled: on => Prefs.set("askWithQuestion", on) }
+                        ToggleRow { title: "Abrir con la tecla Super"; sub: "Si se desactiva, el menú se abre con Super + Espacio"; checked: Prefs.superLauncher; onToggled: on => Prefs.set("superLauncher", on) }
+                        ToggleRow { title: "Preguntar a Ribbit con «?»"; sub: "Escribe ? seguido de tu pregunta en el buscador"; checked: Prefs.askWithQuestion; onToggled: on => Prefs.set("askWithQuestion", on) }
                         // atajos del lanzador dibujados como teclas
                         Rectangle {
                             width: parent.width; height: kcol.implicitHeight + Theme.space4 * 2
@@ -1668,7 +1668,7 @@ AppWindow {
                                 spacing: Theme.space3
                                 Txt { text: "Atajos"; font.weight: Font.DemiBold; width: parent.width; elide: Text.ElideRight }
                                 Repeater {
-                                    model: [[["Super"], "Abrir o cerrar el menú"], [["Super", "Espacio"], "Abrirlo siempre, aunque Super esté desactivado"], [["?"], "Al empezar a escribir: preguntarle a Ribbit"], [["Esc"], "Cerrar el menú"]]
+                                    model: [[["Super"], "Abrir o cerrar el menú"], [["Super", "Espacio"], "Disponible aunque la tecla Super esté desactivada"], [["?"], "Al comienzo de la búsqueda, consulta a Ribbit"], [["Esc"], "Cerrar el menú"]]
                                     Row {
                                         required property var modelData
                                         spacing: Theme.space2
@@ -1688,7 +1688,7 @@ AppWindow {
                             GlassButton {
                                 themeIcon: "edit-clear-history-symbolic"; text: "Borrar Frecuentes"
                                 visible: Object.keys(Prefs.launches).length > 0
-                                onClicked: { Prefs.set("launches", {}); Notifs.toast("Frecuentes borradas", "El menú Inicio vuelve a aprender qué usas", "edit-clear-history-symbolic") }
+                                onClicked: { Prefs.set("launches", {}); Notifs.toast("Frecuentes borradas", "El menú Inicio volverá a registrar las apps que más usas", "edit-clear-history-symbolic") }
                             }
                         }
                         // apps ocultas desde el lanzador (clic derecho › Ocultar)
@@ -1720,12 +1720,12 @@ AppWindow {
                 spacing: Theme.space3
                 readonly property bool wide: width >= 1000
                 readonly property real cw: wide ? (width - Theme.space4) / 2 : win.column(width)
-                SectionTitle { title: "Escritorio"; sub: "Papelera, archivos, widgets y actividades." }
+                SectionTitle { title: "Escritorio"; sub: "Papelera, archivos, widgets y Actividades." }
                 Grid {
                     width: parent.width; columns: ds.wide ? 2 : 1; spacing: Theme.space4
                     Column {
                         width: ds.cw; spacing: Theme.space3
-                        Label { text: "Dónde va la papelera"; topPadding: 0 }
+                        Label { text: "Ubicación de la papelera"; topPadding: 0 }
                         Row {
                             id: trRow
                             width: parent.width; spacing: Theme.space3
@@ -1776,7 +1776,7 @@ AppWindow {
                                 Txt { width: parent.width; elide: Text.ElideRight; font.weight: Font.DemiBold
                                       text: trashCard.items === 0 ? "La papelera está vacía" : trashCard.items === 1 ? "1 elemento en la papelera" : trashCard.items + " elementos en la papelera" }
                                 Txt { width: parent.width; elide: Text.ElideRight; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
-                                      text: trashCard.items === 0 ? "Nada que recuperar ni borrar" : "Ocupan " + trashCard.size }
+                                      text: trashCard.items === 0 ? "No hay elementos para restaurar ni eliminar" : "Ocupan " + trashCard.size }
                             }
                             Row {
                                 id: trashBtns
@@ -1793,13 +1793,13 @@ AppWindow {
                                 }
                             }
                         }
-                        ToggleRow { title: "Vaciar la papelera sola"; sub: "Borra lo que lleva más de 30 días en la papelera"; checked: Prefs.trashAutoClean; onToggled: on => { Prefs.set("trashAutoClean", on); if (on) Avisos.cleanTrash() } }
+                        ToggleRow { title: "Vaciar la papelera automáticamente"; sub: "Elimina los archivos que lleven más de 30 días en la papelera"; checked: Prefs.trashAutoClean; onToggled: on => { Prefs.set("trashAutoClean", on); if (on) Avisos.cleanTrash() } }
                     }
                     Column {
                         width: ds.cw; spacing: Theme.space3
                         Label { text: "Archivos y widgets"; topPadding: 0 }
-                        ToggleRow { title: "Archivos en el escritorio"; sub: "Muestra lo que hay en tu carpeta Escritorio"; checked: Prefs.showDesktopFiles; onToggled: on => Prefs.set("showDesktopFiles", on) }
-                        ToggleRow { title: "Alinear los widgets"; sub: "Al soltar uno, se acomoda en fila con los demás"; checked: Prefs.snapGrid; onToggled: on => Prefs.set("snapGrid", on) }
+                        ToggleRow { title: "Archivos en el escritorio"; sub: "Muestra el contenido de la carpeta Escritorio"; checked: Prefs.showDesktopFiles; onToggled: on => Prefs.set("showDesktopFiles", on) }
+                        ToggleRow { title: "Alinear los widgets"; sub: "Al soltar un widget, se alinea con los demás"; checked: Prefs.snapGrid; onToggled: on => Prefs.set("snapGrid", on) }
                         Flow {
                             width: parent.width; spacing: Theme.space2
                             GlassButton { themeIcon: "folder-open-symbolic"; text: "Abrir la carpeta Escritorio"; enabled: Desk.filesDir !== ""; onClicked: Quickshell.execDetached(["xdg-open", Desk.filesDir]) }
@@ -1812,7 +1812,7 @@ AppWindow {
                 Item { width: 1; height: Theme.space2 }
                 Label { text: "Actividades" }
                 Txt { width: parent.width; wrapMode: Text.Wrap; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1
-                      text: "Abre de una vez las apps de lo que vas a hacer, en un escritorio vacío. «Widgets» elige cuáles se muestran al abrirla." }
+                      text: "Abre un conjunto de apps en un escritorio vacío. En «Widgets» eliges cuáles se muestran con cada actividad." }
                 Column {
                     id: acts
                     width: ds.wide ? parent.width : ds.cw; spacing: Theme.space3
@@ -1864,7 +1864,7 @@ AppWindow {
                                     Txt { width: parent.width; text: actRow.modelData.nombre; font.weight: Font.DemiBold; elide: Text.ElideRight }
                                     Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight
                                           text: { const n = actRow.modelData.apps.map(a => a.nombre)
-                                                  return n.length === 0 ? "Sus apps no están instaladas" : n.length === 1 ? n[0] : n.slice(0, -1).join(", ") + " y " + n[n.length - 1] } }
+                                                  return n.length === 0 ? "Las apps de esta actividad no están instaladas" : n.length === 1 ? n[0] : n.slice(0, -1).join(", ") + " y " + n[n.length - 1] } }
                                 }
                                 Row {
                                     id: actBtns
@@ -1883,12 +1883,12 @@ AppWindow {
                                         onClicked: { if (acts.confirmDel !== actRow.modelData.nombre) { acts.confirmDel = actRow.modelData.nombre; return }
                                                      acts.confirmDel = ""; actRun.command = ["anura-actividad", "borrar", actRow.modelData.nombre]; actRun.running = true } }
                                     GlassButton { text: "Abrir"; primary: true; enabled: actRow.modelData.apps.length > 0
-                                        onClicked: { Notifs.run(["anura-actividad", "abrir", actRow.modelData.nombre], null, ["No se pudo abrir «" + actRow.modelData.nombre + "»", "Vuelve a intentarlo", "dialog-warning-symbolic"]); Overlays.close() } }
+                                        onClicked: { Notifs.run(["anura-actividad", "abrir", actRow.modelData.nombre], null, ["No se pudo abrir «" + actRow.modelData.nombre + "»", "Inténtalo de nuevo", "dialog-warning-symbolic"]); Overlays.close() } }
                                 }
                             }
                         }
                     }
-                    Txt { visible: acts.list.length === 0; width: parent.width; text: "Todavía no tienes ninguna. Abre las apps que usas juntas y guárdalas aquí."; color: Theme.textSecondary; wrapMode: Text.WordWrap }
+                    Txt { visible: acts.list.length === 0; width: parent.width; text: "No hay actividades. Abre las apps que usas juntas y guárdalas aquí."; color: Theme.textSecondary; wrapMode: Text.WordWrap }
                     Row {
                         width: parent.width; spacing: Theme.space2
                         Rectangle {
@@ -1901,7 +1901,7 @@ AppWindow {
                                 color: Theme.textPrimary; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize
                                 onAccepted: if (saveAct.enabled) saveAct.clicked()
                                 Txt { anchors.fill: parent; verticalAlignment: Text.AlignVCenter; visible: actName.text === "" && !actName.activeFocus
-                                      text: "Crear una con las apps abiertas: ponle nombre"; color: Theme.textSecondary; opacity: 0.7 }
+                                      text: "Nombre de la actividad con las apps abiertas"; color: Theme.textSecondary; opacity: 0.7 }
                             }
                         }
                         GlassButton {
@@ -1923,7 +1923,7 @@ AppWindow {
                 width: parent.width; height: visible ? implicitHeight : 0
                 spacing: Theme.space3
                 property string hot: ""          // el que está bajo el puntero, para encontrarlo en el mapa
-                SectionTitle { title: "Widgets"; sub: "Toca uno para ponerlo o quitarlo del escritorio." }
+                SectionTitle { title: "Widgets"; sub: "Selecciona un widget para agregarlo o quitarlo del escritorio." }
                 // tu escritorio en pequeño, con lo que se puede hacer con todos a la vez
                 Rectangle {
                     width: parent.width; height: wmap.height + Theme.space3 * 2; radius: Theme.radiusMd; color: Theme.cardFill
@@ -1934,13 +1934,13 @@ AppWindow {
                         Column {
                             width: parent.width; spacing: 2
                             Txt { width: parent.width; font.pixelSize: Theme.bodySize + 3; font.weight: Font.DemiBold
-                                  text: Desk.widgets.length === 0 ? "Sin widgets por ahora" : Desk.widgets.length === 1 ? "1 widget en tu escritorio" : Desk.widgets.length + " widgets en tu escritorio" }
+                                  text: Desk.widgets.length === 0 ? "No hay widgets" : Desk.widgets.length === 1 ? "1 widget en tu escritorio" : Desk.widgets.length + " widgets en tu escritorio" }
                             Txt { width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 3; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
-                                  text: "En el escritorio arrástralos para moverlos, tira de una esquina para agrandarlos y suelta uno sobre otro para hacer una pila." }
+                                  text: "En el escritorio, arrástralos para moverlos, usa las esquinas para cambiar su tamaño o suelta uno sobre otro para apilarlos." }
                         }
                         Flow {
                             width: parent.width; spacing: Theme.space2
-                            GlassButton { text: Desk.clean ? "Mostrar" : "Ocultar un rato"; themeIcon: Desk.clean ? "view-reveal-symbolic" : "view-conceal-symbolic"; enabled: Desk.widgets.length > 0; opacity: enabled ? 1 : 0.5; onClicked: Desk.clean = !Desk.clean }
+                            GlassButton { text: Desk.clean ? "Mostrar" : "Ocultar temporalmente"; themeIcon: Desk.clean ? "view-reveal-symbolic" : "view-conceal-symbolic"; enabled: Desk.widgets.length > 0; opacity: enabled ? 1 : 0.5; onClicked: Desk.clean = !Desk.clean }
                             GlassButton { text: "Ordenar"; themeIcon: "view-grid-symbolic"; enabled: Desk.widgets.length > 1; opacity: enabled ? 1 : 0.5; onClicked: Desk.tidy() }
                             GlassButton { text: "Quitar todos"; themeIcon: "list-remove-symbolic"; enabled: Desk.widgets.length > 0; opacity: enabled ? 1 : 0.5; onClicked: Desk.clearAll() }
                         }
@@ -1963,7 +1963,7 @@ AppWindow {
 
                 // ── Clima: ciudad elegida a mano (vacía = la de la conexión, que a veces apunta a otra) ──
                 Item { width: 1; height: Theme.space3 }
-                SectionTitle { title: "Ciudad del clima"; sub: "Vale para el widget, el panel del reloj, el bloqueo y el modo «Según el sol»." }
+                SectionTitle { title: "Ciudad del clima"; sub: "Se usa en el widget, el panel del reloj, la pantalla de bloqueo y el modo «Según el sol»." }
                 Row {
                     width: parent.width; spacing: Theme.space2
                     Rectangle {
@@ -1977,7 +1977,7 @@ AppWindow {
                             text: Prefs.weatherCity
                             onAccepted: if (saveCity.enabled) saveCity.clicked()
                             Txt { anchors.fill: parent; verticalAlignment: Text.AlignVCenter; visible: cityIn.text === "" && !cityIn.activeFocus
-                                  text: "Ciudad, país (por ejemplo: Concepción, Chile)"; color: Theme.textSecondary; opacity: 0.7; elide: Text.ElideRight }
+                                  text: "Ciudad y país (por ejemplo, Concepción, Chile)"; color: Theme.textSecondary; opacity: 0.7; elide: Text.ElideRight }
                         }
                     }
                     GlassButton {
@@ -1991,13 +1991,13 @@ AppWindow {
                 Txt {
                     width: parent.width; font.pixelSize: Theme.labelSize; color: Weather.problem !== "" ? Theme.error : Theme.textSecondary
                     text: Weather.problem !== "" ? Weather.problem
-                        : Weather.temp === "" ? "Todavía no hay datos del clima" : (Prefs.weatherCity === "" ? "Ubicación automática: " : "Encontrada: ") + Weather.where + " · " + Weather.temp
+                        : Weather.temp === "" ? "No hay datos del clima" : (Prefs.weatherCity === "" ? "Ubicación automática: " : "Encontrada: ") + Weather.where + " · " + Weather.temp
                     Component.onCompleted: Weather.refresh()
                 }
 
                 // ── Mesas: el conjunto completo guardado con un nombre ──
                 Item { width: 1; height: Theme.space3 }
-                SectionTitle { title: "Conjuntos de widgets"; sub: "Cambia todos los widgets de un clic, o guarda los que tienes ahora con un nombre." }
+                SectionTitle { title: "Conjuntos de widgets"; sub: "Cambia todos los widgets a la vez o guarda la distribución actual." }
                 Grid {
                     id: tables
                     columns: Math.max(3, Math.min(6, Math.floor((width + spacing) / 190))); spacing: Theme.space3; width: parent.width
@@ -2024,7 +2024,7 @@ AppWindow {
                                 anchors { left: parent.left; leftMargin: Theme.space3; right: tbDel.visible ? tbDel.left : parent.right; rightMargin: Theme.space2; bottom: parent.bottom; bottomMargin: Theme.space2 }
                                 Txt { width: parent.width; text: tb.modelData; font.weight: Font.DemiBold; elide: Text.ElideRight }
                                 Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight
-                                      text: tb.modelData === "Anterior" ? "Lo que tenías antes" : tb.count === 1 ? "1 widget" : tb.count + " widgets" }
+                                      text: tb.modelData === "Anterior" ? "Distribución anterior" : tb.count === 1 ? "1 widget" : tb.count + " widgets" }
                             }
                             GlassButton { id: tbDel; visible: tb.own; width: 30; height: 30; horizontalPadding: 0; themeIcon: "user-trash-symbolic"; label: "Borrar el conjunto " + tb.modelData
                                           anchors { right: parent.right; rightMargin: Theme.space2; bottom: parent.bottom; bottomMargin: Theme.space2 + 2 }
@@ -2046,13 +2046,13 @@ AppWindow {
                             Txt { anchors.fill: parent; verticalAlignment: Text.AlignVCenter; visible: tbName.text === ""; text: "Nombre del conjunto"; color: Theme.textSecondary; opacity: 0.7 }
                         }
                     }
-                    GlassButton { id: saveTb; text: "Guardar los de ahora"; themeIcon: "document-save-symbolic"; enabled: tbName.text.trim() !== "" && Desk.widgets.length > 0
+                    GlassButton { id: saveTb; text: "Guardar la distribución actual"; themeIcon: "document-save-symbolic"; enabled: tbName.text.trim() !== "" && Desk.widgets.length > 0
                                   onClicked: { if (!enabled) return; Desk.saveProfile(tbName.text); tbName.text = "" } }
                 }
 
                 // ── Diseño: cómo se ve cada widget (estilo, letra y fondo), con vista previa ──
                 Item { width: 1; height: Theme.space3 }
-                SectionTitle { title: "Diseño"; sub: "Elige el estilo, la letra y el fondo. Los cambios se ven al instante en el escritorio." }
+                SectionTitle { title: "Diseño"; sub: "Elige el estilo, la fuente y el fondo. Los cambios se aplican de inmediato." }
                 // a qué widget se aplica
                 Flow {
                     width: parent.width; spacing: Theme.space2
@@ -2108,7 +2108,7 @@ AppWindow {
                             visible: dprev.tid !== "clock"
                             x: Theme.space6; y: Theme.space6; width: parent.width - Theme.space6 * 2; spacing: Theme.space2
                             Txt { width: parent.width; font.family: dprev.ff; text: (Desk.info(dprev.tid) || {}).name || ""; font.weight: Font.DemiBold; font.pixelSize: Theme.bodySize + 2 }
-                            Txt { width: parent.width; font.family: dprev.ff; text: "Así se ve el texto de este widget"; color: Theme.textSecondary }
+                            Txt { width: parent.width; font.family: dprev.ff; text: "Vista previa del texto del widget"; color: Theme.textSecondary }
                             Txt { width: parent.width; font.family: dprev.ff; text: "0123456789"; font.pixelSize: 28; font.weight: Font.DemiBold }
                         }
                     }
@@ -2214,12 +2214,12 @@ AppWindow {
                 visible: win.page === "notificaciones"
                 width: parent.width; height: visible ? implicitHeight : 0
                 spacing: Theme.space3
-                SectionTitle { title: "Notificaciones"; sub: "Saltan un momento y quedan guardadas en el Centro de Control." }
+                SectionTitle { title: "Notificaciones"; sub: "Se muestran unos segundos y se guardan en el Centro de Control." }
                 Grid {
                     width: parent.width; columns: nt.wide ? 2 : 1; spacing: Theme.space4
                     Column {
                         width: nt.cw; spacing: Theme.space3
-                        Label { text: "Cuándo te avisan"; topPadding: 0 }
+                        Label { text: "Horario de las notificaciones"; topPadding: 0 }
                         Rectangle {
                             width: parent.width; height: dndCol.implicitHeight + Theme.space4 * 2; radius: Theme.radiusMd
                             color: Notifs.doNotDisturb ? Theme.tonalContainer : Theme.cardFill
@@ -2237,7 +2237,7 @@ AppWindow {
                                         x: 40 + Theme.space3; anchors.verticalCenter: parent.verticalCenter; width: parent.width - x - 60
                                         Txt { width: parent.width; text: "No molestar"; font.weight: Font.DemiBold }
                                         Txt { width: parent.width; elide: Text.ElideRight; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
-                                              text: !Notifs.doNotDisturb ? "Los avisos no saltan; quedan guardados" : Notifs.dndUntil > 0 ? "Hasta " + Clock.theHour(new Date(Notifs.dndUntil)) + ". Los avisos quedan guardados" : "Hasta que lo apagues. Los avisos quedan guardados" }
+                                              text: !Notifs.doNotDisturb ? "Las notificaciones se guardan sin mostrarse" : Notifs.dndUntil > 0 ? "Hasta " + Clock.theHour(new Date(Notifs.dndUntil)) + ". Las notificaciones se guardan" : "Hasta que lo desactives. Las notificaciones se guardan" }
                                     }
                                     Switch { anchors { right: parent.right; verticalCenter: parent.verticalCenter } label: "No molestar"; checked: Notifs.doNotDisturb; onToggled: on => { Notifs.dndUntil = 0; Notifs.doNotDisturb = on } }
                                 }
@@ -2259,17 +2259,17 @@ AppWindow {
                                     width: parent.width; height: 40
                                     Column {
                                         anchors.verticalCenter: parent.verticalCenter; width: parent.width - 60
-                                        Txt { width: parent.width; text: "Silencio de noche"; font.weight: Font.DemiBold }
+                                        Txt { width: parent.width; text: "Silencio nocturno"; font.weight: Font.DemiBold }
                                         Txt { width: parent.width; elide: Text.ElideRight; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
-                                              text: Prefs.quietNights ? "De " + quiet.hh(quiet.a) + " a " + quiet.hh(quiet.b) + ", todos los días. Arrastra las orillas para cambiarlo" : "Todos los días, a las horas que elijas" }
+                                              text: Prefs.quietNights ? "De " + quiet.hh(quiet.a) + " a " + quiet.hh(quiet.b) + ", todos los días. Arrastra los extremos para ajustar el horario" : "Todos los días en el horario que elijas" }
                                     }
-                                    Switch { anchors { right: parent.right; verticalCenter: parent.verticalCenter } label: "Silencio de noche"; checked: Prefs.quietNights; onToggled: on => Prefs.set("quietNights", on) }
+                                    Switch { anchors { right: parent.right; verticalCenter: parent.verticalCenter } label: "Silencio nocturno"; checked: Prefs.quietNights; onToggled: on => Prefs.set("quietNights", on) }
                                 }
                                 QuietBand { id: quiet; visible: Prefs.quietNights; width: parent.width; from: Prefs.quietFrom; to: Prefs.quietTo; onPicked: (a, b) => { Prefs.set("quietFrom", a); Prefs.set("quietTo", b) } }
                             }
                         }
 
-                        Label { text: "Dónde salen" }
+                        Label { text: "Posición en pantalla" }
                         Row {
                             id: placeRow
                             width: parent.width; spacing: Theme.space3
@@ -2280,7 +2280,7 @@ AppWindow {
                                     required property var modelData
                                     width: (placeRow.width - placeRow.spacing * 2) / 3; height: 132
                                     title: modelData[1]; on: Prefs.toastPlace === modelData[0]
-                                    onPicked: { Prefs.set("toastPlace", modelData[0]); Notifs.toast("Saldrán aquí", "Así se verá cada aviso", "preferences-system-notifications-symbolic") }
+                                    onPicked: { Prefs.set("toastPlace", modelData[0]); Notifs.toast("Se mostrarán aquí", "Vista previa de las notificaciones", "preferences-system-notifications-symbolic") }
                                     // la pantalla en chico: barra, dock y el aviso en su lugar
                                     Rectangle {
                                         id: mini
@@ -2305,8 +2305,8 @@ AppWindow {
                             readonly property var opts: ["corto", "normal", "largo"]
                             Column {
                                 x: Theme.space4; anchors.verticalCenter: parent.verticalCenter; width: parent.width - durTabs.width - Theme.space4 * 3
-                                Txt { width: parent.width; text: "Cuánto se quedan"; font.weight: Font.DemiBold }
-                                Txt { width: parent.width; elide: Text.ElideRight; text: "Con el mouse encima, esperan"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+                                Txt { width: parent.width; text: "Duración en pantalla"; font.weight: Font.DemiBold }
+                                Txt { width: parent.width; elide: Text.ElideRight; text: "Permanecen visibles con el puntero encima"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
                             }
                             SegTabs { id: durTabs; width: 290; anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                                       model: ["3 segundos", "5 segundos", "12 segundos"]; current: Math.max(0, parent.opts.indexOf(Prefs.toastTime)); onPicked: i => Prefs.set("toastTime", parent.opts[i]) }
@@ -2314,8 +2314,8 @@ AppWindow {
                     }
                     Column {
                         width: nt.cw; spacing: Theme.space3
-                        Label { text: "Avisos por app"; topPadding: 0 }
-                        Txt { visible: appMute.apps.length === 0; width: parent.width; text: "Cuando una app te avise, saldrá aquí para que puedas silenciarla"; color: Theme.textSecondary }
+                        Label { text: "Notificaciones por app"; topPadding: 0 }
+                        Txt { visible: appMute.apps.length === 0; width: parent.width; text: "Las apps que envíen notificaciones aparecerán aquí"; color: Theme.textSecondary }
                         Grid {
                             id: appMute
                             readonly property var apps: Prefs.knownApps.concat(Prefs.mutedApps.filter(a => !Prefs.knownApps.includes(a)))
@@ -2338,9 +2338,9 @@ AppWindow {
                                     Column {
                                         x: Theme.space3 * 2 + 30; anchors.verticalCenter: parent.verticalCenter; width: parent.width - x - 44 - Theme.space4 - Theme.space2
                                         Txt { width: parent.width; elide: Text.ElideRight; text: am.modelData; font.weight: Font.DemiBold }
-                                        Txt { width: parent.width; elide: Text.ElideRight; text: am.muted ? "Silenciada: solo se guardan" : "Sus avisos saltan"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+                                        Txt { width: parent.width; elide: Text.ElideRight; text: am.muted ? "Silenciada. Las notificaciones solo se guardan" : "Muestra notificaciones"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
                                     }
-                                    Switch { anchors { right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter } label: "Avisos de " + am.modelData; checked: !am.muted; onToggled: Notifs.toggleMute(am.modelData) }
+                                    Switch { anchors { right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter } label: "Notificaciones de " + am.modelData; checked: !am.muted; onToggled: Notifs.toggleMute(am.modelData) }
                                 }
                             }
                         }
@@ -2348,8 +2348,8 @@ AppWindow {
                         Row {
                             spacing: Theme.space2
                             GlassButton { themeIcon: "edit-clear-all-symbolic"; enabled: Notifs.count > 0; opacity: enabled ? 1 : 0.45
-                                text: Notifs.count === 1 ? "Borrar la notificación" : Notifs.count > 0 ? "Borrar las " + Notifs.count + " notificaciones" : "No hay notificaciones guardadas"; onClicked: { Notifs.clearAll(); Notifs.toast("Notificaciones borradas", "El Centro de Control quedó vacío", "edit-clear-all-symbolic") } }
-                            GlassButton { themeIcon: "preferences-system-notifications-symbolic"; text: "Probar un aviso"; onClicked: Notifs.toast("Así se ven los avisos", "Clic para abrirlo; arrástralo para quitarlo", "preferences-system-notifications-symbolic") }
+                                text: Notifs.count === 1 ? "Eliminar la notificación" : Notifs.count > 0 ? "Borrar las " + Notifs.count + " notificaciones" : "No hay notificaciones guardadas"; onClicked: { Notifs.clearAll(); Notifs.toast("Notificaciones eliminadas", "El Centro de Control no tiene notificaciones", "edit-clear-all-symbolic") } }
+                            GlassButton { themeIcon: "preferences-system-notifications-symbolic"; text: "Probar notificación"; onClicked: Notifs.toast("Ejemplo de notificación", "Haz clic para abrirlo o arrástralo para quitarlo", "preferences-system-notifications-symbolic") }
                         }
 
                         // Tu celular: KDE Connect no viene en la ISO; se instala (unos 26 MB) y arranca solo si lo activas
@@ -2367,11 +2367,11 @@ AppWindow {
                                 id: phoneTog
                                 width: parent.width
                                 icon: "phone-symbolic"
-                                title: "Avisos del celular aquí"
+                                title: "Notificaciones del celular"
                                 sub: StoreTask.busyId === "kdeconnect" ? "Instalando KDE Connect · " + Math.round(StoreTask.progress * 100) + " %"
-                                   : phoneSet.installing ? "Esperando su turno en la Tienda"
-                                   : Prefs.phone ? "Sus notificaciones, su batería y enviarle archivos. En el celular, instala la app KDE Connect y emparéjalo"
-                                   : phoneSet.installed ? "Apagado: no usa memoria ni red" : "Sus notificaciones y su batería. Al activarlo se instala KDE Connect (unos 26 MB)"
+                                   : phoneSet.installing ? "En espera en la Tienda"
+                                   : Prefs.phone ? "Recibe sus notificaciones, consulta la batería y envía archivos. Instala KDE Connect en el celular y emparéjalo"
+                                   : phoneSet.installed ? "Desactivado. No usa memoria ni red" : "Notificaciones y batería del celular. Al activarlo se instala KDE Connect (unos 26 MB)"
                                 checked: Prefs.phone
                                 onToggled: on => {
                                     if (!on) { Prefs.set("phone", false); return }
@@ -2382,7 +2382,7 @@ AppWindow {
                         }
                         ToggleRow {
                             icon: "phone-symbolic"
-                            title: "Pasar archivos con un código QR"; sub: "Sin instalar nada: fotos, archivos y texto, y manejar la música desde el celular"
+                            title: "Transferir archivos con un código QR"; sub: "Envía fotos, archivos y texto, y controla la música desde el celular sin instalar nada"
                             checked: Companion.connected
                             onToggled: on => { if (on) Overlays.open("companion"); else Companion.stop() }
                         }
@@ -2400,81 +2400,81 @@ AppWindow {
                 visible: win.page === "modos"
                 width: win.column(parent.width); height: visible ? implicitHeight : 0
                 spacing: Theme.space3
-                SectionTitle { title: "Modos"; sub: "Para jugar, para la noche y para equipos lentos." }
+                SectionTitle { title: "Modos"; sub: "Ajustes rápidos para jugar, descansar la vista y mejorar el rendimiento." }
                 Row {
                     id: modeRow
                     width: parent.width; spacing: Theme.space3
                     readonly property real cw: (width - spacing * 2) / 3
-                    ModeCard { width: modeRow.cw; icon: "input-gaming-symbolic"; title: "Modo Juego"; sub: "Todo el equipo para el juego: sin animaciones, Blur ni avisos"; on: SystemStatus.gameMode; onToggled: on => SystemStatus.setGameMode(on) }
-                    ModeCard { width: modeRow.cw; icon: "power-profile-power-saver-symbolic"; title: "Modo Ligero"; sub: "Para equipos lentos: ventanas sólidas y sin animaciones"; on: Prefs.lightMode; onToggled: on => Prefs.set("lightMode", on) }
-                    ModeCard { width: modeRow.cw; icon: "night-light-symbolic"; title: "Luz nocturna"; sub: "Colores cálidos que cansan menos la vista. Su calidez, en Pantalla"; on: SystemStatus.nightLight; onToggled: on => SystemStatus.setNightLight(on) }
+                    ModeCard { width: modeRow.cw; icon: "input-gaming-symbolic"; title: "Modo Juego"; sub: "Prioriza el juego y desactiva animaciones, blur y notificaciones"; on: SystemStatus.gameMode; onToggled: on => SystemStatus.setGameMode(on) }
+                    ModeCard { width: modeRow.cw; icon: "power-profile-power-saver-symbolic"; title: "Modo Ligero"; sub: "Ventanas sólidas y sin animaciones para mejorar el rendimiento"; on: Prefs.lightMode; onToggled: on => Prefs.set("lightMode", on) }
+                    ModeCard { width: modeRow.cw; icon: "night-light-symbolic"; title: "Luz nocturna"; sub: "Reduce la luz azul. La calidez se ajusta en Pantalla"; on: SystemStatus.nightLight; onToggled: on => SystemStatus.setNightLight(on) }
                 }
                 Label { text: "Al jugar" }
-                ToggleRow { icon: "media-playlist-shuffle-symbolic"; title: "Modo Juego automático"; sub: "Se activa solo al abrir un juego y se apaga al cerrarlo"; checked: Prefs.autoGameMode; onToggled: on => Prefs.set("autoGameMode", on) }
+                ToggleRow { icon: "media-playlist-shuffle-symbolic"; title: "Modo Juego automático"; sub: "Se activa al abrir un juego y se desactiva al cerrarlo"; checked: Prefs.autoGameMode; onToggled: on => Prefs.set("autoGameMode", on) }
                 ToggleRow {
                     icon: "media-playback-pause-symbolic"
-                    title: "Congelar lo de fondo"; sub: "En Modo Juego, las apps que no usas quedan en pausa. Siguen las llamadas, la música y las descargas"
+                    title: "Pausar apps en segundo plano"; sub: "En Modo Juego, pausa las apps que no usas. Las llamadas, la música y las descargas continúan"
                     checked: Prefs.gameFreeze
                     onToggled: on => Prefs.set("gameFreeze", on)
                 }
                 ToggleRow {
                     visible: GameWatch.coresUseful
                     icon: "utilities-system-monitor-symbolic"
-                    title: "Mejores núcleos para el juego"; sub: "En Modo Juego, las demás apps pasan a los núcleos más lentos"
+                    title: "Núcleos de alto rendimiento para el juego"; sub: "En Modo Juego, asigna las demás apps a los núcleos de menor rendimiento"
                     checked: Prefs.gameFocus
                     onToggled: on => Prefs.set("gameFocus", on)
                 }
                 ToggleRow {
                     visible: Quickshell.screens.length > 1 || Prefs.gameOtherHz
                     icon: "video-display-symbolic"
-                    title: "Otros monitores a 60 Hz al jugar"; sub: "Menos trabajo para la gráfica. Parpadean un momento al empezar y al terminar"
+                    title: "Otros monitores a 60 Hz al jugar"; sub: "Reduce la carga de la gráfica. Los monitores parpadean al activar y desactivar"
                     checked: Prefs.gameOtherHz
                     onToggled: on => Prefs.set("gameOtherHz", on)
                 }
                 ToggleRow {
                     icon: "utilities-system-monitor-symbolic"
-                    title: "FPS en los juegos"; sub: "Muestra sobre el juego qué tan fluido va y la temperatura. Se aplica al volver a entrar a la sesión"
+                    title: "Mostrar FPS en los juegos"; sub: "Muestra los FPS y la temperatura durante el juego. Se aplica al volver a iniciar sesión"
                     checked: Prefs.mangohud
                     onToggled: on => {
                         Prefs.set("mangohud", on)
                         Quickshell.execDetached(["sh", "-c", 'd="${XDG_CONFIG_HOME:-$HOME/.config}/environment.d"; mkdir -p "$d"; if [ "$1" = 1 ]; then printf "MANGOHUD=1\\n" > "$d/90-anura-mangohud.conf"; else rm -f "$d/90-anura-mangohud.conf"; fi', "mangohud", on ? "1" : "0"])
-                        Notifs.toast("FPS en los juegos", on ? "Se verán al volver a entrar a la sesión" : "Desactivado al volver a entrar a la sesión", "input-gaming-symbolic")
+                        Notifs.toast("Mostrar FPS en los juegos", on ? "Se aplicará al volver a iniciar sesión" : "Se desactivará al volver a iniciar sesión", "input-gaming-symbolic")
                     }
                 }
                 ToggleRow {
                     icon: "media-record-symbolic"
-                    title: "Repetición instantánea"; sub: "Alt + F10 guarda los últimos 30 segundos de lo que jugabas, en Clips"
+                    title: "Repetición instantánea"; sub: "Presiona Alt + F10 para guardar en Clips los últimos 30 segundos de juego"
                     checked: Prefs.replay
                     onToggled: on => Prefs.set("replay", on)
                 }
                 Label { text: "De noche" }
-                ToggleRow { icon: "alarm-symbolic"; title: "Luz nocturna automática"; sub: Sun.times ? "Se enciende al anochecer y se apaga al amanecer" : "Se enciende a las 20:00 y se apaga a las 7:00"; checked: Prefs.autoNightLight; onToggled: on => Prefs.set("autoNightLight", on) }
-                ToggleRow { icon: "weather-clear-night-symbolic"; title: "Modo oscuro automático"; sub: Sun.times ? "Oscuro desde el anochecer, claro desde el amanecer" : "Oscuro desde las 19:00, claro desde las 7:00"; checked: Prefs.autoDark; onToggled: on => Prefs.set("autoDark", on) }
-                ToggleRow { icon: "weather-clear-symbolic"; visible: Prefs.autoDark || Prefs.autoNightLight; title: "Según el sol"; sub: Sun.label ? "Hoy " + Sun.label : "Usa el amanecer y el atardecer de tu zona, según tu conexión"; checked: Prefs.sunSchedule; onToggled: on => Prefs.set("sunSchedule", on) }
+                ToggleRow { icon: "alarm-symbolic"; title: "Luz nocturna automática"; sub: Sun.times ? "Se activa al anochecer y se desactiva al amanecer" : "Se activa a las 20:00 y se desactiva a las 7:00"; checked: Prefs.autoNightLight; onToggled: on => Prefs.set("autoNightLight", on) }
+                ToggleRow { icon: "weather-clear-night-symbolic"; title: "Modo oscuro automático"; sub: Sun.times ? "Oscuro al anochecer y claro al amanecer" : "Oscuro a las 19:00 y claro a las 7:00"; checked: Prefs.autoDark; onToggled: on => Prefs.set("autoDark", on) }
+                ToggleRow { icon: "weather-clear-symbolic"; visible: Prefs.autoDark || Prefs.autoNightLight; title: "Según el sol"; sub: Sun.label ? "Hoy " + Sun.label : "Usa el horario de amanecer y atardecer de tu ubicación aproximada"; checked: Prefs.sunSchedule; onToggled: on => Prefs.set("sunSchedule", on) }
 
                 // ── Juegos de Windows (Proton y Wine): variables que leen al abrirse ──
                 Label { text: "Juegos de Windows" }
                 ToggleRow {
                     icon: "zoom-in-symbolic"
-                    title: "Más nitidez en baja resolución (FSR)"; sub: "Baja la resolución del juego para ganar fluidez y se verá mejor. Se aplica al volver a entrar a la sesión"
+                    title: "Escalado de imagen (FSR)"; sub: "Mejora la nitidez al usar una resolución menor en el juego. Se aplica al volver a iniciar sesión"
                     checked: Prefs.gameFsr
                     onToggled: on => { Prefs.set("gameFsr", on); win.gameEnv("90-anura-fsr.conf", on ? "WINE_FULLSCREEN_FSR=1" : "") }
                 }
                 ToggleRow {
                     icon: "video-display-symbolic"
-                    title: "Respuesta más rápida (experimental)"; sub: "Menos retraso y HDR con Proton en Wayland; algunos juegos no abren. Se aplica al volver a entrar a la sesión"
+                    title: "Reducir la latencia (experimental)"; sub: "Reduce la latencia y habilita HDR con Proton en Wayland. Algunos juegos no son compatibles. Se aplica al volver a iniciar sesión"
                     checked: Prefs.protonWayland
                     onToggled: on => { Prefs.set("protonWayland", on); win.gameEnv("90-anura-proton-wayland.conf", on ? "PROTON_ENABLE_WAYLAND=1" : "") }
                 }
                 // perfil sin mitigaciones del procesador: más FPS en CPU antiguas a cambio de seguridad (pide reiniciar)
                 ToggleRow {
                     icon: "dialog-warning-symbolic"
-                    title: "Rendimiento extremo"; sub: win.mitigOff ? "Protecciones del procesador apagadas · vuelve a encenderlas si no juegas" : "Apaga protecciones del procesador: de 2 a 10 % más en equipos antiguos, con menos seguridad"
+                    title: "Rendimiento extremo"; sub: win.mitigOff ? "Protecciones del procesador desactivadas. Actívalas si no estás jugando" : "Desactiva protecciones del procesador. Mejora el rendimiento entre 2 y 10 % en equipos antiguos y reduce la seguridad"
                     checked: win.mitigOff
                     enabled: win.sysReady && !mitigRun.running
                     onToggled: on => {
                         if (on && !win.mitigArmed) { win.mitigArmed = true; mitigDisarm.restart()
-                            Notifs.toast("¿Seguro?", "Sin estas protecciones una página o un programa malicioso podría leer datos de otros. Vuelve a tocar el interruptor para confirmar", "dialog-warning-symbolic"); return }
+                            Notifs.toast("¿Seguro?", "Sin estas protecciones, un sitio web o programa malicioso podría acceder a datos de otras apps. Selecciona de nuevo el interruptor para confirmar", "dialog-warning-symbolic"); return }
                         win.mitigArmed = false
                         mitigRun.before = win.mitigOff; win.mitigOff = on
                         mitigRun.command = ["pkexec", "/usr/bin/ribbit", "mitigaciones", on ? "off" : "on"]; mitigRun.running = true
@@ -2493,8 +2493,8 @@ AppWindow {
                     property string to: ""
                     command: ["pkexec", "/usr/bin/ribbit", "gpu", to]
                     onExited: code => {
-                        if (code === 0) { win.gpuMode = to; Notifs.toast(to === "hybrid" ? "Gráfica híbrida" : "Solo la integrada", "Cierra sesión para aplicarlo", "video-display-symbolic") }
-                        else if (code !== 126) Notifs.toast("No se cambió la gráfica", "Reinicia el equipo e inténtalo de nuevo", "dialog-warning-symbolic")   // 126: cancelaste la contraseña
+                        if (code === 0) { win.gpuMode = to; Notifs.toast(to === "hybrid" ? "Gráfica híbrida" : "Solo la integrada", "Cierra sesión para aplicar el cambio", "video-display-symbolic") }
+                        else if (code !== 126) Notifs.toast("No se pudo cambiar la gráfica", "Reinicia el equipo e inténtalo de nuevo", "dialog-warning-symbolic")   // 126: cancelaste la contraseña
                     }
                 }
                 Label { visible: gpuRow.visible; text: "Gráfica" }
@@ -2506,7 +2506,7 @@ AppWindow {
                         model: [["hybrid", "Híbrida"], ["integrated", "Solo la integrada"]]
                         GlassButton {
                             required property var modelData
-                            text: modelData[0] === "integrated" && win.gpuArmed ? "Toca otra vez para confirmar" : modelData[1]
+                            text: modelData[0] === "integrated" && win.gpuArmed ? "Selecciona de nuevo para confirmar" : modelData[1]
                             accent: win.gpuMode === modelData[0]
                             enabled: !gpuRun.running; opacity: enabled ? 1 : 0.5
                             onClicked: {
@@ -2519,7 +2519,7 @@ AppWindow {
                     Timer { id: gpuDisarm; interval: 6000; onTriggered: win.gpuArmed = false }
                 }
                 Txt { visible: gpuRow.visible; width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 3
-                      text: "Híbrida: el escritorio usa la integrada y los juegos la NVIDIA, que se apaga sola cuando no hace falta. Solo la integrada: la batería dura más, pero los juegos van lentos y el HDMI puede quedar sin imagen. Se aplica al cerrar sesión." }
+                      text: "Híbrida: el escritorio usa la gráfica integrada y los juegos usan la NVIDIA. Solo la integrada: mejora la duración de la batería, pero reduce el rendimiento en juegos y puede desactivar la salida HDMI. Se aplica al cerrar sesión." }
             }
 
             // ════ Internet y batería ════
@@ -2530,12 +2530,12 @@ AppWindow {
                 visible: win.page === "red"
                 width: parent.width; height: visible ? implicitHeight : 0
                 spacing: Theme.space3
-                SectionTitle { title: SystemStatus.hasBattery ? "Internet y batería" : "Internet"; sub: SystemStatus.hasBattery ? "Cómo va tu conexión, quién encuentra las páginas y hasta dónde carga el equipo." : "Cómo va tu conexión y quién encuentra las páginas por ti." }
+                SectionTitle { title: SystemStatus.hasBattery ? "Internet y batería" : "Internet"; sub: SystemStatus.hasBattery ? "Estado de la conexión, servidor DNS y límite de carga de la batería." : "Estado de la conexión y servidor DNS." }
                 Grid {
                     width: parent.width; columns: nw.wide ? 2 : 1; spacing: Theme.space4
                     Column {
                         width: nw.cw; spacing: Theme.space3
-                        Label { text: "Tu conexión"; topPadding: 0 }
+                        Label { text: "Estado de la conexión"; topPadding: 0 }
                         // el mismo camino del panel de redes: dice en qué tramo está el problema
                         Rectangle {
                             width: parent.width; height: conCol.implicitHeight + Theme.space4 * 2
@@ -2554,21 +2554,21 @@ AppWindow {
                                     Column {
                                         anchors.verticalCenter: parent.verticalCenter; width: parent.width - netOpen.width - Theme.space3
                                         Txt { width: parent.width; elide: Text.ElideRight; font.weight: Font.DemiBold; color: SystemStatus.noInternet ? Theme.errorInk : Theme.textPrimary
-                                              text: !SystemStatus.online ? "Sin conexión" : SystemStatus.noInternet ? "El router no tiene internet" : "Todo funciona" }
+                                              text: !SystemStatus.online ? "Sin conexión" : SystemStatus.noInternet ? "El router no tiene conexión a internet" : "Conexión correcta" }
                                         Txt { width: parent.width; elide: Text.ElideRight; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
-                                              text: !SystemStatus.online ? "Conecta un cable o elige una red Wi-Fi" : SystemStatus.noInternet ? "Reinícialo. Si sigue igual, llama a tu compañía" : SystemStatus.wired ? "Conectado por cable" : "Conectado por Wi-Fi" }
+                                              text: !SystemStatus.online ? "Conecta un cable de red o elige una red Wi-Fi" : SystemStatus.noInternet ? "Reinicia el router o contacta a tu proveedor" : SystemStatus.wired ? "Conectado por cable" : "Conectado por Wi-Fi" }
                                     }
                                     GlassButton { id: netOpen; anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: "Ver las redes"; onClicked: { Overlays.netTab = 0; Overlays.open("network") } }
                                 }
                             }
                         }
-                        Label { visible: SystemStatus.hasBattery; text: "Cargar la batería hasta" }
+                        Label { visible: SystemStatus.hasBattery; text: "Límite de carga de la batería" }
                         Row {
                             id: batRow
                             visible: SystemStatus.hasBattery
                             width: parent.width; spacing: Theme.space3
                             Repeater {
-                                model: [[60, "Si casi nunca lo desenchufas"], [80, "La batería dura más años"], [100, "Más horas lejos del enchufe"]]
+                                model: [[60, "Recomendado si el equipo suele estar enchufado"], [80, "Prolonga la vida útil de la batería"], [100, "Mayor autonomía sin cargador"]]
                                 PickTile {
                                     required property var modelData
                                     width: (batRow.width - batRow.spacing * 2) / 3; height: 116
@@ -2586,8 +2586,8 @@ AppWindow {
                     }
                     Column {
                         width: nw.cw; spacing: Theme.space3
-                        Label { text: "Servidor de internet (DNS)"; topPadding: 0 }
-                        Txt { width: parent.width; text: "Encuentra cada página por su nombre. Si internet va lento al abrir páginas, prueba otro."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 2 }
+                        Label { text: "Servidor DNS"; topPadding: 0 }
+                        Txt { width: parent.width; text: "Traduce los nombres de los sitios web. Cambiarlo puede mejorar la velocidad de carga de las páginas."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 2 }
                         Flow {      // no Grid: la última ficha, ancha, empujaba fuera la segunda columna
                             id: dnsGrid
                             readonly property int columns: nw.wide ? 2 : 3
@@ -2595,9 +2595,9 @@ AppWindow {
                             enabled: win.sysReady && !dnsRun.running; opacity: enabled ? 1 : 0.6
                             Repeater {
                                 // systemd-resolved, con caché y DNS sobre TLS
-                                model: [["auto", "Automático", "El de tu router. Sirve para la mayoría", "network-wired-symbolic"], ["cloudflare", "Cloudflare", "Rápido, y tu proveedor no ve qué páginas buscas", "network-transmit-receive-symbolic"],
-                                        ["google", "Google", "Rápido y muy estable", "system-search-symbolic"], ["quad9", "Quad9", "Privado, y no deja abrir páginas peligrosas", "security-high-symbolic"],
-                                        ["adguard", "Sin anuncios", "AdGuard: quita anuncios y rastreadores en todas las apps", "action-unavailable-symbolic"]]
+                                model: [["auto", "Automático", "Configurado por tu router. Recomendado para la mayoría", "network-wired-symbolic"], ["cloudflare", "Cloudflare", "Rápido y privado. Tu proveedor no ve tus búsquedas de sitios", "network-transmit-receive-symbolic"],
+                                        ["google", "Google", "Rápido y estable", "system-search-symbolic"], ["quad9", "Quad9", "Privado, con bloqueo de sitios peligrosos", "security-high-symbolic"],
+                                        ["adguard", "Sin anuncios", "AdGuard. Bloquea anuncios y rastreadores en todas las apps", "action-unavailable-symbolic"]]
                                 PickTile {
                                     required property var modelData
                                     required property int index
@@ -2620,7 +2620,7 @@ AppWindow {
                 visible: win.page === "pantalla"
                 width: parent.width; height: visible ? implicitHeight : 0
                 spacing: Theme.space3
-                SectionTitle { title: "Pantalla"; sub: "Tus monitores, el tamaño de todo y la luz nocturna." }
+                SectionTitle { title: "Pantalla"; sub: "Monitores, escala y luz nocturna." }
                 Grid {
                     width: parent.width; columns: pn.wide ? 2 : 1; spacing: Theme.space4
                     Column {
@@ -2668,7 +2668,7 @@ AppWindow {
                                     }
                                 }
                                 Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; wrapMode: Text.WordWrap; maximumLineCount: 2
-                                      text: hzFlow.visible ? "Más Hz se ve más fluido. Si algo no se ve bien, vuelve solo a los 15 segundos." : "Si algo no se ve bien, vuelve solo a los 15 segundos." }
+                                      text: hzFlow.visible ? "Más Hz ofrecen más fluidez. Si no confirmas el cambio en 15 segundos, se restaura el anterior." : "Si no confirmas el cambio en 15 segundos, se restaura el ajuste anterior." }
                             }
                         }
                         // varios monitores: nwg-displays para ordenarlos; AnuraOS recuerda la disposición de cada combinación
@@ -2694,9 +2694,9 @@ AppWindow {
                                     Column {
                                         id: monTxt
                                         x: 32; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 32 - ordenar.width - Theme.space3
-                                        Txt { width: parent.width; text: "Ordenar los monitores"; font.weight: Font.DemiBold }
+                                        Txt { width: parent.width; text: "Organizar los monitores"; font.weight: Font.DemiBold }
                                         Txt { width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 3; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
-                                              text: "Cuál va a la izquierda, o que muestren lo mismo. AnuraOS lo recuerda y lo vuelve a poner cuando conectas los mismos." }
+                                              text: "Define la posición de cada monitor o duplica la imagen. AnuraOS recuerda la configuración de cada conexión." }
                                     }
                                     GlassButton { id: ordenar; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: "Ajustar"; themeIcon: "preferences-desktop-display-symbolic"
                                         onClicked: { Quickshell.execDetached(["nwg-displays"]); Overlays.close() } }
@@ -2708,7 +2708,7 @@ AppWindow {
                                         required property var modelData
                                         width: monCol.width; height: 40; radius: Theme.radiusSm; color: Theme.surfaceHigh
                                         Txt { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 130
-                                              text: monRow.modelData.monitores.map(n => /^(eDP|LVDS|DSI)/.test(n) ? "Pantalla del equipo" : /^[A-Za-z-]+-\d+$/.test(n) ? "Pantalla" : n).join(" + ") || "Pantalla"; elide: Text.ElideRight; font.pixelSize: Theme.labelSize + 1 }
+                                              text: monRow.modelData.monitores.map(n => /^(eDP|LVDS|DSI)/.test(n) ? "Pantalla integrada" : /^[A-Za-z-]+-\d+$/.test(n) ? "Pantalla" : n).join(" + ") || "Pantalla"; elide: Text.ElideRight; font.pixelSize: Theme.labelSize + 1 }
                                         Txt { visible: monRow.modelData.actual; anchors.right: delMon.left; anchors.rightMargin: Theme.space3; anchors.verticalCenter: parent.verticalCenter
                                               width: implicitWidth; text: "En uso"; color: Theme.accentPurple; font.pixelSize: Theme.labelSize; font.weight: Font.DemiBold }
                                         Txt {
@@ -2739,7 +2739,7 @@ AppWindow {
                                 }
                             }
                         }
-                        Txt { width: parent.width; text: "Crecen a la vez los textos, las ventanas y la barra. En pantallas chicas o 4K, Grande o Muy grande se leen mejor."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
+                        Txt { width: parent.width; text: "Ajusta el tamaño de los textos, las ventanas y la barra. Grande y Muy grande se recomiendan en pantallas pequeñas o 4K."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
                         Label { text: SystemStatus.hasBacklight ? "Brillo y luz nocturna" : "Luz nocturna" }
                         SliderRow { visible: SystemStatus.hasBacklight; title: "Brillo"; value: SystemStatus.brightness * 100; from: 5; to: 100; suffix: " %"; onMoved: v => SystemStatus.setBrightness(v / 100) }
                         // la mitad derecha, con la calidez elegida
@@ -2760,11 +2760,11 @@ AppWindow {
                                 }
                             }
                         }
-                        ToggleRow { title: "Luz nocturna"; sub: "Tonos cálidos que cansan menos la vista de noche"; checked: SystemStatus.nightLight; onToggled: on => SystemStatus.setNightLight(on) }
+                        ToggleRow { title: "Luz nocturna"; sub: "Reduce la luz azul para descansar la vista"; checked: SystemStatus.nightLight; onToggled: on => SystemStatus.setNightLight(on) }
                         SliderRow { visible: SystemStatus.nightLight || Prefs.autoNightLight; title: "Calidez"; minLabel: "Suave"; maxLabel: "Fuerte"
                                     value: 5500 - Prefs.nightTemp; from: 0; to: 3000; onMoved: v => Prefs.set("nightTemp", 5500 - Math.round(v / 100) * 100) }
-                        ToggleRow { title: "Luz nocturna automática"; sub: Sun.times ? "Se enciende al anochecer y se apaga al amanecer" : "Se enciende a las 20:00 y se apaga a las 7:00"; checked: Prefs.autoNightLight; onToggled: on => Prefs.set("autoNightLight", on) }
-                        ToggleRow { visible: Prefs.autoDark || Prefs.autoNightLight; title: "Según el sol"; sub: Sun.label ? "Hoy " + Sun.label : "Usa el amanecer y el atardecer de tu zona, según tu conexión"; checked: Prefs.sunSchedule; onToggled: on => Prefs.set("sunSchedule", on) }
+                        ToggleRow { title: "Luz nocturna automática"; sub: Sun.times ? "Se activa al anochecer y se desactiva al amanecer" : "Se activa a las 20:00 y se desactiva a las 7:00"; checked: Prefs.autoNightLight; onToggled: on => Prefs.set("autoNightLight", on) }
+                        ToggleRow { visible: Prefs.autoDark || Prefs.autoNightLight; title: "Según el sol"; sub: Sun.label ? "Hoy " + Sun.label : "Usa el horario de amanecer y atardecer de tu ubicación aproximada"; checked: Prefs.sunSchedule; onToggled: on => Prefs.set("sunSchedule", on) }
 
                     }
                 }
@@ -2778,7 +2778,7 @@ AppWindow {
                 visible: win.page === "acceso"
                 width: parent.width; height: visible ? implicitHeight : 0
                 spacing: Theme.space3
-                SectionTitle { title: "Accesibilidad"; sub: "Para ver mejor y cansar menos la vista. Todo se aplica al momento." }
+                SectionTitle { title: "Accesibilidad"; sub: "Opciones para mejorar la visibilidad. Los cambios se aplican de inmediato." }
                 Grid {
                     width: parent.width; columns: ac.wide ? 2 : 1; spacing: Theme.space4
                     Column {
@@ -2796,8 +2796,8 @@ AppWindow {
                             Column {
                                 anchors { left: parent.left; leftMargin: Theme.space4; right: lensRow.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                                 spacing: 2
-                                Txt { width: parent.width; text: "Agrandar la pantalla"; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                                Txt { width: parent.width; text: "Sigue al puntero. También con Super y las teclas + y −; Super + 0 vuelve a normal"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; wrapMode: Text.WordWrap; maximumLineCount: 2 }
+                                Txt { width: parent.width; text: "Ampliar la pantalla"; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                                Txt { width: parent.width; text: "Sigue al puntero. También puedes usar Super con las teclas + y −. Super + 0 restablece el tamaño"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; wrapMode: Text.WordWrap; maximumLineCount: 2 }
                             }
                             Row {
                                 id: lensRow
@@ -2824,7 +2824,7 @@ AppWindow {
                             }
                         }
                         Txt { width: parent.width; wrapMode: Text.WordWrap; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1
-                              text: "Cambia en Archivos, el editor de texto y otras apps. Para agrandar también la barra y los menús usa «Tamaño de todo», en Pantalla." }
+                              text: "Se aplica en Archivos, el editor de texto y otras apps. Para ampliar también la barra y los menús, usa «Tamaño de todo» en Pantalla." }
                         Label { text: "Tamaño del puntero" }
                         PointerSizes {}
                     }
@@ -2840,7 +2840,7 @@ AppWindow {
                                     id: con
                                     required property var modelData
                                     width: (conRow.width - conRow.spacing) / 2; height: 132
-                                    title: modelData[1]; sub: modelData[0] ? "Textos más marcados, bordes visibles y nada transparente" : ""; on: Prefs.highContrast === modelData[0]; onPicked: Prefs.set("highContrast", modelData[0])
+                                    title: modelData[1]; sub: modelData[0] ? "Textos y bordes más definidos, sin transparencias" : ""; on: Prefs.highContrast === modelData[0]; onPicked: Prefs.set("highContrast", modelData[0])
                                     Rectangle {
                                         readonly property bool hi: con.modelData[0]
                                         readonly property color ink: Theme.isDark ? "white" : "#11151E"
@@ -2854,7 +2854,7 @@ AppWindow {
                             }
                         }
                         Label { text: "Movimiento" }
-                        ToggleRow { title: "Menos movimiento"; sub: "Quita las animaciones de ventanas y menús; el Blur se queda"; checked: Prefs.lessMotion; onToggled: on => Prefs.set("lessMotion", on) }
+                        ToggleRow { title: "Menos movimiento"; sub: "Desactiva las animaciones de ventanas y menús y conserva el blur"; checked: Prefs.lessMotion; onToggled: on => Prefs.set("lessMotion", on) }
                     }
                 }
             }
@@ -2875,8 +2875,8 @@ AppWindow {
                         spacing: Theme.space3
                         Column {
                             width: parent.width; spacing: 2
-                            Txt { width: parent.width; text: tryMouse.last || "Pruébalo en el dibujo"; font.weight: Font.DemiBold; font.pixelSize: Theme.titleSize; elide: Text.ElideRight }
-                            Txt { width: parent.width; text: "Aprieta un botón o gira la rueda sobre el mouse: se enciende lo que funciona."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 2 }
+                            Txt { width: parent.width; text: tryMouse.last || "Prueba del mouse"; font.weight: Font.DemiBold; font.pixelSize: Theme.titleSize; elide: Text.ElideRight }
+                            Txt { width: parent.width; text: "Presiona un botón o gira la rueda para comprobar su funcionamiento."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 2 }
                         }
                         Row {
                             spacing: Theme.space2
@@ -2890,15 +2890,15 @@ AppWindow {
                             shown: Prefs.mouseSpeed === 0 ? "Normal" : (Prefs.mouseSpeed > 0 ? "+" : "") + Math.round(Prefs.mouseSpeed * 100) + " %"; onMoved: v => Prefs.set("mouseSpeed", Math.round(v * 10) / 10) }
                 SliderRow { title: "Velocidad de la rueda"; minLabel: "Lenta"; maxLabel: "Rápida"; value: Prefs.wheelSpeed; from: 0.5; to: 3
                             shown: Prefs.wheelSpeed === 1 ? "Normal" : "× " + Prefs.wheelSpeed.toFixed(2).replace(".", ",").replace(/,?0+$/, ""); onMoved: v => Prefs.set("wheelSpeed", Math.round(v * 4) / 4) }
-                ToggleRow { title: "Sin aceleración del mouse"; sub: "El puntero se mueve justo lo que mueves la mano. En Modo Juego ya es así"; checked: Prefs.mouseFlat; onToggled: on => Prefs.set("mouseFlat", on) }
-                ToggleRow { title: "Invertir la rueda del mouse"; sub: "Apagado: igual que en Windows"; checked: Prefs.naturalScroll; onToggled: on => Prefs.set("naturalScroll", on) }
+                ToggleRow { title: "Sin aceleración del mouse"; sub: "El puntero sigue con exactitud el movimiento de la mano. Se activa en Modo Juego"; checked: Prefs.mouseFlat; onToggled: on => Prefs.set("mouseFlat", on) }
+                ToggleRow { title: "Invertir la rueda del mouse"; sub: "Desactivado. Usa el comportamiento predeterminado"; checked: Prefs.naturalScroll; onToggled: on => Prefs.set("naturalScroll", on) }
                 Label { text: "Tamaño del puntero" }
                 PointerSizes {}
                 Label { text: "Touchpad" }
-                Txt { visible: !win.touchpad; width: parent.width; text: "Este equipo no tiene touchpad. Si conectas uno, sus ajustes salen aquí."; color: Theme.textSecondary; wrapMode: Text.WordWrap; maximumLineCount: 2 }
-                ToggleRow { visible: win.touchpad; title: "Desplazamiento natural"; sub: "El contenido sigue a los dedos, como en Windows"; checked: Prefs.touchNatural; onToggled: on => Prefs.set("touchNatural", on) }
-                ToggleRow { visible: win.touchpad; title: "Tocar para hacer clic"; sub: "Un toque en el touchpad es un clic"; checked: Prefs.tapClick; onToggled: on => Prefs.set("tapClick", on) }
-                ToggleRow { visible: win.touchpad; title: "Pausar al escribir"; sub: "Evita que la palma mueva el puntero mientras escribes"; checked: Prefs.touchPause; onToggled: on => Prefs.set("touchPause", on) }
+                Txt { visible: !win.touchpad; width: parent.width; text: "Este equipo no tiene touchpad. Al conectar uno, sus opciones aparecerán aquí."; color: Theme.textSecondary; wrapMode: Text.WordWrap; maximumLineCount: 2 }
+                ToggleRow { visible: win.touchpad; title: "Desplazamiento natural"; sub: "El contenido se desplaza en la dirección de los dedos"; checked: Prefs.touchNatural; onToggled: on => Prefs.set("touchNatural", on) }
+                ToggleRow { visible: win.touchpad; title: "Tocar para hacer clic"; sub: "Un toque en el touchpad equivale a un clic"; checked: Prefs.tapClick; onToggled: on => Prefs.set("tapClick", on) }
+                ToggleRow { visible: win.touchpad; title: "Pausar al escribir"; sub: "Evita movimientos accidentales del puntero al escribir"; checked: Prefs.touchPause; onToggled: on => Prefs.set("touchPause", on) }
                 Label { text: "Teclado" }
                 Row {
                     spacing: Theme.space2
@@ -2906,7 +2906,7 @@ AppWindow {
                     Repeater {
                         readonly property var base: [["latam", "Latinoamericano"], ["es", "Español (España)"], ["us", "Inglés (EE. UU.)"]]
                         // la elegida al instalar, si es otra (portugués, francés…)
-                        model: base.some(b => b[0] === Prefs.sysLayout) ? base : base.concat([[Prefs.sysLayout, "La del sistema (" + Prefs.sysLayout.toUpperCase() + ")"]])
+                        model: base.some(b => b[0] === Prefs.sysLayout) ? base : base.concat([[Prefs.sysLayout, "Predeterminado del sistema (" + Prefs.sysLayout.toUpperCase() + ")"]])
                         GlassButton { required property var modelData; text: modelData[1]; accent: Prefs.kbLayout === modelData[0]; onClicked: Prefs.set("kbLayout", modelData[0]) }
                     }
                 }
@@ -2928,7 +2928,7 @@ AppWindow {
                                 Keys.onPressed: e => { if (!e.isAutoRepeat) kbMap.press(e.nativeScanCode); e.accepted = false }
                                 Keys.onReleased: e => { if (!e.isAutoRepeat) kbMap.release(e.nativeScanCode); e.accepted = false }
                                 onActiveFocusChanged: if (!activeFocus) kbMap.down = {}
-                                Txt { anchors.fill: parent; visible: tryIn.text === ""; text: "Escribe aquí para probar las teclas, o mantén una apretada"; color: Theme.textSecondary; elide: Text.ElideRight }
+                                Txt { anchors.fill: parent; visible: tryIn.text === ""; text: "Escribe aquí para probar el teclado"; color: Theme.textSecondary; elide: Text.ElideRight }
                             }
                         }
                     }
@@ -2942,9 +2942,9 @@ AppWindow {
                     }
                 }
                 Txt { visible: Prefs.superAlt !== ""; width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap
-                      text: Prefs.superAlt === "caps" ? "Bloq Mayús ahora hace lo mismo que la tecla Windows. Para escribir en mayúsculas, mantén Mayús." : "La tecla Menú ahora hace lo mismo que la tecla Windows." }
+                      text: Prefs.superAlt === "caps" ? "Bloq Mayús ahora funciona como la tecla Windows. Para escribir en mayúsculas, mantén presionada la tecla Mayús." : "La tecla Menú ahora funciona como la tecla Windows." }
                 SliderRow { title: "Repetición de teclas"; minLabel: "Lenta"; maxLabel: "Rápida"; value: Prefs.repeatRate; from: 10; to: 50; shown: Math.round(Prefs.repeatRate) + " por seg."; onMoved: v => Prefs.set("repeatRate", Math.round(v)) }
-                SliderRow { title: "Espera antes de repetir"; minLabel: "Corta"; maxLabel: "Larga"; value: Prefs.repeatDelay; from: 200; to: 1000; shown: (Prefs.repeatDelay / 1000).toFixed(2).replace(".", ",") + " s"; onMoved: v => Prefs.set("repeatDelay", Math.round(v / 50) * 50) }
+                SliderRow { title: "Retraso de repetición"; minLabel: "Corta"; maxLabel: "Larga"; value: Prefs.repeatDelay; from: 200; to: 1000; shown: (Prefs.repeatDelay / 1000).toFixed(2).replace(".", ",") + " s"; onMoved: v => Prefs.set("repeatDelay", Math.round(v / 50) * 50) }
             }
 
             // ════ Atajos de teclado ════
@@ -2956,7 +2956,7 @@ AppWindow {
                 visible: win.page === "atajos"
                 width: parent.width; height: visible ? implicitHeight : 0
                 spacing: Theme.space3
-                SectionTitle { title: "Atajos de teclado"; sub: "Cambia los atajos de AnuraOS o crea los tuyos para abrir apps y comandos." }
+                SectionTitle { title: "Atajos de teclado"; sub: "Modifica los atajos de AnuraOS o crea atajos para apps y comandos." }
 
                 // editor de una combinación: teclas modificadoras + una tecla
                 component ComboEdit: Row {
@@ -3000,7 +3000,7 @@ AppWindow {
                                 else if (special[e.key]) text = special[e.key]
                                 else if (/^\S$/.test(e.text)) text = e.text.toUpperCase()
                             }
-                            Txt { anchors.fill: parent; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; visible: keyIn.text === "" && !keyIn.activeFocus; text: "Pulsa una tecla"; color: Theme.textSecondary; opacity: 0.7 }
+                            Txt { anchors.fill: parent; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; visible: keyIn.text === "" && !keyIn.activeFocus; text: "Tecla…"; color: Theme.textSecondary; opacity: 0.7 }
                         }
                     }
                 }
@@ -3039,7 +3039,7 @@ AppWindow {
                                 Txt {
                                     width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; font.pixelSize: Theme.labelSize; color: Theme.textSecondary
                                     text: pickMap.hovered && pickMap.busy[pickMap.hovered] ? newCombo.mods.map(m => Shortcuts.keyLabel(m)).concat([pickMap.hovered]).join(" + ") + ": " + pickMap.busy[pickMap.hovered]
-                                                                                            : "Toca las teclas del dibujo. Las que tienen un punto ya hacen algo"
+                                                                                            : "Selecciona las teclas en el teclado. Las marcadas con un punto ya tienen un atajo"
                                 }
                                 Rectangle {
                                     width: parent.width; height: 40; radius: Theme.radiusSm; color: Qt.alpha(Theme.glassBase, 0.4)
@@ -3050,7 +3050,7 @@ AppWindow {
                                         verticalAlignment: TextInput.AlignVCenter; clip: true
                                         color: Theme.textPrimary; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize + 1
                                         Txt { anchors.fill: parent; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; visible: cmdIn.text === "" && !cmdIn.activeFocus
-                                              text: "Qué abre: el nombre de una app (o un comando)"; color: Theme.textSecondary; opacity: 0.7 }
+                                              text: "Nombre de la app o comando"; color: Theme.textSecondary; opacity: 0.7 }
                                     }
                                 }
                                 // apps que coinciden con lo escrito: tocar una la elige
@@ -3082,7 +3082,7 @@ AppWindow {
                                     Txt {
                                         anchors.verticalCenter: parent.verticalCenter
                                         width: parent.width - addBtn.width - Theme.space3
-                                        text: parent.clash ? "Esa combinación ya la usa: " + parent.clash : newCombo.key.trim() ? "Quedará: " + Shortcuts.pretty(newCombo.combo).join(" + ") : "Elige las teclas y lo que quieres abrir"
+                                        text: parent.clash ? "Combinación en uso por " + parent.clash : newCombo.key.trim() ? "Combinación: " + Shortcuts.pretty(newCombo.combo).join(" + ") : "Elige una combinación y la app que abrirá"
                                         color: parent.clash ? Theme.warning : Theme.textSecondary; elide: Text.ElideRight
                                     }
                                     GlassButton {
@@ -3137,8 +3137,8 @@ AppWindow {
                             GlassButton {
                                 visible: Shortcuts.changedCount > 0
                                 id: keyReset; anchors { right: keyFind.left; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
-                                text: "Restaurar " + Shortcuts.changedCount; label: "Restaurar los atajos cambiados"
-                                onClicked: { const before = Shortcuts.restoreAll(); Notifs.toast("Atajos restaurados", "Volvieron a ser los de AnuraOS", "input-keyboard-symbolic", { actions: [{ t: "Deshacer", a: () => Shortcuts.putBack(before) }] }) }
+                                text: "Restaurar " + Shortcuts.changedCount; label: "Restablecer los atajos"
+                                onClicked: { const before = Shortcuts.restoreAll(); Notifs.toast("Atajos restablecidos", "Se aplicaron los predeterminados", "input-keyboard-symbolic", { actions: [{ t: "Deshacer", a: () => Shortcuts.putBack(before) }] }) }
                             }
                             // sin tildes ni mayúsculas, por lo que hace o por sus teclas
                             function plain(s) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase() }
@@ -3149,7 +3149,7 @@ AppWindow {
                             width: parent.width; height: 36
                             SegTabs { id: keyTabs; width: Math.min(parent.width, 660); model: ["Todos", "Abrir", "Ventanas", "Escritorios", "Captura y sonido"]; onPicked: i => current = i }
                         }
-                        Txt { visible: !Shortcuts.groups.some((g, i) => (keyTabs.current === 0 || keyTabs.current === i + 1) && keyList.hits(g).length > 0); width: parent.width; text: "Ningún atajo coincide con «" + keyFind.text + "»"; color: Theme.textSecondary }
+                        Txt { visible: !Shortcuts.groups.some((g, i) => (keyTabs.current === 0 || keyTabs.current === i + 1) && keyList.hits(g).length > 0); width: parent.width; text: "No hay atajos que coincidan con «" + keyFind.text + "»"; color: Theme.textSecondary }
                         Repeater {
                           model: Shortcuts.groups
                           Column {
@@ -3210,7 +3210,7 @@ AppWindow {
                                                       onClicked: { Shortcuts.setOverride(kr.modelData.combo, editC.combo); kr.editing = false } }
                                         GlassButton { text: "Desactivar"; onClicked: { Shortcuts.setOverride(kr.modelData.combo, ""); kr.editing = false } }
                                         GlassButton { text: "Cancelar"; onClicked: kr.editing = false }
-                                        Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; visible: parent.clash !== ""; text: "Ya la usa: " + parent.clash; color: Theme.warning }
+                                        Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; visible: parent.clash !== ""; text: "En uso por " + parent.clash; color: Theme.warning }
                                     }
                                 }
                             }
@@ -3264,13 +3264,13 @@ AppWindow {
                     }
                 }
 
-                SectionTitle { title: "Sonidos"; sub: "Cada tema cambia todo lo que suena en el escritorio. Toca uno para escucharlo." }
+                SectionTitle { title: "Sonidos"; sub: "Los temas cambian todos los sonidos del escritorio. Selecciona uno para escucharlo." }
                 // un solo interruptor: antes «Sonidos del sistema» encendido convivía con «Sin sonidos» apagado
                 ToggleRow { property string last: "original"      // al volver a encender, el que estaba
-                            title: "Sonidos del escritorio"; sub: checked ? "Encendidos" : "Todo en silencio"; checked: !snd.off
+                            title: "Sonidos del escritorio"; sub: checked ? "Activados" : "Todos los sonidos desactivados"; checked: !snd.off
                             onToggled: on => { if (!on) last = Prefs.sound; Prefs.set("sound", on ? last : "ninguno"); if (on) snd.sample(last, "aviso") } }
                 SliderRow {
-                    title: "Volumen de los avisos"; from: 10; to: 100; value: Prefs.soundVolume * 100; suffix: " %"
+                    title: "Volumen de las notificaciones"; from: 10; to: 100; value: Prefs.soundVolume * 100; suffix: " %"
                     enabled: !snd.off; opacity: enabled ? 1 : 0.45
                     onMoved: v => { Prefs.set("soundVolume", Math.round(v) / 100); tryIt.restart() }
                     Timer { id: tryIt; interval: 350; onTriggered: snd.sample(Prefs.sound, "aviso") }      // al soltar, se oye cómo quedó
@@ -3283,10 +3283,10 @@ AppWindow {
                     opacity: snd.off ? 0.45 : 1
                     Behavior on opacity { NumberAnimation { duration: Motion.fast } }
                     Repeater {
-                        model: [["original", "Original", "Campanas de cristal suaves"], ["cristal", "Cristal", "Campanitas brillantes"],
+                        model: [["original", "Original", "Campanas de cristal suaves"], ["cristal", "Cristal", "Campanas brillantes"],
                                 ["zen", "Zen", "Kalimba y madera"], ["espacial", "Espacial", "Sintetizadores con eco"],
                                 ["minimo", "Mínimo", "Toques cortos y sutiles"], ["burbujas", "Burbujas", "Burbujas de agua"],
-                                ["piano", "Piano", "Notas de piano suaves"], ["synthwave", "Synthwave", "Ochentero y con energía"]]
+                                ["piano", "Piano", "Notas de piano suaves"], ["synthwave", "Synthwave", "Estilo ochentero"]]
                         Rectangle {
                             id: pack
                             required property var modelData
@@ -3330,8 +3330,8 @@ AppWindow {
                         if (on) snd.sample(Prefs.sound, e)
                     }
                     Repeater {
-                        model: [["aviso", "Notificaciones", "Avisos de tus apps"], ["tiempo", "Temporizador", "Cuando se cumple el tiempo"],
-                                ["captura", "Captura de pantalla", "Al guardarla o copiarla"], ["conectado", "USB conectado", "Al enchufar un disco"],
+                        model: [["aviso", "Notificaciones", "Notificaciones de las apps"], ["tiempo", "Temporizador", "Fin del temporizador"],
+                                ["captura", "Captura de pantalla", "Al guardar o copiar una captura"], ["conectado", "USB conectado", "Al conectar una unidad"],
                                 ["papelera", "Papelera", "Al vaciarla"], ["listo", "Modo Juego", "Al activarlo"]]
                         Rectangle {
                             id: ev
@@ -3411,7 +3411,7 @@ AppWindow {
                         command = ["anura-juegos", "ajustes"].concat(todo[0]); todo = todo.slice(1); running = true
                     }
                     onExited: code => {
-                        if (code !== 0) Notifs.toast("No se guardó el ajuste del juego", "Revisa el espacio en disco y vuelve a intentarlo", "dialog-warning-symbolic")
+                        if (code !== 0) Notifs.toast("No se pudo guardar el ajuste del juego", "Comprueba el espacio en disco y vuelve a intentarlo", "dialog-warning-symbolic")
                         Qt.callLater(next)
                     }
                 }
@@ -3432,7 +3432,7 @@ AppWindow {
                 }
                 Process { id: cfgProc; stdout: StdioCollector { onStreamFinished: {
                     try { juegos.cfg = JSON.parse(text); juegos.cfgReady = true }
-                    catch (e) { if (text !== "") Notifs.toast("No se pudieron leer los ajustes del juego", "Cierra y vuelve a abrir el juego en la lista", "dialog-warning-symbolic") }
+                    catch (e) { if (text !== "") Notifs.toast("No se pudieron leer los ajustes del juego", "Cierra el juego en la lista y vuelve a abrirlo", "dialog-warning-symbolic") }
                 } } }
                 // cortada al abrir otro juego (15) llega vacía: no es una respuesta, y se leía «sin reportes» y «sin antitrampas»
                 Process { id: diagProc; stdout: StdioCollector { onStreamFinished: { try { juegos.diag = JSON.parse(text) } catch (e) { if (text !== "") juegos.diag = ({}) } } }
@@ -3441,9 +3441,9 @@ AppWindow {
                     id: fixProc
                     property string what: ""
                     onExited: code => {
-                        if (code !== 0) Notifs.toast(what === "shaders" ? "No se pudieron borrar los shaders" : "No se pudo apartar el prefijo", "Cierra el juego y Steam, y vuelve a intentarlo", "dialog-warning-symbolic")
-                        else if (what === "shaders") Notifs.toast("Shaders borrados", "Steam los vuelve a preparar la próxima vez que abras el juego", "edit-clear-all-symbolic")
-                        else Notifs.toast("Prefijo de Proton apartado", "Steam crea uno nuevo al abrir el juego. El anterior quedó como respaldo junto a él.", "edit-undo-symbolic")
+                        if (code !== 0) Notifs.toast(what === "shaders" ? "No se pudieron eliminar los shaders" : "No se pudo restablecer el prefijo", "Cierra el juego y Steam, y vuelve a intentarlo", "dialog-warning-symbolic")
+                        else if (what === "shaders") Notifs.toast("Shaders eliminados", "Steam los generará de nuevo al abrir el juego", "edit-clear-all-symbolic")
+                        else Notifs.toast("Prefijo de Proton restablecido", "Steam creará uno nuevo al abrir el juego. El anterior se conservó como respaldo.", "edit-undo-symbolic")
                         diagProc.running = true
                     }
                 }
@@ -3494,7 +3494,7 @@ AppWindow {
                         Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: cvr.title; color: Theme.inkOnTonal; font.weight: Font.DemiBold; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight } }
                 }
 
-                SectionTitle { title: "Juegos"; sub: "Los de Steam, Heroic y Lutris juntos. Toca uno para ver sus ajustes o si tiene problemas." }
+                SectionTitle { title: "Juegos"; sub: "Biblioteca de Steam, Heroic y Lutris. Selecciona un juego para ver sus opciones y su compatibilidad." }
                 Item { width: 1; height: Theme.space2 }
 
                 Txt { visible: !juegos.loaded; width: parent.width; color: Theme.textSecondary; text: "Buscando juegos…" }
@@ -3509,9 +3509,9 @@ AppWindow {
                         anchors { left: noneIc.right; leftMargin: Theme.space4; right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
                         spacing: Theme.space3
                         Column { width: parent.width; spacing: 2
-                            Txt { width: parent.width; text: "Aquí van a estar tus juegos"; font.weight: Font.DemiBold; font.pixelSize: Theme.bodySize + 2 }
+                            Txt { width: parent.width; text: "No hay juegos instalados"; font.weight: Font.DemiBold; font.pixelSize: Theme.bodySize + 2 }
                             Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 2
-                                  text: "Aparecen solos al instalarlos, con su portada y sus ajustes. Heroic trae los de Epic, GOG y Amazon." } }
+                                  text: "Los juegos aparecerán aquí al instalarlos. Heroic incluye los de Epic, GOG y Amazon." } }
                         Flow { width: parent.width; spacing: Theme.space2
                             GlassButton { accent: true; themeIcon: "steam"; text: "Abrir Steam"; onClicked: Quickshell.execDetached(["steam"]) }
                             GlassButton { text: "Heroic en la Tienda"; onClicked: Overlays.app("store", "Heroic") }
@@ -3530,9 +3530,9 @@ AppWindow {
                     stderr: StdioCollector { id: steamErr }
                     onExited: code => {
                         const e = steamErr.text.trim().split("\n").pop()
-                        if (code === 0) Notifs.toast("Listo", "Los ajustes se usan la próxima vez que abras el juego", "emblem-ok-symbolic")
-                        else Notifs.toast("No se pudo activar en Steam", ({ "jugando": "Cierra el juego que está abierto y vuelve a intentarlo", "no-cierra": "Steam no se cerró. Ciérralo desde su menú y vuelve a intentarlo",
-                                                                           "sin-steam": "Abre Steam e inicia sesión una vez", "no-valida": "El archivo de Steam no se pudo guardar" })[e] ?? "Steam quedó como estaba", "dialog-warning-symbolic")
+                        if (code === 0) Notifs.toast("Listo", "Los cambios se aplicarán la próxima vez que abras el juego", "emblem-ok-symbolic")
+                        else Notifs.toast("No se pudo activar en Steam", ({ "jugando": "Cierra el juego en ejecución y vuelve a intentarlo", "no-cierra": "Steam sigue abierto. Ciérralo desde su menú y vuelve a intentarlo",
+                                                                           "sin-steam": "Abre Steam e inicia sesión para continuar", "no-valida": "No se pudo guardar la configuración de Steam" })[e] ?? "No se realizaron cambios en Steam", "dialog-warning-symbolic")
                         steamState.running = true
                     }
                 }
@@ -3546,12 +3546,12 @@ AppWindow {
                         anchors { left: parent.left; leftMargin: Theme.space4; right: allBtn.visible ? allBtn.left : parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
                         spacing: 4
                         Txt { width: parent.width; font.weight: Font.DemiBold
-                              text: juegos.onlyFlatpak ? "Tu Steam es el de Flatpak" : !juegos.steam || !juegos.steam.usado ? "Falta abrir Steam una vez" : parent.parent.missing === 0 ? "Tus juegos ya usan estos ajustes"
+                              text: juegos.onlyFlatpak ? "Steam está instalado como Flatpak" : !juegos.steam || !juegos.steam.usado ? "Steam requiere una configuración inicial" : parent.parent.missing === 0 ? "Todos los juegos usan estos ajustes"
                                   : parent.parent.missing === 1 ? "1 juego todavía no usa estos ajustes" : parent.parent.missing + " juegos todavía no usan estos ajustes" }
                         Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 3
-                              text: juegos.onlyFlatpak ? "Corre aislado del sistema y no puede usar estos ajustes. Con el Steam del repositorio (Anura Store) sí funcionan."
-                                  : !juegos.steam || !juegos.steam.usado ? "Inicia sesión en Steam y vuelve aquí para activarlos."
-                                  : parent.parent.missing === 0 ? "Lo que cambies aquí se aplica la próxima vez que abras el juego." : "Se activan solos en Steam. Si está abierto, se cierra y se vuelve a abrir." }
+                              text: juegos.onlyFlatpak ? "Esta versión está aislada del sistema y no admite estos ajustes. Instala la versión nativa de Steam desde Anura Store."
+                                  : !juegos.steam || !juegos.steam.usado ? "Inicia sesión en Steam para activar estos ajustes."
+                                  : parent.parent.missing === 0 ? "Los cambios se aplican la próxima vez que abras el juego." : "Se activan en Steam. Si está abierto, se reiniciará." }
                     }
                     GlassButton {
                         id: allBtn
@@ -3591,7 +3591,7 @@ AppWindow {
                             }
                         }
                         Txt { visible: gp.g.id === ""; width: parent.width; color: Theme.textSecondary; wrapMode: Text.WordWrap
-                              text: "Sus ajustes se cambian en " + gp.g.tienda + ", en la configuración del juego. En equipos con dos gráficas ya usa la potente." }
+                              text: "Configura este juego en " + gp.g.tienda + ", en las opciones del juego. En equipos con dos gráficas ya usa la dedicada." }
                         Column {
                             visible: gp.g.id !== ""
                             width: parent.width; spacing: Theme.space2
@@ -3600,7 +3600,7 @@ AppWindow {
                                 visible: juegos.pending(juegos.open)
                                 width: parent.width; height: 48; radius: Theme.radiusXs + 4; color: Qt.alpha(Theme.warning, 0.12)
                                 Txt { anchors { left: parent.left; leftMargin: Theme.space3; right: oneBtn.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
-                                      text: "Este juego todavía no usa sus ajustes"; elide: Text.ElideRight }
+                                      text: "Este juego no usa estos ajustes"; elide: Text.ElideRight }
                                 GlassButton {
                                     id: oneBtn
                                     anchors { right: parent.right; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
@@ -3613,16 +3613,16 @@ AppWindow {
                                 id: opts
                                 columns: width > 640 ? 2 : 1; spacing: Theme.space2; width: parent.width
                                 readonly property real cw: (width - spacing * (columns - 1)) / columns
-                            ToggleRow { width: opts.cw; icon: "video-display-symbolic"; title: "Gráfica dedicada"; sub: "En portátiles con dos gráficas: el juego usa la potente"; checked: juegos.cfg.gpu ?? juegos.hybrid; onToggled: on => juegos.set("gpu", on) }
+                            ToggleRow { width: opts.cw; icon: "video-display-symbolic"; title: "Gráfica dedicada"; sub: "En portátiles con dos gráficas, usa la de mayor rendimiento"; checked: juegos.cfg.gpu ?? juegos.hybrid; onToggled: on => juegos.set("gpu", on) }
                             ToggleRow { width: opts.cw; icon: "utilities-system-monitor-symbolic"; title: "FPS en pantalla"; sub: "Cuadros por segundo, temperaturas y uso de la gráfica"; checked: !!juegos.cfg.mangohud; onToggled: on => juegos.set("mangohud", on) }
-                            ToggleRow { width: opts.cw; icon: "preferences-desktop-display-symbolic"; title: "Menos retraso (Wayland)"; sub: "Los controles responden antes. Si el juego falla, apágalo"; checked: !!juegos.cfg.wayland; onToggled: on => juegos.set("wayland", on) }
-                            ToggleRow { width: opts.cw; icon: "zoom-in-symbolic"; title: "Más FPS (FSR)"; sub: "El juego dibuja menos y la imagen se agranda. En pantalla completa"; checked: !!juegos.cfg.fsr; onToggled: on => juegos.set("fsr", on) }
+                            ToggleRow { width: opts.cw; icon: "preferences-desktop-display-symbolic"; title: "Menor latencia (Wayland)"; sub: "Reduce el retraso de los controles. Desactívalo si el juego presenta problemas"; checked: !!juegos.cfg.wayland; onToggled: on => juegos.set("wayland", on) }
+                            ToggleRow { width: opts.cw; icon: "zoom-in-symbolic"; title: "Más FPS (FSR)"; sub: "Reduce la resolución interna y escala la imagen. Requiere pantalla completa"; checked: !!juegos.cfg.fsr; onToggled: on => juegos.set("fsr", on) }
                             }
                             Txt { width: parent.width; font.weight: Font.DemiBold; topPadding: Theme.space2; text: "Imagen y límite de FPS" }
                             Flow {
                                 width: parent.width; spacing: Theme.space2
                                 Repeater {
-                                    model: [["", "Como venga el juego"], ["fsr", "1080p agrandado (FSR)"], ["hdr", "HDR"], ["60", "60 FPS"], ["120", "120 FPS"], ["144", "144 FPS"]]
+                                    model: [["", "Predeterminado del juego"], ["fsr", "1080p agrandado (FSR)"], ["hdr", "HDR"], ["60", "60 FPS"], ["120", "120 FPS"], ["144", "144 FPS"]]
                                     GlassButton {
                                         required property var modelData
                                         text: modelData[1]; accent: (juegos.cfg.gamescope || "") === modelData[0]
@@ -3631,18 +3631,18 @@ AppWindow {
                                 }
                             }
                             // ¿El juego no abre?
-                            Txt { width: parent.width; font.weight: Font.DemiBold; topPadding: Theme.space3; text: "¿El juego no abre?" }
-                            Txt { visible: !juegos.diag; width: parent.width; color: Theme.textSecondary; text: "Consultando a otros jugadores y la lista de antitrampas…" }
+                            Txt { width: parent.width; font.weight: Font.DemiBold; topPadding: Theme.space3; text: "Solución de problemas" }
+                            Txt { visible: !juegos.diag; width: parent.width; color: Theme.textSecondary; text: "Consultando ProtonDB y la compatibilidad del antitrampas…" }
                             Repeater {
                                 model: !juegos.diag ? [] : [
                                     { i: "starred-symbolic",
                                       c: ({ platinum: "#9CD6FF", gold: "#F5C14B", silver: "#C9CED6", bronze: "#D08B5B", borked: Theme.error })[juegos.diag.protondb] ?? Theme.textSecondary,
-                                      t: juegos.diag.protondb ? "ProtonDB: " + ({ platinum: "Platino · funciona perfecto", gold: "Oro · funciona con ajustes menores", silver: "Plata · funciona con fallas", bronze: "Bronce · arranca pero con problemas", borked: "No funciona" })[juegos.diag.protondb] + " (" + juegos.diag.protondb_total + " reportes)"
-                                         : juegos.diag.sin_red ? "ProtonDB: sin conexión" : "ProtonDB: sin reportes todavía" },
+                                      t: juegos.diag.protondb ? "ProtonDB: " + ({ platinum: "Platino · funciona sin problemas", gold: "Oro · funciona con ajustes menores", silver: "Plata · funciona con problemas menores", bronze: "Bronce · se inicia, pero presenta problemas", borked: "No funciona" })[juegos.diag.protondb] + " (" + juegos.diag.protondb_total + " reportes)"
+                                         : juegos.diag.sin_red ? "ProtonDB: sin conexión" : "ProtonDB: sin informes" },
                                     { i: "security-high-symbolic",
                                       c: ({ Supported: Theme.success, Running: Theme.success, Planned: Theme.warning, Broken: Theme.error, Denied: Theme.error })[juegos.diag.antitrampas] ?? Theme.textSecondary,
-                                      t: juegos.diag.antitrampas ? "Antitrampas (" + juegos.diag.antitrampas_nombres.join(", ") + "): " + ({ Supported: "funciona en Linux", Running: "funciona, sin soporte oficial", Planned: "soporte planeado", Broken: "roto en Linux", Denied: "bloqueado por el desarrollador: no va a funcionar" })[juegos.diag.antitrampas]
-                                         : "Sin antitrampas conocido" },
+                                      t: juegos.diag.antitrampas ? "Antitrampas (" + juegos.diag.antitrampas_nombres.join(", ") + "): " + ({ Supported: "compatible con Linux", Running: "funciona sin soporte oficial", Planned: "soporte planeado", Broken: "roto en Linux", Denied: "bloqueado por el desarrollador, no es compatible" })[juegos.diag.antitrampas]
+                                         : "No se detectó antitrampas" },
                                     { i: "drive-harddisk-symbolic", c: Theme.textSecondary,
                                       t: juegos.diag.shaders ? "Caché de shaders: " + juegos.size(juegos.diag.shaders) : "Sin caché de shaders" }
                                 ]
@@ -3663,7 +3663,7 @@ AppWindow {
                                 // el prefijo guarda configuraciones y a veces partidas: no se borra, se aparta como respaldo
                                 GlassButton {
                                     themeIcon: "edit-undo-symbolic"; danger: juegos.prefixArmed
-                                    text: juegos.prefixArmed ? "Toca otra vez para apartarlo" : "Empezar de cero"
+                                    text: juegos.prefixArmed ? "Selecciona de nuevo para restablecerlo" : "Restablecer"
                                     visible: !!juegos.diag && juegos.diag.prefijo
                                     onClicked: {
                                         if (!juegos.prefixArmed) { juegos.prefixArmed = true; prefixDisarm.restart(); return }
@@ -3673,7 +3673,7 @@ AppWindow {
                                 }
                             }
                             Txt { visible: !!juegos.diag && juegos.diag.prefijo; width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; wrapMode: Text.WordWrap
-                                  text: "Empezar de cero aparta la carpeta de Proton del juego (no la borra): Steam crea una nueva al abrirlo. Las partidas en la nube vuelven solas." }
+                                  text: "Restablecer crea una carpeta de Proton nueva al abrir el juego y conserva la anterior como respaldo. Las partidas en la nube se sincronizan automáticamente." }
                         }
                     }
                 }
@@ -3696,7 +3696,7 @@ AppWindow {
                                 anchors { fill: parent; leftMargin: Theme.space3; rightMargin: Theme.space3 }
                                 verticalAlignment: TextInput.AlignVCenter; clip: true; maximumLength: 40
                                 color: Theme.textPrimary; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize
-                                Accessible.role: Accessible.EditableText; Accessible.name: "Buscar entre tus juegos"
+                                Accessible.role: Accessible.EditableText; Accessible.name: "Buscar en tu biblioteca"
                                 onTextChanged: juegos.find = text
                                 Keys.onEscapePressed: ev => { if (text !== "") text = ""; else ev.accepted = false }
                                 Txt { anchors.fill: parent; verticalAlignment: Text.AlignVCenter; visible: gFind.text === ""; text: "Buscar"; color: Theme.textSecondary }
@@ -3742,7 +3742,7 @@ AppWindow {
                         }
                     }
                 }
-                Txt { visible: juegos.total > 0 && juegos.shelf.length === 0; width: parent.width; horizontalAlignment: Text.AlignHCenter; color: Theme.textSecondary; text: "Ninguno se llama así" }
+                Txt { visible: juegos.total > 0 && juegos.shelf.length === 0; width: parent.width; horizontalAlignment: Text.AlignHCenter; color: Theme.textSecondary; text: "No se encontraron juegos" }
                 GlassButton { visible: juegos.find === "" && juegos.total > covers.fit; anchors.horizontalCenter: parent.horizontalCenter
                               text: juegos.full ? "Ver menos" : "Ver los " + juegos.total; onClicked: juegos.full = !juegos.full }
                 Item { visible: juegos.total > 0; width: 1; height: Theme.space2 }
@@ -3783,9 +3783,9 @@ AppWindow {
                         spacing: Theme.space3
                         Column {
                             width: parent.width; spacing: 2
-                            Txt { width: parent.width; text: "¿Funciona mi juego?"; font.weight: Font.DemiBold }
+                            Txt { width: parent.width; text: "Compatibilidad de juegos"; font.weight: Font.DemiBold }
                             Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 2
-                                  text: "Averígualo antes de instalarlo o comprarlo. Busca en Steam y en lo que cuentan otros jugadores de Linux." }
+                                  text: "Comprueba la compatibilidad de un juego antes de comprarlo o instalarlo. Usa datos de Steam y de otros jugadores en Linux." }
                         }
                         Row {
                             width: parent.width; spacing: Theme.space2
@@ -3800,13 +3800,13 @@ AppWindow {
                                     Accessible.role: Accessible.EditableText; Accessible.name: "Nombre del juego"
                                     onAccepted: works.look()
                                     Txt { anchors.fill: parent; verticalAlignment: Text.AlignVCenter; visible: worksIn.text === ""
-                                          text: "Nombre del juego (por ejemplo: Elden Ring)"; color: Theme.textSecondary; opacity: 0.7; elide: Text.ElideRight }
+                                          text: "Nombre del juego (por ejemplo, Elden Ring)"; color: Theme.textSecondary; opacity: 0.7; elide: Text.ElideRight }
                                 }
                             }
                             GlassButton { id: worksBtn; anchors.verticalCenter: parent.verticalCenter; primary: true; text: worksProc.running ? "Buscando…" : "Buscar"; onClicked: works.look() }
                         }
                         Txt { visible: !!works.found && !works.found.juegos.length; width: parent.width; color: Theme.textSecondary; wrapMode: Text.WordWrap; maximumLineCount: 2
-                              text: works.found && works.found.sin_red ? "No se pudo consultar. Revisa tu conexión y vuelve a buscar." : "No aparece ningún juego con ese nombre. Prueba con el nombre completo." }
+                              text: works.found && works.found.sin_red ? "No se pudo realizar la consulta. Comprueba tu conexión e inténtalo de nuevo." : "No se encontraron juegos con ese nombre. Escribe el nombre completo." }
                         Repeater {
                             model: works.found ? works.found.juegos : []
                             Rectangle {
@@ -3835,10 +3835,10 @@ AppWindow {
                             }
                         }
                         Txt { visible: works.blocked; width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 3
-                              text: works.hasWindows ? "Para los que no funcionan puedes usar tu Windows: menú de sesión (Ctrl + Alt + Supr) › Reiniciar en Windows. Al apagarlo, el equipo vuelve a AnuraOS."
-                                                     : "Para los que no funcionan, la salida es tener Windows junto a AnuraOS y elegir cuál abrir al encender." }
+                              text: works.hasWindows ? "Los juegos no compatibles se pueden ejecutar en Windows. En el menú de sesión (Ctrl + Alt + Supr), selecciona Reiniciar en Windows. Al apagarlo, el equipo vuelve a AnuraOS."
+                                                     : "Los juegos no compatibles requieren Windows instalado junto a AnuraOS." }
                         Txt { visible: !!works.found && works.found.sin_red && works.found.juegos.length > 0; width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap
-                              text: "Una de las fuentes no respondió: puede faltar algún juego." }
+                              text: "Una de las fuentes no respondió. Es posible que falten resultados." }
                     }
                 }
 
@@ -3865,9 +3865,9 @@ AppWindow {
                             id: padsCol
                             anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.space4 }
                             spacing: Theme.space3
-                            Txt { width: parent.width; text: "Mandos"; font.weight: Font.DemiBold }
+                            Txt { width: parent.width; text: "Controles"; font.weight: Font.DemiBold }
                             Txt { visible: pads.list.length === 0; width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap
-                                  text: "No hay ninguno conectado. Enchúfalo por USB, o enciéndelo para emparejar y agrégalo en Bluetooth." }
+                                  text: "No hay controles conectados. Conecta uno por USB o emparéjalo en Bluetooth." }
                             Repeater {
                                 model: pads.list
                                 Item {
@@ -3882,7 +3882,7 @@ AppWindow {
                                         Txt { width: parent.width; text: ({ usb: "Por USB", bluetooth: "Por Bluetooth" })[pad.modelData.via] ?? "Conectado"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
                                     }
                                     Txt { id: padBat; anchors { right: parent.right; verticalCenter: parent.verticalCenter } width: implicitWidth; font.features: { "tnum": 1 }
-                                          text: pad.modelData.bat < 0 ? "No informa batería" : pad.modelData.bat + " %" + (pad.modelData.on ? " · cargando" : pad.low ? " · cárgalo pronto" : "")
+                                          text: pad.modelData.bat < 0 ? "Nivel de batería no disponible" : pad.modelData.bat + " %" + (pad.modelData.on ? " · cargando" : pad.low ? " · batería baja" : "")
                                           color: pad.low ? Theme.error : Theme.textSecondary; font.weight: pad.low ? Font.DemiBold : Font.Normal }
                                 }
                             }
@@ -3899,7 +3899,7 @@ AppWindow {
                             Column { width: parent.width; spacing: 2
                                 Txt { width: parent.width; text: "Modo Consola"; font.weight: Font.DemiBold }
                                 Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 4
-                                      text: "Steam a pantalla completa para jugar con mando. Cierra la sesión y, donde dice «AnuraOS» abajo a la izquierda, elige «Modo Consola». Big Picture es parecido y no hace falta salir." } }
+                                      text: "Abre Steam a pantalla completa para jugar con control. Cierra sesión, selecciona «AnuraOS» en la esquina inferior izquierda y elige «Modo Consola». También puedes usar Big Picture sin cerrar sesión." } }
                             Flow {
                                 width: parent.width; spacing: Theme.space2
                                 GlassButton { text: "Abrir Big Picture"; onCard: true; onClicked: Quickshell.execDetached(["xdg-open", "steam://open/bigpicture"]) }
@@ -3923,7 +3923,7 @@ AppWindow {
                         anchors { left: pgIc.right; leftMargin: Theme.space3; right: pgBtns.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                         Txt { width: parent.width; font.weight: Font.DemiBold; text: "Partidas guardadas" }
                         Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight
-                              text: "Copia las de todos tus juegos en Respaldos › Partidas" }
+                              text: "Crea una copia de todas tus partidas en Respaldos › Partidas" }
                     }
                     Row {
                         id: pgBtns
@@ -3937,7 +3937,7 @@ AppWindow {
                 // ── Resumen de partida ──
                 ToggleRow {
                     icon: "utilities-system-monitor-symbolic"
-                    title: "Resumen al cerrar un juego"; sub: "FPS, tirones y temperaturas de la partida. Se miden sin mostrar nada sobre el juego"
+                    title: "Resumen al cerrar un juego"; sub: "Muestra los FPS, los tirones y las temperaturas al terminar de jugar"
                     checked: Prefs.gameSummary
                     onToggled: on => GameWatch.setSummary(on)
                 }
@@ -3995,19 +3995,19 @@ AppWindow {
                 property string pointArmed: ""
                 // «2026-12-26 18:40» → «Hoy a las 18:40»
                 function human(t) {
-                    if (!t) return "Arrancaste desde aquí. Restáuralo para quedarte en él"
+                    if (!t) return "Iniciaste desde este punto. Restáuralo para conservarlo"
                     const d = new Date(t.replace(" ", "T")), h = t.slice(11, 16), day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()
                     const n = Math.round((day(new Date()) - day(d)) / 86400000)
                     return (n === 0 ? "Hoy" : n === 1 ? "Ayer" : d.toLocaleDateString(Qt.locale("es_ES"), "d 'de' MMMM")) + " a las " + h
                 }
                 // snap-pac guarda la orden de pacman tal cual
                 function pointName(t) {
-                    if (/^ribbit update/.test(t)) return "Antes de actualizar todo"
-                    if (/^rollback backup/i.test(t)) return "Antes de volver atrás"
+                    if (/^ribbit update/.test(t)) return "Antes de una actualización completa"
+                    if (/^rollback backup/i.test(t)) return "Antes de una restauración"
                     const p = t.replace(/^\S*\/?pacman\s+/, "").split(/\s+/), all = p.filter(x => x && x[0] !== "-" && x[0] !== "/"), pk = all.slice(0, 2).join(", ") + (all.length > 2 ? " y otros" : "")
                     if (!/pacman/.test(t)) return t || "Punto sin nombre"
                     const sys = p.some(x => /^-S\w*u/.test(x) || x === "--sysupgrade")
-                    return sys ? "Antes de actualizar el sistema" : p.some(x => /^-R/.test(x)) ? "Antes de quitar " + (pk || "un programa") : "Antes de instalar " + (pk || "un programa")
+                    return sys ? "Antes de una actualización del sistema" : p.some(x => /^-R/.test(x)) ? "Antes de quitar " + (pk || "un programa") : "Antes de instalar " + (pk || "un programa")
                 }
                 Connections {
                     target: win
@@ -4034,7 +4034,7 @@ AppWindow {
                     Quickshell.execDetached(["anura-tarea", "--titulo", "Ribbit", "--", "sh", "-c", cmd])
                 }
 
-                SectionTitle { title: "Salud del sistema"; sub: "Revisa el equipo y repara lo más común sin escribir comandos." }
+                SectionTitle { title: "Salud del sistema"; sub: "Comprueba el estado del equipo y soluciona problemas comunes." }
                 Item { width: 1; height: Theme.space2 }
 
                 // resumen: un círculo con el estado y la cuenta de avisos
@@ -4061,14 +4061,14 @@ AppWindow {
                         spacing: 2
                         Txt {
                             width: parent.width; font.pixelSize: Theme.bodySize + 4; font.weight: Font.DemiBold
-                            text: docProc.running && !salud.checks.length ? "Revisando el equipo…"
-                                : salud.nErr ? (salud.nErr === 1 ? "Hay 1 cosa por arreglar" : "Hay " + salud.nErr + " cosas por arreglar")
-                                : salud.nWarn ? (salud.nWarn === 1 ? "Todo funciona · 1 aviso" : "Todo funciona · " + salud.nWarn + " avisos")
+                            text: docProc.running && !salud.checks.length ? "Comprobando el equipo…"
+                                : salud.nErr ? (salud.nErr === 1 ? "Se encontró 1 problema" : "Hay " + salud.nErr + " cosas por arreglar")
+                                : salud.nWarn ? (salud.nWarn === 1 ? "Sin problemas · 1 aviso" : "Sin problemas · " + salud.nWarn + " avisos")
                                 : "Todo en orden"
                         }
                         Txt {
                             width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1
-                            text: docProc.running ? "Comprobando gráfica, servicios, disco, red y arranque" : salud.checks.length + " comprobaciones · revisado a las " + salud.when
+                            text: docProc.running ? "Espera unos segundos" : salud.checks.length + " comprobaciones · última revisión a las " + salud.when
                         }
                     }
                     Row {
@@ -4076,7 +4076,7 @@ AppWindow {
                         anchors { right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
                         spacing: Theme.space2
                         GlassButton { themeIcon: "edit-copy-symbolic"; text: "Copiar diagnóstico"; onClicked: SystemStatus.copyDiagnostics() }
-                        GlassButton { primary: true; themeIcon: "view-refresh-symbolic"; text: docProc.running ? "Revisando…" : "Volver a revisar"; onClicked: salud.check() }
+                        GlassButton { primary: true; themeIcon: "view-refresh-symbolic"; text: docProc.running ? "Comprobando…" : "Comprobar de nuevo"; onClicked: salud.check() }
                     }
                 }
 
@@ -4118,7 +4118,7 @@ AppWindow {
                                         id: whatIs
                                         visible: chk.modelData.s === "err" || chk.modelData.s === "warn"
                                         anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
-                                        height: 32; text: "¿Qué significa?"; label: "Preguntar a Ribbit qué significa " + chk.modelData.n
+                                        height: 32; text: "¿Qué significa?"; label: "Consultar a Ribbit sobre " + chk.modelData.n
                                         onClicked: Ribbit.explainCheck(chk.modelData.raw, chk.modelData.rawD)
                                     }
                                 }
@@ -4135,12 +4135,12 @@ AppWindow {
                                 spacing: Theme.space2
                                 Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: 4; color: Theme.success }
                                 Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; color: Theme.textSecondary
-                                      text: salud.showOk ? "Ocultar lo que está bien" : (salud.nFine === 1 ? "Ver 1 comprobación que está bien" : "Ver las " + salud.nFine + " comprobaciones que están bien") }
+                                      text: salud.showOk ? "Ocultar comprobaciones correctas" : (salud.nFine === 1 ? "Ver 1 comprobación correcta" : "Ver las " + salud.nFine + " comprobaciones que están bien") }
                                 Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "pan-down-symbolic"; size: 14
                                        rotation: salud.showOk ? 180 : 0; Behavior on rotation { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } } }
                             }
                             MouseArea { id: okArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: salud.showOk = !salud.showOk }
-                            KeyArea { gap: 0; name: salud.showOk ? "Ocultar lo que está bien" : "Ver lo que está bien"; onActivated: salud.showOk = !salud.showOk }
+                            KeyArea { gap: 0; name: salud.showOk ? "Ocultar comprobaciones correctas" : "Ver comprobaciones correctas"; onActivated: salud.showOk = !salud.showOk }
                         }
 
                         Label { text: "Reparar" }
@@ -4149,9 +4149,9 @@ AppWindow {
                             width: parent.width; spacing: Theme.space3
                             Repeater {
                                 model: [
-                                    { i: "user-trash-full-symbolic", t: "Liberar espacio", d: "Borra descargas del sistema, programas sin uso, registros y puntos antiguos", b: "Limpiar", id: "tarea:limpiar", a: () => StoreTask.cleanup() },
-                                    { i: "system-reboot-symbolic", t: "Reparar el arranque", d: "Si Windows se puso primero y AnuraOS ya no arranca solo", b: "Reparar", id: "tarea:arranque", a: () => StoreTask.repairBoot() },
-                                    { i: "video-display-symbolic", t: "Reparar los drivers", d: "Si fallan la pantalla, el HDMI o los juegos: actualiza y reinstala los de tu gráfica", b: "Reparar", id: "tarea:drivers", a: () => StoreTask.repairDrivers() }
+                                    { i: "user-trash-full-symbolic", t: "Liberar espacio", d: "Elimina descargas del sistema, programas sin uso, registros y puntos de restauración antiguos", b: "Limpiar", id: "tarea:limpiar", a: () => StoreTask.cleanup() },
+                                    { i: "system-reboot-symbolic", t: "Reparar el arranque", d: "Úsalo si el equipo inicia Windows en lugar de AnuraOS", b: "Reparar", id: "tarea:arranque", a: () => StoreTask.repairBoot() },
+                                    { i: "video-display-symbolic", t: "Reparar controladores", d: "Reinstala los controladores de la gráfica si falla la pantalla", b: "Reparar", id: "tarea:drivers", a: () => StoreTask.repairDrivers() }
                                 ]
                                 Rectangle {
                                     id: fix
@@ -4178,7 +4178,7 @@ AppWindow {
                             }
                         }
                         Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 2
-                              text: "Piden tu contraseña y avisan al terminar." }
+                              text: "Se requiere tu contraseña. Recibirás una notificación al finalizar." }
                     }
                     Column {
                         width: salud.cw; spacing: Theme.space3
@@ -4202,8 +4202,8 @@ AppWindow {
                             id: newPoint
                             command: ["ribbit", "snapshots", "crear"]
                             onExited: code => {
-                                if (code === 0) Notifs.toast("Punto creado", "Si algo sale mal, puedes volver a este momento", "emblem-ok-symbolic")
-                                else Notifs.toast("No se pudo crear el punto", "Revisa que quede espacio en el disco", "dialog-warning-symbolic")
+                                if (code === 0) Notifs.toast("Punto creado", "Podrás restaurar el sistema a este momento", "emblem-ok-symbolic")
+                                else Notifs.toast("No se pudo crear el punto de restauración", "Comprueba el espacio disponible en el disco", "dialog-warning-symbolic")
                                 snapProc.running = true
                             }
                         }
@@ -4219,12 +4219,12 @@ AppWindow {
                             }
                         }
                         Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 3
-                              text: "Se crea uno solo antes de instalar o actualizar. Al volver a un punto cambian los programas y la configuración del sistema; tu carpeta personal (documentos, fotos y juegos) no se toca." }
+                              text: "Se crean automáticamente antes de instalar o actualizar. Al restaurar un punto cambian los programas y la configuración del sistema. Tus documentos, fotos y juegos no se modifican." }
                         Rectangle {
                             visible: StoreTask.rebootPending
                             width: parent.width; height: 56; radius: Theme.radiusXs + 4; color: Qt.alpha(Theme.success, 0.14)
                             Txt { anchors { left: parent.left; leftMargin: Theme.space4; right: rbBtn.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
-                                  text: "Listo. El cambio se aplica al reiniciar"; font.weight: Font.Medium }
+                                  text: "El cambio se aplicará al reiniciar"; font.weight: Font.Medium }
                             GlassButton { id: rbBtn; anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                                           accent: true; text: "Reiniciar ahora"; onClicked: Quickshell.execDetached(["systemctl", "reboot"]) }
                         }
@@ -4239,9 +4239,9 @@ AppWindow {
                             }
                             Column {
                                 anchors { left: noPt.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
-                                Txt { width: parent.width; font.weight: Font.Medium; text: salud.pointsFailed ? "No se pudieron leer los puntos" : "Todavía no hay puntos guardados" }
+                                Txt { width: parent.width; font.weight: Font.Medium; text: salud.pointsFailed ? "No se pudieron leer los puntos de restauración" : "No hay puntos de restauración" }
                                 Txt { width: parent.width; elide: Text.ElideRight; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1
-                                      text: salud.pointsFailed ? "Vuelve a entrar a esta página para intentarlo otra vez" : "El primero se guarda solo al instalar o actualizar algo, o créalo ahora" }
+                                      text: salud.pointsFailed ? "Vuelve a abrir esta página para intentarlo de nuevo" : "Se crea uno automáticamente al instalar o actualizar. También puedes crearlo ahora" }
                             }
                         }
                         Repeater {
@@ -4261,13 +4261,13 @@ AppWindow {
                                     anchors { left: parent.left; leftMargin: Theme.space4; right: ptBtn.left; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
                                     spacing: 1
                                     Txt { width: parent.width; text: modelData.name; font.weight: Font.Medium; elide: Text.ElideRight }
-                                    Txt { width: parent.width; text: parent.parent.armed ? "El sistema vuelve a este momento al reiniciar" : modelData.when; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+                                    Txt { width: parent.width; text: parent.parent.armed ? "El sistema se restaurará al reiniciar" : modelData.when; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
                                 }
                                 GlassButton {
                                     id: ptBtn
                                     anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                                     danger: parent.armed
-                                    text: StoreTask.busyId === "tarea:punto" ? "Restaurando…" : parent.armed ? "Toca otra vez" : "Restaurar"
+                                    text: StoreTask.busyId === "tarea:punto" ? "Restaurando…" : parent.armed ? "Confirmar" : "Restaurar"
                                     label: "Restaurar: " + modelData.name + ", " + modelData.when
                                     onClicked: {
                                         if (StoreTask.busyId === "tarea:punto") return
@@ -4291,12 +4291,12 @@ AppWindow {
                             stdout: StdioCollector { onStreamFinished: respProc.out = text.trim() }
                             onExited: code => {
                                 if (code === 0 && respProc.out)
-                                    Notifs.toast("Respaldo listo", respProc.out.split("/").pop() + " · en el otro equipo: ribbit respaldo restaurar", "document-save-symbolic",
-                                                 { actions: [{ t: "Mostrar en la carpeta", a: () => Quickshell.execDetached(["xdg-open", Quickshell.env("HOME")]) }] })
-                                else Notifs.toast("No se pudo crear el respaldo", "Prueba en una terminal: ribbit respaldo exportar", "dialog-error-symbolic")
+                                    Notifs.toast("Respaldo listo", respProc.out.split("/").pop() + " · en el otro equipo, ejecuta ribbit respaldo restaurar", "document-save-symbolic",
+                                                 { actions: [{ t: "Mostrar en su carpeta", a: () => Quickshell.execDetached(["xdg-open", Quickshell.env("HOME")]) }] })
+                                else Notifs.toast("No se pudo crear el respaldo", "Ejecuta en una terminal ribbit respaldo exportar", "dialog-error-symbolic")
                             }
                         }
-                        Label { text: "Llevar tu AnuraOS a otro equipo" }
+                        Label { text: "Transferir AnuraOS a otro equipo" }
                         Rectangle {
                             width: parent.width; height: 64; radius: Theme.radiusXs + 4
                             color: Theme.cardFill
@@ -4309,8 +4309,8 @@ AppWindow {
                             Column {
                                 anchors { left: bIc.right; leftMargin: Theme.space3; right: bBtn.left; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
                                 spacing: 1
-                                Txt { width: parent.width; text: "Exportar mi AnuraOS"; font.weight: Font.Medium }
-                                Txt { width: parent.width; text: "Ajustes, dock, fondo y lista de apps en un archivo; sin contraseñas ni documentos"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+                                Txt { width: parent.width; text: "Exportar la configuración"; font.weight: Font.Medium }
+                                Txt { width: parent.width; text: "Ajustes, dock, fondo y lista de apps. No incluye contraseñas ni documentos"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
                             }
                             GlassButton {
                                 id: bBtn
@@ -4348,7 +4348,7 @@ AppWindow {
                 GlassButton {
                     id: copyInfo
                     anchors.right: parent.right; y: 6
-                    themeIcon: "edit-copy-symbolic"; text: "Copiar ficha del equipo"
+                    themeIcon: "edit-copy-symbolic"; text: "Copiar las especificaciones"
                     onClicked: {
                         Quickshell.execDetached(["wl-copy", ["AnuraOS " + sysinfo.version, "Procesador: " + sysinfo.cpu, "Gráfica: " + sysinfo.gpu, "Memoria: " + sysinfo.ram,
                             "Disco: " + sysinfo.disk, "Kernel: " + sysinfo.kernel, "Escritorio: " + sysinfo.hypr].join("\n")])
@@ -4458,7 +4458,7 @@ AppWindow {
                 spacing: Theme.space6
                 Item {
                     width: parent.width; height: preTitle.height
-                    SectionTitle { id: preTitle; width: parent.width - 220; title: "Presets"; sub: "Fondo, color, modo y transparencia en un clic. «Probar» es temporal: al cerrar Personalizar vuelve lo tuyo." }
+                    SectionTitle { id: preTitle; width: parent.width - 220; title: "Presets"; sub: "Aplica un fondo, color, modo y transparencia en un clic. «Probar» muestra una vista previa hasta cerrar Personalizar." }
                     Rectangle {
                         anchors.right: parent.right
                         width: sp.implicitWidth + 64; height: 44; radius: Theme.radiusMd
@@ -4466,7 +4466,7 @@ AppWindow {
                         Row {
                             anchors.centerIn: parent; spacing: Theme.space2
                             Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "document-save-symbolic"; size: 14; color: "white" }
-                            Txt { id: sp; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "Guardar mi preset"; color: "white"; font.weight: Font.DemiBold }
+                            Txt { id: sp; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "Guardar preset actual"; color: "white"; font.weight: Font.DemiBold }
                         }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.exportPreset() }
                         KeyArea { gap: 0; name: sp.text; onActivated: win.exportPreset() }
@@ -4527,10 +4527,10 @@ AppWindow {
     }
 
     readonly property var presets: [
-        { id: "anura-lago", name: "Anura Lago", by: "@anura", desc: "El lago de noche, en azul", wall: "lago-noche.jpg", tint: "transparent", accent: "#3B82F6", dark: true, glass: "liquid" },
-        { id: "lago-dia", name: "Lago Día", by: "@anura", desc: "El lago de día, claro y luminoso", wall: "lago-dia.jpg", tint: "transparent", accent: "#2563EB", dark: false, glass: "liquid" },
+        { id: "anura-lago", name: "Anura Lago", by: "@anura", desc: "Lago nocturno en tonos azules", wall: "lago-noche.jpg", tint: "transparent", accent: "#3B82F6", dark: true, glass: "liquid" },
+        { id: "lago-dia", name: "Lago Día", by: "@anura", desc: "Lago de día, claro y luminoso", wall: "lago-dia.jpg", tint: "transparent", accent: "#2563EB", dark: false, glass: "liquid" },
         { id: "anura-ondas", name: "Anura Ondas", by: "@anura", desc: "Ondas suaves sobre fondo oscuro", wall: "ondas-noche.jpg", tint: "transparent", accent: "#3B82F6", dark: true, glass: "intenso" },
-        { id: "horizonte-dia", name: "Horizonte Día", by: "@anura", desc: "Montañas con niebla, muy tranquilo", wall: "horizonte-dia.jpg", tint: "transparent", accent: "#60A5FA", dark: false, glass: "sutil" }
+        { id: "horizonte-dia", name: "Horizonte Día", by: "@anura", desc: "Montañas con niebla", wall: "horizonte-dia.jpg", tint: "transparent", accent: "#60A5FA", dark: false, glass: "sutil" }
     ]
     property var _before: null
     function presetMatches(p) { return Wallpaper.source === Wallpaper.assetsDir + "/" + p.wall && Qt.colorEqual(Wallpaper.accent, p.accent) && Theme.isDark === p.dark && Prefs.glass === p.glass }
@@ -4541,7 +4541,7 @@ AppWindow {
         Theme.isDark = p.dark
         Prefs.set("glass", p.glass)
         if (keep) { _before = null; Notifs.toast("Preset en uso", p.name + " ya es tu tema", "object-select-symbolic") }
-        else Notifs.toast("Probando " + p.name, "Si no tocas «Usar», al cerrar Personalizar vuelve lo tuyo", "view-reveal-symbolic")
+        else Notifs.toast("Probando " + p.name, "Selecciona «Usar» para conservar los cambios al cerrar Personalizar", "view-reveal-symbolic")
     }
     onVisibleChanged: if (!visible && _before) {
         Wallpaper.set(_before.wall); Wallpaper.setAccent(_before.accent)
@@ -4553,6 +4553,6 @@ AppWindow {
     function exportPreset() {
         const o = { name: "Mi preset", wallpaper: Wallpaper.source, accent: Theme.accentPurple.toString(), dark: Theme.isDark, glass: Prefs.glass }
         Notifs.run(["sh", "-c", 'd=$(xdg-user-dir DOCUMENTS 2>/dev/null); [ -d "$d" ] || d="$HOME/Documentos"; mkdir -p "$d" && printf %s "$1" > "$d/mi-preset-anura.json"', "sh", JSON.stringify(o)],
-                   ["Preset exportado", "Documentos › mi-preset-anura.json, listo para compartir", "document-save-symbolic"], ["No se pudo exportar el preset", "Revisa el espacio y los permisos de Documentos"])
+                   ["Preset exportado", "Guardado en Documentos › mi-preset-anura.json", "document-save-symbolic"], ["No se pudo exportar el preset", "Comprueba el espacio y los permisos de la carpeta Documentos"])
     }
 }

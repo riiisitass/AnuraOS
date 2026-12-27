@@ -109,7 +109,7 @@ OverlayWindow {
     // ── Acciones del sistema: se buscan igual que las apps («apagar», «wifi», «fondo»…) ──
     function sh(c) { return () => Quickshell.execDetached(["sh", "-c", c]) }
     function offIn(min, label) {
-        Notifs.run(["shutdown", "-h", "+" + min], ["El equipo se apaga en " + label, "Para cancelarlo: «Cancelar el apagado» en el menú Inicio", "system-shutdown-symbolic"],
+        Notifs.run(["shutdown", "-h", "+" + min], ["El equipo se apaga en " + label, "Para cancelar, usa «Cancelar el apagado» en el menú Inicio", "system-shutdown-symbolic"],
                    ["No se pudo programar el apagado", "", "dialog-warning-symbolic"])
     }
     readonly property var actions: [
@@ -161,14 +161,14 @@ OverlayWindow {
         { name: "Abrir el menú con la tecla Super", where: "Personalizar › Menú Inicio", icon: "preferences-system-symbolic", k: "super tecla menu inicio", run: () => Overlays.app("personalizar", "inicio") },
         { name: "Papelera en el escritorio", where: "Personalizar › Escritorio", icon: "preferences-system-symbolic", k: "papelera escritorio iconos", run: () => Overlays.app("personalizar", "escritorio") },
         { name: "Archivos en el escritorio", where: "Personalizar › Escritorio", icon: "preferences-system-symbolic", k: "archivos escritorio iconos", run: () => Overlays.app("personalizar", "escritorio") },
-        { name: "Vaciar la papelera sola", where: "Personalizar › Escritorio", icon: "preferences-system-symbolic", k: "papelera vaciar automatica", run: () => Overlays.app("personalizar", "escritorio") },
-        { name: "Silencio de noche", where: "Personalizar › Notificaciones", icon: "preferences-system-symbolic", k: "silencio noche notificaciones", run: () => Overlays.app("personalizar", "notificaciones") },
+        { name: "Vaciar la papelera automáticamente", where: "Personalizar › Escritorio", icon: "preferences-system-symbolic", k: "papelera vaciar automatica", run: () => Overlays.app("personalizar", "escritorio") },
+        { name: "Silencio nocturno", where: "Personalizar › Notificaciones", icon: "preferences-system-symbolic", k: "silencio noche notificaciones", run: () => Overlays.app("personalizar", "notificaciones") },
         { name: "Modo juego", where: "Personalizar › Modos", icon: "preferences-system-symbolic", k: "juego gaming rendimiento mangohud", run: () => Overlays.app("personalizar", "modos") },
         { name: "Modo avión", where: "Centro de control", icon: "airplane-mode-symbolic", k: "avion vuelo radios apagar wifi bluetooth airplane", run: () => SystemStatus.setAirplane(!SystemStatus.airplane) },
         { name: "Micrófono sin ruido", where: "Panel de sonido › Entradas", icon: "audio-input-microphone-symbolic", k: "ruido microfono filtro eco llamadas discord noise", run: () => SystemStatus.setNoiseSuppress(!SystemStatus.noiseSuppress) },
         { name: "Escalado FSR y Proton en Wayland", where: "Personalizar › Modos", icon: "preferences-system-symbolic", k: "fsr escalado proton wine wayland juegos windows", run: () => Overlays.app("personalizar", "modos") },
         { name: "Rendimiento extremo", where: "Personalizar › Modos", icon: "preferences-system-symbolic", k: "mitigaciones spectre meltdown rendimiento extremo cpu", run: () => Overlays.app("personalizar", "modos") },
-        { name: "¿Funciona mi juego?", where: "Personalizar › Juegos", icon: "applications-games-symbolic", k: "funciona juego compatible compatibilidad antitrampas anticheat protondb linux valorant fortnite roblox", run: () => Overlays.app("personalizar", "juegos") },
+        { name: "Compatibilidad de juegos", where: "Personalizar › Juegos", icon: "applications-games-symbolic", k: "funciona juego compatible compatibilidad antitrampas anticheat protondb linux valorant fortnite roblox", run: () => Overlays.app("personalizar", "juegos") },
         { name: "Ajustes de juegos", where: "Personalizar › Juegos", icon: "applications-games-symbolic", k: "juegos steam proton protondb mangohud gamescope fps hdr fsr shaders no abre antitrampas anticheat", run: () => Overlays.app("personalizar", "juegos") },
         { name: "Resumen de partida", where: "Personalizar › Juegos", icon: "input-gaming-symbolic", k: "resumen partida fps tirones temperatura rendimiento juego ultimas", run: () => Overlays.app("personalizar", "juegos") },
         { name: "DNS", where: "Personalizar › Sistema", icon: "preferences-system-symbolic", k: "dns cloudflare google quad9 adguard anuncios bloquear internet lento", run: () => Overlays.app("personalizar", "red") },
@@ -186,14 +186,14 @@ OverlayWindow {
         { name: "Información del sistema", where: "Personalizar › Acerca de", icon: "preferences-system-symbolic", k: "version sistema hardware acerca", run: () => Overlays.app("personalizar", "acerca") },
         { name: Desk.zen ? "Salir del Modo Zen" : "Modo Zen", where: "Super + Mayús + Z", icon: "view-fullscreen-symbolic", k: "zen concentracion foco sin distracciones ocultar barra dock", run: () => { Desk.zen = !Desk.zen } },
         { name: "Modo Consola", where: "Personalizar › Juegos", icon: "input-gaming-symbolic", k: "modo consola big picture steam tele tv sofa mando control bateria", run: () => Overlays.app("personalizar", "juegos") },
-        { name: "Reiniciar el audio", where: "PipeWire", icon: "audio-volume-high-symbolic", k: "reiniciar audio sonido pipewire no suena arreglar", run: () => Notifs.run(["systemctl", "--user", "restart", "pipewire", "pipewire-pulse", "wireplumber"], ["Audio reiniciado", "", "audio-volume-high-symbolic"], ["No se pudo reiniciar el audio", "Cierra la sesión y vuelve a entrar", "dialog-warning-symbolic"]) },
+        { name: "Reiniciar el audio", where: "PipeWire", icon: "audio-volume-high-symbolic", k: "reiniciar audio sonido pipewire no suena arreglar", run: () => Notifs.run(["systemctl", "--user", "restart", "pipewire", "pipewire-pulse", "wireplumber"], ["Audio reiniciado", "", "audio-volume-high-symbolic"], ["No se pudo reiniciar el audio", "Cierra sesión y vuelve a entrar", "dialog-warning-symbolic"]) },
         { name: "Reiniciar el Wi-Fi", where: "NetworkManager", icon: "network-wireless-symbolic", k: "reiniciar wifi red internet arreglar conexion", run: () => SystemStatus.restartWifi() },
         { name: "Reiniciar el Bluetooth", where: "Bluetooth", icon: "bluetooth-active-symbolic", k: "reiniciar bluetooth audifonos mando arreglar conexion", run: () => SystemStatus.restartBluetooth() },
         { name: "Cerrar la ventana que no responde", where: "Ctrl + Alt + Retroceso", icon: "window-close-symbolic", k: "matar cerrar ventana congelada colgada no responde forzar kill", run: sh("anura-matar-juego") },
         { name: "Temporizador de 10 minutos", icon: "alarm-symbolic", k: "timer temporizador alarma cuenta regresiva cocina", run: () => Timers.add(600000, "") },
         { name: "Apagar en 30 minutos", icon: "system-shutdown-symbolic", k: "apagar programar temporizador 30 minutos dormir pelicula", run: () => offIn(30, "30 minutos") },
         { name: "Apagar en 1 hora", icon: "system-shutdown-symbolic", k: "apagar programar temporizador hora 60 dormir pelicula", run: () => offIn(60, "1 hora") },
-        { name: "Cancelar el apagado", icon: "system-shutdown-symbolic", k: "cancelar apagado programado temporizador", run: () => Notifs.run(["sh", "-c", "[ -e /run/systemd/shutdown/scheduled ] && shutdown -c"], ["Apagado cancelado", "", "system-shutdown-symbolic"], ["No hay ningún apagado programado", "", "system-shutdown-symbolic"]) },
+        { name: "Cancelar el apagado", icon: "system-shutdown-symbolic", k: "cancelar apagado programado temporizador", run: () => Notifs.run(["sh", "-c", "[ -e /run/systemd/shutdown/scheduled ] && shutdown -c"], ["Apagado cancelado", "", "system-shutdown-symbolic"], ["No hay un apagado programado", "", "system-shutdown-symbolic"]) },
         { name: "Impresoras", where: "Ajustes de impresión", icon: "printer-symbolic", k: "impresora imprimir escaner cups printer", run: sh("system-config-printer") },
         { name: "Administrador de tareas", where: "Mission Center", icon: "utilities-system-monitor-symbolic", k: "tareas procesos memoria cpu monitor taskmgr task manager", run: sh("missioncenter") },
         { name: "Quitar programas", where: "Anura Store › Instaladas", icon: "user-trash-symbolic", k: "agregar quitar programas desinstalar eliminar aplicaciones caracteristicas uninstall", run: () => Overlays.app("store", "instaladas") },
@@ -201,7 +201,7 @@ OverlayWindow {
         { name: "Puntos de restauración", where: "Personalizar › Salud del sistema", icon: "document-revert-symbolic", k: "restaurar sistema punto restauracion volver atras anterior instantanea deshacer", run: () => Overlays.app("personalizar", "salud") },
         { name: "Salud del sistema", where: "Personalizar › Salud del sistema", icon: "dialog-information-symbolic", k: "solucionar problemas diagnostico reparar administrador dispositivos drivers controladores", run: () => Overlays.app("personalizar", "salud") }
     ].concat(activities.map(x => ({ name: "Actividad: " + x.nombre, where: x.apps.map(p => p.nombre).join(", "), icon: "view-app-grid-symbolic", k: "actividad abrir " + x.nombre + " " + norm(x.nombre),
-        run: () => Notifs.run(["anura-actividad", "abrir", x.nombre], null, ["No se pudo abrir «" + x.nombre + "»", "Vuelve a intentarlo", "dialog-warning-symbolic"]) })))
+        run: () => Notifs.run(["anura-actividad", "abrir", x.nombre], null, ["No se pudo abrir «" + x.nombre + "»", "Inténtalo de nuevo", "dialog-warning-symbolic"]) })))
      .map(a => Object.assign(a, { action: true, id: "accion:" + a.name }))
     // las Actividades de Personalizar › Escritorio: se leen al buscar, como mucho cada 30 s
     property var activities: []
@@ -274,7 +274,7 @@ OverlayWindow {
     readonly property var timerHits: {
         const t = Timers.parse(query), out = []
         if (t) out.push({ name: "Temporizador de " + Timers.human(t.ms) + (t.label ? ": " + t.label : ""), icon: "alarm-symbolic", action: true, id: "timer",
-                          run: () => { Timers.add(t.ms, t.label); Notifs.toast("Temporizador en marcha", (t.label ? t.label + " · " : "") + Timers.human(t.ms) + ", a la vista en la isla", "alarm-symbolic") } })
+                          run: () => { Timers.add(t.ms, t.label); Notifs.toast("Temporizador iniciado", (t.label ? t.label + " · " : "") + Timers.human(t.ms) + ", visible en la barra superior", "alarm-symbolic") } })
         if (/^(timer|temporizador)/.test(norm(query)))
             for (const x of Timers.list) out.push({ name: "Cancelar " + (x.label || "el temporizador de " + Timers.human(x.total)), icon: "window-close-symbolic", action: true, id: "timer:" + x.id, run: () => Timers.cancel(x.id) })
         return out
@@ -586,13 +586,13 @@ OverlayWindow {
             Icon { anchors.horizontalCenter: parent.horizontalCenter; themeName: "edit-find-symbolic"; size: 32; opacity: 0.6 }
             Txt {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
-                text: "Ninguna app coincide con «" + win.query + "»"
+                text: "No hay apps que coincidan con «" + win.query + "»"
                 font.pixelSize: Theme.bodySize + 2; font.weight: Font.DemiBold
             }
             Txt {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
-                text: "Prueba con otra palabra, usa = para calcular, > para un comando o ? para preguntarle a Ribbit."
+                text: "Prueba con otra palabra. Usa = para calcular, > para ejecutar un comando o ? para consultar a Ribbit."
                 color: Theme.textSecondary
             }
         }
@@ -837,9 +837,9 @@ OverlayWindow {
             RibbitOrb { visible: win.calc === ""; anchors.horizontalCenter: parent.horizontalCenter; size: 64; state: win.askMode ? "escuchando" : "quieto" }
             Txt {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter
-                text: win.calc ? "Enter para copiar el resultado"
-                    : win.askMode ? "Enter para preguntar a Ribbit AI"
-                    : win.categories[win.category].frequent && !win.query ? "Aún no abres apps desde aquí: las que más uses aparecerán en Frecuentes"
+                text: win.calc ? "Presiona Enter para copiar el resultado"
+                    : win.askMode ? "Presiona Enter para preguntar a Ribbit AI"
+                    : win.categories[win.category].frequent && !win.query ? "Las apps que más uses aparecerán aquí"
                     : "Sin resultados para «" + win.query + "»"
                 font.weight: Font.Medium
                 elide: Text.ElideRight
@@ -847,7 +847,7 @@ OverlayWindow {
             Txt {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter
                 visible: !win.askMode && !win.calc && win.query !== ""
-                text: "Escribe ? al inicio para preguntarle a Ribbit AI, o búscala en la Anura Store"
+                text: "Escribe ? al inicio para consultar a Ribbit AI o busca la app en Anura Store"
                 color: Theme.textSecondary
                 font.pixelSize: Theme.labelSize + 1
             }
@@ -876,8 +876,8 @@ OverlayWindow {
                         { t: "Abrir con FPS (MangoHud)", i: "utilities-system-monitor-symbolic", a: () => win.launchWith(appMenu.entry, ["env", "MANGOHUD_CONFIG=read_cfg,no_display=0", "mangohud"]), game: true },
                         { t: "Abrir en gamescope", i: "input-gaming-symbolic", a: () => win.launchWith(appMenu.entry, ["gamescope", "-f", "-F", "fsr", "--", "anura-dgpu-run"]), game: true },
                         { t: appMenu.entry && Pins.has(appMenu.entry.id) ? "Quitar del dock" : "Fijar en el dock", i: "view-pin-symbolic", a: () => Pins.toggle(appMenu.entry.id) },
-                        { t: "Ocultar del menú Inicio", i: "view-conceal-symbolic", a: () => { const e = appMenu.entry; Prefs.set("hiddenApps", Prefs.hiddenApps.concat([e.id])); Notifs.toast("Oculta del menú Inicio", e.name + " · se vuelve a mostrar en Personalizar › Menú Inicio", "view-conceal-symbolic") } },
-                        { t: "Desinstalar…", i: "user-trash-symbolic", a: () => win.uninstall(appMenu.entry), danger: true, ask: "¿Desinstalar? Toca otra vez" }
+                        { t: "Ocultar del menú Inicio", i: "view-conceal-symbolic", a: () => { const e = appMenu.entry; Prefs.set("hiddenApps", Prefs.hiddenApps.concat([e.id])); Notifs.toast("Oculta del menú Inicio", e.name + " · puedes volver a mostrarla en Personalizar › Menú Inicio", "view-conceal-symbolic") } },
+                        { t: "Desinstalar…", i: "user-trash-symbolic", a: () => win.uninstall(appMenu.entry), danger: true, ask: "¿Desinstalar? Confirmar" }
                     ].filter(m => !m.game || win.isGame(appMenu.entry))
                     Rectangle {
                         required property var modelData

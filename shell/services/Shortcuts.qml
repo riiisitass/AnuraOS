@@ -31,7 +31,7 @@ Singleton {
         [/overlay\("wallpapers"\)/, "Fondos de pantalla"], [/missioncenter/, "Administrador de tareas"],
         [/app personalizar/, "Abrir Personalizar"], [/window\.close/, "Cerrar la ventana"],
         [/anura-tecla perfil/, "Cambiar entre ahorro y rendimiento"], [/fullscreen\(\)/, "Pantalla completa"], [/float\(/, "Ventana flotante o acoplada"],
-        [/switcher next/, "Cambiar de ventana"], [/switcher prev/, "Cambiar de ventana (al revés)"],
+        [/switcher next/, "Cambiar de ventana"], [/switcher prev/, "Cambiar de ventana (orden inverso)"],
         [/ventana izquierda/, "Ventana a la izquierda"], [/ventana derecha/, "Ventana a la derecha"],
         [/ventana centrar/, "Centrar la ventana"], [/ventana escritorio/, "Mostrar el escritorio"],
         [/ventana arriba/, "Ventana arriba"], [/ventana abajo/, "Ventana abajo"],
@@ -46,7 +46,7 @@ Singleton {
         [/SINK@ toggle/, "Silenciar"], [/SOURCE@ toggle/, "Silenciar el micrófono"], [/brightnessctl set 5%\+/, "Subir el brillo"],
         [/brightnessctl set 5%-/, "Bajar el brillo"], [/gnome-calculator/, "Calculadora"], [/play-pause/, "Reproducir o pausar"], [/playerctl next/, "Siguiente canción"],
         [/playerctl previous/, "Canción anterior"], [/toggle acople/, "Acomodar la ventana en una zona"], [/overlay\("overview"\)/, "Ver todas las ventanas"],
-        [/replay save/, "Guardar los últimos 30 segundos"], [/luz mas/, "Subir la luz del teclado"], [/luz menos/, "Bajar la luz del teclado"], [/luz cambiar/, "Encender o apagar la luz del teclado"]
+        [/replay save/, "Guardar los últimos 30 segundos"], [/luz mas/, "Subir la luz del teclado"], [/luz menos/, "Bajar la luz del teclado"], [/luz cambiar/, "Activar o desactivar la luz del teclado"]
     ]
     function labelOf(action, comment) {
         for (const n of names) if (n[0].test(action)) return n[1]

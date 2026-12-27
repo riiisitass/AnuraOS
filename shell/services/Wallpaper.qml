@@ -75,7 +75,7 @@ Singleton {
         onExited: code => {
             const p = pickOut.text.trim()
             if (code === 0 && p) { root.set(p); root.rescan(); Notifs.toast("Fondo cambiado", root.prettyName(pickProc.command[3]), "preferences-desktop-wallpaper-symbolic") }
-            else if (code !== 0 && code !== 15) Notifs.toast("No se pudo usar la foto", "El archivo está dañado o no es una foto compatible", "dialog-warning-symbolic")
+            else if (code !== 0 && code !== 15) Notifs.toast("No se pudo usar la foto", "El archivo está dañado o su formato no es compatible", "dialog-warning-symbolic")
         }
     }
     // diálogo del sistema para elegir una foto o un video

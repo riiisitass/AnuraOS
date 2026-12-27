@@ -7,7 +7,7 @@
 	<submenu></submenu>
 	<unique-id>anura-vista-rapida</unique-id>
 	<command>sh -c 'qs -p "$HOME/.config/anura/shell/shell.qml" ipc call quicklook file "$1"' vista %f</command>
-	<description>Ver la foto, el PDF, el texto, el audio o el video sin abrir una app</description>
+	<description>Muestra fotos, PDF, textos, audio y video sin abrir una app</description>
 	<range>1-1</range>
 	<patterns>*</patterns>
 	<directories/>
@@ -23,7 +23,7 @@
 	<submenu></submenu>
 	<unique-id>anura-ribbit-leer</unique-id>
 	<command>sh -c 'qs -p "$HOME/.config/anura/shell/shell.qml" ipc call ribbit file "$1"' ribbit %f</command>
-	<description>Ribbit lee el archivo en este equipo: resumen, preguntas y explicaciones</description>
+	<description>Resume el archivo y responde preguntas sin enviarlo a internet</description>
 	<range>1-1</range>
 	<patterns>*</patterns>
 	<image-files/>
@@ -36,7 +36,7 @@
 	<submenu></submenu>
 	<unique-id>anura-terminal</unique-id>
 	<command>kitty --directory %f</command>
-	<description>Una terminal en esta carpeta</description>
+	<description>Abre una terminal en esta carpeta</description>
 	<range></range>
 	<patterns>*</patterns>
 	<directories/>
@@ -59,7 +59,7 @@
 	<submenu></submenu>
 	<unique-id>anura-fondo</unique-id>
 	<command>sh -c 'qs -p "$HOME/.config/anura/shell/shell.qml" ipc call wallpaper set "$1"' fondo %f</command>
-	<description>Pone esta imagen de fondo del escritorio</description>
+	<description>Establece la imagen como fondo del escritorio</description>
 	<range>1-1</range>
 	<patterns>*.png;*.jpg;*.jpeg;*.webp;*.avif;*.bmp;*.jfif;*.PNG;*.JPG;*.JPEG;*.WEBP</patterns>
 	<image-files/>
@@ -70,7 +70,7 @@
 	<submenu></submenu>
 	<unique-id>anura-zip</unique-id>
 	<command>bash -c 'cd "$(dirname "$1")" &amp;&amp; n="$(basename "$1")" &amp;&amp; [ $# -gt 1 ] &amp;&amp; n="Archivos"; bsdtar -acf "$n.zip" "${@##*/}" &amp;&amp; notify-send -a Archivos -i package-x-generic "Comprimido" "$n.zip"' zip %F</command>
-	<description>Junta lo elegido en un archivo .zip</description>
+	<description>Comprime la selección en un archivo .zip</description>
 	<range></range>
 	<patterns>*</patterns>
 	<directories/>
@@ -86,7 +86,7 @@
 	<submenu></submenu>
 	<unique-id>anura-extraer</unique-id>
 	<command>anura-extraer %F</command>
-	<description>Saca el contenido en esta carpeta</description>
+	<description>Extrae el contenido en esta carpeta</description>
 	<range></range>
 	<patterns>*.zip;*.tar;*.tar.gz;*.tgz;*.tar.xz;*.tar.zst;*.tar.bz2;*.7z;*.rar;*.iso</patterns>
 	<other-files/>
@@ -97,7 +97,7 @@
 	<submenu></submenu>
 	<unique-id>anura-sha256</unique-id>
 	<command>bash -c 's=$(sha256sum "$1" | cut -d" " -f1) &amp;&amp; printf %s "$s" | wl-copy &amp;&amp; notify-send -a Archivos -i edit-copy "SHA-256 copiado" "$s"' sha %f</command>
-	<description>Para comprobar que una descarga (p. ej. una ISO) llegó entera</description>
+	<description>Permite verificar la integridad de una descarga</description>
 	<range>1-1</range>
 	<patterns>*</patterns>
 	<audio-files/>
@@ -112,7 +112,7 @@
 	<submenu></submenu>
 	<unique-id>anura-compartir-qr</unique-id>
 	<command>sh -c 'qs -p "$HOME/.config/anura/shell/shell.qml" ipc call share file "$1"' compartir %f</command>
-	<description>Lo deja 5 minutos en la red local: el celular lo baja con la cámara</description>
+	<description>Comparte el archivo en la red local durante 5 minutos</description>
 	<range>1-1</range>
 	<patterns>*</patterns>
 	<audio-files/>
@@ -127,7 +127,7 @@
 	<submenu></submenu>
 	<unique-id>anura-respaldo-restaurar</unique-id>
 	<command>kitty --title Ribbit sh -c 'ribbit respaldo restaurar "$1"; echo; printf "Pulsa Enter para cerrar. "; read _' restaurar %f</command>
-	<description>Pone tus ajustes, dock, fondo y apps como en el equipo donde lo exportaste</description>
+	<description>Restaura los ajustes, el dock, el fondo y las apps del respaldo</description>
 	<range>1-1</range>
 	<patterns>anura-respaldo-*.tar.gz</patterns>
 	<other-files/>
@@ -138,7 +138,7 @@
 	<submenu></submenu>
 	<unique-id>anura-fondo-video</unique-id>
 	<command>sh -c 'qs -p "$HOME/.config/anura/shell/shell.qml" ipc call wallpaper video "$1"' fondo %f</command>
-	<description>El video queda de fondo de pantalla, sin sonido y en bucle; se pausa al jugar o con una ventana a pantalla completa</description>
+	<description>Establece el video como fondo de pantalla, sin sonido</description>
 	<range>1-1</range>
 	<patterns>*.mp4;*.webm;*.mkv;*.mov;*.MP4;*.WEBM;*.MKV;*.MOV</patterns>
 	<video-files/>
@@ -149,7 +149,7 @@
 	<submenu></submenu>
 	<unique-id>anura-instalar-fuente</unique-id>
 	<command>anura-integrar fuente %F</command>
-	<description>La copia a tus fuentes para usarla en todas las apps</description>
+	<description>Agrega la fuente a todas las apps</description>
 	<range>*</range>
 	<patterns>*.ttf;*.otf;*.TTF;*.OTF;*.ttc;*.woff2</patterns>
 	<other-files/>
@@ -160,7 +160,7 @@
 	<submenu></submenu>
 	<unique-id>anura-integrar-appimage</unique-id>
 	<command>anura-integrar appimage %f</command>
-	<description>La guarda en Aplicaciones con su ícono y la suma al menú</description>
+	<description>Agrega la app al menú Inicio</description>
 	<range>1-1</range>
 	<patterns>*.AppImage;*.appimage</patterns>
 	<other-files/>
@@ -171,18 +171,18 @@
 	<submenu></submenu>
 	<unique-id>anura-instalar-flatpakref</unique-id>
 	<command>anura-integrar flatpak %f</command>
-	<description>Instala la app de Flathub en tu cuenta</description>
+	<description>Instala la app desde Flathub</description>
 	<range>1-1</range>
 	<patterns>*.flatpakref</patterns>
 	<other-files/>
 </action>
 <action>
 	<icon>document-save-as</icon>
-	<name>Convertir o achicar…</name>
+	<name>Convertir o reducir tamaño…</name>
 	<submenu></submenu>
 	<unique-id>anura-convertir</unique-id>
 	<command>sh -c 'qs -p "$HOME/.config/anura/shell/shell.qml" ipc call convert files "$(printf "%%s\n" "$@")"' convertir %F</command>
-	<description>Cambia el formato o el tamaño sin tocar el original</description>
+	<description>Crea una copia con otro formato o tamaño</description>
 	<range>*</range>
 	<patterns>*</patterns>
 	<audio-files/>
@@ -195,7 +195,7 @@
 	<submenu></submenu>
 	<unique-id>anura-sin-rastros</unique-id>
 	<command>sh -c 'qs -p "$HOME/.config/anura/shell/shell.qml" ipc call convert clean "$(printf "%%s\n" "$@")"' convertir %F</command>
-	<description>Quita la ubicación, la cámara y la fecha</description>
+	<description>Elimina la ubicación, los datos de la cámara y la fecha</description>
 	<range>*</range>
 	<patterns>*</patterns>
 	<image-files/>

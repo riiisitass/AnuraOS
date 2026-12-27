@@ -232,7 +232,7 @@ OverlayWindow {
         }
         Txt {
             anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth
-            text: "Déjalo a tu gusto en cuatro pasos. Todo se puede cambiar después."; font.pixelSize: 16; font.weight: Theme.isDark ? Font.Normal : Font.Medium
+            text: "Configura tu escritorio en cuatro pasos. Podrás cambiar estas opciones más adelante."; font.pixelSize: 16; font.weight: Theme.isDark ? Font.Normal : Font.Medium
             color: Qt.alpha(Theme.textPrimary, Theme.isDark ? 0.86 : 0.94)
             opacity: win.stagger(620); transform: Translate { y: 14 * (1 - win.stagger(620)) }
         }
@@ -383,7 +383,7 @@ OverlayWindow {
             Txt { width: parent.width; text: ["", "Elige el estilo de tu escritorio", "Colores y fondo", "Transparencia y rendimiento", "Sonidos del escritorio"][head.n]; font.pixelSize: 40; font.weight: Font.Bold }
             Txt {
                 width: parent.width
-                text: ["", "Cómo se acomodan el dock y las ventanas. Puedes cambiarlo cuando quieras.", "Elige un color de acento y un fondo. El modo claro u oscuro sigue al fondo.", "Ajusta el nivel de transparencia y efectos según tu equipo.", "Toca el botón de reproducir para escuchar una muestra."][head.n]
+                text: ["", "Elige la distribución del dock y las ventanas.", "Elige un color de acento y un fondo. El modo claro u oscuro se adapta al fondo.", "Ajusta la transparencia y los efectos según tu equipo.", "Selecciona el botón de reproducción para escuchar una muestra."][head.n]
                 visible: text !== ""; color: Theme.textSecondary
             }
         }
@@ -471,8 +471,8 @@ OverlayWindow {
                     spacing: Theme.space6
                     readonly property real cw: (parent.width - spacing * 3) / 4
                     Repeater {
-                        model: [["anura", "AnuraOS", "Dock flotante y ventanas libres, como en cualquier escritorio."], ["grande", "Dock grande", "Íconos más grandes, cómodos en monitores amplios o de lejos."],
-                                ["mosaico", "Mosaico", "Las ventanas se reparten la pantalla solas, sin taparse."], ["minimal", "Minimal", "El dock y los widgets se esconden mientras trabajas."]]
+                        model: [["anura", "AnuraOS", "Dock flotante y ventanas libres. Una distribución familiar."], ["grande", "Dock grande", "Íconos más grandes para monitores amplios o a distancia."],
+                                ["mosaico", "Mosaico", "Las ventanas se distribuyen en la pantalla sin superponerse."], ["minimal", "Minimal", "El dock y los widgets se ocultan mientras trabajas."]]
                         Choice {
                             required property var modelData
                             required property int index
@@ -647,9 +647,9 @@ OverlayWindow {
                 spacing: Theme.space6
                 readonly property real cw: (parent.width - spacing * 2) / 3
                 Repeater {
-                    model: [["glass", "Equilibrado", "Se ve un poco el fondo detrás de las ventanas.", 0.25],
-                            ["translucido", "Sutil", "Más transparencia: el fondo se ve claramente detrás de todo.", 0.5],
-                            ["solido", "Sólido", "Sin transparencia. Lo más rápido y lo que menos batería gasta.", 0.92]]
+                    model: [["glass", "Equilibrado", "Transparencia moderada en las ventanas.", 0.25],
+                            ["translucido", "Sutil", "Mayor transparencia en todo el escritorio.", 0.5],
+                            ["solido", "Sólido", "Sin transparencia. Mejor rendimiento y menor consumo de batería.", 0.92]]
                     Choice {
                         required property var modelData
                         required property int index
@@ -686,10 +686,10 @@ OverlayWindow {
                     spacing: Theme.space6
                     readonly property real cw: (parent.width - spacing * 3) / 4
                     Repeater {
-                        model: [["original", "Original", "Campanas de cristal suaves."], ["cristal", "Cristal", "Campanitas brillantes y claras."],
-                                ["zen", "Zen", "Kalimba y madera, en calma."], ["espacial", "Espacial", "Sintetizadores con eco ambiental."],
-                                ["minimo", "Mínimo", "Toques cortos y sutiles."], ["burbujas", "Burbujas", "Burbujas de agua, ligero y divertido."],
-                                ["piano", "Piano", "Notas de piano suaves."], ["synthwave", "Synthwave", "Ochentero y con energía."]]
+                        model: [["original", "Original", "Campanas de cristal suaves."], ["cristal", "Cristal", "Campanas brillantes y claras."],
+                                ["zen", "Zen", "Kalimba y madera, tono sereno."], ["espacial", "Espacial", "Sintetizadores con eco."],
+                                ["minimo", "Mínimo", "Toques cortos y sutiles."], ["burbujas", "Burbujas", "Burbujas de agua, tono ligero."],
+                                ["piano", "Piano", "Notas de piano suaves."], ["synthwave", "Synthwave", "Estilo ochentero y enérgico."]]
                         Rectangle {
                             id: sc
                             required property var modelData
@@ -726,7 +726,7 @@ OverlayWindow {
                 }
                 Pill {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    label: "Prefiero sin sonidos"; on: win.sound === "ninguno"
+                    label: "Continuar sin sonidos"; on: win.sound === "ninguno"
                     onClicked: win.pick("sound", "ninguno")
                 }
             }

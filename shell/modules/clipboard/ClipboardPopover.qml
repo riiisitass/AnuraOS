@@ -16,7 +16,7 @@ PopoverCard {
     // vaciar no se puede deshacer: el primer clic pregunta y el segundo (en 3 s) borra; lo fijado se queda
     property bool sure: false
     Timer { id: unsure; interval: 3000; onTriggered: pop.sure = false }
-    actionText: entries.length === 0 ? "" : sure ? "¿Borrar todo? Toca otra vez" : "Limpiar"
+    actionText: entries.length === 0 ? "" : sure ? "¿Borrar todo? Confirmar" : "Limpiar"
     onAction: { if (!sure) { sure = true; unsure.restart(); return } sure = false; clearAll() }
     title: entries.length > 0 ? "Portapapeles · " + entries.length : "Portapapeles"
     cardWidth: 420
@@ -199,13 +199,13 @@ PopoverCard {
         Icon { anchors.horizontalCenter: parent.horizontalCenter; name: "copy"; size: 32; color: Theme.textSecondary }
         Txt {
             width: parent.width; horizontalAlignment: Text.AlignHCenter; font.weight: Font.Medium
-            text: !pop.available ? "Historial no disponible" : pop.query !== "" ? "Sin coincidencias" : pop.only === "pin" ? "Nada fijado" : pop.only !== "" ? "Nada de este tipo" : "El portapapeles está vacío"
+            text: !pop.available ? "Historial no disponible" : pop.query !== "" ? "Sin coincidencias" : pop.only === "pin" ? "No hay elementos fijados" : pop.only !== "" ? "No hay elementos de este tipo" : "El portapapeles está vacío"
         }
         Txt {
             width: parent.width; horizontalAlignment: Text.AlignHCenter
             color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1
             wrapMode: Text.WordWrap; maximumLineCount: 2
-            text: !pop.available ? "Instala cliphist para guardar lo que copias" : pop.only === "pin" ? "Toca el alfiler de un texto para tenerlo siempre a mano" : "Lo que copies aparecerá aquí"
+            text: !pop.available ? "Se requiere cliphist para guardar el historial" : pop.only === "pin" ? "Fija un texto para tenerlo siempre disponible" : "Los elementos que copies aparecerán aquí"
         }
     }
 
@@ -327,7 +327,7 @@ PopoverCard {
     Txt {
         width: parent.width; visible: pop.visibleEntries.length > 0
         horizontalAlignment: Text.AlignHCenter
-        text: "Enter pega  ·  Mayús + Enter solo copia  ·  Supr quita"
+        text: "Enter pega  ·  Mayús + Enter copia  ·  Supr elimina"
         color: Theme.textSecondary; font.pixelSize: Theme.labelSize
     }
 }

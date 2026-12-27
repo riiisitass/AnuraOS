@@ -64,7 +64,7 @@ OverlayWindow {
             anchors.rightMargin: Theme.space6
             y: Theme.space6 + 4
             width: implicitWidth
-            text: "Toca uno para ponerlo, o arrástralo adonde quieras"
+            text: "Selecciona un widget para agregarlo o arrástralo a su ubicación"
             color: Theme.textSecondary
             font.pixelSize: Theme.labelSize
         }
@@ -100,7 +100,7 @@ OverlayWindow {
         }
         Txt {
             x: Theme.space6; anchors.verticalCenter: more.verticalCenter; width: 300; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
-            text: Desk.widgets.length === 0 ? "Tu escritorio no tiene widgets" : Desk.widgets.length === 1 ? "1 en tu escritorio" : Desk.widgets.length + " en tu escritorio"
+            text: Desk.widgets.length === 0 ? "No hay widgets en el escritorio" : Desk.widgets.length === 1 ? "1 en tu escritorio" : Desk.widgets.length + " en tu escritorio"
         }
         Row {
             id: more
@@ -134,7 +134,7 @@ OverlayWindow {
             spacing: 2
             Txt { width: parent.width; text: "¿Ocultar el reloj superior?"; font.pixelSize: Theme.bodySize + 4; font.weight: Font.DemiBold }
             Txt { width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 2; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1
-                text: "Ya tienes el reloj en tu escritorio. Puedes ocultar la isla central para evitar duplicados." }
+                text: "El widget de reloj ya está en el escritorio. Puedes ocultar el de la barra superior para evitar duplicados." }
         }
         Row {
             anchors { right: parent.right; rightMargin: Theme.space6; bottom: parent.bottom; bottomMargin: Theme.space4 }

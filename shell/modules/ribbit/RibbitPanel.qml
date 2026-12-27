@@ -87,8 +87,8 @@ OverlayWindow {
                     Txt {
                         width: Math.min(implicitWidth, head.width - orb.width - Theme.space6); elide: Text.ElideRight
                         text: Ribbit.busy ? (Ribbit.stage !== "" ? Ribbit.stage + "…" : Ribbit.streaming ? "Escribiendo…" : Ribbit.starting ? "Despertando…" : "Pensando…")
-                            : Ribbit.online ? "Funciona en tu equipo" + (Ribbit.ramGb > 0.05 ? " · usa " + Ribbit.ramGb.toLocaleString(Qt.locale("es_CL"), "f", 1) + " GB de memoria" : "")
-                            : Ribbit.engine ? "En reposo" : "Le falta su motor de IA"
+                            : Ribbit.online ? "Funciona en este equipo" + (Ribbit.ramGb > 0.05 ? " · usa " + Ribbit.ramGb.toLocaleString(Qt.locale("es_CL"), "f", 1) + " GB de memoria" : "")
+                            : Ribbit.engine ? "En reposo" : "Motor de IA no instalado"
                         color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1
                     }
                     // antes solo lo decía: había que escribirle algo para que ofreciera instalarlo
@@ -112,7 +112,7 @@ OverlayWindow {
                     Icon { themeName: "view-list-symbolic"; size: 16; tinted: true; color: saved.on ? Theme.accentPurple : Theme.textPrimary }
                 }
                 IslandButton {
-                    label: win.pinned ? "Soltar el panel" : "Dejar el panel fijo a un lado"
+                    label: win.pinned ? "Soltar el panel" : "Fijar el panel a un lado"
                     onClicked: Ribbit.panelPinned = !Ribbit.panelPinned
                     Rectangle { width: 26; height: 26; radius: 13; color: win.pinned ? Theme.accentPurple : "transparent"
                         Icon { anchors.centerIn: parent; name: "pin"; size: 16; tinted: true; color: win.pinned ? "white" : Theme.textPrimary } }

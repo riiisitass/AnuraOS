@@ -36,7 +36,7 @@ Singleton {
             if (wasBreak) root.session = root.session % 4 + 1
             root.setMode(!wasBreak)
             root.start()
-            Notifs.toast(wasBreak ? "De vuelta al enfoque" : "¡Hora de un descanso!",
+            Notifs.toast(wasBreak ? "Período de enfoque" : "Período de descanso",
                          wasBreak ? "Sesión " + root.session + " de 4 · " + root.focusMin + (root.focusMin === 1 ? " minuto" : " minutos") : root.breakMin + (root.breakMin === 1 ? " minuto" : " minutos") + " de pausa", "alarm-symbolic")
         }
     }

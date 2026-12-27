@@ -709,7 +709,7 @@ PanelWindow {
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: Theme.space3
                 GlassButton { accent: true; width: 150; themeIcon: Focus.running ? "media-playback-pause-symbolic" : "media-playback-start-symbolic"; text: Focus.running ? "Pausar" : "Iniciar"; onClicked: Focus.toggle() }
-                GlassButton { themeIcon: "view-refresh-symbolic"; enabled: Focus.running || Focus.left < Focus.total; opacity: enabled ? 1 : 0.45; Accessible.name: "Empezar de nuevo"; onClicked: Focus.reset() }
+                GlassButton { themeIcon: "view-refresh-symbolic"; enabled: Focus.running || Focus.left < Focus.total; opacity: enabled ? 1 : 0.45; Accessible.name: "Reiniciar el temporizador"; onClicked: Focus.reset() }
             }
         }
     }
@@ -723,13 +723,13 @@ PanelWindow {
                 Txt { font.family: win.ff; width: parent.width; text: "Tareas"; font.pixelSize: Theme.bodySize + 3; font.weight: Font.DemiBold; style: win.noBg ? Text.Raised : Text.Normal; styleColor: Qt.rgba(0, 0, 0, 0.45) }
                 Row {
                     width: parent.width
-                    Txt { font.family: win.ff; width: parent.width - clr.width; readonly property int pend: Desk.tasks.filter(t => !t.done).length; text: Desk.tasks.length === 0 ? "Lista vacía" : pend === 0 ? "Todo listo" : pend === 1 ? "1 pendiente" : pend + " pendientes"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
+                    Txt { font.family: win.ff; width: parent.width - clr.width; readonly property int pend: Desk.tasks.filter(t => !t.done).length; text: Desk.tasks.length === 0 ? "Lista vacía" : pend === 0 ? "Tareas completadas" : pend === 1 ? "1 pendiente" : pend + " pendientes"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
                     Txt { font.family: win.ff;
                         id: clr
                         visible: Desk.tasks.some(t => t.done)
                         width: visible ? 96 : 0
                         horizontalAlignment: Text.AlignRight
-                        text: "Borrar hechas"; color: Theme.accentPurple; font.pixelSize: Theme.labelSize; font.weight: Font.Medium
+                        text: "Borrar completadas"; color: Theme.accentPurple; font.pixelSize: Theme.labelSize; font.weight: Font.Medium
                         TapHandler { cursorShape: Qt.PointingHandCursor; onTapped: Desk.clearDone() }
                     }
                 }
@@ -764,8 +764,8 @@ PanelWindow {
                     width: parent.width
                     spacing: Theme.space2
                     Icon { anchors.horizontalCenter: parent.horizontalCenter; themeName: "checkbox-checked-symbolic"; size: 32; opacity: 0.5 }
-                    Txt { font.family: win.ff; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Nada pendiente"; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                    Txt { font.family: win.ff; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Anota lo que tengas que hacer abajo"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
+                    Txt { font.family: win.ff; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Sin tareas pendientes"; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                    Txt { font.family: win.ff; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Agrega una tarea abajo"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
                 }
                 delegate: Rectangle {
                     id: tk
@@ -844,7 +844,7 @@ PanelWindow {
                     font.family: win.ff; font.pixelSize: Theme.bodySize
                     clip: true
                     onAccepted: { Desk.addTask(text); text = ""; taskList.forceLayout(); taskList.positionViewAtEnd() }
-                    Txt { font.family: win.ff; anchors.fill: parent; visible: ti.text === ""; text: "Escribe una tarea, Enter"; color: Theme.textSecondary }
+                    Txt { font.family: win.ff; anchors.fill: parent; visible: ti.text === ""; text: "Agregar una tarea"; color: Theme.textSecondary }
                 }
             }
         }
@@ -877,7 +877,7 @@ PanelWindow {
         const shape = ({ weather: wide, perf: wide, calendar: wide, battery: wide, ribbit: wide, notes: tall, tasks: tall, photo: tall })[wid]
         return (per[wid] || []).concat(shape ? [{ k: "shape", t: "Forma", c: shape, d: "normal" }] : []).concat([
             { k: "bg", t: "Fondo", c: [["vidrio", "Vidrio"], ["color", "Color"], ["oscuro", "Oscuro"], ["sutil", "Sutil"], ["ninguno", "Ninguno"]], d: "vidrio" }],
-            Prefs.clockDepth ? [{ k: "depth", t: "Profundidad", c: [[true, "Tras el personaje"], [false, "No"]], d: wid === "clock" && noBg }] : [])
+            Prefs.clockDepth ? [{ k: "depth", t: "Profundidad", c: [[true, "Detrás del personaje"], [false, "No"]], d: wid === "clock" && noBg }] : [])
     }
     PopupWindow {
         id: wmenu
@@ -1024,7 +1024,7 @@ PanelWindow {
                     Row {
                         x: Theme.space2; anchors.verticalCenter: parent.verticalCenter; spacing: Theme.space3
                         Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "mark-location-symbolic"; size: 16 }
-                        Txt { anchors.verticalCenter: parent.verticalCenter; width: 240; text: "Cambiar la ciudad…"; elide: Text.ElideRight }
+                        Txt { anchors.verticalCenter: parent.verticalCenter; width: 240; text: "Cambiar ciudad…"; elide: Text.ElideRight }
                     }
                     HoverHandler { id: cyh }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { wmenu.visible = false; Overlays.app("personalizar", "widgets") } }
@@ -1036,7 +1036,7 @@ PanelWindow {
                     Row {
                         x: Theme.space2; anchors.verticalCenter: parent.verticalCenter; spacing: Theme.space3
                         Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "preferences-desktop-appearance-symbolic"; size: 16 }
-                        Txt { anchors.verticalCenter: parent.verticalCenter; width: 240; text: "Diseño, letra y fondo…"; elide: Text.ElideRight }
+                        Txt { anchors.verticalCenter: parent.verticalCenter; width: 240; text: "Diseño, fuente y fondo…"; elide: Text.ElideRight }
                     }
                     HoverHandler { id: dh }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
@@ -1049,7 +1049,7 @@ PanelWindow {
                     Row {
                         x: Theme.space2; anchors.verticalCenter: parent.verticalCenter; spacing: Theme.space3
                         Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "edit-undo-symbolic"; size: 16 }
-                        Txt { anchors.verticalCenter: parent.verticalCenter; width: 240; text: "Volver a lo normal"; elide: Text.ElideRight }
+                        Txt { anchors.verticalCenter: parent.verticalCenter; width: 240; text: "Restablecer"; elide: Text.ElideRight }
                     }
                     HoverHandler { id: rsh }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { wmenu.visible = false; Desk.resetOpts(win.wid) } }

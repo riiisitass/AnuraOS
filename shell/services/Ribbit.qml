@@ -168,7 +168,7 @@ Singleton {
     function offer(text) { return Actions.match(plain(text)).filter(a => !(a === "micro" && SystemStatus.noiseSuppress)).join("|") }
     // un aviso de Salud, en palabras simples; si no está en la lista, lo explica el modelo
     function explainCheck(name, detail) {
-        if (busy) { Notifs.toast("Ribbit está respondiendo", "Vuelve a intentarlo cuando termine", "dialog-information-symbolic"); return }
+        if (busy) { Notifs.toast("Ribbit está respondiendo", "Inténtalo de nuevo cuando finalice", "dialog-information-symbolic"); return }
         const c = Actions.check(name)
         Overlays.open("ribbit-panel")
         const q = "¿Qué significa «" + name + "»?"
@@ -593,7 +593,7 @@ Singleton {
     function translate(text) {
         text = (text || "").trim()
         if (!text) { Notifs.toast("Nada que traducir", "Copia o selecciona un texto primero", "dialog-information-symbolic"); return }
-        if (busy) { Notifs.toast("Ribbit está respondiendo", "Vuelve a intentarlo cuando termine", "dialog-information-symbolic"); return }
+        if (busy) { Notifs.toast("Ribbit está respondiendo", "Inténtalo de nuevo cuando finalice", "dialog-information-symbolic"); return }
         Overlays.open("ribbit-panel")
         // una sola orden y sin la conversación detrás: un modelo chico se enreda con «si ya está en español…»
         const es = looksSpanish(text)
@@ -689,7 +689,7 @@ Singleton {
     function explain(text) {
         text = (text || "").trim()
         if (!text) return
-        if (busy) { Notifs.toast("Ribbit está respondiendo", "Vuelve a intentarlo cuando termine", "dialog-information-symbolic"); return }
+        if (busy) { Notifs.toast("Ribbit está respondiendo", "Inténtalo de nuevo cuando finalice", "dialog-information-symbolic"); return }
         Overlays.open("ribbit-panel")
         send("Explicar: " + quoted(text), { prompt: "Explica en palabras simples qué dice este texto. Si es un error, di qué lo causa y cómo se arregla; si es largo, resúmelo:\n\n" + text.slice(0, 3000) })
     }

@@ -192,7 +192,7 @@ OverlayWindow {
                                     font.pixelSize: Theme.titleSize + 2; font.weight: Font.Bold
                                     elide: Text.ElideRight
                                 }
-                                Txt { width: parent.width; text: Weather.temp !== "" ? Weather.range : "Se necesita conexión a internet"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+                                Txt { width: parent.width; text: Weather.temp !== "" ? Weather.range : "Se requiere conexión a internet"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
                             }
                         }
                         Rectangle {
@@ -269,7 +269,7 @@ OverlayWindow {
                             }
                             // sin lectura: se dice, en vez de una raya suelta
                             Txt { visible: !pc.modelData.ok(); x: Theme.space4; y: 48; width: parent.width - Theme.space4 * 2; wrapMode: Text.WordWrap
-                                  text: "Este equipo no informa el uso de la gráfica"; color: Theme.textSecondary }
+                                  text: "El uso de la gráfica no está disponible en este equipo"; color: Theme.textSecondary }
                             // cifra y, a su lado, cómo va la carga (con color de estado)
                             Row {
                                 visible: pc.modelData.ok()
@@ -357,7 +357,7 @@ OverlayWindow {
                 }
                 // ── Presión del sistema (PSI): cuánto tiempo algo tuvo que esperar por CPU, memoria o disco ──
                 // el uso al 100 % no siempre es un problema; la espera sí (se nota como tirones)
-                Txt { width: parent.width; text: "¿Va fluido? · últimos 10 segundos"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; elide: Text.ElideRight }
+                Txt { width: parent.width; text: "Fluidez · últimos 10 segundos"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; elide: Text.ElideRight }
                 Row {
                     width: parent.width; spacing: Theme.space2
                     Repeater {
@@ -406,10 +406,10 @@ OverlayWindow {
                 }
                 // qué hace el perfil elegido (o por qué no se puede cambiar)
                 Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight
-                      text: SystemStatus.powerProfile === "" ? "Este equipo no permite cambiar el perfil de energía"
-                          : ({ "power-saver": "Baja el consumo y alarga la batería; el equipo va algo más lento",
-                               "balanced": "Rendimiento y consumo en equilibrio, para el uso de todos los días",
-                               "performance": "Máxima velocidad para juegos y tareas pesadas; gasta más batería" })[SystemStatus.powerProfile] ?? "" }
+                      text: SystemStatus.powerProfile === "" ? "Este equipo no admite perfiles de energía"
+                          : ({ "power-saver": "Reduce el consumo y prolonga la batería. Puede disminuir el rendimiento",
+                               "balanced": "Equilibrio entre rendimiento y consumo para el uso diario",
+                               "performance": "Máximo rendimiento para juegos y tareas exigentes. Aumenta el consumo de batería" })[SystemStatus.powerProfile] ?? "" }
 
                 // ── Liberar memoria: cierra Steam si no hay un juego abierto, descarga el modelo de Ribbit y borra las miniaturas guardadas (se rehacen solas) ──
                 Process {
@@ -418,7 +418,7 @@ OverlayWindow {
                     stdout: StdioCollector {
                         onStreamFinished: {
                             const f = text.trim().split(" "), ram = Math.max(0, parseInt(f[0]) || 0), th = parseInt(f[1]) || 0
-                            Notifs.toast("Memoria liberada", (f[2] === "1" ? "Cerré Steam · " : "") + (ram > 0 ? ram + " MB de RAM libres de más" : "La RAM ya estaba libre") + (th > 0 ? " · " + th + " MB de miniaturas borradas" : ""), "edit-clear-all-symbolic")
+                            Notifs.toast("Memoria liberada", (f[2] === "1" ? "Steam cerrado · " : "") + (ram > 0 ? ram + " MB adicionales de RAM disponibles" : "La memoria ya estaba optimizada") + (th > 0 ? " · " + th + " MB de miniaturas eliminadas" : ""), "edit-clear-all-symbolic")
                         }
                     }
                 }
@@ -435,7 +435,7 @@ OverlayWindow {
                 }
 
                 // ── Apps que más gastan: las 3 de tu sesión con más CPU (o RAM), con botón para cerrarlas ──
-                Txt { width: parent.width; text: "Lo que más está gastando"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; elide: Text.ElideRight }
+                Txt { width: parent.width; text: "Apps con mayor consumo"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; elide: Text.ElideRight }
                 Process {
                     id: topProc
                     // Gasto por app, no por proceso: las pestañas y ayudantes del navegador («Isolated Web Co»…) se suman a su
@@ -471,7 +471,7 @@ OverlayWindow {
                 Txt {
                     visible: win.hogs.length === 0
                     width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
-                    text: "Ninguna app está gastando de más ahora mismo"
+                    text: "Ninguna app presenta un consumo elevado"
                 }
                 Column {
                     width: parent.width; spacing: Theme.space2
@@ -529,7 +529,7 @@ OverlayWindow {
                         Txt { x: Theme.space4; y: Theme.space3; width: 120; text: "Tareas"; font.weight: Font.DemiBold }
                         Txt { anchors.right: parent.right; anchors.rightMargin: Theme.space4; y: Theme.space3; width: implicitWidth; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
                               readonly property int pend: Desk.tasks.filter(t => !t.done).length
-                              text: Desk.tasks.length === 0 ? "" : pend === 0 ? "Todo listo" : pend === 1 ? "1 pendiente" : pend + " pendientes" }
+                              text: Desk.tasks.length === 0 ? "" : pend === 0 ? "Tareas completadas" : pend === 1 ? "1 pendiente" : pend + " pendientes" }
                         Column {
                             id: tkCol
                             x: Theme.space4; y: 44; width: parent.width - Theme.space4 * 2; spacing: Theme.space2
@@ -549,7 +549,7 @@ OverlayWindow {
                                     Txt { width: parent.width - 26; text: modelData.text; color: modelData.done ? Theme.textSecondary : Theme.textPrimary; font.strikeout: modelData.done; font.pixelSize: Theme.labelSize + 1; elide: Text.ElideRight }
                                 }
                             }
-                            Txt { visible: Desk.tasks.length === 0; width: parent.width; text: "Sin tareas. Escribe la primera aquí abajo."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; wrapMode: Text.WordWrap; maximumLineCount: 3 }
+                            Txt { visible: Desk.tasks.length === 0; width: parent.width; text: "No hay tareas. Agrega la primera abajo."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; wrapMode: Text.WordWrap; maximumLineCount: 3 }
                         }
                         // agregar sin salir del panel: antes había que ir al widget del escritorio
                         Rectangle {
@@ -565,7 +565,7 @@ OverlayWindow {
                                 Accessible.role: Accessible.EditableText; Accessible.name: "Tarea nueva"
                                 onAccepted: { Desk.addTask(text); text = "" }
                                 Keys.onEscapePressed: Overlays.close()
-                                Txt { anchors.fill: parent; visible: tkIn.text === ""; text: "Escribe una tarea, Enter"; color: Theme.textSecondary }
+                                Txt { anchors.fill: parent; visible: tkIn.text === ""; text: "Agregar una tarea"; color: Theme.textSecondary }
                             }
                         }
                     }
@@ -607,7 +607,7 @@ OverlayWindow {
                                 onTextChanged: if (text !== Desk.notes) Desk.setNotes(text)
                                 onCursorRectangleChanged: if (activeFocus) ntF.contentY = Math.max(0, Math.min(ntF.contentHeight - ntF.height, cursorRectangle.y + cursorRectangle.height > ntF.contentY + ntF.height ? cursorRectangle.y + cursorRectangle.height - ntF.height : Math.min(ntF.contentY, cursorRectangle.y)))
                                 Keys.onEscapePressed: Overlays.close()
-                                Txt { width: parent.width; visible: ntIn.text === ""; text: "Escribe aquí. Se guarda sola."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap }
+                                Txt { width: parent.width; visible: ntIn.text === ""; text: "Escribe una nota. Se guarda automáticamente."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap }
                             }
                         }
                     }
@@ -650,7 +650,7 @@ OverlayWindow {
                                 }
                             }
                         }
-                        Txt { visible: parent.devs.length === 0; width: 300; text: "Sin dispositivos con batería"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+                        Txt { visible: parent.devs.length === 0; width: 300; text: "No hay dispositivos con batería"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
                     }
                 }
                 GlassButton {

@@ -40,7 +40,7 @@ Singleton {
         onExited: code => {
             const p = out.text.trim()
             if (code === 0 && p) { Prefs.set("userPhoto", p); root.share(p) }
-            else Notifs.toast("No se pudo usar la foto", "El archivo está dañado o no es una foto compatible", "dialog-warning-symbolic")
+            else Notifs.toast("No se pudo usar la foto", "El archivo está dañado o su formato no es compatible", "dialog-warning-symbolic")
         }
     }
 }

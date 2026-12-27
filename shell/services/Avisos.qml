@@ -32,7 +32,7 @@ Singleton {
         if (!hasBat || charging) return
         if (pct <= 7 && warned > 7) {
             warned = 7
-            Notifs.toast("Batería crítica: " + pct + " %", "Conecta el cargador ahora: el equipo se suspenderá pronto", "battery-empty-symbolic",
+            Notifs.toast("Batería crítica: " + pct + " %", "Conecta el cargador para evitar que el equipo se suspenda", "battery-empty-symbolic",
                          { urgent: true, actions: [{ t: "Ahorrar energía", a: () => SystemStatus.setPowerProfile("power-saver") }] })
         } else if (pct <= 20 && warned > 20) {
             warned = 20
@@ -63,7 +63,7 @@ for info in glob.glob(os.path.join(base, "info", "*.trashinfo")):
     except Exception: pass
 print(n)`]
         stdout: StdioCollector { onStreamFinished: { const n = parseInt(text) || 0
-            if (n > 0) Notifs.toast("Papelera ordenada", n === 1 ? "Se borró 1 elemento con más de 30 días" : "Se borraron " + n + " elementos con más de 30 días", "user-trash-symbolic") } }
+            if (n > 0) Notifs.toast("Limpieza de la papelera", n === 1 ? "Se eliminó 1 elemento con más de 30 días" : "Se borraron " + n + " elementos con más de 30 días", "user-trash-symbolic") } }
     }
 
     // ── Dispositivos de almacenamiento ─────────────────────
@@ -134,7 +134,7 @@ print(n)`]
                 if (isNaN(freeGb) || Quickshell.env("USER") === "liveuser") return
                 if (freeGb < 5 && !root.diskWarned) {
                     root.diskWarned = true
-                    Notifs.toast("Queda poco espacio", "Solo " + freeGb.toFixed(1) + " GB libres en tu carpeta personal", "drive-harddisk-symbolic", {
+                    Notifs.toast("Espacio en disco bajo", "Solo " + freeGb.toFixed(1) + " GB disponibles en tu carpeta personal", "drive-harddisk-symbolic", {
                         actions: [{ t: "Ver qué ocupa", a: () => Quickshell.execDetached(["baobab"]) },
                                   { t: "Vaciar papelera", a: () => Notifs.emptyTrash() }]
                     })

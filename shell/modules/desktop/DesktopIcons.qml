@@ -197,7 +197,7 @@ PanelWindow {
         if (tf && tf.dir && names.indexOf(t) < 0) {
             Notifs.run(["sh", "-c", 'd="$1"; shift; r=0; for f; do [ -e "$d/${f##*/}" ] && r=1 || mv -n -- "$f" "$d"/ || r=1; done; exit $r', "mover", path(t)].concat(names.map(path)),
                        ["Movido a " + t, names.length === 1 ? names[0] : names.length + " elementos", "folder-symbolic"],
-                       ["No todo se pudo mover a " + t, "Ya hay algo con ese nombre ahí, o falta espacio"], () => refresh.restart())
+                       ["No se pudieron mover todos los elementos a " + t, "Ya existe un elemento con ese nombre o no hay espacio suficiente"], () => refresh.restart())
             win.folderDropped(t)
             files = files.filter(f => names.indexOf(f.name) < 0); sel = []
             return
@@ -240,14 +240,14 @@ PanelWindow {
         const base = sel.length === 1 ? sel[0].replace(/\.[^.]*$/, "") || sel[0] : "Archivos"
         Notifs.toast("Comprimiendo", base + ".zip en el escritorio", "package-x-generic-symbolic")
         Notifs.run(["sh", "-c", 'cd "$1" && shift && n="$1"; shift; z="$n.zip"; i=2; while [ -e "$z" ]; do z="$n $i.zip"; i=$((i+1)); done; bsdtar -a -cf "$z" -- "$@" || { rm -f -- "$z"; exit 1; }', "zip", dir, base].concat(sel),
-                   null, ["No se pudo comprimir", "Revisa el espacio libre y los permisos de los archivos"])
+                   null, ["No se pudo comprimir", "Comprueba el espacio libre y los permisos de los archivos"])
     }
     function trash(names) {
         if (!names.length) return
         const gone = names.map(path)
         Notifs.run(["gio", "trash", "--"].concat(gone),
                    ["Movido a la papelera", (names.length === 1 ? names[0] : names.length + " elementos") + " · Ctrl+Z para deshacer", "user-trash-symbolic"],
-                   ["No se pudo mover a la papelera", "Sigue en el escritorio: puede estar en uso o ser de otro usuario"],
+                   ["No se pudo mover a la papelera", "El archivo puede estar en uso o pertenecer a otro usuario"],
                    ok => { if (ok) lastTrashed = gone; refresh.restart() })
         files = files.filter(f => names.indexOf(f.name) < 0)
         sel = []
@@ -258,7 +258,7 @@ PanelWindow {
         if (!lastTrashed.length) return
         Notifs.run(["anura-papelera", "restaurar"].concat(lastTrashed),
                    ["Restaurado", lastTrashed.length === 1 ? lastTrashed[0].split("/").pop() : lastTrashed.length + " elementos", "edit-undo-symbolic"],
-                   ["No se pudo restaurar todo", "Lo que falta puede seguir en la papelera"], () => refresh.restart())
+                   ["No se pudieron restaurar todos los elementos", "Es posible que algunos elementos sigan en la papelera"], () => refresh.restart())
         lastTrashed = []
         refresh.restart()
     }
@@ -270,8 +270,8 @@ PanelWindow {
         renaming = ""
         newN = newN.trim().replace(/\//g, "-")
         if (!newN || newN === oldN) return
-        if (files.some(f => f.name === newN)) { Notifs.toast("No se pudo renombrar", "Ya hay algo llamado «" + newN + "» en el escritorio", "dialog-warning-symbolic"); return }
-        Notifs.run(["mv", "-n", "--", path(oldN), path(newN)], null, ["No se pudo renombrar", "Puede ser de otro usuario o el nombre no se permite"], () => refresh.restart())
+        if (files.some(f => f.name === newN)) { Notifs.toast("No se pudo cambiar el nombre", "Ya existe un elemento llamado «" + newN + "» en el escritorio", "dialog-warning-symbolic"); return }
+        Notifs.run(["mv", "-n", "--", path(oldN), path(newN)], null, ["No se pudo cambiar el nombre", "El archivo pertenece a otro usuario o el nombre no es válido"], () => refresh.restart())
         // la casilla guardada pasa al nombre nuevo (si no, el ícono saltaba al primer hueco libre)
         const pos = Prefs.iconPos || ({})
         if (pos[oldN]) { const np = Object.assign({}, pos); np[newN] = np[oldN]; delete np[oldN]; Prefs.set("iconPos", np) }
@@ -629,11 +629,11 @@ PanelWindow {
                         { t: "Cortar", i: "edit-cut-symbolic", k: "Ctrl+X", a: () => win.copySel(true) },
                         { t: "Copiar", i: "edit-copy-symbolic", k: "Ctrl+C", a: () => win.copySel() },
                         { t: "Duplicar", i: "edit-copy-symbolic", a: () => Notifs.run(["sh", "-c", 'r=0; for f; do d=${f%/*}; n=${f##*/}; e=; [ -d "$f" ] || case "$n" in ?*.*) e=".${n##*.}"; n=${n%.*};; esac; t="$d/$n (copia)$e"; i=2; while [ -e "$t" ]; do t="$d/$n (copia $i)$e"; i=$((i+1)); done; cp -a -- "$f" "$t" || r=1; done; exit $r', "duplicar"].concat(win.sel.map(win.path)),
-                              null, ["No se pudo duplicar", "Revisa el espacio libre y los permisos"]) },
+                              null, ["No se pudo duplicar", "Comprueba el espacio libre y los permisos"]) },
                         one && { t: "Renombrar", i: "document-edit-symbolic", k: "F2", a: () => win.renaming = one },
                         { sep: true },
                         one && !isDir && { t: "Compartir con el celular", i: "phone-symbolic", a: () => Overlays.share(win.path(one)) },
-                        media && { t: "Convertir o achicar", i: "document-save-as-symbolic", a: () => Overlays.convert(win.sel.map(win.path)) },
+                        media && { t: "Convertir o reducir tamaño", i: "document-save-as-symbolic", a: () => Overlays.convert(win.sel.map(win.path)) },
                         { t: "Comprimir en .zip", i: "package-x-generic-symbolic", a: () => win.zipSel() },
                         { sep: true },
                         { t: "Mostrar en Archivos", i: "folder-open-symbolic", a: () => Quickshell.execDetached(["thunar", win.dir]) },

@@ -69,7 +69,7 @@ Item {
         function submit(t) {
             if (!t || checking) return
             _typed = t; failed = false; message = "Comprobando…"
-            if (!pam.start()) fail("No se pudo comprobar la contraseña")
+            if (!pam.start()) fail("No se pudo verificar la contraseña")
         }
         function fail(m) { _typed = ""; failed = true; message = m; rejected() }
     }
@@ -93,9 +93,9 @@ Item {
         }
         onCompleted: r => {
             if (r === PamResult.Success) { gate._typed = ""; gate.message = ""; gate.accepted(); gate.leaving = true; open.start() }
-            else gate.fail(Overlays.authNote(note) || (r === PamResult.MaxTries ? "Demasiados intentos: espera un momento" : "Contraseña incorrecta"))
+            else gate.fail(Overlays.authNote(note) || (r === PamResult.MaxTries ? "Demasiados intentos. Espera un momento" : "Contraseña incorrecta"))
         }
-        onError: gate.fail("No se pudo comprobar la contraseña")
+        onError: gate.fail("No se pudo verificar la contraseña")
     }
     // las tarjetas se desvanecen y recién ahí se abre, con la cortina ya debajo
     Timer { id: open; interval: 180; onTriggered: { lock.locked = false; root._done(); root.opened() } }

@@ -203,7 +203,7 @@ OverlayWindow {
             y: stage.cy - height / 2
             spacing: Theme.space3
             Icon { anchors.horizontalCenter: parent.horizontalCenter; themeName: "video-x-generic-symbolic"; size: 48; color: "white" }
-            Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; color: "white"; text: VideoWall.scanning ? "Buscando videos…" : "Todavía no tienes fondos animados"; font.pixelSize: Theme.bodySize + 3; font.weight: Font.DemiBold }
+            Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; color: "white"; text: VideoWall.scanning ? "Buscando videos…" : "No hay fondos animados"; font.pixelSize: Theme.bodySize + 3; font.weight: Font.DemiBold }
         }
         // la rueda pasa de uno en uno
         WheelHandler {
@@ -308,7 +308,7 @@ OverlayWindow {
                 id: legend
                 anchors.centerIn: parent
                 width: implicitWidth
-                text: "Flechas o rueda para pasar  ·  Enter o clic para usar  ·  Esc para salir"
+                text: "Flechas o rueda para navegar  ·  Enter o clic para aplicar  ·  Esc para salir"
                 color: Theme.textPrimary; opacity: 0.8
                 font.pixelSize: Theme.labelSize + 1
             }

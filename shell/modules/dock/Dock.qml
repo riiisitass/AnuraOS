@@ -189,11 +189,11 @@ PanelWindow {
         // en la sesión de prueba todo vive en RAM: Steam baja más de 4 GB al abrirse y llena el sistema
         if (app.id === "games" && live && !steamOk) {
             launching = ""
-            Notifs.toast("Steam necesita mucho espacio", "En la sesión de prueba, al abrirse descarga más de 4 GB a la memoria y puede llenarla. Para jugar, instala AnuraOS.",
+            Notifs.toast("Steam requiere espacio adicional", "En la sesión de prueba, Steam descarga más de 4 GB en la memoria y puede agotarla. Instala AnuraOS para jugar.",
                          "dialog-warning-symbolic", { actions: [{ t: "Abrir igual", a: () => { dock.steamOk = true; dock.launch(app, src) } }] })
             return
         }
-        Quickshell.execDetached(["sh", "-c", 'command -v "$1" >/dev/null && exec "$@" || notify-send -a AnuraOS -i dialog-warning "Ya no está instalado" "$0 se quitó del equipo: quítalo del dock con clic derecho"', app.label].concat(app.cmd))
+        Quickshell.execDetached(["sh", "-c", 'command -v "$1" >/dev/null && exec "$@" || notify-send -a AnuraOS -i dialog-warning "La app ya no está instalada" "Haz clic derecho en $0 para quitarla del dock"', app.label].concat(app.cmd))
     }
 
     // ── Capa ────────────────────────────────────────────────
@@ -274,8 +274,8 @@ PanelWindow {
             // las de fábrica también se pueden quitar; vuelven con «Restaurar» en Personalizar › Barra y dock
             { t: "Quitar del dock", i: "view-pin-symbolic", show: !menu.app.entry && !menu.app.running && dock.fixedApps.some(f => f.id === menu.app.id), sep: menu.wins === 0,
               a: () => { const id = menu.app.id, n = menu.app.label; Pins.hide(id)
-                         Notifs.toast(n + " ya no está en el dock", "Sigue en el menú de inicio", "view-pin-symbolic", { actions: [{ t: "Deshacer", a: () => { Pins.hidden = Pins.hidden.filter(x => x !== id); Pins.save() } }] }) } },
-            { t: "Acceso en el escritorio", i: "user-desktop-symbolic", show: !!menu.app.entry,
+                         Notifs.toast(n + " ya no está en el dock", "Sigue disponible en el menú Inicio", "view-pin-symbolic", { actions: [{ t: "Deshacer", a: () => { Pins.hidden = Pins.hidden.filter(x => x !== id); Pins.save() } }] }) } },
+            { t: "Acceso directo del escritorio", i: "user-desktop-symbolic", show: !!menu.app.entry,
               a: () => Quickshell.execDetached(["sh", "-c", 'd=$(xdg-user-dir DESKTOP 2>/dev/null); [ -d "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Escritorio"; for b in "$HOME/.local/share" "$HOME/.local/share/flatpak/exports/share" /var/lib/flatpak/exports/share /usr/share; do f="$b/applications/$1.desktop"; [ -f "$f" ] && { cp "$f" "$d/" && chmod +x "$d/$1.desktop"; break; }; done', "acceso", menu.app.entry.id]) }
         ]).filter(x => x.show !== false) }
         // La lista queda fija mientras el menú está abierto. Como enlace se rehacía al apretar el botón (la ventana
@@ -298,7 +298,7 @@ PanelWindow {
                         anchors { left: mIc.visible ? mIc.right : parent.left; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                         Txt { width: parent.width; text: menu.app ? menu.app.label : ""; font.weight: Font.DemiBold; elide: Text.ElideRight }
                         Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight
-                              text: menu.wins === 0 ? "Sin ventanas abiertas" : menu.wins === 1 ? "1 ventana abierta" : menu.wins + " ventanas abiertas" }
+                              text: menu.wins === 0 ? "No hay ventanas abiertas" : menu.wins === 1 ? "1 ventana abierta" : menu.wins + " ventanas abiertas" }
                     }
                 }
                 Rectangle { width: parent.width - Theme.space4; x: Theme.space2; height: 1; color: Theme.separator }
@@ -428,8 +428,8 @@ PanelWindow {
                             d.accept(Qt.MoveAction)
                             gulp.restart()
                             Notifs.run(["gio", "trash", "--"].concat(u),
-                                       [u.length === 1 ? "Movido a la papelera" : u.length + " elementos movidos a la papelera", "Se puede recuperar desde la Papelera", "user-trash-full-symbolic"],
-                                       ["No se pudo mover a la papelera", "Puede estar en uso o en un disco sin papelera"])
+                                       [u.length === 1 ? "Movido a la papelera" : u.length + " elementos movidos a la papelera", "Puedes restaurarlo desde la Papelera", "user-trash-full-symbolic"],
+                                       ["No se pudo mover a la papelera", "El archivo puede estar en uso o en una unidad sin papelera"])
                         }
                     }
                     // un archivo sobre Ribbit: se lo muestras y abre su panel para leerlo

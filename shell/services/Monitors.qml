@@ -29,7 +29,7 @@ Singleton {
 
     // nombre que se entiende: la del portátil, o marca y modelo
     function title(m) {
-        if (/^(eDP|LVDS|DSI)/.test(m.name)) return "Pantalla del equipo"
+        if (/^(eDP|LVDS|DSI)/.test(m.name)) return "Pantalla integrada"
         const n = ((m.make || "").split(" ")[0] + " " + (m.model || "")).trim()
         return n || "Pantalla"
     }

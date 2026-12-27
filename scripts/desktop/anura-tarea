@@ -30,16 +30,16 @@ if [ "$comando" = 1 ]; then
     grep -Eq '"cmdAutoClose": *true' "${XDG_STATE_HOME:-$HOME/.local/state}/anura/prefs.json" 2>/dev/null || cerrar=0
 fi
 if [ "$r" -ne 0 ]; then
-    printf 'No se pudo completar (código %s). Pulsa Enter para cerrar. ' "$r"; read -r _; exit "$r"
+    printf 'No se pudo completar (código %s). Presiona Enter para cerrar. ' "$r"; read -r _; exit "$r"
 fi
 if [ "$cerrar" = 0 ]; then
-    printf 'Listo. Pulsa Enter para cerrar. '; read -r _; exit 0
+    printf 'Proceso finalizado. Presiona Enter para cerrar. '; read -r _; exit 0
 fi
 while read -r -t 0.01 -n 1 _; do :; done      # teclas que quedaron de antes
 for s in 3 2 1; do
     printf '\rListo. Esta ventana se cierra en %s s (cualquier tecla la deja abierta) ' "$s"
     if read -r -s -t 1 -n 1 _; then
-        printf '\r\033[KListo. Pulsa Enter para cerrar. '; read -r _; exit 0
+        printf '\r\033[KProceso finalizado. Presiona Enter para cerrar. '; read -r _; exit 0
     fi
 done
 exit 0

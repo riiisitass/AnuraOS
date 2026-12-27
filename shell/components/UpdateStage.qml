@@ -278,17 +278,17 @@ Item {
             font.pixelSize: Theme.bodySize + 16; font.weight: Font.Bold; font.features: { "tnum": 1 }
             // el número sube contando mientras salen los logos
             readonly property int n: Math.round(stage.total * (stage.row >= 1 ? 1 : 1 - Math.pow(1 - stage.row, 3)))
-            text: ({ idle: "Actualizaciones", searching: "Buscando actualizaciones", none: "Todo está al día", error: "No se pudo buscar",
+            text: ({ idle: "Actualizaciones", searching: "Buscando actualizaciones", none: "Todo está al día", error: "No se pudo completar la búsqueda",
                      found: stage.total === 1 ? "1 actualización" : n + " actualizaciones",
                      downloading: "Descargando", installing: "Instalando", done: "Sistema actualizado" })[stage.said]
         }
         Txt {
             width: parent.width; horizontalAlignment: Text.AlignHCenter; color: Theme.textSecondary; elide: Text.ElideRight
             font.pixelSize: Theme.bodySize + 2
-            text: ({ idle: "Sistema y apps, de una sola vez", searching: "Preguntando a los repositorios y a Flathub", none: "No hay nada nuevo por instalar",
-                     error: "Revisa tu conexión a internet y vuelve a intentarlo", found: "Antes de empezar se guarda un punto para volver atrás",
-                     downloading: "Puedes seguir usando el equipo", installing: "No apagues el equipo hasta que termine",
-                     done: "Si cambió el kernel, se usará al reiniciar" })[stage.said]
+            text: ({ idle: "Actualiza el sistema y las apps", searching: "Consultando los repositorios y Flathub", none: "No hay actualizaciones disponibles",
+                     error: "Comprueba tu conexión a internet y vuelve a intentarlo", found: "Se creará un punto de restauración antes de actualizar",
+                     downloading: "Puedes seguir usando el equipo durante la actualización", installing: "No apagues el equipo hasta que finalice la actualización",
+                     done: "Si se actualizó el kernel, se usará a partir del próximo reinicio" })[stage.said]
         }
         Item { width: 1; height: Theme.space3 }
         Row {

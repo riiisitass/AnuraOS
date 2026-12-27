@@ -24,7 +24,7 @@ Singleton {
     Timer {
         id: dndTimer
         interval: 15000; repeat: true; running: root.dndUntil > 0
-        onTriggered: if (Date.now() >= root.dndUntil) { root.doNotDisturb = false; root.toast("No molestar terminó", "Vuelven los avisos", "notifications-symbolic") }
+        onTriggered: if (Date.now() >= root.dndUntil) { root.doNotDisturb = false; root.toast("No molestar desactivado", "Las notificaciones volverán a mostrarse", "notifications-symbolic") }
     }
     onDoNotDisturbChanged: {
         if (!doNotDisturb) dndUntil = 0
@@ -79,8 +79,8 @@ Singleton {
         }
     }
     function emptyTrash() {
-        run(["anura-papelera", "vaciar"], ["Papelera vacía", "Se borró todo de forma definitiva", "user-trash-symbolic"],
-            ["No se pudo vaciar del todo", "Algunos archivos están en uso o no tienes permiso para borrarlos"], ok => { if (ok) cue("trash-empty") })
+        run(["anura-papelera", "vaciar"], ["Papelera vacía", "Los elementos se eliminaron de forma permanente", "user-trash-symbolic"],
+            ["No se pudo vaciar por completo", "Algunos archivos están en uso o no tienes permiso para eliminarlos"], ok => { if (ok) cue("trash-empty") })
     }
     // en silencio: de noche (si está activado) o mientras corre un enfoque del Pomodoro. Solo calla los
     // avisos de las apps (quedan en el centro de control); los del sistema y del propio Pomodoro sí salen

@@ -79,9 +79,9 @@ Singleton {
         if (/(music\.youtube|open\.spotify|soundcloud|deezer|tidal|bandcamp|music\.apple|music\.amazon)\./i.test(((p.metadata || {})["xesam:url"] || "") + ".")) return true
         return !/firefox|mozilla|librewolf|chrom|brave|vivaldi|edge|opera|zen|floorp|mpv|vlc|celluloid|totem|showtime|haruna/i.test((p.identity || "") + " " + (p.desktopEntry || ""))
     }
-    readonly property string title: player ? (player.trackTitle || (player.isPlaying ? "Reproduciendo" : "En pausa")) : "Nada sonando"
+    readonly property string title: player ? (player.trackTitle || (player.isPlaying ? "Reproduciendo" : "En pausa")) : "Sin reproducción"
     readonly property string artist: {
-        if (!player) return "Abre música o un video"
+        if (!player) return "Reproduce música o un video"
         const a = player.trackArtist || ""
         return a + (a && player.identity ? " · " : "") + (player.identity || "")
     }

@@ -91,7 +91,7 @@ def preparar(m):
         for otro in MODELOS:                # uno solo: el que se acaba de elegir
             if otro != m and os.path.exists(ruta(otro)):
                 os.remove(ruta(otro))
-    di("fin", "ok", "Toca el micrófono y habla")
+    di("fin", "ok", "Selecciona el micrófono y habla")
     return 0
 
 

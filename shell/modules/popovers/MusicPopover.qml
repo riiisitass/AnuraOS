@@ -89,7 +89,7 @@ PopoverCard {
             visible: Media.lyricsState !== "ok"
             Spinner { anchors.verticalCenter: parent.verticalCenter; visible: Media.lyricsState === "buscando" }
             Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; color: Theme.textSecondary
-                  text: Media.lyricsState === "buscando" ? "Buscando la letra…" : "No encontré la letra de esta canción" }
+                  text: Media.lyricsState === "buscando" ? "Buscando la letra…" : "La letra de esta canción no está disponible" }
         }
     }
 }

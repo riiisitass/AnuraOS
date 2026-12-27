@@ -49,7 +49,7 @@ Rectangle {
             // con hardware: el estado en palabras, para no depender solo del color
             Txt {
                 width: parent.width
-                text: !root.available ? "No disponible" : root.checked ? "Encendido" : "Apagado"
+                text: !root.available ? "No disponible" : root.checked ? "Activado" : "Desactivado"
                 font.pixelSize: Theme.labelSize - 1
                 color: root.checked ? Qt.alpha(Theme.inkOnTonal, 0.75) : Theme.textSecondary
                 Behavior on color { ColorAnimation { duration: Motion.fast } }

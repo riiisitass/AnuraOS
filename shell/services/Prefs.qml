@@ -339,7 +339,7 @@ Singleton {
         command: ["sh", "-c", 'test -f "${XDG_STATE_HOME:-$HOME/.local/state}/anura/setup.json"']
         onExited: code => {
             if (code !== 0 || root._lightGb <= 0) return
-            Notifs.toast("Modo Ligero activado", "Este equipo tiene " + root._lightGb + " GB de RAM: sin desenfoque ni sombras va más fluido",
+            Notifs.toast("Modo Ligero activado", "Este equipo tiene " + root._lightGb + " GB de RAM. Se desactivaron el blur y las sombras para mejorar el rendimiento",
                          "power-profile-power-saver-symbolic", { actions: [{ t: "Desactivar", a: () => root.set("lightMode", false) }] })
             root._lightGb = 0
         }

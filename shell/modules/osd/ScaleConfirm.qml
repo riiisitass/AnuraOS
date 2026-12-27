@@ -39,7 +39,7 @@ PanelWindow {
             x: Theme.space4; y: Theme.space4
             width: parent.width - Theme.space4 * 2
             spacing: Theme.space3
-            Txt { width: parent.width; text: win.mode ? "¿Se ve bien la pantalla?" : "¿Mantener este tamaño?"; font.weight: Font.DemiBold; font.pixelSize: Theme.bodySize + 2; elide: Text.ElideRight }
+            Txt { width: parent.width; text: win.mode ? "¿Quieres conservar esta configuración?" : "¿Quieres conservar este tamaño?"; font.weight: Font.DemiBold; font.pixelSize: Theme.bodySize + 2; elide: Text.ElideRight }
             Txt {
                 width: parent.width
                 text: "Vuelve a " + win.old + " en " + (win.mode ? Monitors.secs : Prefs.scaleSecs) + " s"

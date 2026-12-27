@@ -65,7 +65,7 @@ OverlayWindow {
             { k: ["Super", "+  −"], t: "Lupa: acercar o alejar" },
             { k: ["Super", "W"], t: "Cambiar fondo de pantalla" },
             { k: ["Super", "M"], t: "Música y widgets" },
-            { k: ["Super", "/"], t: "Esta hoja de atajos" }
+            { k: ["Super", "/"], t: "Mostrar los atajos" }
         ] }
     ]
 
@@ -114,7 +114,7 @@ OverlayWindow {
                 Txt { width: parent.width; text: "Atajos de teclado"; font.pixelSize: Theme.titleSize + 8; font.weight: Font.DemiBold }
                 Row {
                     spacing: Theme.space2
-                    Txt { width: implicitWidth; text: "Ábrela cuando quieras con Super + /  ·"; color: Theme.textSecondary }
+                    Txt { width: implicitWidth; text: "Presiona Super + / para abrir esta ventana  ·"; color: Theme.textSecondary }
                     Txt { width: implicitWidth; text: "Cambiar atajos"; color: Theme.accentPurple; font.weight: Font.Medium
                           MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: Overlays.app("personalizar", "atajos") }
                           KeyArea { name: "Cambiar atajos"; radius: Theme.radiusXs; onActivated: Overlays.app("personalizar", "atajos") } }
@@ -127,8 +127,8 @@ OverlayWindow {
                 Column {
                     anchors.centerIn: parent
                     visible: win.none; spacing: Theme.space1
-                    Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: "Ningún atajo con «" + win.filter.trim() + "»"; font.weight: Font.Medium }
-                    Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: "Prueba con otra palabra o con una tecla"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+                    Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: "No hay atajos que coincidan con «" + win.filter.trim() + "»"; font.weight: Font.Medium }
+                    Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: "Prueba con otra palabra o una tecla"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
                 }
                 Flickable {
                     id: flick
@@ -152,7 +152,7 @@ OverlayWindow {
                                 width: (cols.width - Theme.space4 * 2) / 3
                                 spacing: Theme.space4
                                 KeyGroup { title: colm.modelData.title; items: colm.modelData.items }
-                                KeyGroup { title: "Los tuyos"; items: colm.modelData.more ?? [] }
+                                KeyGroup { title: "Personalizados"; items: colm.modelData.more ?? [] }
                             }
                         }
                     }
@@ -179,8 +179,8 @@ OverlayWindow {
         Column {
             anchors { left: map.right; leftMargin: Theme.space6; right: parent.right; verticalCenter: parent.verticalCenter }
             spacing: Theme.space1
-            Txt { width: parent.width; text: win.lit ? win.lit.t : "Pasa el mouse por un atajo"; font.pixelSize: Theme.titleSize - 4; font.weight: Font.DemiBold; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
-            Txt { visible: !win.lit; width: parent.width; text: "Sus teclas se encienden en el dibujo"; color: Theme.textSecondary; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
+            Txt { width: parent.width; text: win.lit ? win.lit.t : "Coloca el puntero sobre un atajo"; font.pixelSize: Theme.titleSize - 4; font.weight: Font.DemiBold; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
+            Txt { visible: !win.lit; width: parent.width; text: "Sus teclas se destacarán en el teclado"; color: Theme.textSecondary; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
             Row {
                 visible: !!win.lit; spacing: Theme.space2; topPadding: Theme.space2
                 Repeater {

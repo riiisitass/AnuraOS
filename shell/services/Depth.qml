@@ -24,13 +24,13 @@ Singleton {
     readonly property bool ready: wanted && !!info && info.compatible === true && dataFor === Wallpaper.source
     readonly property string cut: ready ? "file://" + info.recorte + "?" + info.usado : ""
     // para Personalizar: qué pasó con el fondo actual
-    readonly property string status: !Prefs.clockDepth ? "La hora queda detrás del personaje de tu fondo"
-        : hasCrest ? "La hora del bloqueo asoma detrás de las montañas"
-        : VideoWall.video !== "" ? "No funciona con fondos en video"
-        : busy ? "Recortando al personaje…"
+    readonly property string status: !Prefs.clockDepth ? "La hora se muestra detrás del personaje del fondo"
+        : hasCrest ? "La hora del bloqueo se muestra detrás de las montañas"
+        : VideoWall.video !== "" ? "No disponible con fondos en video"
+        : busy ? "Detectando el personaje…"
         : failed ? "No se pudo analizar este fondo"
-        : ready ? "Activo con este fondo" + (Prefs.depthAlways ? "" : ", mientras la hora se pueda leer")
-        : info ? "Este fondo no tiene un personaje: la hora queda normal" : "La hora queda detrás del personaje de tu fondo"
+        : ready ? "Activo con este fondo" + (Prefs.depthAlways ? "" : ", siempre que la hora sea legible")
+        : info ? "No se detectó un personaje en este fondo" : "La hora se muestra detrás del personaje del fondo"
     property bool failed: false
 
     // cuánto del rectángulo (en pantalla) tapa el personaje, de 0 a 1. El fondo se muestra recortado para
@@ -107,8 +107,8 @@ Singleton {
             const was = root.progress
             root.progress = -1
             root.checkBig()
-            if (was >= 0 && code === 0) { Notifs.toast("Recorte mejorado", "Los personajes de anime se recortan con más detalle", "emblem-ok-symbolic"); root.run() }
-            else if (was >= 0 && how === 0 && bigErr.text.trim() !== "") Notifs.toast("No se pudo mejorar el recorte", bigErr.text.trim() + ". Puedes intentarlo de nuevo: sigue donde quedó.", "dialog-warning-symbolic")
+            if (was >= 0 && code === 0) { Notifs.toast("Recorte mejorado", "Mayor detalle en los personajes de anime", "emblem-ok-symbolic"); root.run() }
+            else if (was >= 0 && how === 0 && bigErr.text.trim() !== "") Notifs.toast("No se pudo mejorar el recorte", bigErr.text.trim() + ". Inténtalo de nuevo para continuar la descarga.", "dialog-warning-symbolic")
             else if (was < 0) root.run()
         }
     }

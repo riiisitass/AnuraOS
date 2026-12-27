@@ -31,7 +31,7 @@ Item {
             Row {
                 spacing: Theme.space1
                 Icon { visible: solo.b?.charging ?? false; anchors.verticalCenter: parent.verticalCenter; name: "bolt"; size: 12; color: Theme.success }
-                Txt { font.family: root.win.ff; width: implicitWidth; text: !solo.b ? "" : solo.b.charging ? "Conectado a la corriente" : solo.b.v <= 0.15 ? "Conéctalo pronto" : "Usando la batería"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+                Txt { font.family: root.win.ff; width: implicitWidth; text: !solo.b ? "" : solo.b.charging ? "Conectado a la corriente" : solo.b.v <= 0.15 ? "Conecta el cargador" : "Usando la batería"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
             }
         }
     }
@@ -65,7 +65,7 @@ Item {
         visible: root.list.length === 0
         anchors.centerIn: parent; width: parent.width; spacing: Theme.space2
         Icon { anchors.horizontalCenter: parent.horizontalCenter; themeName: "battery-good-symbolic"; size: 28; opacity: 0.5 }
-        Txt { font.family: root.win.ff; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Ninguna batería conectada"; font.weight: Font.DemiBold }
-        Txt { font.family: root.win.ff; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Aquí verás audífonos, mouse y celular"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+        Txt { font.family: root.win.ff; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "No hay baterías conectadas"; font.weight: Font.DemiBold }
+        Txt { font.family: root.win.ff; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Audífonos, mouse y celular aparecerán aquí"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
     }
 }

@@ -171,7 +171,7 @@ PanelWindow {
                     id: hint
                     anchors.centerIn: parent
                     width: implicitWidth
-                    text: win.preview ? "Vista previa · arrastra la hora para moverla · clic en el fondo para volver" : "Haz clic o pulsa una tecla para entrar"
+                    text: win.preview ? "Vista previa · arrastra la hora para moverla · haz clic en el fondo para volver" : "Haz clic o presiona una tecla para iniciar sesión"
                     color: Theme.textPrimary
                     font.pixelSize: Theme.bodySize + 2
                 }

@@ -78,7 +78,7 @@ Singleton {
             picked = p
             // nadie mira: se suelta Windows ya y queda el resultado para cuando vuelvan a la página
             if (!watched) proc.running = false
-            if (!watched) Notifs.toast(m.cancelado ? "Copia detenida" : "Copia de Windows lista", summary(m), "folder-download-symbolic")
+            if (!watched) Notifs.toast(m.cancelado ? "Copia detenida" : "Transferencia de Windows completada", summary(m), "folder-download-symbolic")
         }
     }
     function summary(m) {
@@ -100,7 +100,7 @@ Singleton {
         stdinEnabled: true
         stdout: SplitParser { onRead: l => { try { root.got(JSON.parse(l)) } catch (e) { console.warn("anura-traer:", l) } } }
         onExited: {
-            if (root.phase === "scanning" || root.phase === "copying") { root.notice = root.notice || "La lectura de Windows se cortó. Vuelve a intentarlo."; root.phase = "idle" }
+            if (root.phase === "scanning" || root.phase === "copying") { root.notice = root.notice || "Se interrumpió la lectura de Windows. Inténtalo de nuevo."; root.phase = "idle" }
             else if (root.phase === "ready") root.phase = "idle"
         }
     }

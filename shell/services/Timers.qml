@@ -57,7 +57,7 @@ Singleton {
             root.put(root.list.filter(t => t.end > root.now))
             // se queda hasta cerrarlo, también en No molestar: el horno no espera a que alguien mire la pantalla
             for (const t of due)
-                Notifs.toast(t.label || "Terminó el tiempo", (t.label ? "Terminó el tiempo · " : "") + root.words(t.total), "alarm-symbolic",
+                Notifs.toast(t.label || "El temporizador finalizó", (t.label ? "El temporizador finalizó · " : "") + root.words(t.total), "alarm-symbolic",
                              { urgent: true, stay: true, actions: [{ t: "Listo", a: () => {} }, { t: "+5 min", a: () => root.add(300000, t.label) }] })
             Notifs.alarm()
         }

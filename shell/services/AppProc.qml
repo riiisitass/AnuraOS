@@ -73,7 +73,7 @@ alive() { if [ -z "$b" ]; then false; elif esFlatpak; then flatpak ps --columns=
         // el instalador corre como administrador y no se deja cerrar desde aquí sin sudo (en la sesión de prueba no pide
         // clave). Si ya está copiando el sistema no se corta: el disco quedaría a medias
         if (app && app.id === "installer") {
-            Quickshell.execDetached(["sh", "-c", 'for d in /tmp/calamares-root-*; do [ -d "$d" ] && mountpoint -q "$d" && exec notify-send -a AnuraOS -i dialog-warning "AnuraOS se está instalando" "Espera a que termine: cerrarlo ahora dejaría el disco a medias"; done; sudo -n pkill -TERM -x calamares; sleep 2; sudo -n pkill -KILL -x calamares'])
+            Quickshell.execDetached(["sh", "-c", 'for d in /tmp/calamares-root-*; do [ -d "$d" ] && mountpoint -q "$d" && exec notify-send -a AnuraOS -i dialog-warning "Instalación de AnuraOS en curso" "Espera a que finalice. Cerrarla ahora podría dañar los datos del disco"; done; sudo -n pkill -TERM -x calamares; sleep 2; sudo -n pkill -KILL -x calamares'])
             return
         }
         const b = binOf(app)

@@ -45,13 +45,13 @@ Singleton {
         if (!l.length) return
         if (repo.length) { const t = _many(repo); start(t.id, t.verb, t.name, t.command, t.opts) }
         for (const a of l) if (a.src === "flatpak") start(a.id, "La instalación", a.n, ["/usr/bin/ribbit", "tienda", "instalar", "flatpak", a.id, "--progreso"], { quiet: true })
-        Notifs.toast(l.length === 1 ? "Instalando 1 app" : "Instalando " + l.length + " apps", "Puedes seguir usando el equipo", "folder-download-symbolic")
+        Notifs.toast(l.length === 1 ? "Instalando 1 app" : "Instalando " + l.length + " apps", "Puedes seguir usando el equipo durante la actualización", "folder-download-symbolic")
     }
     function start(id, verb, name, command, opts) {
         if (isBusy(id) || isQueued(id)) return false
         if (busyId !== "") {
             queue = queue.concat([{ id: id, verb: verb, name: name, command: command, opts: opts }])
-            if (!opts || !opts.quiet) Notifs.toast(name + " espera su turno", "Empieza cuando termine: " + root.name, "document-open-recent-symbolic")
+            if (!opts || !opts.quiet) Notifs.toast(name + " espera su turno", "Comenzará al finalizar: " + root.name, "document-open-recent-symbolic")
             return true
         }
         busyVerb = verb; root.name = name; phase = "Preparando"; progress = 0; detail = ""; moved = Date.now(); cancelable = true; _end = []
@@ -90,15 +90,15 @@ Singleton {
     }
     // ── Tareas que no son de la Tienda, también sin terminal ──
     function repo(id, name, opts) { return start(id, "La instalación", name, ["pkexec", "/usr/bin/ribbit", "tienda", "instalar", "repo", id, "--progreso"], opts) }
-    function cleanup() { return start("tarea:limpiar", "La limpieza", "Liberar espacio", ["pkexec", "/usr/bin/ribbit", "clean", "--progreso"], { ok: ["Limpieza terminada", ""], started: "Paquetes viejos, registros e instantáneas antiguas" }) }
-    function repairBoot() { return start("tarea:arranque", "La reparación", "Reparar el arranque", ["pkexec", "/usr/bin/ribbit", "boot-repair", "--progreso"], { ok: ["Arranque revisado", ""] }) }
+    function cleanup() { return start("tarea:limpiar", "La limpieza", "Liberar espacio", ["pkexec", "/usr/bin/ribbit", "clean", "--progreso"], { ok: ["Limpieza terminada", ""], started: "Se eliminaron paquetes, registros e instantáneas antiguas" }) }
+    function repairBoot() { return start("tarea:arranque", "La reparación", "Reparar el arranque", ["pkexec", "/usr/bin/ribbit", "boot-repair", "--progreso"], { ok: ["Reparación del arranque finalizada", ""] }) }
     property bool rebootPending: false      // se volvió a un punto anterior y falta reiniciar
-    function restorePoint(id) { return start("tarea:punto", "La restauración", "Volver a un punto anterior", ["pkexec", "/usr/bin/ribbit", "rollback", id, "--progreso"],
-        { ok: ["Punto restaurado", "Reinicia para terminar"], done: ok => { if (ok) rebootPending = true } }) }
+    function restorePoint(id) { return start("tarea:punto", "La restauración", "Restaurar un punto anterior", ["pkexec", "/usr/bin/ribbit", "rollback", id, "--progreso"],
+        { ok: ["Punto restaurado", "Reinicia el equipo para finalizar"], done: ok => { if (ok) rebootPending = true } }) }
     function styleBoot(args) { return start("tarea:aspecto-arranque", "El cambio", "El arranque", ["pkexec", "/usr/bin/ribbit", "arranque", "--progreso"].concat(args), { ok: ["Arranque personalizado", ""] }) }
-    function repairDrivers() { return start("tarea:drivers", "La reparación", "Reparar los drivers", ["pkexec", "/usr/bin/ribbit", "update", "--drivers", "--progreso"], { ok: ["Drivers reparados", ""], started: "Actualiza el sistema y reinstala los de tu gráfica" }) }
+    function repairDrivers() { return start("tarea:drivers", "La reparación", "Reparar controladores", ["pkexec", "/usr/bin/ribbit", "update", "--drivers", "--progreso"], { ok: ["Controladores reparados", ""], started: "Actualiza el sistema y reinstala los controladores de la gráfica" }) }
     function installPhone() { return start("kdeconnect", "La instalación", "Tu celular", ["pkexec", "/usr/lib/anura/instalar-celular"],
-        { ok: ["Tu celular está listo", "En el teléfono instala KDE Connect y empareja"], started: "Instalando KDE Connect (unos 26 MB)", done: ok => { if (ok) Prefs.set("phone", true) } }) }
+        { ok: ["KDE Connect instalado", "Instala KDE Connect en el celular y empareja los dispositivos"], started: "Instalando KDE Connect (unos 26 MB)", done: ok => { if (ok) Prefs.set("phone", true) } }) }
     function uninstall(id, name) { return start(id, "La desinstalación", name, ["anura-desinstalar", id], { started: "Desinstalando…" }) }
 
     Process {
@@ -121,7 +121,7 @@ Singleton {
             const verb = root.busyVerb
             root.busyId = ""
             if (r === "ok" && o.ok) Notifs.toast(o.ok[0], o.ok[1] || root._end[1] || "", "emblem-ok-symbolic")
-            else if (r === "ok") Notifs.toast(id === "*" ? "Sistema actualizado" : n + " " + done, id === "*" ? "Todo quedó al día" : done === "instalada" ? "Lista para usar" : "", "emblem-ok-symbolic")
+            else if (r === "ok") Notifs.toast(id === "*" ? "Sistema actualizado" : n + " " + done, id === "*" ? "Actualización completada" : done === "instalada" ? "Lista para usar" : "", "emblem-ok-symbolic")
             else if (r === "err") Notifs.toast("No se pudo completar: " + n, root._end[1] || "", "dialog-warning-symbolic",
                 { actions: [{ t: "Ver detalles", a: () => Quickshell.execDetached(["sh", "-c", 'xdg-open "${XDG_CACHE_HOME:-$HOME/.cache}/anura/tienda.log"']) }] })
             root.finished(); root.ended(id, verb, r)

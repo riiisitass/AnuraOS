@@ -45,7 +45,7 @@ Singleton {
         const parts = []
         if (mic) parts.push(_names(micNodes).join(", ") + " usa el micrófono")
         if (camera) parts.push(_names(camNodes).join(", ") + " usa la cámara")
-        if (screen) parts.push("Se está compartiendo la pantalla")
+        if (screen) parts.push("Pantalla compartida en curso")
         return parts.join(" · ")
     }
 }

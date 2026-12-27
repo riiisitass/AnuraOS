@@ -111,7 +111,7 @@ Singleton {
                     root.fetched = root._good = Date.now(); root._failed = false
                 } catch (e) {
                     // una ciudad que no existe no borra el clima que ya se veía
-                    if (proc.testing) { root.changing = false; root.problem = "No se encontró esa ciudad o no hay conexión. Prueba con «Ciudad, país»" }
+                    if (proc.testing) { root.changing = false; root.problem = "No se encontró la ciudad o no hay conexión. Escribe «Ciudad, país»" }
                     else { root._failed = true; if (Date.now() - root._good > 3 * 3600 * 1000) root.temp = "" }
                 }
             }

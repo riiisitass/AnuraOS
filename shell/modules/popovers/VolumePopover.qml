@@ -74,7 +74,7 @@ PopoverCard {
     // «Audio interno Estéreo analógico» no le dice nada a nadie; con dos iguales se deja el nombre completo
     function plain(n) {
         const d = label(n), k = d + " " + n.name
-        return /hdmi|displayport/i.test(k) ? "Pantalla (HDMI)" : /^(Audio interno|Built-in Audio)/i.test(d) ? (n.isSink ? "Parlantes del equipo" : "Micrófono del equipo") : d
+        return /hdmi|displayport/i.test(k) ? "Pantalla (HDMI)" : /^(Audio interno|Built-in Audio)/i.test(d) ? (n.isSink ? "Parlantes integrados" : "Micrófono integrado") : d
     }
     function nice(n) {
         const t = plain(n), same = (n.isSink ? outputs : inputs).filter(x => plain(x) === t).length
@@ -187,7 +187,7 @@ PopoverCard {
                 Item {
                     visible: !pop.noOutput
                     width: parent.width; height: 28
-                    Head { width: parent.width - 90; anchors.verticalCenter: parent.verticalCenter; topPadding: 0; text: "Suena por" }
+                    Head { width: parent.width - 90; anchors.verticalCenter: parent.verticalCenter; topPadding: 0; text: "Salida" }
                     GlassButton { visible: !pop.noOutput; anchors { right: parent.right; verticalCenter: parent.verticalCenter } height: 28; text: "Probar"; label: "Probar el sonido"
                                   onClicked: Notifs.play("listo", Prefs.sound === "ninguno" ? "anura" : Prefs.sound) }
                 }
@@ -197,7 +197,7 @@ PopoverCard {
                     Icon { id: noIc; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; size: 18; themeName: "audio-speakers-symbolic"; opacity: 0.7 }
                     Column { anchors { left: noIc.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                         Txt { width: parent.width; text: "No hay parlantes ni audífonos"; font.weight: Font.Medium; elide: Text.ElideRight }
-                        Txt { width: parent.width; text: "Conecta unos y aparecen aquí"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight } }
+                        Txt { width: parent.width; text: "Conecta un dispositivo de audio"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight } }
                 }
                 Repeater {
                     model: pop.noOutput ? [] : pop.outputs
@@ -206,7 +206,7 @@ PopoverCard {
                 }
 
                 // ── Cada app ──
-                Head { visible: pop.apps.length > 0 || !pop.noOutput; text: pop.apps.length ? "Apps" : "Ninguna app está sonando" }
+                Head { visible: pop.apps.length > 0 || !pop.noOutput; text: pop.apps.length ? "Apps" : "No hay apps reproduciendo audio" }
                 Repeater {
                     model: pop.apps
                     Rectangle {
@@ -253,7 +253,7 @@ PopoverCard {
                                     Txt { anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, 210); elide: Text.ElideRight; font.pixelSize: Theme.labelSize; text: outRow.parent.out ? pop.nice(outRow.parent.out) : "Elegir salida" }
                                     Icon { anchors.verticalCenter: parent.verticalCenter; size: 10; tinted: true; color: Theme.textSecondary; themeName: "go-down-symbolic"; rotation: row.open ? 180 : 0 } }
                                 MouseArea { id: outArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pop.choosing = row.open ? "" : String(row.modelData.id) }
-                                KeyArea { gap: 0; radius: 13; name: "Por dónde suena " + pop.label(row.modelData); onActivated: pop.choosing = row.open ? "" : String(row.modelData.id) }
+                                KeyArea { gap: 0; radius: 13; name: "Dispositivo de salida " + pop.label(row.modelData); onActivated: pop.choosing = row.open ? "" : String(row.modelData.id) }
                             }
                             Repeater {
                                 model: row.open ? pop.outputs : []
@@ -286,7 +286,7 @@ PopoverCard {
                         QSlider { width: parent.width; implicitHeight: 20; label: "Volumen del micrófono"; value: mic.node?.audio && !mic.node.audio.muted ? mic.node.audio.volume : 0
                                   onMoved: v => { mic.node.audio.muted = false; mic.node.audio.volume = v } }
                         Meter { width: parent.width; height: 6; radius: 3; source: mic.node; on: mic.visible && !SystemStatus.micMuted }
-                        Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; text: SystemStatus.micMuted ? "Silenciado: nadie te escucha" : "Habla: si la barra se mueve, te escuchan" }
+                        Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; text: SystemStatus.micMuted ? "Micrófono silenciado" : "Habla para probar el micrófono" }
                     }
                 }
                 Repeater {
@@ -301,7 +301,7 @@ PopoverCard {
                     Column {
                         anchors { left: parent.left; leftMargin: Theme.space3; right: nsSwitch.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                         Txt { width: parent.width; text: "Micrófono sin ruido"; font.weight: Font.Medium }
-                        Txt { width: parent.width; text: "Quita ventilador y teclado en llamadas"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
+                        Txt { width: parent.width; text: "Reduce el ruido de fondo en llamadas"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
                     }
                     Switch { id: nsSwitch; label: "Micrófono sin ruido"; anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                              checked: SystemStatus.noiseSuppress; onToggled: on => SystemStatus.setNoiseSuppress(on) }

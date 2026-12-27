@@ -15,7 +15,7 @@ Rectangle {
         id: sub
         x: Theme.space3; anchors.top: h.bottom; anchors.topMargin: 2
         width: parent.width - x * 2; wrapMode: Text.WordWrap; maximumLineCount: 2
-        text: !Prefs.ribbitHistory ? "Guardarlas está apagado. Se enciende en Personalizar › Ribbit." : Chats.list.length ? "Guardadas solo en este equipo." : "Aquí quedarán las que tengas, guardadas solo en este equipo."
+        text: !Prefs.ribbitHistory ? "El historial está desactivado. Actívalo en Personalizar › Ribbit." : Chats.list.length ? "Se guardan solo en este equipo." : "Tus conversaciones aparecerán aquí. Se guardan solo en este equipo."
         color: Theme.textSecondary; font.pixelSize: Theme.labelSize
     }
     ListView {

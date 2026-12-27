@@ -35,7 +35,7 @@ Rectangle {
 
     readonly property string hint: {
         const es = Qt.locale("es_ES")
-        if (!picked) return "Toca un día para ver cuánto falta"
+        if (!picked) return "Selecciona un día para ver cuánto falta"
         const d = new Date(shown.getFullYear(), shown.getMonth(), picked)
         // Math.round: los días con cambio de hora no duran 24 h justas
         const n = Math.round((d - new Date(year, month, today)) / 86400000), a = Math.abs(n)

@@ -52,7 +52,7 @@ OverlayWindow {
         command: ["sh", "-c", 'find /proc/[0-9]*/cwd /proc/[0-9]*/fd -maxdepth 1 \\( -lname "$1" -o -lname "$1/*" \\) 2>/dev/null | cut -d/ -f3 | sort -u | while read -r p; do cat "/proc/$p/comm"; done | sort -u | head -3', "sh", win.mnt]
         stdout: StdioCollector { onStreamFinished: {
             const l = text.split("\n").filter(x => x).map(x => AppProc.title(DesktopEntries.heuristicLookup(x), x))
-            if (l.length) win.err = "Hay archivos de la bóveda abiertos en " + l.join(", ") + ". Ciérralo y vuelve a intentar"
+            if (l.length) win.err = "Hay archivos de la bóveda abiertos en " + l.join(", ") + ". Ciérralo e inténtalo de nuevo"
         } }
     }
 
@@ -65,7 +65,7 @@ OverlayWindow {
         stdout: StdioCollector {
             onStreamFinished: {
                 const l = text.trim().split("\n"), n = +l[1] || 0, b = +l[2] || 0
-                win.held = n === 0 ? "Está vacía" : (n === 1 ? "1 elemento" : n + " elementos") + " · " + (b >= 1e9 ? (b / 1e9).toFixed(1).replace(".", ",") + " GB" : b >= 1e6 ? Math.round(b / 1e6) + " MB" : Math.max(1, Math.round(b / 1e3)) + " kB")
+                win.held = n === 0 ? "Vacía" : (n === 1 ? "1 elemento" : n + " elementos") + " · " + (b >= 1e9 ? (b / 1e9).toFixed(1).replace(".", ",") + " GB" : b >= 1e6 ? Math.round(b / 1e6) + " MB" : Math.max(1, Math.round(b / 1e3)) + " kB")
                 win.state = l[0]
                 if (win.state === "abierta") recentProc.running = true
                 if (win.state === "nueva" || win.state === "cerrada") f1.input.forceActiveFocus()
@@ -86,12 +86,12 @@ OverlayWindow {
             win.busy = false
             f1.text = ""; f2.text = ""
             if (code === 0) {
-                Notifs.toast(create ? "Bóveda creada" : "Bóveda abierta", "Lo que guardes en Bóveda queda cifrado al cerrarla", "folder-locked-symbolic")
+                Notifs.toast(create ? "Bóveda creada" : "Bóveda abierta", "El contenido de Bóveda se cifra al cerrarla", "folder-locked-symbolic")
                 Quickshell.execDetached(["xdg-open", win.mnt])
                 Overlays.close()
             } else {
                 // gocryptfs sale con 12 si la contraseña no es la correcta
-                win.err = code === 12 ? "Contraseña incorrecta" : code === 5 ? "La carpeta Bóveda tiene archivos sin cifrar: muévelos a otra parte y vuelve a abrirla" : create ? "No se pudo crear la bóveda" : "No se pudo abrir la bóveda"
+                win.err = code === 12 ? "Contraseña incorrecta" : code === 5 ? "La carpeta Bóveda contiene archivos sin cifrar. Muévelos a otra ubicación y vuelve a abrirla" : create ? "No se pudo crear la bóveda" : "No se pudo abrir la bóveda"
                 shake.restart()
                 f1.input.forceActiveFocus()
             }
@@ -103,10 +103,10 @@ OverlayWindow {
         stdout: StdioCollector { id: closeOut }
         onExited: code => {
             win.busy = false
-            if (code === 0) { Notifs.toast("Bóveda cerrada", "Sus archivos quedaron cifrados", "folder-locked-symbolic"); Overlays.close() }
+            if (code === 0) { Notifs.toast("Bóveda cerrada", "Los archivos están cifrados", "folder-locked-symbolic"); Overlays.close() }
             else {
                 const held = /busy|ocupado/i.test(closeOut.text)
-                win.err = held ? "Algo tiene abierto un archivo de la bóveda: ciérralo y vuelve a intentar" : "No se pudo cerrar la bóveda"
+                win.err = held ? "Una app está usando un archivo de la bóveda. Ciérrala e inténtalo de nuevo" : "No se pudo cerrar la bóveda"
                 if (held) whoProc.running = true
             }
         }
@@ -191,16 +191,16 @@ OverlayWindow {
                 Txt {
                     width: parent.width; horizontalAlignment: Text.AlignHCenter
                     font.pixelSize: Theme.titleSize; font.weight: Font.DemiBold
-                    text: ({ nueva: "Crear tu bóveda", cerrada: "Abrir la bóveda", abierta: "La bóveda está abierta", falta: "Falta una pieza" })[win.state] ?? "Bóveda"
+                    text: ({ nueva: "Crear una bóveda", cerrada: "Abrir la bóveda", abierta: "La bóveda está abierta", falta: "Componente requerido" })[win.state] ?? "Bóveda"
                 }
                 Txt {
                     width: parent.width; horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.WordWrap; maximumLineCount: 4
                     color: Theme.textSecondary
-                    text: ({ nueva: "Una carpeta cifrada para lo privado. Cerrada, nadie puede leerla, ni desde otro sistema.",
-                             cerrada: "Escribe su contraseña para ver tus archivos.",
-                             abierta: win.held + ". Se cierra sola al bloquear la pantalla.",
-                             falta: "La bóveda usa gocryptfs para cifrar tus archivos. Instálalo desde la Tienda y vuelve a abrirla." })[win.state] ?? ""
+                    text: ({ nueva: "Carpeta cifrada para archivos privados. Mientras está cerrada, nadie puede acceder a su contenido.",
+                             cerrada: "Escribe la contraseña para acceder a tus archivos.",
+                             abierta: win.held + ". Se cierra al bloquear la pantalla.",
+                             falta: "La bóveda requiere gocryptfs para cifrar los archivos. Instálalo desde la Tienda y vuelve a abrirla." })[win.state] ?? ""
                 }
             }
 
@@ -227,7 +227,7 @@ OverlayWindow {
             PassField { id: f1; visible: win.state === "nueva" || win.state === "cerrada"; eye: true
                         hint: win.state === "nueva" ? "Contraseña nueva" : "Contraseña"
                         onAccepted: win.state === "nueva" ? f2.input.forceActiveFocus() : win.submit() }
-            PassField { id: f2; visible: win.state === "nueva"; hint: "Repítela"; onAccepted: win.submit() }
+            PassField { id: f2; visible: win.state === "nueva"; hint: "Confirmar contraseña"; onAccepted: win.submit() }
             // qué tan difícil es de adivinar, mientras se escribe
             Row {
                 visible: win.state === "nueva" && f1.text !== ""
@@ -243,7 +243,7 @@ OverlayWindow {
                     }
                 }
                 Txt { leftPadding: Theme.space2; width: implicitWidth; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1
-                      text: f1.text.length < 8 ? "Faltan " + (8 - f1.text.length) : f2.text !== "" && f1.text !== f2.text ? "No coinciden" : ["", "Fácil de adivinar", "Aceptable", "Buena", "Muy buena"][win.strength] }
+                      text: f1.text.length < 8 ? "Faltan " + (8 - f1.text.length) : f2.text !== "" && f1.text !== f2.text ? "No coinciden" : ["", "Contraseña débil", "Aceptable", "Buena", "Muy buena"][win.strength] }
             }
             Txt {
                 width: parent.width
@@ -262,7 +262,7 @@ OverlayWindow {
                 Icon { id: warnI; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; size: 18; tinted: true; color: Theme.warningInk; themeName: "dialog-warning-symbolic" }
                 Txt { id: warnT; anchors { left: warnI.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                       wrapMode: Text.WordWrap; maximumLineCount: 3; font.pixelSize: Theme.labelSize + 1
-                      text: "Si olvidas la contraseña, nadie puede recuperar lo que guardes. Anótala en un lugar seguro." }
+                      text: "Si olvidas la contraseña, no podrás recuperar el contenido. Guárdala en un lugar seguro." }
             }
 
             Row {

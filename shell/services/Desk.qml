@@ -23,7 +23,7 @@ Singleton {
     readonly property var edges: [["", "No"], ["#11151E", "Negro", "#11151E"], ["#FFFFFF", "Blanco", "#FFFFFF"], ["#3B82F6", "Zafiro", "#3B82F6"], ["#F59E0B", "Ámbar", "#F59E0B"], ["#EF4444", "Rojo", "#EF4444"]]
     readonly property var fontChoices: [
         ["sistema", "Sistema", Theme.fontUi], ["redonda", "Redonda", Theme.fontRounded], ["geometrica", "Geométrica", Theme.fontGeometric],
-        ["clasica", "Clásica", Theme.fontSerif], ["mono", "Código", Theme.fontMono], ["mano", "A mano", Theme.fontHand]]
+        ["clasica", "Clásica", Theme.fontSerif], ["mono", "Código", Theme.fontMono], ["mano", "Manuscrita", Theme.fontHand]]
     readonly property var bgChoices: [["vidrio", "Vidrio"], ["color", "Color"], ["oscuro", "Oscuro"], ["sutil", "Sutil"], ["ninguno", "Ninguno"]]
     // «Color» (opcional): vidrio teñido con el color propio de cada widget, como los de iOS 26
     function hue(id) {
@@ -46,18 +46,18 @@ Singleton {
     function fontFamily(k) { const f = fontChoices.find(c => c[0] === k); return f ? f[2] : Theme.fontUi }
 
     readonly property var catalog: [
-        { id: "clock",    name: "Reloj",       icon: "preferences-system-time-symbolic", desc: "Hora y fecha grandes", w: 340, h: 170 },
+        { id: "clock",    name: "Reloj",       icon: "preferences-system-time-symbolic", desc: "Hora y fecha en tamaño grande", w: 340, h: 170 },
         { id: "weather",  name: "Clima",       icon: "weather-few-clouds-symbolic", desc: "Temperatura y pronóstico", w: 280, h: 170 },
-        { id: "music",    name: "Música",      icon: "audio-x-generic-symbolic", desc: "Lo que suena y sus controles", w: 380, h: 120 },
+        { id: "music",    name: "Música",      icon: "audio-x-generic-symbolic", desc: "Reproducción actual y controles", w: 380, h: 120 },
         { id: "perf",     name: "Rendimiento", icon: "utilities-system-monitor-symbolic", desc: "CPU, memoria y disco", w: 300, h: 170 },
-        { id: "calendar", name: "Calendario",  icon: "x-office-calendar-symbolic", desc: "El mes con el día de hoy", w: 300, h: 300 },
-        { id: "notes",    name: "Notas",       icon: "accessories-text-editor-symbolic", desc: "Una nota rápida que se guarda sola", w: 300, h: 220 },
-        { id: "pomodoro", name: "Pomodoro",    icon: "alarm-symbolic", desc: "Bloques de enfoque y descanso", w: 300, h: 340 },
+        { id: "calendar", name: "Calendario",  icon: "x-office-calendar-symbolic", desc: "Vista mensual", w: 300, h: 300 },
+        { id: "notes",    name: "Notas",       icon: "accessories-text-editor-symbolic", desc: "Guardado automático", w: 300, h: 220 },
+        { id: "pomodoro", name: "Pomodoro",    icon: "alarm-symbolic", desc: "Períodos de enfoque y descanso", w: 300, h: 340 },
         { id: "tasks",    name: "Tareas",      icon: "checkbox-checked-symbolic", desc: "Lista de pendientes", w: 340, h: 360 },
         { id: "battery",  name: "Baterías",    icon: "battery-good-symbolic", desc: "Equipo, audífonos, mouse y celular", w: 340, h: 150 },
-        { id: "games",    name: "Juegos",      icon: "applications-games-symbolic", desc: "Los últimos que jugaste, a un clic", w: 400, h: 220 },
-        { id: "photo",    name: "Foto",        icon: "image-x-generic-symbolic", desc: "Una foto o tus Imágenes, una por hora", w: 280, h: 280 },
-        { id: "ribbit",   name: "Ribbit",      icon: "user-available-symbolic", desc: "Pregúntale desde el escritorio", w: 380, h: 64 }
+        { id: "games",    name: "Juegos",      icon: "applications-games-symbolic", desc: "Acceso a los juegos recientes", w: 400, h: 220 },
+        { id: "photo",    name: "Foto",        icon: "image-x-generic-symbolic", desc: "Una foto o tus Imágenes, con cambio cada hora", w: 280, h: 280 },
+        { id: "ribbit",   name: "Ribbit",      icon: "user-available-symbolic", desc: "Consultas desde el escritorio", w: 380, h: 64 }
     ]
     property var widgets: []            // [{ id, x, y, stack? }] (stack: los que comparten hueco)
     property var tops: ({})             // { pila: id a la vista }
@@ -131,7 +131,7 @@ Singleton {
     Component { id: cutter; Process { property var paths: []; onExited: { if (root.cutPaths === paths) root.cutPaths = []; destroy() } } }
     // de a una: con una copia grande en marcha, lo pegado o soltado se perdía sin decir nada
     function _copying() {
-        if (bring.running) Notifs.toast("Todavía se están copiando archivos", "Vuelve a intentarlo cuando termine", "folder-download-symbolic")
+        if (bring.running) Notifs.toast("Hay una copia de archivos en curso", "Inténtalo de nuevo cuando finalice", "folder-download-symbolic")
         return bring.running
     }
     // pega lo copiado o cortado aquí o en Archivos; sin ningún archivo, lo avisa en vez de no hacer nada
@@ -164,12 +164,12 @@ Singleton {
                 const l = text.split("\n").filter(x => x).map(x => x.split("\t")), fin = l.find(x => x[0] === "fin") || ["fin", "0", "0"]
                 const done = l.filter(x => x[0] !== "fin"), moved = done.filter(x => x[0] === "movido"), dir = bring.command[2]
                 if (done.length && bring.at) root.placed(done.map(x => x[1]), bring.at.x, bring.at.y)
-                if (parseInt(fin[2]) > 0) Notifs.toast(bring.pasting ? "No se pudo pegar todo" : "No se pudo traer todo", "Revisa el espacio libre y los permisos de los archivos", "dialog-warning-symbolic")
-                else if (bring.pasting && !done.length) Notifs.toast("No hay archivos para pegar", "Copia un archivo en Archivos con Ctrl+C y pégalo aquí", "edit-paste-symbolic")
+                if (parseInt(fin[2]) > 0) Notifs.toast(bring.pasting ? "No se pudieron pegar todos los archivos" : "No se pudieron mover todos los archivos", "Comprueba el espacio libre y los permisos de los archivos", "dialog-warning-symbolic")
+                else if (bring.pasting && !done.length) Notifs.toast("No hay archivos para pegar", "Copia un archivo con Ctrl+C e inténtalo de nuevo", "edit-paste-symbolic")
                 else if (!bring.pasting && moved.length)
                     Notifs.toast(dir === root.filesDir ? "Movido al escritorio" : "Movido a " + dir.split("/").pop(), moved.length === 1 ? moved[0][1] : moved.length + " elementos", "user-desktop-symbolic",
                         { actions: [{ t: "Deshacer", a: () => Notifs.run(["anura-pegar", "devolver"].concat(...moved.map(m => [dir + "/" + m[1], m[2]])),
-                            ["Devuelto", moved.length === 1 ? moved[0][1] : moved.length + " elementos", "edit-undo-symbolic"], ["No se pudo devolver todo", "Puede haber otro archivo con ese nombre donde estaba"]) }] })
+                            ["Devuelto", moved.length === 1 ? moved[0][1] : moved.length + " elementos", "edit-undo-symbolic"], ["No se pudieron devolver todos los archivos", "Es posible que exista otro archivo con el mismo nombre"]) }] })
             }
         }
     }
@@ -414,7 +414,7 @@ Singleton {
         Notifs.toast(title, body, icon, { actions: [{ t: "Deshacer", a: () => { opts = was.opts; tops = was.tops; widgets = was.widgets; profiles = kept; save() } }] })
     }
     function useProfile(name) { _undoable("Conjunto «" + name + "» puesto", "", "view-app-grid-symbolic", () => applyProfile(name)) }
-    function dropProfile(name) { _undoable("Conjunto «" + name + "» borrado", "Los widgets del escritorio siguen igual", "user-trash-symbolic", () => removeProfile(name)) }
+    function dropProfile(name) { _undoable("Conjunto «" + name + "» borrado", "Los widgets no se modificaron", "user-trash-symbolic", () => removeProfile(name)) }
     function tidy() { _undoable("Widgets ordenados", "", "view-grid-symbolic", () => arrange("dashboard")) }
     function clearAll() { _undoable("Escritorio sin widgets", "", "list-remove-symbolic", () => { widgets = []; tops = {}; save() }) }
     // soltado desde la galería: justo ahí, o en el hueco libre más cercano
@@ -557,7 +557,7 @@ Singleton {
         tasks = tasks.filter((t, i) => !gone(t, i)); save()
         Notifs.toast(title, body, "user-trash-symbolic", { actions: [{ t: "Deshacer", a: () => { let done = false; const put = () => { if (done) return; done = true; const l = tasks.slice(); for (const p of back) l.splice(Math.min(p[0], l.length), 0, p[1]); tasks = l; save() }; restoring(put); put() } }] })
     }
-    function clearDone() { const n = tasks.filter(t => t.done).length; _drop(t => t.done, n === 1 ? "1 tarea borrada" : n + " tareas borradas", "Las que ya estaban hechas") }
+    function clearDone() { const n = tasks.filter(t => t.done).length; _drop(t => t.done, n === 1 ? "1 tarea borrada" : n + " tareas borradas", "Tareas completadas") }
     function removeTask(i) { _drop((t, j) => j === i, "Tarea borrada", tasks[i]?.text ?? "") }
     function setNotes(t) { notes = t; saveLater.restart() }
     function setHideIslandClock(v) { hideIslandClock = v; save() }
