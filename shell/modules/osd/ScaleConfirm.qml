@@ -5,11 +5,13 @@ import "../../theme"
 import "../../components"
 import "../../services"
 
-// Tras cambiar el tamaño de todo: tarjeta centrada (siempre cabe, la pantalla «encoge» con la escala)
+// Tras cambiar el tamaño de todo, la resolución o los Hz: tarjeta centrada (siempre cabe, la pantalla «encoge» con la escala)
 // para mantenerlo o volver; sin respuesta, vuelve solo al anterior.
 PanelWindow {
     id: win
-    visible: Prefs.scaleSecs > 0
+    readonly property bool mode: Monitors.secs > 0
+    readonly property string old: mode ? Monitors.prevText : Math.round(Prefs.scalePrev * 100) + " %"
+    visible: Prefs.scaleSecs > 0 || mode
     color: "transparent"
     WlrLayershell.namespace: "anura-overlay"
     WlrLayershell.layer: WlrLayer.Overlay
@@ -37,17 +39,17 @@ PanelWindow {
             x: Theme.space4; y: Theme.space4
             width: parent.width - Theme.space4 * 2
             spacing: Theme.space3
-            Txt { width: parent.width; text: "¿Mantener este tamaño?"; font.weight: Font.DemiBold; font.pixelSize: Theme.bodySize + 2; elide: Text.ElideRight }
+            Txt { width: parent.width; text: win.mode ? "¿Se ve bien la pantalla?" : "¿Mantener este tamaño?"; font.weight: Font.DemiBold; font.pixelSize: Theme.bodySize + 2; elide: Text.ElideRight }
             Txt {
                 width: parent.width
-                text: "Vuelve a " + Math.round(Prefs.scalePrev * 100) + " % en " + Prefs.scaleSecs + " s"
+                text: "Vuelve a " + win.old + " en " + (win.mode ? Monitors.secs : Prefs.scaleSecs) + " s"
                 color: Theme.textSecondary; elide: Text.ElideRight
             }
             Row {
                 anchors.right: parent.right
                 spacing: Theme.space2
-                GlassButton { text: "Volver a " + Math.round(Prefs.scalePrev * 100) + " %"; onClicked: Prefs.undoScale() }
-                GlassButton { text: "Mantener"; accent: true; onClicked: Prefs.scaleSecs = 0 }
+                GlassButton { text: win.mode ? "Volver" : "Volver a " + win.old; onClicked: win.mode ? Monitors.undo() : Prefs.undoScale() }
+                GlassButton { text: "Mantener"; accent: true; onClicked: win.mode ? Monitors.keep() : Prefs.scaleSecs = 0 }
             }
         }
     }

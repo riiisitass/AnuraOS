@@ -342,6 +342,32 @@ AppWindow {
         }
         Switch { id: sw; label: tr.title; anchors { right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter } checked: tr.checked; onToggled: on => tr.toggled(on) }
     }
+    // un modo entero: qué hace y si está puesto, en una tarjeta que se toca
+    component ModeCard: Rectangle {
+        id: mc
+        property string icon
+        property string title
+        property string sub
+        property bool on
+        signal toggled(bool on)
+        height: 148; radius: Theme.radiusMd
+        color: on ? Theme.tonalContainer : Theme.cardFill
+        border.width: 1; border.color: on ? Qt.alpha(Theme.accentPurple, 0.55) : Theme.innerBorder
+        Behavior on color { ColorAnimation { duration: Motion.fast } }
+        Rectangle {
+            x: Theme.space4; y: Theme.space4; width: 40; height: 40; radius: 13
+            color: mc.on ? Theme.accentSolid : Qt.alpha(Theme.textPrimary, 0.08)
+            Behavior on color { ColorAnimation { duration: Motion.fast } }
+            Icon { anchors.centerIn: parent; themeName: mc.icon; size: 20; tinted: true; color: mc.on ? "white" : Theme.textPrimary }
+        }
+        Switch { anchors { right: parent.right; rightMargin: Theme.space4; top: parent.top; topMargin: Theme.space4 + 8 } label: mc.title; checked: mc.on; onToggled: on => mc.toggled(on) }
+        Column {
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: Theme.space4 }
+            spacing: 2
+            Txt { width: parent.width; text: mc.title; font.weight: Font.DemiBold; font.pixelSize: Theme.bodySize + 1; elide: Text.ElideRight }
+            Txt { width: parent.width; text: mc.sub; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
+        }
+    }
     component SliderRow: Rectangle {
         id: sr
         property string title
@@ -1794,8 +1820,15 @@ AppWindow {
                 width: win.column(parent.width); height: visible ? implicitHeight : 0
                 spacing: Theme.space3
                 SectionTitle { title: "Modos"; sub: "Para jugar, para la noche y para equipos lentos." }
+                Row {
+                    id: modeRow
+                    width: parent.width; spacing: Theme.space3
+                    readonly property real cw: (width - spacing * 2) / 3
+                    ModeCard { width: modeRow.cw; icon: "input-gaming-symbolic"; title: "Modo Juego"; sub: "Todo el equipo para el juego: sin animaciones, Blur ni avisos"; on: SystemStatus.gameMode; onToggled: on => SystemStatus.setGameMode(on) }
+                    ModeCard { width: modeRow.cw; icon: "power-profile-power-saver-symbolic"; title: "Modo Ligero"; sub: "Para equipos lentos: ventanas sólidas y sin animaciones"; on: Prefs.lightMode; onToggled: on => Prefs.set("lightMode", on) }
+                    ModeCard { width: modeRow.cw; icon: "night-light-symbolic"; title: "Luz nocturna"; sub: "Colores cálidos que cansan menos la vista. Su calidez, en Pantalla"; on: SystemStatus.nightLight; onToggled: on => SystemStatus.setNightLight(on) }
+                }
                 Label { text: "Al jugar" }
-                ToggleRow { icon: "input-gaming-symbolic"; title: "Modo Juego"; sub: "Sin animaciones ni Blur mientras juegas"; checked: SystemStatus.gameMode; onToggled: on => SystemStatus.setGameMode(on) }
                 ToggleRow { icon: "media-playlist-shuffle-symbolic"; title: "Modo Juego automático"; sub: "Se activa solo al abrir un juego y se apaga al cerrarlo"; checked: Prefs.autoGameMode; onToggled: on => Prefs.set("autoGameMode", on) }
                 ToggleRow {
                     icon: "media-playback-pause-symbolic"
@@ -1834,12 +1867,9 @@ AppWindow {
                     onToggled: on => Prefs.set("replay", on)
                 }
                 Label { text: "De noche" }
-                ToggleRow { icon: "night-light-symbolic"; title: "Luz nocturna"; sub: "Colores cálidos que cansan menos la vista"; checked: SystemStatus.nightLight; onToggled: on => SystemStatus.setNightLight(on) }
                 ToggleRow { icon: "alarm-symbolic"; title: "Luz nocturna automática"; sub: Sun.times ? "Se enciende al anochecer y se apaga al amanecer" : "Se enciende a las 20:00 y se apaga a las 7:00"; checked: Prefs.autoNightLight; onToggled: on => Prefs.set("autoNightLight", on) }
                 ToggleRow { icon: "weather-clear-night-symbolic"; title: "Modo oscuro automático"; sub: Sun.times ? "Oscuro desde el anochecer, claro desde el amanecer" : "Oscuro desde las 19:00, claro desde las 7:00"; checked: Prefs.autoDark; onToggled: on => Prefs.set("autoDark", on) }
                 ToggleRow { icon: "weather-clear-symbolic"; visible: Prefs.autoDark || Prefs.autoNightLight; title: "Según el sol"; sub: Sun.label ? "Hoy " + Sun.label : "Usa el amanecer y el atardecer de tu zona, según tu conexión"; checked: Prefs.sunSchedule; onToggled: on => Prefs.set("sunSchedule", on) }
-                Label { text: "Si el equipo va lento" }
-                ToggleRow { icon: "power-profile-power-saver-symbolic"; title: "Modo Ligero"; sub: "Sin Blur, sombras ni animaciones"; checked: Prefs.lightMode; onToggled: on => Prefs.set("lightMode", on) }
 
                 // ── Juegos de Windows (Proton y Wine): variables que leen al abrirse ──
                 Label { text: "Juegos de Windows" }
@@ -1949,55 +1979,87 @@ AppWindow {
                 visible: win.page === "pantalla"
                 width: win.column(parent.width); height: visible ? implicitHeight : 0
                 spacing: Theme.space3
-                SectionTitle { title: "Pantalla"; sub: SystemStatus.hasBacklight ? "Tamaño de los textos y ventanas, brillo y luz nocturna." : "Tamaño de los textos y ventanas, y luz nocturna." }
-                Row {
-                    spacing: Theme.space2
-                    Txt { anchors.verticalCenter: parent.verticalCenter; width: 150; text: "Tamaño de todo"; color: Theme.textSecondary; elide: Text.ElideRight }
-                    Repeater {
-                        model: [[1, "100 %"], [1.25, "125 %"], [1.5, "150 %"], [2, "200 %"]]
-                        GlassButton {
-                            required property var modelData
-                            text: modelData[1]; accent: Prefs.scale === modelData[0]
-                            onClicked: Prefs.tryScale(modelData[0])
-                        }
-                    }
-                }
-                // muestra de cómo se ve el texto con el tamaño elegido
+                SectionTitle { title: "Pantalla"; sub: "Tus monitores, el tamaño de todo y la luz nocturna." }
                 Rectangle {
-                    width: parent.width; height: 32 + 46 * Prefs.scale
-                    Behavior on height { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
-                    radius: Theme.radiusMd; color: Theme.surfaceHigh
-                    border.width: 1; border.color: Theme.innerBorder
-                    clip: true
-                    Row {
-                        anchors { left: parent.left; leftMargin: Theme.space4; verticalCenter: parent.verticalCenter }
-                        spacing: Theme.space3
-                        Rectangle {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 36 * Prefs.scale; height: width; radius: width / 3
-                            gradient: Gradient { orientation: Gradient.Horizontal
-                                GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Theme.accentPurple } }
-                            Behavior on width { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
-                            Icon { anchors.centerIn: parent; themeName: "preferences-desktop-font-symbolic"; size: 18 * Prefs.scale; tinted: true; color: "white" }
+                    id: scr
+                    width: parent.width; height: scrCol.implicitHeight + Theme.space4 * 2; radius: Theme.radiusMd; color: Theme.cardFill
+                    property string pick: ""
+                    readonly property var mon: Monitors.list.find(m => m.name === pick) ?? Monitors.list.find(m => m.focused) ?? Monitors.list[0] ?? null
+                    property bool more: false
+                    readonly property var sizes: mon ? Monitors.sizes(mon) : []
+                    readonly property var shown: more ? sizes : sizes.filter(o => o.now || o.best || o.fits).slice(0, 7)
+                    Component.onCompleted: if (win.page === "pantalla") Monitors.refresh()
+                    Connections { target: win; function onPageChanged() { if (win.page === "pantalla") Monitors.refresh() } }
+                    Column {
+                        id: scrCol
+                        x: Theme.space4; y: Theme.space4; width: parent.width - Theme.space4 * 2; spacing: Theme.space3
+                        MonitorMap { width: parent.width; current: scr.mon?.name ?? ""; onPicked: name => { scr.pick = name; scr.more = false } }
+                        Txt { width: parent.width; text: "Resolución"; font.weight: Font.DemiBold }
+                        Flow {
+                            width: parent.width; spacing: Theme.space2
+                            Repeater {
+                                model: scr.shown
+                                GlassButton {
+                                    required property var modelData
+                                    text: modelData.w + " × " + modelData.h + (modelData.best ? " · recomendada" : ""); accent: modelData.now
+                                    onClicked: Monitors.setSize(scr.mon.name, modelData.w, modelData.h)
+                                }
+                            }
+                            GlassButton { visible: scr.more || scr.shown.length < scr.sizes.length; text: scr.more ? "Ver menos" : "Ver todas"; onClicked: scr.more = !scr.more }
                         }
-                        Column {
-                            anchors.verticalCenter: parent.verticalCenter
-                            Txt { text: "Así se verán los textos"; font.weight: Font.DemiBold; font.pixelSize: 14 * Prefs.scale
-                                  Behavior on font.pixelSize { NumberAnimation { duration: Motion.fast } } }
-                            Txt { text: "Ventanas, menús y la barra crecen igual"; color: Theme.textSecondary; font.pixelSize: 12 * Prefs.scale
-                                  Behavior on font.pixelSize { NumberAnimation { duration: Motion.fast } } }
+                        Txt { visible: hzFlow.visible; width: parent.width; text: "Fluidez"; font.weight: Font.DemiBold }
+                        Flow {
+                            id: hzFlow
+                            readonly property var rates: scr.mon ? Monitors.rates(scr.mon) : []
+                            visible: rates.length > 1
+                            width: parent.width; spacing: Theme.space2
+                            Repeater {
+                                model: hzFlow.rates
+                                GlassButton {
+                                    required property real modelData
+                                    text: Math.round(modelData) + " Hz"; accent: Math.round(scr.mon?.refreshRate ?? 0) === Math.round(modelData)
+                                    onClicked: Monitors.setMode(scr.mon.name, scr.mon.width, scr.mon.height, modelData)
+                                }
+                            }
+                        }
+                        Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; wrapMode: Text.WordWrap; maximumLineCount: 2
+                              text: hzFlow.visible ? "Más Hz se ve más fluido. Si algo no se ve bien, vuelve solo a los 15 segundos." : "Si algo no se ve bien, vuelve solo a los 15 segundos." }
+                    }
+                }
+                Label { text: "Tamaño de todo" }
+                Row {
+                    id: sizeRow
+                    width: parent.width; spacing: Theme.space3
+                    Repeater {
+                        model: [[1, "Normal"], [1.25, "Grande"], [1.5, "Muy grande"], [2, "Enorme"]]
+                        Rectangle {
+                            id: sz
+                            required property var modelData
+                            readonly property bool on: Prefs.scale === modelData[0]
+                            width: (sizeRow.width - sizeRow.spacing * 3) / 4; height: 112; radius: Theme.radiusMd
+                            color: on ? Theme.tonalContainer : szA.containsMouse ? Theme.tonalContainerHover : Theme.cardFill
+                            border.width: 1; border.color: on ? Qt.alpha(Theme.accentPurple, 0.55) : Theme.innerBorder
+                            Behavior on color { ColorAnimation { duration: Motion.fast } }
+                            Txt { anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.top; verticalCenterOffset: 40 } width: implicitWidth; text: "Aa"; font.pixelSize: 20 * sz.modelData[0]; font.weight: Font.DemiBold }
+                            Txt { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: Theme.space3 } horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
+                                  text: sz.modelData[1] + " · " + sz.modelData[0] * 100 + " %"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+                            MouseArea { id: szA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Prefs.tryScale(sz.modelData[0]) }
+                            KeyArea { name: "Tamaño " + sz.modelData[1]; role: Accessible.RadioButton; checked: sz.on; onActivated: Prefs.tryScale(sz.modelData[0]) }
                         }
                     }
                 }
-                Txt { width: parent.width; text: "En pantallas chicas o 4K, 125 % o 150 % se leen mejor."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
+                Txt { width: parent.width; text: "Crecen a la vez los textos, las ventanas y la barra. En pantallas chicas o 4K, Grande o Muy grande se leen mejor."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
+                Label { text: SystemStatus.hasBacklight ? "Brillo y luz nocturna" : "Luz nocturna" }
                 SliderRow { visible: SystemStatus.hasBacklight; title: "Brillo"; value: SystemStatus.brightness * 100; from: 5; to: 100; suffix: " %"; onMoved: v => SystemStatus.setBrightness(v / 100) }
                 ToggleRow { title: "Luz nocturna"; sub: "Tonos cálidos que cansan menos la vista de noche"; checked: SystemStatus.nightLight; onToggled: on => SystemStatus.setNightLight(on) }
+                SliderRow { visible: SystemStatus.nightLight || Prefs.autoNightLight; title: "Calidez"; minLabel: "Suave"; maxLabel: "Fuerte"
+                            value: 5500 - Prefs.nightTemp; from: 0; to: 3000; onMoved: v => Prefs.set("nightTemp", 5500 - Math.round(v / 100) * 100) }
                 ToggleRow { title: "Luz nocturna automática"; sub: Sun.times ? "Se enciende al anochecer y se apaga al amanecer" : "Se enciende a las 20:00 y se apaga a las 7:00"; checked: Prefs.autoNightLight; onToggled: on => Prefs.set("autoNightLight", on) }
                 ToggleRow { visible: Prefs.autoDark || Prefs.autoNightLight; title: "Según el sol"; sub: Sun.label ? "Hoy " + Sun.label : "Usa el amanecer y el atardecer de tu zona, según tu conexión"; checked: Prefs.sunSchedule; onToggled: on => Prefs.set("sunSchedule", on) }
 
                 // varios monitores: nwg-displays para ordenarlos; AnuraOS recuerda la disposición de cada combinación
                 Item { width: 1; height: Theme.space2 }
-                Label { text: "Monitores" }
+                Label { text: "Varios monitores" }
                 Rectangle {
                     id: monCard
                     width: parent.width; height: monCol.implicitHeight + Theme.space4 * 2; radius: Theme.radiusMd; color: Theme.cardFill
@@ -2019,21 +2081,21 @@ AppWindow {
                             Column {
                                 id: monTxt
                                 x: 32; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 32 - ordenar.width - Theme.space3
-                                Txt { width: parent.width; text: "Posición y resolución"; font.weight: Font.DemiBold }
+                                Txt { width: parent.width; text: "Ordenar los monitores"; font.weight: Font.DemiBold }
                                 Txt { width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 3; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
-                                      text: "Cuál va a la izquierda, su resolución y sus Hz. AnuraOS lo recuerda y lo vuelve a poner cuando conectas los mismos monitores." }
+                                      text: "Cuál va a la izquierda, o que muestren lo mismo. AnuraOS lo recuerda y lo vuelve a poner cuando conectas los mismos." }
                             }
                             GlassButton { id: ordenar; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: "Ajustar"; themeIcon: "preferences-desktop-display-symbolic"
                                 onClicked: { Quickshell.execDetached(["nwg-displays"]); Overlays.close() } }
                         }
                         Repeater {
-                            model: monCard.profiles
+                            model: monCard.profiles.length > 1 || Monitors.list.length > 1 ? monCard.profiles : []     // con una sola no dice nada
                             Rectangle {
                                 id: monRow
                                 required property var modelData
                                 width: monCol.width; height: 40; radius: Theme.radiusSm; color: Theme.surfaceHigh
                                 Txt { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 130
-                                      text: monRow.modelData.monitores.join(" + ") || "Monitor"; elide: Text.ElideRight; font.pixelSize: Theme.labelSize + 1 }
+                                      text: monRow.modelData.monitores.map(n => /^(eDP|LVDS|DSI)/.test(n) ? "Pantalla del equipo" : /^[A-Za-z-]+-\d+$/.test(n) ? "Pantalla" : n).join(" + ") || "Pantalla"; elide: Text.ElideRight; font.pixelSize: Theme.labelSize + 1 }
                                 Txt { visible: monRow.modelData.actual; anchors.right: delMon.left; anchors.rightMargin: Theme.space3; anchors.verticalCenter: parent.verticalCenter
                                       width: implicitWidth; text: "En uso"; color: Theme.accentPurple; font.pixelSize: Theme.labelSize; font.weight: Font.DemiBold }
                                 Txt {

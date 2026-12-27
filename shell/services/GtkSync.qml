@@ -18,8 +18,16 @@ Singleton {
         if (sync.running) { _again = true; return }
         const dark = Theme.isDark
         sync.command = ["sh", "-c", `
-dark="$1"; lay="$2"; cur="$4"; txt="$5"
+dark="$1"; lay="$2"; cur="$4"; txt="$5"; sol="$6"
 if [ "$dark" = 1 ]; then gtk=adw-gtk3-dark; esq=prefer-dark; ico=WhiteSur-dark; else gtk=adw-gtk3; esq=prefer-light; ico=WhiteSur-light; fi
+# Sin blur (Modo Ligero, Modo Juego, estilo sólido) las ventanas de estas apps van sólidas: si no, se leía la de atrás.
+# GTK relee el tema con la app abierta, pero no su gtk.css: por eso es un tema que hereda el de siempre y tapa el fondo.
+if [ "$sol" = 1 ] && [ -e "/usr/share/themes/$gtk/gtk-3.0/gtk.css" ]; then
+    t="\${XDG_DATA_HOME:-$HOME/.local/share}/themes/anura-solido-\${gtk#adw-}"
+    mkdir -p "$t/gtk-3.0"
+    printf '@import url("file:///usr/share/themes/%s/gtk-3.0/gtk.css");\\nwindow.background { background-image: image(mix(@window_bg_color, #2f62c4, 0.09)); }\\n' "$gtk" > "$t/gtk-3.0/gtk.css"
+    gtk="\${t##*/}"
+fi
 if command -v gsettings >/dev/null; then
     gsettings set org.gnome.desktop.interface color-scheme "$esq"
     gsettings set org.gnome.desktop.interface gtk-theme "$gtk"
@@ -105,6 +113,13 @@ if head -1 "$k/kitty.conf" 2>/dev/null | grep -q '^# AnuraOS'; then
         o=/usr/share/anura-glass/kitty/$t-theme.auto.conf
         [ -e "$o" ] && [ ! -e "$k/$t-theme.auto.conf" ] && ln -sfn "$o" "$k/$t-theme.auto.conf"
     done
+    # la terminal también: relee su configuración con las ventanas abiertas
+    grep -q '^globinclude anura-solido' "$k/kitty.conf" || printf '\\n# sin blur, fondo sólido (lo escribe AnuraOS)\\nglobinclude anura-solido*.conf\\n' >> "$k/kitty.conf"
+    s="$k/anura-solido.conf"; antes=0; [ -e "$s" ] && antes=1
+    if [ "$sol" != "$antes" ]; then
+        if [ "$sol" = 1 ]; then echo 'background_opacity 1' > "$s"; else rm -f "$s"; fi
+        pkill -USR1 -x kitty
+    fi
 fi
 # apps Qt: estilo Fusion con la paleta Zafiro y el acento (qt6ct, paleta propia). Kvantum sin formas
 # propias pintaba las ventanas en gris y no respetaba los colores; Fusion usa cada color tal cual.
@@ -170,7 +185,7 @@ PY
 # las apps de KDE abiertas cambian al momento
 gdbus emit --session --object-path /KGlobalSettings --signal org.kde.KGlobalSettings.notifyChange 0 0 2>/dev/null
 `, "gtk", dark ? "1" : "0", Prefs.windowButtons === "derecha" ? "appmenu:minimize,maximize,close" : "close,minimize,maximize:",
-   Theme.accentPurple.toString().slice(1, 7), String(Prefs.cursorSize), String(Prefs.appText)]    // sin «#»: la paleta Qt lo quiere en #AARRGGBB
+   Theme.accentPurple.toString().slice(1, 7), String(Prefs.cursorSize), String(Prefs.appText), Prefs.solid ? "1" : "0"]    // sin «#»: la paleta Qt lo quiere en #AARRGGBB
         sync.running = true
     }
     property bool _dark: Theme.isDark
@@ -181,7 +196,7 @@ gdbus emit --session --object-path /KGlobalSettings --signal org.kde.KGlobalSett
     Timer { id: applyLater; interval: 400; onTriggered: root.apply() }
     property string _lay: Prefs.windowButtons
     on_LayChanged: apply()
-    readonly property string _see: Prefs.cursorSize + " " + Prefs.appText
+    readonly property string _see: Prefs.cursorSize + " " + Prefs.appText + " " + Prefs.solid
     on_SeeChanged: apply()
     Component.onCompleted: apply()
 }

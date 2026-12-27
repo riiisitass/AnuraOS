@@ -28,6 +28,7 @@ singleton AppNames 1.0 AppNames.qml
 singleton AppProc 1.0 AppProc.qml
 singleton Shortcuts 1.0 Shortcuts.qml
 singleton Privacy 1.0 Privacy.qml
+singleton Monitors 1.0 Monitors.qml
 singleton Fusion 1.0 Fusion.qml
 singleton VideoWall 1.0 VideoWall.qml
 singleton Sun 1.0 Sun.qml

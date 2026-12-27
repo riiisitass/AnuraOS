@@ -41,6 +41,7 @@ Singleton {
     property var mutedSounds: []                 // sonidos apagados uno por uno: aviso, captura, conectado…
     property bool systemSounds: true              // toques breves: captura, USB, papelera, Modo Juego
     property bool autoDark: false                 // modo oscuro de 19:00 a 7:00, claro de día
+    property int nightTemp: 4000              // luz nocturna: menos es más cálida (2500 a 5500 K)
     property bool autoNightLight: false
     property bool sunSchedule: false              // los dos anteriores, con el amanecer y el atardecer reales (Sun.qml)
     property string weatherCity: ""               // ciudad del clima («Concepción, Chile»); vacía = por la conexión
@@ -140,7 +141,7 @@ Singleton {
     property bool askWithQuestion: true       // «?» en el lanzador pregunta a Ribbit
 
     readonly property string path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/anura/prefs.json"
-    readonly property var keys: ["ribbitDance", "ribbitHistory", "cmdAutoClose", "depthAlways", "lockX", "lockY", "lockScale", "ccTiles", "glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "autoHideWidgets", "widgetLayout", "sound", "displayName", "userPhoto", "rounding", "gaps", "profile", "dimInactive", "gameFreeze", "gameFocus", "gameOtherHz", "lockMinutes", "lockClock", "lockWeight", "lockBright", "lockGlass", "lockTall", "lockTone", "lockShortDate", "lockNotifs", "lockAlbum", "lockClassic", "clockDepth", "unlockAnim", "lockWater", "systemSounds", "soundVolume", "mutedSounds", "showActiveApp", "showTrash", "dockTrash", "snapGrid", "showDesktopFiles", "clockSeconds", "clock12h", "batteryPercent", "barPerf", "autoGameMode", "mangohud", "gameSummary", "replay", "gameFsr", "protonWayland", "chargeLimit", "doNotDisturb", "launches", "hiddenApps", "emojiTone", "iconOrder", "iconPos", "superLauncher", "askWithQuestion", "windowButtons", "tiling", "mutedApps", "quietNights", "quietFrom", "quietTo", "phone", "autoDark", "autoNightLight", "sunSchedule", "sunTimes", "weatherCity", "wallRotate", "kbLayout", "superAlt", "mouseSpeed", "mouseFlat", "naturalScroll", "highContrast", "lessMotion", "appText", "wheelSpeed", "leftHanded", "cursorSize", "touchPause", "touchNatural", "tapClick", "repeatRate", "repeatDelay", "scale", "hotCorner", "dockAutoHide", "dockSize", "trashAutoClean", "screenOffMinutes", "suspendMinutes", "keyOverrides", "customKeys"]
+    readonly property var keys: ["ribbitDance", "ribbitHistory", "cmdAutoClose", "depthAlways", "lockX", "lockY", "lockScale", "ccTiles", "glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "autoHideWidgets", "widgetLayout", "sound", "displayName", "userPhoto", "rounding", "gaps", "profile", "dimInactive", "gameFreeze", "gameFocus", "gameOtherHz", "lockMinutes", "lockClock", "lockWeight", "lockBright", "lockGlass", "lockTall", "lockTone", "lockShortDate", "lockNotifs", "lockAlbum", "lockClassic", "clockDepth", "unlockAnim", "lockWater", "systemSounds", "soundVolume", "mutedSounds", "showActiveApp", "showTrash", "dockTrash", "snapGrid", "showDesktopFiles", "clockSeconds", "clock12h", "batteryPercent", "barPerf", "autoGameMode", "mangohud", "gameSummary", "replay", "gameFsr", "protonWayland", "chargeLimit", "doNotDisturb", "launches", "hiddenApps", "emojiTone", "iconOrder", "iconPos", "superLauncher", "askWithQuestion", "windowButtons", "tiling", "mutedApps", "quietNights", "quietFrom", "quietTo", "phone", "autoDark", "autoNightLight", "nightTemp", "sunSchedule", "sunTimes", "weatherCity", "wallRotate", "kbLayout", "superAlt", "mouseSpeed", "mouseFlat", "naturalScroll", "highContrast", "lessMotion", "appText", "wheelSpeed", "leftHanded", "cursorSize", "touchPause", "touchNatural", "tapClick", "repeatRate", "repeatDelay", "scale", "hotCorner", "dockAutoHide", "dockSize", "trashAutoClean", "screenOffMinutes", "suspendMinutes", "keyOverrides", "customKeys"]
     // solo estas cambian Hyprland: las demás no mandan un hyprctl cada vez
     readonly property var visualKeys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "rounding", "gaps", "dimInactive", "windowButtons", "tiling", "kbLayout", "superAlt", "mouseSpeed", "mouseFlat", "naturalScroll", "lessMotion", "wheelSpeed", "leftHanded", "cursorSize", "touchPause", "touchNatural", "tapClick", "repeatRate", "repeatDelay", "scale"]
     property bool _loaded: false
@@ -258,17 +259,19 @@ Singleton {
 
     // barra de las ventanas (hyprbars) y sombra al tono del modo: de día un plano niebla con tinta
     // #11151E y una sombra suave para que las ventanas blancas floten limpias sobre el fondo claro
+    // sin blur nada debe transparentarse: el shell, las barras de ventana, la terminal y Archivos (GtkSync) pasan a sólidos
+    readonly property bool solid: glass === "solido" || highContrast || lightMode || SystemStatus.gameMode
+    onSolidChanged: retone()
+    function retone() { if (_loaded) Quickshell.execDetached(["hyprctl", "dispatch", "function() if hl.plugin.hyprbars then hl.config({ plugin = { hyprbars = { " + toneLua() + " end end"]) }
     function toneLua() {
-        return "bar_color = '" + (Theme.isDark ? "rgba(111318cc)" : "rgba(eaeff7dc)") + "', ['col.text'] = '" + (Theme.isDark ? "rgb(f2f4f8)" : "rgb(11151e)") + "' } } }) "
+        return "bar_color = '" + (Theme.isDark ? (solid ? "rgba(111318ff)" : "rgba(111318cc)") : solid ? "rgba(eaeff7ff)" : "rgba(eaeff7dc)") + "', ['col.text'] = '" + (Theme.isDark ? "rgb(f2f4f8)" : "rgb(11151e)") + "' } } }) "
             + "hl.config({ decoration = { shadow = { color = '" + (Theme.isDark ? "rgba(00000048)" : "rgba(11151e1a)") + "' } } }) "
             // hyprbars guarda el título ya dibujado: con esta regla por ventana lo repinta en las ventanas abiertas
             + "hl.window_rule({ name = 'anura-titulo', match = { class = '.*' }, ['hyprbars:title_color'] = '" + (Theme.isDark ? "rgb(f2f4f8)" : "rgb(11151e)") + "' })"
     }
     Connections {
         target: Theme
-        function onIsDarkChanged() {
-            if (root._loaded) Quickshell.execDetached(["hyprctl", "dispatch", "function() if hl.plugin.hyprbars then hl.config({ plugin = { hyprbars = { " + root.toneLua() + " end end"])
-        }
+        function onIsDarkChanged() { root.retone() }
     }
     // Hyprland relee su configuración al guardar los monitores o al editar un .lua, y ahí volvía todo a fábrica
     // (teclado, mouse, desenfoque, tono de las barras) hasta la próxima sesión: se aplica otra vez lo elegido
@@ -281,7 +284,7 @@ Singleton {
     Binding { target: Theme; property: "highContrast"; value: root.highContrast }
     Binding {
         target: Theme; property: "glassOpacity"
-        value: root.glass === "solido" || root.highContrast || root.lightMode || SystemStatus.gameMode ? 0.3 : root.glass === "sutil" || root.glass === "intenso" ? -0.12 : 0
+        value: root.solid ? 0.3 : root.glass === "sutil" || root.glass === "intenso" ? -0.12 : 0
     }
     Timer { id: reapply; interval: 400; onTriggered: { root.apply(); SystemStatus.gameConfig() } }
     Connections {

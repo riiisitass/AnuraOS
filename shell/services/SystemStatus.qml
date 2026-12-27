@@ -347,8 +347,12 @@ Singleton {
     property bool nightLight: false
     function setNightLight(on) {
         nightLight = on
-        Quickshell.execDetached(["sh", "-c", on ? "pgrep -x hyprsunset >/dev/null || exec hyprsunset -t 4000" : "pkill -x hyprsunset"])
+        Quickshell.execDetached(["sh", "-c", on ? "pgrep -x hyprsunset >/dev/null || exec hyprsunset -t " + Prefs.nightTemp : "pkill -x hyprsunset"])
     }
+    // la calidez se ve mientras se arrastra
+    property int _temp: Prefs.nightTemp
+    on_TempChanged: if (nightLight) tempSend.restart()
+    Timer { id: tempSend; interval: 90; onTriggered: Quickshell.execDetached(["hyprctl", "hyprsunset", "temperature", String(Prefs.nightTemp)]) }
     // ── Grabación de pantalla (wf-recorder) ──
     // Vive aquí y no en el centro de control: ese panel se libera al cerrarse y perdía el estado
     // (la grabación seguía y no había cómo detenerla).

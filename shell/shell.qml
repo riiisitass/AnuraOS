@@ -131,7 +131,7 @@ ShellRoot {
             } }
     }
     LazyLoader {
-        active: Prefs.scaleSecs > 0
+        active: Prefs.scaleSecs > 0 || Monitors.secs > 0
         onActiveChanged: if (!active) Qt.callLater(gc)
         ScaleConfirm { screen: Quickshell.screens[0] }
     }
