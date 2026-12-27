@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import Quickshell.Services.Pipewire
 import "../../theme"
 import "../../components"
@@ -49,7 +50,7 @@ PopoverCard {
     // toma la última que tuvo el foco
     property var front: ({})
     property bool sure: false         // ya se pidió cerrar una vez: el segundo clic lo hace
-    Timer { interval: 4000; running: pop.sure; onTriggered: pop.sure = false }
+    Timer { interval: 7000; running: pop.sure; onTriggered: pop.sure = false }
     Process {
         id: frontProc
         command: ["sh", "-c", "hyprctl clients -j | jq -c 'map(select(.mapped and .focusHistoryID == 0)) | .[0] // {} | {a: .address, t: .title, c: .class}'"]
@@ -66,11 +67,92 @@ PopoverCard {
     }
     function label(n) { const p = n.properties || {}; return p["application.name"] || n.description || n.name }
 
+    readonly property bool hudReady: Quickshell.env("MANGOHUD") === "1"      // se carga al entrar a la sesión
+    readonly property string frontName: AppProc.title(DesktopEntries.heuristicLookup(front.c || ""), front.c) || front.t || front.c || ""
+    readonly property int hz: Math.round(Hyprland.focusedMonitor?.lastIpcObject?.refreshRate ?? 60)
+
+    // qué se está jugando y hace cuánto
+    Item {
+        visible: !!pop.front.a
+        width: pop.cardWidth - Theme.space4 * 2; height: 44
+        Icon { id: fi; anchors.verticalCenter: parent.verticalCenter; size: 40; themeName: DesktopEntries.heuristicLookup(pop.front.c || "")?.icon || "applications-games" }
+        Column {
+            anchors { left: fi.right; leftMargin: Theme.space3; right: parent.right; verticalCenter: parent.verticalCenter }
+            Txt { width: parent.width; text: pop.frontName; font.weight: Font.DemiBold; elide: Text.ElideRight }
+            Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; elide: Text.ElideRight
+                  text: GameWatch.since > 0 ? "Jugando hace " + GameWatch.played(Math.max(1, Math.floor((Clock.now.getTime() - GameWatch.since) / 60000))) : SystemStatus.gameMode ? "Con Modo Juego" : "Ventana abierta" }
+        }
+    }
+
+    // cómo va el equipo: se mide solo con el panel a la vista
+    Row {
+        id: meters
+        width: pop.cardWidth - Theme.space4 * 2; spacing: Theme.space2
+        readonly property var list: [["Procesador", SystemStatus.cpu, SystemStatus.cpuTemp > 0 ? SystemStatus.cpuTemp + " °C" : "", SystemStatus.cpuTemp]]
+            .concat(SystemStatus.hasGpu ? [["Gráfica", SystemStatus.gpu, SystemStatus.gpuTemp > 0 ? SystemStatus.gpuTemp + " °C" : "", SystemStatus.gpuTemp]] : [])
+            .concat([["Memoria", SystemStatus.ram, SystemStatus.ramUsedGb.toFixed(1).replace(".", ",") + " GB", 0]])
+        Repeater {
+            model: meters.list.length
+            Rectangle {
+                id: met
+                required property int index
+                readonly property var d: meters.list[index] ?? ["", 0, "", 0]
+                width: (meters.width - meters.spacing * (meters.list.length - 1)) / meters.list.length; height: 60
+                radius: Theme.radiusMd; color: Theme.surfaceHigh
+                RingMeter {
+                    id: ring
+                    x: Theme.space2 + 2; anchors.verticalCenter: parent.verticalCenter; size: 38; line: 3
+                    value: met.d[1]; label: Math.round(met.d[1] * 100)
+                    tint: met.d[3] > 85 || met.d[1] > 0.95 ? Theme.error : met.d[3] > 70 || met.d[1] > 0.85 ? Theme.warning : Theme.accentCyan
+                }
+                Column {
+                    anchors { left: ring.right; leftMargin: Theme.space2; right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
+                    Txt { width: parent.width; text: met.d[0]; font.pixelSize: Theme.labelSize + 1; font.weight: Font.Medium; elide: Text.ElideRight }
+                    Txt { width: parent.width; text: met.d[2] || "en uso"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; font.features: { "tnum": 1 } }
+                }
+            }
+        }
+    }
+
+    // lo que se busca a mitad de una partida, sin salir de ella
+    Row {
+        id: quick
+        width: pop.cardWidth - Theme.space4 * 2; spacing: Theme.space2
+        component Act: Rectangle {
+            id: act
+            property string icon: ""
+            property string text: ""
+            property bool on: false
+            property bool hot: false          // grabando
+            signal picked()
+            width: (quick.width - quick.spacing * 3) / 4; height: 68; radius: Theme.radiusMd
+            color: on ? Theme.tonalContainer : actTap.pressed ? Theme.pressTint : actHover.hovered ? Theme.surfaceHighest : Theme.surfaceHigh
+            opacity: enabled ? 1 : 0.45
+            Behavior on color { ColorAnimation { duration: Motion.fast } }
+            Column {
+                anchors.centerIn: parent; width: parent.width - 8; spacing: 6
+                Icon { anchors.horizontalCenter: parent.horizontalCenter; themeName: act.icon; size: 20; tinted: true; color: act.hot ? Theme.error : act.on ? Theme.inkOnTonal : Theme.textPrimary }
+                Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: act.text; font.pixelSize: Theme.labelSize; color: act.on ? Theme.inkOnTonal : Theme.textPrimary; elide: Text.ElideRight }
+            }
+            HoverHandler { id: actHover; cursorShape: Qt.PointingHandCursor }
+            TapHandler { id: actTap; onTapped: act.picked() }
+            KeyArea { name: act.text; onActivated: act.picked() }
+        }
+        Act { icon: "camera-photo-symbolic"; text: "Capturar"; onPicked: Overlays.capture() }
+        Act { icon: SystemStatus.recording ? "media-playback-stop-symbolic" : "media-record-symbolic"; text: SystemStatus.recording ? "Detener" : "Grabar"; hot: true; on: SystemStatus.recording
+              onPicked: { Overlays.close(); SystemStatus.toggleRecord() } }
+        // apagada: la enciende; encendida: guarda lo que acaba de pasar
+        Act { icon: "document-save-symbolic"; text: SystemStatus.replayActive ? "Guardar 30 s" : "Repetición"
+              onPicked: if (SystemStatus.replayActive) { Overlays.close(); SystemStatus.saveReplay() } else Prefs.set("replay", true) }
+        Act { enabled: SystemStatus.hasMic; icon: SystemStatus.micMuted ? "microphone-sensitivity-muted-symbolic" : "audio-input-microphone-symbolic"
+              text: !SystemStatus.hasMic ? "Sin micrófono" : SystemStatus.micMuted ? "Mic apagado" : "Micrófono"; on: SystemStatus.hasMic && !SystemStatus.micMuted; onPicked: SystemStatus.toggleMic() }
+    }
+
     // interruptores
     Repeater {
         model: [
             { t: "Modo Juego", s: "Quita efectos y avisos, y Ribbit deja libre su memoria", on: () => SystemStatus.gameMode, set: v => SystemStatus.setGameMode(v) },
-            { t: "FPS en pantalla", s: "Cierra sesión y vuelve a entrar para verlos en tus juegos", on: () => Prefs.mangohud,
+            { t: "FPS en pantalla", s: Prefs.mangohud && !pop.hudReady ? "Cierra sesión y vuelve a entrar para verlos en tus juegos" : Prefs.mangohud ? "Mayús derecho + F12 los oculta o los muestra" : "Cuántos cuadros por segundo da el juego, en una esquina", on: () => Prefs.mangohud,
               set: v => { Prefs.set("mangohud", v); Quickshell.execDetached(["sh", "-c", 'd="${XDG_CONFIG_HOME:-$HOME/.config}/environment.d"; mkdir -p "$d"; if [ "$1" = 1 ]; then printf "MANGOHUD=1\\n" > "$d/90-anura-mangohud.conf"; else rm -f "$d/90-anura-mangohud.conf"; fi', "mangohud", v ? "1" : "0"]) } }
         ]
         Rectangle {
@@ -93,14 +175,20 @@ PopoverCard {
         }
     }
 
-    // límite de FPS
-    Txt { width: parent.width; text: "Máximo de FPS"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
-    SegTabs {
-        readonly property var steps: [60, 120, 144, 0]
-        width: parent.width
-        model: ["60", "120", "144", "Sin límite"]
-        current: steps.indexOf(pop.fpsLimit)
-        onPicked: i => pop.setLimit(steps[i])
+    // límite de FPS: lo aplica MangoHud, así que sin «FPS en pantalla» no haría nada y se dice
+    Column {
+        width: parent.width; spacing: Theme.space2
+        Txt { width: parent.width; text: limits.enabled ? "Máximo de FPS" : "Máximo de FPS · enciende «FPS en pantalla» para usarlo"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+        SegTabs {
+            id: limits
+            // el tope de tu pantalla entra en la lista si no es uno de los de siempre (75, 165, 240…)
+            readonly property var steps: [60, 120, 144, 0].includes(pop.hz) || pop.hz < 70 ? [60, 120, 144, 0] : pop.hz < 120 ? [60, pop.hz, 120, 0] : [60, 120, pop.hz, 0]
+            width: parent.width
+            enabled: Prefs.mangohud || pop.hudReady; opacity: enabled ? 1 : 0.45
+            model: steps.map(n => n ? String(n) : "Sin límite")
+            current: steps.indexOf(pop.fpsLimit)
+            onPicked: i => pop.setLimit(steps[i])
+        }
     }
 
     // volumen por app: bajar el juego y subir a los amigos sin salir de la partida
@@ -130,7 +218,7 @@ PopoverCard {
         danger: true
         themeIcon: "process-stop-symbolic"
         // el nombre de la app; los juegos no suelen tener uno y se usa el título de su ventana
-        readonly property string what: { const t = DesktopEntries.heuristicLookup(pop.front.c || "")?.name || pop.front.t || pop.front.c || "la ventana"; return t.length > 28 ? t.slice(0, 27) + "…" : t }
+        readonly property string what: { const t = pop.frontName || "la ventana"; return t.length > 28 ? t.slice(0, 27) + "…" : t }
         text: pop.sure ? "Se pierde lo no guardado. ¿Cerrar?" : "Forzar el cierre de «" + what + "»"
         onClicked: {
             if (!pop.sure) { pop.sure = true; return }

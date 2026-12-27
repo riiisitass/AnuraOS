@@ -561,7 +561,7 @@ Singleton {
     property real ramTotalGb: 0
     property var _cpuPrev: null
     // solo se mide CPU/RAM mientras alguien lo muestra
-    readonly property bool sampling: Overlays.active === "dashboard" || Desk.has("perf") || Prefs.barPerf
+    readonly property bool sampling: Overlays.active === "dashboard" || Overlays.active === "gamepanel" || Desk.has("perf") || Prefs.barPerf
     onSamplingChanged: if (sampling) { upFile.reload(); statFile.reload(); memFile.reload(); if (!extra.running) extra.running = true }
     Timer {
         interval: 60000; repeat: true; triggeredOnStart: true
@@ -569,7 +569,7 @@ Singleton {
         onTriggered: upFile.reload()
     }
     Timer {
-        interval: Overlays.active === "dashboard" || Desk.has("perf") ? 2000 : 4000     // solo la barra a la vista: basta con la mitad
+        interval: Overlays.active === "dashboard" || Overlays.active === "gamepanel" || Desk.has("perf") ? 2000 : 4000     // solo la barra a la vista: basta con la mitad
         repeat: true; triggeredOnStart: true
         running: root.sampling
         onTriggered: { root._tick++; statFile.reload(); memFile.reload(); if (!extra.running) extra.running = true }
@@ -641,7 +641,7 @@ Singleton {
     // (preguntarle la despierta y anula el ahorro RTD3 del portátil).
     // nvidia-smi cada 2 s solo con la gráfica a la vista o jugando; si no, cada 30 s: preguntarle seguido no la deja dormir
     property int _tick: 0
-    readonly property bool _askGpu: Overlays.active === "dashboard" || Desk.has("perf") || gameMode || _tick % 15 === 0
+    readonly property bool _askGpu: Overlays.active === "dashboard" || Overlays.active === "gamepanel" || Desk.has("perf") || gameMode || _tick % 15 === 0
     Process {
         id: extra
         command: ["sh", "-c", `

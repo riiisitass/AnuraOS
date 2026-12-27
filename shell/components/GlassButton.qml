@@ -74,7 +74,7 @@ Item {
             text: root.text
             width: implicitWidth
             font.weight: Font.Medium
-            color: root.primary ? "white" : root.accent ? Theme.inkOnTonal : root.danger ? Theme.error : Theme.textPrimary
+            color: root.primary ? "white" : root.accent ? Theme.inkOnTonal : root.danger ? Theme.errorInk : Theme.textPrimary
         }
     }
 

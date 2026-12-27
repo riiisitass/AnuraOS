@@ -116,6 +116,7 @@ QtObject {
 
     // ── Semánticos ──────────────────────────────────────────
     readonly property color success: "#10B981"
+    readonly property color errorInk: isDark ? "#FF8A8A" : "#B42318"     // para texto: el rojo puro cansa y se lee poco
     readonly property color warning: "#F59E0B"
     readonly property color warningInk: isDark ? "#F59E0B" : "#8A5200"     // para texto: el ámbar no se lee sobre fondo claro
     readonly property color error:   "#EF4444"

@@ -13,6 +13,7 @@ Singleton {
     id: root
     property bool _auto: false        // lo encendió este servicio
     property bool _seen: false        // ya se atendió el juego abierto: si el usuario apaga el modo, no se insiste
+    readonly property double since: _since
     property double _since: 0         // cuándo empezó la partida y cómo se llama su ventana (resumen al cerrar)
     property string _game: ""
     property bool coresUseful: false  // procesador híbrido o de dos bloques: vale la pena repartir núcleos
