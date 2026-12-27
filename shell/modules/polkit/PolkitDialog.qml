@@ -1,12 +1,13 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Polkit
 import "../../theme"
 import "../../components"
 import "../../services"
 
 // Autenticación requerida (Figma Frame 22): el shell es el agente de Polkit.
-// Candado con gradiente, mensaje de la app, la cuenta, campo de contraseña con
+// La foto de la cuenta con un candado, para qué se pide, campo de contraseña con
 // ojo para mostrarla, Cancelar y Autenticar. Si la contraseña falla, avisa y
 // deja reintentar. El agente vive siempre; el cuadro se crea al pedir la contraseña y se suelta después.
 Scope {
@@ -29,22 +30,42 @@ Scope {
     // hay nada que pedir, y el cuadro se quedaba en pantalla con la contraseña escrita
     onFlowChanged: if (!flow) { pass.text = ""; if (Overlays.active === "polkit") Overlays.close() }
     property bool reveal: false
+    property bool busy: false            // comprobando la contraseña
+    property bool caps: false
+    readonly property string who: flow?.selectedIdentity?.displayName ?? (Quickshell.env("USER") || "root")
+    readonly property bool isMe: who === Quickshell.env("USER") || (flow?.selectedIdentity?.string ?? "").endsWith(":" + Quickshell.env("USER"))
+    // para qué se pide, en palabras simples. Una orden se muestra siempre con su ruta: es lo que se va a permitir
+    function reason(m) {
+        const run = m.match(/^Authentication is needed to run [`'"](.+)['"] as (?:the super user|user (.+))$/)
+        if (run) return "Para ejecutar " + run[1] + (run[2] ? " como " + run[2] : " como administrador")
+        const es = m.match(/^Se (?:requiere|necesita) (?:autenticación|autenticarse|tu contraseña) para (?:para )?(.+)$/i)
+        if (es) return "Para " + es[1]
+        return m || "Una aplicación quiere hacer cambios en el equipo"
+    }
+    function checkCaps() { capsLater.restart() }
+    onShownChanged: if (shown) checkCaps()
+    Timer { id: capsLater; interval: 80; onTriggered: capsProc.running = true }
+    Process {
+        id: capsProc
+        command: ["hyprctl", "devices", "-j"]
+        stdout: StdioCollector { onStreamFinished: { try { win.caps = (JSON.parse(text).keyboards || []).some(k => k.main && k.capsLock) } catch (e) { /* solo falta el aviso */ } } }
+    }
     property bool wrong: false           // la última clave no era: PAM no siempre lo dice y el campo solo se vaciaba
 
     Connections {
         target: agent
-        function onAuthenticationRequestStarted() { win.reveal = false; win.wrong = false; pass.text = "" }
+        function onAuthenticationRequestStarted() { win.reveal = false; win.wrong = false; win.busy = false; pass.text = ""; win.checkCaps() }
     }
     Connections {
         target: win.flow
         ignoreUnknownSignals: true
         function onAuthenticationSucceeded() { if (Overlays.active === "polkit") Overlays.close() }
         function onAuthenticationRequestCancelled() { if (Overlays.active === "polkit") Overlays.close() }
-        function onAuthenticationFailed() { pass.text = ""; win.wrong = true; shake.restart() }
-        function onIsResponseRequiredChanged() { if (win.flow && win.flow.isResponseRequired) pass.forceActiveFocus() }
+        function onAuthenticationFailed() { pass.text = ""; win.busy = false; win.wrong = true; shake.restart() }
+        function onIsResponseRequiredChanged() { if (win.flow && win.flow.isResponseRequired) { win.busy = false; pass.forceActiveFocus() } }
     }
 
-    function submit() { if (flow && pass.text !== "") { flow.submit(pass.text) } }
+    function submit() { if (flow && pass.text !== "" && !busy) { busy = true; wrong = false; flow.submit(pass.text) } }
 
     Rectangle { anchors.fill: parent; color: Theme.modalVeil }
 
@@ -77,50 +98,34 @@ Scope {
             width: card.width - Theme.space6 * 2
             spacing: Theme.space4
 
-            Rectangle {
+            // de quién es la contraseña: su foto (o el símbolo de AnuraOS) con un candado
+            Item {
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: 72; height: 72; radius: 20
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: Theme.accentPurple }
-                    GradientStop { position: 1.0; color: Theme.accentPurple }
+                width: 76; height: 76
+                UserFace { visible: win.isMe; size: 76 }
+                Rectangle {
+                    visible: !win.isMe
+                    anchors.fill: parent; radius: width / 2; color: Theme.accentSolid
+                    Icon { anchors.centerIn: parent; themeName: "avatar-default-symbolic"; size: 34; tinted: true; color: "white" }
                 }
-                Icon { anchors.centerIn: parent; themeName: "system-lock-screen-symbolic"; size: 30; color: "white" }
+                Rectangle {
+                    anchors { right: parent.right; bottom: parent.bottom; margins: -4 }
+                    width: 30; height: 30; radius: 15
+                    color: Theme.accentSolid; border.width: 3; border.color: Theme.surfaceHighest
+                    Icon { anchors.centerIn: parent; themeName: "system-lock-screen-symbolic"; size: 13; tinted: true; color: "white" }
+                }
             }
             Column {
                 width: parent.width
                 spacing: 4
-                Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Autenticación requerida"; font.pixelSize: Theme.titleSize; font.weight: Font.DemiBold }
+                Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: win.isMe ? "Escribe tu contraseña" : "Escribe la contraseña de " + win.who; font.pixelSize: Theme.titleSize; font.weight: Font.DemiBold }
                 Txt {
                     width: parent.width; horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap; maximumLineCount: 3
-                    text: win.flow?.message || "Una aplicación necesita privilegios de administrador"
+                    wrapMode: Text.Wrap; maximumLineCount: 4
+                    text: win.reason(win.flow?.message ?? "")
                     color: Theme.textSecondary
                 }
             }
-
-            // cuenta
-            Rectangle {
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: who.implicitWidth + 30 + Theme.space4 * 2
-                height: 40; radius: 20
-                color: Theme.surfaceHigh
-                border.width: 1; border.color: Theme.innerBorder
-                Rectangle {
-                    x: 6; anchors.verticalCenter: parent.verticalCenter
-                    width: 28; height: 28; radius: 14
-                    color: Theme.accentPurple
-                    AnuraLogo { anchors.centerIn: parent; size: 18; onAccent: true }
-                }
-                Txt {
-                    id: who
-                    x: 44; anchors.verticalCenter: parent.verticalCenter
-                    width: implicitWidth
-                    text: win.flow?.selectedIdentity?.displayName ?? (Quickshell.env("USER") || "root")
-                    font.weight: Font.Medium
-                }
-            }
-
             // contraseña
             Rectangle {
                 width: parent.width
@@ -141,6 +146,8 @@ Scope {
                     font.letterSpacing: win.reveal ? 0 : 2
                     clip: true
                     focus: win.open; activeFocusOnTab: true; Accessible.name: "Contraseña"; Accessible.passwordEdit: true
+                    readOnly: win.busy; opacity: win.busy ? 0.5 : 1
+                    Keys.onPressed: e => { if (e.key === Qt.Key_CapsLock) win.checkCaps(); e.accepted = false }
                     onAccepted: win.submit()
                     onTextEdited: win.wrong = false
                     Txt {
@@ -156,16 +163,18 @@ Scope {
                     id: eye
                     anchors { right: parent.right; rightMargin: Theme.space1; verticalCenter: parent.verticalCenter }
                     label: win.reveal ? "Ocultar la contraseña" : "Mostrar la contraseña"
+                    visible: !win.busy
                     onClicked: win.reveal = !win.reveal
                     Icon { themeName: win.reveal ? "view-conceal-symbolic" : "view-reveal-symbolic"; size: 14; color: Theme.textSecondary }
                 }
+                Spinner { visible: win.busy; anchors { right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter } size: 18 }
             }
             Txt {
                 width: parent.width
                 visible: text !== ""
                 horizontalAlignment: Text.AlignHCenter
-                text: Overlays.authNote(win.flow?.supplementaryMessage ?? "") || (win.wrong ? "Contraseña incorrecta. Inténtalo de nuevo." : "")
-                color: win.wrong || win.flow?.supplementaryIsError ? Theme.error : Theme.textSecondary
+                text: win.busy ? "" : Overlays.authNote(win.flow?.supplementaryMessage ?? "") || (win.wrong ? "Contraseña incorrecta. Inténtalo de nuevo." : win.caps ? "Bloq Mayús está activado" : "")
+                color: win.wrong || win.flow?.supplementaryIsError ? Theme.error : win.caps ? Theme.warning : Theme.textSecondary
                 font.pixelSize: Theme.labelSize + 1
             }
 
@@ -174,7 +183,7 @@ Scope {
                 spacing: Theme.space3
                 readonly property real half: (width - spacing) / 2
                 GlassButton { width: parent.half; height: 46; text: "Cancelar"; onClicked: Overlays.close() }
-                GlassButton { width: parent.half; height: 46; accent: true; text: "Autenticar"; onClicked: win.submit() }
+                GlassButton { width: parent.half; height: 46; primary: true; text: win.busy ? "Comprobando…" : "Permitir"; enabled: pass.text !== "" && !win.busy; opacity: enabled ? 1 : 0.5; onClicked: win.submit() }
             }
         }
     }

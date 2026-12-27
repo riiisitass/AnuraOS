@@ -315,12 +315,13 @@ PanelWindow {
                 Behavior on scale { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
                 Icon {
                     anchors.verticalCenter: parent.verticalCenter
-                    name: OsdState.kind === "brightness" ? "" : (OsdState.muted || OsdState.value === 0 ? "volume-off" : OsdState.value < 0.5 ? "volume-low" : "volume")
-                    themeName: OsdState.kind === "brightness" ? "display-brightness-symbolic" : ""
+                    name: OsdState.kind !== "volume" ? "" : (OsdState.muted || OsdState.value === 0 ? "volume-off" : OsdState.value < 0.5 ? "volume-low" : "volume")
+                    themeName: OsdState.kind === "mic" ? (OsdState.muted ? "microphone-disabled-symbolic" : "audio-input-microphone-symbolic") : OsdState.kind === "brightness" ? "display-brightness-symbolic" : ""
                     size: 18
                 }
                 Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
+                    visible: OsdState.kind !== "mic"
                     width: 150; height: 6; radius: 3
                     color: Theme.surfaceHigh
                     Rectangle {
@@ -344,8 +345,8 @@ PanelWindow {
                 }
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 40; horizontalAlignment: Text.AlignRight
-                    text: OsdState.muted ? "Mudo" : Math.round(OsdState.value * 100) + "%"
+                    width: OsdState.kind === "mic" ? implicitWidth : 40; horizontalAlignment: Text.AlignRight
+                    text: OsdState.kind === "mic" ? (OsdState.muted ? "Micrófono silenciado" : "Micrófono activado") : OsdState.muted ? "Mudo" : Math.round(OsdState.value * 100) + "%"
                     font.weight: Font.DemiBold; font.features: { "tnum": 1 }
                 }
             }

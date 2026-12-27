@@ -178,6 +178,11 @@ def zona(fx, fy, fw, fh, addr=""):
 def area_json():
     w = j("activewindow")
     if not w or not w.get("address"):
+        # abierto desde el buscador o Personalizar no hay ventana activa: la última usada de este escritorio
+        aqui = {m.get("activeWorkspace", {}).get("id") for m in j("monitors")}
+        w = min((c for c in j("clients") if c.get("mapped") and not c.get("hidden") and c.get("focusHistoryID", -1) >= 0
+                 and c.get("workspace", {}).get("id") in aqui), key=lambda c: c["focusHistoryID"], default=None)
+    if not w or not w.get("address"):
         print("{}")
         return
     mon = next((m for m in j("monitors") if m["id"] == w.get("monitor")), None) or j("monitors")[0]

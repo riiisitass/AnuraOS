@@ -44,7 +44,7 @@ OverlayWindow {
         command: ["sh", "-c", 'f="$XDG_RUNTIME_DIR/anura-acople.json"; if [ -s "$f" ] && [ $(( $(date +%s) - $(stat -c %Y "$f") )) -le 3 ]; then cat "$f"; else anura-ventana area; fi; rm -f "$f"']
         stdout: StdioCollector {
             onStreamFinished: {
-                try { win.info = JSON.parse(text) } catch (e) { win.info = ({}) }
+                try { win.info = JSON.parse(text); if (win.ready) win.hot = win.layouts[0].z[0] } catch (e) { win.info = ({}) }
             }
         }
     }
@@ -111,7 +111,7 @@ OverlayWindow {
         blockInput: true
         radius: Theme.radiusXl
         width: grid.width + 20 * 2
-        height: head.height + grid.height + 20 * 2 + Theme.space4
+        height: head.height + grid.height + 20 * 2 + Theme.space4 + (win.ready ? tip.height + Theme.space3 : 0)
         anchors.horizontalCenter: parent.horizontalCenter
         y: (win.info.y ?? 60) + Theme.space6
         opacity: win.shown ? 1 : 0
@@ -136,6 +136,14 @@ OverlayWindow {
             }
         }
 
+        Txt {
+            id: tip
+            visible: win.ready
+            anchors { top: grid.bottom; topMargin: Theme.space3; horizontalCenter: parent.horizontalCenter }
+            width: grid.width; horizontalAlignment: Text.AlignHCenter
+            text: "Clic en una zona · o flechas y Enter"
+            color: Theme.textSecondary; font.pixelSize: Theme.labelSize
+        }
         Grid {
             id: grid
             x: 20

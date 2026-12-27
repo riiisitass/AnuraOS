@@ -57,7 +57,7 @@ PanelWindow {
             y: Theme.space3
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
-            text: osd.muted ? "—" : Math.round(osd.value * 100) + "%"
+            text: osd.kind === "mic" ? (osd.muted ? "No" : "Sí") : osd.muted ? "—" : Math.round(osd.value * 100) + "%"
             font.pixelSize: Theme.labelSize + 1
             font.weight: Font.DemiBold
             font.features: { "tnum": 1 }
@@ -91,9 +91,9 @@ PanelWindow {
             anchors.horizontalCenter: parent.horizontalCenter
             y: parent.height - height - Theme.space3
             size: 18
-            name: osd.kind === "brightness" ? ""
+            name: osd.kind !== "volume" ? ""
                 : osd.muted || osd.value === 0 ? "volume-off" : osd.value < 0.5 ? "volume-low" : "volume"
-            themeName: osd.kind === "brightness" ? "display-brightness-symbolic" : (themeNames[name] ?? "")
+            themeName: osd.kind === "mic" ? (osd.muted ? "microphone-disabled-symbolic" : "audio-input-microphone-symbolic") : osd.kind === "brightness" ? "display-brightness-symbolic" : (themeNames[name] ?? "")
         }
     }
 }

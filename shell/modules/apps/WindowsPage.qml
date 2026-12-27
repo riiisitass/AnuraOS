@@ -108,6 +108,29 @@ Column {
         }
     }
 
+    // antes de buscar: qué se puede traer
+    Grid {
+        visible: page.w.phase === "idle" && page.w.present && !page.w.locked
+        width: parent.width; columns: 3; spacing: Theme.space3
+        Repeater {
+            model: [["folder-documents-symbolic", "Tus carpetas", "Documentos, imágenes, música, videos, escritorio y descargas"],
+                    ["user-bookmarks-symbolic", "Favoritos", "Los del navegador, a la barra de LibreWolf"],
+                    ["applications-games-symbolic", "Juegos de Steam", "Se copian para no descargarlos enteros"]]
+            Rectangle {
+                id: what
+                required property var modelData
+                width: (parent.width - Theme.space3 * 2) / 3; height: 136; radius: Theme.radiusMd
+                color: Theme.cardFill; border.width: 1; border.color: Theme.innerBorder
+                Column {
+                    x: Theme.space4; y: Theme.space4; width: parent.width - Theme.space4 * 2; spacing: 4
+                    Icon { themeName: what.modelData[0]; size: 22; tinted: true; color: Theme.accentPurple }
+                    Item { width: 1; height: 4 }
+                    Txt { width: parent.width; text: what.modelData[1]; font.weight: Font.DemiBold }
+                    Txt { width: parent.width; text: what.modelData[2]; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 3 }
+                }
+            }
+        }
+    }
     // avisos: no cabe, LibreWolf abierto, contraseña cancelada…
     Rectangle {
         visible: page.w.notice !== ""

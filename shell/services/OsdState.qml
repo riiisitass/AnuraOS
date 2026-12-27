@@ -7,7 +7,7 @@ import Quickshell.Io
 // tapada, la píldora del borde (modules/osd/Osd.qml).
 Singleton {
     id: root
-    property string kind: "volume"     // "volume" | "brightness"
+    property string kind: "volume"     // "volume" | "brightness" | "mic"
     property real value: 0
     property bool muted: false
     property bool showing: false
@@ -26,7 +26,12 @@ Singleton {
         target: SystemStatus
         function onVolumeChanged() { if (root._ready) root.show("volume", SystemStatus.volume, SystemStatus.muted) }
         function onMutedChanged() { if (root._ready) root.show("volume", SystemStatus.volume, SystemStatus.muted) }
+        // el micrófono solo avisa al silenciarlo o activarlo (tecla o botón), no al cambiar de micrófono
+        function onMicMutedChanged() { if (root._ready && SystemStatus.hasMic && root._mic === SystemStatus._source) root.show("mic", 1, SystemStatus.micMuted); root._mic = SystemStatus._source }
+        function on_SourceChanged() { root._mic = null; micSettle.restart() }
     }
+    property var _mic: null
+    Timer { id: micSettle; interval: 1000; running: true; onTriggered: root._mic = SystemStatus._source }
     Timer { interval: 2000; running: true; onTriggered: root._ready = true }
     Timer { id: hideTimer; interval: 1800; onTriggered: root.showing = false }
 
