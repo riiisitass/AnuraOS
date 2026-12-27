@@ -6,7 +6,7 @@
 #   video <liviano|whatsapp|discord|mp3> <archivos…>
 #   audio <mp3|ogg|flac|wav> <archivos…>
 #   rastros <archivos…>                      copia sin ubicación, cámara, fecha ni autor
-# Escribe por línea: «avance N», «quitado <qué>», «ok <archivo>», «error <motivo>».
+# Escribe por línea: «avance N», «quitado <qué>», «peso <antes> <después>», «ok <archivo>», «error <motivo>».
 import os, shutil, signal, struct, subprocess, sys, tempfile
 
 FOTO = (".jpg", ".jpeg", ".jfif", ".png", ".webp", ".avif", ".heic", ".heif", ".bmp", ".tif", ".tiff", ".gif")
@@ -357,6 +357,7 @@ def main():
                 fin, t = rastros(f, tmp)
                 quitado += [x for x in t if x not in quitado]
             paso(1)
+            di("peso %d %d" % (os.path.getsize(f), os.path.getsize(fin)))
             di("ok " + fin)
         except Falla as e:
             mal += 1

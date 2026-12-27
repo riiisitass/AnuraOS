@@ -15,6 +15,7 @@ Singleton {
     property bool connected: false
     property string device: ""
     property int files: 0
+    property var recent: []             // rutas de lo último que llegó, lo más nuevo primero
     property var texts: []              // últimos textos recibidos, solo en memoria
     readonly property bool running: server.running
     readonly property string qrFile: Quickshell.env("XDG_RUNTIME_DIR") + "/anura-celular-qr.png"
@@ -22,7 +23,7 @@ Singleton {
 
     function start() {
         if (server.running) return
-        url = ""; error = ""; waiting = []; connected = false; device = ""; files = 0; texts = []
+        url = ""; error = ""; waiting = []; connected = false; device = ""; files = 0; recent = []; texts = []
         server.running = true
     }
     function stop() { if (server.running) { server.quiet = true; server.signal(15) } }
@@ -57,7 +58,7 @@ Singleton {
             waiting = waiting.concat([{ n: p[0], num: p[1], dev: p.slice(2).join(" ") }]).slice(-3)
             Notifs.cue("message")
         } else if (k === "conectado") { connected = true; push.restart() }
-        else if (k === "archivo") { files++; got.list.push(v); got.restart() }
+        else if (k === "archivo") { files++; recent = [v].concat(recent).slice(0, 4); got.list.push(v); got.restart() }
         else if (k === "texto") {
             let t = ""
             try { t = JSON.parse(v) } catch (e) { return }
@@ -87,7 +88,7 @@ Singleton {
             if (!l.length) return
             const pic = l.length === 1 && /\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(l[0])
             Notifs.toast(l.length === 1 ? "Llegó del celular" : l.length + " archivos del celular", l.length === 1 ? l[0].split("/").pop() : "Están en Descargas › Del celular", "phone-symbolic",
-                         { image: pic ? l[0] : "", actions: [{ t: "Mostrar", a: () => Quickshell.execDetached(["thunar", l[0].replace(/\/[^\/]*$/, "")]) }] })
+                         { image: pic ? l[0] : "", tap: l.length === 1 ? () => Overlays.quickLook(l[0]) : null, actions: [{ t: "Mostrar", a: () => Paths.reveal(l[0]) }] })
         }
     }
 

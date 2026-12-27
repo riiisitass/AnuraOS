@@ -241,7 +241,7 @@ OverlayWindow {
                 return { name: f.split("/").pop(), icon: icon, action: true, id: "archivo:" + f,
                          run: () => Quickshell.execDetached(["xdg-open", f]),
                          // Ctrl+Enter: abrir la carpeta que lo contiene, con el archivo marcado
-                         reveal: () => Quickshell.execDetached(["thunar", f]) }
+                         reveal: () => Paths.reveal(f) }
             })
         }
     }

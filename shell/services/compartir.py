@@ -87,7 +87,18 @@ def main():
         salir("Ya se está compartiendo algo con el celular: ciérralo y vuelve a intentar")
     srv.daemon_threads = True
     print("url http://%s:%d%s" % (ip, PUERTO, camino), flush=True)
-    threading.Timer(minutos * 60, srv.shutdown).start()
+    reloj = threading.Timer(minutos * 60, srv.shutdown)
+    reloj.daemon = True
+    reloj.start()
+
+    # si el escritorio se cierra o se reinicia, nadie podría dejar de compartir: se corta solo
+    padre = os.getppid()
+
+    def vigilar():
+        while os.getppid() == padre:
+            time.sleep(1)
+        srv.shutdown()
+    threading.Thread(target=vigilar, daemon=True).start()
     srv.serve_forever()
     # se acabó el tiempo: no se aceptan descargas nuevas, pero la que va por la mitad termina
     srv.socket.close()

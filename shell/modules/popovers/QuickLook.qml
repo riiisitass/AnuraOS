@@ -537,7 +537,7 @@ OverlayWindow {
                 GlassButton { visible: win.kind !== "folder"; width: height; horizontalPadding: 0; themeIcon: "phone-symbolic"; label: "Compartir con el celular"; onClicked: Overlays.share(win.path) }
                 // abre la carpeta con el archivo ya marcado; si Archivos no contesta, al menos la carpeta
                 GlassButton { width: height; horizontalPadding: 0; themeIcon: "folder-open-symbolic"; label: "Ver en su carpeta"
-                              onClicked: { Overlays.close(); Quickshell.execDetached(["sh", "-c", 'dbus-send --session --print-reply --dest=org.freedesktop.FileManager1 /org/freedesktop/FileManager1 org.freedesktop.FileManager1.ShowItems array:string:"$1" string:"" >/dev/null 2>&1 || thunar "$(dirname -- "$2")"', "vista", Paths.url(win.path).replace(/,/g, "%2C"), win.path]) } }
+                              onClicked: { Overlays.close(); Paths.reveal(win.path) } }
                 GlassButton { primary: true; text: "Abrir"; onClicked: win.openWith() }
             }
         }

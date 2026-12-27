@@ -103,7 +103,7 @@ OverlayWindow {
                     visible: win.error !== ""
                     spacing: Theme.space2
                     Icon { anchors.horizontalCenter: parent.horizontalCenter; themeName: "dialog-warning-symbolic"; size: 28; opacity: 0.8 }
-                    Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; maximumLineCount: 4; text: win.error; color: Theme.textSecondary }
+                    Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; maximumLineCount: 4; text: Companion.running ? "El celular está conectado para mandarte cosas. Hay que desconectarlo para compartir este archivo." : win.error; color: Theme.textSecondary }
                 }
             }
 
@@ -151,9 +151,12 @@ OverlayWindow {
                     themeIcon: "edit-copy-symbolic"; text: "Copiar enlace"
                     onClicked: { Quickshell.execDetached(["wl-copy", win.url]); Notifs.toast("Enlace copiado", win.url, "edit-copy-symbolic") }
                 }
-                GlassButton { visible: win.error !== ""; themeIcon: "view-refresh-symbolic"; text: "Volver a intentar"; onClicked: win.start() }
+                // el puerto es uno: con el celular conectado para mandar cosas, primero se cierra eso
+                GlassButton { visible: win.error !== "" && Companion.running; primary: true; text: "Desconectar y compartir"; onClicked: { Companion.stop(); win.error = ""; retry.restart() } }
+                GlassButton { visible: win.error !== "" && !Companion.running; themeIcon: "view-refresh-symbolic"; text: "Volver a intentar"; onClicked: win.start() }
+                Timer { id: retry; interval: 700; onTriggered: win.start() }
                 GlassButton {
-                    primary: true
+                    primary: !win.error
                     text: win.error ? "Cerrar" : "Dejar de compartir"
                     onClicked: Overlays.close()
                 }

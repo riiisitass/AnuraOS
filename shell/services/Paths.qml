@@ -24,5 +24,10 @@ Singleton {
         return b >= 1e9 ? (b / 1e9).toFixed(1).replace(".", ",") + " GB" : b >= 1e7 ? Math.round(b / 1e6) + " MB"
              : b >= 1e6 ? (b / 1e6).toFixed(1).replace(".", ",") + " MB" : Math.max(1, Math.round(b / 1000)) + " KB"
     }
+    // abre su carpeta con el archivo ya marcado; si Archivos no contesta, al menos la carpeta
+    function reveal(p) {
+        Quickshell.execDetached(["sh", "-c", 'dbus-send --session --print-reply --dest=org.freedesktop.FileManager1 /org/freedesktop/FileManager1 org.freedesktop.FileManager1.ShowItems array:string:"$1" string:"" >/dev/null 2>&1 || thunar "$(dirname -- "$2")"',
+                                 "mostrar", url(p).replace(/,/g, "%2C"), String(p)])      // la coma separa rutas en dbus-send
+    }
     function url(p) { return "file://" + String(p).split("/").map(encodeURIComponent).join("/") }
 }

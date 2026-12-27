@@ -376,7 +376,7 @@ Singleton {
             Notifs.toast("Grabación guardada", "Vídeos › Grabaciones · " + Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0"), "media-record-symbolic",
                 { tap: () => Quickshell.execDetached(["xdg-open", f]),
                   actions: [{ t: "Ver", a: () => Quickshell.execDetached(["xdg-open", f]) },
-                            { t: "Mostrar en la carpeta", a: () => Quickshell.execDetached(["thunar", f.replace(/\/[^\/]*$/, "")]) }] })
+                            { t: "Mostrar en la carpeta", a: () => Paths.reveal(f) }] })
         }
     }
 
@@ -446,7 +446,7 @@ Singleton {
             Notifs.toast("Clip guardado", "Vídeos › Clips · últimos 30 s", "media-record-symbolic",
                 { tap: () => Overlays.app("clips", f),
                   actions: [{ t: "Ver y recortar", a: () => Overlays.app("clips", f) },
-                            { t: "Mostrar en la carpeta", a: () => Quickshell.execDetached(["thunar", f.replace(/\/[^\/]*$/, "")]) }] })
+                            { t: "Mostrar en la carpeta", a: () => Paths.reveal(f) }] })
         }
     }
 

@@ -92,11 +92,30 @@ OverlayWindow {
                 visible: Companion.connected
                 width: parent.width; spacing: Theme.space2
                 Rectangle {
-                    width: parent.width; height: 60; radius: Theme.radiusMd; color: Theme.surfaceHigh
-                    Txt { anchors { left: parent.left; leftMargin: Theme.space4; right: showBtn.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
-                          text: Companion.files === 0 ? "Todavía no llega ningún archivo" : Companion.files === 1 ? "1 archivo recibido" : Companion.files + " archivos recibidos" }
-                    GlassButton { id: showBtn; visible: Companion.files > 0; width: visible ? implicitWidth : 0; anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
-                                  text: "Mostrar"; onClicked: { Quickshell.execDetached(["sh", "-c", 'd=$(xdg-user-dir DOWNLOAD 2>/dev/null); [ -d "$d/Del celular" ] || d="$HOME/Descargas"; exec thunar "$d/Del celular"']); Overlays.close() } }
+                    width: parent.width; height: Companion.files > 0 ? 136 : 60; radius: Theme.radiusMd; color: Theme.surfaceHigh
+                    Item {
+                        width: parent.width; height: 60
+                        Txt { anchors { left: parent.left; leftMargin: Theme.space4; right: showBtn.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                              text: Companion.files === 0 ? "Todavía no llega ningún archivo" : Companion.files === 1 ? "1 archivo recibido" : Companion.files + " archivos recibidos" }
+                        GlassButton { id: showBtn; visible: Companion.files > 0; width: visible ? implicitWidth : 0; anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                                      text: "Mostrar"; onClicked: { Overlays.close(); Paths.reveal(Companion.recent[0]) } }
+                    }
+                    // lo último que llegó: un toque lo muestra en grande
+                    Row {
+                        x: Theme.space4; y: 60; spacing: Theme.space3
+                        Repeater {
+                            model: Companion.recent
+                            Rectangle {
+                                id: last
+                                required property string modelData
+                                width: 68; height: 64; radius: Theme.radiusSm; color: lastH.hovered ? Theme.hoverTint : "transparent"
+                                FileMini { anchors.centerIn: parent; size: 52; path: last.modelData }
+                                HoverHandler { id: lastH; cursorShape: Qt.PointingHandCursor }
+                                TapHandler { onTapped: Overlays.quickLook(last.modelData) }
+                                KeyArea { name: "Ver " + last.modelData.split("/").pop(); onActivated: Overlays.quickLook(last.modelData) }
+                            }
+                        }
+                    }
                 }
                 Repeater {
                     model: Companion.texts

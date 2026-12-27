@@ -19,7 +19,7 @@ Singleton {
         proc.running = true
     }
     function cancel() { proc.stopped = true; proc.running = false }
-    function reveal(f) { Quickshell.execDetached(["thunar", f.replace(/\/[^\/]*$/, "")]) }
+    function reveal(f) { Paths.reveal(f) }
     Process {
         id: proc
         property string out: ""

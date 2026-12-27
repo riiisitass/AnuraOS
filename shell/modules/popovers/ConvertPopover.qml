@@ -26,6 +26,11 @@ OverlayWindow {
                 ["FLAC", "Sin pérdida", ["audio", "flac"], "audio-x-generic-symbolic"],
                 ["WAV", "Para editar", ["audio", "wav"], "audio-x-generic-symbolic"]]
     })
+    // no ofrece el formato que ya tiene; con varios, solo si lo tienen todos
+    readonly property var offered: (options[kind] ?? []).filter(o => {
+        const same = ({ jpg: /\.(jpe?g|jfif)$/i, png: /\.png$/i, webp: /\.webp$/i, mp3: /\.mp3$/i, ogg: /\.(ogg|opus|oga)$/i, flac: /\.flac$/i, wav: /\.wav$/i })[o[2][1]]
+        return kind === "video" || !same || +o[2][2] > 0 || !files.every(f => same.test(f))
+    })
     onOpenChanged: if (open && !Convert.busy) { kind = ""; probe.running = true }
     Process {
         id: probe
@@ -63,7 +68,7 @@ OverlayWindow {
                 visible: !Convert.busy && win.kind in win.options
                 width: parent.width; spacing: Theme.space2
                 Repeater {
-                    model: win.options[win.kind] ?? []
+                    model: win.offered
                     Rectangle {
                         id: opt
                         required property var modelData
@@ -80,6 +85,7 @@ OverlayWindow {
                             Icon { anchors.centerIn: parent; themeName: opt.modelData[3]; size: 16; color: Theme.inkOnTonal; tinted: true }
                         }
                         Column {
+                            opacity: opt.fits ? 0.6 : 1
                             anchors { left: optIc.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                             Txt { width: parent.width; text: opt.modelData[0]; font.weight: Font.DemiBold }
                             Txt { width: parent.width; text: opt.fits ? "Ya pesa menos: no hace falta" : opt.modelData[1]; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; elide: Text.ElideRight }
@@ -97,7 +103,7 @@ OverlayWindow {
             Column {
                 visible: Convert.busy
                 width: parent.width; spacing: Theme.space3
-                Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Convirtiendo… " + Convert.progress + " %"; font.features: { "tnum": 1 } }
+                Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: (Convert.total > 1 ? "Convirtiendo " + Math.min(Convert.total, Convert.count + 1) + " de " + Convert.total : "Convirtiendo…") + " · " + Convert.progress + " %"; font.features: { "tnum": 1 } }
                 Rectangle {
                     width: parent.width; height: 6; radius: 3; color: Theme.hoverTint
                     Rectangle { height: 6; radius: 3; color: Theme.accentSolid; width: Math.max(6, parent.width * Convert.progress / 100); Behavior on width { NumberAnimation { duration: Motion.fast } } }
