@@ -25,7 +25,7 @@ OverlayWindow {
     readonly property bool none: !columns.some(c => c.items.concat(c.more ?? []).some(x => hit(x)))
     readonly property var factory: [
         { title: "Sistema", items: [
-            { k: ["Super"], t: "Abrir lanzador" },
+            { k: ["Super"], t: "Abrir el menú Inicio" },
             { k: ["Super", "E"], t: "Archivos" },
             { k: ["Ctrl", "Alt", "T"], t: "Terminal" },
             { k: ["Super", "V"], t: "Historial del portapapeles" },

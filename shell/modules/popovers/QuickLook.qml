@@ -20,10 +20,10 @@ OverlayWindow {
     property string mime: ""
     property string kind: ""        // image | pdf | text | audio | video | folder | zip | other
     property bool locked: false     // comprimido con contraseña
-    // solo zip: el índice dice qué archivos van cifrados, sin abrir ninguno
+    // el índice dice qué archivos van cifrados, sin abrir ninguno (zip aquí; 7z con su propio programa)
     Process {
         id: lockProbe
-        command: ["python3", "-c", "import sys,zipfile\ntry: print(any(i.flag_bits & 1 for i in zipfile.ZipFile(sys.argv[1]).infolist()))\nexcept Exception: pass", win.path]
+        command: /\.7z$/i.test(win.path) ? ["sh", "-c", '7z l -slt -p "$1" 2>/dev/null | grep -q "^Encrypted = +" && echo True', "vista", win.path] : ["python3", "-c", "import sys,zipfile\ntry: print(any(i.flag_bits & 1 for i in zipfile.ZipFile(sys.argv[1]).infolist()))\nexcept Exception: pass", win.path]
         stdout: StdioCollector { onStreamFinished: win.locked = text.trim() === "True" }
     }
     property string info: ""        // tamaño · fecha (o elementos, en carpetas)

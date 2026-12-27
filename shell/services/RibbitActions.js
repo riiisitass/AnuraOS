@@ -90,12 +90,12 @@ var checks = [
 var fine = [
     [/^Audio en tiempo real/, "Listo"], [/^Keyring/, "La caja fuerte de las apps funciona"], [/^Portales/, "Funciona"],
     [/^grub-btrfsd/, "Aparecen en el menú de arranque"], [/^Firmas de arranque/, "Completa"], [/^Entrada EFI/, "El equipo sabe encender con AnuraOS"],
-    [/^zram/, "Activa"], [/^(ntsync|gamemode|Planificador)/, "Funciona"], [/^Botones de ventana/, "Funcionan"]
+    [/^zram/, "Activa"], [/^Suspensión/, "Lista para usarse"], [/^Servicios/, "Todo en marcha"], [/^Arranque/, "Sin demoras"], [/^IPv6/, "Funciona bien"], [/^Ajustes de interfaz/, "Guardados"], [/^(ntsync|gamemode|Planificador)/, "Funciona"], [/^Botones de ventana/, "Funcionan"]
 ]
 // nombre y detalle para Personalizar › Salud: en palabras de todos y sin órdenes de terminal
 function plain(name, detail, bad) {
     var c = check(name)
     if (!bad) for (var i = 0; i < fine.length; i++) if (fine[i][0].test(name) && !/^(no aplica|sin )/i.test(detail)) return { n: c && c.n || name, d: fine[i][1] }
-    return { n: c && c.n || name, d: bad && c && c.s || detail.replace(/\s*\([^)]*(sudo|systemctl|journalctl|paquete|\/etc\/|\/dev\/|ribbit )[^)]*\)/g, "") }
+    return { n: c && c.n || name, d: bad && c && c.s || detail.replace(/ GB en \/$/, " GB libres").replace(/^\S+ a (\d+ Mb\/s)$/, "Va a $1").replace(/\s*\([^)]*(sudo|systemctl|journalctl|paquete|\/etc\/|\/dev\/|ribbit )[^)]*\)/g, "") }
 }
 function check(name) { for (var i = 0; i < checks.length; i++) if (checks[i].re.test(name)) return checks[i]; return null }

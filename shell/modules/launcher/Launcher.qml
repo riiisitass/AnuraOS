@@ -108,7 +108,7 @@ OverlayWindow {
     // ── Acciones del sistema: se buscan igual que las apps («apagar», «wifi», «fondo»…) ──
     function sh(c) { return () => Quickshell.execDetached(["sh", "-c", c]) }
     function offIn(min, label) {
-        Notifs.run(["shutdown", "-h", "+" + min], ["El equipo se apaga en " + label, "Para cancelarlo: «Cancelar el apagado» en el lanzador", "system-shutdown-symbolic"],
+        Notifs.run(["shutdown", "-h", "+" + min], ["El equipo se apaga en " + label, "Para cancelarlo: «Cancelar el apagado» en el menú Inicio", "system-shutdown-symbolic"],
                    ["No se pudo programar el apagado", "", "dialog-warning-symbolic"])
     }
     readonly property var actions: [
@@ -150,8 +150,8 @@ OverlayWindow {
         { name: "Ventanas en mosaico", where: "Personalizar › Ventanas", icon: "preferences-system-symbolic", k: "mosaico tiling acomodar cuadricula", run: () => Overlays.app("personalizar", "ventanas") },
         { name: "Esquinas redondeadas y separación", where: "Personalizar › Ventanas", icon: "preferences-system-symbolic", k: "redondeo esquinas bordes espacio", run: () => Overlays.app("personalizar", "ventanas") },
         { name: "Bloqueo automático y suspensión", where: "Personalizar › Bloqueo", icon: "preferences-system-symbolic", k: "bloqueo suspender apagar pantalla minutos inactividad", run: () => Overlays.app("personalizar", "bloqueo") },
-        { name: "Reloj en la Isla Dinámica", where: "Personalizar › Barra de tareas", icon: "preferences-system-symbolic", k: "isla reloj ocultar barra", run: () => Overlays.app("personalizar", "barra") },
-        { name: "Esquina activa", where: "Personalizar › Barra de tareas", icon: "preferences-system-symbolic", k: "esquina activa hot corner", run: () => Overlays.app("personalizar", "barra") },
+        { name: "Hora en la barra", where: "Personalizar › Barra de tareas", icon: "preferences-system-symbolic", k: "isla reloj ocultar barra", run: () => Overlays.app("personalizar", "barra") },
+        { name: "Abrir el menú Inicio con la esquina", where: "Personalizar › Barra de tareas", icon: "preferences-system-symbolic", k: "esquina activa hot corner", run: () => Overlays.app("personalizar", "barra") },
         { name: "Ocultar el dock", where: "Personalizar › Barra de tareas", icon: "preferences-system-symbolic", k: "dock ocultar auto esconder", run: () => Overlays.app("personalizar", "barra") },
         { name: "Segundos en el reloj", where: "Personalizar › Barra de tareas", icon: "preferences-system-symbolic", k: "segundos reloj", run: () => Overlays.app("personalizar", "barra") },
         { name: "Reloj de 12 horas", where: "Personalizar › Barra de tareas", icon: "preferences-system-symbolic", k: "12 horas am pm reloj", run: () => Overlays.app("personalizar", "barra") },
@@ -852,7 +852,7 @@ OverlayWindow {
                         { t: "Abrir con FPS (MangoHud)", i: "utilities-system-monitor-symbolic", a: () => win.launchWith(appMenu.entry, ["env", "MANGOHUD_CONFIG=read_cfg,no_display=0", "mangohud"]), game: true },
                         { t: "Abrir en gamescope", i: "input-gaming-symbolic", a: () => win.launchWith(appMenu.entry, ["gamescope", "-f", "-F", "fsr", "--", "anura-dgpu-run"]), game: true },
                         { t: appMenu.entry && Pins.has(appMenu.entry.id) ? "Quitar del dock" : "Fijar en el dock", i: "view-pin-symbolic", a: () => Pins.toggle(appMenu.entry.id) },
-                        { t: "Ocultar del lanzador", i: "view-conceal-symbolic", a: () => { const e = appMenu.entry; Prefs.set("hiddenApps", Prefs.hiddenApps.concat([e.id])); Notifs.toast("Oculta del lanzador", e.name + " · se vuelve a mostrar en Personalizar › Menú Inicio", "view-conceal-symbolic") } },
+                        { t: "Ocultar del menú Inicio", i: "view-conceal-symbolic", a: () => { const e = appMenu.entry; Prefs.set("hiddenApps", Prefs.hiddenApps.concat([e.id])); Notifs.toast("Oculta del menú Inicio", e.name + " · se vuelve a mostrar en Personalizar › Menú Inicio", "view-conceal-symbolic") } },
                         { t: "Desinstalar…", i: "user-trash-symbolic", a: () => win.uninstall(appMenu.entry), danger: true, ask: "¿Desinstalar? Toca otra vez" }
                     ].filter(m => !m.game || win.isGame(appMenu.entry))
                     Rectangle {

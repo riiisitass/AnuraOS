@@ -132,7 +132,7 @@ AppWindow {
         ["Nombre para mostrar", "perfil", "usuario nombre foto avatar"], ["Perfil de uso", "perfil", "trabajo juegos estudio"],
         ["Redondeo de esquinas", "ventanas", "bordes redondas"], ["Botones a la derecha", "ventanas", "cerrar minimizar maximizar izquierda mac"], ["Ventanas en mosaico", "ventanas", "tiling cuadricula"], ["Cerrar la terminal al terminar", "ventanas", "terminal comandos"],
         ["Reloj", "bloqueo", "hora letra tipografia fuente bloqueo"], ["Efecto profundidad", "bloqueo", "hora detras personaje anime fondo recorte"], ["Bloquear tras inactividad", "bloqueo", "suspender apagar pantalla tiempo contraseña"], ["Notificaciones en el bloqueo", "bloqueo", "avisos privacidad mensajes"],
-        ["Reloj en la Isla Dinámica", "barra", "hora barra isla"], ["Esquina activa", "barra", "hot corner"], ["Ocultar el dock siempre", "barra", "dock esconder"], ["Segundos en el reloj", "barra", "hora"], ["Reloj de 12 horas", "barra", "am pm hora"], ["Porcentaje de batería", "barra", "bateria"], ["Aros de rendimiento", "barra", "cpu temperatura"],
+        ["Hora en la barra", "barra", "reloj isla dinamica"], ["Abrir el menú Inicio con la esquina", "barra", "esquina activa hot corner lanzador"], ["Ocultar el dock siempre", "barra", "dock esconder"], ["Segundos en el reloj", "barra", "hora"], ["Reloj de 12 horas", "barra", "am pm hora"], ["Porcentaje de batería", "barra", "bateria"], ["Aros de rendimiento", "barra", "cpu temperatura"],
         ["Abrir con la tecla Super", "inicio", "lanzador windows menu"], ["Preguntar a Ribbit con «?»", "inicio", "ia asistente"], ["Ribbit", "ribbit", "ia asistente microfono voz conversaciones historial baile musica dictado"],
         ["Papelera en el escritorio", "escritorio", "basura"], ["Papelera en el dock", "escritorio", "basura"], ["Vaciar la papelera sola", "escritorio", "borrar basura"], ["Actividades", "escritorio", "abrir apps juntas"],
         ["Widgets", "widgets", "reloj clima musica calendario notas bateria juegos foto"], ["Ciudad del clima", "widgets", "tiempo pronostico ubicacion lugar"], ["Mesas de widgets", "widgets", "perfil guardar"], ["Diseño", "widgets", "tamaño letra fondo opacidad"],
@@ -906,7 +906,7 @@ AppWindow {
                 ToggleRow { title: "Atenuar ventanas inactivas"; sub: "La ventana activa resalta sobre las demás"; checked: Prefs.dimInactive; onToggled: on => Prefs.set("dimInactive", on) }
                 ToggleRow { title: "Botones a la derecha"; sub: "Cerrar, minimizar y maximizar como en Windows (apagado: a la izquierda, como en macOS)"; checked: Prefs.windowButtons === "derecha"; onToggled: on => Prefs.set("windowButtons", on ? "derecha" : "izquierda") }
                 ToggleRow { title: "Ventanas en mosaico"; sub: "Las ventanas nuevas se reparten la pantalla en vez de flotar · Super+T cambia una sola"; checked: Prefs.tiling; onToggled: on => Prefs.set("tiling", on) }
-                ToggleRow { title: "Cerrar la terminal al terminar"; sub: "Los comandos que ejecutas desde el lanzador o Ribbit se cierran solos a los 3 s · si fallan, queda abierta"; checked: Prefs.cmdAutoClose; onToggled: on => Prefs.set("cmdAutoClose", on) }
+                ToggleRow { title: "Cerrar la terminal al terminar"; sub: "Los comandos que ejecutas desde el menú Inicio o Ribbit se cierran solos a los 3 s · si fallan, queda abierta"; checked: Prefs.cmdAutoClose; onToggled: on => Prefs.set("cmdAutoClose", on) }
             }
 
             // ════ Bloqueo ════
@@ -1098,8 +1098,8 @@ AppWindow {
                         text: "Vista previa"; font.pixelSize: 9; color: Theme.textSecondary
                     }
                 }
-                ToggleRow { title: "Reloj en la Isla Dinámica"; sub: "Ocúltalo si usas el widget de reloj"; checked: !Desk.hideIslandClock; onToggled: on => Desk.setHideIslandClock(!on) }
-                ToggleRow { title: "Esquina activa"; sub: "Llevar el puntero a la esquina superior izquierda abre el lanzador"; checked: Prefs.hotCorner; onToggled: on => Prefs.set("hotCorner", on) }
+                ToggleRow { title: "Hora en la barra"; sub: "Al centro, arriba. Puedes ocultarla si usas el widget de reloj"; checked: !Desk.hideIslandClock; onToggled: on => Desk.setHideIslandClock(!on) }
+                ToggleRow { title: "Abrir el menú Inicio con la esquina"; sub: "Basta con llevar el puntero arriba a la izquierda"; checked: Prefs.hotCorner; onToggled: on => Prefs.set("hotCorner", on) }
                 ToggleRow { title: "Nombre de la app que estás usando"; sub: "Se ve arriba a la izquierda, junto a AnuraOS"; checked: Prefs.showActiveApp; onToggled: on => Prefs.set("showActiveApp", on) }
                 ToggleRow { title: "Ocultar el dock siempre"; sub: "Aparece al llevar el puntero al borde de abajo"; checked: Prefs.dockAutoHide; onToggled: on => Prefs.set("dockAutoHide", on) }
                 Row {
@@ -1111,7 +1111,7 @@ AppWindow {
                     }
                 }
                 ToggleRow { title: "Blur del dock"; sub: "El fondo se ve borroso detrás del dock"; checked: Prefs.blurDock; onToggled: on => Prefs.set("blurDock", on) }
-                ToggleRow { title: "Segundos en el reloj"; sub: "15:05:42 en la Isla Dinámica"; checked: Prefs.clockSeconds; onToggled: on => Prefs.set("clockSeconds", on) }
+                ToggleRow { title: "Segundos en el reloj"; sub: "15:05:42 en vez de 15:05"; checked: Prefs.clockSeconds; onToggled: on => Prefs.set("clockSeconds", on) }
                 ToggleRow { title: "Reloj de 12 horas"; sub: "3:05 p. m. en vez de 15:05"; checked: Prefs.clock12h; onToggled: on => Prefs.set("clock12h", on) }
                 ToggleRow { title: "Aros de rendimiento"; sub: "Uso de CPU y temperatura en la isla derecha"; checked: Prefs.barPerf; onToggled: on => Prefs.set("barPerf", on) }
                 ToggleRow { title: "Porcentaje de batería"; sub: "Junto al ícono, en la isla derecha"; checked: Prefs.batteryPercent; onToggled: on => Prefs.set("batteryPercent", on) }
@@ -1161,9 +1161,9 @@ AppWindow {
                 visible: win.page === "inicio"
                 width: win.column(parent.width); height: visible ? implicitHeight : 0
                 spacing: Theme.space3
-                SectionTitle { title: "Menú Inicio"; sub: "El lanzador que abre la rana o Super." }
+                SectionTitle { title: "Menú Inicio"; sub: "Se abre con el logo de AnuraOS o con la tecla Super (la de Windows)." }
                 // antes estos dos interruptores no hacían nada
-                ToggleRow { title: "Abrir con la tecla Super"; sub: "Al soltar Super se abre el lanzador (Super+Espacio funciona siempre)"; checked: Prefs.superLauncher; onToggled: on => Prefs.set("superLauncher", on) }
+                ToggleRow { title: "Abrir con la tecla Super"; sub: "Apagado, sigue abriéndose con Super + Espacio"; checked: Prefs.superLauncher; onToggled: on => Prefs.set("superLauncher", on) }
                 ToggleRow { title: "Preguntar a Ribbit con «?»"; sub: "Escribe ? y tu pregunta en el buscador"; checked: Prefs.askWithQuestion; onToggled: on => Prefs.set("askWithQuestion", on) }
                 // atajos del lanzador dibujados como teclas
                 Rectangle {
@@ -1183,7 +1183,7 @@ AppWindow {
                         spacing: Theme.space3
                         Txt { text: "Atajos"; font.weight: Font.DemiBold; width: parent.width; elide: Text.ElideRight }
                         Repeater {
-                            model: [[["Super"], "Abrir o cerrar el lanzador"], [["Super", "Espacio"], "Abrirlo siempre, aunque Super esté desactivado"], [["?"], "Al inicio de la búsqueda: preguntarle a Ribbit"], [["Esc"], "Cerrar el lanzador"]]
+                            model: [[["Super"], "Abrir o cerrar el menú"], [["Super", "Espacio"], "Abrirlo siempre, aunque Super esté desactivado"], [["?"], "Al empezar a escribir: preguntarle a Ribbit"], [["Esc"], "Cerrar el menú"]]
                             Row {
                                 required property var modelData
                                 spacing: Theme.space2
@@ -1200,11 +1200,11 @@ AppWindow {
                                     
                 Row {
                     spacing: Theme.space2
-                    GlassButton { icon: "search"; text: "Abrir el lanzador"; onClicked: { win.visible = false; Overlays.open("launcher") } }
+                    GlassButton { icon: "search"; text: "Abrir el menú Inicio"; onClicked: { win.visible = false; Overlays.open("launcher") } }
                     GlassButton {
                         themeIcon: "edit-clear-history-symbolic"; text: "Borrar Frecuentes"
                         visible: Object.keys(Prefs.launches).length > 0
-                        onClicked: { Prefs.set("launches", {}); Notifs.toast("Frecuentes borradas", "El lanzador vuelve a aprender qué usas", "edit-clear-history-symbolic") }
+                        onClicked: { Prefs.set("launches", {}); Notifs.toast("Frecuentes borradas", "El menú Inicio vuelve a aprender qué usas", "edit-clear-history-symbolic") }
                     }
                 }
                 // apps ocultas desde el lanzador (clic derecho › Ocultar)
@@ -1231,7 +1231,7 @@ AppWindow {
                 visible: win.page === "escritorio"
                 width: win.column(parent.width); height: visible ? implicitHeight : 0
                 spacing: Theme.space3
-                SectionTitle { title: "Escritorio"; sub: "Papelera, menú contextual y grilla." }
+                SectionTitle { title: "Escritorio"; sub: "Papelera, archivos, widgets y actividades." }
                 // estado de la papelera: cuántos elementos y cuánto pesa, con acceso directo
                 Rectangle {
                     id: trashCard
@@ -1279,14 +1279,15 @@ AppWindow {
                 }
                 ToggleRow { title: "Vaciar la papelera sola"; sub: "Borra lo que lleva más de 30 días en la papelera"; checked: Prefs.trashAutoClean; onToggled: on => { Prefs.set("trashAutoClean", on); if (on) Avisos.cleanTrash() } }
                 ToggleRow { title: "Papelera en el escritorio"; sub: Prefs.dockTrash ? "Ahora está en el dock; al activarla vuelve aquí" : "Doble clic la abre; arrastra archivos encima para borrarlos"; checked: Prefs.deskTrash; onToggled: on => { if (on) Prefs.set("dockTrash", false); Prefs.set("showTrash", on) } }
-                ToggleRow { title: "Papelera en el dock"; sub: "Al final del dock, como en macOS; reemplaza a la del escritorio"; checked: Prefs.dockTrash; onToggled: on => Prefs.set("dockTrash", on) }
+                ToggleRow { title: "Papelera en el dock"; sub: "Al final del dock, en lugar de la del escritorio"; checked: Prefs.dockTrash; onToggled: on => Prefs.set("dockTrash", on) }
                 Row {
                     visible: Pins.custom
                     spacing: Theme.space2
                     GlassButton { themeIcon: "edit-undo-symbolic"; text: "Restaurar el orden y las apps del dock"; onClicked: Pins.reset() }
                 }
+                Label { text: "Archivos y widgets" }
                 ToggleRow { title: "Archivos en el escritorio"; sub: "Muestra lo que hay en tu carpeta Escritorio"; checked: Prefs.showDesktopFiles; onToggled: on => Prefs.set("showDesktopFiles", on) }
-                ToggleRow { title: "Acomodar widgets a la grilla"; sub: "Al soltar un widget se pega a la celda más cercana"; checked: Prefs.snapGrid; onToggled: on => Prefs.set("snapGrid", on) }
+                ToggleRow { title: "Alinear los widgets"; sub: "Al soltar uno, se acomoda en fila con los demás"; checked: Prefs.snapGrid; onToggled: on => Prefs.set("snapGrid", on) }
 
                 // Actividades: un conjunto de apps que se abren juntas en un escritorio libre (anura-actividad)
                 Item { width: 1; height: Theme.space2 }
@@ -1677,8 +1678,18 @@ AppWindow {
                 visible: win.page === "notificaciones"
                 width: win.column(parent.width); height: visible ? implicitHeight : 0
                 spacing: Theme.space3
-                SectionTitle { title: "Notificaciones"; sub: "Avisos bajo la barra y en el Centro de Control." }
-                ToggleRow { title: "No molestar"; sub: "Silencia los avisos emergentes"; checked: Notifs.doNotDisturb; onToggled: on => Notifs.doNotDisturb = on }
+                SectionTitle { title: "Notificaciones"; sub: "Aparecen bajo la barra y quedan guardadas en el Centro de Control." }
+                ToggleRow { title: "No molestar"
+                    sub: !Notifs.doNotDisturb ? "Los avisos no saltan; quedan guardados" : Notifs.dndUntil > 0 ? "Hasta las " + Qt.formatTime(new Date(Notifs.dndUntil), "HH:mm") + ". Los avisos quedan guardados" : "Hasta que lo apagues. Los avisos quedan guardados"
+                    checked: Notifs.doNotDisturb; onToggled: on => { Notifs.dndUntil = 0; Notifs.doNotDisturb = on } }
+                Row {
+                    spacing: Theme.space2
+                    Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth + Theme.space2; leftPadding: Theme.space4; text: "Solo por un rato"; color: Theme.textSecondary }
+                    Repeater {
+                        model: [[30, "30 min"], [60, "1 hora"], [120, "2 horas"]]
+                        GlassButton { required property var modelData; height: 32; text: modelData[1]; label: "No molestar por " + modelData[1]; onClicked: Notifs.dndFor(modelData[0]) }
+                    }
+                }
                 ToggleRow { title: "Silencio de noche"; sub: "De " + Prefs.quietFrom + ":00 a " + Prefs.quietTo + ":00 las notificaciones esperan en el Centro de Control"; checked: Prefs.quietNights; onToggled: on => Prefs.set("quietNights", on) }
                 SliderRow { visible: Prefs.quietNights; title: "Desde las"; value: Prefs.quietFrom; from: 0; to: 23; suffix: ":00"; onMoved: v => Prefs.set("quietFrom", Math.round(v)) }
                 SliderRow { visible: Prefs.quietNights; title: "Hasta las"; value: Prefs.quietTo; from: 0; to: 23; suffix: ":00"; onMoved: v => Prefs.set("quietTo", Math.round(v)) }
@@ -1716,11 +1727,11 @@ AppWindow {
                         id: phoneTog
                         width: parent.width
                         icon: "phone-symbolic"
-                        title: "Tu celular"
+                        title: "Avisos del celular aquí"
                         sub: StoreTask.busyId === "kdeconnect" ? "Instalando KDE Connect · " + Math.round(StoreTask.progress * 100) + " %"
-                           : phoneSet.installing ? "KDE Connect espera su turno en la Tienda"
-                           : Prefs.phone ? "Notificaciones y batería del teléfono, y enviarle archivos. En el celular instala KDE Connect y empareja"
-                           : phoneSet.installed ? "Apagado: no usa memoria ni red" : "Apagado. Al activarlo se instala KDE Connect (unos 26 MB)"
+                           : phoneSet.installing ? "Esperando su turno en la Tienda"
+                           : Prefs.phone ? "Sus notificaciones, su batería y enviarle archivos. En el celular, instala la app KDE Connect y emparéjalo"
+                           : phoneSet.installed ? "Apagado: no usa memoria ni red" : "Sus notificaciones y su batería. Al activarlo se instala KDE Connect (unos 26 MB)"
                         checked: Prefs.phone
                         onToggled: on => {
                             if (!on) { Prefs.set("phone", false); return }
@@ -1731,7 +1742,7 @@ AppWindow {
                 }
                 ToggleRow {
                     icon: "phone-symbolic"
-                    title: "Conectar el celular por QR"; sub: "Sin instalar nada: manda fotos, archivos y texto, y maneja la música"
+                    title: "Pasar archivos con un código QR"; sub: "Sin instalar nada: fotos, archivos y texto, y manejar la música desde el celular"
                     checked: Companion.connected
                     onToggled: on => { if (on) Overlays.open("companion"); else Companion.stop() }
                 }
@@ -1748,7 +1759,7 @@ AppWindow {
                 width: win.column(parent.width); height: visible ? implicitHeight : 0
                 spacing: Theme.space3
                 SectionTitle { title: "Modos"; sub: "Cambia el comportamiento del sistema con un toque." }
-                ToggleRow { icon: "input-gaming-symbolic"; title: "Modo Juego"; sub: "Sin animaciones ni desenfoque mientras juegas"; checked: SystemStatus.gameMode; onToggled: on => SystemStatus.setGameMode(on) }
+                ToggleRow { icon: "input-gaming-symbolic"; title: "Modo Juego"; sub: "Sin animaciones ni Blur mientras juegas"; checked: SystemStatus.gameMode; onToggled: on => SystemStatus.setGameMode(on) }
                 ToggleRow { icon: "media-playlist-shuffle-symbolic"; title: "Modo Juego automático"; sub: "Se activa solo al abrir un juego y se apaga al cerrarlo"; checked: Prefs.autoGameMode; onToggled: on => Prefs.set("autoGameMode", on) }
                 ToggleRow {
                     icon: "media-playback-pause-symbolic"
@@ -2379,7 +2390,7 @@ AppWindow {
                             width: parent.width; spacing: 2
                             Txt { width: parent.width; text: "¿Funciona mi juego?"; font.weight: Font.DemiBold }
                             Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 2
-                                  text: "Averígualo antes de instalarlo o comprarlo. Consulta Steam, ProtonDB y AreWeAntiCheatYet." }
+                                  text: "Averígualo antes de instalarlo o comprarlo. Busca en Steam y en lo que cuentan otros jugadores de Linux." }
                         }
                         Row {
                             width: parent.width; spacing: Theme.space2
@@ -2458,7 +2469,7 @@ AppWindow {
                         spacing: Theme.space3
                         Txt { width: parent.width; text: "Mandos"; font.weight: Font.DemiBold }
                         Txt { visible: pads.list.length === 0; width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap
-                              text: "No hay ninguno conectado. Enchúfalo por USB, o ponlo en modo de emparejamiento y agrégalo en Bluetooth." }
+                              text: "No hay ninguno conectado. Enchúfalo por USB, o enciéndelo para emparejar y agrégalo en Bluetooth." }
                         Repeater {
                             model: pads.list
                             Item {
@@ -2682,7 +2693,7 @@ AppWindow {
                             }
                             // ¿El juego no abre?
                             Txt { width: parent.width; font.weight: Font.DemiBold; topPadding: Theme.space3; text: "¿El juego no abre?" }
-                            Txt { visible: !juegos.diag; width: parent.width; color: Theme.textSecondary; text: "Consultando ProtonDB y la lista de antitrampas…" }
+                            Txt { visible: !juegos.diag; width: parent.width; color: Theme.textSecondary; text: "Consultando a otros jugadores y la lista de antitrampas…" }
                             Repeater {
                                 model: !juegos.diag ? [] : [
                                     { i: "starred-symbolic",
@@ -2803,8 +2814,9 @@ AppWindow {
                                 // «no aplica» no es un aviso: el equipo no tiene esa pieza (NVIDIA, ASUS…)
                                 // (tampoco el chip TPM: AnuraOS no lo usa)
                                 const s = f[0] === "warn" && (/^no aplica/i.test(d) || /^TPM/.test(f[1])) ? "na" : f[0], p = RibbitActions.plain(f[1], d, s === "warn" || s === "err" || /^TPM/.test(f[1]) && s === "na")
-                                return { s: s, n: p.n, d: p.d, raw: f[1], rawD: d }
-                            })
+                                return { s: s, n: p.n, d: p.d.charAt(0).toUpperCase() + p.d.slice(1), raw: f[1], rawD: d }
+                            // sin las piezas que el equipo no tiene, y las que se llaman igual, una sola vez
+                            }).filter((c, i, l) => c.s !== "na" && (c.s !== "ok" || l.findIndex(o => o.s !== "na" && o.n === c.n) === i))
                             salud.when = new Date().toLocaleTimeString(Qt.locale("es_ES"), "HH:mm")
                         }
                     }
@@ -2859,8 +2871,8 @@ AppWindow {
                     }
                 }
 
-                // cada comprobación: punto de color, nombre y detalle
-                Column {
+                // cada comprobación: punto de color, nombre y detalle; lo que está bien, en dos columnas
+                Flow {
                     width: parent.width
                     spacing: 6
                     opacity: docProc.running ? 0.55 : 1
@@ -2874,7 +2886,7 @@ AppWindow {
                             required property int index
                             readonly property color tone: modelData.s === "err" ? Theme.error : modelData.s === "warn" ? Theme.warning
                                                         : modelData.s === "na" ? Qt.alpha(Theme.textSecondary, 0.5) : Theme.success
-                            width: parent.width; height: 52; radius: Theme.radiusXs + 4
+                            width: modelData.s === "err" || modelData.s === "warn" || parent.width < 640 ? parent.width : (parent.width - 6) / 2; height: 52; radius: Theme.radiusXs + 4
                             color: modelData.s === "ok" || modelData.s === "na" ? Theme.cardFill : Qt.alpha(tone, 0.10)
                             // entrada en cascada al llegar los resultados
                             opacity: 0

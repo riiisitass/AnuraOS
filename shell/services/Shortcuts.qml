@@ -23,7 +23,7 @@ Singleton {
 
     // nombres legibles según lo que hace cada atajo
     readonly property var names: [
-        [/overlay superKey/, "Abrir el menú Inicio (soltar Super)"], [/overlay\("launcher"\)/, "Abrir el lanzador"],
+        [/overlay superKey/, "Abrir el menú Inicio (soltar Super)"], [/overlay\("launcher"\)/, "Abrir el menú Inicio"],
         [/exec_cmd\(terminal\)/, "Abrir la terminal"], [/exec_cmd\(files\)/, "Abrir Archivos"],
         [/lock-session|anura-bloquear/, "Bloquear la pantalla"], [/overlay\("session"\)/, "Menú de sesión"],
         [/ribbit-capsule/, "Preguntar a Ribbit"], [/ribbit-panel/, "Abrir la conversación con Ribbit"], [/ribbit voice/, "Hablarle a Ribbit"],
