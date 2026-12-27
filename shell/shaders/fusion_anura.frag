@@ -30,9 +30,6 @@ layout(std140, binding = 0) uniform buf {
     vec3 uTint;      // color dominante del fondo (Theme.wallTint)
     vec2 uOrigin;    // origen normalizado 0..1 (de arriba abajo en Qt 6)
     vec2 uMouse;     // cursor −1..1, solo en el bloqueo
-    vec4 uDrop0;     // gotas en el agua al escribir la contraseña: x, y, avance 0..1, fuerza
-    vec4 uDrop1;
-    vec4 uDrop2;
     vec2 uFit;       // parte de la foto que se ve al llenar la pantalla sin deformarla
 };
 
@@ -58,18 +55,6 @@ vec3 sampleBlur(vec2 uv, float radius) {
     acc += sampleSrc(uv + vec2( 0.707, -0.707) * r) * 0.095;
     acc += sampleSrc(uv + vec2(-0.707, -0.707) * r) * 0.095;
     return acc;
-}
-
-// anillo de una gota visto en perspectiva: ancho y bajo, se apaga al abrirse. Suma el brillo de la cresta en `luz`
-vec2 drop(vec4 d, vec2 uv, vec2 aspect, inout float luz) {
-    if (d.z <= 0.0 || d.z >= 1.0) return vec2(0.0);
-    vec2 q = (uv - d.xy) * aspect * vec2(1.0, 3.4);
-    float r = max(0.0001, length(q));
-    float e = r - d.z * 0.62;
-    float fade = 1.0 - d.z;
-    float w = sin(e * 95.0) * exp(-e * e / 0.0036) * fade * fade * d.w;
-    luz += max(0.0, w);
-    return q / r * vec2(1.0, 0.3) * w * 0.009;
 }
 
 void main() {
@@ -109,11 +94,7 @@ void main() {
     float w2 = cos(vUv.y * 68.0 + uTime * 1.5 - vUv.x * 12.0);
     vec2 waterOffset = vec2(w1 * 0.0028 + w2 * 0.0014, w2 * 0.0009) * waterMask;
 
-    float luz = 0.0;
-    vec2 gotas = drop(uDrop0, vUv, aspectVec, luz) + drop(uDrop1, vUv, aspectVec, luz) + drop(uDrop2, vUv, aspectVec, luz);
-    float lago = smoothstep(0.66, 0.72, vUv.y) * lockMask;
-
-    vec2 sampleUv = uv - radialDir * wave + waterOffset + gotas * lago;
+    vec2 sampleUv = uv - radialDir * wave + waterOffset;
 
     float disp = 0.0065 * ringEnv;
     vec3 cBase = sampleBlur(sampleUv, blurAmt);
@@ -126,8 +107,6 @@ void main() {
 
     float crest = max(0.0, w1 * w2) * waterMask;
     col += adaptiveTint * crest * mix(0.06, 0.085, uDark);
-
-    col += adaptiveTint * luz * lago * mix(0.16, 0.26, uDark);
 
     float glint = exp(-pow(max(0.0001, abs(ringDelta) / 0.032), 1.8)) * uPulse;
     col += adaptiveTint * glint * mix(0.24, 0.36, uDark);

@@ -364,7 +364,7 @@ Item {
                 color: "transparent"; selectionColor: "transparent"; selectedTextColor: "transparent"; cursorDelegate: Item {}
                 font.family: Theme.fontUi; font.pixelSize: Theme.bodySize; font.letterSpacing: 3
                 onLengthChanged: dots.sync()
-                onTextEdited: { root.auth.edited(); root.wake(); if (length) surf.drop(0.5 + (Math.random() - 0.5) * 0.7, 0.8 + Math.random() * 0.08, 1) }
+                onTextEdited: { root.auth.edited(); root.wake() }
                 onAccepted: root.auth.submit(text)
                 Keys.onEscapePressed: text = ""
                 Keys.onPressed: e => { root.wake(); if (e.key === Qt.Key_CapsLock) root.auth.checkCaps() }
@@ -429,7 +429,7 @@ Item {
                 NumberAnimation { target: pill; property: "nudge"; to: 0; duration: Motion.shake }
             }
             Connections { target: root.auth; ignoreUnknownSignals: true
-                function onRejected() { pwIn.text = ""; shake.restart(); for (const x of [0.2, 0.5, 0.8]) surf.drop(x, 0.84, 1.9); pwIn.forceActiveFocus() }
+                function onRejected() { pwIn.text = ""; shake.restart(); pwIn.forceActiveFocus() }
                 function onAccepted() { pwIn.text = "" } }
         }
         // un clic en cualquier parte vacía devuelve el teclado a la contraseña
