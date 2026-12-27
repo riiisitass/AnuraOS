@@ -936,7 +936,8 @@ AppWindow {
                 ClippingRectangle {
                     width: parent.width; height: width * 0.5; radius: Theme.radiusLg; color: "transparent"
                     Image { anchors.fill: parent; source: Paths.url(Wallpaper.source); sourceSize.width: 900; fillMode: Image.PreserveAspectCrop }
-                    LockFace { anchors.fill: parent; k: parent.height / 940; edit: true }
+                    LockFace { anchors.fill: parent; k: parent.height / 940; edit: true; awake: faceH.hovered }
+                    HoverHandler { id: faceH }
                     // avisos y contraseña, en miniatura
                     Rectangle {
                         visible: Prefs.lockNotifs !== "no"

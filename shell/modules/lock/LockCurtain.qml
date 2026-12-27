@@ -76,6 +76,7 @@ PanelWindow {
         if (active || locker.running || secure.active) return
         active = true
         lin = 0
+        face.awake = false
         surf.look = 0
         if (!preview) Quickshell.execDetached(["anura-boveda", "cerrar", "--forzar"])
         curtain.y = -sh
@@ -89,7 +90,7 @@ PanelWindow {
         id: secure
         // tapada por el bloqueo, la cortina toma ya el mismo aspecto (zoom, desenfoque y velo): al abrirse
         // la onda «Gota de Cristal» parte de la misma imagen, sin salto
-        onCovered: if (surf.ok) surf.look = 1
+        onCovered: { face.awake = true; if (surf.ok) surf.look = 1 }      // tapada, la hora ya toma la postura de quien entra
         onOpened: { if (surf.ok) surf.look = 1; win.release() }
         onUnavailable: locker.running = true
     }
@@ -120,6 +121,8 @@ PanelWindow {
                 anchors.fill: parent
                 source: win.active ? Wallpaper.source : ""
                 look: 0
+                // la onda nace en la foto de quien entra
+                origin: Qt.point(0.5, 1 - 208 / Math.max(400, height))
                 // de noche atenúa un 10 % igual que hyprlock; de día deja el fondo limpio
                 dim: Theme.isDark ? 0.1 : 0
                 unlock: Fusion.outCubic(win.lin)
@@ -141,9 +144,10 @@ PanelWindow {
             // reloj, fecha y símbolo: se desvanecen al empezar la onda
             Item {
                 id: face
+                property bool awake: false
                 anchors.fill: parent
                 opacity: 1 - Math.min(1, win.lin / 0.3)
-                LockFace { anchors.fill: parent; visible: !win.waiting; live: win.active; fondo: surf }
+                LockFace { anchors.fill: parent; visible: !win.waiting; awake: face.awake; live: win.active; fondo: surf }
             }
             // clic fuera de la música o la hora: abrir. Va debajo del bloqueo, que se queda con sus propios clics
             MouseArea { anchors.fill: parent; enabled: win.waiting; cursorShape: Qt.PointingHandCursor; onClicked: win.unlockLive() }

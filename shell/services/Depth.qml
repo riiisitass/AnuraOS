@@ -11,6 +11,13 @@ Singleton {
     id: root
 
     readonly property bool wanted: Prefs.clockDepth && VideoWall.video === ""
+    // fondos de lago incluidos: en el bloqueo la hora asoma detrás de las montañas (scripts/crestas.py). El número
+    // es la altura de las cumbres al centro, de 0 a 1 en la foto, para que tapen solo el pie de los números
+    readonly property var ridges: ({ "lago-noche": 0.462, "lago-dia": 0.463, "horizonte-noche": 0.432, "horizonte-dia": 0.432 })
+    readonly property string _wall: Wallpaper.baseName(Wallpaper.source)
+    readonly property bool hasCrest: Prefs.clockDepth && _wall in ridges
+    readonly property string crest: hasCrest ? Qt.resolvedUrl("../assets/crestas/" + _wall + ".webp") : ""
+    readonly property real ridge: hasCrest ? ridges[_wall] : 0
     property bool busy: false
     property var info: null                  // JSON del programa
     property string dataFor: ""              // a qué fondo corresponde
@@ -18,6 +25,7 @@ Singleton {
     readonly property string cut: ready ? "file://" + info.recorte + "?" + info.usado : ""
     // para Personalizar: qué pasó con el fondo actual
     readonly property string status: !Prefs.clockDepth ? "La hora queda detrás del personaje de tu fondo"
+        : hasCrest ? "La hora del bloqueo asoma detrás de las montañas"
         : VideoWall.video !== "" ? "No funciona con fondos en video"
         : busy ? "Recortando al personaje…"
         : failed ? "No se pudo analizar este fondo"

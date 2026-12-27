@@ -23,6 +23,14 @@ Item {
     property real inT: Prefs.lightMode ? 1 : 0
     NumberAnimation on inT { running: !Prefs.lightMode; from: 0; to: 1; duration: Motion.reveal }
     function part(i) { const q = Math.max(0, Math.min(1, (inT * Motion.reveal - i * 90) / 460)); return 1 - Math.pow(1 - q, 3) }
+    // En reposo solo se ven el paisaje, la hora y los avisos. Mover el mouse, tocar o escribir trae la foto y la
+    // contraseña (lo escrito dormida no se pierde: el campo siempre tiene el teclado). Sin usarla, vuelve a dormirse.
+    property bool awake: false
+    property real wakeT: awake ? 1 : 0
+    Behavior on wakeT { enabled: !Prefs.lightMode; NumberAnimation { duration: root.awake ? Motion.reveal : Motion.ambient } }
+    function rise(i) { const q = Math.max(0, Math.min(1, (wakeT * Motion.reveal - i * 80) / 460)); return 1 - Math.pow(1 - q, 3) }
+    function wake() { awake = true; doze.restart() }
+    Timer { id: doze; interval: 25000; onTriggered: { if (pwIn.text === "" && !(root.auth?.checking ?? false) && !root.big) root.awake = false; else restart() } }
     readonly property bool albumOn: big && Prefs.lockAlbum && !!Media.art
 
     FusionSurface {
@@ -54,15 +62,22 @@ Item {
         id: face
         anchors.fill: parent
         fondo: root.preview ? root.behind : surf
-        edit: root.preview && !root.noPass
+        edit: root.preview && !root.noPass && root.awake
+        awake: root.awake || root.leaving
         visible: opacity > 0
         // en pantallas bajas la tarjeta grande taparía la hora
         opacity: root.big && card.y < face.bottomEdge + 16 ? 0 : 1
         Behavior on opacity { NumberAnimation { duration: Motion.ambient } }
     }
     HoverHandler {
-        enabled: !root.preview && !Fusion.lowPower
-        onPointChanged: surf.mouse = Qt.point(point.position.x / root.width * 2 - 1, point.position.y / root.height * 2 - 1)
+        // el primer punto es donde ya estaba el puntero: despierta solo si de verdad se movió
+        property point first: Qt.point(-1, -1)
+        onPointChanged: {
+            const at = point.position
+            if (root.inT < 1 || first.x < 0) first = Qt.point(at.x, at.y)
+            else if (Math.abs(at.x - first.x) + Math.abs(at.y - first.y) > 8) { root.wake(); first = Qt.point(at.x, at.y) }
+            if (!root.preview && !Fusion.lowPower) surf.mouse = Qt.point(point.position.x / root.width * 2 - 1, point.position.y / root.height * 2 - 1)
+        }
     }
 
     // sombra suave para el texto suelto sobre el fondo
@@ -119,7 +134,7 @@ Item {
             id: corner
             anchors { right: parent.right; rightMargin: 40; top: parent.top; topMargin: 28 }
             spacing: Theme.space4
-            opacity: root.part(2)
+            opacity: face.still ? root.part(2) : root.rise(2)
             layer.enabled: true
             layer.effect: Soft {}
             Row {
@@ -184,7 +199,7 @@ Item {
         Glass {
             id: card
             visible: Media.active
-            opacity: root.part(2)
+            opacity: root.part(2); transform: Translate { y: 60 * (1 - root.rise(0)) }
             anchors { horizontalCenter: parent.horizontalCenter; bottom: pill.top; bottomMargin: 52 }
             width: root.music === "letras" ? 760 : root.music === "portada" ? 372 : 380
             height: root.music === "compacta" ? 64 : root.music === "letras" ? 392 : 520
@@ -288,9 +303,9 @@ Item {
             size: 104; onPhoto: true
             anchors { horizontalCenter: parent.horizontalCenter; bottom: pill.top; bottomMargin: 48 }
             readonly property bool fits: !Media.active && y > face.bottomEdge + 16
-            opacity: fits ? root.part(2) : 0; visible: opacity > 0
-            scale: 0.9 + 0.1 * root.part(2)
-            Behavior on opacity { enabled: root.inT === 1; NumberAnimation { duration: Motion.ambient } }
+            opacity: fits ? root.rise(2) : 0; visible: opacity > 0
+            scale: 0.8 + 0.2 * root.rise(2)
+            Behavior on opacity { enabled: root.wakeT === 1; NumberAnimation { duration: Motion.ambient } }
         }
         // quién eres; si hay algo que avisar (contraseña incorrecta, Bloq Mayús) toma su lugar en una cápsula
         Item {
@@ -298,7 +313,7 @@ Item {
             readonly property string note: root.auth?.message || (root.auth?.caps ? "Bloq Mayús está activado" : "")
             anchors { horizontalCenter: parent.horizontalCenter; bottom: pill.top; bottomMargin: 12 }
             width: 400; height: 24
-            opacity: root.part(1); transform: Translate { y: 16 * (1 - root.part(1)) }
+            opacity: root.rise(1); transform: Translate { y: 16 * (1 - root.rise(1)) }
             // el último aviso se queda escrito mientras se va
             property string last: ""
             property bool bad: false
@@ -329,7 +344,7 @@ Item {
             property real nudge: 0
             visible: !root.noPass
             width: 460; height: 48; radius: 24
-            opacity: root.part(0); transform: Translate { y: 24 * (1 - root.part(0)) }
+            opacity: root.rise(0); transform: Translate { y: 24 * (1 - root.rise(0)) }
             Behavior on border.color { ColorAnimation { duration: Motion.fast } }
             border.color: root.auth?.failed ? Theme.error : pwIn.activeFocus ? Theme.accentPurple : Theme.innerBorder
             Icon { x: 18; anchors.verticalCenter: parent.verticalCenter; themeName: "system-lock-screen-symbolic"; size: 16; color: Theme.textSecondary }
@@ -347,10 +362,10 @@ Item {
                 color: "transparent"; selectionColor: "transparent"; selectedTextColor: "transparent"; cursorDelegate: Item {}
                 font.family: Theme.fontUi; font.pixelSize: Theme.bodySize; font.letterSpacing: 3
                 onLengthChanged: dots.sync()
-                onTextEdited: root.auth.edited()
+                onTextEdited: { root.auth.edited(); root.wake(); if (length) surf.drop(0.5 + (Math.random() - 0.5) * 0.7, 0.8 + Math.random() * 0.08, 1) }
                 onAccepted: root.auth.submit(text)
                 Keys.onEscapePressed: text = ""
-                Keys.onPressed: e => { if (e.key === Qt.Key_CapsLock) root.auth.checkCaps() }
+                Keys.onPressed: e => { root.wake(); if (e.key === Qt.Key_CapsLock) root.auth.checkCaps() }
                 Component.onCompleted: if (!root.preview) forceActiveFocus()
                 Txt { visible: pwIn.text === ""; anchors.fill: parent; verticalAlignment: Text.AlignVCenter; text: "Escribe tu contraseña"; color: Theme.textSecondary }
             }
@@ -412,10 +427,20 @@ Item {
                 NumberAnimation { target: pill; property: "nudge"; to: 0; duration: Motion.shake }
             }
             Connections { target: root.auth; ignoreUnknownSignals: true
-                function onRejected() { pwIn.text = ""; shake.restart(); pwIn.forceActiveFocus() }
+                function onRejected() { pwIn.text = ""; shake.restart(); for (const x of [0.2, 0.5, 0.8]) surf.drop(x, 0.84, 1.9); pwIn.forceActiveFocus() }
                 function onAccepted() { pwIn.text = "" } }
         }
         // un clic en cualquier parte vacía devuelve el teclado a la contraseña
-        TapHandler { enabled: !root.preview; onTapped: pwIn.forceActiveFocus() }
+        TapHandler { enabled: !root.preview; onTapped: { root.wake(); pwIn.forceActiveFocus() } }
+        Txt {
+            visible: !root.preview && opacity > 0
+            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 60 }
+            width: implicitWidth
+            text: "Pulsa una tecla para entrar"
+            color: Qt.rgba(1, 1, 1, 0.8); font.weight: Font.Medium
+            opacity: root.part(4) * (1 - Math.min(1, root.wakeT * 3))
+            layer.enabled: visible
+            layer.effect: Soft {}
+        }
     }
 }

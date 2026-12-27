@@ -19,6 +19,25 @@ Item {
     property point origin: Qt.point(0.5, 0.5)
     property point mouse: Qt.point(0, 0)
     property bool breathing: false       // agua en movimiento (solo mientras se mira el bloqueo)
+    // una gota cae en el agua (al escribir la contraseña) y abre su onda; fuerza 1 = una letra
+    property int _next: 0
+    function drop(x, y, force) {
+        if (Prefs.lightMode || !Fusion.water || !ok) return
+        const g = [g0, g1, g2][_next]; _next = (_next + 1) % 3
+        g.x = x; g.y = y; g.force = force; g.run.restart()
+    }
+    component Gota: QtObject {
+        id: gt
+        property real x: 0
+        property real y: 0
+        property real t: 0
+        property real force: 1
+        readonly property vector4d v: Qt.vector4d(x, y, t, force)
+        property NumberAnimation run: NumberAnimation { target: gt; property: "t"; from: 0.02; to: 1; duration: Motion.fusionWave; easing.type: Easing.OutQuad }
+    }
+    Gota { id: g0 }
+    Gota { id: g1 }
+    Gota { id: g2 }
     readonly property bool ok: fx.status !== ShaderEffect.Error && wall.status === Image.Ready
 
     Image {
@@ -41,6 +60,9 @@ Item {
         fragmentShader: Qt.resolvedUrl("../shaders/fusion_anura.frag.qsb")
         property variant source: wall
         property size uRes: Qt.size(width, height)
+        // el shader recibe la foto entera, sin el recorte de fillMode: en pantallas que no son 16:9 salía estirada
+        readonly property real ar: wall.implicitHeight > 0 && height > 0 ? wall.implicitWidth / wall.implicitHeight / (width / height) : 1
+        property size uFit: Qt.size(ar > 1 ? 1 / ar : 1, ar < 1 ? ar : 1)
         property real uTime: 0
         property real uBoot: root.boot
         property real uUnlock: root.unlock
@@ -54,6 +76,9 @@ Item {
         property vector3d uTint: Fusion.tint
         property point uOrigin: root.origin
         property point uMouse: root.mouse
+        property vector4d uDrop0: g0.v
+        property vector4d uDrop1: g1.v
+        property vector4d uDrop2: g2.v
         NumberAnimation on uTime {
             running: root.breathing && Fusion.water && !Fusion.lowPower && root.visible && !SystemStatus.gameMode
             from: 0; to: 600; duration: 600000; loops: Animation.Infinite
