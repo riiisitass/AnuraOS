@@ -6,7 +6,12 @@
 R=${1:-}
 f="$R/etc/grub.d/10_linux"
 [ -f "$f" ] || exit 0
-grep -q "^	echo	'\$(echo \"\$message\" | grub_quote)'\$" "$f" || exit 0
+# GRUB 2.16 añade al menú las entradas del firmware (quedaba la del instalador temporal); quien ya lo eligió, lo conserva
+d="$R/etc/default/grub"; cambio=
+if [ -f "$d" ] && [ -f "$R/etc/grub.d/31_efi_bootnext" ] && ! grep -q '^#\?GRUB_DISABLE_BOOTNEXT=' "$d"; then
+    echo 'GRUB_DISABLE_BOOTNEXT=true' >> "$d"; cambio=1
+fi
+grep -q "^	echo	'\$(echo \"\$message\" | grub_quote)'\$" "$f" || [ -n "$cambio" ] || exit 0
 sed -i "/^	echo	'\$(echo \"\$message\" | grub_quote)'\$/d" "$f"
 if [ -z "$R" ] && [ -z "${ANURA_GRUB_SIN_REGENERAR:-}" ] && [ -f /boot/grub/grub.cfg ] && command -v grub-mkconfig >/dev/null; then
     # en el idioma del sistema: al actualizar desde la app llega pedido en inglés y el menú quedaba en inglés

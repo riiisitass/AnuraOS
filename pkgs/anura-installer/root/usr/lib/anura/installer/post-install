@@ -139,7 +139,7 @@ msg "7. Generando el initramfs (con el arranque gráfico de AnuraOS)"
 mkinitcpio -P
 
 msg "8. Configurando GRUB (con os-prober para ver Windows y el tema de AnuraOS)"
-sed -i -E '/^#?(GRUB_DISABLE_OS_PROBER|GRUB_THEME|GRUB_GFXMODE|GRUB_GFXPAYLOAD_LINUX|GRUB_TOP_LEVEL)=/d' "$T/etc/default/grub"
+sed -i -E '/^#?(GRUB_DISABLE_OS_PROBER|GRUB_DISABLE_BOOTNEXT|GRUB_THEME|GRUB_GFXMODE|GRUB_GFXPAYLOAD_LINUX|GRUB_TOP_LEVEL)=/d' "$T/etc/default/grub"
 grep -q '^GRUB_CMDLINE_LINUX_DEFAULT=.*splash' "$T/etc/default/grub" ||
     sed -i -E "s/^(GRUB_CMDLINE_LINUX_DEFAULT=[\"'])/\\1splash /" "$T/etc/default/grub"
 # Calamares escribe la línea con comillas simples y grub con dobles: valen las dos.
@@ -149,6 +149,8 @@ grep -q '^GRUB_CMDLINE_LINUX_DEFAULT=.*vt.global_cursor_default' "$T/etc/default
     sed -i -E "s/^(GRUB_CMDLINE_LINUX_DEFAULT=[\"'])/\\1rd.udev.log_level=3 vt.global_cursor_default=0 /" "$T/etc/default/grub"
 {
     echo 'GRUB_DISABLE_OS_PROBER=false'
+    # GRUB 2.16 añade al menú las entradas del firmware (quedaba «Instalar AnuraOS (EFI BootNext)»)
+    echo 'GRUB_DISABLE_BOOTNEXT=true'
     # Si el tema no está o falla, GRUB usa su menú de texto: el arranque no depende de él.
     [[ -f $T/usr/share/grub/themes/anura-glass/theme.txt ]] && echo 'GRUB_THEME="/usr/share/grub/themes/anura-glass/theme.txt"'
     echo 'GRUB_GFXMODE=auto'

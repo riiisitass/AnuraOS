@@ -42,7 +42,8 @@ terminal-height: "36%"
 
 + boot_menu {
     left = 50%-330
-    top = 31%
+    # contado desde el logo: con un porcentaje propio, en 1280×800 el panel subía y pisaba el título
+    top = 7%+222
     width = 660
     height = 340
     menu_pixmap_style = "menu_*.png"
@@ -59,13 +60,17 @@ terminal-height: "36%"
     item_height = 38
     item_padding = 32
     item_spacing = 30
-    scrollbar = false
+    # caben 4 entradas; si hay más, la barra avisa que el menú sigue
+    scrollbar = true
+    scrollbar_width = 4
+    scrollbar_thumb = "barra_*.png"
+    scrollbar_frame = "riel_*.png"
 }
 
 + label {
     id = "__timeout__"
     left = 0
-    top = 31%+372
+    top = 7%+592
     width = 100%
     align = "center"
     text = "Iniciando en %d s…"
