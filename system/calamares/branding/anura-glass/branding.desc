@@ -4,7 +4,8 @@ componentName: anura-glass
 
 welcomeStyleCalamares: false
 welcomeExpandingLogo:  true
-windowExpanding:  normal
+# «normal» agrandaba la ventana al llegar al resumen; Hyprland la deja del mismo tamaño y los botones quedaban fuera de la vista
+windowExpanding:  noexpand
 windowSize:       1360px,820px
 windowPlacement:  center
 sidebar:    qml
