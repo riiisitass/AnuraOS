@@ -64,7 +64,7 @@ OverlayWindow {
             visible: opacity > 0; opacity: on ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Motion.fast } }
             Repeater {
-                model: Ideas.list(false).slice(0, 3)
+                model: Ideas.list(false, new Date().getDate(), { battery: SystemStatus.hasBattery, dark: Theme.isDark, light: SystemStatus.hasBacklight }).slice(0, 3)
                 Rectangle {
                     id: chip
                     required property var modelData

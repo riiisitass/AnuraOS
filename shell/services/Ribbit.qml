@@ -197,7 +197,7 @@ Singleton {
         const t = _retryText; _retryText = ""
         if (t === "") return
         busy = false
-        if (online) ask(); else { error = true; say(offlineReply(), "motor|" + offer(t)); errorReset.restart(); settled() }
+        if (online) ask(); else { error = true; say(offlineReply(), offlineActions + "|" + offer(t)); errorReset.restart(); settled() }
     }
     // deja el modelo cargado mientras escribes: la primera respuesta no espera la carga
     onTypingChanged: if (typing && online && !busy && ramGb === 0) warm()
@@ -294,6 +294,13 @@ Singleton {
             .replace(/\s+(?:por favor|porfa)$/, "")
         let m
         const face = moodAction(q); if (face) return face
+        // lo primero que pregunta cualquiera: se contesta siempre aquí, con ejemplos que se tocan
+        if (/^(ayuda|(que|cuales) (cosas )?(puedes|sabes) hacer|que haces|que (te|le) puedo (pedir|preguntar|decir)|como (te uso|funcionas)|para que sirves|(tus )?(comandos|funciones))( (por mi|tu|ribbit|aqui|ahora))*$/.test(q)) return help()
+        if (/^(dame )?(mas|otras) ideas$/.test(q)) {
+            const g = Actions.groups[++_tour % Actions.groups.length]
+            _chips = examples(g).concat(["Más ideas"])
+            return "**" + g.n + "**: toca una o dímela con tus palabras."
+        }
         // «¿cómo va la instalación?»: lo sabe el sistema; el modelo se inventaba que ya había terminado
         if (/^(como va|como vas con|en que va|cuanto (le )?falta|ya (termino|esta)|termino)\b.*\b(instalacion|instalar|descarga|actualizacion|oido|voz|motor)\b/.test(q)) {
             if (!StoreTask.active) return Voice.canHear && /oido|voz/.test(q) ? "Mi oído ya está instalado: toca el micrófono y habla." : "Ahora no hay nada instalándose ni descargándose."
@@ -349,6 +356,9 @@ Singleton {
             }
         }
         // brillo
+        // un PC de escritorio no maneja el brillo de su monitor: antes decía que lo había cambiado
+        if (/brillo/.test(q) && !SystemStatus.hasBacklight && (/^(sube|subir|baja|bajar|pon|cambia|aumenta|reduce)/.test(q) || /^brillo\b/.test(q)))
+            return "No puedo cambiar el brillo de esta pantalla: se ajusta con los botones del monitor."
         if (/brillo/.test(q)) {
             const b = SystemStatus.brightness
             const to = /(maximo|al tope|todo el)/.test(q) ? 1 : /(minimo)/.test(q) ? 0.05 : /(sube|subir|mas|aumenta)/.test(q) && !/\d/.test(q) ? Math.min(1, b + 0.15) : /(baja|bajar|menos|reduce)/.test(q) && !/\d/.test(q) ? Math.max(0.05, b - 0.15) : -1
@@ -777,7 +787,8 @@ Singleton {
         const game = job || local ? "" : (Actions.match(p).find(a => a.startsWith("juego:")) || "").slice(6)
         if (game) { busy = true; streaming = false; _last = ""; gameCheck.name = game; gameCheck.running = true; return }
         if (local) {
-            say(local); _last = ""          // «Otra respuesta» la ejecutaba de nuevo
+            const helped = _chips.length > 0
+            say(local, helped ? Actions.say(_chips) + (/me falta mi motor/.test(local) ? "|motor" : "") : /^(No |Todav|Dime|Ya )/.test(local) ? "" : Actions.follow(p.replace(/[¿?¡!]/g, "").trim())); _chips = []; _last = ""          // «Otra respuesta» la ejecutaba de nuevo
             if (mood === "") { happy = true; happyReset.restart() }
             if (!panelOpen) unread = true
             settled()
@@ -803,7 +814,7 @@ Singleton {
             if (x !== _xhr || x.readyState !== XMLHttpRequest.DONE) return
             let t = ""
             try { t = JSON.parse(x.responseText).message.content.trim() } catch (e) { /* esa parte se salta */ }
-            if (x.status !== 200) { _xhr = null; stage = ""; busy = false; error = true; online = x.status !== 0; x.status ? say(slowReply()) : say(offlineReply(), "motor"); errorReset.restart(); return }
+            if (x.status !== 200) { _xhr = null; stage = ""; busy = false; error = true; online = x.status !== 0; x.status ? say(slowReply()) : say(offlineReply(), offlineActions); errorReset.restart(); return }
             readParts(i + 1, t ? notes.concat(["- " + t.replace(/\s+/g, " ").slice(0, 900)]) : notes)
         }
         x.send(JSON.stringify({ model: model, stream: false, keep_alive: "5m", options: { num_ctx: 4096, num_predict: 160, temperature: 0.1 },
@@ -875,7 +886,7 @@ Singleton {
                 const slow = x.status === 0 && _timedOut || x.status >= 500 || why !== ""
                 if (!slow) online = false
                 if (why) console.warn("Ollama:", why)
-                slow ? say(slowReply()) : say(offlineReply(), "motor|" + (_job ? "" : offer(text)))
+                slow ? say(slowReply()) : say(offlineReply(), offlineActions + "|" + (_job ? "" : offer(text)))
                 errorReset.restart()
             }
             if (acc && _job && _job.note) messages.setProperty(_slot, "text", acc.trim() + _job.note)
@@ -912,9 +923,23 @@ Singleton {
         settled()
     }
 
+    // ejemplos de un toque que acompañan a la próxima respuesta
+    property var _chips: []
+    property int _tour: 0
+    function examples(g) { return g.l.map(p => p[0]).filter(t => t !== (Theme.isDark ? "Pon el modo oscuro" : "Pon el modo claro") && (SystemStatus.hasBattery || !/batería/.test(t)) && (SystemStatus.hasBacklight || !/brillo/.test(t))).slice(0, 4) }
+    function help() {
+        _tour = 0
+        _chips = [0, 1, 2, 3].map(i => examples(Actions.groups[i])[0]).concat(["Más ideas"])
+        return "Pídemelo con tus palabras. Al instante puedo:\n\n**Cambiar tu equipo:** " + (SystemStatus.hasBacklight ? "brillo, " : "") + "volumen, modo oscuro, Wi-Fi, fondo.\n\n**Organizarte:** recordatorios, temporizadores, notas y tareas.\n\n"
+             + "**Abrir y buscar:** apps, carpetas, páginas y capturas.\n\n**Contarte:** clima, batería, espacio y cuentas."
+             + (online || engine ? "\n\nY además conversar, resumir y leer tus archivos." : "\n\nPara conversar y leer tus archivos me falta mi motor de IA.")
+    }
+    readonly property string offlineActions: "motor|" + Actions.say(["¿Qué puedes hacer?"])
     function offlineReply() {
+        // ya lo expliqué en esta conversación: basta con una línea
+        for (let i = 0; i < messages.count; i++) if (messages.get(i).role === "assistant" && /necesito mi motor/.test(messages.get(i).text)) return "Eso también lo contesta mi motor de IA, que todavía no tengo."
         return "Para conversar necesito mi motor de IA, que funciona dentro de tu equipo. Se instala una sola vez y elige el modelo que le va a tu memoria.\n\n" +
-               "Mientras tanto sí puedo abrir apps y páginas, cambiar el brillo o el volumen, tomar capturas y poner recordatorios."
+               "Mientras tanto sí puedo abrir apps y páginas, cambiar ajustes, tomar capturas y poner recordatorios."
     }
 
     function clear() { stop(); Chats.current = 0; Doc.clear(); messages.clear(); error = false; happy = false }

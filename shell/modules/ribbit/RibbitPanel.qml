@@ -157,12 +157,13 @@ OverlayWindow {
             // cada mensaje nuevo entra suave (solo opacidad y escala: baratas en llvmpipe)
             add: Transition {
                 NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Motion.ambient; easing.type: Motion.ambientEasing }
-                NumberAnimation { property: "scale"; from: 0.97; to: 1; duration: Motion.ambient; easing.type: Motion.ambientEasing }
+                NumberAnimation { property: "scale"; from: Prefs.calm ? 1 : 0.9; to: 1; duration: Motion.ambient; easing.type: Motion.ambientEasing }
             }
 
             delegate: ChatBubble {
                 required property var model
-                at: model.at ?? ""; file: model.file ?? ""; action: model.action ?? ""
+                at: model.at ?? ""; file: model.file ?? ""; action: model.action ?? ""; last: model.index === Ribbit.messages.count - 1
+                onHeightChanged: if (!last) Qt.callLater(chat.forceLayout)      // al irse sus frases quedaba un hueco
                 width: chat.width
                 maxWidth: chat.width * 0.86
             }
@@ -176,7 +177,7 @@ OverlayWindow {
                     id: again
                     visible: !Ribbit.busy && Ribbit.messages.count > 0
                     y: Theme.space3; spacing: Theme.space1 + 2
-                    GlassButton { visible: Ribbit.canRetry; height: 28; horizontalPadding: Theme.space3; text: "Otra respuesta"; icon: "refresh"; onClicked: Ribbit.retry() }
+                    GlassButton { visible: Ribbit.canRetry && (Ribbit.online || Ribbit.engine); height: 28; horizontalPadding: Theme.space3; text: "Otra respuesta"; icon: "refresh"; onClicked: Ribbit.retry() }
                     GlassButton { height: 28; horizontalPadding: Theme.space3; text: "Nueva conversación"; icon: "clear"; onClicked: Ribbit.clear() }
                 }
                 Row {
@@ -211,7 +212,8 @@ OverlayWindow {
                 spacing: Theme.space2
                 visible: win.blank
                 property int hour: 12
-                Connections { target: win; function onOpenChanged() { if (win.open) hello.hour = new Date().getHours() } }
+                property int turn: 0
+                Connections { target: win; function onOpenChanged() { if (win.open) { hello.hour = new Date().getHours(); if (win.blank) hello.turn++ } } }
                 RibbitOrb {
                     anchors.horizontalCenter: parent.horizontalCenter
                     size: chat.height < 480 ? 88 : 128
@@ -221,12 +223,13 @@ OverlayWindow {
                 Txt {
                     width: parent.width - Theme.space6; anchors.horizontalCenter: parent.horizontalCenter; horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.WordWrap; maximumLineCount: 3
-                    text: "Pregunta lo que quieras o suéltame un archivo para leerlo. Todo se queda en este equipo."
+                    text: Ribbit.online || Ribbit.engine ? "Pregunta lo que quieras o suéltame un archivo para leerlo. Todo se queda en este equipo."
+                                                         : "Abro apps, cambio ajustes y te recuerdo cosas. Con mi motor de IA también converso y leo archivos."
                     color: Theme.textSecondary
                 }
                 Item { width: 1; height: Theme.space2 }
                 Repeater {
-                    model: docCard.on ? [] : Ideas.list(Ribbit.online)      // con un archivo abierto mandan los botones de su tarjeta
+                    model: docCard.on ? [] : Ideas.list(Ribbit.online, hello.turn, { battery: SystemStatus.hasBattery, dark: Theme.isDark, light: SystemStatus.hasBacklight })      // con un archivo abierto mandan los botones de su tarjeta
                     Rectangle {
                         id: idea
                         required property var modelData

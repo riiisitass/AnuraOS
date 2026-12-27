@@ -17,6 +17,8 @@ Item {
     property string file: ""        // el archivo del que se preguntaba
     property string at: ""          // hora en que se escribió (HH:mm)
     property real maxWidth: 300
+    property bool last: true        // las frases de un toque solo acompañan al último mensaje
+    transformOrigin: mine ? Item.Right : Item.Left
     readonly property bool mine: role === "user"
     readonly property var parts: mine ? [{ code: false, text: text }] : Ribbit.segments(text)
 
@@ -81,6 +83,9 @@ Item {
         color: root.mine ? Theme.tonalContainer : Theme.surfaceHigh
         border.width: 1
         border.color: "transparent"
+        // la esquina del lado de quien habla va más cerrada
+        bottomRightRadius: root.mine ? 6 : radius
+        bottomLeftRadius: root.mine ? radius : 6
 
         Column {
             id: col
@@ -101,7 +106,7 @@ Item {
                     id: part
                     required property var modelData
                     width: col.width
-                    property real naturalW: modelData.code ? root.maxWidth : Math.min(root.maxWidth - Theme.space3 * 2, measure.advanceWidth * (/\*\*/.test(modelData.text) ? 1.08 : 1) + 2)
+                    property real naturalW: modelData.code ? root.maxWidth : Math.min(root.maxWidth - Theme.space3 * 2, measure.advanceWidth * (/\*\*/.test(modelData.text) ? 1.08 : 1) + 6)
                     sourceComponent: modelData.code ? codeCard : prose
 
                     TextMetrics { id: measure; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize + 1; text: root.mine ? part.modelData.text : Format.bare(part.modelData.text) }
@@ -109,7 +114,7 @@ Item {
                     Component {
                         id: prose
                         Txt {
-                            text: root.mine ? part.modelData.text : Format.prose(part.modelData.text)
+                            text: root.mine ? part.modelData.text : Format.prose(part.modelData.text.replace(/(\d) %/g, "$1\u00a0%"))     // «15 %» no se parte
                             linkColor: Theme.accentPurple
                             onLinkActivated: l => { if (/^https?:\/\//.test(l)) Ribbit.openUrl(l) }
                             HoverHandler { enabled: parent.hoveredLink !== ""; cursorShape: Qt.PointingHandCursor }
@@ -161,13 +166,41 @@ Item {
                 }
             }
             Repeater {
-                model: root.mine ? [] : Actions.known(root.action)
+                model: root.mine ? [] : Actions.known(root.action).filter(a => !Actions.isPhrase(a))
                 GlassButton {
                     required property string modelData
                     property real naturalW: Math.min(implicitWidth, root.maxWidth - Theme.space3 * 2)
                     width: naturalW; height: 32; enabled: modelData !== "revisar" || !Ribbit.busy
                     text: Actions.label(modelData)
                     onClicked: Ribbit.runAction(modelData)
+                }
+            }
+            // frases de un toque: se envían como si las hubieras escrito
+            Flow {
+                id: chips
+                readonly property var list: root.mine || !root.last ? [] : Actions.phrases(root.action)
+                property real naturalW: list.length > 1 ? root.maxWidth - Theme.space3 * 2 : list.length ? chipRep.itemAt(0)?.width ?? 0 : 0
+                visible: list.length > 0
+                width: col.width; spacing: 6; topPadding: 2
+                Repeater {
+                    id: chipRep
+                    model: chips.list
+                    Rectangle {
+                        id: chip
+                        required property string modelData
+                        width: Math.min(chR.implicitWidth + 22, root.maxWidth - Theme.space3 * 2); height: 30; radius: 15
+                        opacity: Ribbit.busy ? 0.5 : 1
+                        color: chT.pressed ? Theme.pressTint : chH.hovered ? Theme.tonalContainerHover : Theme.tonalContainer
+                        Behavior on color { ColorAnimation { duration: Motion.fast } }
+                        Row {
+                            id: chR; anchors.centerIn: parent; spacing: 6
+                            Icon { anchors.verticalCenter: parent.verticalCenter; themeName: Actions.phraseIcon(chip.modelData); size: 14; tinted: true; color: Theme.inkOnTonal }
+                            Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: chip.modelData; color: Theme.inkOnTonal; font.pixelSize: Theme.labelSize + 1 }
+                        }
+                        HoverHandler { id: chH; cursorShape: Qt.PointingHandCursor }
+                        TapHandler { id: chT; onTapped: if (!Ribbit.busy) Ribbit.send(chip.modelData) }
+                        KeyArea { name: chip.modelData; radius: chip.radius; onActivated: if (!Ribbit.busy) Ribbit.send(chip.modelData) }
+                    }
                 }
             }
             GlassButton {

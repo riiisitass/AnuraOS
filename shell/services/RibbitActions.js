@@ -49,7 +49,48 @@ function match(p) {
     if (m && !setupNo.test(tail(m[1])) && tail(m[1]).split(" ").length <= 4) return ["tienda:" + clean(tail(m[1]))]
     return []
 }
+// Frases de un toque («di:…»): se envían como si las escribieras. También es una lista cerrada, y todas las resuelve
+// Ribbit.localAction() sin el motor de IA
+var groups = [
+    { n: "Tu equipo", l: [["¿Cuánto espacio libre tengo?", "drive-harddisk-symbolic"], ["¿Cuánta memoria uso?", "utilities-system-monitor-symbolic"], ["¿Cuánta batería me queda?", "battery-symbolic"], ["Activa el modo juego", "input-gaming-symbolic"]] },
+    { n: "Pantalla y sonido", l: [["Pon el modo oscuro", "weather-clear-night-symbolic"], ["Pon el modo claro", "weather-clear-symbolic"], ["Sube el brillo", "display-brightness-symbolic"], ["Baja el volumen", "audio-volume-low-symbolic"], ["Cambia el fondo de pantalla", "preferences-desktop-wallpaper-symbolic"], ["Enciende la luz nocturna", "night-light-symbolic"]] },
+    { n: "Tu día", l: [["Recuérdame en 10 minutos estirar", "alarm-symbolic"], ["Pon un temporizador de 5 minutos", "document-open-recent-symbolic"], ["¿Va a llover mañana?", "weather-showers-symbolic"], ["No molestar por 1 hora", "notifications-disabled-symbolic"], ["¿Qué día es hoy?", "x-office-calendar-symbolic"]] },
+    { n: "Archivos y capturas", l: [["Abre descargas", "folder-download-symbolic"], ["Toma una captura", "camera-photo-symbolic"], ["Graba la pantalla", "media-record-symbolic"], ["Abre el portapapeles", "edit-paste-symbolic"], ["Muéstrame los atajos", "input-keyboard-symbolic"]] }
+]
+var more = [["¿Qué puedes hacer?", "help-about-symbolic"], ["Más ideas", "view-refresh-symbolic"], ["Baja el brillo", "display-brightness-symbolic"], ["Sube el volumen", "audio-volume-high-symbolic"],
+    ["¿Qué recordatorios tengo?", "alarm-symbolic"], ["Borra mis recordatorios", "edit-clear-all-symbolic"], ["Apaga la luz nocturna", "night-light-symbolic"], ["Desactiva el modo juego", "input-gaming-symbolic"],
+    ["Desactiva no molestar", "preferences-system-notifications-symbolic"], ["Detén la grabación", "media-playback-stop-symbolic"], ["Enciende el Wi-Fi", "network-wireless-symbolic"], ["Enciende el Bluetooth", "bluetooth-active-symbolic"]]
+var _icons = null
+function phraseIcon(t) {
+    if (!_icons) { _icons = {}; groups.map(function (g) { return g.l }).concat([more]).forEach(function (l) { l.forEach(function (p) { _icons[p[0]] = p[1] }) }) }
+    return _icons[t] || ""
+}
+function isPhrase(id) { return id.indexOf("di:") === 0 && phraseIcon(id.slice(3)) !== "" }
+function phrases(action) { return (action || "").split("|").filter(isPhrase).map(function (a) { return a.slice(3) }) }
+function say(l) { return l.map(function (t) { return "di:" + t }).join("|") }
+// lo que suele venir después de una orden ya cumplida: deshacerla, repetirla o seguir. q: minúsculas y sin tildes
+function follow(q) {
+    var off = /\b(desactiva|quita|apaga|desconecta)/.test(q)
+    if (/^(anota|apunta|nota|agrega|nueva tarea|tarea|busca|googlea)/.test(q)) return ""
+    if (/^(recuerdame|avisame)/.test(q)) return say(["¿Qué recordatorios tengo?"])
+    if (/recordatorios/.test(q)) return /^(que|mis)/.test(q) ? say(["Borra mis recordatorios"]) : ""
+    if (/brillo/.test(q)) return say(["Baja el brillo", "Sube el brillo"])
+    if (/volumen/.test(q)) return say(["Baja el volumen", "Sube el volumen"])
+    if (/modo (oscuro|noche)/.test(q)) return say(["Pon el modo claro"])
+    if (/modo (claro|dia)/.test(q)) return say(["Pon el modo oscuro"])
+    if (/luz nocturna/.test(q)) return say([off ? "Enciende la luz nocturna" : "Apaga la luz nocturna"])
+    if (/modo juego/.test(q)) return off ? "" : say(["Desactiva el modo juego"])
+    if (/no molestar/.test(q)) return off ? "" : say(["Desactiva no molestar"])
+    if (/wi-?fi/.test(q)) return off ? say(["Enciende el Wi-Fi"]) : ""
+    if (/bluetooth/.test(q)) return off ? say(["Enciende el Bluetooth"]) : ""
+    if (/graba(r)? (la )?pantalla/.test(q) && !/^(deja|para|deten|termina)/.test(q)) return say(["Detén la grabación"])
+    if (/espacio/.test(q)) return "limpiar"
+    if (/\b(memoria|ram)\b/.test(q)) return "tareas"
+    if (/clima|que tiempo/.test(q)) return say(["¿Va a llover mañana?"])
+    return ""
+}
 function label(id) {
+    if (isPhrase(id)) return id.slice(3)
     if (id.indexOf("juego:") === 0) return "Ver más sobre «" + id.slice(6) + "»"
     if (id.indexOf("tienda:") === 0) return "Buscar «" + id.slice(7) + "» en la Tienda"
     for (var i = 0; i < table.length; i++) if (table[i].id === id) return table[i].t
