@@ -1,0 +1,13 @@
+<?xml version="1.1" encoding="UTF-8"?>
+<!-- AnuraOS: Archivos de fábrica. Solo vale para lo que la persona no haya cambiado en sus preferencias. -->
+<channel name="thunar" version="1.0">
+  <property name="last-window-width" type="int" value="1040"/>
+  <property name="last-window-height" type="int" value="640"/>
+  <property name="last-separator-position" type="int" value="208"/>
+  <property name="last-menubar-visible" type="bool" value="false"/>
+  <property name="last-toolbar-items" type="string" value="back:1,forward:1,open-parent:1,location-bar:1,search:1,view-switcher:1,menu:1,open-home:0,new-tab:0,new-window:0,toggle-split-view:0,undo:0,redo:0,zoom-out:0,zoom-in:0,zoom-reset:0,view-as-icons:0,view-as-detailed-list:0,view-as-compact-list:0,reload:0"/>
+  <property name="last-location-bar" type="string" value="ThunarLocationButtons"/>
+  <property name="misc-window-title-style" type="string" value="THUNAR_WINDOW_TITLE_STYLE_FOLDER_NAME_WITHOUT_THUNAR_SUFFIX"/>
+  <property name="misc-date-style" type="string" value="THUNAR_DATE_STYLE_SIMPLE"/>
+  <property name="misc-file-size-binary" type="bool" value="false"/>
+</channel>

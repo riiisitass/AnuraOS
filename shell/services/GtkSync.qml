@@ -42,10 +42,32 @@ done
 # cambiar de modo con la app abierta un color fijo dejaba el fondo del modo anterior (texto ilegible).
 cat > "\${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/gtk.css" <<'FIN'
 /* AnuraOS: cristal ahumado; sigue el modo claro u oscuro del tema sin reabrir la app */
-window.background { background-color: alpha(@window_bg_color, 0.84); }
+window.background { background-color: alpha(mix(@window_bg_color, #2f62c4, 0.09), 0.86); }
 .view, iconview, treeview.view, scrolledwindow, viewport, notebook > stack, statusbar, .thunar .standard-view { background-color: transparent; }
 .sidebar, placessidebar list, placessidebar { background-color: alpha(@window_fg_color, 0.035); }
+/* Archivos: barra aireada, ruta en pastillas, filas y selección redondeadas */
+.thunar toolbar { background-color: transparent; border: none; box-shadow: none; padding: 6px 8px; }
+.thunar toolbar button { min-height: 32px; min-width: 32px; padding: 0 6px; border-radius: 16px; border: none; box-shadow: none; }
+.thunar toolbar separator, .thunar toolbar .linked { background: none; border: none; box-shadow: none; }
+.thunar toolbar menubutton button, .thunar toolbar button.toggle, .thunar toolbar button.popup { background-color: alpha(@window_fg_color, 0.07); }
+.thunar .path-bar button, .thunar .path-bar-button { padding: 0 12px; margin: 0 2px; border-radius: 16px; background-color: transparent; }
+.thunar .path-bar button:hover, .thunar .path-bar-button:hover { background-color: alpha(@window_fg_color, 0.08); }
+.thunar .path-bar button:checked, .thunar .path-bar-button:checked { background-color: alpha(@accent_bg_color, 0.24); font-weight: 600; }
+.thunar toolbar entry { min-height: 32px; border-radius: 16px; padding: 0 12px; }
+.thunar .shortcuts-pane treeview { -GtkTreeView-vertical-separator: 10; padding-left: 4px; }
+.thunar .sidebar { border: none; }
+.thunar paned > separator { background: none; border: none; }
+.thunar scrolledwindow, .thunar frame, .thunar frame > border, .thunar notebook, .thunar notebook > stack { border: none; box-shadow: none; }
+.thunar .sidebar .view:hover { background-color: alpha(@window_fg_color, 0.06); border-radius: 10px; }
+.thunar .view:selected, .thunar .view:selected:focus { background-color: alpha(@accent_bg_color, 0.30); color: @window_fg_color; border-radius: 10px; }
+.thunar .rubberband, .thunar .view.rubberband { background-color: alpha(@accent_bg_color, 0.18); border: 1px solid @accent_bg_color; border-radius: 8px; }
+.thunar treeview.view header button { background-color: transparent; border: none; font-weight: 600; }
+.thunar statusbar { border: none; padding: 2px 12px; font-size: 0.92em; color: alpha(@window_fg_color, 0.68); }
+menu, .menu, .context-menu { border-radius: 14px; padding: 6px; background-color: mix(@window_bg_color, #2f62c4, 0.09); border: 1px solid alpha(@window_fg_color, 0.10); }
+menu menuitem { min-height: 24px; border-radius: 8px; padding: 4px 10px; }
 FIN
+# el acento elegido en Personalizar también en las apps GTK 3 (las abiertas lo toman al volver a abrirse)
+printf '@define-color accent_bg_color #%s;\\n' "$3" >> "\${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/gtk.css"
 # Kitty cambia de paleta sola, también con ventanas abiertas, si encuentra estos archivos. Solo con la configuración
 # de AnuraOS (primera línea) y sin pisar un tema elegido por el usuario.
 k="\${XDG_CONFIG_HOME:-$HOME/.config}/kitty"

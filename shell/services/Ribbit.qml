@@ -765,7 +765,7 @@ Singleton {
         const p = plain(text), here = /(pantalla|portapapeles|lo que copie|lo copiado|lo que acabo de copiar)/.test(p)
         if (!job && Doc.reading && !here) { Doc.ask(text); return }      // todavía lo está leyendo: se contesta al terminar
         // con un archivo a la vista, lo que se pregunta es sobre él; las órdenes al equipo siguen funcionando
-        if (!job && Doc.ready && !/^(abre|abrir|pon|sube|baja|activa|desactiva|enciende|apaga|cambia|cierra|reproduce|pausa|recuerdame|avisame|anota|busca|silencia|captura|temporizador|gracias|muchas gracias|perdon|ponte|te quiero|que hora)(\s|$)/.test(p) && !here) { askDoc(text); return }
+        if (!job && Doc.ready && !/^[¿¡]?(cuanto espacio|abre|abrir|pon|sube|baja|activa|desactiva|enciende|apaga|cambia|cierra|reproduce|pausa|recuerdame|avisame|anota|busca|silencia|captura|temporizador|gracias|muchas gracias|perdon|ponte|te quiero|que hora)(\s|$)/.test(p) && !here) { askDoc(text); return }
         error = false; happy = false; flash = ""; mood = ""
         _job = job || null; _last = text
         if (!job) sent = sent.concat([text]).slice(-30)

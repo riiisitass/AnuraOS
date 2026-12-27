@@ -409,12 +409,19 @@ def recordar_tamanos():
             pass
 
 
+# así nacía Archivos antes de traer su propio tamaño: quien lo abrió alguna vez lo tiene anotado sin haberlo elegido
+DE_FABRICA = {"thunar": [640, 480]}
+
+
 def tamano_recordado(addr, clase):
     """Al abrir una app, le devuelve el tamaño con que se cerró la última vez (centrada)."""
     todas = j("clients")
     c = next((c for c in todas if c.get("address") == addr), None)
     try:
-        w, h = json.load(open(TAMANOS)).get(c and clave_tamano(c, todas)) or (0, 0)
+        k = c and clave_tamano(c, todas)
+        w, h = json.load(open(TAMANOS)).get(k) or (0, 0)
+        if DE_FABRICA.get(k) == [w, h]:
+            return
     except Exception:
         return
     if not w or not c or not c.get("floating") or c.get("fullscreen"):

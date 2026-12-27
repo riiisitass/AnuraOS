@@ -217,7 +217,7 @@ OverlayWindow {
                 }
                 Item { width: 1; height: Theme.space2 }
                 Repeater {
-                    model: Ideas.list(Ribbit.online)
+                    model: docCard.on ? [] : Ideas.list(Ribbit.online)      // con un archivo abierto mandan los botones de su tarjeta
                     Rectangle {
                         id: idea
                         required property var modelData

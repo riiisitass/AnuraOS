@@ -78,7 +78,7 @@ Item {
         width: Math.min(root.maxWidth, col.implicitW + Theme.space3 * 2)
         height: col.implicitHeight + Theme.space3 * 2
         radius: Theme.radiusMd
-        color: root.mine ? Theme.tonalContainer : Theme.glassElevated
+        color: root.mine ? Theme.tonalContainer : Theme.surfaceHigh
         border.width: 1
         border.color: "transparent"
 
