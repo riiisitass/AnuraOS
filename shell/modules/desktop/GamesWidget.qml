@@ -62,5 +62,7 @@ Item {
         Icon { anchors.horizontalCenter: parent.horizontalCenter; themeName: "applications-games-symbolic"; size: 32; opacity: 0.5 }
         Txt { font.family: root.win.ff; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Todavía no hay juegos"; font.weight: Font.DemiBold }
         Txt { font.family: root.win.ff; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Los de Steam, Heroic y Lutris aparecen aquí"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+        GlassButton { anchors.horizontalCenter: parent.horizontalCenter; text: "Abrir Steam"
+                      onClicked: { Notifs.toast("Abriendo Steam", "", "applications-games-symbolic"); Quickshell.execDetached(["steam"]) } }
     }
 }

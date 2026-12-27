@@ -197,7 +197,7 @@ PanelWindow {
                 win.dragging = false
                 Desk.drag = null; Desk.stackHot = ""
             }
-            onClicked: m => { if (m.button === Qt.RightButton) { wmenu.at = Qt.point(m.x, m.y); wmenu.visible = true } }
+            onClicked: m => { if (m.button === Qt.RightButton) wmenu.openAt(m.x, m.y) }
         }
 
         // pila: la rueda pasa al siguiente, y los puntos del costado muestran cuál se ve
@@ -457,6 +457,8 @@ PanelWindow {
                         onPtsChanged: if (visible) requestPaint()
                         onPaint: {
                             const c = getContext("2d"); c.reset()
+                            // línea de base: recién encendido la gráfica parte por la derecha y quedaba como una rayita suelta
+                            c.fillStyle = Theme.hoverTint; c.fillRect(0, height - 1, width, 1)
                             const p = pts; if (p.length < 2) return
                             const n = 39, off = n - (p.length - 1), xy = i => [(i + off) / n * width,      // lo de ahora, siempre a la derecha
                                                                                   height - 1 - p[i] * (height - 2)]
@@ -871,6 +873,15 @@ PanelWindow {
     PopupWindow {
         id: wmenu
         property point at: Qt.point(0, 0)
+        // al costado del widget, para ver cómo queda mientras se cambia; si no cabe a ningún lado, en el puntero
+        function openAt(mx, my) {
+            const gap = Theme.space2
+            if (win.px + win.cw + gap + implicitWidth <= win.sw - gap) at = Qt.point(win.cw + gap, 0)
+            else if (win.px - gap - implicitWidth >= gap) at = Qt.point(-gap - implicitWidth, 0)
+            else at = Qt.point(mx, my)
+            visible = true
+        }
+        onVisibleChanged: if (visible) Desk.menuOn = win.wid; else Desk.menuDone(win.wid)
         anchor.window: win
         grabFocus: true          // un clic afuera o Esc lo cierran
         anchor.rect.x: at.x
@@ -890,7 +901,11 @@ PanelWindow {
                 id: mcol
                 x: Theme.space3; y: Theme.space3; width: parent.width - Theme.space3 * 2
                 spacing: Theme.space2
-                Txt { width: parent.width; text: (win.meta ? win.meta.name : "Widget") + " · opciones"; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                Row {
+                    width: parent.width; height: 28; spacing: Theme.space2
+                    Icon { anchors.verticalCenter: parent.verticalCenter; themeName: win.meta?.icon ?? "preferences-other-symbolic"; size: 16 }
+                    Txt { anchors.verticalCenter: parent.verticalCenter; width: parent.width - 24; text: win.meta?.name ?? "Widget"; font.weight: Font.DemiBold; font.pixelSize: Theme.bodySize + 1; elide: Text.ElideRight }
+                }
                 Repeater {
                     model: win.spec
                     Item {
@@ -898,8 +913,19 @@ PanelWindow {
                         required property var modelData
                         readonly property var cur: win.o(modelData.k, modelData.d)
                         readonly property bool tiles: !!modelData.tiles
+                        // sí o no: un interruptor, y se puede tocar toda la fila
+                        readonly property bool yesNo: modelData.c.length === 2 && modelData.c[0][1] === "Sí"
+                        function pick(v) { if (modelData.k === "bg") Desk.setOpt(win.wid, "alpha", -1); Desk.setOpt(win.wid, modelData.k, v); if (modelData.then) modelData.then(v) }
                         width: mcol.width; height: tiles ? 22 + tileFlow.implicitHeight + Theme.space2 : Math.max(36, chips.implicitHeight + Theme.space2)
-                        Txt { width: 96; y: 18 - height / 2; text: optRow.modelData.t; color: Theme.textSecondary; elide: Text.ElideRight }
+                        Rectangle {
+                            visible: optRow.yesNo
+                            x: -Theme.space1; width: parent.width + Theme.space1 * 2; height: 36; radius: Theme.radiusMd
+                            color: ynh.hovered ? Theme.hoverTint : "transparent"
+                            HoverHandler { id: ynh; cursorShape: Qt.PointingHandCursor }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: optRow.pick(!optRow.cur) }
+                        }
+                        Switch { visible: optRow.yesNo; anchors { right: parent.right; verticalCenter: parent.verticalCenter } checked: !!optRow.cur; label: optRow.modelData.t; onToggled: v => optRow.pick(v) }
+                        Txt { width: optRow.yesNo ? parent.width - 60 : 96; y: 18 - height / 2; text: optRow.modelData.t; color: Theme.textSecondary; elide: Text.ElideRight }
                         // estilos y letras: mosaicos con una muestra, como un selector de esferas
                         Flow {
                             id: tileFlow
@@ -938,10 +964,10 @@ PanelWindow {
                         // las opciones bajan a otra línea si no caben (p. ej. los cinco estilos del reloj)
                         Flow {
                             id: chips
-                            visible: !optRow.tiles
+                            visible: !optRow.tiles && !optRow.yesNo
                             x: 100; y: 4; width: parent.width - 100; spacing: Theme.space1
                             Repeater {
-                                model: optRow.tiles ? [] : optRow.modelData.c
+                                model: optRow.tiles || optRow.yesNo ? [] : optRow.modelData.c
                                 Rectangle {
                                     required property var modelData
                                     readonly property bool on: optRow.cur === modelData[0]
@@ -952,7 +978,7 @@ PanelWindow {
                                     border.width: dot ? (on ? 3 : 1) : on ? 0 : 1; border.color: dot && on ? Theme.accentPurple : Theme.innerBorder
                                     Txt { id: cl; visible: !parent.dot; anchors.centerIn: parent; width: implicitWidth; text: parent.modelData[1]; font.pixelSize: Theme.labelSize + 1; color: parent.on ? Theme.inkOnTonal : Theme.textPrimary }
                                     HoverHandler { id: ch; cursorShape: Qt.PointingHandCursor }
-                                    TapHandler { onTapped: { if (optRow.modelData.k === "bg") Desk.setOpt(win.wid, "alpha", -1); Desk.setOpt(win.wid, optRow.modelData.k, parent.modelData[0]); if (optRow.modelData.then) optRow.modelData.then(parent.modelData[0]) } }
+                                    TapHandler { onTapped: optRow.pick(parent.modelData[0]) }
                                 }
                             }
                         }
@@ -1008,6 +1034,18 @@ PanelWindow {
                                 onClicked: { wmenu.visible = false; Desk.designTarget = win.wid; Overlays.app("personalizar", "widgets") } }
                 }
                 Rectangle {
+                    visible: Desk.touched(win.wid)
+                    width: parent.width; height: 36; radius: Theme.radiusMd
+                    color: rsh.hovered ? Theme.hoverTint : "transparent"
+                    Row {
+                        x: Theme.space2; anchors.verticalCenter: parent.verticalCenter; spacing: Theme.space3
+                        Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "edit-undo-symbolic"; size: 16 }
+                        Txt { anchors.verticalCenter: parent.verticalCenter; width: 240; text: "Volver a lo normal"; elide: Text.ElideRight }
+                    }
+                    HoverHandler { id: rsh }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { wmenu.visible = false; Desk.resetOpts(win.wid) } }
+                }
+                Rectangle {
                     width: parent.width; height: 36; radius: Theme.radiusMd
                     color: qh.hovered ? Theme.hoverTint : "transparent"
                     Row {
@@ -1016,7 +1054,7 @@ PanelWindow {
                         Txt { anchors.verticalCenter: parent.verticalCenter; width: 200; text: "Quitar del escritorio"; color: Theme.error; elide: Text.ElideRight }
                     }
                     HoverHandler { id: qh }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { wmenu.visible = false; Desk.toggle(win.wid) } }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { wmenu.visible = false; Desk.takeOff(win.wid) } }
                 }
             }
         }

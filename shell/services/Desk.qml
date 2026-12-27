@@ -79,6 +79,10 @@ Singleton {
     // opciones de cada widget: { clock: { size: "normal", seconds: true, … }, … }
     property var opts: ({})
     function opt(id, k, def) { const o = opts[id]; return o && o[k] !== undefined ? o[k] : def }
+    // con el menú del widget abierto no se mueve aunque crezca (se llevaba el menú fuera de la pantalla): al cerrarlo busca lugar
+    property string menuOn: ""
+    property bool _late: false
+    function menuDone(id) { if (menuOn === id) menuOn = ""; if (_late) { _late = false; refit(id) } }
     function setOpt(id, k, v) {
         const o = Object.assign({}, opts); o[id] = Object.assign({}, o[id] || {}); o[id][k] = v
         opts = o
@@ -88,7 +92,7 @@ Singleton {
             const q = freeSpot(id, p.x, p.y, c.w, c.h, s ? s.width : 1920, s ? s.height : 1080)
             move(id, q.x, q.y)
         }
-        if (["shape", "date", "weather", "bar", "seconds", "h12", "style", "days", "hours", "gpu", "graficas", "temp"].includes(k)) refit(id)
+        if (["shape", "date", "weather", "bar", "seconds", "h12", "style", "days", "hours", "gpu", "graficas", "temp", "cpu", "ram", "disco", "uptime"].includes(k)) { if (menuOn === id) _late = true; else refit(id) }
         save()
     }
     property point menuAt: Qt.point(0, 0)    // dónde se abrió el menú del escritorio
@@ -275,7 +279,8 @@ Singleton {
             // Rendimiento crece con las filas que se muestran (GPU) y sus mini gráficas
             const gpu = opt(id, "gpu", false) && SystemStatus.hasGpu
             const lines = (opt(id, "cpu", true) ? 1 : 0) + (opt(id, "ram", true) ? 1 : 0) + (gpu ? 1 : 0)
-            h = 170 + (gpu ? 38 : 0) + (opt(id, "graficas", true) ? lines * 24 : 0) + (opt(id, "temp", false) ? 18 : 0)
+            const off = ["cpu", "ram", "disco"].filter(k => !opt(id, k, true)).length      // filas apagadas: sin hueco abajo
+            h = 170 + (gpu ? 38 : 0) + (opt(id, "graficas", true) ? lines * 24 : 0) + (opt(id, "temp", false) ? 18 : 0) - off * 36 + (off - (gpu ? 1 : 0) > 0 ? 8 : 0) - (opt(id, "uptime", true) ? 0 : 20)
         }
         // forma: más ancho o más alto de verdad (el contenido se reacomoda), no una lupa
         const sh = opt(id, "shape", "normal")
@@ -392,9 +397,28 @@ Singleton {
     }
     function has(id) { return widgets.some(w => w.id === id) }
     function info(id) { return catalog.find(c => c.id === id) }
+    // lo que cambió la persona; el clima recién puesto trae «Por horas» y eso no cuenta
+    function touched(id) { const o = opts[id] || {}, s = _seed(id); return Object.keys(o).some(k => !(k === "alpha" && o[k] === -1) && o[k] !== s[k]) }
+    function _seed(id) { return id === "weather" ? { hours: true } : {} }
+    function _putOpts(id, v) { const o = Object.assign({}, opts); o[id] = v; opts = o; if (id === "pomodoro") Focus.setDurations(opt(id, "focus", 25), opt(id, "break", 5)); refit(id); save() }
+    function resetOpts(id) {
+        const old = opts[id] || {}, at = widgets.find(w => w.id === id)
+        _putOpts(id, _seed(id))
+        Notifs.toast((info(id)?.name ?? "Widget") + " como al principio", "Tamaño, colores y opciones", "edit-undo-symbolic",
+                     { actions: [{ t: "Deshacer", a: () => { _putOpts(id, old); if (at && has(id)) move(id, at.x, at.y) } }] })
+    }
+    // desde el menú del widget: vuelve a su lugar si fue sin querer
+    function takeOff(id) {
+        const old = widgets.find(w => w.id === id)
+        if (!old) return
+        toggle(id)
+        Notifs.toast((info(id)?.name ?? "Widget") + " quitado del escritorio", "", "list-remove-symbolic",
+                     { actions: [{ t: "Deshacer", a: () => { if (!has(id)) { widgets = widgets.concat([old]); save() } } }] })
+    }
     function toggle(id) {
         if (has(id)) { widgets = widgets.filter(w => w.id !== id); _unpile() }
         else {
+            if (!opts[id]) { const o = Object.assign({}, opts); o[id] = _seed(id); opts = o }
             const c = sizeOf(id, true)
             const s = Quickshell.screens[0]
             const p = freeSpot(id, origin.x, origin.y, c.w, c.h, s ? s.width : 1920, s ? s.height : 1080)
