@@ -22,12 +22,18 @@ Rectangle {
     scale: s
     Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: Motion.qtEpsilon } }
     Behavior on color { ColorAnimation { duration: Motion.fast } }
+    // el ícono confirma el cambio, también si lo hizo otro (un atajo, el modo avión)
+    property bool ready: false
+    Component.onCompleted: Qt.callLater(() => root.ready = true)
+    onCheckedChanged: if (ready) hop.restart()
+    Hop { id: hop; target: ico; low: 0.78 }
+    readonly property color ink: checked ? Theme.inkOnTonal : Theme.textPrimary
 
     Row {
         x: Theme.space4
         anchors.verticalCenter: parent.verticalCenter
         spacing: Theme.space3
-        Icon { anchors.verticalCenter: parent.verticalCenter; themeName: root.themeIcon; size: 18; color: root.checked ? Theme.inkOnTonal : Theme.textPrimary }
+        Icon { id: ico; anchors.verticalCenter: parent.verticalCenter; themeName: root.themeIcon; size: 18; color: root.ink }
         Column {
             anchors.verticalCenter: parent.verticalCenter
             width: root.width - Theme.space4 * 2 - 30
@@ -35,7 +41,8 @@ Rectangle {
                 width: parent.width
                 text: root.text
                 font.weight: Font.Medium
-                color: root.checked ? Theme.inkOnTonal : Theme.textPrimary
+                color: root.ink
+                Behavior on color { ColorAnimation { duration: Motion.fast } }
                 elide: Text.ElideRight
             }
             // sin hardware: lo dice en vez de solo verse apagado
@@ -45,6 +52,7 @@ Rectangle {
                 text: !root.available ? "No disponible" : root.checked ? "Encendido" : "Apagado"
                 font.pixelSize: Theme.labelSize - 1
                 color: root.checked ? Qt.alpha(Theme.inkOnTonal, 0.75) : Theme.textSecondary
+                Behavior on color { ColorAnimation { duration: Motion.fast } }
                 elide: Text.ElideRight
             }
         }

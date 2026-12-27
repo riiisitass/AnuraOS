@@ -223,11 +223,7 @@ OverlayWindow {
                 width: 64; height: 64; radius: 18
                 // un saltito al cambiar de ventana
                 Connections { target: win; function onCurrentChanged() { if (win.shown) hop.restart() } }
-                SequentialAnimation {
-                    id: hop
-                    NumberAnimation { target: badge; property: "scale"; to: 0.88; duration: Motion.nudge; easing.type: Easing.OutQuad }
-                    NumberAnimation { target: badge; property: "scale"; to: 1; duration: Motion.release; easing.type: Easing.OutBack; easing.overshoot: 1.6 }
-                }
+                Hop { id: hop; target: badge }
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
                     GradientStop { position: 0.0; color: Theme.accentPurple }

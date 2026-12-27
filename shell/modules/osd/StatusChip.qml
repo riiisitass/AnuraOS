@@ -134,8 +134,12 @@ Scope {
                     spacing: Theme.space2
                     // tecla dibujada: letra o ícono, encendida en el acento
                     Rectangle {
+                        id: cap
                         anchors.verticalCenter: parent.verticalCenter
                         width: 22; height: 22; radius: 6
+                        // si cambia con la cápsula ya a la vista, la tecla se hunde como si la apretaran
+                        Connections { target: win; function onLabelChanged() { if (view.shown) press.restart() } }
+                        Hop { id: press; target: cap; low: 0.76 }
                         color: win.on ? Qt.alpha(Theme.accentPurple, 0.22) : Theme.pressTint
                         Behavior on color { ColorAnimation { duration: Motion.fast } }
                         Txt { visible: win.glyph !== ""; anchors.centerIn: parent; width: implicitWidth; text: win.glyph

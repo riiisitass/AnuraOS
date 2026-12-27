@@ -86,9 +86,17 @@ PopoverCard {
     }
 
     // pestañas: recientes y un emoji por grupo
-    Row {
+    Item {
         visible: pop.query.trim() === ""
-        width: parent.width
+        width: parent.width; height: 34
+        Rectangle {
+            readonly property real step: (pop.cardWidth - Theme.space4 * 2 - 2 * 9) / 10
+            width: step; height: 34; radius: Theme.radiusSm
+            x: pop.tab * (step + 2)
+            color: Theme.tonalContainer
+            Behavior on x { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: 0.6; epsilon: 0.1 } }
+        }
+        Row {
         spacing: 2
         Repeater {
             model: [["Recientes", ""]].concat(pop.groups.map(g => [g.g, g.e[0][0]]))
@@ -96,13 +104,14 @@ PopoverCard {
                 required property var modelData
                 required property int index
                 width: (pop.cardWidth - Theme.space4 * 2 - 2 * 9) / 10; height: 34; radius: Theme.radiusSm
-                color: pop.tab === index ? Theme.tonalContainer : th.hovered ? Theme.hoverTint : "transparent"
+                color: pop.tab !== index && th.hovered ? Theme.hoverTint : "transparent"
                 Behavior on color { ColorAnimation { duration: Motion.fast } }
                 Txt { visible: parent.index > 0; anchors.centerIn: parent; width: implicitWidth; text: parent.modelData[1]; font.family: "Noto Color Emoji"; font.pixelSize: 18; verticalAlignment: Text.AlignVCenter }
                 Icon { visible: parent.index === 0; anchors.centerIn: parent; themeName: "document-open-recent-symbolic"; size: 18 }
                 HoverHandler { id: th; cursorShape: Qt.PointingHandCursor }
                 TapHandler { onTapped: { pop.tab = parent.index; grid.currentIndex = 0 } }
             }
+        }
         }
     }
     Txt {
@@ -123,12 +132,18 @@ PopoverCard {
         // los ~1900 emojis reciclan sus celdas al desplazarse en vez de crearlas y destruirlas
         reuseItems: true
         highlightFollowsCurrentItem: true
+        // una marca que se desliza de un emoji a otro, con el puntero o las flechas
+        highlightMoveDuration: Motion.press
+        highlight: Rectangle { visible: grid.count > 0; width: grid.cellWidth - 2; height: grid.cellHeight - 2; radius: Theme.radiusSm; color: Qt.alpha(Theme.accentPurple, 0.3) }
         delegate: Rectangle {
+            id: cell
             required property var modelData
             required property int index
             width: grid.cellWidth - 2; height: grid.cellHeight - 2; radius: Theme.radiusSm
-            color: GridView.isCurrentItem ? Qt.alpha(Theme.accentPurple, 0.3) : eh.hovered ? Theme.hoverTint : "transparent"
-            Txt { anchors.centerIn: parent; width: implicitWidth; text: parent.modelData[0]; font.family: "Noto Color Emoji"; font.pixelSize: 26; verticalAlignment: Text.AlignVCenter }
+            color: "transparent"
+            Txt { anchors.centerIn: parent; scale: cell.GridView.isCurrentItem ? 1.14 : 1
+                  Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+                  width: implicitWidth; text: parent.modelData[0]; font.family: "Noto Color Emoji"; font.pixelSize: 26; verticalAlignment: Text.AlignVCenter }
             HoverHandler { id: eh; cursorShape: Qt.PointingHandCursor; onHoveredChanged: if (hovered) { grid.currentIndex = parent.index; pop.hoverName = parent.modelData[1] } }
             TapHandler { onTapped: pop.pick(parent.modelData[0]) }
         }
@@ -143,7 +158,8 @@ PopoverCard {
             visible: !!parent.cur
             width: 44; height: 44; radius: Theme.radiusMd
             color: Theme.surfaceHigh; border.width: 1; border.color: Theme.borderSpecular
-            Txt { anchors.centerIn: parent; width: implicitWidth; text: parent.parent.cur?.[0] ?? ""; font.family: "Noto Color Emoji"; font.pixelSize: 30; verticalAlignment: Text.AlignVCenter }
+            Txt { id: big; onTextChanged: if (pop.shown.length) bigHop.restart(); anchors.centerIn: parent; width: implicitWidth; text: parent.parent.cur?.[0] ?? ""; font.family: "Noto Color Emoji"; font.pixelSize: 30; verticalAlignment: Text.AlignVCenter }
+            Hop { id: bigHop; target: big }
         }
         Column {
             anchors { left: bigBox.visible ? bigBox.right : parent.left; leftMargin: bigBox.visible ? Theme.space3 : 0; right: parent.right; verticalCenter: parent.verticalCenter }

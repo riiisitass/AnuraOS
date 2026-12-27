@@ -43,12 +43,29 @@ OverlayWindow {
         x: Math.min(Desk.menuAt.x, win.width - width - Theme.space3)
         y: Math.max(win.topZone, Math.min(Desk.menuAt.y, win.height - win.bottomZone - height - Theme.space3))
         opacity: win.shown ? 1 : 0
-        transformOrigin: Item.TopLeft
         property real s: win.shown ? 1 : 0.94
-        scale: s
+        // crece desde donde se hizo clic, también cuando cerca de un borde el menú se corre para caber
+        transform: Scale {
+            origin.x: Math.max(0, Math.min(menu.width, Desk.menuAt.x - menu.x))
+            origin.y: Math.max(0, Math.min(menu.height, Desk.menuAt.y - menu.y))
+            xScale: menu.s; yScale: menu.s
+        }
         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
         Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: Motion.qtEpsilon } }
 
+        // una sola marca que se desliza de una opción a otra
+        Rectangle {
+            id: mark
+            property Item at: null
+            property bool glide: false      // recién aparecida va directo a su lugar
+            onAtChanged: if (at) { glide = opacity > 0.1; y = col.y + at.y }
+            x: col.x; width: col.width; height: Theme.hitSize + 4
+            radius: Theme.radiusSm
+            color: Theme.surfaceHighest
+            opacity: at ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+            Behavior on y { enabled: mark.glide; NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+        }
         Column {
             id: col
             x: Theme.space2; y: Theme.space2
@@ -67,13 +84,9 @@ OverlayWindow {
                         width: parent.width - Theme.space4; height: 1
                         color: Theme.dividerColor
                     }
-                    Rectangle {
+                    Item {
                         visible: !it.modelData.sep
                         anchors.fill: parent
-                        radius: Theme.radiusSm
-                        // hover en plano tonal, sin borde (como «Nueva carpeta» en la referencia)
-                        color: ih.hovered ? Theme.surfaceHighest : "transparent"
-                        Behavior on color { ColorAnimation { duration: Motion.fast } }
                         Icon { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; themeName: it.modelData.i ?? ""; size: 16 }
                         Txt { x: 40; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 70; text: it.modelData.t ?? ""; font.weight: Font.Medium }
                         // atajo de teclado real de esa acción, a la derecha
@@ -81,7 +94,7 @@ OverlayWindow {
                             width: implicitWidth; text: it.modelData.k ?? ""; font.pixelSize: Theme.labelSize; color: Theme.textSecondary }
                         Txt { visible: !!it.modelData.sub; anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                             width: implicitWidth; text: "›"; font.pixelSize: Theme.bodySize + 4; color: Theme.textSecondary }
-                        HoverHandler { id: ih; cursorShape: Qt.PointingHandCursor }
+                        HoverHandler { cursorShape: Qt.PointingHandCursor; onHoveredChanged: if (hovered) mark.at = it; else if (mark.at === it) mark.at = null }
                         TapHandler { onTapped: it.modelData.a() }
                     }
                 }

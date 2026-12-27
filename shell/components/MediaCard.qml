@@ -53,6 +53,16 @@ Rectangle {
     Column {
         anchors { left: cover.right; leftMargin: Theme.space4; right: controls.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
         spacing: 3
+        // al cambiar de canción, el texto nuevo entra desde la derecha
+        id: song
+        property real slide: 0
+        transform: Translate { x: song.slide }
+        Connections { target: Media; function onTitleChanged() { if (root.visible) change.restart() } }
+        ParallelAnimation {
+            id: change
+            NumberAnimation { target: song; property: "opacity"; from: 0; to: 1; duration: Motion.ambient; easing.type: Motion.ambientEasing }
+            NumberAnimation { target: song; property: "slide"; from: 14; to: 0; duration: Motion.ambient; easing.type: Motion.ambientEasing }
+        }
         Txt { width: parent.width; text: Media.title; font.pixelSize: Theme.bodySize + (root.showProgress ? 4 : 1); font.weight: Font.DemiBold }
         Txt { width: parent.width; text: Media.artist; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
         Rectangle {
@@ -94,7 +104,8 @@ Rectangle {
         // ícono quede a 16 px del borde, como la carátula
         anchors { right: parent.right; rightMargin: Math.max(0, Theme.space4 - (Theme.hitSize - 16) / 2); verticalCenter: parent.verticalCenter }
         IslandButton { onClicked: Media.previous(); Icon { themeName: "media-skip-backward-symbolic"; size: 16 } }
-        IslandButton { onClicked: Media.toggle(); Icon { themeName: Media.playing ? "media-playback-pause-symbolic" : "media-playback-start-symbolic"; size: 18 } }
+        IslandButton { onClicked: Media.toggle(); Icon { id: play; onThemeNameChanged: if (root.visible) playHop.restart(); themeName: Media.playing ? "media-playback-pause-symbolic" : "media-playback-start-symbolic"; size: 18 } }
+        Hop { id: playHop; target: play }
         IslandButton { onClicked: Media.next(); Icon { themeName: "media-skip-forward-symbolic"; size: 16 } }
     }
 }
