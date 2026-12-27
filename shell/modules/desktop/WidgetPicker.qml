@@ -69,7 +69,7 @@ OverlayWindow {
                     border.color: on ? Qt.alpha(Theme.accentPurple, 0.7) : Theme.borderSpecular
                     // entran en fila, y se hunden un poco al tocarlos
                     required property int index
-                    property real come: Prefs.lightMode || win.shown ? 1 : 0
+                    property real come: Prefs.calm || win.shown ? 1 : 0
                     Behavior on come { SequentialAnimation { PauseAnimation { duration: win.shown ? tile.index * 18 : 0 } NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } } }
                     opacity: come
                     transform: Translate { y: (1 - tile.come) * Theme.space3 }

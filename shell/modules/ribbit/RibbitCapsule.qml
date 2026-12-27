@@ -73,7 +73,7 @@ OverlayWindow {
                     color: chM.containsMouse ? Theme.surfaceHighest : Theme.menuGlass
                     border.width: 1; border.color: Theme.smokeBorder
                     Behavior on color { ColorAnimation { duration: Motion.fast } }
-                    transform: Translate { y: ideas.on ? 0 : 10; Behavior on y { enabled: !Prefs.lightMode; SequentialAnimation { PauseAnimation { duration: chip.index * 45 } NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } } } }
+                    transform: Translate { y: ideas.on ? 0 : 10; Behavior on y { enabled: !Prefs.calm; SequentialAnimation { PauseAnimation { duration: chip.index * 45 } NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } } } }
                     Row {
                         id: chR; anchors.centerIn: parent; spacing: Theme.space2
                         Icon { anchors.verticalCenter: parent.verticalCenter; themeName: chip.modelData.i; size: 14; tinted: true; color: Theme.isDark ? Theme.accentCyan : Theme.accentSolid }

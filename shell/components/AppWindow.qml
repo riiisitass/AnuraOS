@@ -113,6 +113,9 @@ FloatingWindow {
             Behavior on color { ColorAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
         }
 
+        // «Más contraste»: el marco va encima, porque el contenido tapaba el del vidrio
+        Rectangle { visible: Theme.highContrast; z: 1; anchors.fill: parent; radius: Theme.radiusXl; color: "transparent"; border.width: 1; border.color: Theme.glassOuterBorder }
+
         // barra de título
         Item {
             id: titleBar

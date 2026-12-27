@@ -459,7 +459,7 @@ Singleton {
         _replaySync()
         _resumeSync()
         readSlow()
-        Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.config({ animations = { enabled = true }, misc = { focus_on_activate = true } }) end"])
+        Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.config({ misc = { focus_on_activate = true } }) end"])
         Quickshell.execDetached(["pw-metadata", "-n", "settings", "0", "clock.force-quantum", "0"])
         _latency(false)
         Quickshell.execDetached(["systemctl", "--no-ask-password", "stop", "anura-x3d.service"])
@@ -509,7 +509,7 @@ Singleton {
             if (Prefs.gameOtherHz) otherHz.go("jugar")
             // los avisos emergentes callan mientras dure (Notifs mira gameMode; los urgentes sí pasan)
         } else {
-            Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.config({ animations = { enabled = true }, misc = { focus_on_activate = true } }) end"])
+            Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.config({ misc = { focus_on_activate = true } }) end"])
             Prefs.apply()        // desenfoque, sombras y mouse según las preferencias (Modo Ligero incluido)
             Quickshell.execDetached(["pw-metadata", "-n", "settings", "0", "clock.force-quantum", "0"])   // PipeWire decide otra vez
             _askPerf = false

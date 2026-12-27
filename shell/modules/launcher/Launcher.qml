@@ -177,6 +177,7 @@ OverlayWindow {
         { name: "Desplazamiento natural", where: "Personalizar › Mouse y teclado", icon: "preferences-system-symbolic", k: "desplazamiento natural scroll rueda", run: () => Overlays.app("personalizar", "raton") },
         { name: "Tocar para hacer clic", where: "Personalizar › Mouse y teclado", icon: "preferences-system-symbolic", k: "touchpad tocar clic", run: () => Overlays.app("personalizar", "raton") },
         { name: "Distribución del teclado", where: "Personalizar › Mouse y teclado", icon: "preferences-system-symbolic", k: "teclado idioma distribucion layout", run: () => Overlays.app("personalizar", "raton") },
+        { name: "Accesibilidad", where: "Personalizar › Pantalla", icon: "preferences-desktop-accessibility-symbolic", k: "lupa contraste letra grande ver mejor movimiento animaciones puntero", run: () => Overlays.app("personalizar", "acceso") },
         { name: "Tamaño de todo", where: "Personalizar › Pantalla", icon: "preferences-system-symbolic", k: "escala tamano zoom grande texto", run: () => Overlays.app("personalizar", "pantalla") },
         { name: "Luz nocturna automática", where: "Personalizar › Pantalla", icon: "preferences-system-symbolic", k: "luz nocturna automatica horario", run: () => Overlays.app("personalizar", "pantalla") },
         { name: "Cambiar atajos de teclado", where: "Personalizar › Atajos", icon: "preferences-system-symbolic", k: "atajos cambiar crear nuevo teclado shortcut", run: () => Overlays.app("personalizar", "atajos") },

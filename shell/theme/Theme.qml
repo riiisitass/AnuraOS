@@ -7,6 +7,7 @@ QtObject {
     id: root
 
     property bool isDark: true
+    property bool highContrast: false      // Personalizar › Accesibilidad
 
     // ── Acentos ─────────────────────────────────────────────
     // Acento principal: Azul Zafiro por defecto; el selector de fondos puede cambiarlo
@@ -68,7 +69,7 @@ QtObject {
         ? _tint(19/255, 24/255, 34/255, _cap(0.88 + glassOpacity * 0.5))
         : _tint(244/255, 248/255, 254/255, _cap(0.86 + glassOpacity * 0.5))
     // planos interiores: tarjetas más claras en modo claro para dar volumen sobre el vidrio translúcido
-    readonly property color surfaceHigh: isDark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.72)
+    readonly property color surfaceHigh: isDark ? Qt.rgba(1, 1, 1, highContrast ? 0.12 : 0.08) : Qt.rgba(1, 1, 1, 0.72)
     // hover suave sobre filas, botones y tarjetas
     readonly property color surfaceHighest: isDark ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.88)
     // PopupWindow sin blur del compositor (menú del dock, de la papelera, de la barra)
@@ -85,15 +86,15 @@ QtObject {
     // ── Bordes ──
     // ninguno adentro; afuera, solo de día un halo casi imperceptible para que un panel blanco no se
     // pierda contra la zona blanca del fondo
-    readonly property color glassOuterBorder: isDark ? "transparent" : inkA(0.07)
+    readonly property color glassOuterBorder: highContrast ? (isDark ? Qt.rgba(1, 1, 1, 0.38) : inkA(0.42)) : isDark ? "transparent" : inkA(0.07)
     readonly property color smokeBorder: glassOuterBorder
     readonly property color menuBorder: glassOuterBorder
     readonly property color glassBevel: "transparent"
     readonly property real glassSpecular: 0
-    readonly property color innerBorder: "transparent"
+    readonly property color innerBorder: highContrast ? (isDark ? Qt.rgba(1, 1, 1, 0.38) : inkA(0.42)) : "transparent"
     readonly property color borderSpecular: "transparent"
     // solo separadores de lista donde de verdad hacen falta
-    readonly property color dividerColor: isDark ? Qt.rgba(1, 1, 1, 0.04) : inkA(0.04)
+    readonly property color dividerColor: isDark ? Qt.rgba(1, 1, 1, highContrast ? 0.28 : 0.04) : inkA(highContrast ? 0.28 : 0.04)
     // rayita que separa grupos dentro de una cápsula (barra, dock, captura): se tiene que ver sin marcar borde
     readonly property color separator: isDark ? Qt.rgba(1, 1, 1, 0.16) : inkA(0.14)
 
@@ -107,11 +108,11 @@ QtObject {
 
     // ── Texto (alto contraste según modo) ───────────────────
     readonly property color textPrimary: isDark
-        ? Qt.rgba(1, 1, 1, 0.95)
-        : inkA(0.96)
+        ? Qt.rgba(1, 1, 1, highContrast ? 1 : 0.95)
+        : inkA(highContrast ? 1 : 0.96)
     readonly property color textSecondary: isDark
-        ? Qt.rgba(1, 1, 1, 0.60)
-        : inkA(0.62)
+        ? Qt.rgba(1, 1, 1, highContrast ? 0.86 : 0.60)
+        : inkA(highContrast ? 0.88 : 0.62)
 
     // ── Semánticos ──────────────────────────────────────────
     readonly property color success: "#10B981"

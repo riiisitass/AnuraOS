@@ -40,7 +40,7 @@ Item {
     implicitHeight: size
 
     readonly property string _dir: "../assets/ribbit/avatar/"
-    readonly property bool _calm: still || Ribbit.weak || Prefs.lightMode || SystemStatus.gameMode
+    readonly property bool _calm: still || Ribbit.weak || Prefs.calm || SystemStatus.gameMode
     readonly property bool _live: visible && opacity > 0
     readonly property bool _dance: _live && state === "baila"
     // qué cuerpo y qué ojos usa cada estado

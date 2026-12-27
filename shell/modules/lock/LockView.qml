@@ -20,8 +20,8 @@ Item {
     readonly property bool big: music !== "compacta" && Media.active
     Connections { target: Media; function onActiveChanged() { if (!Media.active) root.music = "compacta" } }
     // entrada: la contraseña, quién eres y los avisos llegan uno tras otro, con la hora ya en su sitio
-    property real inT: Prefs.lightMode ? 1 : 0
-    NumberAnimation on inT { running: !Prefs.lightMode; from: 0; to: 1; duration: Motion.reveal }
+    property real inT: Prefs.calm ? 1 : 0
+    NumberAnimation on inT { running: !Prefs.calm; from: 0; to: 1; duration: Motion.reveal }
     function part(i) { const q = Math.max(0, Math.min(1, (inT * Motion.reveal - i * 90) / 460)); return 1 - Math.pow(1 - q, 3) }
     // En reposo solo se ven el paisaje, la hora y los avisos. Mover el mouse, tocar o escribir trae la foto y la
     // contraseña (lo escrito dormida no se pierde: el campo siempre tiene el teclado). Sin usarla, vuelve a dormirse.
@@ -29,7 +29,7 @@ Item {
     // el clima solo se pide si se eligió una ciudad: bloquear no debe averiguar dónde estás
     Component.onCompleted: if (Prefs.weatherCity !== "") Weather.refresh()
     property real wakeT: awake ? 1 : 0
-    Behavior on wakeT { enabled: !Prefs.lightMode; NumberAnimation { duration: root.awake ? Motion.reveal : Motion.ambient } }
+    Behavior on wakeT { enabled: !Prefs.calm; NumberAnimation { duration: root.awake ? Motion.reveal : Motion.ambient } }
     function rise(i) { const q = Math.max(0, Math.min(1, (wakeT * Motion.reveal - i * 80) / 460)); return 1 - Math.pow(1 - q, 3) }
     function wake() { awake = true; doze.restart() }
     Timer { id: doze; interval: 25000; onTriggered: { if (pwIn.text === "" && !(root.auth?.checking ?? false) && !root.big) root.awake = false; else restart() } }

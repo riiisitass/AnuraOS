@@ -236,8 +236,8 @@ OverlayWindow {
                         color: im.pressed ? Theme.pressTint : im.containsMouse ? Theme.surfaceHighest : Theme.surfaceHigh
                         Behavior on color { ColorAnimation { duration: Motion.fast } }
                         opacity: here ? 1 : 0
-                        transform: Translate { y: idea.here ? 0 : 12; Behavior on y { enabled: idea.here && !Prefs.lightMode; SequentialAnimation { PauseAnimation { duration: 60 + idea.index * 45 } NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } } } }
-                        Behavior on opacity { enabled: idea.here && !Prefs.lightMode; SequentialAnimation { PauseAnimation { duration: 60 + idea.index * 45 } NumberAnimation { duration: Motion.ambient } } }
+                        transform: Translate { y: idea.here ? 0 : 12; Behavior on y { enabled: idea.here && !Prefs.calm; SequentialAnimation { PauseAnimation { duration: 60 + idea.index * 45 } NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } } } }
+                        Behavior on opacity { enabled: idea.here && !Prefs.calm; SequentialAnimation { PauseAnimation { duration: 60 + idea.index * 45 } NumberAnimation { duration: Motion.ambient } } }
                         Icon { id: ii; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; themeName: idea.modelData.i; size: 16; tinted: true; color: Theme.isDark ? Theme.accentCyan : Theme.accentSolid }
                         Txt { anchors { left: ii.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter } text: idea.modelData.t }
                         MouseArea { id: im; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Ribbit.send(idea.modelData.t) }
@@ -284,7 +284,7 @@ OverlayWindow {
             width: parent.width - Theme.space4 * 2
             // crece con lo que escribes, hasta cinco líneas
             height: Math.max(48, Math.min(input.contentHeight, 90) + 28)
-            Behavior on height { enabled: win.shown && !Prefs.lightMode; NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+            Behavior on height { enabled: win.shown && !Prefs.calm; NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
             y: parent.height - height - Theme.space4
 
             Rectangle {

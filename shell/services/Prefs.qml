@@ -52,6 +52,10 @@ Singleton {
     property real mouseSpeed: 0                   // -1 (lento) … 1 (rápido)
     property bool mouseFlat: false                // mouse 1:1 (sin aceleración) siempre, no solo en Modo Juego
     property bool naturalScroll: false            // rueda del mouse «natural» (al revés de Windows)
+    property bool highContrast: false             // Accesibilidad: textos y bordes más marcados, paneles más opacos
+    property bool lessMotion: false               // Accesibilidad: sin animaciones, pero con blur
+    readonly property bool calm: lightMode || lessMotion
+    property real appText: 1                      // letra de las apps: 1 | 1.15 | 1.3
     property real wheelSpeed: 1                   // rueda del mouse: 0,5 (lenta) … 3 (rápida)
     property bool leftHanded: false               // clic izquierdo y derecho cambiados
     property int cursorSize: 24                   // tamaño del puntero: 24 | 36 | 48
@@ -134,9 +138,9 @@ Singleton {
     property bool askWithQuestion: true       // «?» en el lanzador pregunta a Ribbit
 
     readonly property string path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/anura/prefs.json"
-    readonly property var keys: ["ribbitDance", "ribbitHistory", "cmdAutoClose", "depthAlways", "lockX", "lockY", "lockScale", "ccTiles", "glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "autoHideWidgets", "widgetLayout", "sound", "displayName", "userPhoto", "rounding", "gaps", "profile", "dimInactive", "gameFreeze", "gameFocus", "gameOtherHz", "lockMinutes", "lockClock", "lockWeight", "lockBright", "lockGlass", "lockTall", "lockTone", "lockShortDate", "lockNotifs", "lockAlbum", "lockClassic", "clockDepth", "unlockAnim", "lockWater", "systemSounds", "showActiveApp", "showTrash", "dockTrash", "snapGrid", "showDesktopFiles", "clockSeconds", "clock12h", "batteryPercent", "barPerf", "autoGameMode", "mangohud", "gameSummary", "replay", "gameFsr", "protonWayland", "chargeLimit", "doNotDisturb", "launches", "hiddenApps", "emojiTone", "iconOrder", "iconPos", "superLauncher", "askWithQuestion", "windowButtons", "tiling", "mutedApps", "quietNights", "quietFrom", "quietTo", "phone", "autoDark", "autoNightLight", "sunSchedule", "sunTimes", "weatherCity", "wallRotate", "kbLayout", "superAlt", "mouseSpeed", "mouseFlat", "naturalScroll", "wheelSpeed", "leftHanded", "cursorSize", "touchPause", "touchNatural", "tapClick", "repeatRate", "repeatDelay", "scale", "hotCorner", "dockAutoHide", "dockSize", "trashAutoClean", "screenOffMinutes", "suspendMinutes", "keyOverrides", "customKeys"]
+    readonly property var keys: ["ribbitDance", "ribbitHistory", "cmdAutoClose", "depthAlways", "lockX", "lockY", "lockScale", "ccTiles", "glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "autoHideWidgets", "widgetLayout", "sound", "displayName", "userPhoto", "rounding", "gaps", "profile", "dimInactive", "gameFreeze", "gameFocus", "gameOtherHz", "lockMinutes", "lockClock", "lockWeight", "lockBright", "lockGlass", "lockTall", "lockTone", "lockShortDate", "lockNotifs", "lockAlbum", "lockClassic", "clockDepth", "unlockAnim", "lockWater", "systemSounds", "showActiveApp", "showTrash", "dockTrash", "snapGrid", "showDesktopFiles", "clockSeconds", "clock12h", "batteryPercent", "barPerf", "autoGameMode", "mangohud", "gameSummary", "replay", "gameFsr", "protonWayland", "chargeLimit", "doNotDisturb", "launches", "hiddenApps", "emojiTone", "iconOrder", "iconPos", "superLauncher", "askWithQuestion", "windowButtons", "tiling", "mutedApps", "quietNights", "quietFrom", "quietTo", "phone", "autoDark", "autoNightLight", "sunSchedule", "sunTimes", "weatherCity", "wallRotate", "kbLayout", "superAlt", "mouseSpeed", "mouseFlat", "naturalScroll", "highContrast", "lessMotion", "appText", "wheelSpeed", "leftHanded", "cursorSize", "touchPause", "touchNatural", "tapClick", "repeatRate", "repeatDelay", "scale", "hotCorner", "dockAutoHide", "dockSize", "trashAutoClean", "screenOffMinutes", "suspendMinutes", "keyOverrides", "customKeys"]
     // solo estas cambian Hyprland: las demás no mandan un hyprctl cada vez
-    readonly property var visualKeys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "rounding", "gaps", "dimInactive", "windowButtons", "tiling", "kbLayout", "superAlt", "mouseSpeed", "mouseFlat", "naturalScroll", "wheelSpeed", "leftHanded", "cursorSize", "touchPause", "touchNatural", "tapClick", "repeatRate", "repeatDelay", "scale"]
+    readonly property var visualKeys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "rounding", "gaps", "dimInactive", "windowButtons", "tiling", "kbLayout", "superAlt", "mouseSpeed", "mouseFlat", "naturalScroll", "lessMotion", "wheelSpeed", "leftHanded", "cursorSize", "touchPause", "touchNatural", "tapClick", "repeatRate", "repeatDelay", "scale"]
     property bool _loaded: false
     property int _cursor: 24
 
@@ -221,6 +225,7 @@ Singleton {
         const rule = (ns, b) => 'hl.layer_rule({ name = "glass-' + ns + '", match = { namespace = "^' + ns + '$" }, blur = ' + on(b) + ', ignore_alpha = 0 })'
         const lua = "function() "
             + "hl.config({ decoration = { rounding = " + rounding + ", blur = { enabled = " + on(true) + " }, shadow = { enabled = " + on(true) + " } }, general = { gaps_out = " + gaps + " } }) "
+            + "hl.config({ animations = { enabled = " + (!calm && !SystemStatus.gameMode) + " } }) "
             + "hl.config({ decoration = { dim_inactive = " + (dimInactive ? "true" : "false") + " } }) "
             + "hl.window_rule({ name = 'anura-noblur', match = { class = '.*' }, no_blur = " + (blurWindows && !lightMode ? "false" : "true") + " }) "
             + rule("anura-bar", blurIslands) + " " + rule("anura-dock", blurDock) + " "
@@ -244,7 +249,7 @@ Singleton {
         // el puntero solo se toca si cambió: Hyprland arranca con 24
         if (cursorSize !== _cursor) {
             _cursor = cursorSize
-            Quickshell.execDetached(["sh", "-c", 'hyprctl setcursor Bibata-Modern-Classic "$1"; gsettings set org.gnome.desktop.interface cursor-size "$1"', "sh", String(cursorSize)])
+            Quickshell.execDetached(["hyprctl", "setcursor", "Bibata-Modern-Classic", String(cursorSize)])   // las apps GTK, en GtkSync
         }
         SystemStatus._applyHz()   // la pantalla interna tiene regla propia (Hz según cargador): toma la escala nueva
     }
@@ -271,9 +276,10 @@ Singleton {
     }
     // Sutil: más transparencia; Equilibrado: la de diseño; Sólido: opaco del todo (0 % transparencia).
     // Sin blur (Modo Ligero y Modo Juego) también opaco: si no, el texto de atrás se lee a través de menús y ventanas
+    Binding { target: Theme; property: "highContrast"; value: root.highContrast }
     Binding {
         target: Theme; property: "glassOpacity"
-        value: root.glass === "solido" || root.lightMode || SystemStatus.gameMode ? 0.3 : root.glass === "sutil" || root.glass === "intenso" ? -0.12 : 0
+        value: root.glass === "solido" || root.highContrast || root.lightMode || SystemStatus.gameMode ? 0.3 : root.glass === "sutil" || root.glass === "intenso" ? -0.12 : 0
     }
     Timer { id: reapply; interval: 400; onTriggered: { root.apply(); SystemStatus.gameConfig() } }
     Connections {

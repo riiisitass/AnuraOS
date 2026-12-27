@@ -103,8 +103,8 @@ OverlayWindow {
         opacity: win.shown ? 1 : 0
         property real s: win.shown ? 1 : 0.9
         // los cuatro botones salen desde detrás de la foto hasta el anillo
-        property real out: win.shown || Prefs.lightMode ? 1 : 0.35
-        Behavior on out { enabled: !Prefs.lightMode; SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: Motion.qtEpsilon } }
+        property real out: win.shown || Prefs.calm ? 1 : 0.35
+        Behavior on out { enabled: !Prefs.calm; SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: Motion.qtEpsilon } }
         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
         Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: Motion.qtEpsilon } }
         transform: Scale { origin.x: win.c.x; origin.y: win.c.y; xScale: stage.s * win.fit; yScale: stage.s * win.fit }

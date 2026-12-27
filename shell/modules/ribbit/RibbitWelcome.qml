@@ -16,7 +16,7 @@ OverlayWindow {
     dismissable: false          // un clic perdido en el fondo no se lleva el saludo
 
     readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/anura"
-    readonly property bool calm: Prefs.lightMode || SystemStatus.gameMode
+    readonly property bool calm: Prefs.calm || SystemStatus.gameMode
     readonly property bool compact: height < 760 || width < 900
 
     function leave(next) {

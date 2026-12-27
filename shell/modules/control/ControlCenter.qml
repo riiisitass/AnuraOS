@@ -538,7 +538,7 @@ OverlayWindow {
             signal sweep()
             property var going: []
             function sweepAll() { if (sweeper.running) return; going = items.slice(); sweep(); sweeper.start() }
-            Timer { id: sweeper; interval: Prefs.lightMode ? 1 : Motion.fast + 40 * 5; onTriggered: { const l = notifs.going; notifs.going = []; for (const m of l) if (m) Notifs.dismiss(m) } }
+            Timer { id: sweeper; interval: Prefs.calm ? 1 : Motion.fast + 40 * 5; onTriggered: { const l = notifs.going; notifs.going = []; for (const m of l) if (m) Notifs.dismiss(m) } }
             // con un arreglo suelto, cerrar un aviso volvía a crear todas las tarjetas
             model: ScriptModel { values: notifs.items }
             add: ListAdd {}
@@ -596,7 +596,7 @@ OverlayWindow {
                     NumberAnimation { target: n; property: "opacity"; from: 0; to: 1; duration: Motion.ambient; easing.type: Motion.ambientEasing }
                     NumberAnimation { target: n; property: "scale"; from: 0.96; to: 1; duration: Motion.ambient; easing.type: Motion.ambientEasing }
                 }
-                Behavior on height { enabled: n.ready && !Prefs.lightMode; NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
+                Behavior on height { enabled: n.ready && !Prefs.calm; NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
                 z: -index
                 elevated: true
                 blockInput: true

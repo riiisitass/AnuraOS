@@ -236,7 +236,7 @@ OverlayWindow {
     Item {
         anchors.fill: parent
         visible: win.ready
-        opacity: win.shown || Prefs.lightMode ? 1 : 0
+        opacity: win.shown || Prefs.calm ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Motion.release; easing.type: Motion.fastEasing } }
         readonly property color dim: Qt.rgba(0, 0, 0, 0.5)
         Rectangle { color: parent.dim; x: 0; y: 0; width: parent.width; height: win.hasSel ? win.sel.y : parent.height }
@@ -344,7 +344,7 @@ OverlayWindow {
                 const c = windowAt(m.x, m.y) ?? null
                 if (c === win.hoverClient) return
                 const to = c ? Qt.rect(c.at[0], c.at[1], c.size[0], c.size[1]) : Qt.rect(0, 0, 0, 0)
-                const travel = c !== null && win.hoverClient !== null && !Prefs.lightMode
+                const travel = c !== null && win.hoverClient !== null && !Prefs.calm
                 win.hoverClient = c
                 glide.stop()
                 if (travel) { glide.to = to; glide.start() } else win.sel = to
@@ -462,7 +462,7 @@ OverlayWindow {
         // pantallas angostas o muy ampliadas: los botones secundarios quedan solo con su ícono
         readonly property bool tight: win.width < 1360
         opacity: win.shown ? 1 : 0
-        transform: Translate { y: win.shown || Prefs.lightMode ? 0 : Theme.space6; Behavior on y { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } } }
+        transform: Translate { y: win.shown || Prefs.calm ? 0 : Theme.space6; Behavior on y { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } } }
         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
         anchors.horizontalCenter: parent.horizontalCenter
         // bajo la selección; si no cabe, encima; si tampoco, abajo de la pantalla
@@ -474,7 +474,7 @@ OverlayWindow {
         Behavior on y { enabled: !win.dragging; NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
         width: tools.implicitWidth + Theme.space2 * 2
         height: 52
-        Behavior on width { enabled: !Prefs.lightMode; NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+        Behavior on width { enabled: !Prefs.calm; NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
         Row {
             id: tools
             anchors.centerIn: parent

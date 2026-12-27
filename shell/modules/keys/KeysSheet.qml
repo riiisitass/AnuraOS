@@ -53,6 +53,7 @@ OverlayWindow {
             { k: ["Super", "Mayús", "S"], t: "Recortar la pantalla" },
             { k: ["Alt", "Impr Pant"], t: "Capturar la ventana" },
             { k: ["Alt", "F10"], t: "Guardar los últimos 30 s" },
+            { k: ["Super", "+  −"], t: "Lupa: acercar o alejar" },
             { k: ["Super", "W"], t: "Cambiar fondo de pantalla" },
             { k: ["Super", "M"], t: "Música y widgets" },
             { k: ["Super", "/"], t: "Esta hoja de atajos" }

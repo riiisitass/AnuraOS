@@ -28,7 +28,7 @@ Item {
     readonly property bool still: custom || Prefs.lockClassic || (Depth.ready && !Depth.hasCrest)     // sin postura de reposo
     readonly property real grow: still ? 1 : (Depth.hasCrest ? 2 : 1.4) / (Prefs.lockTall ? 1.32 : 1)
     property real p: awake || still ? 1 : 0
-    Behavior on p { enabled: !Prefs.lightMode; NumberAnimation { duration: Motion.setupIntro / 2; easing.type: Easing.OutQuint } }
+    Behavior on p { enabled: !Prefs.calm; NumberAnimation { duration: Motion.setupIntro / 2; easing.type: Easing.OutQuint } }
     function mix(a, b) { return a + (b - a) * p }
     // altura de las cumbres en esta pantalla: el fondo la llena recortándose y el bloqueo lo acerca un 7 %
     readonly property real ridgeY: 0.5 + (Depth.ridge - 0.5) * Math.max(1, width * 9 / 16 / Math.max(1, height)) * (1 + 0.07 * look)

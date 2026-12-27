@@ -95,7 +95,7 @@ OverlayWindow {
     function playIntro() { intro.restart(); heroLogo.replay() }
     // progreso propio de cada pieza: arranca a los `d` ms y dura 520 ms (OutCubic)
     function stagger(d, len) { const q = Math.max(0, Math.min(1, (introT * Motion.setupIntro - d) / (len || 520))); return 1 - Math.pow(1 - q, 3) }
-    readonly property bool calm: Prefs.lightMode || SystemStatus.gameMode
+    readonly property bool calm: Prefs.calm || SystemStatus.gameMode
     // cada paso llega por partes: las tarjetas entran una tras otra (el mismo reloj para todos)
     property real paneT: 1
     NumberAnimation { id: paneIn; target: win; property: "paneT"; from: 0; to: 1; duration: Motion.reveal }

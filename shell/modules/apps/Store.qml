@@ -270,7 +270,7 @@ AppWindow {
             y: target ? target.y : 0
             visible: target !== null; opacity: win.query.trim().length > 1 ? 0 : 1
             Behavior on opacity { NumberAnimation { duration: Motion.fast } }
-            Behavior on y { enabled: sidePill.settled && !Prefs.lightMode; SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: 0.25 } }
+            Behavior on y { enabled: sidePill.settled && !Prefs.calm; SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: 0.25 } }
             Timer { running: win.visible; interval: Motion.release; onTriggered: sidePill.settled = true }
         }
         Column {
@@ -504,7 +504,7 @@ AppWindow {
             // la luz del banner sale del logo de la app: el mismo logo, chico, borroso y muy agrandado
             ClippingRectangle {
                 anchors.fill: parent; radius: hero.radius; color: "transparent"
-                visible: !Prefs.lightMode
+                visible: !Prefs.calm
                 AppIcon {
                     app: hero.cur
                     width: 120; height: 120; radius: 0; color: "transparent"
@@ -684,7 +684,7 @@ AppWindow {
                     border.width: marked ? 2 : 1; border.color: marked ? Theme.accentPurple : "transparent"
                     Behavior on border.color { ColorAnimation { duration: Motion.fast } }
                     HoverHandler { id: ch }
-                    AppIcon { id: ic; app: modelData; scale: ch.hovered && !Prefs.lightMode ? 1.06 : 1; Behavior on scale { NumberAnimation { duration: Motion.ambient; easing.type: Easing.OutCubic } } opacity: scene.here && scene.land < 1 && index < scene.inRow ? 0 : 1; x: Theme.space4; y: Theme.space4 }
+                    AppIcon { id: ic; app: modelData; scale: ch.hovered && !Prefs.calm ? 1.06 : 1; Behavior on scale { NumberAnimation { duration: Motion.ambient; easing.type: Easing.OutCubic } } opacity: scene.here && scene.land < 1 && index < scene.inRow ? 0 : 1; x: Theme.space4; y: Theme.space4 }
                     // toda la parte de arriba marca, no solo el círculo
                     MouseArea { visible: canPick; width: parent.width; height: ic.y + ic.height; cursorShape: Qt.PointingHandCursor; onClicked: win.mark(modelData.id) }
                     Rectangle {
@@ -789,7 +789,7 @@ AppWindow {
             visible: grid.count === 0 && !scene.here && win.query.trim().length > 1 && win.searching
             x: grid.x; y: grid.y; columns: grid.cols
             SequentialAnimation on opacity {
-                running: ghosts.visible && win.visible && !Prefs.lightMode; loops: Animation.Infinite
+                running: ghosts.visible && win.visible && !Prefs.calm; loops: Animation.Infinite
                 NumberAnimation { from: 1; to: 0.45; duration: Motion.pulse; easing.type: Easing.InOutSine }
                 NumberAnimation { from: 0.45; to: 1; duration: Motion.pulse; easing.type: Easing.InOutSine }
             }

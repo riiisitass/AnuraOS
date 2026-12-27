@@ -96,7 +96,7 @@ PopoverCard {
             readonly property real v: SystemStatus.muted ? 0 : SystemStatus.volume
             property real drawn: v
             // al silenciar o cambiar de golpe el anillo se vacía o llena; arrastrando sigue al puntero
-            Behavior on drawn { enabled: pop.shown && !dialArea.turning && !Prefs.lightMode; NumberAnimation { duration: Motion.ambient; easing.type: Easing.OutCubic } }
+            Behavior on drawn { enabled: pop.shown && !dialArea.turning && !Prefs.calm; NumberAnimation { duration: Motion.ambient; easing.type: Easing.OutCubic } }
 
             Canvas {
                 id: ring

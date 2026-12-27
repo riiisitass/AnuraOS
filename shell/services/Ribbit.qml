@@ -51,7 +51,7 @@ Singleton {
     readonly property string orbState: glance !== "" ? glance : typing ? "escuchando" : dancing ? "baila" : "quieto"
     readonly property bool talking: busy && streaming
     // suena música: baila. En Modo Juego no, que ahí todo es para el juego
-    readonly property bool dancing: Media.playing && Prefs.ribbitDance && !SystemStatus.gameMode && !Prefs.lightMode
+    readonly property bool dancing: Media.playing && Prefs.ribbitDance && !SystemStatus.gameMode && !Prefs.calm
     readonly property string busyLabel: stage !== "" ? "Ribbit · " + stage : streaming ? "Ribbit · Escribiendo…" : "Ribbit · Pensando…"
     readonly property string statusLabel: online ? "Local · Ollama" : "Sin conexión"
     readonly property string modelLabel: model ? model.replace(/:latest$/, "") : "Qwen 2.5"
@@ -77,7 +77,7 @@ Singleton {
         if (now - _lovedAt < 600000) { setMood("feliz", 6); return false }
         _lovedAt = now; setMood("enamorado", secs || 8); return true
     }
-    function celebrate(secs) { if (!SystemStatus.gameMode && !Prefs.lightMode) setMood("baila", secs || 6); else setMood("feliz", 6) }
+    function celebrate(secs) { if (!SystemStatus.gameMode && !Prefs.calm) setMood("baila", secs || 6); else setMood("feliz", 6) }
     // Enojarse es para momentos especiales (Kevin): errores, quedarse sin internet, los programas que espían
     // o ensucian, y cuando se habla de Windows (también lo pidió). Con el usuario nunca
     function touchy(q) { return /\b(windows|microsoft|cortana|copilot|recall|onedrive|bloatware|telemetria|adware|spyware|malware|virus|publicidad|anuncios)\b/.test(plain(q)) }

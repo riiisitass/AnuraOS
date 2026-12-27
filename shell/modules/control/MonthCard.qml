@@ -27,7 +27,7 @@ Rectangle {
     function go(n) {
         if (n === 0) return
         shift += n; picked = 0
-        if (Prefs.lightMode) return
+        if (Prefs.calm) return
         slide.stop(); drift.x = n > 0 ? 24 : -24; grid.opacity = 0; slide.start()
     }
     function reset() { shift = 0; picked = 0 }

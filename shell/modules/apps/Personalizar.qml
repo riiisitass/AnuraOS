@@ -84,7 +84,7 @@ AppWindow {
         { t: "Escritorio", i: "escritorio", p: ["escritorio", "widgets"] },
         { t: "Bloqueo", i: "bloqueo", p: ["bloqueo"] },
         { t: "Avisos y sonido", i: "notificaciones", p: ["notificaciones", "sonidos"] },
-        { t: "Pantalla", i: "pantalla", p: ["pantalla"] },
+        { t: "Pantalla", i: "pantalla", p: ["pantalla", "acceso"] },
         { t: "Mouse y teclado", i: "raton", p: ["raton", "atajos"] },
         { t: "Modos y juegos", i: "juegos", p: ["modos", "juegos"] },
         { t: "Desde Windows", i: "windows", p: ["windows"] },
@@ -96,7 +96,7 @@ AppWindow {
         { id: "fondo", t: "Fondo y colores" }, { id: "estilos", t: "Estilos" }, { id: "ventanas", t: "Ventanas" }, { id: "presets", t: "Presets" },
         { id: "barra", t: "Barra de tareas" }, { id: "inicio", t: "Menú Inicio" }, { id: "ribbit", t: "Ribbit" },
         { id: "escritorio", t: "Escritorio" }, { id: "widgets", t: "Widgets" }, { id: "bloqueo", t: "Bloqueo" },
-        { id: "notificaciones", t: "Notificaciones" }, { id: "sonidos", t: "Sonidos" }, { id: "pantalla", t: "Pantalla" },
+        { id: "notificaciones", t: "Notificaciones" }, { id: "sonidos", t: "Sonidos" }, { id: "pantalla", t: "Pantalla" }, { id: "acceso", t: "Accesibilidad" },
         { id: "raton", t: "Mouse y teclado" }, { id: "atajos", t: "Atajos" }, { id: "modos", t: "Modos" }, { id: "juegos", t: "Juegos" },
         { id: "windows", t: "Desde Windows" }, { id: "salud", t: "Salud" }, { id: "arranque", t: "Arranque" }, { id: "acerca", t: "Acerca de" }
     ]
@@ -138,7 +138,7 @@ AppWindow {
         ["Widgets", "widgets", "reloj clima musica calendario notas bateria juegos foto"], ["Ciudad del clima", "widgets", "tiempo pronostico ubicacion lugar"], ["Mesas de widgets", "widgets", "perfil guardar"], ["Diseño", "widgets", "tamaño letra fondo opacidad"],
         ["No molestar", "notificaciones", "silencio avisos"], ["Silencio de noche", "notificaciones", "avisos"], ["Tu celular", "notificaciones", "telefono android iphone kde connect"],
         ["Modos", "modos", "modo juego rendimiento ahorro bateria"], ["Juegos de Windows", "modos", "proton fsr mangohud fps steam"], ["DNS", "modos", "internet anuncios adguard quad9 cloudflare privacidad"],
-        ["Sonidos", "sonidos", "audio volumen"], ["Velocidad del puntero", "raton", "mouse raton cursor sensibilidad"], ["Tamaño del puntero", "raton", "cursor flecha grande chico ver mejor accesibilidad mouse raton"], ["Velocidad de la rueda", "raton", "scroll desplazamiento mouse raton"], ["Mouse para zurdos", "raton", "zurdo izquierda botones invertir clic mano"], ["Pausar al escribir", "raton", "touchpad palma puntero salta solo"], ["Idioma del teclado", "raton", "distribucion ñ español latino ingles teclas"], ["Segunda tecla Windows", "raton", "super otra windows mala rota no funciona bloq mayus menu cambiar tecla"], ["Sin aceleración del mouse", "raton", "1:1 aceleracion precision puntero gamer raw input"], ["Mandos", "juegos", "control joystick gamepad xbox dualsense playstation bateria"], ["Modo Consola", "juegos", "big picture steam tele tv sofa mando"], ["Desplazamiento natural", "raton", "touchpad rueda desplazamiento scroll dedos"], ["Invertir la rueda del mouse", "raton", "scroll desplazamiento natural"], ["Repetición de teclas", "raton", "teclado"],
+        ["Sonidos", "sonidos", "audio volumen"], ["Velocidad del puntero", "raton", "mouse raton cursor sensibilidad"], ["Lupa", "acceso", "zoom agrandar acercar ver mejor accesibilidad"], ["Más contraste", "acceso", "ver mejor leer accesibilidad bordes texto"], ["Menos movimiento", "acceso", "animaciones quitar mareo accesibilidad"], ["Letra de las apps", "acceso", "texto grande fuente tamaño leer accesibilidad"], ["Tamaño del puntero", "raton", "cursor flecha grande chico ver mejor accesibilidad mouse raton"], ["Velocidad de la rueda", "raton", "scroll desplazamiento mouse raton"], ["Mouse para zurdos", "raton", "zurdo izquierda botones invertir clic mano"], ["Pausar al escribir", "raton", "touchpad palma puntero salta solo"], ["Idioma del teclado", "raton", "distribucion ñ español latino ingles teclas"], ["Segunda tecla Windows", "raton", "super otra windows mala rota no funciona bloq mayus menu cambiar tecla"], ["Sin aceleración del mouse", "raton", "1:1 aceleracion precision puntero gamer raw input"], ["Mandos", "juegos", "control joystick gamepad xbox dualsense playstation bateria"], ["Modo Consola", "juegos", "big picture steam tele tv sofa mando"], ["Desplazamiento natural", "raton", "touchpad rueda desplazamiento scroll dedos"], ["Invertir la rueda del mouse", "raton", "scroll desplazamiento natural"], ["Repetición de teclas", "raton", "teclado"],
         ["Atajos de teclado", "atajos", "teclas combinaciones"], ["Según el sol", "modos", "amanecer atardecer automatico oscuro luz nocturna horario"], ["Nuevo atajo", "atajos", "teclas"], ["Pantalla", "pantalla", "escala tamaño brillo resolucion"], ["Luz nocturna", "pantalla", "calida noche"], ["Monitores", "pantalla", "hz resolucion segunda pantalla"],
         ["Juegos", "juegos", "steam proton gamescope"], ["¿Funciona mi juego?", "juegos", "compatible compatibilidad antitrampas protondb valorant fortnite roblox"], ["Salud del sistema", "salud", "errores diagnostico"], ["Reparar", "salud", "limpiar espacio arranque restaurar"], ["Llevar tu AnuraOS a otro equipo", "salud", "respaldo exportar backup"],
         ["Desde Windows", "windows", "traer importar copiar archivos carpetas documentos fotos favoritos marcadores chrome edge migrar"],
@@ -397,8 +397,8 @@ AppWindow {
         property bool settled: false
         Connections { target: win; function onGroupChanged() { tabPill.settled = false; tabSettle.restart() } }
         Timer { id: tabSettle; interval: Motion.release; running: true; onTriggered: tabPill.settled = true }
-        Behavior on x { enabled: tabPill.settled && !Prefs.lightMode; SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: 0.25 } }
-        Behavior on width { enabled: tabPill.settled && !Prefs.lightMode; SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: 0.25 } }
+        Behavior on x { enabled: tabPill.settled && !Prefs.calm; SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: 0.25 } }
+        Behavior on width { enabled: tabPill.settled && !Prefs.calm; SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: 0.25 } }
     }
     Row {
         id: tabs
@@ -2046,6 +2046,58 @@ AppWindow {
                         }
                     }
                 }
+            }
+
+            // ════ Accesibilidad ════
+            Column {
+                visible: win.page === "acceso"
+                width: win.column(parent.width); height: visible ? implicitHeight : 0
+                spacing: Theme.space3
+                SectionTitle { title: "Accesibilidad"; sub: "Para ver mejor y cansar menos la vista. Todo se aplica al momento." }
+                Label { text: "Lupa" }
+                Rectangle {
+                    width: parent.width; height: 64; radius: Theme.radiusMd; color: Theme.cardFill
+                    border.width: 1; border.color: Theme.innerBorder
+                    Column {
+                        anchors { left: parent.left; leftMargin: Theme.space4; right: lensRow.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                        spacing: 2
+                        Txt { width: parent.width; text: "Agrandar la pantalla"; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                        Txt { width: parent.width; text: "Sigue al puntero. También con Super y las teclas + y −; Super + 0 vuelve a normal"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
+                    }
+                    Row {
+                        id: lensRow
+                        anchors { right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
+                        spacing: Theme.space2
+                        Repeater {
+                            model: [["menos", "Alejar"], ["mas", "Acercar"], ["normal", "Normal"]]
+                            GlassButton { required property var modelData; text: modelData[1]; onClicked: Quickshell.execDetached(["anura-lupa", modelData[0]]) }
+                        }
+                    }
+                }
+                Item { width: 1; height: Theme.space2 }
+                Label { text: "Tamaño" }
+                Row {
+                    spacing: Theme.space2
+                    Txt { anchors.verticalCenter: parent.verticalCenter; width: 150; text: "Letra de las apps"; color: Theme.textSecondary; elide: Text.ElideRight }
+                    Repeater {
+                        model: [[1, "Normal"], [1.15, "Grande"], [1.3, "Muy grande"]]
+                        GlassButton { required property var modelData; text: modelData[1]; accent: Math.abs(Prefs.appText - modelData[0]) < 0.01; onClicked: Prefs.set("appText", modelData[0]) }
+                    }
+                }
+                Row {
+                    spacing: Theme.space2
+                    Txt { anchors.verticalCenter: parent.verticalCenter; width: 150; text: "Tamaño del puntero"; color: Theme.textSecondary; elide: Text.ElideRight }
+                    Repeater {
+                        model: [[24, "Normal"], [36, "Grande"], [48, "Muy grande"]]
+                        GlassButton { required property var modelData; text: modelData[1]; accent: Prefs.cursorSize === modelData[0]; onClicked: Prefs.set("cursorSize", modelData[0]) }
+                    }
+                }
+                Txt { width: parent.width; wrapMode: Text.WordWrap; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1
+                      text: "La letra cambia en Archivos, el editor de texto y otras apps. Para agrandar también la barra y los menús usa «Tamaño de todo», en Pantalla." }
+                Item { width: 1; height: Theme.space2 }
+                Label { text: "Lectura y movimiento" }
+                ToggleRow { title: "Más contraste"; sub: "Textos más marcados, bordes visibles y paneles sin transparencia"; checked: Prefs.highContrast; onToggled: on => Prefs.set("highContrast", on) }
+                ToggleRow { title: "Menos movimiento"; sub: "Quita las animaciones de ventanas y menús; el Blur se queda"; checked: Prefs.lessMotion; onToggled: on => Prefs.set("lessMotion", on) }
             }
 
             // ════ Mouse y teclado ════
