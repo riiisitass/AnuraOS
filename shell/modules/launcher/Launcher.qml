@@ -293,6 +293,7 @@ OverlayWindow {
             // cada palabra cuenta por separado («panel de control», «agregar o quitar programas»)
             const qw = q.split(/\s+/).filter(w => w && !["de", "del", "la", "el", "los", "las", "o", "y", "un", "una", "en"].includes(w))
             const acts = actions.filter(a => {
+                if (a.name === "Temporizador de 10 minutos" && timerHits.length) return false      // ya sale el del tiempo escrito
                 if (norm(a.name).includes(q)) return true
                 const kw = norm(a.k + " " + a.name).split(" ")
                 return qw.length > 0 && qw.every(w => kw.some(x => x.startsWith(w)))
@@ -430,7 +431,7 @@ OverlayWindow {
         blockInput: true
         // cristal ahumado como el resto del escritorio; algo más denso para la lista de apps
         tint: Prefs.blurIslands ? Theme.menuGlass : Theme.glassElevated
-        borderColor: Theme.smokeBorder
+        borderColor: Theme.panelBorder
         veil: Prefs.blurIslands
         radius: Theme.radiusXl
         width: 860

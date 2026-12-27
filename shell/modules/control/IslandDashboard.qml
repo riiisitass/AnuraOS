@@ -42,7 +42,7 @@ OverlayWindow {
         blockInput: true
         radius: Theme.radiusXl
         tint: Prefs.blurIslands ? Theme.menuGlass : Theme.glassElevated
-        borderColor: Theme.smokeBorder
+        borderColor: Theme.panelBorder
         veil: Prefs.blurIslands
         width: 800
         height: Math.max(420, pages.implicitHeight + header.height + Theme.space6 * 3)

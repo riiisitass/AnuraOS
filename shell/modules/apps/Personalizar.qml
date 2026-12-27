@@ -8,6 +8,7 @@ import "../../components"
 import "../../services"
 import "../../services/SoundShapes.js" as Shapes
 import "../lock"
+import "../popovers" as Pop
 
 // Personalizar (Figma Frames 12 y 27): ventana con lateral de secciones.
 // Estilos y Cristal, Fondo y colores, Acerca de y Presets siguen el diseño;
@@ -1498,13 +1499,16 @@ AppWindow {
 
             // ════ Ribbit ════
             Column {
+                id: rb
+                readonly property bool wide: width >= 1000
+                readonly property real cw: wide ? (width - Theme.space4) / 2 : win.column(width)
                 visible: win.page === "ribbit"
-                width: win.column(parent.width); height: visible ? implicitHeight : 0
+                width: parent.width; height: visible ? implicitHeight : 0
                 spacing: Theme.space3
                 SectionTitle { title: "Ribbit"; sub: "Tu asistente. Lo que le escribes, le dices o le muestras se queda en este equipo." }
                 // él mismo, con cosas para pedirle: abren su panel y ya van escritas
                 Rectangle {
-                    width: parent.width; height: Math.max(128, helloCol.implicitHeight + Theme.space4 * 2)
+                    width: rb.wide ? parent.width : rb.cw; height: Math.max(128, helloCol.implicitHeight + Theme.space4 * 2)
                     radius: Theme.radiusMd; color: Theme.surfaceHigh; border.width: 1; border.color: Theme.innerBorder
                     RibbitOrb {
                         id: helloOrb
@@ -1516,45 +1520,75 @@ AppWindow {
                         anchors { left: helloOrb.right; leftMargin: Theme.space4; right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
                         spacing: Theme.space2
                         Txt { width: parent.width; text: "¿En qué te ayudo?"; font.pixelSize: Theme.bodySize + 4; font.weight: Font.DemiBold }
-                        Txt { width: parent.width; text: "Se abre con Super + A o desde el dock. Prueba con una de estas:"; color: Theme.textSecondary; elide: Text.ElideRight }
+                        Txt { width: parent.width; text: "Se abre con Super + A o desde el dock. Toca una de las frases de abajo y lo hace."; color: Theme.textSecondary; elide: Text.ElideRight }
                         Flow {
                             width: parent.width; spacing: Theme.space2
-                            Repeater {
-                                model: ["¿Qué puedes hacer?", "Pon el modo oscuro", "¿Cuánto espacio me queda?"]
-                                GlassButton { required property string modelData; height: 32; text: modelData; onClicked: { Overlays.open("ribbit-panel"); Ribbit.send(modelData) } }
-                            }
+                            GlassButton { height: 32; accent: true; text: "Hablar con Ribbit"; onClicked: Overlays.open("ribbit-panel") }
                             GlassButton { height: 32; themeIcon: "view-reveal-symbolic"; text: "Ver su presentación"; onClicked: Overlays.open("ribbit-welcome") }
                         }
                     }
                 }
-                ToggleRow { title: "Bailar con la música"; sub: "Sigue el compás de lo que suena; en Modo Juego y Modo Ligero se queda quieto"; checked: Prefs.ribbitDance; onToggled: on => Prefs.set("ribbitDance", on) }
-                ToggleRow { title: "Guardar las conversaciones"; sub: "Las últimas 30, para retomarlas desde su panel"; checked: Prefs.ribbitHistory; onToggled: on => Prefs.set("ribbitHistory", on) }
-                Row {
-                    visible: Chats.list.length > 0
-                    spacing: Theme.space2
-                    GlassButton {
-                        id: ribbitWipe
-                        property bool sure: false
-                        text: sure ? "Toca otra vez para borrarlas" : Chats.list.length === 1 ? "Borrar la conversación guardada" : "Borrar las " + Chats.list.length + " conversaciones"
-                        onClicked: if (sure) { sure = false; Chats.wipe() } else { sure = true; ribbitUnsure.restart() }
-                        Timer { id: ribbitUnsure; interval: 4000; onTriggered: ribbitWipe.sure = false }
+                Grid {
+                    width: parent.width; columns: rb.wide ? 2 : 1; spacing: Theme.space4
+                    Column {
+                        width: rb.cw; spacing: Theme.space3
+                        Label { text: "Qué puedes pedirle"; topPadding: 0 }
+                        // las mismas frases de un toque de su panel, por temas
+                        Repeater {
+                            model: RibbitActions.groups
+                            Rectangle {
+                                id: ask
+                                required property var modelData
+                                width: rb.cw; height: askCol.implicitHeight + Theme.space3 * 2
+                                radius: Theme.radiusMd; color: Theme.cardFill; border.width: 1; border.color: Theme.innerBorder
+                                Column {
+                                    id: askCol
+                                    x: Theme.space4; y: Theme.space3; width: parent.width - Theme.space4 * 2; spacing: Theme.space2
+                                    Txt { width: parent.width; text: ask.modelData.n; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                                    Flow {
+                                        width: parent.width; spacing: Theme.space2
+                                        Repeater {
+                                            model: ask.modelData.l.filter(p => SystemStatus.hasBattery || !/batería/.test(p[0]))
+                                            GlassButton { required property var modelData; height: 32; themeIcon: modelData[1]; text: modelData[0]; onClicked: { Overlays.open("ribbit-panel"); Ribbit.send(modelData[0]) } }
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
-                }
-                Label { text: "Micrófono" }
-                Txt {
-                    width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 3; color: Theme.textSecondary
-                    text: Voice.canHear ? "Toca el micrófono de su panel o pulsa Super+Ctrl+A y habla. El audio se transcribe aquí y no se guarda."
-                                        : "Para hablarle hace falta un modelo de voz que funciona sin internet. Se descarga una sola vez."
-                }
-                Row {
-                    spacing: Theme.space2
-                    Repeater {
-                        model: [["base", "Rápido · 60 MB"], ["precisa", "Más preciso · 190 MB"]]
-                        GlassButton {
-                            required property var modelData
-                            text: Voice.preparing ? "Instalando…" : modelData[1]; accent: Voice.canHear && Voice.model === modelData[0]
-                            enabled: !Voice.preparing
-                            onClicked: if (Voice.model !== modelData[0] || !Voice.canHear) Voice.prepare(modelData[0])
+                    Column {
+                        width: rb.cw; spacing: Theme.space3
+                        Label { text: "Cómo es contigo"; topPadding: 0 }
+                        ToggleRow { title: "Bailar con la música"; sub: "Sigue el compás de lo que suena; en Modo Juego y Modo Ligero se queda quieto"; checked: Prefs.ribbitDance; onToggled: on => Prefs.set("ribbitDance", on) }
+                        ToggleRow { title: "Guardar las conversaciones"; sub: "Las últimas 30, para retomarlas desde su panel"; checked: Prefs.ribbitHistory; onToggled: on => Prefs.set("ribbitHistory", on) }
+                        Row {
+                            visible: Chats.list.length > 0
+                            spacing: Theme.space2
+                            GlassButton {
+                                id: ribbitWipe
+                                property bool sure: false
+                                text: sure ? "Toca otra vez para borrarlas" : Chats.list.length === 1 ? "Borrar la conversación guardada" : "Borrar las " + Chats.list.length + " conversaciones"
+                                onClicked: if (sure) { sure = false; Chats.wipe() } else { sure = true; ribbitUnsure.restart() }
+                                Timer { id: ribbitUnsure; interval: 4000; onTriggered: ribbitWipe.sure = false }
+                            }
+                        }
+                        Label { text: "Micrófono" }
+                        Txt {
+                            width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 3; color: Theme.textSecondary
+                            text: Voice.canHear ? "Toca el micrófono de su panel o pulsa Super+Ctrl+A y habla. El audio se transcribe aquí y no se guarda."
+                                                : "Para hablarle hace falta un modelo de voz que funciona sin internet. Se descarga una sola vez."
+                        }
+                        Row {
+                            spacing: Theme.space2
+                            Repeater {
+                                model: [["base", "Rápido · 60 MB"], ["precisa", "Más preciso · 190 MB"]]
+                                GlassButton {
+                                    required property var modelData
+                                    text: Voice.preparing ? "Instalando…" : modelData[1]; accent: Voice.canHear && Voice.model === modelData[0]
+                                    enabled: !Voice.preparing
+                                    onClicked: if (Voice.model !== modelData[0] || !Voice.canHear) Voice.prepare(modelData[0])
+                                }
+                            }
                         }
                     }
                 }
@@ -2162,179 +2196,190 @@ AppWindow {
 
             // ════ Notificaciones ════
             Column {
+                id: nt
+                readonly property bool wide: width >= 1000
+                readonly property real cw: wide ? (width - Theme.space4) / 2 : win.column(width)
                 visible: win.page === "notificaciones"
-                width: win.column(parent.width); height: visible ? implicitHeight : 0
+                width: parent.width; height: visible ? implicitHeight : 0
                 spacing: Theme.space3
                 SectionTitle { title: "Notificaciones"; sub: "Saltan un momento y quedan guardadas en el Centro de Control." }
-                Rectangle {
-                    width: parent.width; height: dndCol.implicitHeight + Theme.space4 * 2; radius: Theme.radiusMd
-                    color: Notifs.doNotDisturb ? Theme.tonalContainer : Theme.cardFill
-                    Behavior on color { ColorAnimation { duration: Motion.fast } }
+                Grid {
+                    width: parent.width; columns: nt.wide ? 2 : 1; spacing: Theme.space4
                     Column {
-                        id: dndCol
-                        x: Theme.space4; y: Theme.space4; width: parent.width - Theme.space4 * 2; spacing: Theme.space3
-                        Item {
-                            width: parent.width; height: 40
-                            Rectangle {
-                                width: 40; height: 40; radius: 13; color: Notifs.doNotDisturb ? Theme.accentSolid : Qt.alpha(Theme.textPrimary, 0.08)
-                                Icon { anchors.centerIn: parent; themeName: Notifs.doNotDisturb ? "notifications-disabled-symbolic" : "preferences-system-notifications-symbolic"; size: 20; tinted: true; color: Notifs.doNotDisturb ? "white" : Theme.textPrimary }
-                            }
+                        width: nt.cw; spacing: Theme.space3
+                        Label { text: "Cuándo te avisan"; topPadding: 0 }
+                        Rectangle {
+                            width: parent.width; height: dndCol.implicitHeight + Theme.space4 * 2; radius: Theme.radiusMd
+                            color: Notifs.doNotDisturb ? Theme.tonalContainer : Theme.cardFill
+                            Behavior on color { ColorAnimation { duration: Motion.fast } }
                             Column {
-                                x: 40 + Theme.space3; anchors.verticalCenter: parent.verticalCenter; width: parent.width - x - 60
-                                Txt { width: parent.width; text: "No molestar"; font.weight: Font.DemiBold }
-                                Txt { width: parent.width; elide: Text.ElideRight; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
-                                      text: !Notifs.doNotDisturb ? "Los avisos no saltan; quedan guardados" : Notifs.dndUntil > 0 ? "Hasta las " + Qt.formatTime(new Date(Notifs.dndUntil), "HH:mm") + ". Los avisos quedan guardados" : "Hasta que lo apagues. Los avisos quedan guardados" }
-                            }
-                            Switch { anchors { right: parent.right; verticalCenter: parent.verticalCenter } label: "No molestar"; checked: Notifs.doNotDisturb; onToggled: on => { Notifs.dndUntil = 0; Notifs.doNotDisturb = on } }
-                        }
-                        Row {
-                            spacing: Theme.space2
-                            Repeater {
-                                model: [[30, "30 min"], [60, "1 hora"], [120, "2 horas"], [0, "Hasta mañana"]]
-                                GlassButton { required property var modelData; height: 32; text: modelData[1]; label: "No molestar: " + modelData[1]; onClicked: if (modelData[0]) Notifs.dndFor(modelData[0]); else Notifs.dndTomorrow() }
-                            }
-                        }
-                    }
-                }
-                Rectangle {
-                    width: parent.width; height: quietCol.implicitHeight + Theme.space4 * 2; radius: Theme.radiusMd; color: Theme.cardFill
-                    Column {
-                        id: quietCol
-                        x: Theme.space4; y: Theme.space4; width: parent.width - Theme.space4 * 2; spacing: Theme.space4
-                        Item {
-                            width: parent.width; height: 40
-                            Column {
-                                anchors.verticalCenter: parent.verticalCenter; width: parent.width - 60
-                                Txt { width: parent.width; text: "Silencio de noche"; font.weight: Font.DemiBold }
-                                Txt { width: parent.width; elide: Text.ElideRight; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
-                                      text: Prefs.quietNights ? "De " + quiet.hh(quiet.a) + " a " + quiet.hh(quiet.b) + ", todos los días. Arrastra las orillas para cambiarlo" : "Todos los días, a las horas que elijas" }
-                            }
-                            Switch { anchors { right: parent.right; verticalCenter: parent.verticalCenter } label: "Silencio de noche"; checked: Prefs.quietNights; onToggled: on => Prefs.set("quietNights", on) }
-                        }
-                        QuietBand { id: quiet; visible: Prefs.quietNights; width: parent.width; from: Prefs.quietFrom; to: Prefs.quietTo; onPicked: (a, b) => { Prefs.set("quietFrom", a); Prefs.set("quietTo", b) } }
-                    }
-                }
-
-                Label { text: "Dónde salen" }
-                Row {
-                    id: placeRow
-                    width: parent.width; spacing: Theme.space3
-                    Repeater {
-                        model: [["derecha", "Arriba a la derecha"], ["centro", "Arriba al centro"], ["abajo", "Abajo a la derecha"]]
-                        PickTile {
-                            id: placeTile
-                            required property var modelData
-                            width: (placeRow.width - placeRow.spacing * 2) / 3; height: 132
-                            title: modelData[1]; on: Prefs.toastPlace === modelData[0]
-                            onPicked: { Prefs.set("toastPlace", modelData[0]); Notifs.toast("Saldrán aquí", "Así se verá cada aviso", "preferences-system-notifications-symbolic") }
-                            // la pantalla en chico: barra, dock y el aviso en su lugar
-                            Rectangle {
-                                id: mini
-                                anchors { centerIn: parent; verticalCenterOffset: 5 }
-                                width: 124; height: 70; radius: 8; color: Qt.alpha(Theme.textPrimary, 0.1); border.width: 1; border.color: Qt.alpha(Theme.textPrimary, 0.22)
-                                Rectangle { x: 5; y: 5; width: parent.width - 10; height: 5; radius: 2.5; color: Qt.alpha(Theme.textPrimary, 0.25) }
-                                Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: parent.height - 12; width: 44; height: 7; radius: 3; color: Qt.alpha(Theme.textPrimary, 0.25) }
-                                Rectangle {
-                                    width: 42; height: 15; radius: 4; color: Theme.accentSolid
-                                    x: placeTile.modelData[0] === "centro" ? (mini.width - width) / 2 : mini.width - width - 5
-                                    y: placeTile.modelData[0] === "abajo" ? mini.height - height - 15 : 14
-                                    Rectangle { x: 4; y: 4; width: 7; height: 7; radius: 2; color: "white" }
-                                    Rectangle { x: 14; y: 5; width: 22; height: 2; radius: 1; color: "white" }
-                                    Rectangle { x: 14; y: 9; width: 15; height: 2; radius: 1; color: "white"; opacity: 0.6 }
+                                id: dndCol
+                                x: Theme.space4; y: Theme.space4; width: parent.width - Theme.space4 * 2; spacing: Theme.space3
+                                Item {
+                                    width: parent.width; height: 40
+                                    Rectangle {
+                                        width: 40; height: 40; radius: 13; color: Notifs.doNotDisturb ? Theme.accentSolid : Qt.alpha(Theme.textPrimary, 0.08)
+                                        Icon { anchors.centerIn: parent; themeName: Notifs.doNotDisturb ? "notifications-disabled-symbolic" : "preferences-system-notifications-symbolic"; size: 20; tinted: true; color: Notifs.doNotDisturb ? "white" : Theme.textPrimary }
+                                    }
+                                    Column {
+                                        x: 40 + Theme.space3; anchors.verticalCenter: parent.verticalCenter; width: parent.width - x - 60
+                                        Txt { width: parent.width; text: "No molestar"; font.weight: Font.DemiBold }
+                                        Txt { width: parent.width; elide: Text.ElideRight; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
+                                              text: !Notifs.doNotDisturb ? "Los avisos no saltan; quedan guardados" : Notifs.dndUntil > 0 ? "Hasta las " + Qt.formatTime(new Date(Notifs.dndUntil), "HH:mm") + ". Los avisos quedan guardados" : "Hasta que lo apagues. Los avisos quedan guardados" }
+                                    }
+                                    Switch { anchors { right: parent.right; verticalCenter: parent.verticalCenter } label: "No molestar"; checked: Notifs.doNotDisturb; onToggled: on => { Notifs.dndUntil = 0; Notifs.doNotDisturb = on } }
+                                }
+                                Row {
+                                    spacing: Theme.space2
+                                    Repeater {
+                                        model: [[30, "30 min"], [60, "1 hora"], [120, "2 horas"], [0, "Hasta mañana"]]
+                                        GlassButton { required property var modelData; height: 32; text: modelData[1]; label: "No molestar: " + modelData[1]; onClicked: if (modelData[0]) Notifs.dndFor(modelData[0]); else Notifs.dndTomorrow() }
+                                    }
                                 }
                             }
                         }
-                    }
-                }
-                Rectangle {
-                    width: parent.width; height: 60; radius: Theme.radiusMd; color: Theme.cardFill
-                    readonly property var opts: ["corto", "normal", "largo"]
-                    Column {
-                        x: Theme.space4; anchors.verticalCenter: parent.verticalCenter; width: parent.width - durTabs.width - Theme.space4 * 3
-                        Txt { width: parent.width; text: "Cuánto se quedan"; font.weight: Font.DemiBold }
-                        Txt { width: parent.width; elide: Text.ElideRight; text: "Con el mouse encima, esperan. Los que tienen botones duran más"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
-                    }
-                    SegTabs { id: durTabs; width: 290; anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
-                              model: ["3 segundos", "5 segundos", "12 segundos"]; current: Math.max(0, parent.opts.indexOf(Prefs.toastTime)); onPicked: i => Prefs.set("toastTime", parent.opts[i]) }
-                }
-
-                Label { text: "Avisos por app" }
-                Txt { visible: appMute.apps.length === 0; width: parent.width; text: "Cuando una app te avise, saldrá aquí para que puedas silenciarla"; color: Theme.textSecondary }
-                Grid {
-                    id: appMute
-                    readonly property var apps: Prefs.knownApps.concat(Prefs.mutedApps.filter(a => !Prefs.knownApps.includes(a)))
-                    visible: apps.length > 0
-                    width: parent.width; columns: width > 560 ? 2 : 1; spacing: Theme.space2
-                    Repeater {
-                        model: appMute.apps
                         Rectangle {
-                            id: am
-                            required property string modelData
-                            readonly property bool muted: Prefs.mutedApps.includes(modelData)
-                            width: (appMute.width - appMute.spacing * (appMute.columns - 1)) / appMute.columns; height: 56; radius: Theme.radiusMd; color: Theme.cardFill
-                            readonly property string icon: Notifs.iconOf({ appName: modelData })
-                            Icon { visible: am.icon !== ""; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; size: 30; opacity: am.muted ? 0.4 : 1; themeName: am.icon }
-                            // sin ícono conocido, su inicial
-                            Rectangle {
-                                visible: am.icon === ""; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; width: 30; height: 30; radius: 9; color: Theme.accentSolid; opacity: am.muted ? 0.4 : 1
-                                Txt { anchors.centerIn: parent; width: implicitWidth; text: am.modelData.charAt(0).toUpperCase(); color: "white"; font.weight: Font.Bold }
-                            }
+                            width: parent.width; height: quietCol.implicitHeight + Theme.space4 * 2; radius: Theme.radiusMd; color: Theme.cardFill
                             Column {
-                                x: Theme.space3 * 2 + 30; anchors.verticalCenter: parent.verticalCenter; width: parent.width - x - 44 - Theme.space4 - Theme.space2
-                                Txt { width: parent.width; elide: Text.ElideRight; text: am.modelData; font.weight: Font.DemiBold }
-                                Txt { width: parent.width; elide: Text.ElideRight; text: am.muted ? "Silenciada: solo se guardan" : "Sus avisos saltan"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+                                id: quietCol
+                                x: Theme.space4; y: Theme.space4; width: parent.width - Theme.space4 * 2; spacing: Theme.space4
+                                Item {
+                                    width: parent.width; height: 40
+                                    Column {
+                                        anchors.verticalCenter: parent.verticalCenter; width: parent.width - 60
+                                        Txt { width: parent.width; text: "Silencio de noche"; font.weight: Font.DemiBold }
+                                        Txt { width: parent.width; elide: Text.ElideRight; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
+                                              text: Prefs.quietNights ? "De " + quiet.hh(quiet.a) + " a " + quiet.hh(quiet.b) + ", todos los días. Arrastra las orillas para cambiarlo" : "Todos los días, a las horas que elijas" }
+                                    }
+                                    Switch { anchors { right: parent.right; verticalCenter: parent.verticalCenter } label: "Silencio de noche"; checked: Prefs.quietNights; onToggled: on => Prefs.set("quietNights", on) }
+                                }
+                                QuietBand { id: quiet; visible: Prefs.quietNights; width: parent.width; from: Prefs.quietFrom; to: Prefs.quietTo; onPicked: (a, b) => { Prefs.set("quietFrom", a); Prefs.set("quietTo", b) } }
                             }
-                            Switch { anchors { right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter } label: "Avisos de " + am.modelData; checked: !am.muted; onToggled: Notifs.toggleMute(am.modelData) }
                         }
-                    }
-                }
-                // las dos acciones lado a lado; borrar dice cuántas hay y se apaga si no queda ninguna
-                Row {
-                    spacing: Theme.space2
-                    GlassButton { themeIcon: "edit-clear-all-symbolic"; enabled: Notifs.count > 0; opacity: enabled ? 1 : 0.45
-                        text: Notifs.count === 1 ? "Borrar la notificación" : Notifs.count > 0 ? "Borrar las " + Notifs.count + " notificaciones" : "No hay notificaciones guardadas"; onClicked: { Notifs.clearAll(); Notifs.toast("Notificaciones borradas", "El Centro de Control quedó vacío", "edit-clear-all-symbolic") } }
-                    GlassButton { themeIcon: "preferences-system-notifications-symbolic"; text: "Probar un aviso"; onClicked: Notifs.toast("Así se ven los avisos", "Clic para abrirlo; arrástralo para quitarlo", "preferences-system-notifications-symbolic") }
-                }
 
-                // Tu celular: KDE Connect no viene en la ISO; se instala (unos 26 MB) y arranca solo si lo activas
-                Item { width: 1; height: Theme.space2 }
-                Label { text: "Tu celular" }
-                Item {
-                    id: phoneSet
-                    width: parent.width; height: phoneTog.height
-                    property bool installed: false
-                    readonly property bool installing: StoreTask.busyId === "kdeconnect" || StoreTask.isQueued("kdeconnect")
-                    function check() { phoneCheck.running = true }
-                    Component.onCompleted: check()
-                    Connections { target: StoreTask; function onFinished() { phoneSet.check() } }
-                    Process { id: phoneCheck; command: ["anura-celular", "instalado"]; onExited: code => phoneSet.installed = code === 0 }
-                    ToggleRow {
-                        id: phoneTog
-                        width: parent.width
-                        icon: "phone-symbolic"
-                        title: "Avisos del celular aquí"
-                        sub: StoreTask.busyId === "kdeconnect" ? "Instalando KDE Connect · " + Math.round(StoreTask.progress * 100) + " %"
-                           : phoneSet.installing ? "Esperando su turno en la Tienda"
-                           : Prefs.phone ? "Sus notificaciones, su batería y enviarle archivos. En el celular, instala la app KDE Connect y emparéjalo"
-                           : phoneSet.installed ? "Apagado: no usa memoria ni red" : "Sus notificaciones y su batería. Al activarlo se instala KDE Connect (unos 26 MB)"
-                        checked: Prefs.phone
-                        onToggled: on => {
-                            if (!on) { Prefs.set("phone", false); return }
-                            if (phoneSet.installed) { Prefs.set("phone", true); return }
-                            StoreTask.installPhone()
+                        Label { text: "Dónde salen" }
+                        Row {
+                            id: placeRow
+                            width: parent.width; spacing: Theme.space3
+                            Repeater {
+                                model: [["derecha", "Arriba a la derecha"], ["centro", "Arriba al centro"], ["abajo", "Abajo a la derecha"]]
+                                PickTile {
+                                    id: placeTile
+                                    required property var modelData
+                                    width: (placeRow.width - placeRow.spacing * 2) / 3; height: 132
+                                    title: modelData[1]; on: Prefs.toastPlace === modelData[0]
+                                    onPicked: { Prefs.set("toastPlace", modelData[0]); Notifs.toast("Saldrán aquí", "Así se verá cada aviso", "preferences-system-notifications-symbolic") }
+                                    // la pantalla en chico: barra, dock y el aviso en su lugar
+                                    Rectangle {
+                                        id: mini
+                                        anchors { centerIn: parent; verticalCenterOffset: 5 }
+                                        width: 124; height: 70; radius: 8; color: Qt.alpha(Theme.textPrimary, 0.1); border.width: 1; border.color: Qt.alpha(Theme.textPrimary, 0.22)
+                                        Rectangle { x: 5; y: 5; width: parent.width - 10; height: 5; radius: 2.5; color: Qt.alpha(Theme.textPrimary, 0.25) }
+                                        Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: parent.height - 12; width: 44; height: 7; radius: 3; color: Qt.alpha(Theme.textPrimary, 0.25) }
+                                        Rectangle {
+                                            width: 42; height: 15; radius: 4; color: Theme.accentSolid
+                                            x: placeTile.modelData[0] === "centro" ? (mini.width - width) / 2 : mini.width - width - 5
+                                            y: placeTile.modelData[0] === "abajo" ? mini.height - height - 15 : 14
+                                            Rectangle { x: 4; y: 4; width: 7; height: 7; radius: 2; color: "white" }
+                                            Rectangle { x: 14; y: 5; width: 22; height: 2; radius: 1; color: "white" }
+                                            Rectangle { x: 14; y: 9; width: 15; height: 2; radius: 1; color: "white"; opacity: 0.6 }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        Rectangle {
+                            width: parent.width; height: 60; radius: Theme.radiusMd; color: Theme.cardFill
+                            readonly property var opts: ["corto", "normal", "largo"]
+                            Column {
+                                x: Theme.space4; anchors.verticalCenter: parent.verticalCenter; width: parent.width - durTabs.width - Theme.space4 * 3
+                                Txt { width: parent.width; text: "Cuánto se quedan"; font.weight: Font.DemiBold }
+                                Txt { width: parent.width; elide: Text.ElideRight; text: "Con el mouse encima, esperan"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+                            }
+                            SegTabs { id: durTabs; width: 290; anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                                      model: ["3 segundos", "5 segundos", "12 segundos"]; current: Math.max(0, parent.opts.indexOf(Prefs.toastTime)); onPicked: i => Prefs.set("toastTime", parent.opts[i]) }
                         }
                     }
-                }
-                ToggleRow {
-                    icon: "phone-symbolic"
-                    title: "Pasar archivos con un código QR"; sub: "Sin instalar nada: fotos, archivos y texto, y manejar la música desde el celular"
-                    checked: Companion.connected
-                    onToggled: on => { if (on) Overlays.open("companion"); else Companion.stop() }
-                }
-                Row {
-                    visible: Prefs.phone && phoneSet.installed
-                    spacing: Theme.space2
-                    GlassButton { themeIcon: "phone-symbolic"; text: "Emparejar un celular"; onClicked: { Quickshell.execDetached(["kdeconnect-app"]); Overlays.close() } }
+                    Column {
+                        width: nt.cw; spacing: Theme.space3
+                        Label { text: "Avisos por app"; topPadding: 0 }
+                        Txt { visible: appMute.apps.length === 0; width: parent.width; text: "Cuando una app te avise, saldrá aquí para que puedas silenciarla"; color: Theme.textSecondary }
+                        Grid {
+                            id: appMute
+                            readonly property var apps: Prefs.knownApps.concat(Prefs.mutedApps.filter(a => !Prefs.knownApps.includes(a)))
+                            visible: apps.length > 0
+                            width: parent.width; columns: width > 560 ? 2 : 1; spacing: Theme.space2
+                            Repeater {
+                                model: appMute.apps
+                                Rectangle {
+                                    id: am
+                                    required property string modelData
+                                    readonly property bool muted: Prefs.mutedApps.includes(modelData)
+                                    width: (appMute.width - appMute.spacing * (appMute.columns - 1)) / appMute.columns; height: 56; radius: Theme.radiusMd; color: Theme.cardFill
+                                    readonly property string icon: Notifs.iconOf({ appName: modelData })
+                                    Icon { visible: am.icon !== ""; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; size: 30; opacity: am.muted ? 0.4 : 1; themeName: am.icon }
+                                    // sin ícono conocido, su inicial
+                                    Rectangle {
+                                        visible: am.icon === ""; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; width: 30; height: 30; radius: 9; color: Theme.accentSolid; opacity: am.muted ? 0.4 : 1
+                                        Txt { anchors.centerIn: parent; width: implicitWidth; text: am.modelData.charAt(0).toUpperCase(); color: "white"; font.weight: Font.Bold }
+                                    }
+                                    Column {
+                                        x: Theme.space3 * 2 + 30; anchors.verticalCenter: parent.verticalCenter; width: parent.width - x - 44 - Theme.space4 - Theme.space2
+                                        Txt { width: parent.width; elide: Text.ElideRight; text: am.modelData; font.weight: Font.DemiBold }
+                                        Txt { width: parent.width; elide: Text.ElideRight; text: am.muted ? "Silenciada: solo se guardan" : "Sus avisos saltan"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+                                    }
+                                    Switch { anchors { right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter } label: "Avisos de " + am.modelData; checked: !am.muted; onToggled: Notifs.toggleMute(am.modelData) }
+                                }
+                            }
+                        }
+                        // las dos acciones lado a lado; borrar dice cuántas hay y se apaga si no queda ninguna
+                        Row {
+                            spacing: Theme.space2
+                            GlassButton { themeIcon: "edit-clear-all-symbolic"; enabled: Notifs.count > 0; opacity: enabled ? 1 : 0.45
+                                text: Notifs.count === 1 ? "Borrar la notificación" : Notifs.count > 0 ? "Borrar las " + Notifs.count + " notificaciones" : "No hay notificaciones guardadas"; onClicked: { Notifs.clearAll(); Notifs.toast("Notificaciones borradas", "El Centro de Control quedó vacío", "edit-clear-all-symbolic") } }
+                            GlassButton { themeIcon: "preferences-system-notifications-symbolic"; text: "Probar un aviso"; onClicked: Notifs.toast("Así se ven los avisos", "Clic para abrirlo; arrástralo para quitarlo", "preferences-system-notifications-symbolic") }
+                        }
+
+                        // Tu celular: KDE Connect no viene en la ISO; se instala (unos 26 MB) y arranca solo si lo activas
+                        Label { text: "Tu celular" }
+                        Item {
+                            id: phoneSet
+                            width: parent.width; height: phoneTog.height
+                            property bool installed: false
+                            readonly property bool installing: StoreTask.busyId === "kdeconnect" || StoreTask.isQueued("kdeconnect")
+                            function check() { phoneCheck.running = true }
+                            Component.onCompleted: check()
+                            Connections { target: StoreTask; function onFinished() { phoneSet.check() } }
+                            Process { id: phoneCheck; command: ["anura-celular", "instalado"]; onExited: code => phoneSet.installed = code === 0 }
+                            ToggleRow {
+                                id: phoneTog
+                                width: parent.width
+                                icon: "phone-symbolic"
+                                title: "Avisos del celular aquí"
+                                sub: StoreTask.busyId === "kdeconnect" ? "Instalando KDE Connect · " + Math.round(StoreTask.progress * 100) + " %"
+                                   : phoneSet.installing ? "Esperando su turno en la Tienda"
+                                   : Prefs.phone ? "Sus notificaciones, su batería y enviarle archivos. En el celular, instala la app KDE Connect y emparéjalo"
+                                   : phoneSet.installed ? "Apagado: no usa memoria ni red" : "Sus notificaciones y su batería. Al activarlo se instala KDE Connect (unos 26 MB)"
+                                checked: Prefs.phone
+                                onToggled: on => {
+                                    if (!on) { Prefs.set("phone", false); return }
+                                    if (phoneSet.installed) { Prefs.set("phone", true); return }
+                                    StoreTask.installPhone()
+                                }
+                            }
+                        }
+                        ToggleRow {
+                            icon: "phone-symbolic"
+                            title: "Pasar archivos con un código QR"; sub: "Sin instalar nada: fotos, archivos y texto, y manejar la música desde el celular"
+                            checked: Companion.connected
+                            onToggled: on => { if (on) Overlays.open("companion"); else Companion.stop() }
+                        }
+                        Row {
+                            visible: Prefs.phone && phoneSet.installed
+                            spacing: Theme.space2
+                            GlassButton { themeIcon: "phone-symbolic"; text: "Emparejar un celular"; onClicked: { Quickshell.execDetached(["kdeconnect-app"]); Overlays.close() } }
+                        }
+                    }
                 }
             }
 
@@ -2467,47 +2512,88 @@ AppWindow {
 
             // ════ Internet y batería ════
             Column {
+                id: nw
+                readonly property bool wide: width >= 1000
+                readonly property real cw: wide ? (width - Theme.space4) / 2 : win.column(width)
                 visible: win.page === "red"
-                width: win.column(parent.width); height: visible ? implicitHeight : 0
+                width: parent.width; height: visible ? implicitHeight : 0
                 spacing: Theme.space3
-                SectionTitle { title: SystemStatus.hasBattery ? "Internet y batería" : "Internet"; sub: SystemStatus.hasBattery ? "Quién encuentra las páginas y hasta dónde carga el equipo." : "Quién encuentra las páginas por ti." }
-                Label { text: "Servidor de internet (DNS)" }
-                Txt { width: parent.width; text: "Encuentra cada página por su nombre. Si internet va lento al abrir páginas, prueba otro."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 2 }
+                SectionTitle { title: SystemStatus.hasBattery ? "Internet y batería" : "Internet"; sub: SystemStatus.hasBattery ? "Cómo va tu conexión, quién encuentra las páginas y hasta dónde carga el equipo." : "Cómo va tu conexión y quién encuentra las páginas por ti." }
                 Grid {
-                    id: dnsGrid
-                    width: parent.width; columns: 3; spacing: Theme.space3
-                    enabled: win.sysReady && !dnsRun.running; opacity: enabled ? 1 : 0.6
-                    Repeater {
-                        // systemd-resolved, con caché y DNS sobre TLS
-                        model: [["auto", "Automático", "El de tu router. Sirve para la mayoría", "network-wired-symbolic"], ["cloudflare", "Cloudflare", "Rápido, y tu proveedor no ve qué páginas buscas", "network-transmit-receive-symbolic"],
-                                ["google", "Google", "Rápido y muy estable", "system-search-symbolic"], ["quad9", "Quad9", "Privado, y no deja abrir páginas peligrosas", "security-high-symbolic"],
-                                ["adguard", "Sin anuncios", "AdGuard: quita anuncios y rastreadores en todas las apps", "action-unavailable-symbolic"]]
-                        PickTile {
-                            required property var modelData
-                            width: (dnsGrid.width - dnsGrid.spacing * 2) / 3; height: 132
-                            title: modelData[1]; sub: modelData[2]; on: win.sysReady && win.dns === modelData[0]
-                            onPicked: if (win.dns !== modelData[0] && !dnsRun.running) { dnsRun.before = win.dns; win.dns = modelData[0]; dnsRun.command = ["pkexec", "/usr/bin/ribbit", "dns", modelData[0]]; dnsRun.running = true }
-                            Icon { anchors.centerIn: parent; themeName: parent.parent.modelData[3]; size: 22; tinted: true; color: Theme.textPrimary }
+                    width: parent.width; columns: nw.wide ? 2 : 1; spacing: Theme.space4
+                    Column {
+                        width: nw.cw; spacing: Theme.space3
+                        Label { text: "Tu conexión"; topPadding: 0 }
+                        // el mismo camino del panel de redes: dice en qué tramo está el problema
+                        Rectangle {
+                            width: parent.width; height: conCol.implicitHeight + Theme.space4 * 2
+                            radius: Theme.radiusMd; color: Theme.cardFill; border.width: 1; border.color: Theme.innerBorder
+                            Column {
+                                id: conCol
+                                x: Theme.space4; y: Theme.space4; width: parent.width - Theme.space4 * 2; spacing: Theme.space3
+                                Pop.NetPath {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    width: Math.min(parent.width - Theme.space4 * 2, 460); live: win.visible && win.page === "red"
+                                    router: SystemStatus.wired || !SystemStatus.wifi ? "Router" : SystemStatus.wifi.name
+                                    linked: SystemStatus.online; outside: SystemStatus.online && !SystemStatus.noInternet
+                                }
+                                Item {
+                                    width: parent.width; height: 40
+                                    Column {
+                                        anchors.verticalCenter: parent.verticalCenter; width: parent.width - netOpen.width - Theme.space3
+                                        Txt { width: parent.width; elide: Text.ElideRight; font.weight: Font.DemiBold; color: SystemStatus.noInternet ? Theme.errorInk : Theme.textPrimary
+                                              text: !SystemStatus.online ? "Sin conexión" : SystemStatus.noInternet ? "El router no tiene internet" : "Todo funciona" }
+                                        Txt { width: parent.width; elide: Text.ElideRight; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
+                                              text: !SystemStatus.online ? "Conecta un cable o elige una red Wi-Fi" : SystemStatus.noInternet ? "Reinícialo. Si sigue igual, llama a tu compañía" : SystemStatus.wired ? "Conectado por cable" : "Conectado por Wi-Fi" }
+                                    }
+                                    GlassButton { id: netOpen; anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: "Ver las redes"; onClicked: { Overlays.netTab = 0; Overlays.open("network") } }
+                                }
+                            }
+                        }
+                        Label { visible: SystemStatus.hasBattery; text: "Cargar la batería hasta" }
+                        Row {
+                            id: batRow
+                            visible: SystemStatus.hasBattery
+                            width: parent.width; spacing: Theme.space3
+                            Repeater {
+                                model: [[60, "Si casi nunca lo desenchufas"], [80, "La batería dura más años"], [100, "Más horas lejos del enchufe"]]
+                                PickTile {
+                                    required property var modelData
+                                    width: (batRow.width - batRow.spacing * 2) / 3; height: 116
+                                    title: modelData[0] + " %"; sub: modelData[1]; on: Prefs.chargeLimit === modelData[0]
+                                    onPicked: if (Prefs.chargeLimit !== modelData[0] && !batRun.running) { batRun.before = Prefs.chargeLimit; Prefs.set("chargeLimit", modelData[0]); batRun.command = ["pkexec", "/usr/bin/ribbit", "battery", String(modelData[0])]; batRun.running = true }
+                                    // pila con la carga dibujada
+                                    Rectangle {
+                                        anchors { centerIn: parent; verticalCenterOffset: 4 } width: 52; height: 24; radius: 7; color: "transparent"; border.width: 2; border.color: Qt.alpha(Theme.textPrimary, 0.55)
+                                        Rectangle { x: 4; y: 4; width: 44 * parent.parent.parent.modelData[0] / 100; height: 16; radius: 4; color: Theme.success }
+                                        Rectangle { x: 53; anchors.verticalCenter: parent.verticalCenter; width: 3; height: 10; radius: 1.5; color: Qt.alpha(Theme.textPrimary, 0.55) }
+                                    }
+                                }
+                            }
                         }
                     }
-                }
-                Label { visible: SystemStatus.hasBattery; text: "Cargar la batería hasta" }
-                Row {
-                    id: batRow
-                    visible: SystemStatus.hasBattery
-                    width: parent.width; spacing: Theme.space3
-                    Repeater {
-                        model: [[60, "Si casi nunca lo desenchufas"], [80, "La batería dura más años"], [100, "Más horas lejos del enchufe"]]
-                        PickTile {
-                            required property var modelData
-                            width: (batRow.width - batRow.spacing * 2) / 3; height: 116
-                            title: modelData[0] + " %"; sub: modelData[1]; on: Prefs.chargeLimit === modelData[0]
-                            onPicked: if (Prefs.chargeLimit !== modelData[0] && !batRun.running) { batRun.before = Prefs.chargeLimit; Prefs.set("chargeLimit", modelData[0]); batRun.command = ["pkexec", "/usr/bin/ribbit", "battery", String(modelData[0])]; batRun.running = true }
-                            // pila con la carga dibujada
-                            Rectangle {
-                                anchors { centerIn: parent; verticalCenterOffset: 4 } width: 52; height: 24; radius: 7; color: "transparent"; border.width: 2; border.color: Qt.alpha(Theme.textPrimary, 0.55)
-                                Rectangle { x: 4; y: 4; width: 44 * parent.parent.parent.modelData[0] / 100; height: 16; radius: 4; color: Theme.success }
-                                Rectangle { x: 53; anchors.verticalCenter: parent.verticalCenter; width: 3; height: 10; radius: 1.5; color: Qt.alpha(Theme.textPrimary, 0.55) }
+                    Column {
+                        width: nw.cw; spacing: Theme.space3
+                        Label { text: "Servidor de internet (DNS)"; topPadding: 0 }
+                        Txt { width: parent.width; text: "Encuentra cada página por su nombre. Si internet va lento al abrir páginas, prueba otro."; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap; maximumLineCount: 2 }
+                        Flow {      // no Grid: la última ficha, ancha, empujaba fuera la segunda columna
+                            id: dnsGrid
+                            readonly property int columns: nw.wide ? 2 : 3
+                            width: parent.width; spacing: Theme.space3
+                            enabled: win.sysReady && !dnsRun.running; opacity: enabled ? 1 : 0.6
+                            Repeater {
+                                // systemd-resolved, con caché y DNS sobre TLS
+                                model: [["auto", "Automático", "El de tu router. Sirve para la mayoría", "network-wired-symbolic"], ["cloudflare", "Cloudflare", "Rápido, y tu proveedor no ve qué páginas buscas", "network-transmit-receive-symbolic"],
+                                        ["google", "Google", "Rápido y muy estable", "system-search-symbolic"], ["quad9", "Quad9", "Privado, y no deja abrir páginas peligrosas", "security-high-symbolic"],
+                                        ["adguard", "Sin anuncios", "AdGuard: quita anuncios y rastreadores en todas las apps", "action-unavailable-symbolic"]]
+                                PickTile {
+                                    required property var modelData
+                                    required property int index
+                                    width: nw.wide && index === 4 ? dnsGrid.width : Math.floor((dnsGrid.width - dnsGrid.spacing * (dnsGrid.columns - 1)) / dnsGrid.columns); height: 116
+                                    title: modelData[1]; sub: modelData[2]; on: win.sysReady && win.dns === modelData[0]
+                                    onPicked: if (win.dns !== modelData[0] && !dnsRun.running) { dnsRun.before = win.dns; win.dns = modelData[0]; dnsRun.command = ["pkexec", "/usr/bin/ribbit", "dns", modelData[0]]; dnsRun.running = true }
+                                    Icon { anchors.centerIn: parent; themeName: parent.parent.modelData[3]; size: 22; tinted: true; color: Theme.textPrimary }
+                                }
                             }
                         }
                     }
@@ -2674,79 +2760,91 @@ AppWindow {
 
             // ════ Accesibilidad ════
             Column {
+                id: ac
+                readonly property bool wide: width >= 1000
+                readonly property real cw: wide ? (width - Theme.space4) / 2 : win.column(width)
                 visible: win.page === "acceso"
-                width: win.column(parent.width); height: visible ? implicitHeight : 0
+                width: parent.width; height: visible ? implicitHeight : 0
                 spacing: Theme.space3
                 SectionTitle { title: "Accesibilidad"; sub: "Para ver mejor y cansar menos la vista. Todo se aplica al momento." }
-                Label { text: "Lupa" }
-                Rectangle {
-                    id: lens
-                    width: parent.width; height: 76; radius: Theme.radiusMd; color: Theme.cardFill
-                    border.width: 1; border.color: Theme.innerBorder
-                    property real zoom: 1
-                    function go(how) { lensRun.command = ["sh", "-c", (how ? "anura-lupa " + how + "; " : "") + "LC_ALL=C hyprctl getoption cursor:zoom_factor | awk '/float/ {print $2}'"]; lensRun.running = true }
-                    Component.onCompleted: go("")
-                    Connections { target: win; function onPageChanged() { if (win.page === "acceso") lens.go("") } }
-                    Process { id: lensRun; stdout: StdioCollector { onStreamFinished: lens.zoom = parseFloat(text) || 1 } }
+                Grid {
+                    width: parent.width; columns: ac.wide ? 2 : 1; spacing: Theme.space4
                     Column {
-                        anchors { left: parent.left; leftMargin: Theme.space4; right: lensRow.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
-                        spacing: 2
-                        Txt { width: parent.width; text: "Agrandar la pantalla"; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                        Txt { width: parent.width; text: "Sigue al puntero. También con Super y las teclas + y −; Super + 0 vuelve a normal"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; wrapMode: Text.WordWrap; maximumLineCount: 2 }
-                    }
-                    Row {
-                        id: lensRow
-                        anchors { right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
-                        spacing: Theme.space2
-                        GlassButton { text: "−"; label: "Alejar"; enabled: lens.zoom > 1.01; opacity: enabled ? 1 : 0.45; onClicked: lens.go("menos") }
-                        Txt { anchors.verticalCenter: parent.verticalCenter; width: 62; horizontalAlignment: Text.AlignHCenter; text: Math.round(lens.zoom * 100) + " %"; font.weight: Font.DemiBold }
-                        GlassButton { text: "+"; label: "Acercar"; enabled: lens.zoom < 5.9; opacity: enabled ? 1 : 0.45; onClicked: lens.go("mas") }
-                        GlassButton { text: "Normal"; enabled: lens.zoom > 1.01; opacity: enabled ? 1 : 0.45; onClicked: lens.go("normal") }
-                    }
-                }
-                Label { text: "Letra de las apps" }
-                Row {
-                    id: txtRow
-                    width: parent.width; spacing: Theme.space3
-                    Repeater {
-                        model: [[1, "Normal"], [1.15, "Grande"], [1.3, "Muy grande"]]
-                        PickTile {
-                            required property var modelData
-                            width: (txtRow.width - txtRow.spacing * 2) / 3
-                            title: modelData[1]; on: Math.abs(Prefs.appText - modelData[0]) < 0.01; onPicked: Prefs.set("appText", modelData[0])
-                            Txt { anchors { centerIn: parent; verticalCenterOffset: 4 } width: implicitWidth; text: "Carta.docx"; font.pixelSize: 15 * parent.parent.modelData[0] }
-                        }
-                    }
-                }
-                Txt { width: parent.width; wrapMode: Text.WordWrap; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1
-                      text: "Cambia en Archivos, el editor de texto y otras apps. Para agrandar también la barra y los menús usa «Tamaño de todo», en Pantalla." }
-                Label { text: "Tamaño del puntero" }
-                PointerSizes {}
-                Label { text: "Contraste" }
-                Row {
-                    id: conRow
-                    width: parent.width; spacing: Theme.space3
-                    Repeater {
-                        model: [[false, "Normal"], [true, "Más contraste"]]
-                        PickTile {
-                            id: con
-                            required property var modelData
-                            width: (conRow.width - conRow.spacing) / 2; height: 132
-                            title: modelData[1]; sub: modelData[0] ? "Textos más marcados, bordes visibles y nada transparente" : ""; on: Prefs.highContrast === modelData[0]; onPicked: Prefs.set("highContrast", modelData[0])
-                            Rectangle {
-                                readonly property bool hi: con.modelData[0]
-                                readonly property color ink: Theme.isDark ? "white" : "#11151E"
-                                anchors { centerIn: parent; verticalCenterOffset: 5 } width: 190; height: 46; radius: 10
-                                color: Theme.isDark ? (hi ? "#0B0E14" : "#262D3B") : hi ? "white" : "#E6ECF5"; border.width: hi ? 1.5 : 0; border.color: Qt.alpha(ink, 0.6)
-                                Column { x: 12; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 24
-                                    Txt { width: parent.width; text: "Mensaje nuevo"; color: parent.parent.ink; font.weight: parent.parent.hi ? Font.Bold : Font.Medium; font.pixelSize: Theme.labelSize + 1 }
-                                    Txt { width: parent.width; text: "Nos vemos a las 5"; color: Qt.alpha(parent.parent.ink, parent.parent.hi ? 0.9 : 0.6); font.pixelSize: Theme.labelSize } }
+                        width: ac.cw; spacing: Theme.space3
+                        Label { text: "Lupa"; topPadding: 0 }
+                        Rectangle {
+                            id: lens
+                            width: parent.width; height: 76; radius: Theme.radiusMd; color: Theme.cardFill
+                            border.width: 1; border.color: Theme.innerBorder
+                            property real zoom: 1
+                            function go(how) { lensRun.command = ["sh", "-c", (how ? "anura-lupa " + how + "; " : "") + "LC_ALL=C hyprctl getoption cursor:zoom_factor | awk '/float/ {print $2}'"]; lensRun.running = true }
+                            Component.onCompleted: go("")
+                            Connections { target: win; function onPageChanged() { if (win.page === "acceso") lens.go("") } }
+                            Process { id: lensRun; stdout: StdioCollector { onStreamFinished: lens.zoom = parseFloat(text) || 1 } }
+                            Column {
+                                anchors { left: parent.left; leftMargin: Theme.space4; right: lensRow.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                                spacing: 2
+                                Txt { width: parent.width; text: "Agrandar la pantalla"; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                                Txt { width: parent.width; text: "Sigue al puntero. También con Super y las teclas + y −; Super + 0 vuelve a normal"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; wrapMode: Text.WordWrap; maximumLineCount: 2 }
+                            }
+                            Row {
+                                id: lensRow
+                                anchors { right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
+                                spacing: Theme.space2
+                                GlassButton { text: "−"; label: "Alejar"; enabled: lens.zoom > 1.01; opacity: enabled ? 1 : 0.45; onClicked: lens.go("menos") }
+                                Txt { anchors.verticalCenter: parent.verticalCenter; width: 62; horizontalAlignment: Text.AlignHCenter; text: Math.round(lens.zoom * 100) + " %"; font.weight: Font.DemiBold }
+                                GlassButton { text: "+"; label: "Acercar"; enabled: lens.zoom < 5.9; opacity: enabled ? 1 : 0.45; onClicked: lens.go("mas") }
+                                GlassButton { text: "Normal"; enabled: lens.zoom > 1.01; opacity: enabled ? 1 : 0.45; onClicked: lens.go("normal") }
                             }
                         }
+                        Label { text: "Letra de las apps" }
+                        Row {
+                            id: txtRow
+                            width: parent.width; spacing: Theme.space3
+                            Repeater {
+                                model: [[1, "Normal"], [1.15, "Grande"], [1.3, "Muy grande"]]
+                                PickTile {
+                                    required property var modelData
+                                    width: (txtRow.width - txtRow.spacing * 2) / 3
+                                    title: modelData[1]; on: Math.abs(Prefs.appText - modelData[0]) < 0.01; onPicked: Prefs.set("appText", modelData[0])
+                                    Txt { anchors { centerIn: parent; verticalCenterOffset: 4 } width: implicitWidth; text: "Carta.docx"; font.pixelSize: 15 * parent.parent.modelData[0] }
+                                }
+                            }
+                        }
+                        Txt { width: parent.width; wrapMode: Text.WordWrap; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1
+                              text: "Cambia en Archivos, el editor de texto y otras apps. Para agrandar también la barra y los menús usa «Tamaño de todo», en Pantalla." }
+                        Label { text: "Tamaño del puntero" }
+                        PointerSizes {}
+                    }
+                    Column {
+                        width: ac.cw; spacing: Theme.space3
+                        Label { text: "Contraste"; topPadding: 0 }
+                        Row {
+                            id: conRow
+                            width: parent.width; spacing: Theme.space3
+                            Repeater {
+                                model: [[false, "Normal"], [true, "Más contraste"]]
+                                PickTile {
+                                    id: con
+                                    required property var modelData
+                                    width: (conRow.width - conRow.spacing) / 2; height: 132
+                                    title: modelData[1]; sub: modelData[0] ? "Textos más marcados, bordes visibles y nada transparente" : ""; on: Prefs.highContrast === modelData[0]; onPicked: Prefs.set("highContrast", modelData[0])
+                                    Rectangle {
+                                        readonly property bool hi: con.modelData[0]
+                                        readonly property color ink: Theme.isDark ? "white" : "#11151E"
+                                        anchors { centerIn: parent; verticalCenterOffset: 5 } width: 190; height: 46; radius: 10
+                                        color: Theme.isDark ? (hi ? "#0B0E14" : "#262D3B") : hi ? "white" : "#E6ECF5"; border.width: hi ? 1.5 : 0; border.color: Qt.alpha(ink, 0.6)
+                                        Column { x: 12; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 24
+                                            Txt { width: parent.width; text: "Mensaje nuevo"; color: parent.parent.ink; font.weight: parent.parent.hi ? Font.Bold : Font.Medium; font.pixelSize: Theme.labelSize + 1 }
+                                            Txt { width: parent.width; text: "Nos vemos a las 5"; color: Qt.alpha(parent.parent.ink, parent.parent.hi ? 0.9 : 0.6); font.pixelSize: Theme.labelSize } }
+                                    }
+                                }
+                            }
+                        }
+                        Label { text: "Movimiento" }
+                        ToggleRow { title: "Menos movimiento"; sub: "Quita las animaciones de ventanas y menús; el Blur se queda"; checked: Prefs.lessMotion; onToggled: on => Prefs.set("lessMotion", on) }
                     }
                 }
-                Label { text: "Movimiento" }
-                ToggleRow { title: "Menos movimiento"; sub: "Quita las animaciones de ventanas y menús; el Blur se queda"; checked: Prefs.lessMotion; onToggled: on => Prefs.set("lessMotion", on) }
             }
 
             // ════ Mouse y teclado ════

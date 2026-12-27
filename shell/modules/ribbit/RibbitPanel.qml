@@ -45,7 +45,7 @@ OverlayWindow {
         blockInput: true
         // cristal ahumado como el resto del escritorio
         tint: Prefs.blurIslands ? Theme.menuGlass : Theme.glassElevated
-        borderColor: Theme.smokeBorder
+        borderColor: Theme.panelBorder
         veil: Prefs.blurIslands
         radius: Theme.radiusLg
         width: 380

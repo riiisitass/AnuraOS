@@ -285,6 +285,7 @@ Singleton {
     // Sutil: más transparencia; Equilibrado: la de diseño; Sólido: opaco del todo (0 % transparencia).
     // Sin blur (Modo Ligero y Modo Juego) también opaco: si no, el texto de atrás se lee a través de menús y ventanas
     Binding { target: Theme; property: "highContrast"; value: root.highContrast }
+    Binding { target: Theme; property: "flat"; value: root.solid }
     Binding {
         target: Theme; property: "glassOpacity"
         value: root.solid ? 0.3 : root.glass === "sutil" || root.glass === "intenso" ? -0.12 : 0

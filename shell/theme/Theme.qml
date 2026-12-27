@@ -7,6 +7,7 @@ QtObject {
     id: root
 
     property bool isDark: true
+    property bool flat: false              // sin transparencia; lo pone Prefs.solid
     property bool highContrast: false      // Personalizar › Accesibilidad
 
     // ── Acentos ─────────────────────────────────────────────
@@ -88,6 +89,9 @@ QtObject {
     // pierda contra la zona blanca del fondo
     readonly property color glassOuterBorder: highContrast ? (isDark ? Qt.rgba(1, 1, 1, 0.38) : inkA(0.42)) : isDark ? "transparent" : inkA(0.07)
     readonly property color smokeBorder: glassOuterBorder
+    // filo de los paneles que se abren encima: sin transparencia (Modo Ligero, Modo Juego) no hay blur ni sombra que los
+    // separe de la ventana de atrás, y se marca más
+    readonly property color panelBorder: flat && !highContrast ? (isDark ? Qt.rgba(1, 1, 1, 0.16) : inkA(0.18)) : glassOuterBorder
     readonly property color menuBorder: glassOuterBorder
     readonly property color glassBevel: "transparent"
     readonly property real glassSpecular: 0

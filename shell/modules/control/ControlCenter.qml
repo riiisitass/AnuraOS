@@ -136,7 +136,7 @@ OverlayWindow {
             blockInput: true
             // cristal ahumado como la barra y los widgets (el overlay tiene blur); más denso que ellos para leerse
             tint: Prefs.blurIslands ? Theme.menuGlass : Theme.glassElevated
-            borderColor: Theme.smokeBorder
+            borderColor: Theme.panelBorder
             veil: Prefs.blurIslands
             radius: Theme.radiusXl
             width: parent.width
@@ -448,7 +448,7 @@ OverlayWindow {
                 implicitWidth: 0; implicitHeight: 0
                 radius: 13
                 tint: Prefs.blurIslands && Theme.isDark ? Theme.glassSmoke : Theme.glassElevated
-                borderColor: Theme.smokeBorder
+                borderColor: Theme.panelBorder
                 Txt {
                     id: notifTitle
                     anchors.centerIn: parent
@@ -464,7 +464,7 @@ OverlayWindow {
                 implicitWidth: 0; implicitHeight: 0
                 radius: 13
                 tint: Prefs.blurIslands && Theme.isDark ? Theme.glassSmoke : Theme.glassElevated
-                borderColor: Theme.smokeBorder
+                borderColor: Theme.panelBorder
                 Txt {
                     id: clearBtn
                     anchors.centerIn: parent
@@ -484,7 +484,7 @@ OverlayWindow {
             implicitWidth: 0; implicitHeight: 0
             radius: Theme.radiusLg
             tint: Prefs.blurIslands && Theme.isDark ? Theme.glassSmoke : Theme.glassElevated
-            borderColor: Theme.smokeBorder
+            borderColor: Theme.panelBorder
             veil: Prefs.blurIslands
             Row {
                 anchors.verticalCenter: parent.verticalCenter
