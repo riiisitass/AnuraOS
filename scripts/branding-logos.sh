@@ -73,7 +73,6 @@ suelto() {
 }
 
 echo "» Baldosas"
-render system/plymouth/anura-glass/logo.png 272 "$(tile 272 152 38 brillo)"
 render system/grub/anura-glass/logo.png 148 "$(tile 148 132 32 sombra)"
 render system/calamares/branding/anura-glass/logo.png 256 "$(tile 256 256 58 nada)"
 
@@ -94,10 +93,4 @@ for pz in ola-sup ola-inf gota; do
         echo "  $f"
     done
 done
-# Plymouth: la baldosa sin símbolo y cada pieza en blanco, en el mismo lienzo de 272 px que logo.png,
-# para que el script las anime y terminen exactamente donde está el símbolo de la baldosa
-render system/plymouth/anura-glass/logo-base.png 272 "$(tile 272 152 38 brillo vacia)"
-for pz in ola-sup ola-inf gota; do
-    l=$(( 152 * 64 / 100 )); k=$(awk "BEGIN{print $l/64}"); x=$(( (272 - l) / 2 ))
-    render "system/plymouth/anura-glass/logo-$pz.png" 272 "<g transform=\"translate($x $x) scale($k)\">$(part "$pz" '#FFFFFF')</g>"
-done
+# las del arranque (Plymouth) las hace scripts/arranque-piezas.py
