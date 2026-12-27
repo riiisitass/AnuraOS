@@ -110,6 +110,17 @@ _tienda_red_o_die() {
     ribbit_has_network || ribbit_paso_die "$_TIENDA_SIN_RED"
 }
 
+# Sober crea su ventana solo para Vulkan: si Vulkan falla (portátil con dos gráficas) ya no puede pasar a OpenGL y se
+# cierra con «couldn't find a supported graphics device». Se deja en OpenGL; se cambia en los ajustes de Sober.
+_tienda_sober_opengl() {
+    local c=$HOME/.var/app/org.vinegarhq.Sober/config/sober/config.json
+    if [[ ! -s $c ]]; then
+        mkdir -p "${c%/*}" && printf '{\n    "use_opengl": true\n}\n' > "$c"
+    else   # lleva comentarios, no es JSON puro
+        sed -i -E 's/^([[:space:]]*"use_opengl"[[:space:]]*:[[:space:]]*)false/\1true/' "$c"
+    fi || true
+}
+
 # Ajustes puntuales para Flatpaks sensibles a Wayland con gráfica híbrida/NVIDIA.
 _tienda_post_install_flatpak() {
     local id=$1
@@ -117,6 +128,7 @@ _tienda_post_install_flatpak() {
         org.vinegarhq.Sober)
             if [[ -e /dev/dri/anura-dgpu || -d /proc/driver/nvidia ]]; then
                 flatpak override --user --nosocket=wayland --socket=x11 org.vinegarhq.Sober 2>/dev/null || true
+                _tienda_sober_opengl
             fi
             ;;
     esac
