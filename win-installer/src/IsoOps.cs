@@ -27,22 +27,24 @@ namespace AnuraInstaller
     {
         public readonly long AvailableMb;
         public readonly long FreeMb;
+        public readonly long NeededMb;
 
-        public ShrinkSpaceException(long availableMb, long freeMb)
-            : base(BuildMessage(availableMb, freeMb))
+        public ShrinkSpaceException(long availableMb, long freeMb, long neededMb)
+            : base(BuildMessage(availableMb, freeMb, neededMb))
         {
+            NeededMb = neededMb;
             AvailableMb = availableMb;
             FreeMb = freeMb;
         }
 
-        public bool LacksFreeSpace { get { return FreeMb >= 0 && FreeMb < IsoOps.RequiredShrinkMb + 1024; } }
+        public bool LacksFreeSpace { get { return FreeMb >= 0 && FreeMb < NeededMb + 1024; } }
 
-        private static string BuildMessage(long availableMb, long freeMb)
+        private static string BuildMessage(long availableMb, long freeMb, long neededMb)
         {
-            if (freeMb >= 0 && freeMb < IsoOps.RequiredShrinkMb + 1024)
-                return "Windows solo puede quitarle " + availableMb + " MB a C: y hacen falta " + IsoOps.RequiredShrinkMb +
-                       " MB. C: tiene muy poco espacio libre: libera al menos 6 GB y vuelve a intentarlo, o usa el modo «Grabar en pendrive USB». No se modificó ningún disco.";
-            return "Windows solo puede quitarle " + availableMb + " MB a C: y hacen falta " + IsoOps.RequiredShrinkMb +
+            if (freeMb >= 0 && freeMb < neededMb + 1024)
+                return "Windows solo puede quitarle " + availableMb + " MB a C: y hacen falta " + neededMb +
+                       " MB. C: tiene poco espacio libre: libera " + (neededMb / 1024 + 1) + " GB o reserva menos para AnuraOS y vuelve a intentarlo, o usa el modo «Grabar en pendrive USB». No se modificó ningún disco.";
+            return "Windows solo puede quitarle " + availableMb + " MB a C: y hacen falta " + neededMb +
                    " MB. No es falta de espacio libre: hay archivos de sistema que no se pueden mover cerca del final de C:. No se modificó ningún disco.";
         }
     }
@@ -60,6 +62,18 @@ namespace AnuraInstaller
         public const string LegacyTempLabel = "RANITAXBOOT";
 
         public const long RequiredShrinkMb = 5120;
+        public const long TempPartitionMb = 5500;
+        public const int MinReserveGb = 60;          // lo que piden la web y el instalador
+        public const int WindowsBreathingGb = 20;    // libre que se le deja a Windows para que siga actualizándose
+
+        public static long NeededShrinkMb(long reserveMb) { return reserveMb > 0 ? reserveMb + TempPartitionMb : RequiredShrinkMb; }
+
+        // Máximo que se puede ofrecer para AnuraOS, en pasos de 5 GB; 0 si no alcanza para el mínimo.
+        public static int MaxReserveGb(double freeGb)
+        {
+            int max = (int)Math.Floor((freeGb - TempPartitionMb / 1024.0 - WindowsBreathingGb) / 5.0) * 5;
+            return max >= MinReserveGb ? max : 0;
+        }
         private const string MemoryMgmtKey = @"SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management";
         private const string PowerKey = @"SYSTEM\CurrentControlSet\Control\Power";
         public const string ResumeTaskName = "AnuraOS-continuar";
@@ -153,7 +167,7 @@ namespace AnuraInstaller
             }
         }
 
-        public static async Task<bool> FreeUpShrinkSpaceAsync(Action<string> onLog, CancellationToken ct)
+        public static async Task<bool> FreeUpShrinkSpaceAsync(long neededMb, Action<string> onLog, CancellationToken ct)
         {
             string activeFile = ActiveFreeUpStateFile();
             if (activeFile == null)
@@ -176,7 +190,7 @@ namespace AnuraInstaller
 
             long maxMb = await QueryShrinkMaxMbAsync(onLog, ct);
             if (onLog != null) onLog("Windows ahora puede quitarle " + maxMb + " MB a C:.");
-            if (maxMb < 0 || maxMb >= RequiredShrinkMb) return false;
+            if (maxMb < 0 || maxMb >= neededMb) return false;
 
             string[] paging = ReadPagingFiles();
             List<string> keep = new List<string>();
@@ -252,11 +266,11 @@ namespace AnuraInstaller
             try { File.Delete(LegacyFreeUpStateFile); } catch { }
         }
 
-        public static async Task<bool> ScheduleResumeAfterLogonAsync(string isoPath, Action<string> onLog)
+        public static async Task<bool> ScheduleResumeAfterLogonAsync(string isoPath, int reserveGb, Action<string> onLog)
         {
             string exe = typeof(IsoOps).Assembly.Location;
             string user = System.Security.Principal.WindowsIdentity.GetCurrent().Name;
-            string args = "--mode=nousb --iso=\"" + isoPath + "\" --continuar";
+            string args = "--mode=nousb --iso=\"" + isoPath + "\" --espacio=" + reserveGb + " --continuar";
             string xml =
                 "<?xml version=\"1.0\" encoding=\"UTF-16\"?>\r\n" +
                 "<Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">\r\n" +
@@ -702,6 +716,7 @@ namespace AnuraInstaller
 
         public static async Task<string> PrepareNoUsbBootAsync(
             string isoPath,
+            long reserveMb,
             bool disableFastStartup,
             Action<string> onStep,
             Action<double> onProgress,
@@ -732,97 +747,14 @@ namespace AnuraInstaller
 
             if (onStep != null) onStep("Consultando cuánto espacio puede liberar Windows en C:…");
             long maxMb = await QueryShrinkMaxMbAsync(onLog, ct);
-            if (maxMb >= 0 && maxMb < RequiredShrinkMb)
-                throw new ShrinkSpaceException(maxMb, CDriveFreeMb());
+            if (maxMb >= 0 && maxMb < NeededShrinkMb(reserveMb))
+                throw new ShrinkSpaceException(maxMb, CDriveFreeMb(), NeededShrinkMb(reserveMb));
             if (onStep != null) onStep("Reduciendo C: y creando partición temporal FAT32…");
 
             // desde aquí y hasta tener la partición no se corta a medias: cancelar entre los dos pasos dejaba C: más chico
             // y sin devolver el espacio. La cancelación se atiende al copiar, que sí sabe deshacer.
             ct.ThrowIfCancellationRequested();
-            ulong beforeTotal;
-            bool hasBefore = NativeWin32.TryGetCDriveTotalBytes(out beforeTotal);
-
-            string shrinkScript = Path.Combine(Path.GetTempPath(), "anura-shrink.txt");
-            File.WriteAllText(shrinkScript, string.Join("\r\n", new[]
-            {
-                "select volume C",
-                "shrink desired=5500 minimum=5120",
-                "exit"
-            }), Encoding.ASCII);
-
-            try
-            {
-                ProcResult shrinkRes = await RunProcessWithTimeoutAsync(SystemExe("diskpart.exe"), "/s \"" + shrinkScript + "\"", 180000, onLog, CancellationToken.None);
-                if (shrinkRes.TimedOut || shrinkRes.ExitCode != 0)
-                {
-                    throw new InvalidOperationException(
-                        "No se pudo reducir espacio en C: (diskpart código " + shrinkRes.ExitCode + "). " +
-                        "Si tu disco está muy fragmentado o bloqueado, usa el modo «Grabar en pendrive USB».");
-                }
-            }
-            finally
-            {
-                try { File.Delete(shrinkScript); } catch { }
-            }
-
-            ulong afterTotal;
-            bool hasAfter = NativeWin32.TryGetCDriveTotalBytes(out afterTotal);
-            long shrunkMb = (hasBefore && hasAfter && beforeTotal > afterTotal) ? (long)((beforeTotal - afterTotal) / (1024UL * 1024UL)) : 0;
-
-            string createCmd;
-            if (shrunkMb >= 5000)
-            {
-                long createSizeMb = Math.Min(shrunkMb - 8, 5500);
-                createCmd = "create partition primary size=" + createSizeMb;
-                if (onLog != null)
-                    onLog(string.Format("Espacio liberado en C:: {0} MB -> partición {1} de {2} MB.", shrunkMb, TempLabel, createSizeMb));
-            }
-            else
-            {
-                createCmd = "create partition primary";
-                if (onLog != null)
-                    onLog("Creando partición " + TempLabel + " con el espacio liberado disponible.");
-            }
-
-            string dpScript = Path.Combine(Path.GetTempPath(), "anura-mkboot.txt");
-            File.WriteAllText(dpScript, string.Join("\r\n", new[]
-            {
-                "select volume C",
-                createCmd,
-                "format fs=fat32 quick label=" + TempLabel,
-                "assign letter=" + letter,
-                "exit"
-            }), Encoding.ASCII);
-
-            try
-            {
-                ProcResult dpRes = await RunProcessWithTimeoutAsync(SystemExe("diskpart.exe"), "/s \"" + dpScript + "\"", 90000, onLog, CancellationToken.None);
-                if (dpRes.TimedOut || dpRes.ExitCode != 0 || !Directory.Exists(letter + ":\\"))
-                {
-                    if (!Directory.Exists(letter + ":\\"))
-                    {
-                        string revertScript = Path.Combine(Path.GetTempPath(), "anura-revert-extend.txt");
-                        try
-                        {
-                            File.WriteAllText(revertScript, "select volume C\r\nextend\r\nexit", Encoding.ASCII);
-                            await RunProcessWithTimeoutAsync(SystemExe("diskpart.exe"), "/s \"" + revertScript + "\"", 30000, onLog, CancellationToken.None);
-                        }
-                        catch { }
-                        finally
-                        {
-                            try { File.Delete(revertScript); } catch { }
-                        }
-                    }
-                    throw new InvalidOperationException(
-                        "No se pudo crear o formatear la partición temporal en C: (diskpart código " + dpRes.ExitCode + "). " +
-                        "Puede que tu disco esté muy fragmentado o bloqueado, o que sea un disco MBR que ya tiene sus 4 particiones primarias " +
-                        "(en ese caso no se puede crear una más). El espacio reducido de C: se devolvió. Usa el modo «Grabar en pendrive USB».");
-                }
-            }
-            finally
-            {
-                try { File.Delete(dpScript); } catch { }
-            }
+            await CreateTempPartitionAsync("C", letter, reserveMb, onLog);
 
             Exception failure = null;
             string guid = null;
@@ -883,6 +815,119 @@ namespace AnuraInstaller
             if (onProgress != null) onProgress(100);
             if (onStep != null) onStep("¡Listo para reiniciar e instalar AnuraOS!");
             return guid;
+        }
+
+        // Reduce el volumen y crea ANURABOOT justo a continuación. Con reserveMb > 0 lo reservado queda sin asignar detrás de
+        // ANURABOOT: ahí se instala AnuraOS, y al limpiar C: recupera lo contiguo sin tocar lo instalado.
+        internal static async Task CreateTempPartitionAsync(string volume, string letter, long reserveMb, Action<string> onLog)
+        {
+            ulong beforeTotal;
+            bool hasBefore = NativeWin32.TryGetDriveTotalBytes(volume, out beforeTotal);
+            long shrinkMb = reserveMb + TempPartitionMb;
+            ProcResult shrinkRes = await RunDiskpartAsync("anura-shrink.txt", new[]
+            {
+                "select volume " + volume,
+                // con espacio reservado se quita todo o nada: a medias, AnuraOS no cabría
+                "shrink desired=" + shrinkMb + " minimum=" + (reserveMb > 0 ? shrinkMb : RequiredShrinkMb),
+                "exit"
+            }, 180000, onLog, CancellationToken.None);
+            if (shrinkRes.TimedOut || shrinkRes.ExitCode != 0)
+                throw new InvalidOperationException(
+                    "No se pudo reducir espacio en C: (diskpart código " + shrinkRes.ExitCode + "). " +
+                    "Si tu disco está muy fragmentado o bloqueado, usa el modo «Grabar en pendrive USB».");
+
+            ulong afterTotal;
+            bool hasAfter = NativeWin32.TryGetDriveTotalBytes(volume, out afterTotal);
+            long shrunkMb = (hasBefore && hasAfter && beforeTotal > afterTotal) ? (long)((beforeTotal - afterTotal) / (1024UL * 1024UL)) : 0;
+
+            string createCmd = "create partition primary";
+            if (shrunkMb >= 5000)
+                createCmd += " size=" + Math.Min(shrunkMb - 8, TempPartitionMb);
+            else if (reserveMb > 0)
+                createCmd += " size=" + (TempPartitionMb - 8);
+            // pegada a C:, también si el disco ya tenía otro hueco antes: si no, al limpiar no se podría devolver
+            long endKb = NativeWin32.VolumeEndKb(volume);
+            if (endKb > 0 && shrunkMb >= 5000) createCmd += " offset=" + ((endKb + 1023) / 1024 * 1024);
+            if (onLog != null)
+                onLog("Espacio liberado en C:: " + shrunkMb + " MB" + (reserveMb > 0 ? " (" + reserveMb + " MB quedan sin asignar para AnuraOS)." : "."));
+
+            ProcResult dpRes = await RunDiskpartAsync("anura-mkboot.txt", new[]
+            {
+                "select volume " + volume,
+                createCmd,
+                "format fs=fat32 quick label=" + TempLabel,
+                "assign letter=" + letter,
+                "exit"
+            }, 90000, onLog, CancellationToken.None);
+            if (!dpRes.TimedOut && dpRes.ExitCode == 0 && Directory.Exists(letter + ":\\")) return;
+
+            string returned = "El espacio reducido de C: se devolvió. ";
+            try
+            {
+                if (IsTempVolume(letter))
+                    await DeleteTempPartitionAsync(volume, letter, onLog, CancellationToken.None);
+                else
+                {
+                    ProcResult ext = await RunDiskpartAsync("anura-revert-extend.txt", new[] { "select volume " + volume, "extend", "exit" }, 60000, onLog, CancellationToken.None);
+                    if (ext.TimedOut || ext.ExitCode != 0) throw new InvalidOperationException("extend: código " + ext.ExitCode);
+                }
+            }
+            catch (Exception ex)
+            {
+                if (onLog != null) onLog("No se pudo devolver el espacio: " + ex.Message);
+                returned = "El espacio quitado a C: quedó fuera: para devolverlo abre Administración de discos (diskmgmt.msc), borra la partición nueva de 5,5 GB que esté junto a C: (si la ves) y haz clic derecho en C: → «Extender volumen». Tus datos están intactos. ";
+            }
+            throw new InvalidOperationException(
+                "No se pudo crear o formatear la partición temporal en C: (diskpart código " + dpRes.ExitCode + "). " +
+                "Puede que tu disco esté muy fragmentado o bloqueado, o que sea un disco MBR que ya tiene sus 4 particiones primarias " +
+                "(en ese caso no se puede crear una más). " + returned + "Usa el modo «Grabar en pendrive USB».");
+        }
+
+        private static bool IsTempVolume(string letter)
+        {
+            string label = "";
+            try { label = new DriveInfo(letter).VolumeLabel; } catch { }
+            return string.Equals(label, TempLabel, StringComparison.OrdinalIgnoreCase) || string.Equals(label, LegacyTempLabel, StringComparison.OrdinalIgnoreCase);
+        }
+
+        internal static async Task DeleteTempPartitionAsync(string volume, string tempLetter, Action<string> onLog, CancellationToken ct)
+        {
+            // nunca se borra una partición que no lleve nuestra etiqueta: la letra pudo pasar a otra unidad
+            if (!IsTempVolume(tempLetter) || string.Equals(volume, tempLetter, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("La unidad " + tempLetter + ": no es la partición temporal de AnuraOS. No se borró nada: cierra y vuelve a abrir el asistente.");
+            ulong beforeC;
+            bool hasBefore = NativeWin32.TryGetDriveTotalBytes(volume, out beforeC);
+            ProcResult res = await RunDiskpartAsync("anura-rmboot.txt", new[]
+            {
+                "select volume " + tempLetter,
+                "delete partition override",
+                "select volume " + volume,
+                "extend",
+                "exit"
+            }, 60000, onLog, ct);
+            if (res.TimedOut || res.ExitCode != 0)
+                throw new InvalidOperationException(
+                    "No se pudo eliminar la partición temporal por completo (código " + res.ExitCode + "). " +
+                    "Abre Administración de discos (diskmgmt.msc): si ves " + TempLabel + " o " + LegacyTempLabel + ", bórrala, y si queda espacio sin asignar junto a C:, " +
+                    "haz clic derecho en C: → «Extender volumen». Tus datos de C: están intactos.");
+
+            ulong afterC;
+            if (!hasBefore || !NativeWin32.TryGetDriveTotalBytes(volume, out afterC)) return;
+            long grewMb = afterC > beforeC ? (long)((afterC - beforeC) / (1024UL * 1024UL)) : 0;
+            if (grewMb < 1024)
+                throw new InvalidOperationException(
+                    "Se eliminó la partición temporal, pero Windows no pudo devolver su espacio a C: automáticamente " +
+                    "(había quedado en una zona del disco no contigua a C:). El espacio liberado quedó SIN ASIGNAR y tus datos de C: están intactos. " +
+                    "Para recuperarlo: abre Administración de discos (diskmgmt.msc), clic derecho en C: → «Extender volumen» y toma todo el espacio sin asignar.");
+            if (onLog != null) onLog("Espacio devuelto a C: correctamente (" + grewMb + " MB).");
+        }
+
+        private static async Task<ProcResult> RunDiskpartAsync(string file, string[] lines, int timeoutMs, Action<string> onLog, CancellationToken ct)
+        {
+            string script = Path.Combine(Path.GetTempPath(), file);
+            File.WriteAllText(script, string.Join("\r\n", lines), Encoding.ASCII);
+            try { return await RunProcessWithTimeoutAsync(SystemExe("diskpart.exe"), "/s \"" + script + "\"", timeoutMs, onLog, ct); }
+            finally { try { File.Delete(script); } catch { } }
         }
 
         internal static int PatchBootEntriesInDir(string rootDir, Action<string> onLog)
@@ -999,44 +1044,7 @@ namespace AnuraInstaller
                     catch { }
                 }
 
-                ulong beforeC;
-                bool hasBefore = NativeWin32.TryGetCDriveTotalBytes(out beforeC);
-
-                string dpScript = Path.Combine(Path.GetTempPath(), "anura-rmboot.txt");
-                File.WriteAllText(dpScript, string.Join("\r\n", new[]
-                {
-                    "select volume " + tempDriveLetter,
-                    "delete partition override",
-                    "select volume C",
-                    "extend",
-                    "exit"
-                }), Encoding.ASCII);
-                try
-                {
-                    ProcResult res = await RunProcessWithTimeoutAsync(SystemExe("diskpart.exe"), "/s \"" + dpScript + "\"", 60000, onLog, ct);
-                    if (res.ExitCode != 0)
-                        throw new InvalidOperationException(
-                            "No se pudo eliminar la partición temporal por completo (código " + res.ExitCode + "). " +
-                            "Abre Administración de discos (diskmgmt.msc): si ves " + TempLabel + " o " + LegacyTempLabel + ", bórrala, y si queda espacio sin asignar junto a C:, " +
-                            "haz clic derecho en C: → «Extender volumen». Tus datos de C: están intactos.");
-
-                    ulong afterC;
-                    bool hasAfter = NativeWin32.TryGetCDriveTotalBytes(out afterC);
-                    if (hasBefore && hasAfter)
-                    {
-                        long grewMb = afterC > beforeC ? (long)((afterC - beforeC) / (1024UL * 1024UL)) : 0;
-                        if (grewMb < 1024)
-                            throw new InvalidOperationException(
-                                "Se eliminó la partición temporal, pero Windows no pudo devolver su espacio a C: automáticamente " +
-                                "(había quedado en una zona del disco no contigua a C:). El espacio liberado quedó SIN ASIGNAR y tus datos de C: están intactos. " +
-                                "Para recuperarlo: abre Administración de discos (diskmgmt.msc), clic derecho en C: → «Extender volumen» y toma todo el espacio sin asignar.");
-                        if (onLog != null) onLog("Espacio devuelto a C: correctamente (" + grewMb + " MB).");
-                    }
-                }
-                finally
-                {
-                    try { File.Delete(dpScript); } catch { }
-                }
+                await DeleteTempPartitionAsync("C", tempDriveLetter, onLog, ct);
             }
         }
     }

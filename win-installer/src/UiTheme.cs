@@ -312,6 +312,35 @@ namespace AnuraInstaller
             cb.Style = (Style)XamlReader.Parse(xaml);
         }
 
+        public static void ApplyDarkSliderStyle(Slider sl)
+        {
+            const string xaml =
+                "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' " +
+                "xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='Slider'>" +
+                "<Grid Background='Transparent' Height='26'>" +
+                "<Border Height='8' CornerRadius='4' Background='#2E3443' VerticalAlignment='Center'/>" +
+                "<Track x:Name='PART_Track'>" +
+                "<Track.DecreaseRepeatButton><RepeatButton Command='Slider.DecreaseLarge' Focusable='False'><RepeatButton.Template>" +
+                "<ControlTemplate TargetType='RepeatButton'><Border Background='Transparent'><Border Height='8' CornerRadius='4' Margin='0,0,-10,0' Background='#2563EB' VerticalAlignment='Center'/></Border></ControlTemplate>" +
+                "</RepeatButton.Template></RepeatButton></Track.DecreaseRepeatButton>" +
+                "<Track.IncreaseRepeatButton><RepeatButton Command='Slider.IncreaseLarge' Focusable='False'><RepeatButton.Template>" +
+                "<ControlTemplate TargetType='RepeatButton'><Border Background='Transparent'/></ControlTemplate>" +
+                "</RepeatButton.Template></RepeatButton></Track.IncreaseRepeatButton>" +
+                "<Track.Thumb><Thumb Focusable='False' Cursor='Hand'><Thumb.Template>" +
+                "<ControlTemplate TargetType='Thumb'><Grid Width='22' Height='22'><Ellipse Fill='#F2F4F8'/><Ellipse Fill='#2563EB' Width='8' Height='8'/></Grid></ControlTemplate>" +
+                "</Thumb.Template></Thumb></Track.Thumb>" +
+                "</Track>" +
+                "<Border x:Name='foco' CornerRadius='8' BorderThickness='2' BorderBrush='#3B82F6' Margin='-5,-3' Visibility='Collapsed' IsHitTestVisible='False'/>" +
+                "</Grid>" +
+                "<ControlTemplate.Triggers>" +
+                "<Trigger Property='IsKeyboardFocused' Value='True'><Setter TargetName='foco' Property='Visibility' Value='Visible'/></Trigger>" +
+                "<Trigger Property='IsEnabled' Value='False'><Setter Property='Opacity' Value='0.4'/></Trigger>" +
+                "</ControlTemplate.Triggers>" +
+                "</ControlTemplate>";
+            sl.Template = (ControlTemplate)XamlReader.Parse(xaml);
+            sl.FocusVisualStyle = null;
+        }
+
         public static void ApplyDarkComboBoxStyle(ComboBox cb)
         {
             const string itemXaml =

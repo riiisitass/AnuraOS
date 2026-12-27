@@ -71,6 +71,16 @@ namespace AnuraInstaller
         private TextBlock _isoPathTxt;
         private TextBlock _isoMetaTxt;
         private CheckBox _chkFastBoot;
+        private Border _spacePanel;
+        private CheckBox _chkSpace;
+        private Slider _spaceSlider;
+        private TextBlock _spaceValueTxt;
+        private TextBlock _spaceHintTxt;
+        private readonly int _preReserve;    // GB elegidos antes de reiniciar o de pedir permisos (-1: nada elegido)
+        private bool _spaceTouched;          // la persona ya eligió: volver a analizar el PC no se lo cambia
+        private bool _spaceUpdating;
+        private long _freeExtentMb;
+        private int _spaceCapGb = int.MaxValue;    // lo que Windows dijo que deja quitar, si ya se le preguntó
         private Border _step2WarnBox;
         private ContentControl _step2WarnIconHost;
         private TextBlock _step2WarnTxt;
@@ -90,8 +100,9 @@ namespace AnuraInstaller
         private Button _btnRebootNow;
         private Button _btnDoneBack;
 
-        public MainWindow(string preIso, string preMode)
+        public MainWindow(string preIso, string preMode, int preReserve)
         {
+            _preReserve = preReserve;
             _preIso = preIso;
             _preMode = preMode;
 
@@ -511,7 +522,7 @@ namespace AnuraInstaller
 
             _cardNoUsb = MakeModeCard(
                 "Instalar sin USB",
-                "Reserva ~5,5 GB temporales desde C:, extrae la ISO y programa un único arranque UEFI reversible.",
+                "Deja espacio junto a Windows y reinicia directo al instalador. Reversible hasta que instales.",
                 UiTheme.IconBolt,
                 "Recomendado",
                 out _radioNoUsb,
@@ -579,6 +590,10 @@ namespace AnuraInstaller
             _usbPickerPanel.Children.Add(usbBox);
             Grid.SetRow(_usbPickerPanel, 1);
             g.Children.Add(_usbPickerPanel);
+
+            _spacePanel = BuildSpacePanel();
+            Grid.SetRow(_spacePanel, 1);
+            g.Children.Add(_spacePanel);
 
             Border isoCard = new Border
             {
@@ -674,6 +689,79 @@ namespace AnuraInstaller
             g.Children.Add(footer);
 
             return g;
+        }
+
+        private Border BuildSpacePanel()
+        {
+            _chkSpace = new CheckBox { Foreground = UiTheme.Br(UiTheme.ColFgStrong), FontSize = 14, FontWeight = FontWeights.Bold };
+            _chkSpace.Content = "Dejar espacio en C: para AnuraOS, junto a Windows";
+            UiTheme.ApplyDarkCheckBoxStyle(_chkSpace);
+            _spaceValueTxt = new TextBlock { FontSize = 20, FontWeight = FontWeights.Bold, Foreground = UiTheme.Br(UiTheme.ColFgStrong), VerticalAlignment = VerticalAlignment.Center };
+            DockPanel head = new DockPanel();
+            DockPanel.SetDock(_spaceValueTxt, Dock.Right);
+            head.Children.Add(_spaceValueTxt);
+            head.Children.Add(_chkSpace);
+
+            _spaceSlider = new Slider { Minimum = IsoOps.MinReserveGb, Maximum = IsoOps.MinReserveGb, SmallChange = 5, LargeChange = 20, TickFrequency = 5, IsSnapToTickEnabled = true, IsMoveToPointEnabled = true, Margin = new Thickness(0, 6, 0, 2) };
+            System.Windows.Automation.AutomationProperties.SetName(_spaceSlider, "Espacio para AnuraOS en GB");
+            UiTheme.ApplyDarkSliderStyle(_spaceSlider);
+            _spaceHintTxt = new TextBlock { FontSize = 12, Foreground = UiTheme.Br(UiTheme.ColFgMuted), TextWrapping = TextWrapping.Wrap, LineHeight = 17 };
+
+            _chkSpace.Click += delegate { _spaceTouched = true; RefreshSpaceText(); UpdateStep2Summary(); };
+            _spaceSlider.ValueChanged += delegate { if (!_spaceUpdating) { _spaceTouched = true; RefreshSpaceText(); } };
+
+            StackPanel box = new StackPanel();
+            box.Children.Add(head);
+            box.Children.Add(_spaceSlider);
+            box.Children.Add(_spaceHintTxt);
+            return new Border
+            {
+                CornerRadius = new CornerRadius(18),
+                Background = UiTheme.Br(UiTheme.ColSurface),
+                Padding = new Thickness(18, 14, 18, 14),
+                Margin = new Thickness(0, 0, 0, 14),
+                Child = box
+            };
+        }
+
+        private int SpaceMaxGb() { return _diag == null ? 0 : Math.Min(IsoOps.MaxReserveGb(_diag.CDriveFreeGb), _spaceCapGb); }
+
+        private int SelectedReserveGb() { return _chkSpace.IsChecked == true ? (int)Math.Round(_spaceSlider.Value) : 0; }
+
+        private void RefreshSpacePanel()
+        {
+            int max = SpaceMaxGb();
+            bool fits = max >= IsoOps.MinReserveGb;
+            bool ready = _freeExtentMb >= IsoOps.MinReserveGb * 1024L;
+            int wanted = _spaceTouched ? (int)Math.Round(_spaceSlider.Value) : (_preReserve > 0 ? _preReserve : Math.Min(100, max));
+            bool on = _spaceTouched ? _chkSpace.IsChecked == true : (_preReserve >= 0 ? _preReserve > 0 : !ready);
+            _spaceUpdating = true;
+            _spaceSlider.Maximum = fits ? max : IsoOps.MinReserveGb;
+            _spaceSlider.Value = Math.Max(IsoOps.MinReserveGb, Math.Min(wanted, _spaceSlider.Maximum));
+            _chkSpace.IsEnabled = fits;
+            _chkSpace.IsChecked = fits && on;
+            _spaceUpdating = false;
+            RefreshSpaceText();
+        }
+
+        private void RefreshSpaceText()
+        {
+            int gb = SelectedReserveGb();
+            _spaceSlider.Visibility = gb > 0 ? Visibility.Visible : Visibility.Collapsed;
+            _spaceValueTxt.Text = gb > 0 ? gb + " GB" : "";
+            if (_diag == null) return;
+            if (SpaceMaxGb() == 0)
+                _spaceHintTxt.Text = _freeExtentMb >= IsoOps.MinReserveGb * 1024L
+                    ? string.Format("El disco ya tiene {0} GB sin asignar: AnuraOS se instalará ahí.", _freeExtentMb / 1024)
+                    : string.Format("C: tiene {0:0} GB libres y harían falta {1}: {2} para AnuraOS y el resto para que Windows siga funcionando bien.",
+                        _diag.CDriveFreeGb, (int)Math.Ceiling(IsoOps.MinReserveGb + IsoOps.WindowsBreathingGb + IsoOps.TempPartitionMb / 1024.0), IsoOps.MinReserveGb);
+            else if (gb > 0)
+                _spaceHintTxt.Text = string.Format("Windows conserva todos tus archivos y {0:0} GB libres. Haz antes una copia de seguridad de lo importante.",
+                    _diag.CDriveFreeGb - gb - IsoOps.TempPartitionMb / 1024.0);
+            else
+                _spaceHintTxt.Text = _freeExtentMb >= IsoOps.MinReserveGb * 1024L
+                    ? string.Format("El disco ya tiene {0} GB sin asignar: AnuraOS se instalará ahí y no hace falta quitarle más a C:.", _freeExtentMb / 1024)
+                    : "Márcalo para instalar AnuraOS junto a Windows. Sin espacio reservado solo podrás usar otro disco o reemplazar Windows.";
         }
 
         private Grid BuildView3()
@@ -1121,6 +1209,19 @@ namespace AnuraInstaller
         private bool _resumeHandled;
         private bool _resumeConfirmUsed;
 
+        // Windows ya dijo cuánto deja quitar: el control no vuelve a ofrecer más que eso.
+        private void CapSpace(long availableMb)
+        {
+            int gb = (int)Math.Max(0, (availableMb - IsoOps.TempPartitionMb) / 1024 / 5 * 5);
+            _spaceCapGb = gb >= IsoOps.MinReserveGb ? gb : 0;
+        }
+
+        private static string SmallerReserveHint(ShrinkSpaceException sx)
+        {
+            long gb = (sx.AvailableMb - IsoOps.TempPartitionMb) / 1024 / 5 * 5;
+            return sx.NeededMb > IsoOps.RequiredShrinkMb && gb >= IsoOps.MinReserveGb ? "También puedes volver y elegir hasta " + gb + " GB para AnuraOS." : "";
+        }
+
         private bool AskAutoFreeUp(ShrinkSpaceException sx)
         {
             MessageBoxResult r = MessageBox.Show(
@@ -1133,19 +1234,19 @@ namespace AnuraInstaller
                     "• Si aún no alcanza, desactivar un rato la memoria virtual de C: y reiniciar el PC. " +
                     "Tras el reinicio el asistente se abre solo y sigue; la memoria virtual se reactiva al terminar.\n\n" +
                     "Tus archivos personales no se tocan. Guarda tu trabajo abierto por si hace falta reiniciar.\n\n" +
-                    "¿Dejar que el asistente lo arregle?",
-                    sx.AvailableMb, IsoOps.RequiredShrinkMb),
+                    "{2}¿Dejar que el asistente lo arregle?",
+                    sx.AvailableMb, sx.NeededMb, SmallerReserveHint(sx) == "" ? "" : SmallerReserveHint(sx) + "\n\n"),
                 "Liberar espacio en C:",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Warning);
             return r == MessageBoxResult.Yes;
         }
 
-        private static string FinalShrinkError(long availableMb)
+        private static string FinalShrinkError(ShrinkSpaceException sx)
         {
             return "Aun después de liberar la hibernación, los puntos de restauración y la memoria virtual, Windows solo puede quitarle " +
-                   availableMb + " MB a C: (hacen falta " + IsoOps.RequiredShrinkMb + " MB). Lo más probable es que la tabla de archivos de NTFS (MFT) " +
-                   "esté al final del disco y Windows no la puede mover. Usa el modo «Grabar en pendrive USB». " +
+                   sx.AvailableMb + " MB a C: (hacen falta " + sx.NeededMb + " MB). Lo más probable es que la tabla de archivos de NTFS (MFT) " +
+                   "esté al final del disco y Windows no la puede mover. " + (SmallerReserveHint(sx) == "" ? "Usa el modo «Grabar en pendrive USB»." : SmallerReserveHint(sx)) + " " +
                    "La hibernación y la memoria virtual se dejaron como estaban.";
         }
 
@@ -1214,10 +1315,12 @@ namespace AnuraInstaller
             if (d.HasTempPartition)
             {
                 _cleanupTitle.Text = "Ya existe una partición temporal " + tempLabel;
-                _cleanupDesc.Text = string.Format("Detectada en {0}: — Puedes recuperar los ~5,5 GB ocupados y borrar su arranque UEFI.", d.TempDriveLetter);
+                _cleanupDesc.Text = string.Format("Detectada en {0}: — Límpiala cuando termines de instalar: C: recupera los ~5,5 GB. Si no instalaste AnuraOS, recupera también lo que le reservaste.", d.TempDriveLetter);
                 UiTheme.SetButtonContent(_btnClean, "Limpiar " + tempLabel, UiTheme.IconTrash);
             }
 
+            _freeExtentMb = NativeWin32.LargestFreeExtentMb("C");
+            RefreshSpacePanel();
             PopulateUsbCombo(d.UsbDrives);
 
             if (string.IsNullOrEmpty(_preMode) && (d.FirmwareType != "UEFI" || d.BitLockerState == "Activo" || d.SecureBootEnabled == true))
@@ -1300,6 +1403,7 @@ namespace AnuraInstaller
             if (showingUsb && !wasVisible && IsLoaded)
                 UiAnim.FadeSlideIn(_usbPickerPanel, 0, -8, 190, 0);
 
+            _spacePanel.Visibility = noUsb ? Visibility.Visible : Visibility.Collapsed;
             _chkFastBoot.Visibility = noUsb ? Visibility.Visible : Visibility.Collapsed;
             UiTheme.SetButtonContent(_btnStart, noUsb ? "Preparar instalación sin USB" : "Grabar USB ahora", noUsb ? UiTheme.IconBolt : UiTheme.IconUsb);
             UpdateStep2Summary();
@@ -1640,7 +1744,7 @@ namespace AnuraInstaller
                     MessageBoxImage.Information);
                 if (r == MessageBoxResult.Yes)
                 {
-                    string args = string.Format("--mode={0} --iso=\"{1}\"", _selectedMode, _selectedIsoPath);
+                    string args = string.Format("--mode={0} --iso=\"{1}\" --espacio={2}", _selectedMode, _selectedIsoPath, SelectedReserveGb());
                     if (NativeWin32.RelaunchAsAdmin(args))
                         Close();
                 }
@@ -1660,15 +1764,21 @@ namespace AnuraInstaller
             }
             else
             {
+                int reserveGb = SelectedReserveGb();
                 bool resuming = ResumeAfterReboot && !_resumeConfirmUsed;
                 _resumeConfirmUsed = true;
                 if (!resuming)
                 {
                     MessageBoxResult warn = MessageBox.Show(
-                        "Se reservarán ~5,5 GB temporales desde C: en una partición FAT32 llamada ANURABOOT y se programará el próximo reinicio para entrar al instalador.\n\nWindows permanecerá intacto.\n¿Continuar?",
+                        (reserveGb > 0
+                            ? "Se achicará C: en " + (reserveGb + 6) + " GB:\n\n• " + reserveGb + " GB quedan sin asignar para instalar AnuraOS.\n• ~5,5 GB temporales para el instalador (ANURABOOT).\n\n" +
+                              "Windows y tus archivos se conservan, pero cambiar particiones siempre tiene un riesgo: haz antes una copia de seguridad y conecta el cargador si es un portátil. No apagues el PC mientras trabaja.\n\n" +
+                              "Si te arrepientes antes de instalar, «Limpiar ANURABOOT» devuelve todo el espacio a C:."
+                            : "Se reservarán ~5,5 GB temporales desde C: en una partición FAT32 llamada ANURABOOT.\n\nWindows permanecerá intacto.") +
+                        "\n\nEl próximo reinicio entrará al instalador. ¿Continuar?",
                         "Confirmar preparación sin USB",
                         MessageBoxButton.YesNo,
-                        MessageBoxImage.Question);
+                        reserveGb > 0 ? MessageBoxImage.Warning : MessageBoxImage.Question);
                     if (warn != MessageBoxResult.Yes) return;
                 }
             }
@@ -1689,10 +1799,12 @@ namespace AnuraInstaller
                 if (_selectedMode == "nousb")
                 {
                     bool disableFast = _chkFastBoot.IsChecked == true;
+                    int reserveGb = SelectedReserveGb();
                     Func<System.Threading.Tasks.Task<string>> prepare = delegate
                     {
                         return IsoOps.PrepareNoUsbBootAsync(
                             _selectedIsoPath,
+                            reserveGb * 1024L,
                             disableFast,
                             delegate(string stepTxt) { Dispatcher.BeginInvoke(new Action(delegate { _progTitle.Text = stepTxt; })); },
                             delegate(double pct) { Dispatcher.BeginInvoke(new Action(delegate { UpdateProgressBar(pct, true); })); },
@@ -1712,16 +1824,17 @@ namespace AnuraInstaller
                         if (sx != null)
                         {
                             AppendLog(sx.Message);
+                            CapSpace(sx.AvailableMb);
                             if (sx.LacksFreeSpace || IsoOps.HasPendingFreeUp)
-                                throw new InvalidOperationException(sx.LacksFreeSpace ? sx.Message : FinalShrinkError(sx.AvailableMb));
+                                throw new InvalidOperationException(sx.LacksFreeSpace ? sx.Message : FinalShrinkError(sx));
                             if (!AskAutoFreeUp(sx))
                                 throw new InvalidOperationException(sx.Message + " Puedes volver a intentarlo y dejar que el asistente lo arregle, o usar el modo «Grabar en pendrive USB».");
 
                             SetProgressState("Liberando espacio en C:…", "Hibernación, puntos de restauración y memoria virtual.", _lastPct, true);
-                            bool needReboot = await IsoOps.FreeUpShrinkSpaceAsync(AppendLog, _cts.Token);
+                            bool needReboot = await IsoOps.FreeUpShrinkSpaceAsync(sx.NeededMb, AppendLog, _cts.Token);
                             if (needReboot)
                             {
-                                if (!await IsoOps.ScheduleResumeAfterLogonAsync(_selectedIsoPath, AppendLog))
+                                if (!await IsoOps.ScheduleResumeAfterLogonAsync(_selectedIsoPath, reserveGb, AppendLog))
                                     throw new InvalidOperationException("No se pudo programar que el asistente se abra solo tras reiniciar.");
                                 waitingReboot = true;
                                 SetProgressState("Hace falta reiniciar", "Al volver a Windows el asistente se abrirá solo y seguirá donde quedó.", 100, false);
@@ -1746,7 +1859,11 @@ namespace AnuraInstaller
                                 try { guid = await prepare(); }
                                 catch (ShrinkSpaceException e2) { sx2 = e2; }
                                 if (sx2 != null)
-                                    throw new InvalidOperationException(FinalShrinkError(sx2.AvailableMb));
+                                {
+                                    CapSpace(sx2.AvailableMb);
+                                    throw new InvalidOperationException(FinalShrinkError(sx2));
+                                }
+                                _spaceCapGb = int.MaxValue;
                             }
                         }
                     }
@@ -1762,7 +1879,9 @@ namespace AnuraInstaller
                     if (waitingReboot)
                         return;
 
-                    SetProgressState("¡Instalador de AnuraOS listo!", "Al reiniciar tu PC entrará directo al escritorio en vivo de AnuraOS para instalar.", 100, false);
+                    SetProgressState("¡Instalador de AnuraOS listo!", reserveGb > 0
+                        ? "Al reiniciar entrarás a AnuraOS en vivo. En el instalador elige «Instalar junto a Windows»: usará los " + reserveGb + " GB sin asignar."
+                        : "Al reiniciar tu PC entrará directo al escritorio en vivo de AnuraOS para instalar.", 100, false);
                     _progDot.Fill = UiTheme.Br(UiTheme.ColSuccess);
                     UiAnim.AnimateBackground(_progCard, UiTheme.ColSuccessBg, 220);
                     UiAnim.EmblemBounce(_logoBox);
@@ -1838,7 +1957,7 @@ namespace AnuraInstaller
 
             string lbl = CurrentTempLabel();
             MessageBoxResult r = MessageBox.Show(
-                string.Format("Se eliminará la partición temporal {0}: ({1}), su entrada UEFI, se devolverán los ~5,5 GB a C: y se restaurará Inicio rápido si fue desactivado.\n\n¿Continuar?", _diag.TempDriveLetter, lbl),
+                string.Format("Se eliminará la partición temporal {0}: ({1}), su entrada UEFI, C: recuperará los ~5,5 GB y todo el espacio sin asignar que tenga al lado, y se restaurará Inicio rápido si fue desactivado.\n\nSi ya instalaste AnuraOS, sus particiones no se tocan. Si todavía piensas instalarlo, no limpies aún.\n\n¿Continuar?", _diag.TempDriveLetter, lbl),
                 "Limpiar partición temporal",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Warning);

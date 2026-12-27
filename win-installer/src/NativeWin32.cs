@@ -62,6 +62,7 @@ namespace AnuraInstaller
 
         private const uint IOCTL_STORAGE_GET_DEVICE_NUMBER = 0x002D1080;
         private const uint IOCTL_STORAGE_QUERY_PROPERTY = 0x002D1400;
+        private const uint IOCTL_DISK_GET_DRIVE_LAYOUT_EX = 0x00070050;
         private const uint IOCTL_DISK_GET_LENGTH_INFO = 0x0007405C;
         public const uint FSCTL_LOCK_VOLUME = 0x00090018;
         public const uint FSCTL_DISMOUNT_VOLUME = 0x00090020;
@@ -276,13 +277,74 @@ namespace AnuraInstaller
             return false;
         }
 
-        public static bool TryGetCDriveTotalBytes(out ulong totalBytes)
+        // Fin de la partición de un volumen, en KB desde el inicio del disco (-1 si no se pudo leer). Solo lee: no pide permisos.
+        public static long VolumeEndKb(string letter)
+        {
+            int disk, part;
+            List<long[]> parts;
+            long usableStart, usableEnd;
+            if (!TryGetDiskNumberForVolume(letter, out disk, out part) || !TryReadGptLayout(disk, out parts, out usableStart, out usableEnd)) return -1;
+            foreach (long[] p in parts)
+                if (p[2] == part) return (p[0] + p[1]) / 1024;
+            return -1;
+        }
+
+        // Hueco sin asignar más grande del disco donde está el volumen, en MB (0 si no hay o no se pudo leer).
+        public static long LargestFreeExtentMb(string letter)
+        {
+            int disk, part;
+            List<long[]> parts;
+            long pos, usableEnd, best = 0;
+            if (!TryGetDiskNumberForVolume(letter, out disk, out part) || !TryReadGptLayout(disk, out parts, out pos, out usableEnd)) return 0;
+            parts.Sort(delegate(long[] a, long[] b) { return a[0].CompareTo(b[0]); });
+            foreach (long[] p in parts)
+            {
+                best = Math.Max(best, p[0] - pos);
+                pos = Math.Max(pos, p[0] + p[1]);
+            }
+            return Math.Max(best, usableEnd - pos) / (1024L * 1024L);
+        }
+
+        // DRIVE_LAYOUT_INFORMATION_EX: cabecera de 48 bytes y una PARTITION_INFORMATION_EX de 144 por partición. Solo GPT.
+        private static bool TryReadGptLayout(int disk, out List<long[]> parts, out long usableStart, out long usableEnd)
+        {
+            parts = new List<long[]>();
+            usableStart = usableEnd = 0;
+            using (SafeFileHandle h = CreateFileW(string.Format(@"\\.\PhysicalDrive{0}", disk), 0, FILE_SHARE_READ | FILE_SHARE_WRITE, IntPtr.Zero, OPEN_EXISTING, 0, IntPtr.Zero))
+            {
+                if (h.IsInvalid) return false;
+                const int size = 48 + 144 * 128;
+                IntPtr ptr = Marshal.AllocHGlobal(size);
+                try
+                {
+                    uint ret;
+                    if (!DeviceIoControl(h, IOCTL_DISK_GET_DRIVE_LAYOUT_EX, IntPtr.Zero, 0, ptr, (uint)size, out ret, IntPtr.Zero)) return false;
+                    if (Marshal.ReadInt32(ptr, 0) != 1) return false; // PARTITION_STYLE_GPT
+                    int count = Marshal.ReadInt32(ptr, 4);
+                    usableStart = Marshal.ReadInt64(ptr, 24);
+                    usableEnd = usableStart + Marshal.ReadInt64(ptr, 32);
+                    for (int i = 0; i < count && 48 + 144 * (i + 1) <= size; i++)
+                    {
+                        int at = 48 + 144 * i;
+                        long length = Marshal.ReadInt64(ptr, at + 16);
+                        if (length > 0) parts.Add(new[] { Marshal.ReadInt64(ptr, at + 8), length, (long)Marshal.ReadInt32(ptr, at + 24) });
+                    }
+                    return true;
+                }
+                finally
+                {
+                    Marshal.FreeHGlobal(ptr);
+                }
+            }
+        }
+
+        public static bool TryGetDriveTotalBytes(string letter, out ulong totalBytes)
         {
             totalBytes = 0;
             try
             {
                 ulong freeAvail, totalFree;
-                if (GetDiskFreeSpaceExW(@"C:\", out freeAvail, out totalBytes, out totalFree))
+                if (GetDiskFreeSpaceExW(letter + @":\", out freeAvail, out totalBytes, out totalFree))
                     return true;
             }
             catch { }
@@ -396,7 +458,14 @@ namespace AnuraInstaller
 
         private static bool TryGetDiskNumberForVolume(string letter, out int diskNumber)
         {
+            int partition;
+            return TryGetDiskNumberForVolume(letter, out diskNumber, out partition);
+        }
+
+        private static bool TryGetDiskNumberForVolume(string letter, out int diskNumber, out int partition)
+        {
             diskNumber = -1;
+            partition = -1;
             using (SafeFileHandle h = CreateFileW(string.Format(@"\\.\{0}:", letter), 0, FILE_SHARE_READ | FILE_SHARE_WRITE, IntPtr.Zero, OPEN_EXISTING, 0, IntPtr.Zero))
             {
                 if (h.IsInvalid) return false;
@@ -409,6 +478,7 @@ namespace AnuraInstaller
                         return false;
                     STORAGE_DEVICE_NUMBER sdn = (STORAGE_DEVICE_NUMBER)Marshal.PtrToStructure(ptr, typeof(STORAGE_DEVICE_NUMBER));
                     diskNumber = (int)sdn.DeviceNumber;
+                    partition = (int)sdn.PartitionNumber;
                     return true;
                 }
                 finally

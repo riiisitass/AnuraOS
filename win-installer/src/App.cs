@@ -52,6 +52,7 @@ namespace AnuraInstaller
 
             string preIso = null;
             string preMode = null;
+            int preReserve = -1;
             bool resume = false;
             if (args != null)
             {
@@ -59,6 +60,11 @@ namespace AnuraInstaller
                 {
                     if (a.StartsWith("--iso=")) preIso = a.Substring(6).Trim('"');
                     else if (a.StartsWith("--mode=")) preMode = a.Substring(7);
+                    else if (a.StartsWith("--espacio="))
+                    {
+                        int gb;
+                        if (int.TryParse(a.Substring(10), out gb) && gb >= 0) preReserve = gb;
+                    }
                     else if (a == "--continuar") resume = true;
                 }
             }
@@ -66,7 +72,7 @@ namespace AnuraInstaller
             if (resume) IsoOps.RemoveResumeTask();
 
             Application app = new Application();
-            MainWindow win = new MainWindow(preIso, preMode);
+            MainWindow win = new MainWindow(preIso, preMode, preReserve);
             win.ResumeAfterReboot = resume && preMode == "nousb";
             return app.Run(win);
         }
@@ -92,6 +98,8 @@ namespace AnuraInstaller
             sb.AppendLine(string.Format("RamGB={0:0.0}", d.RamGb));
             sb.AppendLine(string.Format("CDiskFreeGB={0:0.0}", d.CDriveFreeGb));
             sb.AppendLine(string.Format("CDiskTotalGB={0:0.0}", d.CDriveTotalGb));
+            sb.AppendLine(string.Format("HuecoSinAsignarMB={0}", NativeWin32.LargestFreeExtentMb("C")));
+            sb.AppendLine(string.Format("EspacioMaxAnuraGB={0}", IsoOps.MaxReserveGb(d.CDriveFreeGb)));
             sb.AppendLine(string.Format("Firmware={0}", d.FirmwareType));
             sb.AppendLine(string.Format("SecureBoot={0}", d.SecureBootEnabled.HasValue ? (d.SecureBootEnabled.Value ? "Activo" : "Apagado") : "No disponible"));
             sb.AppendLine(string.Format("BitLocker={0}", d.BitLockerState));
