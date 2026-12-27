@@ -160,7 +160,7 @@ OverlayWindow {
         // fotos y PDF: la tarjeta toma la forma de la imagen (sin franjas vacías a los lados)
         readonly property real maxStageH: win.height - win.topZone - win.bottomZone - 48 - footer.height - Theme.space4 * 3
         readonly property real ar: win.kind === "image" && img.implicitHeight > 0 ? img.implicitWidth / img.implicitHeight
-                                 : win.kind === "pdf" && page.implicitHeight > 0 ? page.implicitWidth / page.implicitHeight : 0
+                                 : win.kind === "pdf" && page.implicitHeight > 0 ? page.implicitWidth / page.implicitHeight : win.kind === "video" ? 16 / 9 : 0
         width: Math.min(win.width - 160,
                         ar > 0 ? Math.max(640, Math.min(960, maxStageH * ar + Theme.space4 * 2))
                         : win.kind === "image" || win.kind === "video" || win.kind === "pdf" ? 960 : win.kind === "text" ? 820 : 640)

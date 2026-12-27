@@ -91,10 +91,18 @@ if [[ -z $ANURA_FETCH_SHOWN ]] && (($+commands[fastfetch])); then
 fi
 # marcas de Kitty (saltar entre órdenes, abrir otra pestaña en la misma carpeta)
 if [[ -n $KITTY_INSTALLATION_DIR && -r $KITTY_INSTALLATION_DIR/shell-integration/zsh/kitty-integration ]]; then
-    export KITTY_SHELL_INTEGRATION=no-cursor
+    export KITTY_SHELL_INTEGRATION='no-cursor no-title'
     autoload -Uz -- "$KITTY_INSTALLATION_DIR"/shell-integration/zsh/kitty-integration
     kitty-integration; unfunction kitty-integration
 fi
+
+# nombre de la pestaña y de la ventana: la carpeta, o la orden mientras corre (antes «~» y «zsh»)
+_anura_titulo() { [[ -t 1 ]] && print -n "\e]2;${1//[[:cntrl:]]/ }\a"; }
+_anura_titulo_carpeta() { case $PWD in ("$HOME") _anura_titulo 'Carpeta personal' ;; (/) _anura_titulo 'Sistema' ;; (*) _anura_titulo "${PWD:t}" ;; esac; }
+_anura_titulo_orden() { local -a o=(${(z)1}); [[ $o[1] == sudo ]] && shift o; _anura_titulo "${(j: :)o[1,2]}"; }
+autoload -Uz add-zsh-hook
+add-zsh-hook precmd _anura_titulo_carpeta
+add-zsh-hook preexec _anura_titulo_orden
 
 # ── Predicción en gris: → o Fin la acepta entera, Ctrl+→ palabra por palabra ──
 # Primero tu historial; si no hay nada, una orden común de AnuraOS; al final, lo que ofrecería Tab.

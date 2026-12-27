@@ -127,6 +127,11 @@ OverlayWindow {
             model: ScriptModel { values: win.windows }
             Item {
                 id: card
+                property bool ready: false
+                // la imagen se pide un momento después de crear la tarjeta: si la ventana se estaba cerrando, su aviso llega antes.
+                // Pedirla de una ventana que ya no existe hace que Hyprland corte la conexión y se caiga el escritorio entero
+                Timer { interval: 90; running: win.open && !card.ready; onTriggered: card.ready = true }
+                Connections { target: win; function onOpenChanged() { if (!win.open) card.ready = false } }
                 required property var modelData
                 required property int index
                 // posición relativa a la ventana elegida, con vuelta circular
@@ -195,7 +200,7 @@ OverlayWindow {
                         ScreencopyView {
                             id: shot
                             anchors.fill: parent
-                            captureSource: win.open && Math.abs(card.rel) <= 2 ? card.modelData : null
+                            captureSource: win.open && card.ready && Math.abs(card.rel) <= 2 ? card.modelData : null
                             live: false
                         }
                         Icon {
