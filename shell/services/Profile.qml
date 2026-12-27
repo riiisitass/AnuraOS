@@ -18,7 +18,12 @@ Singleton {
         + "print(o)\n"
     function choose() { if (!chooser.running) chooser.running = true }
     function use(p) { if (saver.running) return; saver.command = ["python3", "-c", script, p]; saver.running = true }
-    function clear() { Prefs.set("userPhoto", ""); share("") }
+    function clear() {
+        const old = photo
+        Prefs.set("userPhoto", ""); share("")
+        // el archivo sigue en su sitio hasta que se elige otra foto: se puede volver atrás
+        if (old) Notifs.toast("Foto quitada", "", "edit-delete-symbolic", { actions: [{ t: "Deshacer", a: () => { if (!photo) { Prefs.set("userPhoto", old); share(old) } } }] })
+    }
     // el inicio de sesión no puede leer la carpeta personal: la foto se le entrega por el servicio de cuentas del
     // sistema, que guarda su propia copia y deja a cada persona cambiar solo la suya. Vacía la quita
     function share(p) {

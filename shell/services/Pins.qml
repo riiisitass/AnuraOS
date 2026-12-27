@@ -32,7 +32,7 @@ Singleton {
     readonly property var byProfile: ({ trabajo: [], gaming: ["heroic", "net.lutris.Lutris"],
                                         completo: ["org.gnome.TextEditor", "org.gnome.Calculator", "heroic"] })
     readonly property var profileText: ({ trabajo: "El dock queda simple: navegador, archivos, terminal, juegos y tienda.",
-                                          gaming: "Agrega Heroic y Lutris al dock, junto a Steam.",
+                                          gaming: "Agrega al dock Heroic y Lutris, junto a Steam, para tener tus juegos a mano.",
                                           completo: "Agrega al dock el editor de texto, la calculadora y Heroic." })
     function applyProfile(p, old) {
         const add = byProfile[p] || [], out = (byProfile[old] || []).filter(x => add.indexOf(x) < 0)

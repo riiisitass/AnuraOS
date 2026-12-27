@@ -21,6 +21,7 @@ Item {
     readonly property string win: superName
     // para elegir una tecla tocándola: las ocupadas llevan un punto y dicen quién las usa
     property bool pickable: false
+    property bool plain: false          // sin marcar las teclas propias del idioma
     property var busy: ({})             // nombre de la tecla → qué hace ya
     property string hovered: ""
     signal picked(string name)
@@ -65,7 +66,7 @@ Item {
                             anchors.fill: parent; anchors.margins: 2; radius: 7
                             opacity: kb.pickable && k.name === "" ? 0.4 : 1
                             border.width: kH.hovered && k.name !== "" ? 1 : 0; border.color: Theme.accentSolid
-                            color: k.on ? Theme.accentSolid : k.modelData[3] && !kb.pickable ? Qt.alpha(Theme.accentPurple, 0.26) : Qt.alpha(Theme.textPrimary, 0.07)
+                            color: k.on ? Theme.accentSolid : k.modelData[3] && !kb.pickable && !kb.plain ? Qt.alpha(Theme.accentPurple, 0.26) : Qt.alpha(Theme.textPrimary, 0.07)
                             scale: k.on && !Prefs.calm ? 0.94 : 1
                             Behavior on scale { NumberAnimation { duration: Motion.press } }
                             Txt { anchors.centerIn: parent; width: parent.width - 4; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: k.modelData[1]

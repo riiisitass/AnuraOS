@@ -8,10 +8,19 @@ import "../../services"
 OverlayWindow {
     id: win
     name: "keys"
+    scrim: true
 
     // texto del buscador: filtra por acción o por tecla
     property string filter: ""
-    onShownChanged: if (shown) { filter = ""; fi.text = ""; fi.forceActiveFocus() }
+    // la fila bajo el puntero, o la única que queda al buscar: se enciende en el teclado de abajo
+    property var pointed: null
+    readonly property var lit: {
+        if (pointed) return pointed
+        if (filter.trim() === "") return null
+        const l = [].concat(...columns.map(c => c.items.concat(c.more ?? []))).filter(x => hit(x))
+        return l.length === 1 ? l[0] : null
+    }
+    onShownChanged: if (shown) { pointed = null; filter = ""; fi.text = ""; fi.forceActiveFocus() }
     function hit(it) {
         const n = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()      // «sesion» encuentra «sesión»
         const q = n(filter.trim())
@@ -67,7 +76,7 @@ OverlayWindow {
         radius: Theme.radiusLg + 4
         // en pantallas chicas la lista se desplaza: antes el título y el buscador quedaban fuera
         width: Math.min(1120, win.width - Theme.space6 * 2)
-        height: Math.min(head.height + body.spacing + cols.tall + 32 * 2, win.height - win.topZone - win.bottomZone - Theme.space4 * 2)
+        height: Math.min(head.height + body.spacing + cols.tall + 32 * 2 + (board.room ? board.height + Theme.space4 : 0), win.height - win.topZone - win.bottomZone - Theme.space4 * 2)
         anchors.centerIn: parent
         opacity: win.shown ? 1 : 0
         property real s: win.shown ? 1 : 0.95
@@ -113,7 +122,7 @@ OverlayWindow {
 
             Item {
                 width: parent.width
-                height: Math.min(cols.tall, card.height - 64 - head.height - body.spacing)
+                height: Math.min(cols.tall, card.height - 64 - head.height - body.spacing - (board.room ? board.height + Theme.space4 : 0))
                 Column {
                     anchors.centerIn: parent
                     visible: win.none; spacing: Theme.space1
@@ -150,6 +159,39 @@ OverlayWindow {
                 ScrollThumb { flick: flick; anchors { right: parent.right; rightMargin: -14 } }
             }
         }
+        Board { id: board; anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 32 } }
+    }
+
+    // el teclado dibujado, solo si queda alto para él sin tapar la lista
+    component Board: Item {
+        id: bd
+        readonly property bool room: win.height >= 1000 && map.known
+        visible: room
+        height: map.height
+        // el dibujo no tiene flechas, F10 ni Impr Pant: esas se dicen con palabras
+        readonly property var names: win.lit ? win.lit.k.map(k => k === "/" ? "" : k) : []
+        KeyboardMap {
+            id: map
+            width: 560; plain: true; superName: "Super"; layout: Prefs.kbLayout
+            down: codesOf(bd.names)
+        }
+        Column {
+            anchors { left: map.right; leftMargin: Theme.space6; right: parent.right; verticalCenter: parent.verticalCenter }
+            spacing: Theme.space1
+            Txt { width: parent.width; text: win.lit ? win.lit.t : "Pasa el mouse por un atajo"; font.pixelSize: Theme.titleSize - 4; font.weight: Font.DemiBold; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
+            Txt { visible: !win.lit; width: parent.width; text: "Sus teclas se encienden en el dibujo"; color: Theme.textSecondary; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
+            Row {
+                visible: !!win.lit; spacing: Theme.space2; topPadding: Theme.space2
+                Repeater {
+                    model: win.lit ? win.lit.k : []
+                    Rectangle {
+                        required property string modelData
+                        width: Math.max(44, big.implicitWidth + Theme.space3 * 2); height: 44; radius: Theme.radiusSm; color: Theme.accentSolid
+                        Txt { id: big; anchors.centerIn: parent; width: implicitWidth; text: parent.modelData; color: "white"; font.weight: Font.DemiBold }
+                    }
+                }
+            }
+        }
     }
 
     // un grupo: la acción a la izquierda y sus teclas a la derecha, en la misma línea
@@ -175,6 +217,8 @@ OverlayWindow {
                     required property var modelData
                     visible: win.hit(modelData)
                     width: rows.width; height: 40
+                    Rectangle { anchors { fill: parent; leftMargin: -Theme.space2; rightMargin: -Theme.space2 } radius: Theme.radiusSm; color: Qt.alpha(Theme.textPrimary, 0.07); visible: !!win.lit && win.lit.t === it.modelData.t }
+                    HoverHandler { onHoveredChanged: if (hovered) win.pointed = it.modelData; else if (win.pointed && win.pointed.t === it.modelData.t) win.pointed = null }
                     Txt { anchors { left: parent.left; right: caps.left; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
                           text: it.modelData.t; elide: Text.ElideRight }
                     Row {

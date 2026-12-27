@@ -855,65 +855,153 @@ AppWindow {
                 visible: win.page === "perfil"
                 width: win.column(parent.width); height: visible ? implicitHeight : 0
                 spacing: Theme.space3
-                SectionTitle { title: "Perfil"; sub: "Tu nombre y tu imagen en la sesión." }
-                Row {
-                    spacing: Theme.space4
-                    UserFace { size: 96 }
+                SectionTitle { title: "Perfil"; sub: "Tu nombre, tu foto y para qué usas el equipo." }
+                Rectangle {
+                    width: parent.width; height: 168; radius: Theme.radiusLg; color: Theme.cardFill
+                    border.width: 1; border.color: faceDrop.containsDrag ? Theme.accentPurple : Theme.innerBorder
+                    // la foto se toca para cambiarla, o se suelta una imagen encima
+                    Item {
+                        id: faceBox
+                        x: Theme.space6; anchors.verticalCenter: parent.verticalCenter
+                        width: 120; height: 120
+                        UserFace { size: 120 }
+                        Rectangle {
+                            anchors.fill: parent; radius: width / 2; color: Qt.rgba(0, 0, 0, 0.5)
+                            opacity: faceA.containsMouse || faceDrop.containsDrag ? 1 : 0
+                            Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+                            Column {
+                                anchors.centerIn: parent; spacing: 2
+                                Icon { anchors.horizontalCenter: parent.horizontalCenter; themeName: "camera-photo-symbolic"; size: 24; tinted: true; color: "white" }
+                                Txt { width: implicitWidth; anchors.horizontalCenter: parent.horizontalCenter; text: faceDrop.containsDrag ? "Suéltala" : "Cambiar"; color: "white"; font.pixelSize: Theme.labelSize; font.weight: Font.Medium }
+                            }
+                        }
+                        MouseArea { id: faceA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Profile.choose() }
+                        KeyArea { name: "Cambiar la foto"; radius: 60; onActivated: Profile.choose() }
+                    }
                     Column {
-                        anchors.verticalCenter: parent.verticalCenter
-                        Txt { width: Math.min(implicitWidth, 420); text: Prefs.shownName; font.pixelSize: Theme.titleSize; font.weight: Font.Bold }
-                        Txt { width: implicitWidth; text: "Usuario: " + Quickshell.env("USER"); color: Theme.textSecondary }
-                        Item { width: 1; height: Theme.space2 }
+                        anchors { left: faceBox.right; leftMargin: Theme.space6; right: parent.right; rightMargin: Theme.space6; verticalCenter: parent.verticalCenter }
+                        spacing: Theme.space2
+                        Txt { width: parent.width; text: "Cómo te llama AnuraOS"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+                        Rectangle {
+                            width: Math.min(parent.width, 460); height: 46; radius: Theme.radiusMd; color: Qt.alpha(Theme.textPrimary, 0.06)
+                            border.width: 1; border.color: nameIn.activeFocus ? Theme.accentPurple : Theme.innerBorder
+                            TextInput {
+                                id: nameIn
+                                // lo que se ve en las muestras mientras se escribe
+                                readonly property string user: Quickshell.env("USER") || "liveuser"
+                                readonly property string live: text.trim() || user.charAt(0).toUpperCase() + user.slice(1)
+                                anchors.fill: parent; anchors.leftMargin: Theme.space4; anchors.rightMargin: Theme.space4 + 24
+                                verticalAlignment: TextInput.AlignVCenter; clip: true; selectByMouse: true; maximumLength: 40
+                                text: Prefs.displayName; color: Theme.textPrimary; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize + 3; font.weight: Font.DemiBold
+                                Accessible.role: Accessible.EditableText; Accessible.name: "Tu nombre"
+                                onEditingFinished: Prefs.set("displayName", text.trim())
+                                onTextEdited: nameSave.restart()
+                                // se guarda solo: cerrar la ventana sin pulsar Enter perdía el nombre. Con un espacio al final se espera (viene otra palabra)
+                                Timer { id: nameSave; interval: 700; onTriggered: if (nameIn.text === nameIn.text.trim()) Prefs.set("displayName", nameIn.text) }
+                                Txt {
+                                    anchors.fill: parent; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
+                                    visible: nameIn.text === ""
+                                    text: nameIn.live; color: Theme.textSecondary; opacity: 0.7; font.pixelSize: Theme.bodySize + 3
+                                }
+                            }
+                            Icon { anchors { right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter } themeName: "document-edit-symbolic"; size: 16; opacity: 0.6 }
+                        }
                         Row {
                             spacing: Theme.space2
                             GlassButton { themeIcon: "folder-pictures-symbolic"; text: Profile.photo ? "Cambiar foto…" : "Elegir foto…"; onClicked: Profile.choose() }
-                            GlassButton { visible: Profile.photo !== ""; text: "Quitar"; onClicked: Profile.clear() }
+                            GlassButton { visible: Profile.photo !== ""; text: "Quitar foto"; onClicked: Profile.clear() }
+                            Txt { width: implicitWidth; anchors.verticalCenter: parent.verticalCenter; leftPadding: Theme.space2; text: "Usuario: " + nameIn.user; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
                         }
                     }
-                }
-                Label { text: "Nombre para mostrar" }
-                Rectangle {
-                    width: parent.width; height: 46; radius: Theme.radiusMd; color: Theme.surfaceHigh
-                    border.width: 1; border.color: nameIn.activeFocus ? Theme.accentPurple : Theme.innerBorder
-                    TextInput {
-                        id: nameIn
-                        anchors.fill: parent; anchors.leftMargin: Theme.space4; anchors.rightMargin: Theme.space4 + 24
-                        verticalAlignment: TextInput.AlignVCenter
-                        text: Prefs.displayName; color: Theme.textPrimary; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize + 1
-                        onEditingFinished: Prefs.set("displayName", text)
-                        // texto guía cuando está vacío
-                        Txt {
-                            anchors.fill: parent; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
-                            visible: nameIn.text === "" && !nameIn.activeFocus
-                            text: "Escribe cómo quieres que te salude AnuraOS (por ahora: " + (Quickshell.env("USER") || "liveuser") + ")"
-                            color: Theme.textSecondary; opacity: 0.7; font.pixelSize: Theme.bodySize + 1
-                        }
-                    }
-                    Icon {
-                        anchors.right: parent.right; anchors.rightMargin: Theme.space4; anchors.verticalCenter: parent.verticalCenter
-                        themeName: "document-edit-symbolic"; size: 16; opacity: 0.6
+                    DropArea {
+                        id: faceDrop
+                        anchors.fill: parent; keys: ["text/uri-list"]
+                        onEntered: d => d.accept(Qt.CopyAction)
+                        onDropped: d => { d.accept(Qt.CopyAction); const u = d.hasUrls && d.urls.length ? String(d.urls[0]) : ""; if (u.startsWith("file://")) Profile.use(decodeURIComponent(u.slice(7))) }
                     }
                 }
-                Label { text: "Perfil de uso" }
+                Label { text: "Así se ve" }
                 Row {
-                    spacing: Theme.space2
+                    id: seen
+                    width: parent.width; spacing: Theme.space3
+                    readonly property real w: (width - spacing * 2) / 3
+                    // cada muestra usa la foto y el nombre de ahora, también mientras se escribe
+                    component SeenCard: Column {
+                        property string title
+                        default property alias content: seenBox.data
+                        width: seen.w; spacing: Theme.space2
+                        ClippingRectangle {
+                            id: seenBox
+                            width: parent.width; height: 148; radius: Theme.radiusMd; color: Theme.cardFill
+                            border.width: 1; border.color: Theme.innerBorder
+                        }
+                        Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: parent.title; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+                    }
+                    SeenCard {
+                        id: seenLock
+                        title: "Pantalla de bloqueo"
+                        Image { width: seen.w; height: 148; source: Wallpaper.current ? Paths.url(Wallpaper.current) : ""; sourceSize.width: 640; fillMode: Image.PreserveAspectCrop; asynchronous: true }
+                        Rectangle { width: seen.w; height: 148; color: Qt.rgba(0, 0, 0, 0.28) }
+                        Column {
+                            x: (seen.w - width) / 2; y: 18; width: seen.w - 32; spacing: 6
+                            Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: Qt.formatTime(new Date(), "HH:mm"); color: "white"; font.pixelSize: 24; font.weight: Font.DemiBold }
+                            UserFace { anchors.horizontalCenter: parent.horizontalCenter; size: 40; onPhoto: true }
+                            Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: nameIn.live; color: "white"; font.pixelSize: Theme.labelSize; font.weight: Font.Medium }
+                        }
+                    }
+                    SeenCard {
+                        title: "Menú Inicio"
+                        Grid {
+                            x: (seen.w - width) / 2; y: 18; columns: 5; spacing: 12
+                            Repeater { model: 10; Rectangle { width: 26; height: 26; radius: 8; color: Qt.alpha(Theme.textPrimary, 0.08) } }
+                        }
+                        Rectangle { y: 96; width: seen.w; height: 1; color: Theme.dividerColor }
+                        Row {
+                            x: Theme.space3; y: 106; spacing: Theme.space2
+                            UserFace { size: 30 }
+                            Txt { width: Math.min(implicitWidth, seen.w - 80); anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: nameIn.live; font.weight: Font.Medium }
+                        }
+                    }
+                    SeenCard {
+                        title: "Saludo al abrir el panel de inicio"
+                        Column {
+                            x: Theme.space4; y: 20; width: seen.w - Theme.space4 * 2; spacing: Theme.space3
+                            Txt { width: parent.width; elide: Text.ElideRight; font.pixelSize: Theme.bodySize + 3; font.weight: Font.DemiBold
+                                  readonly property int h: new Date().getHours()
+                                  text: (h < 5 ? "Buenas noches" : h < 12 ? "Buenos días" : h < 20 ? "Buenas tardes" : "Buenas noches") + ", " + nameIn.live }
+                            Row {
+                                spacing: Theme.space2
+                                Rectangle { width: (seen.w - Theme.space4 * 2 - Theme.space2) * 0.55; height: 70; radius: Theme.radiusSm; color: Qt.alpha(Theme.textPrimary, 0.08) }
+                                Column {
+                                    spacing: Theme.space2
+                                    Repeater { model: 2; Rectangle { width: (seen.w - Theme.space4 * 2 - Theme.space2) * 0.45; height: (70 - Theme.space2) / 2; radius: Theme.radiusSm; color: Qt.alpha(Theme.textPrimary, 0.08) } }
+                                }
+                            }
+                        }
+                    }
+                }
+                Label { text: "Para qué usas el equipo" }
+                Row {
+                    id: uses
+                    width: parent.width; spacing: Theme.space3
                     Repeater {
                         model: [["trabajo", "Trabajo y estudio"], ["gaming", "Gaming"], ["completo", "Completo"]]
-                        GlassButton { required property var modelData; text: modelData[1]; accent: Prefs.profile === modelData[0]; onClicked: { const old = Prefs.profile; if (old === modelData[0]) return; Prefs.set("profile", modelData[0]); Pins.applyProfile(modelData[0], old) } }
-                    }
-                }
-                // qué cambia con el perfil elegido
-                Rectangle {
-                    width: parent.width; height: profTxt.implicitHeight + Theme.space3 * 2
-                    radius: Theme.radiusMd; color: Theme.surfaceHigh
-                    border.width: 1; border.color: Theme.innerBorder
-                    Icon { id: profIc; x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; size: 20
-                           themeName: Prefs.profile === "gaming" ? "input-gaming-symbolic" : Prefs.profile === "completo" ? "view-app-grid-symbolic" : "accessories-text-editor-symbolic" }
-                    Txt {
-                        id: profTxt
-                        anchors { left: profIc.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
-                        color: Theme.textSecondary; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
-                        text: Pins.profileText[Prefs.profile] ?? ""
+                        PickTile {
+                            id: use
+                            required property var modelData
+                            width: (uses.width - uses.spacing * 2) / 3; height: 142
+                            title: modelData[1]; sub: Pins.profileText[modelData[0]] ?? ""
+                            on: Prefs.profile === modelData[0]
+                            onPicked: { const old = Prefs.profile; if (old === modelData[0]) return; Prefs.set("profile", modelData[0]); Pins.applyProfile(modelData[0], old) }
+                            // las apps que suma a la barra de abajo
+                            Row {
+                                anchors.centerIn: parent; spacing: Theme.space2
+                                Repeater {
+                                    model: (Pins.byProfile[use.modelData[0]] ?? []).length ? Pins.byProfile[use.modelData[0]] : ["librewolf", "anura-archivos", "anura-tienda"]
+                                    Icon { required property string modelData; themeName: modelData; size: 32 }
+                                }
+                            }
+                        }
                     }
                 }
             }
