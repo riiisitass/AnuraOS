@@ -1420,50 +1420,45 @@ AppWindow {
 
             // ════ Widgets ════
             Column {
+                id: wpage
                 visible: win.page === "widgets"
-                width: win.column(parent.width); height: visible ? implicitHeight : 0
+                width: parent.width; height: visible ? implicitHeight : 0
                 spacing: Theme.space3
-                SectionTitle { title: "Widgets"; sub: "Activa los que quieras ver en el escritorio." }
-                // cuántos hay puestos, con una barrita de progreso
-                Row {
-                    spacing: Theme.space3
-                    Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; color: Theme.textSecondary
-                          text: Desk.widgets.length + " de " + Desk.catalog.length + " en el escritorio" }
-                    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 120; height: 6; radius: 3; color: Theme.surfaceHigh
-                        Rectangle { height: parent.height; radius: 3; width: parent.width * Desk.widgets.length / Desk.catalog.length
-                            Behavior on width { NumberAnimation { duration: Motion.fast } }
-                            gradient: Gradient { orientation: Gradient.Horizontal
-                                GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Theme.accentPurple } } } }
+                property string hot: ""          // el que está bajo el puntero, para encontrarlo en el mapa
+                SectionTitle { title: "Widgets"; sub: "Toca uno para ponerlo o quitarlo del escritorio." }
+                // tu escritorio en pequeño, con lo que se puede hacer con todos a la vez
+                Rectangle {
+                    width: parent.width; height: wmap.height + Theme.space3 * 2; radius: Theme.radiusMd; color: Theme.cardFill
+                    DeskMap { id: wmap; x: Theme.space3; y: Theme.space3; width: Math.min(340, parent.width * 0.42); hot: wpage.hot }
+                    Column {
+                        anchors { left: wmap.right; leftMargin: Theme.space4; right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
+                        spacing: Theme.space3
+                        Column {
+                            width: parent.width; spacing: 2
+                            Txt { width: parent.width; font.pixelSize: Theme.bodySize + 3; font.weight: Font.DemiBold
+                                  text: Desk.widgets.length === 0 ? "Sin widgets por ahora" : Desk.widgets.length === 1 ? "1 widget en tu escritorio" : Desk.widgets.length + " widgets en tu escritorio" }
+                            Txt { width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 3; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
+                                  text: "En el escritorio arrástralos para moverlos, tira de una esquina para agrandarlos y suelta uno sobre otro para hacer una pila." }
+                        }
+                        Flow {
+                            width: parent.width; spacing: Theme.space2
+                            GlassButton { text: Desk.clean ? "Mostrar" : "Ocultar un rato"; themeIcon: Desk.clean ? "view-reveal-symbolic" : "view-conceal-symbolic"; enabled: Desk.widgets.length > 0; opacity: enabled ? 1 : 0.5; onClicked: Desk.clean = !Desk.clean }
+                            GlassButton { text: "Ordenar"; themeIcon: "view-grid-symbolic"; enabled: Desk.widgets.length > 1; opacity: enabled ? 1 : 0.5; onClicked: Desk.tidy() }
+                            GlassButton { text: "Quitar todos"; themeIcon: "list-remove-symbolic"; enabled: Desk.widgets.length > 0; opacity: enabled ? 1 : 0.5; onClicked: Desk.clearAll() }
+                        }
+                    }
                 }
-                // tarjetas en dos columnas: ícono, qué muestra y su interruptor
                 Grid {
-                    columns: 2; spacing: Theme.space3; width: parent.width
-                    readonly property real cw: (width - spacing) / 2
+                    id: wgrid
+                    columns: Math.max(3, Math.min(6, Math.floor((width + spacing) / 190))); spacing: Theme.space3; width: parent.width
+                    readonly property real cw: (width - spacing * (columns - 1)) / columns
                     Repeater {
                         model: Desk.catalog
-                        Rectangle {
-                            id: wc
+                        WidgetTile {
                             required property var modelData
-                            readonly property bool on: Desk.has(modelData.id)
-                            width: parent.cw; height: 64; radius: Theme.radiusMd
-                            color: Theme.surfaceHigh
-                            border.width: 1; border.color: on ? Qt.alpha(Theme.accentPurple, 0.6) : Theme.innerBorder
-                            Behavior on border.color { ColorAnimation { duration: Motion.fast } }
-                            Rectangle {
-                                id: wcIcon
-                                x: Theme.space3; anchors.verticalCenter: parent.verticalCenter
-                                width: 40; height: 40; radius: 12
-                                color: wc.on ? Theme.tonalContainer : Theme.hoverTint
-                                Behavior on color { ColorAnimation { duration: Motion.fast } }
-                                Icon { anchors.centerIn: parent; themeName: wc.modelData.icon; size: 20 }
-                            }
-                            Column {
-                                anchors { left: wcIcon.right; leftMargin: Theme.space3; right: wcSw.left; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
-                                Txt { width: parent.width; text: wc.modelData.name; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                                Txt { width: parent.width; text: wc.modelData.desc; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
-                            }
-                            Switch { id: wcSw; label: wc.modelData.name; anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
-                                     checked: wc.on; onToggled: Desk.toggle(wc.modelData.id) }
+                            info: modelData; width: wgrid.cw
+                            onHoveredChanged: if (hovered) wpage.hot = info.id; else if (wpage.hot === info.id) wpage.hot = ""
+                            onPicked: if (on) Desk.takeOff(info.id); else Desk.toggle(info.id)
                         }
                     }
                 }
@@ -1504,33 +1499,38 @@ AppWindow {
 
                 // ── Mesas: el conjunto completo guardado con un nombre ──
                 Item { width: 1; height: Theme.space3 }
-                SectionTitle { title: "Conjuntos de widgets"; sub: "Guarda los widgets como los tienes ahora y cámbialos todos de un clic. Lo que había queda en «Anterior»." }
-                Flow {
+                SectionTitle { title: "Conjuntos de widgets"; sub: "Cambia todos los widgets de un clic, o guarda los que tienes ahora con un nombre." }
+                Grid {
                     id: tables
-                    width: parent.width; spacing: Theme.space2
-                    property string confirm: ""
+                    columns: Math.max(3, Math.min(6, Math.floor((width + spacing) / 190))); spacing: Theme.space3; width: parent.width
+                    readonly property real cw: (width - spacing * (columns - 1)) / columns
                     Repeater {
                         model: Desk.profileNames
                         Rectangle {
                             id: tb
                             required property string modelData
                             readonly property bool own: Desk.profiles.some(p => p.name === modelData)
-                            width: tbr.implicitWidth + Theme.space4 * 2; height: 36; radius: 18
-                            color: tbh.hovered ? Theme.hoverTint : Theme.surfaceHigh
-                            HoverHandler { id: tbh }
-                            TapHandler { onTapped: Desk.applyProfile(tb.modelData) }
-                            Row {
-                                id: tbr
-                                anchors.centerIn: parent; spacing: Theme.space2
-                                Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: tables.confirm === tb.modelData ? "¿Borrar " + tb.modelData + "?" : tb.modelData; font.weight: Font.Medium
-                                      color: tables.confirm === tb.modelData ? Theme.error : Theme.textPrimary }
-                                Item {
-                                    visible: tb.own; width: 20; height: 20; anchors.verticalCenter: parent.verticalCenter
-                                    Icon { anchors.centerIn: parent; name: "close"; size: 11; color: tables.confirm === tb.modelData ? Theme.error : Theme.textSecondary; tinted: true }
-                                    MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor
-                                                onClicked: { if (tables.confirm === tb.modelData) { tables.confirm = ""; Desk.removeProfile(tb.modelData) } else tables.confirm = tb.modelData } }
-                                }
+                            readonly property var data_: Desk.profile(modelData)
+                            readonly property int count: data_ ? (data_.widgets ?? data_.ids ?? []).length : 0
+                            width: tables.cw; height: tbMap.height + 58; radius: Theme.radiusMd
+                            color: tbh.hovered || tbKey.activeFocus ? Theme.pressTint : Theme.hoverTint
+                            Behavior on color { ColorAnimation { duration: Motion.fast } }
+                            border.width: 1; border.color: Theme.borderSpecular
+                            scale: tbTap.pressed ? 0.97 : 1
+                            Behavior on scale { NumberAnimation { duration: Motion.press; easing.type: Easing.OutQuad } }
+                            HoverHandler { id: tbh; cursorShape: Qt.PointingHandCursor }
+                            TapHandler { id: tbTap; onTapped: Desk.useProfile(tb.modelData) }
+                            KeyArea { id: tbKey; name: "Usar el conjunto " + tb.modelData; onActivated: Desk.useProfile(tb.modelData) }
+                            DeskMap { id: tbMap; x: Theme.space2; y: Theme.space2; width: parent.width - Theme.space2 * 2; profile: tb.data_ }
+                            Column {
+                                anchors { left: parent.left; leftMargin: Theme.space3; right: tbDel.visible ? tbDel.left : parent.right; rightMargin: Theme.space2; bottom: parent.bottom; bottomMargin: Theme.space2 }
+                                Txt { width: parent.width; text: tb.modelData; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                                Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight
+                                      text: tb.modelData === "Anterior" ? "Lo que tenías antes" : tb.count === 1 ? "1 widget" : tb.count + " widgets" }
                             }
+                            GlassButton { id: tbDel; visible: tb.own; width: 30; height: 30; horizontalPadding: 0; themeIcon: "user-trash-symbolic"; label: "Borrar el conjunto " + tb.modelData
+                                          anchors { right: parent.right; rightMargin: Theme.space2; bottom: parent.bottom; bottomMargin: Theme.space2 + 2 }
+                                          onClicked: Desk.dropProfile(tb.modelData) }
                         }
                     }
                 }

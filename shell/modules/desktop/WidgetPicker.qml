@@ -15,9 +15,29 @@ OverlayWindow {
     onOpenChanged: if (!open) askClock = false
 
     function pick(id) {
-        const adding = !Desk.has(id)
+        if (Desk.has(id)) { Desk.takeOff(id); return }      // con «Deshacer»: vuelve a su lugar
         Desk.toggle(id)
-        if (id === "clock" && adding && !Desk.hideIslandClock) askClock = true
+        added(id)
+    }
+    function added(id) { if (id === "clock" && !Desk.hideIslandClock) askClock = true }
+
+    // arrastrar una tarjeta: la galería se aparta y el widget, a su tamaño, sigue al puntero
+    property string held: ""
+    property point at
+    readonly property var heldSize: held === "" ? { w: 0, h: 0 } : Desk.sizeOf(held, true)
+    function drop(x, y) {
+        const id = held
+        held = ""
+        if (id === "") return
+        Desk.placeAt(id, Math.max(Desk.leftLimit, x - Desk.sizeOf(id, true).w / 2), Math.max(Desk.origin.y, y - 40))
+        added(id)
+    }
+    Rectangle {
+        visible: win.held !== ""
+        x: win.at.x - width / 2; y: win.at.y - 40; z: 5
+        width: win.heldSize.w; height: win.heldSize.h; radius: Theme.radiusLg
+        color: Qt.alpha(Theme.accentPurple, 0.22); border.width: 2; border.color: Theme.accentPurple
+        WidgetThumb { anchors.centerIn: parent; kind: win.held; scale: Math.min(2, parent.width / 170, parent.height / 80); visible: win.held !== "" }
     }
 
     GlassPanel {
@@ -29,10 +49,10 @@ OverlayWindow {
         borderColor: Theme.menuBorder
         radius: Theme.radiusLg
         width: 760
-        height: grid.y + grid.height + Theme.space6
+        height: more.y + more.height + Theme.space4
         x: Math.min(Desk.menuAt.x + 300, win.width - width - Theme.barMargin)
         y: Math.max(win.topZone + Theme.space4, Math.min(Desk.menuAt.y, win.height - win.bottomZone - height - Theme.space4))
-        opacity: win.shown ? 1 : 0
+        opacity: !win.shown ? 0 : win.held !== "" ? 0.12 : 1
         property real s: win.shown ? 1 : 0.95
         scale: s
         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
@@ -44,7 +64,7 @@ OverlayWindow {
             anchors.rightMargin: Theme.space6
             y: Theme.space6 + 4
             width: implicitWidth
-            text: Desk.widgets.length === 0 ? "Toca uno para ponerlo en el escritorio" : Desk.widgets.length === 1 ? "1 en tu escritorio" : Desk.widgets.length + " en tu escritorio"
+            text: "Toca uno para ponerlo, o arrástralo adonde quieras"
             color: Theme.textSecondary
             font.pixelSize: Theme.labelSize
         }
@@ -54,59 +74,41 @@ OverlayWindow {
             x: Theme.space6; y: 64
             columns: 4
             spacing: Theme.space3
+            // en pantallas bajas las tarjetas se acortan para que quepa todo
+            readonly property real ch: Math.max(144, Math.min(164, (win.height - win.topZone - win.bottomZone - Theme.space4 * 2 - 64 - 36 - Theme.space3 * 3 - Theme.space4) / 3))
             readonly property real cw: (card.width - Theme.space6 * 2 - spacing * 3) / 4
             Repeater {
                 model: Desk.catalog
-                Rectangle {
+                WidgetTile {
                     id: tile
                     required property var modelData
-                    readonly property bool on: Desk.has(modelData.id)
-                    width: grid.cw; height: 160
-                    radius: Theme.radiusMd
-                    color: th.hovered ? Theme.pressTint : Theme.hoverTint
-                    Behavior on color { ColorAnimation { duration: Motion.fast } }
-                    border.width: 1
-                    border.color: on ? Qt.alpha(Theme.accentPurple, 0.7) : Theme.borderSpecular
-                    // entran en fila, y se hunden un poco al tocarlos
                     required property int index
+                    info: modelData; loose: true
+                    width: grid.cw; height: grid.ch
+                    // entran en fila
                     property real come: Prefs.calm || win.shown ? 1 : 0
                     Behavior on come { SequentialAnimation { PauseAnimation { duration: win.shown ? tile.index * 18 : 0 } NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } } }
                     opacity: come
                     transform: Translate { y: (1 - tile.come) * Theme.space3 }
-                    scale: tap.pressed ? 0.97 : 1
-                    Behavior on scale { NumberAnimation { duration: Motion.press; easing.type: Easing.OutQuad } }
-
-                    // miniatura
-                    Rectangle {
-                        x: Theme.space2; y: Theme.space2
-                        width: parent.width - Theme.space2 * 2; height: 88
-                        radius: Theme.radiusXs + 2
-                        color: Theme.sunken(0.28)
-                        Loader {
-                            anchors.centerIn: parent
-                            asynchronous: true
-                            sourceComponent: ({ clock: thClock, weather: thWeather, music: thMusic, perf: thPerf, calendar: thCal, notes: thNotes, pomodoro: thPomo, tasks: thTasks,
-                                                battery: thBatt, games: thGames, photo: thPhoto, ribbit: thRibbit })[tile.modelData.id]
-                        }
-                        Rectangle {
-                            scale: tile.on ? 1 : 0; visible: scale > 0
-                            Behavior on scale { NumberAnimation { duration: Motion.release; easing.type: Easing.OutBack } }
-                            anchors { right: parent.right; top: parent.top; margins: 6 }
-                            width: 18; height: 18; radius: 9
-                            color: Theme.accentPurple
-                            Icon { anchors.centerIn: parent; themeName: "object-select-symbolic"; size: 11; color: "white" }
-                        }
-                    }
-                    Column {
-                        x: Theme.space3; y: 102; width: parent.width - x * 2; spacing: 2
-                        Txt { width: parent.width; text: tile.modelData.name; font.weight: Font.DemiBold }
-                        Txt { width: parent.width; text: tile.modelData.desc; color: Theme.textSecondary; font.pixelSize: Theme.labelSize - 1; wrapMode: Text.WordWrap; maximumLineCount: 2 }
-                    }
-                    HoverHandler { id: th; cursorShape: Qt.PointingHandCursor }
-                    TapHandler { id: tap; onTapped: win.pick(tile.modelData.id) }
-                    KeyArea { name: tile.modelData.name + ". " + tile.modelData.desc; role: Accessible.CheckBox; checked: tile.on; onActivated: win.pick(tile.modelData.id) }
+                    onPicked: win.pick(info.id)
+                    onDragBegan: win.held = info.id
+                    onDragMoved: (x, y) => win.at = Qt.point(x, y)
+                    onDropped: (x, y) => win.drop(x, y)
+                    onDragLost: win.held = ""
                 }
             }
+        }
+        Txt {
+            x: Theme.space6; anchors.verticalCenter: more.verticalCenter; width: 300; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
+            text: Desk.widgets.length === 0 ? "Tu escritorio no tiene widgets" : Desk.widgets.length === 1 ? "1 en tu escritorio" : Desk.widgets.length + " en tu escritorio"
+        }
+        Row {
+            id: more
+            anchors { right: parent.right; rightMargin: Theme.space6 }
+            y: grid.y + grid.height + Theme.space3
+            spacing: Theme.space2
+            GlassButton { text: "Ordenar"; themeIcon: "view-grid-symbolic"; enabled: Desk.widgets.length > 1; opacity: enabled ? 1 : 0.5; onClicked: Desk.tidy() }
+            GlassButton { text: "Conjuntos y diseño"; themeIcon: "preferences-system-symbolic"; onClicked: Overlays.app("personalizar", "widgets") }
         }
     }
 
@@ -141,27 +143,4 @@ OverlayWindow {
             GlassButton { accent: true; text: "Ocultar isla"; onClicked: { Desk.setHideIslandClock(true); win.askClock = false } }
         }
     }
-
-    // ── Miniaturas ──
-    Component { id: thBatt; RingMeter { size: 56; line: 5; value: 0.8; tint: Theme.success; Icon { anchors.centerIn: parent; themeName: "computer-laptop-symbolic"; size: 20 } } }
-    Component { id: thGames; Row { spacing: 6; Repeater { model: [Theme.accentPurple, Theme.success, Theme.warning]
-        Rectangle { required property color modelData; width: 34; height: 48; radius: 6; color: Qt.alpha(modelData, 0.75)
-            Icon { anchors.centerIn: parent; themeName: "applications-games-symbolic"; size: 16; color: "white" } } } } }
-    Component { id: thPhoto; Rectangle { width: 84; height: 60; radius: 8; color: Theme.surfaceHigh; border.width: 3; border.color: "white"
-        Image { anchors { fill: parent; margins: 3 } asynchronous: true; fillMode: Image.PreserveAspectCrop; sourceSize.width: 200; source: Paths.url(Wallpaper.assetsDir + "/horizonte-dia.jpg") } } }
-    Component { id: thRibbit; RibbitOrb { size: 56; still: true; reactive: false } }
-    Component { id: thClock; Column { Txt { width: implicitWidth; text: Clock.time; font.pixelSize: 26; font.weight: Font.DemiBold } Txt { width: implicitWidth; text: Clock.date; color: Theme.textSecondary; font.pixelSize: 10 } } }
-    Component { id: thWeather; Row { spacing: 6; Icon { themeName: Weather.icon; size: 26 } Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: Weather.temp || "19°"; font.pixelSize: 22; font.weight: Font.DemiBold } } }
-    Component { id: thMusic; Row { spacing: 8
-        Rectangle { width: 30; height: 30; radius: 8; color: Theme.accentPurple }
-        Column { anchors.verticalCenter: parent.verticalCenter; spacing: 5; Rectangle { width: 70; height: 5; radius: 2; color: Theme.textPrimary } Rectangle { width: 46; height: 5; radius: 2; color: Theme.textSecondary } } } }
-    Component { id: thPerf; Column { spacing: 6; Repeater { model: [0.7, 0.45]; Rectangle { required property real modelData; width: 120; height: 6; radius: 3; color: Theme.surfaceHigh
-        Rectangle { width: parent.width * modelData; height: 6; radius: 3; color: Theme.accentPurple } } } } }
-    Component { id: thCal; Grid { columns: 5; spacing: 6; Repeater { model: 10; Rectangle { required property int index; width: 10; height: 10; radius: 3; color: index === 6 ? Theme.accentPurple : Theme.textSecondary; opacity: index === 6 ? 1 : 0.5 } } } }
-    Component { id: thNotes; Column { spacing: 6; Repeater { model: [110, 90, 70]; Rectangle { required property int modelData; width: modelData; height: 5; radius: 2; color: Theme.textSecondary } } } }
-    Component { id: thPomo; Rectangle { width: 54; height: 54; radius: 27; color: "transparent"; border.width: 4; border.color: Theme.accentPurple
-        Txt { anchors.centerIn: parent; width: implicitWidth; text: "25"; font.family: Theme.fontMono; font.pixelSize: 14 } } }
-    Component { id: thTasks; Column { spacing: 6; Repeater { model: 3; Row { required property int index; spacing: 6
-        Rectangle { width: 10; height: 10; radius: 3; color: index === 2 ? Theme.accentPurple : "transparent"; border.width: 1; border.color: Theme.textSecondary }
-        Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 80; height: 5; radius: 2; color: Theme.textSecondary } } } } }
 }

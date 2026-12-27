@@ -377,6 +377,53 @@ Singleton {
         save()
         return true
     }
+    // cajas para dibujar el escritorio en pequeño (components/DeskMap): el de ahora, o un conjunto guardado o de fábrica
+    function boxesOf(p) {
+        if (!p) return widgets.filter(w => onTop(w.id)).map(w => { const c = sizeOf(w.id); return { id: w.id, x: w.x, y: w.y, w: c.w, h: c.h } })
+        const dim = id => {
+            const o = (p.opts || p.o || {})[id] || {}, i = info(id) || { w: 300, h: 200 }
+            const big = id === "clock" && o.style === "grande", cover = id === "music" && o.style === "portada"
+            const k = o.scale || 1, w = big ? 640 : cover ? 300 : i.w, h = big ? 270 : cover ? 410 : i.h
+            return { w: w * k * (o.shape === "ancho" ? 1.45 : 1), h: h * k * (o.shape === "alto" ? 1.45 : 1) }
+        }
+        if (p.widgets) {
+            const seen = {}
+            return p.widgets.filter(w => {
+                if (!info(w.id)) return false
+                if (!w.stack) return true
+                if (seen[w.stack]) return false
+                return seen[w.stack] = true
+            }).map(w => Object.assign({ id: w.id, x: w.x, y: w.y }, dim(w.id)))
+        }
+        // de fábrica: en columnas desde la izquierda, parecido a como quedarán
+        const H = Quickshell.screens[0]?.height ?? 1080, out = []
+        let x = leftLimit, y = origin.y, wide = 0
+        for (const id of p.ids) {
+            const d = dim(id)
+            if (y > origin.y && y + d.h > H - 100) { x += wide + 24; y = origin.y; wide = 0 }
+            out.push(Object.assign({ id: id, x: x, y: y }, d)); y += d.h + 24; wide = Math.max(wide, d.w)
+        }
+        return out
+    }
+    function profile(name) { return profiles.find(p => p.name === name) ?? factoryProfiles.find(p => p.name === name) ?? null }
+    // cambia algo de la mesa y deja «Deshacer» en el aviso
+    function _undoable(title, body, icon, change) {
+        const was = _snapshot(""), kept = profiles
+        change()
+        Notifs.toast(title, body, icon, { actions: [{ t: "Deshacer", a: () => { opts = was.opts; tops = was.tops; widgets = was.widgets; profiles = kept; save() } }] })
+    }
+    function useProfile(name) { _undoable("Conjunto «" + name + "» puesto", "", "view-app-grid-symbolic", () => applyProfile(name)) }
+    function dropProfile(name) { _undoable("Conjunto «" + name + "» borrado", "Los widgets del escritorio siguen igual", "user-trash-symbolic", () => removeProfile(name)) }
+    function tidy() { _undoable("Widgets ordenados", "", "view-grid-symbolic", () => arrange("dashboard")) }
+    function clearAll() { _undoable("Escritorio sin widgets", "", "list-remove-symbolic", () => { widgets = []; tops = {}; save() }) }
+    // soltado desde la galería: justo ahí, o en el hueco libre más cercano
+    function placeAt(id, x, y) {
+        if (!has(id)) toggle(id)
+        const a = alignTo(id, x, y)
+        move(id, a.x, a.y)
+        refit(id)
+        save()
+    }
     // tras cambiar el tamaño de un widget: si ahora pisa a otro (o se sale), pasa al hueco libre más cercano
     function refit(id) {
         const w = widgets.find(x => x.id === id)
