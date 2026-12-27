@@ -91,6 +91,9 @@ OverlayWindow {
         anchors.fill: parent
         opacity: win.shown ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+        // al abrir, las tarjetas salen de detrás de la elegida y se abren como una mano de cartas
+        property real spread: win.shown ? 1 : 0
+        Behavior on spread { SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: Motion.qtEpsilon } }
 
         // sin ventanas: ícono en plano tonal, título y pista, como el resto de estados vacíos
         Column {
@@ -120,7 +123,8 @@ OverlayWindow {
         }
 
         Repeater {
-            model: win.windows
+            // al cerrar una (Q), las demás se corren a su lugar sin volver a crearse ni capturarse
+            model: ScriptModel { values: win.windows }
             Item {
                 id: card
                 required property var modelData
@@ -137,21 +141,23 @@ OverlayWindow {
                 // recién creada, la tarjeta aparece en su lugar (sin resortear desde el borde izquierdo)
                 property bool placed: false
                 Component.onCompleted: Qt.callLater(() => card.placed = true)
-                visible: Math.abs(rel) <= 3
+                visible: opacity > 0.01
                 z: 10 - Math.abs(rel)
                 width: 600; height: 390
                 x: flow.width / 2 - width / 2 + (front ? 0 : Math.sign(rel) * (250 + (Math.abs(rel) - 1) * 130))
                 y: flow.height / 2 - height / 2 - 40
                 scale: front ? 1 : 0.78 - (Math.abs(rel) - 1) * 0.06
-                opacity: front ? 1 : 0.85 - (Math.abs(rel) - 1) * 0.2
+                // la cuarta ya no se ve: se apaga mientras se corre, en vez de desaparecer de golpe
+                opacity: front ? 1 : Math.abs(rel) > 3 ? 0 : 0.85 - (Math.abs(rel) - 1) * 0.2
+                Behavior on opacity { enabled: card.placed; NumberAnimation { duration: Motion.release; easing.type: Motion.ambientEasing } }
                 Behavior on x { enabled: card.placed; SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.5 } }
                 Behavior on scale { enabled: card.placed; SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: Motion.qtEpsilon } }
-                transform: Rotation {
+                transform: [Rotation {
                     origin.x: card.width / 2; origin.y: card.height / 2
                     axis { x: 0; y: 1; z: 0 }
                     angle: card.front ? 0 : -Math.sign(card.rel) * 32
                     Behavior on angle { enabled: card.placed; NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
-                }
+                }, Translate { x: (flow.spread - 1) * (card.x - (flow.width - card.width) / 2) * 0.7 }]
 
                 GlassPanel {
                     anchors.fill: parent
@@ -212,8 +218,16 @@ OverlayWindow {
             y: flow.height / 2 + 390 / 2 - 40 - 32
             spacing: Theme.space3
             Rectangle {
+                id: badge
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: 64; height: 64; radius: 18
+                // un saltito al cambiar de ventana
+                Connections { target: win; function onCurrentChanged() { if (win.shown) hop.restart() } }
+                SequentialAnimation {
+                    id: hop
+                    NumberAnimation { target: badge; property: "scale"; to: 0.88; duration: Motion.nudge; easing.type: Easing.OutQuad }
+                    NumberAnimation { target: badge; property: "scale"; to: 1; duration: Motion.release; easing.type: Easing.OutBack; easing.overshoot: 1.6 }
+                }
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
                     GradientStop { position: 0.0; color: Theme.accentPurple }
