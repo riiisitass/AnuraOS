@@ -25,10 +25,21 @@ OverlayWindow {
     // en la carpeta privada de la sesión: en /tmp, la foto que dejaba una cuenta impedía capturar a las demás
     readonly property string frozen: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/anura-captura.png"
     property bool ready: false
+    // píxeles reales por punto, para la etiqueta. Al recortar no hace falta: grabToImage ya cuenta la ampliación
+    readonly property real dens: ready && width > 0 && shot.implicitWidth > 0 ? shot.implicitWidth / width : 1
     readonly property bool hasSel: sel.width > 4 && sel.height > 4
     property real mx: -1; property real my: -1   // mouse (lupa)
     property var hoverClient: null               // ventana bajo el mouse en modo Ventana
     property bool dragging: false
+    // en modo Ventana el marco viaja de una ventana a la otra
+    PropertyAnimation { id: glide; target: win; property: "sel"; duration: Motion.fast; easing.type: Motion.fastEasing }
+    // la ventana bajo el mouse pasa a ser la selección, ya quieta: se puede ajustar, guardar, editar o leer
+    function holdWindow() {
+        if (mode !== "window" || !hoverClient) return
+        const c = hoverClient
+        glide.stop(); mode = "region"
+        sel = Qt.rect(c.at[0], c.at[1], c.size[0], c.size[1])
+    }
 
     // primero se congela la pantalla y después se abre (así el overlay no sale en la foto)
     function start() {
@@ -43,7 +54,7 @@ OverlayWindow {
     Connections { target: Overlays; function onCaptureRequested() { win.start() } }
     // recién creado por el pedido de captura (ver shell.qml): arranca de una vez
     Component.onCompleted: start()
-    onModeChanged: if (mode === "screen") sel = Qt.rect(0, 0, width, height)
+    onModeChanged: { glide.stop(); if (mode === "screen") sel = Qt.rect(0, 0, width, height); else if (mode === "window") hoverClient = null }
 
     // la pantalla, congelada antes de mostrar el overlay
     Process {
@@ -73,6 +84,7 @@ OverlayWindow {
     readonly property string cutPath: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/anura-recorte.png"
     // «Fijar»: el recorte queda flotando sobre las ventanas, en el mismo lugar (PinLayer.qml)
     function pin() {
+        holdWindow()
         const s = sel, path = Stickies.nextPath(), scr = win.screen
         const ok = cropper.grabToImage(r => {
             Overlays.close()
@@ -84,6 +96,7 @@ OverlayWindow {
         if (!ok) { Overlays.close(); Notifs.toast("No se pudo capturar", "Vuelve a intentarlo", "dialog-warning-symbolic") }
     }
     function run(action) {
+        holdWindow()
         if (!hasSel) return
         // el overlay se cierra recién con el recorte listo: grabToImage necesita que la ventana dibuje un
         // cuadro más, y cerrarla antes dejaba la captura sin hacer (Copiar, Guardar, QR y Texto no hacían nada)
@@ -223,6 +236,8 @@ OverlayWindow {
     Item {
         anchors.fill: parent
         visible: win.ready
+        opacity: win.shown || Prefs.lightMode ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Motion.release; easing.type: Motion.fastEasing } }
         readonly property color dim: Qt.rgba(0, 0, 0, 0.5)
         Rectangle { color: parent.dim; x: 0; y: 0; width: parent.width; height: win.hasSel ? win.sel.y : parent.height }
         Rectangle { visible: win.hasSel; color: parent.dim; x: 0; y: win.sel.y + win.sel.height; width: parent.width; height: parent.height - y }
@@ -235,9 +250,9 @@ OverlayWindow {
         visible: win.ready && win.hasSel
         x: win.sel.x; y: win.sel.y; width: win.sel.width; height: win.sel.height
         Rectangle { anchors.fill: parent; color: "transparent"; border.width: 1; border.color: Qt.alpha(Theme.accentPurple, 0.9) }
-        // guías de tercios para encuadrar (solo si la selección es grande)
+        // guías de tercios para encuadrar, solo mientras se arrastra: después tapan lo que se va a capturar
         Repeater {
-            model: parent.width > 120 && parent.height > 120 ? [1, 2] : []
+            model: win.dragging && parent.width > 120 && parent.height > 120 ? [1, 2] : []
             Item {
                 required property int modelData
                 anchors.fill: parent
@@ -256,6 +271,18 @@ OverlayWindow {
                 Rectangle { y: modelData[1] ? 15 : 0; width: 18; height: 3; color: Theme.accentPurple }
             }
         }
+        // tiradores en el medio de cada lado
+        Repeater {
+            model: win.mode === "region" && parent.width > 90 && parent.height > 90 ? [[0.5, 0], [0.5, 1], [0, 0.5], [1, 0.5]] : []
+            Rectangle {
+                required property var modelData
+                readonly property bool flat: modelData[0] === 0.5
+                width: flat ? 28 : 4; height: flat ? 4 : 28; radius: 2
+                x: flat ? (parent.width - width) / 2 : modelData[0] ? parent.width - 3 : -1
+                y: flat ? (modelData[1] ? parent.height - 3 : -1) : (parent.height - height) / 2
+                color: Theme.accentPurple
+            }
+        }
         // en modo Ventana: de qué ventana se trata
         Rectangle {
             visible: win.mode === "window" && win.hoverClient !== null
@@ -266,15 +293,17 @@ OverlayWindow {
                   text: win.hoverClient ? (win.hoverClient.title || win.hoverClient.class) : ""; color: "white"; font.weight: Font.Medium }
         }
         Rectangle {
-            x: Theme.space2; y: Theme.space2
+            // fuera del recorte, para no tapar lo que se captura; dentro solo si arriba no cabe
+            readonly property bool out: win.sel.y >= height + Theme.space2
+            x: out ? 0 : Theme.space2; y: out ? -height - Theme.space2 : Theme.space2
             width: dims.implicitWidth + Theme.space3 * 2; height: 26; radius: Theme.radiusXs
             color: Qt.rgba(0, 0, 0, 0.6)
-            Txt { id: dims; anchors.centerIn: parent; width: implicitWidth; text: Math.round(win.sel.width) + " × " + Math.round(win.sel.height); font.family: Theme.fontMono; font.pixelSize: Theme.monoSize }
+            Txt { id: dims; anchors.centerIn: parent; width: implicitWidth; text: Math.round(win.sel.width * win.dens) + " × " + Math.round(win.sel.height * win.dens); color: "white"; font.family: Theme.fontMono; font.pixelSize: Theme.monoSize }
         }
     }
 
     // Elegir región / ventana. En Región, con una selección hecha: arrastrar dentro la mueve,
-    // las esquinas la agrandan, doble clic copia y clic derecho la borra (sin selección, cierra).
+    // las esquinas y los lados la agrandan, doble clic copia y clic derecho la borra (sin selección, cierra).
     MouseArea {
         id: ma
         anchors.fill: parent
@@ -284,39 +313,49 @@ OverlayWindow {
         property point o
         property rect start
         property int drag: 0                     // 0 nueva, 1 mover, 2 esquina
-        property int cx: 0; property int cy: 0   // esquina tomada
+        property int cx: 0; property int cy: 0   // esquina o lado tomado (-1: ese eje no se mueve)
         function windowAt(x, y) {
             return win.clients.filter(c => x >= c.at[0] && x < c.at[0] + c.size[0] && y >= c.at[1] && y < c.at[1] + c.size[1])
                               .sort((a, b) => (a.size[0] * a.size[1]) - (b.size[0] * b.size[1]))[0]
         }
-        // qué hay bajo el mouse: -1 nada, 0 dentro, 1 esquina ↖↘, 2 esquina ↗↙
+        // qué hay bajo el mouse: -1 nada, 0 dentro, 1 esquina ↖↘, 2 esquina ↗↙, 3 arriba o abajo, 4 un costado
         function part(x, y) {
             if (win.mode !== "region" || !win.hasSel) return -1
             const s = win.sel, g = 14
             const ex = Math.abs(x - s.x) < g ? 0 : Math.abs(x - s.x - s.width) < g ? 1 : -1
             const ey = Math.abs(y - s.y) < g ? 0 : Math.abs(y - s.y - s.height) < g ? 1 : -1
             if (ex >= 0 && ey >= 0) return ex === ey ? 1 : 2
-            return x > s.x && x < s.x + s.width && y > s.y && y < s.y + s.height ? 0 : -1
+            const inX = x > s.x && x < s.x + s.width, inY = y > s.y && y < s.y + s.height
+            // en una selección chica los lados no se comen el centro, que sirve para moverla
+            if (ey >= 0 && inX && s.height > g * 3) return 3
+            if (ex >= 0 && inY && s.width > g * 3) return 4
+            return inX && inY ? 0 : -1
         }
         property int hoverPart: -1
         cursorShape: win.mode === "screen" ? Qt.ArrowCursor
                    : drag === 1 || hoverPart === 0 ? (pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor)
                    : hoverPart === 1 ? Qt.SizeFDiagCursor : hoverPart === 2 ? Qt.SizeBDiagCursor
+                   : hoverPart === 3 ? Qt.SizeVerCursor : hoverPart === 4 ? Qt.SizeHorCursor
                    : win.mode === "window" ? Qt.PointingHandCursor : Qt.CrossCursor
         onPositionChanged: m => {
             win.mx = m.x; win.my = m.y
             if (!pressed) hoverPart = part(m.x, m.y)
             if (win.mode === "window") {
-                const c = windowAt(m.x, m.y)
-                win.hoverClient = c || null
-                win.sel = c ? Qt.rect(c.at[0], c.at[1], c.size[0], c.size[1]) : Qt.rect(0, 0, 0, 0)
+                const c = windowAt(m.x, m.y) ?? null
+                if (c === win.hoverClient) return
+                const to = c ? Qt.rect(c.at[0], c.at[1], c.size[0], c.size[1]) : Qt.rect(0, 0, 0, 0)
+                const travel = c !== null && win.hoverClient !== null && !Prefs.lightMode
+                win.hoverClient = c
+                glide.stop()
+                if (travel) { glide.to = to; glide.start() } else win.sel = to
             } else if (pressed && win.mode === "region") {
                 if (drag === 1) {
                     win.sel = Qt.rect(Math.max(0, Math.min(win.width - start.width, start.x + m.x - o.x)),
                                       Math.max(0, Math.min(win.height - start.height, start.y + m.y - o.y)), start.width, start.height)
                 } else if (drag === 2) {
                     const ax = cx ? start.x : start.x + start.width, ay = cy ? start.y : start.y + start.height
-                    win.sel = Qt.rect(Math.min(ax, m.x), Math.min(ay, m.y), Math.abs(m.x - ax), Math.abs(m.y - ay))
+                    win.sel = Qt.rect(cx < 0 ? start.x : Math.min(ax, m.x), cy < 0 ? start.y : Math.min(ay, m.y),
+                                      cx < 0 ? start.width : Math.abs(m.x - ax), cy < 0 ? start.height : Math.abs(m.y - ay))
                 } else {
                     win.sel = Qt.rect(Math.min(o.x, m.x), Math.min(o.y, m.y), Math.abs(m.x - o.x), Math.abs(m.y - o.y))
                 }
@@ -335,12 +374,12 @@ OverlayWindow {
             if (p === 0) drag = 1
             else if (p > 0) {
                 drag = 2
-                cx = Math.abs(m.x - win.sel.x) < 14 ? 0 : 1
-                cy = Math.abs(m.y - win.sel.y) < 14 ? 0 : 1
+                cx = p === 3 ? -1 : Math.abs(m.x - win.sel.x) < 14 ? 0 : 1
+                cy = p === 4 ? -1 : Math.abs(m.y - win.sel.y) < 14 ? 0 : 1
             } else { drag = 0; win.sel = Qt.rect(m.x, m.y, 0, 0) }
         }
         onReleased: { win.dragging = false; drag = 0; hoverPart = part(win.mx, win.my) }
-        onClicked: m => { if (m.button === Qt.LeftButton && win.mode === "window" && win.hasSel) win.run("copy") }
+        onClicked: m => { if (m.button === Qt.LeftButton && win.mode === "window") win.holdWindow() }
         onDoubleClicked: m => { if (m.button === Qt.LeftButton && win.hasSel) win.run("copy") }
     }
 
@@ -358,12 +397,13 @@ OverlayWindow {
             color: "black"
             clip: true
             border.width: 2; border.color: Theme.accentPurple
-            Image {
-                x: 64 - win.mx * loupe.z4; y: 64 - win.my * loupe.z4
-                width: win.width * loupe.z4; height: win.height * loupe.z4
-                source: loupe.visible ? shot.source : ""
+            // el pedacito de la foto que ya está en pantalla: abrirla otra vez por cada aparición frenaba el mouse
+            ShaderEffectSource {
+                anchors.fill: parent
+                readonly property real side: parent.width / loupe.z4
+                sourceItem: loupe.visible ? shot : null
+                sourceRect: Qt.rect(win.mx - side / 2, win.my - side / 2, side, side)
                 smooth: false
-                cache: true
             }
             Rectangle { x: 63; y: 48; width: 2; height: 32; color: Qt.alpha(Theme.accentPurple, 0.9) }
             Rectangle { x: 48; y: 63; width: 32; height: 2; color: Qt.alpha(Theme.accentPurple, 0.9) }
@@ -377,9 +417,12 @@ OverlayWindow {
         }
     }
 
-    // Ayuda arriba, mientras no hay selección
+    // Ayuda arriba: qué hacer ahora y con qué teclas. Se aparta mientras se arrastra y si la selección llega hasta ahí
     Rectangle {
-        visible: win.ready && !win.hasSel && win.mode === "region"
+        readonly property bool picked: win.hasSel && win.mode !== "window"
+        visible: opacity > 0
+        opacity: win.ready && win.shown && !win.dragging && (!picked || win.mode === "screen" || win.sel.y > y + height + 40) ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
         anchors.horizontalCenter: parent.horizontalCenter
         y: Theme.barMargin + Theme.barHeight + Theme.space4
         width: help.implicitWidth + Theme.space4 * 2; height: 36; radius: 18
@@ -388,9 +431,10 @@ OverlayWindow {
         Row {
             id: help
             anchors.centerIn: parent; spacing: Theme.space3
-            Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "Arrastra para elegir"; color: "white" }
+            Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: parent.parent.picked ? "Listo para capturar" : win.mode === "window" ? "Clic en una ventana" : "Arrastra para elegir"; color: "white" }
             Repeater {
-                model: [{ k: "R", t: "región" }, { k: "V", t: "ventana" }, { k: "P", t: "pantalla" }, { k: "Esc", t: "salir" }]
+                model: help.parent.picked ? [{ k: "Enter", t: "copiar" }, { k: "Ctrl+S", t: "guardar" }, { k: "E", t: "editar" }, { k: "F", t: "fijar" }, { k: "Esc", t: "salir" }]
+                     : [{ k: "R", t: "región" }, { k: "V", t: "ventana" }, { k: "P", t: "pantalla" }, { k: "Esc", t: "salir" }]
                 Row {
                     required property var modelData
                     anchors.verticalCenter: parent.verticalCenter
@@ -409,18 +453,28 @@ OverlayWindow {
         id: bar
         visible: win.ready
         elevated: true
+        // opaca: detrás hay una foto y no el escritorio, así que el blur no llega y el dock se veía a través
+        tint: Theme.isDark ? Qt.rgba(23/255, 28/255, 38/255, 1) : Qt.rgba(244/255, 248/255, 254/255, 1)
         blockInput: true
         radius: Theme.radiusMd + 2
+        // con qué capturar aparece solo cuando hay algo elegido
+        readonly property bool picked: win.hasSel && win.mode !== "window"
+        // pantallas angostas o muy ampliadas: los botones secundarios quedan solo con su ícono
+        readonly property bool tight: win.width < 1360
+        opacity: win.shown ? 1 : 0
+        transform: Translate { y: win.shown || Prefs.lightMode ? 0 : Theme.space6; Behavior on y { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } } }
+        Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
         anchors.horizontalCenter: parent.horizontalCenter
         // bajo la selección; si no cabe, encima; si tampoco, abajo de la pantalla
         readonly property real below: win.sel.y + win.sel.height + Theme.space4
         readonly property real limit: parent.height - height - Theme.space6
-        y: !(win.hasSel && win.mode !== "screen") ? limit
+        y: !(win.hasSel && win.mode === "region") ? limit
            : below <= limit ? below
            : win.sel.y - height - Theme.space4 >= Theme.space6 ? win.sel.y - height - Theme.space4 : limit
         Behavior on y { enabled: !win.dragging; NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
         width: tools.implicitWidth + Theme.space2 * 2
         height: 52
+        Behavior on width { enabled: !Prefs.lightMode; NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
         Row {
             id: tools
             anchors.centerIn: parent
@@ -444,17 +498,23 @@ OverlayWindow {
             }
             Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 28; color: Theme.separator }
             // temporizador y cuentagotas
-            GlassButton { anchors.verticalCenter: parent.verticalCenter; height: 36; radius: Theme.radiusXs + 2; themeIcon: "alarm-symbolic"; text: "3 s"; onClicked: win.delayed(3) }
-            GlassButton { anchors.verticalCenter: parent.verticalCenter; height: 36; radius: Theme.radiusXs + 2; themeIcon: "color-select-symbolic"; text: "Color"; onClicked: win.pickColor() }
-            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 28; color: Theme.separator }
-            GlassButton { anchors.verticalCenter: parent.verticalCenter; height: 36; radius: Theme.radiusXs + 2; themeIcon: "view-grid-symbolic"; text: "QR"; onClicked: win.run("qr") }
-            GlassButton { anchors.verticalCenter: parent.verticalCenter; height: 36; radius: Theme.radiusXs + 2; themeIcon: "format-justify-left-symbolic"; text: "Texto"; onClicked: win.run("ocr") }
-            GlassButton { anchors.verticalCenter: parent.verticalCenter; height: 36; radius: Theme.radiusXs + 2; themeIcon: "document-edit-symbolic"; text: "Editar"; onClicked: win.run("edit") }
-            GlassButton { anchors.verticalCenter: parent.verticalCenter; height: 36; radius: Theme.radiusXs + 2; themeIcon: "view-pin-symbolic"; text: "Fijar"; onClicked: if (win.hasSel) win.pin() }
-            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 28; color: Theme.separator }
-            GlassButton { anchors.verticalCenter: parent.verticalCenter; height: 36; radius: Theme.radiusXs + 2; accent: true; themeIcon: "edit-copy-symbolic"; text: "Copiar"; onClicked: win.run("copy") }
-            GlassButton { anchors.verticalCenter: parent.verticalCenter; height: 36; radius: Theme.radiusXs + 2; themeIcon: "document-save-symbolic"; text: "Guardar"; onClicked: win.run("save") }
+            Tool { themeIcon: "alarm-symbolic"; text: "3 s"; onClicked: win.delayed(3) }
+            Tool { themeIcon: "color-select-symbolic"; label: "Color"; onClicked: win.pickColor() }
+            Rectangle { visible: bar.picked; anchors.verticalCenter: parent.verticalCenter; width: 1; height: 28; color: Theme.separator }
+            Tool { visible: bar.picked; themeIcon: "view-grid-symbolic"; text: "QR"; onClicked: win.run("qr") }
+            Tool { visible: bar.picked; themeIcon: "format-justify-left-symbolic"; label: "Texto"; onClicked: win.run("ocr") }
+            Tool { visible: bar.picked; themeIcon: "document-edit-symbolic"; label: "Editar"; onClicked: win.run("edit") }
+            Tool { visible: bar.picked; themeIcon: "view-pin-symbolic"; label: "Fijar"; onClicked: win.pin() }
+            Rectangle { visible: bar.picked; anchors.verticalCenter: parent.verticalCenter; width: 1; height: 28; color: Theme.separator }
+            Tool { visible: bar.picked; accent: true; themeIcon: "edit-copy-symbolic"; text: "Copiar"; onClicked: win.run("copy") }
+            Tool { visible: bar.picked; themeIcon: "document-save-symbolic"; text: "Guardar"; onClicked: win.run("save") }
             IslandButton { anchors.verticalCenter: parent.verticalCenter; onClicked: Overlays.close(); Icon { name: "close"; size: 14 } }
         }
+    }
+
+    component Tool: GlassButton {
+        text: bar.tight ? "" : label
+        anchors.verticalCenter: parent?.verticalCenter
+        height: 36; radius: Theme.radiusXs + 2
     }
 }
