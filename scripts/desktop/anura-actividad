@@ -114,7 +114,8 @@ def main():
             sys.exit("No existe esa actividad")
         ds = desktops()
         # un escritorio vacío: el primero sin ventanas
-        usados = {w["id"] for w in hypr("workspaces") or [] if w.get("windows", 0) > 0}
+        # el de las ventanas minimizadas no trae número: no cuenta
+        usados = {w.get("id") for w in hypr("workspaces") or [] if w.get("windows", 0) > 0}
         libre = next(n for n in range(1, 100) if n not in usados)
         subprocess.run(["hyprctl", "dispatch", f"hl.dsp.focus({{ workspace = {libre} }})"], capture_output=True)
         if a.get("perfil"):

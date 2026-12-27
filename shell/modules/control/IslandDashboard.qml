@@ -18,7 +18,9 @@ OverlayWindow {
     // «librewolf» → «LibreWolf»: el nombre con que se la conoce, si tiene lanzador
     // nombres de procesos que no le dicen nada a nadie
     readonly property var procNames: ({ "llama-server": "Ribbit", "steamwebhelper": "Steam", "steam": "Steam", "whisper-cli": "Ribbit" })
-    function appName(n) { if (procNames[n]) return procNames[n]; const e = DesktopEntries.heuristicLookup(n); return AppNames.label(e) || n }
+    // el sistema corta los nombres de proceso a 15 letras («gnome-text-edit»): se busca la app cuyo programa empieza así
+    function appName(n) { if (procNames[n]) return procNames[n]
+                          const e = DesktopEntries.heuristicLookup(n) || (n.length === 15 ? DesktopEntries.applications.values.find(d => ((d.command || [])[0] || "").split("/").pop().indexOf(n) === 0) : null); return AppNames.label(e) || n }
     property int armedPid: -1  // app con «¿Cerrar…?» esperando confirmación
     readonly property var tabs: ["Inicio", "Rendimiento", "Widgets"]
     readonly property string userName: Prefs.shownName      // el nombre elegido en Personalizar › Perfil

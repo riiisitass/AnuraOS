@@ -198,11 +198,24 @@ OverlayWindow {
         { name: "Buscar actualizaciones", where: "Anura Store › Actualizaciones", icon: "software-update-available-symbolic", k: "actualizar actualizaciones sistema windows update", run: () => Overlays.app("store", "actualizaciones") },
         { name: "Puntos de restauración", where: "Personalizar › Salud del sistema", icon: "document-revert-symbolic", k: "restaurar sistema punto restauracion volver atras anterior instantanea deshacer", run: () => Overlays.app("personalizar", "salud") },
         { name: "Salud del sistema", where: "Personalizar › Salud del sistema", icon: "dialog-information-symbolic", k: "solucionar problemas diagnostico reparar administrador dispositivos drivers controladores", run: () => Overlays.app("personalizar", "salud") }
-    ].map(a => Object.assign(a, { action: true, id: "accion:" + a.name }))
+    ].concat(activities.map(x => ({ name: "Actividad: " + x.nombre, where: x.apps.map(p => p.nombre).join(", "), icon: "view-app-grid-symbolic", k: "actividad abrir " + x.nombre + " " + norm(x.nombre),
+        run: () => Notifs.run(["anura-actividad", "abrir", x.nombre], null, ["No se pudo abrir «" + x.nombre + "»", "Vuelve a intentarlo", "dialog-warning-symbolic"]) })))
+     .map(a => Object.assign(a, { action: true, id: "accion:" + a.name }))
+    // las Actividades de Personalizar › Escritorio: se leen al buscar, como mucho cada 30 s
+    property var activities: []
+    property double activitiesAt: 0
+    Process {
+        id: actList
+        command: ["anura-actividad", "lista"]
+        stdout: StdioCollector { onStreamFinished: { try { win.activities = JSON.parse(text).filter(x => x.apps.length > 0) } catch (e) { win.activities = [] } } }
+    }
 
     // ── Archivos de la carpeta personal (find, al dejar de escribir) ──
     property var fileHits: []
-    Timer { id: fileSearch; interval: 260; onTriggered: win.findFiles() }
+    Timer { id: fileSearch; interval: 260; onTriggered: {
+        win.findFiles()
+        if (win.query.length > 2 && Date.now() - win.activitiesAt > 30000) { win.activitiesAt = Date.now(); actList.running = true }
+    } }
     // de a una búsqueda: si se siguió escribiendo mientras corría, al terminar se repite con lo último
     function findFiles() {
         if (query.length < 3 || calc || askMode) { fileHits = []; return }

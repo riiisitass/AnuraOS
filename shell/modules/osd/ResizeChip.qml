@@ -16,12 +16,16 @@ Scope {
     readonly property var top: Hyprland.activeToplevel
     property var geo: null          // [x, y, w, h]
     property string key: ""
+    property var seen: ({})         // cuándo se vio activa cada ventana por primera vez
 
     function check() {
         const o = win.top?.lastIpcObject; if (!o || !o.size) return
         const k = (o.address || "") + ":" + o.size[0] + "x" + o.size[1]
         const sameWin = win.key.split(":")[0] === (o.address || "")
-        if (sameWin && k !== win.key) { win.geo = [o.at[0], o.at[1], o.size[0], o.size[1]]; hide.restart() }
+        // recién abierta, una ventana se acomoda sola y mostraba el aviso sin que nadie la tocara
+        const now = Date.now()
+        if (!win.seen[o.address]) win.seen[o.address] = now
+        if (sameWin && k !== win.key && now - win.seen[o.address] > 3000) { win.geo = [o.at[0], o.at[1], o.size[0], o.size[1]]; hide.restart() }
         win.key = k
     }
     Timer {

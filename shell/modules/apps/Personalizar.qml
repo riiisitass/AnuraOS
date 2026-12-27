@@ -554,51 +554,7 @@ AppWindow {
                 width: parent.width; height: visible ? implicitHeight : 0
                 spacing: Theme.space3
                 SectionTitle { title: "Fondo y colores"; sub: "Elige el fondo, el color de acento y el modo." }
-                Item { width: 1; height: Theme.space2 }
-                Label { text: "Color de acento" }
-                Row {
-                    spacing: Theme.space3
-                    Repeater {
-                        model: Theme.accents
-                        Rectangle {
-                            id: sw
-                            required property string modelData
-                            required property int index
-                            readonly property bool sel: !Wallpaper.accentFromWallpaper && Qt.colorEqual(Theme.accentPurple, modelData)
-                            width: 40; height: 40; radius: 20; color: modelData
-                            border.width: sel ? 3 : 0; border.color: Theme.textPrimary
-                            scale: swMa.containsMouse && !sel ? 1.12 : 1
-                            Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutBack } }
-                            // marca de elegido dentro del círculo
-                            Icon { anchors.centerIn: parent; themeName: "object-select-symbolic"; size: 18; visible: sw.sel }
-                            MouseArea { id: swMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Wallpaper.setAccent(sw.modelData) }
-                            KeyArea { name: "Color de acento " + (["zafiro", "cian", "esmeralda", "ámbar", "rojo", "pizarra"][sw.index] ?? ""); role: Accessible.RadioButton; checked: sw.sel; onActivated: Wallpaper.setAccent(sw.modelData) }
-                        }
-                    }
-                    // nombre del acento actual (o «del fondo»)
-                    Txt {
-                        anchors.verticalCenter: parent.verticalCenter; width: 160; elide: Text.ElideRight
-                        color: Theme.textSecondary
-                        readonly property var names: ["Azul zafiro", "Cian", "Verde", "Ámbar", "Rojo", "Gris"]   // en el orden de Theme.accents
-                        text: {
-                            if (Wallpaper.accentFromWallpaper) return "Tomado del fondo"
-                            const i = Theme.accents.findIndex(c => Qt.colorEqual(c, Theme.accentPurple))
-                            return i >= 0 && i < names.length ? names[i] : ""
-                        }
-                    }
-                }
-                ToggleRow { title: "Colores del fondo"; sub: "El acento sigue al fondo de pantalla"; checked: Wallpaper.accentFromWallpaper; onToggled: on => Wallpaper.setAccentFromWallpaper(on) }
-                ToggleRow { title: "Modo oscuro"; sub: "Descansa la vista de noche"; checked: Theme.isDark; onToggled: on => ThemeFade.set(on) }
                 Label { text: "Fondo de pantalla" }
-                Row {
-                    spacing: Theme.space2
-                    Txt { anchors.verticalCenter: parent.verticalCenter; width: 150; text: "Cambiar solo cada"; color: Theme.textSecondary; elide: Text.ElideRight }
-                    Repeater {
-                        model: [[0, "Nunca"], [15, "15 min"], [30, "30 min"], [60, "1 hora"], [1440, "1 día"]]
-                        GlassButton { required property var modelData; text: modelData[1]; accent: Prefs.wallRotate === modelData[0]; onClicked: Prefs.set("wallRotate", modelData[0]) }
-                    }
-                    GlassButton { themeIcon: "media-skip-forward-symbolic"; text: "Siguiente"; onClicked: Wallpaper.next() }
-                }
                 // qué mostrar, dónde se guardan y volver a buscar
                 Flow {
                     id: wpTabs
@@ -610,14 +566,15 @@ AppWindow {
                     // fotos nuevas en la carpeta: aparecen solas mientras se mira esta página
                     Timer { interval: 3000; repeat: true; triggeredOnStart: true; running: win.visible && win.page === "fondo"; onTriggered: Wallpaper.rescan() }
                     Repeater {
-                        model: [["todos", "Todos"], ["imagenes", "Imágenes"], ["animados", "Animados"]]
+                        model: [["todos", "Todos"], ["imagenes", "Imágenes"], ["animados", "Videos"]]
                         GlassButton { required property var modelData; text: modelData[1]; accent: wpTabs.kind === modelData[0]; onClicked: wpTabs.kind = modelData[0] }
                     }
                     Item { width: Theme.space3; height: 1 }
                     GlassButton { themeIcon: "folder-pictures-symbolic"; text: "Elegir imagen…"; onClicked: Wallpaper.choose(false) }
                     GlassButton { themeIcon: "folder-open-symbolic"; text: "Abrir carpeta"
                         onClicked: Quickshell.execDetached(["sh", "-c", 'd="$HOME/Imágenes/Fondos"; [ "$1" = animados ] && { v=$(xdg-user-dir VIDEOS 2>/dev/null); [ -d "$v" ] && [ "$v" != "$HOME" ] && d="$v/Fondos"; }; mkdir -p "$d"; exec thunar "$d"', "abrir", wpTabs.kind]) }
-                    GlassButton { themeIcon: "view-refresh-symbolic"; text: VideoWall.scanning ? "Buscando…" : "Actualizar"; onClicked: { Wallpaper.rescan(); VideoWall.rescan() } }
+                    // las imágenes nuevas aparecen solas; los videos hay que buscarlos
+                    GlassButton { visible: wpTabs.kind === "animados"; themeIcon: "view-refresh-symbolic"; text: VideoWall.scanning ? "Buscando…" : "Actualizar"; onClicked: { Wallpaper.rescan(); VideoWall.rescan() } }
                 }
                 Txt {
                     visible: wpTabs.kind === "animados" && VideoWall.list.length === 0 && !VideoWall.scanning
@@ -672,10 +629,19 @@ AppWindow {
                         }
                     }
                 }
-                GlassButton { themeIcon: "folder-pictures-symbolic"; text: "Abrir el selector en carrusel"; onClicked: { win.visible = false; Overlays.open("wallpapers") } }
+                Row {
+                    spacing: Theme.space2
+                    Txt { anchors.verticalCenter: parent.verticalCenter; width: 150; text: "Cambiar solo"; color: Theme.textSecondary; elide: Text.ElideRight }
+                    Repeater {
+                        model: [[0, "Nunca"], [15, "Cada 15 min"], [30, "30 min"], [60, "1 hora"], [1440, "1 día"]]
+                        GlassButton { required property var modelData; text: modelData[1]; accent: Prefs.wallRotate === modelData[0]; onClicked: Prefs.set("wallRotate", modelData[0]) }
+                    }
+                    GlassButton { themeIcon: "media-skip-forward-symbolic"; text: "Siguiente"; onClicked: Wallpaper.next() }
+                }
                 // fondo animado (services/VideoWall.qml): se elige en Archivos con clic derecho en el video
                 Row {
                     spacing: Theme.space2
+                    GlassButton { themeIcon: "folder-pictures-symbolic"; text: "Ver en grande y elegir"; onClicked: { win.visible = false; Overlays.open("wallpapers") } }
                     GlassButton {
                         themeIcon: "video-x-generic-symbolic"; text: "Elegir video…"
                         onClicked: Wallpaper.choose(true)
@@ -688,6 +654,41 @@ AppWindow {
                         : VideoWall.video !== "" ? "Fondo animado: " + VideoWall.video.replace(/^.*\//, "") + (VideoWall.shouldPause ? " · en pausa" : "")
                         : "En Archivos, clic derecho en un video .mp4 o .webm › «Usar como fondo animado». Va sin sonido, en bucle, y se pausa al jugar o con una ventana a pantalla completa."
                 }
+                Item { width: 1; height: Theme.space2 }
+                Label { text: "Color de acento" }
+                Row {
+                    spacing: Theme.space3
+                    Repeater {
+                        model: Theme.accents
+                        Rectangle {
+                            id: sw
+                            required property string modelData
+                            required property int index
+                            readonly property bool sel: !Wallpaper.accentFromWallpaper && Qt.colorEqual(Theme.accentPurple, modelData)
+                            width: 40; height: 40; radius: 20; color: modelData
+                            border.width: sel ? 3 : 0; border.color: Theme.textPrimary
+                            scale: swMa.containsMouse && !sel ? 1.12 : 1
+                            Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutBack } }
+                            // marca de elegido dentro del círculo
+                            Icon { anchors.centerIn: parent; themeName: "object-select-symbolic"; size: 18; visible: sw.sel }
+                            MouseArea { id: swMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Wallpaper.setAccent(sw.modelData) }
+                            KeyArea { name: "Color de acento " + (["zafiro", "cian", "esmeralda", "ámbar", "rojo", "pizarra"][sw.index] ?? ""); role: Accessible.RadioButton; checked: sw.sel; onActivated: Wallpaper.setAccent(sw.modelData) }
+                        }
+                    }
+                    // nombre del acento actual (o «del fondo»)
+                    Txt {
+                        anchors.verticalCenter: parent.verticalCenter; width: 160; elide: Text.ElideRight
+                        color: Theme.textSecondary
+                        readonly property var names: ["Azul zafiro", "Cian", "Verde", "Ámbar", "Rojo", "Gris"]   // en el orden de Theme.accents
+                        text: {
+                            if (Wallpaper.accentFromWallpaper) return "Tomado del fondo"
+                            const i = Theme.accents.findIndex(c => Qt.colorEqual(c, Theme.accentPurple))
+                            return i >= 0 && i < names.length ? names[i] : ""
+                        }
+                    }
+                }
+                ToggleRow { title: "Colores del fondo"; sub: "El acento sigue al fondo de pantalla"; checked: Wallpaper.accentFromWallpaper; onToggled: on => Wallpaper.setAccentFromWallpaper(on) }
+                ToggleRow { title: "Modo oscuro"; sub: "Descansa la vista de noche"; checked: Theme.isDark; onToggled: on => ThemeFade.set(on) }
                 // Fusión Anura: la onda «Gota de Cristal» y el agua del bloqueo
                 Label { text: "Animación del fondo" }
                 ToggleRow { title: "Animación al desbloquear"; sub: "Una onda abre el escritorio al desbloquear y al iniciar la sesión"; checked: Prefs.unlockAnim; onToggled: on => Prefs.set("unlockAnim", on) }
@@ -1385,7 +1386,7 @@ AppWindow {
                                     onClicked: { if (acts.confirmDel !== actRow.modelData.nombre) { acts.confirmDel = actRow.modelData.nombre; return }
                                                  acts.confirmDel = ""; actRun.command = ["anura-actividad", "borrar", actRow.modelData.nombre]; actRun.running = true } }
                                 GlassButton { text: "Abrir"; primary: true; enabled: actRow.modelData.apps.length > 0
-                                    onClicked: { Quickshell.execDetached(["anura-actividad", "abrir", actRow.modelData.nombre]); Overlays.close() } }
+                                    onClicked: { Notifs.run(["anura-actividad", "abrir", actRow.modelData.nombre], null, ["No se pudo abrir «" + actRow.modelData.nombre + "»", "Vuelve a intentarlo", "dialog-warning-symbolic"]); Overlays.close() } }
                             }
                         }
                     }
