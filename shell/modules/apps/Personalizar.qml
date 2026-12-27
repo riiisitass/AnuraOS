@@ -126,7 +126,7 @@ AppWindow {
     readonly property var index: [
         ["Color de acento", "fondo", "color acento azul tema"], ["Modo oscuro", "fondo", "oscuro claro noche dia tema"], ["Fondo de pantalla", "fondo", "wallpaper imagen foto video animado"],
         ["Animación al desbloquear", "fondo", "onda fusion bloqueo"], ["Efecto agua en el bloqueo", "fondo", "brisa agua lago"],
-        ["Desenfoque por superficie", "estilos", "blur cristal vidrio transparencia"], ["Modo Ligero", "estilos", "rendimiento lento ram gpu blur"], ["Distribución de widgets", "estilos", "widgets"],
+        ["Transparencia", "estilos", "cristal vidrio sutil solido translucido"], ["Blur", "estilos", "desenfoque difuminado borroso cristal vidrio"], ["Modo Ligero", "estilos", "rendimiento lento ram gpu blur"], ["Distribución de widgets", "estilos", "widgets"],
         ["Nombre para mostrar", "perfil", "usuario nombre foto avatar"], ["Perfil de uso", "perfil", "trabajo juegos estudio"],
         ["Redondeo de esquinas", "ventanas", "bordes redondas"], ["Botones a la derecha", "ventanas", "cerrar minimizar maximizar izquierda mac"], ["Ventanas en mosaico", "ventanas", "tiling cuadricula"], ["Cerrar la terminal al terminar", "ventanas", "terminal comandos"],
         ["Reloj", "bloqueo", "hora letra tipografia fuente bloqueo"], ["Efecto profundidad", "bloqueo", "hora detras personaje anime fondo recorte"], ["Bloquear tras inactividad", "bloqueo", "suspender apagar pantalla tiempo contraseña"], ["Notificaciones en el bloqueo", "bloqueo", "avisos privacidad mensajes"],
@@ -471,14 +471,14 @@ AppWindow {
                     id: estL
                     width: parent.width * 0.52 - Theme.space6
                     spacing: Theme.space3
-                    SectionTitle { title: "Estilos y Cristal"; sub: "Ajusta el material, el desenfoque y la distribución de tu escritorio." }
+                    SectionTitle { title: "Estilos"; sub: "Transparencia, blur y dónde van los widgets." }
                     Item { width: 1; height: Theme.space4 }
-                    Label { id: perfilLbl; text: "Perfil de cristal" }
+                    Label { id: perfilLbl; text: "Transparencia" }
                     Row {
                         spacing: Theme.space3
                         readonly property real cw: (estL.width - spacing * 2) / 3
                         Repeater {
-                            model: [["sutil", "Sutil", "Deja ver más el fondo", 0.5], ["liquid", "Equilibrado", "Translúcido, recomendado", 0.75], ["solido", "Sólido", "Opaco, sin transparencia", 1.0]]
+                            model: [["sutil", "Sutil", "Deja ver más el fondo", 0.5], ["liquid", "Equilibrado", "La recomendada", 0.75], ["solido", "Sólido", "Opaco, sin transparencia", 1.0]]
                             Option {
                                 required property var modelData
                                 width: parent.cw; height: 164
@@ -509,7 +509,7 @@ AppWindow {
                             }
                         }
                     }
-                    Label { text: "Desenfoque por superficie" }
+                    Label { text: "Blur" }
                     Column {
                         width: parent.width; spacing: 2
                         ToggleRow { title: "Ventanas"; sub: "Blur tras ventanas y diálogos"; checked: Prefs.blurWindows; onToggled: on => Prefs.set("blurWindows", on) }
@@ -606,7 +606,7 @@ AppWindow {
                     }
                 }
                 ToggleRow { title: "Colores del fondo"; sub: "El acento sigue al fondo de pantalla"; checked: Wallpaper.accentFromWallpaper; onToggled: on => Wallpaper.setAccentFromWallpaper(on) }
-                ToggleRow { title: "Modo oscuro"; sub: "Tonal Translúcido oscuro o claro"; checked: Theme.isDark; onToggled: on => ThemeFade.set(on) }
+                ToggleRow { title: "Modo oscuro"; sub: "Descansa la vista de noche"; checked: Theme.isDark; onToggled: on => ThemeFade.set(on) }
                 Label { text: "Fondo de pantalla" }
                 Row {
                     spacing: Theme.space2
@@ -755,7 +755,7 @@ AppWindow {
                     columns: width < 860 ? 2 : 4; spacing: Theme.space3; width: parent.width      // en cuatro, el nombre del fondo salía cortado
                     readonly property real cw: (width - spacing * (columns - 1)) / columns
                     Repeater {
-                        model: [["Fondo", Wallpaper.prettyName(Wallpaper.source), "fondo"], ["Cristal", Prefs.glass === "solido" ? "Sólido" : (Prefs.glass === "sutil" || Prefs.glass === "intenso") ? "Sutil" : "Equilibrado", "estilos"],
+                        model: [["Fondo", Wallpaper.prettyName(Wallpaper.source), "fondo"], ["Transparencia", Prefs.glass === "solido" ? "Sólido" : (Prefs.glass === "sutil" || Prefs.glass === "intenso") ? "Sutil" : "Equilibrado", "estilos"],
                                 ["Modo", Theme.isDark ? "Oscuro" : "Claro", "fondo"], ["Widgets", Desk.widgets.length === 0 ? "Ninguno en el escritorio" : Desk.widgets.length === 1 ? "1 en el escritorio" : Desk.widgets.length + " en el escritorio", "widgets"]]
                         Rectangle {
                             required property var modelData
@@ -771,7 +771,7 @@ AppWindow {
                                 color: cardMa.containsMouse ? Theme.accentPurple : Theme.hoverTint
                                 Behavior on color { ColorAnimation { duration: Motion.fast } }
                                 Icon { anchors.centerIn: parent; size: 18
-                                       themeName: ({ "Fondo": "preferences-desktop-wallpaper-symbolic", "Cristal": "applications-graphics-symbolic", "Modo": Theme.isDark ? "weather-clear-night-symbolic" : "weather-clear-symbolic", "Widgets": "view-grid-symbolic" })[modelData[0]] }
+                                       themeName: ({ "Fondo": "preferences-desktop-wallpaper-symbolic", "Transparencia": "applications-graphics-symbolic", "Modo": Theme.isDark ? "weather-clear-night-symbolic" : "weather-clear-symbolic", "Widgets": "view-grid-symbolic" })[modelData[0]] }
                             }
                             Icon {
                                 anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
@@ -1714,7 +1714,7 @@ AppWindow {
                     spacing: Theme.space2
                     GlassButton { themeIcon: "edit-clear-all-symbolic"; enabled: Notifs.count > 0; opacity: enabled ? 1 : 0.45
                         text: Notifs.count === 1 ? "Borrar la notificación" : Notifs.count > 0 ? "Borrar las " + Notifs.count + " notificaciones" : "No hay notificaciones guardadas"; onClicked: { Notifs.clearAll(); Notifs.toast("Notificaciones borradas", "El Centro de Control quedó vacío", "edit-clear-all-symbolic") } }
-                    GlassButton { themeIcon: "preferences-system-notifications-symbolic"; text: "Probar un aviso"; onClicked: Notifs.toast("Así se ven los avisos", "Tonal Translúcido bajo la barra superior", "preferences-system-notifications-symbolic") }
+                    GlassButton { themeIcon: "preferences-system-notifications-symbolic"; text: "Probar un aviso"; onClicked: Notifs.toast("Así se ven los avisos", "Aparecen aquí, bajo la barra de arriba", "preferences-system-notifications-symbolic") }
                 }
 
                 // Tu celular: KDE Connect no viene en la ISO; se instala (unos 26 MB) y arranca solo si lo activas
@@ -3149,7 +3149,7 @@ AppWindow {
                 QtObject {
                     id: sysinfo
                     property string kernel: "Linux"
-                    property string hypr: "Hyprland · Tonal Translúcido"
+                    property string hypr: "Hyprland"
                     property string cpu: "…"
                     property string gpu: "…"
                     property string ram: "…"
@@ -3165,7 +3165,7 @@ AppWindow {
                         onStreamFinished: {
                             const l = text.split("\n")
                             sysinfo.kernel = "Linux " + (l[0] || "").replace(/-/, " · ")
-                            sysinfo.hypr = "Hyprland " + (l[1] ? l[1] + " " : "") + "· Tonal Translúcido"
+                            sysinfo.hypr = "Hyprland " + (l[1] || "")
                             const cpu = (l[3] || "").replace(/\((R|TM)\)/g, "").replace(/ CPU| Processor|\s+\d+-Core| with Radeon.*| w\/ Radeon.*/g, "").replace(/\s+/g, " ").trim()
                             sysinfo.cpu = cpu ? cpu + " · " + (l[4] || "?") + " hilos" : "Desconocido"
                             // con dos gráficas (portátil híbrido) se muestran las dos
@@ -3186,7 +3186,7 @@ AppWindow {
                 spacing: Theme.space6
                 Item {
                     width: parent.width; height: preTitle.height
-                    SectionTitle { id: preTitle; width: parent.width - 220; title: "Presets"; sub: "Fondo, acento, modo y cristal en un clic. «Probar» se revierte solo al cerrar Personalizar." }
+                    SectionTitle { id: preTitle; width: parent.width - 220; title: "Presets"; sub: "Fondo, color, modo y transparencia en un clic. «Probar» se revierte solo al cerrar Personalizar." }
                     Rectangle {
                         anchors.right: parent.right
                         width: sp.implicitWidth + 64; height: 44; radius: Theme.radiusMd
@@ -3237,7 +3237,7 @@ AppWindow {
                                     }
                                     Chip { label: "Acento"; dot: modelData.accent }
                                     Chip { label: modelData.dark ? "Oscuro" : "Claro"; icon: modelData.dark ? "weather-clear-night-symbolic" : "weather-clear-symbolic" }
-                                    Chip { label: modelData.glass === "solido" ? "Sólido" : (modelData.glass === "intenso" || modelData.glass === "sutil") ? "Cristal sutil" : "Tonal Translúcido"; icon: "applications-graphics-symbolic" }
+                                    Chip { label: modelData.glass === "solido" ? "Sólido" : (modelData.glass === "intenso" || modelData.glass === "sutil") ? "Sutil" : "Equilibrado"; icon: "applications-graphics-symbolic" }
                                 }
                             }
                             Row {

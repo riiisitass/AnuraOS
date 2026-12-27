@@ -32,7 +32,7 @@ Presentation {
         }
     }
 
-    Card { title: "Tonal Translúcido"; body: "Islas, dock y paneles en planos de color sobre cristal real, que toman el tono de tu fondo y de tu acento."; glyph: "" }
+    Card { title: "Tu estilo"; body: "Elige el fondo, el color y la transparencia. La barra, el dock y los paneles se adaptan solos."; glyph: "" }
     Card { title: "Ribbit AI, en tu equipo"; body: "Pregúntale lo que necesites con Super + A. Corre en local con Ollama: tus datos no salen de tu PC."; glyph: "✦" }
     Card { title: "Listo para jugar"; body: "Steam, Heroic, Lutris y el Modo Juego a un toque desde el Centro de Control."; glyph: "▶" }
     Card { title: "Anura Store"; body: "Instala apps de los repositorios y de Flathub desde un solo lugar."; glyph: "⬇" }
