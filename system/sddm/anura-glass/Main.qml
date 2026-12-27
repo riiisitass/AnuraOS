@@ -217,7 +217,8 @@ Rectangle {
             Loose {
                 anchors.horizontalCenter: parent.horizontalCenter
                 size: 20; weight: Font.DemiBold
-                text: root.userReal || (root.userLogin.charAt(0).toUpperCase() + root.userLogin.slice(1))
+                readonly property string who: root.userReal || root.userLogin
+                text: who.charAt(0).toUpperCase() + who.slice(1)
             }
         }
 
@@ -244,12 +245,47 @@ Rectangle {
                 anchors { left: parent.left; leftMargin: 46; right: go.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
                 echoMode: TextInput.Password; passwordCharacter: "●"; passwordMaskDelay: 0
                 readOnly: root.checking
-                color: root.text1; font.family: root.font; font.pixelSize: 14; font.letterSpacing: text ? 3 : 0
+                // los puntos los dibuja `dots`, animados como en el bloqueo
+                color: "transparent"; selectionColor: "transparent"; selectedTextColor: "transparent"
+                font.family: root.font; font.pixelSize: 14; font.letterSpacing: 3
+                onLengthChanged: dots.sync()
                 focus: true; clip: true
                 onTextEdited: root.failed = false
-                cursorDelegate: Rectangle { width: 2; radius: 1; color: root.accent; visible: pass.cursorVisible }
+                cursorDelegate: Item {}
                 Keys.onPressed: e => { if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { root.enter(); e.accepted = true } else if (e.key === Qt.Key_Escape) { text = ""; e.accepted = true } }
-                Label { x: 6; anchors.verticalCenter: parent.verticalCenter; visible: pass.text === ""; text: "Escribe tu contraseña"; color: root.text2; font.pixelSize: 14; font.letterSpacing: 0 }
+                Label { x: 0; anchors.verticalCenter: parent.verticalCenter; visible: pass.text === ""; text: "Escribe tu contraseña"; color: root.text2; font.pixelSize: 14; font.letterSpacing: 0 }
+            }
+            Item {
+                id: dots
+                anchors { left: pass.left; right: pass.right; top: parent.top; bottom: parent.bottom }
+                clip: true
+                readonly property int step: 14
+                function sync() { while (keys.count < pass.length) keys.append({ n: 0 }); if (keys.count > pass.length) keys.remove(pass.length, keys.count - pass.length) }
+                ListModel { id: keys }
+                Row {
+                    id: drow
+                    anchors.verticalCenter: parent.verticalCenter
+                    x: Math.min(0, dots.width - 4 - (pass.cursorPosition + 1) * dots.step)
+                    Repeater {
+                        model: keys
+                        Item {
+                            id: dot
+                            required property int index
+                            width: dots.step; height: 16
+                            Rectangle {
+                                anchors.centerIn: parent; width: 8; height: 8; radius: 4
+                                color: dot.index >= pass.selectionStart && dot.index < pass.selectionEnd ? root.accent : root.text1
+                                opacity: root.checking ? 0.5 : 1
+                                NumberAnimation on scale { from: 0.2; to: 1; duration: 220; easing.type: Easing.OutBack }
+                            }
+                        }
+                    }
+                }
+                Rectangle {
+                    visible: pass.activeFocus && !pass.readOnly && pass.length > 0
+                    x: drow.x + pass.cursorPosition * dots.step + 1; anchors.verticalCenter: parent.verticalCenter
+                    width: 2; height: 18; radius: 1; color: root.accent
+                }
             }
             // se enciende cuando hay algo escrito, como en el bloqueo
             Rectangle {
@@ -269,13 +305,20 @@ Rectangle {
             readonly property string note: root.failed ? root.locked || "Contraseña incorrecta. Inténtalo de nuevo" : keyboard.capsLock ? "Bloq Mayús está activado" : ""
             anchors { horizontalCenter: parent.horizontalCenter; top: pill.bottom; topMargin: 10 }
             width: 1; height: 28
-            Loose { visible: parent.note === ""; anchors.centerIn: parent; text: root.checking ? "Iniciando sesión…" : "Pulsa Enter para iniciar sesión"; size: 13; alpha: 0.9 }
+            id: help
+            // el aviso y la ayuda se cruzan en vez de cambiar de golpe; el último aviso se queda escrito mientras se va
+            property string last: ""
+            property bool bad: false
+            onNoteChanged: if (note) { last = note; bad = root.failed }
+            property real noteT: note !== "" ? 1 : 0
+            Behavior on noteT { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+            Loose { visible: help.noteT < 1; opacity: 1 - help.noteT; anchors.centerIn: parent; text: root.checking ? "Iniciando sesión…" : "Pulsa Enter para iniciar sesión"; size: 13; alpha: 0.9 }
             Rectangle {
-                visible: parent.note !== ""
-                anchors.centerIn: parent
+                visible: help.noteT > 0; opacity: help.noteT
+                anchors.centerIn: parent; anchors.verticalCenterOffset: -6 * (1 - help.noteT)
                 width: nl.implicitWidth + 24; height: 26; radius: 13
-                color: root.failed ? "#B3261E" : root.day ? Qt.rgba(244/255, 248/255, 254/255, 0.94) : Qt.rgba(23/255, 28/255, 38/255, 0.94)
-                Label { id: nl; anchors.centerIn: parent; text: parent.parent.note; font.pixelSize: 12; font.weight: Font.Medium; color: root.failed ? "white" : root.text1 }
+                color: help.bad ? "#B3261E" : root.day ? Qt.rgba(244/255, 248/255, 254/255, 0.94) : Qt.rgba(23/255, 28/255, 38/255, 0.94)
+                Label { id: nl; anchors.centerIn: parent; text: help.last; font.pixelSize: 12; font.weight: Font.Medium; color: help.bad ? "white" : root.text1 }
             }
         }
 

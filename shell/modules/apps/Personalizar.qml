@@ -768,15 +768,17 @@ AppWindow {
                 SectionTitle { title: "Perfil"; sub: "Tu nombre y tu imagen en la sesión." }
                 Row {
                     spacing: Theme.space4
-                    Rectangle {
-                        width: 96; height: 96; radius: 48
-                        gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Theme.accentPurple } }
-                        AnuraLogo { anchors.centerIn: parent; size: 56; onAccent: true }
-                    }
+                    UserFace { size: 96 }
                     Column {
                         anchors.verticalCenter: parent.verticalCenter
                         Txt { width: Math.min(implicitWidth, 420); text: Prefs.shownName; font.pixelSize: Theme.titleSize; font.weight: Font.Bold }
                         Txt { width: implicitWidth; text: "AnuraOS · Arch Linux"; color: Theme.textSecondary }
+                        Item { width: 1; height: Theme.space2 }
+                        Row {
+                            spacing: Theme.space2
+                            GlassButton { themeIcon: "folder-pictures-symbolic"; text: Profile.photo ? "Cambiar foto…" : "Elegir foto…"; onClicked: Profile.choose() }
+                            GlassButton { visible: Profile.photo !== ""; text: "Quitar"; onClicked: Profile.clear() }
+                        }
                     }
                 }
                 Label { text: "Nombre para mostrar" }

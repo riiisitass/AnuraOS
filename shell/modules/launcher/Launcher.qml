@@ -850,16 +850,7 @@ OverlayWindow {
             anchors.bottom: parent.bottom
             anchors.bottomMargin: card.pad
 
-            Rectangle {
-                id: avatar
-                anchors.verticalCenter: parent.verticalCenter
-                width: 36; height: 36; radius: 18
-                color: Theme.tonalContainer
-                AnuraLogo {
-                    anchors.centerIn: parent
-                    size: 22
-                }
-            }
+            UserFace { id: avatar; anchors.verticalCenter: parent.verticalCenter }
             Column {
                 anchors { left: avatar.right; leftMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                 width: 200
