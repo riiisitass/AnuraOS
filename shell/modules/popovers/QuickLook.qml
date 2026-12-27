@@ -2,6 +2,7 @@ import QtQuick
 import QtMultimedia
 import Quickshell
 import Quickshell.Io
+import Quickshell.Widgets
 import "../../theme"
 import "../../components"
 import "../../services"
@@ -27,6 +28,7 @@ OverlayWindow {
         stdout: StdioCollector { onStreamFinished: win.locked = text.trim() === "True" }
     }
     property string info: ""        // tamaño · fecha (o elementos, en carpetas)
+    property string dims: ""        // «1920 × 1080» en las fotos
     property string textBody: ""
     property string pdfPng: ""
     property int pdfPage: 1
@@ -36,6 +38,16 @@ OverlayWindow {
     readonly property var office: /wordprocessingml/.test(mime) ? ["word/document.xml", /<\/w:p>/g] : /presentationml/.test(mime) ? ["ppt/slides/slide*.xml", /<\/a:p>/g]
         : /opendocument\.(text|presentation)$/.test(mime) ? ["content.xml", /<\/text:(p|h)>/g] : null
     property int total: 0
+    // el video toma su forma: los del celular, en vertical, ya no quedan en una franja al medio
+    readonly property real videoAr: video.sourceRect.height > 0 ? video.sourceRect.width / video.sourceRect.height : 16 / 9
+    // qué es, en palabras; el ícono es el mismo del escritorio
+    readonly property string kindName: {
+        const e = fileName.indexOf(".") > 0 ? fileName.replace(/^.*\./, "").toLowerCase() : ""
+        return kind === "" ? "" : kind === "folder" ? "Carpeta" : kind === "image" ? "Imagen" : kind === "pdf" ? "PDF" : kind === "audio" ? "Audio" : kind === "video" ? "Video" : kind === "zip" ? "Comprimido"
+             : /^(docx?|odt)$/.test(e) ? "Documento" : /^(pptx?|odp)$/.test(e) ? "Presentación" : /^(xlsx?|ods|csv)$/.test(e) ? "Hoja de cálculo"
+             : kind === "text" ? (lang !== "" ? "Código" : "Texto") : "Archivo"
+    }
+    readonly property string kindIcon: kind === "folder" ? "folder" : iconOf(fileName)
     // los demás archivos de la misma carpeta, en el orden de Archivos
     property var around: []
     readonly property int at: around.indexOf(fileName)
@@ -45,15 +57,20 @@ OverlayWindow {
         lua: "lua", sql: "sql", toml: "sh", yaml: "sh", yml: "sh", conf: "sh", ini: "sh" })[fileName.replace(/^.*\./, "").toLowerCase()] ?? (/shellscript/.test(mime) ? "sh" : /python/.test(mime) ? "py" : "")
     readonly property string pdfOut: Quickshell.env("XDG_RUNTIME_DIR") + "/anura-vista"
 
-    onOpenChanged: { if (open) { around = []; load(); siblings.running = true } else player.stop() }
+    onOpenChanged: { if (open) { around = []; trail = []; load(); siblings.running = true } else player.stop() }
     onPathChanged: if (open) Qt.callLater(load)      // después de que las órdenes tomen la ruta nueva
     function load() {
         if (!path) return
         player.stop(); player.source = ""
-        kind = ""; mime = ""; info = ""; textBody = ""; pdfPng = ""; pdfPage = 1; pdfPages = 1; inside = []; total = 0
+        kind = ""; mime = ""; info = ""; dims = ""; textBody = ""; pdfPng = ""; pdfPage = 1; pdfPages = 1; inside = []; total = 0
         if (probe.running) probe.again = true
         else probe.running = true
     }
+    // dentro de una carpeta: cambia de sitio, así que los vecinos son otros
+    property var trail: []          // carpetas por las que se entró: Retroceso vuelve
+    function goTo(p) { around = []; Overlays.lookPath = p; Qt.callLater(() => siblings.running = true) }
+    function back() { const p = trail[trail.length - 1]; trail = trail.slice(0, -1); if (p) goTo(p) }
+    function enter(name) { trail = trail.concat([path]); goTo(path.replace(/\/+$/, "") + "/" + name) }
     function step(d) {
         const n = at + d
         if (at >= 0 && n >= 0 && n < around.length) Overlays.lookPath = path.replace(/[^\/]*\/?$/, "") + around[n]
@@ -70,6 +87,7 @@ OverlayWindow {
     function openWith() { Overlays.close(); Quickshell.execDetached(["xdg-open", path]) }
     onKeyPressed: event => {
         if (event.key === Qt.Key_Space) { Overlays.close(); event.accepted = true }
+        else if (event.key === Qt.Key_Backspace && trail.length) { back(); event.accepted = true }
         else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { openWith(); event.accepted = true }
         else if (kind === "pdf" && [Qt.Key_Left, Qt.Key_Up, Qt.Key_PageUp].includes(event.key)) { turn(-1); event.accepted = true }
         else if (kind === "pdf" && [Qt.Key_Right, Qt.Key_Down, Qt.Key_PageDown].includes(event.key)) { turn(1); event.accepted = true }
@@ -109,6 +127,7 @@ OverlayWindow {
                          : "other"
                 win.info = (win.kind === "folder" ? (n === 1 ? "1 elemento" : n + " elementos") : win.human(n)) + (l[2] ? " · " + l[2] : "")
                 if (win.kind === "folder") { win.total = n; win.inside = l.slice(3).map(x => [x[0] === "d", x.slice(1)]) }
+                if (win.kind === "image") measure.running = true
                 if (win.kind === "text") reader.running = true
                 else if (win.kind === "zip") lister.running = true
                 else if (win.kind === "pdf") pdf.draw()
@@ -121,6 +140,14 @@ OverlayWindow {
         return /^(png|jpe?g|webp|gif|svg|bmp|avif)$/.test(e) ? "image-x-generic" : /^(mp4|mkv|webm|mov|avi)$/.test(e) ? "video-x-generic" : /^(mp3|ogg|flac|wav|m4a|opus)$/.test(e) ? "audio-x-generic"
              : e === "pdf" ? "application-pdf" : /^(zip|rar|7z|gz|xz|zst|tar)$/.test(e) ? "package-x-generic" : /^(xlsx?|ods|csv)$/.test(e) ? "x-office-spreadsheet"
              : /^(pptx?|odp)$/.test(e) ? "x-office-presentation" : /^(docx?|odt)$/.test(e) ? "x-office-document" : "text-x-generic"
+    }
+    Process {
+        id: measure
+        property string of: ""
+        onStarted: of = win.path
+        command: ["file", "-b", "--", win.path]
+        // «…, 1920x1080, …»: la última medida, porque antes puede venir la densidad («72x72»)
+        stdout: StdioCollector { onStreamFinished: { const m = text.match(/\b\d{1,5} ?x ?\d{1,5}\b/g); if (m && measure.of === win.path) win.dims = m[m.length - 1].replace(/ ?x ?/, " × ") } }
     }
     function human(b) {
         if (b < 1000) return b === 1 ? "1 byte" : b + " bytes"       // como en Archivos: kB de 1000
@@ -204,7 +231,7 @@ OverlayWindow {
         // fotos y PDF: la tarjeta toma la forma de la imagen (sin franjas vacías a los lados)
         readonly property real maxStageH: win.height - win.topZone - win.bottomZone - 48 - footer.height - Theme.space4 * 3
         readonly property real ar: win.kind === "image" && img.implicitHeight > 0 ? img.implicitWidth / img.implicitHeight
-                                 : win.kind === "pdf" && page.implicitHeight > 0 ? page.implicitWidth / page.implicitHeight : win.kind === "video" ? 16 / 9 : 0
+                                 : win.kind === "pdf" && page.implicitHeight > 0 ? page.implicitWidth / page.implicitHeight : win.kind === "video" ? win.videoAr : 0
         width: Math.min(win.width - 160,
                         ar > 0 ? Math.max(640, Math.min(960, maxStageH * ar + Theme.space4 * 2))
                         : win.kind === "image" || win.kind === "video" || win.kind === "pdf" ? 960 : win.kind === "text" ? 820 : 640)
@@ -226,10 +253,12 @@ OverlayWindow {
             x: Theme.space4; y: Theme.space4
             width: parent.width - Theme.space4 * 2
             readonly property real maxH: card.maxStageH
+            readonly property bool brief: win.kind === "text" && body.prose && win.textBody.length > 0 && win.textBody.length < 200 && win.textBody.split("\n").length < 5
             height: win.kind === "image" ? Math.min(maxH, img.implicitHeight > 0 ? width * img.implicitHeight / img.implicitWidth : 360)
                   : win.kind === "pdf" ? Math.min(maxH, page.implicitHeight > 0 ? width * page.implicitHeight / page.implicitWidth : 480)
-                  : win.kind === "video" ? Math.min(maxH, width * 9 / 16)
-                  : win.kind === "text" ? Math.min(maxH, Math.max(200, body.paintedHeight + Theme.space4 * 2))
+                  : win.kind === "video" ? Math.min(maxH, width / win.videoAr)
+                  : win.kind === "text" ? Math.min(maxH, Math.max(brief ? 112 : 200, body.paintedHeight + Theme.space4 * 2))
+                  // un par de líneas: letra más grande y caja a su medida, no un hueco
                   : win.kind === "audio" ? 272
                   : win.kind === "folder" && win.inside.length ? 104 + Math.ceil(win.inside.length / 2) * 36
                   : 220
@@ -240,17 +269,49 @@ OverlayWindow {
                 color: Theme.sunken(0.28)
                 visible: win.kind !== "image" && win.kind !== "pdf"
             }
-            Image {
-                id: img
-                anchors.fill: parent
+            // la foto: esquinas redondeadas a su medida; la rueda acerca donde está el puntero, se arrastra y doble clic va y vuelve
+            ClippingRectangle {
+                id: frame
+                readonly property real ar: img.implicitHeight > 0 ? img.implicitWidth / img.implicitHeight : 1
+                anchors.centerIn: parent
                 visible: win.kind === "image"
-                source: win.kind === "image" ? Paths.url(win.path) : ""
-                sourceSize.width: 1600
-                asynchronous: true
-                fillMode: Image.PreserveAspectFit
-                onStatusChanged: if (status === Image.Error) win.kind = "other"      // formato que no se puede mostrar: ficha simple
-                opacity: status === Image.Ready ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
+                width: Math.min(stage.width, stage.height * ar); height: width / ar
+                radius: Theme.radiusMd; color: "transparent"
+                property real zoom: 1
+                property real ox: 0
+                property real oy: 0
+                function clampPan() { ox = Math.min(0, Math.max(width * (1 - zoom), ox)); oy = Math.min(0, Math.max(height * (1 - zoom), oy)) }
+                function zoomTo(z, x, y) {
+                    const n = Math.max(1, Math.min(8, z)), k = n / zoom
+                    ox = x - (x - ox) * k; oy = y - (y - oy) * k; zoom = n; clampPan()
+                }
+                Connections { target: win; function onPathChanged() { frame.zoom = 1; frame.ox = 0; frame.oy = 0 } }
+                Image {
+                    id: img
+                    x: frame.ox; y: frame.oy; width: frame.width * frame.zoom; height: frame.height * frame.zoom
+                    source: win.kind === "image" ? Paths.url(win.path) : ""
+                    sourceSize.width: 2400
+                    asynchronous: true
+                    fillMode: Image.PreserveAspectFit
+                    onStatusChanged: if (status === Image.Error) win.kind = "other"      // formato que no se puede mostrar: ficha simple
+                    opacity: status === Image.Ready ? 1 : 0
+                    Behavior on opacity { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    property point last
+                    cursorShape: frame.zoom > 1 ? (pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor) : Qt.ArrowCursor
+                    onPressed: m => last = Qt.point(m.x, m.y)
+                    onPositionChanged: m => { frame.ox += m.x - last.x; frame.oy += m.y - last.y; last = Qt.point(m.x, m.y); frame.clampPan() }
+                    onDoubleClicked: m => frame.zoomTo(frame.zoom > 1 ? 1 : 2.5, m.x, m.y)
+                    onWheel: w => frame.zoomTo(frame.zoom * Math.pow(1.2, w.angleDelta.y / 120), w.x, w.y)
+                }
+                Rectangle {
+                    visible: frame.zoom > 1.01
+                    anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: Theme.space3 }
+                    width: zt.implicitWidth + Theme.space4 * 2; height: 28; radius: 14; color: Qt.rgba(0, 0, 0, 0.66)
+                    Txt { id: zt; anchors.centerIn: parent; width: implicitWidth; text: Math.round(frame.zoom * 100) + " %"; color: "white"; font.weight: Font.Medium }
+                }
             }
             Rectangle {
                 anchors.centerIn: parent
@@ -302,11 +363,11 @@ OverlayWindow {
                     Turn { dir: 1 }
                 }
             }
-            VideoOutput {
-                id: video
+            ClippingRectangle {
                 anchors.fill: parent
-                anchors.margins: 1
                 visible: win.kind === "video"
+                radius: Theme.radiusMd; color: "transparent"
+                VideoOutput { id: video; anchors.fill: parent }
             }
             Flickable {
                 anchors.fill: parent
@@ -333,7 +394,7 @@ OverlayWindow {
                     // notas y textos con la letra de siempre; código y tablas de texto, con la de ancho fijo
                     readonly property bool prose: win.office !== null || win.lang === "" && !/\t| {3,}|[{};]\s*$/m.test(win.textBody.slice(0, 4000))
                     font.family: prose ? Theme.fontUi : Theme.fontMono
-                    font.pixelSize: prose ? Theme.bodySize + 1 : Theme.bodySize - 1
+                    font.pixelSize: stage.brief ? Theme.bodySize + 6 : prose ? Theme.bodySize + 1 : Theme.bodySize - 1
                 }
             }
             ScrollThumb { flick: page0 }
@@ -357,6 +418,11 @@ OverlayWindow {
                         Item {
                             required property var modelData
                             width: parent.cell; height: 36
+                            // en una carpeta, tocar algo lo muestra; en un comprimido no, porque habría que descomprimirlo
+                            readonly property bool can: win.kind === "folder"
+                            Rectangle { anchors { fill: parent; leftMargin: -Theme.space2 } radius: Theme.radiusSm; color: inH.hovered && parent.can ? Theme.hoverTint : "transparent" }
+                            HoverHandler { id: inH; cursorShape: parent.can ? Qt.PointingHandCursor : Qt.ArrowCursor }
+                            TapHandler { enabled: parent.can; onTapped: win.enter(parent.modelData[1]) }
                             Icon { id: ii; anchors.verticalCenter: parent.verticalCenter; size: 22; themeName: parent.modelData[0] ? "folder" : win.iconOf(parent.modelData[1]) }
                             Txt { anchors { left: ii.right; leftMargin: Theme.space2; right: parent.right; verticalCenter: parent.verticalCenter } text: parent.modelData[1]; elide: Text.ElideMiddle }
                         }
@@ -437,16 +503,18 @@ OverlayWindow {
             anchors.top: stage.bottom; anchors.topMargin: Theme.space4
             width: parent.width - (Theme.space4 + Theme.space2) * 2
             height: 44
+            Icon { id: fIcon; anchors { left: parent.left; verticalCenter: parent.verticalCenter } size: 36; themeName: win.kindIcon }
             Column {
-                anchors { left: parent.left; right: acts.left; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
+                anchors { left: fIcon.right; leftMargin: Theme.space3; right: acts.left; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter }
                 spacing: 2
                 Txt { width: parent.width; text: win.fileName; font.weight: Font.DemiBold; elide: Text.ElideMiddle }
-                Txt { width: parent.width; text: win.info; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+                Txt { width: parent.width; text: [win.kindName, win.kind === "image" && img.implicitWidth > 0 && win.dims !== "" ? win.dims : "", win.info].filter(x => x).join(" · "); color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; elide: Text.ElideRight }
             }
             Row {
                 id: acts
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                 spacing: Theme.space2
+                GlassButton { visible: win.trail.length > 0; anchors.verticalCenter: parent.verticalCenter; themeIcon: "go-previous-symbolic"; text: "Volver"; onClicked: win.back() }
                 // anterior y siguiente de la carpeta
                 Row {
                     visible: win.at >= 0 && win.around.length > 1
@@ -466,8 +534,10 @@ OverlayWindow {
                     Step { dir: 1 }
                 }
                 GlassButton { visible: win.kind === "text" && win.textBody.trim() !== ""; themeIcon: "help-about-symbolic"; text: "Preguntar a Ribbit"; onClicked: Ribbit.explain(win.textBody) }
-                GlassButton { themeIcon: "folder-open-symbolic"; text: "Carpeta"
-                              onClicked: { Overlays.close(); Quickshell.execDetached(["thunar", win.path.replace(/\/[^\/]*\/?$/, "") || "/"]) } }
+                GlassButton { visible: win.kind !== "folder"; width: height; horizontalPadding: 0; themeIcon: "phone-symbolic"; label: "Compartir con el celular"; onClicked: Overlays.share(win.path) }
+                // abre la carpeta con el archivo ya marcado; si Archivos no contesta, al menos la carpeta
+                GlassButton { width: height; horizontalPadding: 0; themeIcon: "folder-open-symbolic"; label: "Ver en su carpeta"
+                              onClicked: { Overlays.close(); Quickshell.execDetached(["sh", "-c", 'dbus-send --session --print-reply --dest=org.freedesktop.FileManager1 /org/freedesktop/FileManager1 org.freedesktop.FileManager1.ShowItems array:string:"$1" string:"" >/dev/null 2>&1 || thunar "$(dirname -- "$2")"', "vista", Paths.url(win.path).replace(/,/g, "%2C"), win.path]) } }
                 GlassButton { primary: true; text: "Abrir"; onClicked: win.openWith() }
             }
         }
