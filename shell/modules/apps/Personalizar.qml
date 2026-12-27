@@ -136,9 +136,9 @@ AppWindow {
         ["Nombre para mostrar", "perfil", "usuario nombre foto avatar"], ["Perfil de uso", "perfil", "trabajo juegos estudio"],
         ["Redondeo de esquinas", "ventanas", "bordes redondas"], ["Botones de cerrar y minimizar", "ventanas", "derecha izquierda cerrar minimizar maximizar mac"], ["Ventanas sueltas o en mosaico", "ventanas", "tiling cuadricula"], ["Cerrar la terminal al terminar", "ventanas", "terminal comandos"],
         ["Reloj", "bloqueo", "hora letra tipografia fuente bloqueo"], ["Efecto profundidad", "bloqueo", "hora detras personaje anime fondo recorte"], ["Bloquear tras inactividad", "bloqueo", "suspender apagar pantalla tiempo contraseña"], ["Notificaciones en el bloqueo", "bloqueo", "avisos privacidad mensajes"],
-        ["Hora en la barra", "barra", "reloj isla dinamica"], ["Abrir el menú Inicio con la esquina", "barra", "esquina activa hot corner lanzador"], ["Ocultar el dock siempre", "barra", "dock esconder"], ["Segundos en el reloj", "barra", "hora"], ["Reloj de 12 horas", "barra", "am pm hora"], ["Porcentaje de batería", "barra", "bateria"], ["Aros de rendimiento", "barra", "cpu temperatura"],
+        ["Hora en la barra", "barra", "reloj isla dinamica"], ["Abrir el menú Inicio con la esquina", "barra", "esquina activa hot corner lanzador"], ["Ocultar el dock siempre", "barra", "dock esconder"], ["Segundos en el reloj", "barra", "hora"], ["Reloj de 12 horas", "barra", "am pm hora 24"], ["Tamaño del dock", "barra", "grande chico iconos"], ["Porcentaje de batería", "barra", "bateria"], ["Aros de rendimiento", "barra", "cpu temperatura"],
         ["Abrir con la tecla Super", "inicio", "lanzador windows menu"], ["Preguntar a Ribbit con «?»", "inicio", "ia asistente"], ["Ribbit", "ribbit", "ia asistente microfono voz conversaciones historial baile musica dictado"],
-        ["Papelera en el escritorio", "escritorio", "basura"], ["Papelera en el dock", "escritorio", "basura"], ["Vaciar la papelera sola", "escritorio", "borrar basura"], ["Actividades", "escritorio", "abrir apps juntas"],
+        ["Dónde va la papelera", "escritorio", "basura papelera en el escritorio dock ocultar"], ["Vaciar la papelera sola", "escritorio", "borrar basura"], ["Actividades", "escritorio", "abrir apps juntas"],
         ["Widgets", "widgets", "reloj clima musica calendario notas bateria juegos foto"], ["Ciudad del clima", "widgets", "tiempo pronostico ubicacion lugar"], ["Mesas de widgets", "widgets", "perfil guardar"], ["Diseño", "widgets", "tamaño letra fondo opacidad"],
         ["No molestar", "notificaciones", "silencio avisos"], ["Silencio de noche", "notificaciones", "avisos"], ["Dónde salen los avisos", "notificaciones", "posicion lugar esquina centro notificaciones"], ["Cuánto duran los avisos", "notificaciones", "tiempo segundos notificaciones"], ["Tu celular", "notificaciones", "telefono android iphone kde connect"],
         ["Modos", "modos", "modo juego rendimiento ahorro bateria"], ["Juegos de Windows", "modos", "proton fsr mangohud fps steam"], ["DNS", "red", "internet anuncios adguard quad9 cloudflare privacidad lento paginas"], ["Límite de carga de la batería", "red", "bateria carga limite 80 cuidar pila"], ["Probar el teclado", "raton", "tecla no funciona falla teclas"], ["Probar el mouse", "raton", "boton no funciona clic falla rueda"],
@@ -1373,20 +1373,19 @@ AppWindow {
 
             // ════ Barra de tareas ════
             Column {
+                id: bp
                 visible: win.page === "barra"
-                width: win.column(parent.width); height: visible ? implicitHeight : 0
-                spacing: Theme.space3
+                width: parent.width; height: visible ? implicitHeight : 0
+                spacing: Theme.space4
+                readonly property bool wide: width >= 1000
+                readonly property real cw: wide ? (width - spacing) / 2 : win.column(width)
                 SectionTitle { title: "Barra de tareas"; sub: "La barra de arriba y el dock." }
-                // vista previa en vivo: islas y dock en miniatura siguen los interruptores de abajo
-                Rectangle {
+                // en vivo sobre tu fondo: sigue cada ajuste de abajo
+                ClippingRectangle {
                     id: barPrev
-                    width: parent.width; height: 120
-                    radius: Theme.radiusMd; clip: true
-                    border.width: 1; border.color: Theme.innerBorder
-                    gradient: Gradient {
-                        GradientStop { position: 0; color: Qt.alpha(Theme.accentPurple, 0.25) }
-                        GradientStop { position: 1; color: Qt.alpha(Theme.accentPurple, 0.18) }
-                    }
+                    width: bp.wide ? parent.width : bp.cw; height: 210
+                    radius: Theme.radiusLg; color: "transparent"
+                    Image { width: barPrev.width; height: barPrev.height; source: Paths.url(Wallpaper.source); sourceSize.width: 1400; fillMode: Image.PreserveAspectCrop }
                     readonly property string clockText: {
                         const d = Clock.now
                         let h = d.getHours(); const m = ("0" + d.getMinutes()).slice(-2)
@@ -1395,62 +1394,106 @@ AppWindow {
                         else h = ("0" + h).slice(-2)
                         return h + ":" + m + (Prefs.clockSeconds ? ":" + ("0" + d.getSeconds()).slice(-2) : "") + suf
                     }
-                    component Pill: Rectangle { height: 20; radius: 10; color: Theme.menuSmoke; border.width: 1; border.color: Theme.innerBorder }
+                    component Pill: Rectangle { y: 12; height: 28; radius: 14; color: Theme.menuSmoke; border.width: 1; border.color: Theme.innerBorder }
                     Pill {
-                        x: Theme.space2; y: Theme.space2
-                        width: lRow.implicitWidth + 16
-                        Behavior on width { NumberAnimation { duration: Motion.fast } }
-                        Row { id: lRow; anchors.centerIn: parent; spacing: 4
-                            Rectangle { width: 8; height: 8; radius: 4; color: Theme.accentPurple; anchors.verticalCenter: parent.verticalCenter }
-                            Txt { text: "AnuraOS"; font.pixelSize: 9; font.weight: Font.DemiBold }
-                            Txt { visible: Prefs.showActiveApp; text: "·  Personalizar"; font.pixelSize: 9; color: Theme.textSecondary }
+                        x: 12; width: lRow.implicitWidth + 24
+                        Behavior on width { enabled: !Prefs.calm; NumberAnimation { duration: Motion.fast } }
+                        Row { id: lRow; anchors.centerIn: parent; spacing: 6
+                            AnuraLogo { width: 12; height: 12; anchors.verticalCenter: parent.verticalCenter }
+                            Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "AnuraOS"; font.pixelSize: 11; font.weight: Font.DemiBold }
+                            Txt { anchors.verticalCenter: parent.verticalCenter; visible: Prefs.showActiveApp; width: implicitWidth; text: "Personalizar"; font.pixelSize: 11; color: Theme.textSecondary }
                         }
                     }
                     Pill {
                         visible: !(Desk.hideIslandClock && Desk.has("clock"))
-                        anchors.horizontalCenter: parent.horizontalCenter; y: Theme.space2
-                        width: cTxt.implicitWidth + 20
-                        Txt { id: cTxt; anchors.centerIn: parent; text: barPrev.clockText; font.pixelSize: 9; font.weight: Font.DemiBold }
-                    }
-                    Pill { anchors.right: parent.right; anchors.rightMargin: Theme.space2; y: Theme.space2; width: 64
-                        Row { anchors.centerIn: parent; spacing: 6
-                            Repeater { model: 4; Rectangle { width: 6; height: 6; radius: 3; color: Theme.textSecondary } } } }
-                    // dock: cambia de tamaño y, si se oculta solo, queda asomado con línea punteada
-                    Rectangle {
-                        readonly property real s: Prefs.dockSize === "chico" ? 0.8 : Prefs.dockSize === "grande" ? 1.25 : 1
                         anchors.horizontalCenter: parent.horizontalCenter
-                        height: 22 * s; width: 7 * (14 * s + 5) + 10; radius: height / 2.4
-                        y: Prefs.dockAutoHide ? parent.height - 6 : parent.height - height - Theme.space2
-                        Behavior on y { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
-                        Behavior on height { NumberAnimation { duration: Motion.fast } }
-                        color: Theme.menuSmoke; border.width: 1; border.color: Theme.innerBorder
-                        Row { anchors.centerIn: parent; spacing: 5
-                            Repeater { model: 7
-                                Rectangle { required property int index; width: 14 * parent.parent.s; height: width; radius: width / 3.5
-                                    color: index === 0 ? Theme.accentPurple : index === 1 ? Theme.accentCyan : Theme.hoverTint } } }
+                        width: cTxt.implicitWidth + 28
+                        Txt { id: cTxt; anchors.centerIn: parent; width: implicitWidth; text: barPrev.clockText; font.pixelSize: 11; font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
                     }
-                    Txt {
-                        anchors { right: parent.right; bottom: parent.bottom; margins: Theme.space2 }
-                        text: "Vista previa"; font.pixelSize: 9; color: Theme.textSecondary
+                    Pill {
+                        anchors { right: parent.right; rightMargin: 12 } width: rRow.implicitWidth + 24
+                        Behavior on width { enabled: !Prefs.calm; NumberAnimation { duration: Motion.fast } }
+                        Row { id: rRow; anchors.centerIn: parent; spacing: 9
+                            Rectangle { visible: Prefs.barPerf; anchors.verticalCenter: parent.verticalCenter; width: 14; height: 14; radius: 7; color: "transparent"; border.width: 2; border.color: Theme.success }
+                            Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "network-wireless-symbolic"; size: 12 }
+                            Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "audio-volume-high-symbolic"; size: 12 }
+                            Row { anchors.verticalCenter: parent.verticalCenter; spacing: 4
+                                Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "battery-good-symbolic"; size: 12 }
+                                Txt { anchors.verticalCenter: parent.verticalCenter; visible: Prefs.batteryPercent; width: implicitWidth; text: "80%"; font.pixelSize: 10; font.weight: Font.DemiBold } }
+                            Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "system-shutdown-symbolic"; size: 12 }
+                        }
+                    }
+                    // el dock cambia de tamaño y, si se oculta, queda solo su borde asomado
+                    Rectangle {
+                        id: dkPrev
+                        readonly property real s: ({ chico: 0.85, grande: 1.15 })[Prefs.dockSize] ?? 1
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: dkRow.implicitWidth + 20 * s; height: 46 * s; radius: height / 2.4
+                        y: Prefs.dockAutoHide ? barPrev.height - 6 : barPrev.height - height - 10
+                        Behavior on y { enabled: !Prefs.calm; NumberAnimation { duration: Motion.ambient; easing.type: Easing.OutCubic } }
+                        Behavior on height { enabled: !Prefs.calm; NumberAnimation { duration: Motion.fast } }
+                        color: Prefs.blurDock ? Theme.menuSmoke : Qt.alpha(Theme.glassBase, 1); border.width: 1; border.color: Theme.innerBorder
+                        Row { id: dkRow; anchors.centerIn: parent; spacing: 8 * dkPrev.s
+                            Repeater { model: ["librewolf", "anura-archivos", "anura-terminal", "steam", "anura-tienda"]
+                                Icon { required property string modelData; anchors.verticalCenter: parent.verticalCenter; themeName: modelData; size: Math.round(30 * dkPrev.s) } }
+                            Icon { visible: Prefs.dockTrash; anchors.verticalCenter: parent.verticalCenter; themeName: "user-trash"; size: Math.round(30 * dkPrev.s) } }
                     }
                 }
-                ToggleRow { title: "Hora en la barra"; sub: "Al centro, arriba. Puedes ocultarla si usas el widget de reloj"; checked: !Desk.hideIslandClock; onToggled: on => Desk.setHideIslandClock(!on) }
-                ToggleRow { title: "Abrir el menú Inicio con la esquina"; sub: "Basta con llevar el puntero arriba a la izquierda"; checked: Prefs.hotCorner; onToggled: on => Prefs.set("hotCorner", on) }
-                ToggleRow { title: "Nombre de la app que estás usando"; sub: "Se ve arriba a la izquierda, junto a AnuraOS"; checked: Prefs.showActiveApp; onToggled: on => Prefs.set("showActiveApp", on) }
-                ToggleRow { title: "Ocultar el dock siempre"; sub: "Aparece al llevar el puntero al borde de abajo"; checked: Prefs.dockAutoHide; onToggled: on => Prefs.set("dockAutoHide", on) }
-                Row {
-                    spacing: Theme.space2
-                    Txt { anchors.verticalCenter: parent.verticalCenter; width: 150; text: "Tamaño del dock"; color: Theme.textSecondary; elide: Text.ElideRight }
-                    Repeater {
-                        model: [["chico", "Chico"], ["normal", "Normal"], ["grande", "Grande"]]
-                        GlassButton { required property var modelData; text: modelData[1]; accent: Prefs.dockSize === modelData[0]; onClicked: Prefs.set("dockSize", modelData[0]) }
+                Grid {
+                    width: parent.width; columns: bp.wide ? 2 : 1; spacing: bp.spacing
+                    Column {
+                        width: bp.cw; spacing: Theme.space3
+                        Label { text: "Arriba" }
+                        ToggleRow { title: "Hora en la barra"; sub: "Al centro, arriba. Puedes ocultarla si usas el widget de reloj"; checked: !Desk.hideIslandClock; onToggled: on => Desk.setHideIslandClock(!on) }
+                        Row {
+                            id: fmtRow
+                            width: parent.width; spacing: Theme.space3
+                            Repeater {
+                                model: [[false, "15:05", "24 horas"], [true, "3:05 p. m.", "12 horas"]]
+                                PickTile {
+                                    id: fm
+                                    required property var modelData
+                                    width: (fmtRow.width - fmtRow.spacing) / 2; height: 84
+                                    title: "Reloj de " + modelData[2]; on: Prefs.clock12h === modelData[0]; onPicked: Prefs.set("clock12h", modelData[0])
+                                    Txt { anchors { centerIn: parent; verticalCenterOffset: 4 } width: implicitWidth; text: fm.modelData[1]; font.pixelSize: 24; font.weight: Font.DemiBold }
+                                }
+                            }
+                        }
+                        ToggleRow { title: "Segundos en el reloj"; sub: "15:05:42 en vez de 15:05"; checked: Prefs.clockSeconds; onToggled: on => Prefs.set("clockSeconds", on) }
+                        ToggleRow { title: "Nombre de la app que estás usando"; sub: "Se ve arriba a la izquierda, junto a AnuraOS"; checked: Prefs.showActiveApp; onToggled: on => Prefs.set("showActiveApp", on) }
+                        ToggleRow { title: "Aros de rendimiento"; sub: "Uso de CPU y temperatura en la isla derecha"; checked: Prefs.barPerf; onToggled: on => Prefs.set("barPerf", on) }
+                        ToggleRow { title: "Porcentaje de batería"; sub: "Junto al ícono, en la isla derecha"; checked: Prefs.batteryPercent; onToggled: on => Prefs.set("batteryPercent", on) }
+                        ToggleRow { title: "Abrir el menú Inicio con la esquina"; sub: "Basta con llevar el puntero arriba a la izquierda"; checked: Prefs.hotCorner; onToggled: on => Prefs.set("hotCorner", on) }
+                    }
+                    Column {
+                        width: bp.cw; spacing: Theme.space3
+                        Label { text: "Tamaño del dock" }
+                        Row {
+                            id: szRow
+                            width: parent.width; spacing: Theme.space3
+                            Repeater {
+                                model: [["chico", "Chico", 0.75], ["normal", "Normal", 1], ["grande", "Grande", 1.3]]
+                                PickTile {
+                                    id: sz
+                                    required property var modelData
+                                    width: (szRow.width - szRow.spacing * 2) / 3; height: 96
+                                    title: modelData[1]; on: Prefs.dockSize === modelData[0]; onPicked: Prefs.set("dockSize", modelData[0])
+                                    Rectangle {
+                                        anchors { centerIn: parent; verticalCenterOffset: 4 }
+                                        width: 84 * sz.modelData[2]; height: 24 * sz.modelData[2]; radius: height / 2.4; color: Qt.alpha(Theme.textPrimary, 0.1); border.width: 1; border.color: Qt.alpha(Theme.textPrimary, 0.25)
+                                        Row { anchors.centerIn: parent; spacing: 4 * sz.modelData[2]
+                                            Repeater { model: 4; Rectangle { required property int index; width: 14 * sz.modelData[2]; height: width; radius: width / 3.5; color: index === 0 ? Theme.accentPurple : Qt.alpha(Theme.textPrimary, 0.3) } } }
+                                    }
+                                }
+                            }
+                        }
+                        ToggleRow { title: "Ocultar el dock siempre"; sub: "Aparece al llevar el puntero al borde de abajo"; checked: Prefs.dockAutoHide; onToggled: on => Prefs.set("dockAutoHide", on) }
+                        ToggleRow { title: "Blur del dock"; sub: "El fondo se ve borroso detrás del dock"; checked: Prefs.blurDock; onToggled: on => Prefs.set("blurDock", on) }
+                        ToggleRow { title: "Papelera en el dock"; sub: "Al final, en lugar de la del escritorio"; checked: Prefs.dockTrash; onToggled: on => Prefs.set("dockTrash", on) }
+                        // quitó o movió apps: volver al orden de fábrica
+                        GlassButton { themeIcon: "edit-undo-symbolic"; text: "Restaurar el orden y las apps del dock"; enabled: Pins.custom; opacity: enabled ? 1 : 0.4; onClicked: Pins.reset() }
                     }
                 }
-                ToggleRow { title: "Blur del dock"; sub: "El fondo se ve borroso detrás del dock"; checked: Prefs.blurDock; onToggled: on => Prefs.set("blurDock", on) }
-                ToggleRow { title: "Segundos en el reloj"; sub: "15:05:42 en vez de 15:05"; checked: Prefs.clockSeconds; onToggled: on => Prefs.set("clockSeconds", on) }
-                ToggleRow { title: "Reloj de 12 horas"; sub: "3:05 p. m. en vez de 15:05"; checked: Prefs.clock12h; onToggled: on => Prefs.set("clock12h", on) }
-                ToggleRow { title: "Aros de rendimiento"; sub: "Uso de CPU y temperatura en la isla derecha"; checked: Prefs.barPerf; onToggled: on => Prefs.set("barPerf", on) }
-                ToggleRow { title: "Porcentaje de batería"; sub: "Junto al ícono, en la isla derecha"; checked: Prefs.batteryPercent; onToggled: on => Prefs.set("batteryPercent", on) }
             }
 
             // ════ Ribbit ════
@@ -1589,66 +1632,99 @@ AppWindow {
 
             // ════ Escritorio ════
             Column {
+                id: ds
                 visible: win.page === "escritorio"
-                width: win.column(parent.width); height: visible ? implicitHeight : 0
+                width: parent.width; height: visible ? implicitHeight : 0
                 spacing: Theme.space3
+                readonly property bool wide: width >= 1000
+                readonly property real cw: wide ? (width - Theme.space4) / 2 : win.column(width)
                 SectionTitle { title: "Escritorio"; sub: "Papelera, archivos, widgets y actividades." }
-                // estado de la papelera: cuántos elementos y cuánto pesa, con acceso directo
-                Rectangle {
-                    id: trashCard
-                    width: parent.width; height: 64
-                    radius: Theme.radiusMd; color: Theme.surfaceHigh
-                    border.width: 1; border.color: Theme.innerBorder
-                    property int items: 0
-                    property string size: ""
-                    function refresh() { trashProc.running = false; trashProc.running = true }
-                    Component.onCompleted: refresh()
-                    Connections { target: win; function onPageChanged() { if (win.page === "escritorio") trashCard.refresh() } }
-                    Process {
-                        id: trashProc
-                        command: ["sh", "-c", 't="${XDG_DATA_HOME:-$HOME/.local/share}/Trash/files"; n=$(ls -A "$t" 2>/dev/null | wc -l); s=$(du -sk "$t" 2>/dev/null | cut -f1); echo "$n $s"']
-                        stdout: StdioCollector { onStreamFinished: { const p = text.trim().split(" "); trashCard.items = parseInt(p[0]) || 0; const kb = parseInt(p[1]) || 0
-                            trashCard.size = kb < 1024 ? kb + " KB" : kb < 1048576 ? (kb / 1024).toFixed(1).replace(".", ",") + " MB" : (kb / 1048576).toFixed(1).replace(".", ",") + " GB" } }
-                    }
-                    Rectangle {
-                        anchors { left: parent.left; leftMargin: Theme.space3; verticalCenter: parent.verticalCenter }
-                        width: 40; height: 40; radius: 12
-                        color: trashCard.items > 0 ? Qt.alpha(Theme.warning, 0.18) : Theme.hoverTint
-                        Icon { anchors.centerIn: parent; size: 22; themeName: trashCard.items > 0 ? "user-trash-full-symbolic" : "user-trash-symbolic" }
+                Grid {
+                    width: parent.width; columns: ds.wide ? 2 : 1; spacing: Theme.space4
+                    Column {
+                        width: ds.cw; spacing: Theme.space3
+                        Label { text: "Dónde va la papelera"; topPadding: 0 }
+                        Row {
+                            id: trRow
+                            width: parent.width; spacing: Theme.space3
+                            readonly property string at: Prefs.dockTrash ? "dock" : Prefs.showTrash ? "desk" : "no"
+                            Repeater {
+                                model: [["desk", "En el escritorio"], ["dock", "En el dock"], ["no", "Oculta"]]
+                                PickTile {
+                                    id: tp
+                                    required property var modelData
+                                    width: (trRow.width - trRow.spacing * 2) / 3; height: 116
+                                    title: modelData[1]; on: trRow.at === modelData[0]
+                                    onPicked: { Prefs.set("dockTrash", modelData[0] === "dock"); if (modelData[0] !== "dock") Prefs.set("showTrash", modelData[0] === "desk") }
+                                    Rectangle {
+                                        anchors { centerIn: parent; verticalCenterOffset: 4 }
+                                        width: 104; height: 60; radius: 8; color: Qt.alpha(Theme.textPrimary, 0.08); border.width: 1; border.color: Qt.alpha(Theme.textPrimary, 0.25)
+                                        Rectangle { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 4 } width: tp.modelData[0] === "dock" ? 58 : 46; height: 14; radius: 6; color: Qt.alpha(Theme.textPrimary, 0.18) }
+                                        Icon { visible: tp.modelData[0] !== "no"; themeName: "user-trash-symbolic"; size: tp.modelData[0] === "dock" ? 10 : 16
+                                               x: tp.modelData[0] === "dock" ? 66 : 8; y: tp.modelData[0] === "dock" ? 44 : 8 }
+                                    }
+                                }
+                            }
+                        }
+                        // estado de la papelera: cuántos elementos y cuánto pesa, con acceso directo
+                        Rectangle {
+                            id: trashCard
+                            width: parent.width; height: 64
+                            radius: Theme.radiusMd; color: Theme.surfaceHigh
+                            border.width: 1; border.color: Theme.innerBorder
+                            property int items: 0
+                            property string size: ""
+                            function refresh() { trashProc.running = false; trashProc.running = true }
+                            Component.onCompleted: refresh()
+                            Connections { target: win; function onPageChanged() { if (win.page === "escritorio") trashCard.refresh() } }
+                            Process {
+                                id: trashProc
+                                command: ["sh", "-c", 't="${XDG_DATA_HOME:-$HOME/.local/share}/Trash/files"; n=$(ls -A "$t" 2>/dev/null | wc -l); s=$(du -sk "$t" 2>/dev/null | cut -f1); echo "$n $s"']
+                                stdout: StdioCollector { onStreamFinished: { const p = text.trim().split(" "); trashCard.items = parseInt(p[0]) || 0; const kb = parseInt(p[1]) || 0
+                                    trashCard.size = kb < 1024 ? kb + " KB" : kb < 1048576 ? (kb / 1024).toFixed(1).replace(".", ",") + " MB" : (kb / 1048576).toFixed(1).replace(".", ",") + " GB" } }
+                            }
+                            Rectangle {
+                                anchors { left: parent.left; leftMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                                width: 40; height: 40; radius: 12
+                                color: trashCard.items > 0 ? Qt.alpha(Theme.warning, 0.18) : Theme.hoverTint
+                                Icon { anchors.centerIn: parent; size: 22; themeName: trashCard.items > 0 ? "user-trash-full-symbolic" : "user-trash-symbolic" }
+                            }
+                            Column {
+                                anchors { left: parent.left; leftMargin: 64; right: trashBtns.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                                Txt { width: parent.width; elide: Text.ElideRight; font.weight: Font.DemiBold
+                                      text: trashCard.items === 0 ? "La papelera está vacía" : trashCard.items === 1 ? "1 elemento en la papelera" : trashCard.items + " elementos en la papelera" }
+                                Txt { width: parent.width; elide: Text.ElideRight; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
+                                      text: trashCard.items === 0 ? "Nada que recuperar ni borrar" : "Ocupan " + trashCard.size }
+                            }
+                            Row {
+                                id: trashBtns
+                                anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
+                                spacing: Theme.space2
+                                GlassButton { themeIcon: "folder-open-symbolic"; text: "Abrir"; onClicked: Quickshell.execDetached(["xdg-open", "trash:///"]) }
+                                GlassButton {
+                                    id: emptyBtn
+                                    property bool sure: false          // borra de forma definitiva: pide un segundo clic
+                                    visible: trashCard.items > 0; themeIcon: "edit-clear-all-symbolic"; text: sure ? "¿Seguro?" : "Vaciar"
+                                    onClicked: if (!sure) { sure = true; unsure.restart() } else { sure = false; Notifs.emptyTrash(); trashLater.restart() }
+                                    Timer { id: unsure; interval: 4000; onTriggered: emptyBtn.sure = false }
+                                    Timer { id: trashLater; interval: 1500; onTriggered: trashCard.refresh() }
+                                }
+                            }
+                        }
+                        ToggleRow { title: "Vaciar la papelera sola"; sub: "Borra lo que lleva más de 30 días en la papelera"; checked: Prefs.trashAutoClean; onToggled: on => { Prefs.set("trashAutoClean", on); if (on) Avisos.cleanTrash() } }
                     }
                     Column {
-                        anchors { left: parent.left; leftMargin: 64; right: trashBtns.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
-                        Txt { width: parent.width; elide: Text.ElideRight; font.weight: Font.DemiBold
-                              text: trashCard.items === 0 ? "La papelera está vacía" : trashCard.items === 1 ? "1 elemento en la papelera" : trashCard.items + " elementos en la papelera" }
-                        Txt { width: parent.width; elide: Text.ElideRight; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
-                              text: trashCard.items === 0 ? "Nada que recuperar ni borrar" : "Ocupan " + trashCard.size }
-                    }
-                    Row {
-                        id: trashBtns
-                        anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
-                        spacing: Theme.space2
-                        GlassButton { themeIcon: "folder-open-symbolic"; text: "Abrir"; onClicked: Quickshell.execDetached(["xdg-open", "trash:///"]) }
-                        GlassButton {
-                            id: emptyBtn
-                            property bool sure: false          // borra de forma definitiva: pide un segundo clic
-                            visible: trashCard.items > 0; themeIcon: "edit-clear-all-symbolic"; text: sure ? "¿Seguro?" : "Vaciar"
-                            onClicked: if (!sure) { sure = true; unsure.restart() } else { sure = false; Notifs.emptyTrash(); trashLater.restart() }
-                            Timer { id: unsure; interval: 4000; onTriggered: emptyBtn.sure = false }
-                            Timer { id: trashLater; interval: 1500; onTriggered: trashCard.refresh() }
+                        width: ds.cw; spacing: Theme.space3
+                        Label { text: "Archivos y widgets"; topPadding: 0 }
+                        ToggleRow { title: "Archivos en el escritorio"; sub: "Muestra lo que hay en tu carpeta Escritorio"; checked: Prefs.showDesktopFiles; onToggled: on => Prefs.set("showDesktopFiles", on) }
+                        ToggleRow { title: "Alinear los widgets"; sub: "Al soltar uno, se acomoda en fila con los demás"; checked: Prefs.snapGrid; onToggled: on => Prefs.set("snapGrid", on) }
+                        Flow {
+                            width: parent.width; spacing: Theme.space2
+                            GlassButton { themeIcon: "folder-open-symbolic"; text: "Abrir la carpeta Escritorio"; enabled: Desk.filesDir !== ""; onClicked: Quickshell.execDetached(["xdg-open", Desk.filesDir]) }
+                            GlassButton { themeIcon: "view-grid-symbolic"; text: "Elegir widgets"; onClicked: win.page = "widgets" }
                         }
                     }
                 }
-                ToggleRow { title: "Vaciar la papelera sola"; sub: "Borra lo que lleva más de 30 días en la papelera"; checked: Prefs.trashAutoClean; onToggled: on => { Prefs.set("trashAutoClean", on); if (on) Avisos.cleanTrash() } }
-                ToggleRow { title: "Papelera en el escritorio"; sub: Prefs.dockTrash ? "Ahora está en el dock; al activarla vuelve aquí" : "Doble clic la abre; arrastra archivos encima para borrarlos"; checked: Prefs.deskTrash; onToggled: on => { if (on) Prefs.set("dockTrash", false); Prefs.set("showTrash", on) } }
-                ToggleRow { title: "Papelera en el dock"; sub: "Al final del dock, en lugar de la del escritorio"; checked: Prefs.dockTrash; onToggled: on => Prefs.set("dockTrash", on) }
-                Row {
-                    visible: Pins.custom
-                    spacing: Theme.space2
-                    GlassButton { themeIcon: "edit-undo-symbolic"; text: "Restaurar el orden y las apps del dock"; onClicked: Pins.reset() }
-                }
-                Label { text: "Archivos y widgets" }
-                ToggleRow { title: "Archivos en el escritorio"; sub: "Muestra lo que hay en tu carpeta Escritorio"; checked: Prefs.showDesktopFiles; onToggled: on => Prefs.set("showDesktopFiles", on) }
-                ToggleRow { title: "Alinear los widgets"; sub: "Al soltar uno, se acomoda en fila con los demás"; checked: Prefs.snapGrid; onToggled: on => Prefs.set("snapGrid", on) }
 
                 // Actividades: un conjunto de apps que se abren juntas en un escritorio libre (anura-actividad)
                 Item { width: 1; height: Theme.space2 }
@@ -1657,7 +1733,7 @@ AppWindow {
                       text: "Abre de una vez las apps de lo que vas a hacer, en un escritorio vacío. «Widgets» elige cuáles se muestran al abrirla." }
                 Column {
                     id: acts
-                    width: parent.width; spacing: Theme.space2
+                    width: ds.wide ? parent.width : ds.cw; spacing: Theme.space3
                     property var list: []
                     property string confirmDel: ""
                     Timer { interval: 4000; running: acts.confirmDel !== ""; onTriggered: acts.confirmDel = "" }
@@ -1674,57 +1750,63 @@ AppWindow {
                         stderr: StdioCollector { onStreamFinished: if (text.trim()) Notifs.toast("Actividades", text.trim(), "dialog-warning-symbolic") }
                         onExited: code => { if (code === 0) acts.reload() }
                     }
-                    Repeater {
-                        model: acts.list
-                        Rectangle {
-                            id: actRow
-                            required property var modelData
-                            width: acts.width; height: 64; radius: Theme.radiusMd
-                            color: actH.hovered ? Theme.hoverTint : Theme.cardFill
-                            Behavior on color { ColorAnimation { duration: Motion.fast } }
-                            HoverHandler { id: actH }
-                            // íconos de sus apps, y debajo del nombre cuáles son
-                            Row {
-                                id: actIcons
-                                x: Theme.space4; anchors.verticalCenter: parent.verticalCenter; spacing: -8
-                                Repeater {
-                                    model: actRow.modelData.apps.slice(0, 3)
-                                    Rectangle {
-                                        required property var modelData
-                                        width: 32; height: 32; radius: 16; color: Theme.surfaceHighest
-                                        border.width: 2; border.color: Theme.windowContent
-                                        Icon { anchors.centerIn: parent; themeName: modelData.icono; size: 20 }
+                    Grid {
+                        id: actGrid
+                        width: parent.width; columns: ds.wide ? 2 : 1; spacing: Theme.space3
+                        readonly property real cw: (width - spacing * (columns - 1)) / columns
+                        Repeater {
+                            model: acts.list
+                            Rectangle {
+                                id: actRow
+                                required property var modelData
+                                width: actGrid.cw; height: 116; radius: Theme.radiusMd
+                                color: actH.hovered ? Theme.hoverTint : Theme.cardFill
+                                Behavior on color { ColorAnimation { duration: Motion.fast } }
+                                HoverHandler { id: actH }
+                                // íconos de sus apps, y debajo del nombre cuáles son
+                                Row {
+                                    id: actIcons
+                                    x: Theme.space3; y: Theme.space3; spacing: -8
+                                    Repeater {
+                                        model: actRow.modelData.apps.slice(0, 3)
+                                        Rectangle {
+                                            required property var modelData
+                                            width: 32; height: 32; radius: 16; color: Theme.surfaceHighest
+                                            border.width: 2; border.color: Theme.windowContent
+                                            Icon { anchors.centerIn: parent; themeName: modelData.icono; size: 20 }
+                                        }
                                     }
                                 }
-                            }
-                            Column {
-                                x: 104; anchors.verticalCenter: parent.verticalCenter; width: actBtns.x - x - Theme.space3; spacing: 2
-                                Txt { width: parent.width; text: actRow.modelData.nombre; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                                Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight
-                                      text: { const n = actRow.modelData.apps.map(a => a.nombre)
-                                              return n.length === 0 ? "Sus apps no están instaladas" : n.length === 1 ? n[0] : n.slice(0, -1).join(", ") + " y " + n[n.length - 1] } }
-                            }
-                            Row {
-                                id: actBtns
-                                anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
-                                spacing: Theme.space2
-                                // mesa de widgets que se pone al abrirla: un clic pasa a la siguiente
-                                GlassButton {
-                                    themeIcon: "view-grid-symbolic"
-                                    text: "Widgets: " + (actRow.modelData.perfil || "los de ahora")
-                                    onClicked: {
-                                        const l = [""].concat(Desk.profileNames), i = l.indexOf(actRow.modelData.perfil || "")
-                                        actRun.command = ["anura-actividad", "perfil", actRow.modelData.nombre, l[(i + 1) % l.length]]; actRun.running = true
-                                    }
+                                Column {
+                                    x: actIcons.x + actIcons.width + Theme.space3; y: Theme.space3; width: parent.width - x - Theme.space3; spacing: 2
+                                    Txt { width: parent.width; text: actRow.modelData.nombre; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                                    Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight
+                                          text: { const n = actRow.modelData.apps.map(a => a.nombre)
+                                                  return n.length === 0 ? "Sus apps no están instaladas" : n.length === 1 ? n[0] : n.slice(0, -1).join(", ") + " y " + n[n.length - 1] } }
                                 }
-                                GlassButton { text: acts.confirmDel === actRow.modelData.nombre ? "¿Borrar?" : ""; themeIcon: "user-trash-symbolic"; label: "Borrar " + actRow.modelData.nombre; danger: acts.confirmDel === actRow.modelData.nombre
-                                    onClicked: { if (acts.confirmDel !== actRow.modelData.nombre) { acts.confirmDel = actRow.modelData.nombre; return }
-                                                 acts.confirmDel = ""; actRun.command = ["anura-actividad", "borrar", actRow.modelData.nombre]; actRun.running = true } }
-                                GlassButton { text: "Abrir"; primary: true; enabled: actRow.modelData.apps.length > 0
-                                    onClicked: { Notifs.run(["anura-actividad", "abrir", actRow.modelData.nombre], null, ["No se pudo abrir «" + actRow.modelData.nombre + "»", "Vuelve a intentarlo", "dialog-warning-symbolic"]); Overlays.close() } }
+                                Row {
+                                    id: actBtns
+                                    anchors { right: parent.right; bottom: parent.bottom; margins: Theme.space3 }
+                                    spacing: Theme.space2
+                                    // mesa de widgets que se pone al abrirla: un clic pasa a la siguiente
+                                    GlassButton {
+                                        themeIcon: "view-grid-symbolic"
+                                        text: "Widgets: " + (actRow.modelData.perfil || "los de ahora")
+                                        onClicked: {
+                                            const l = [""].concat(Desk.profileNames), i = l.indexOf(actRow.modelData.perfil || "")
+                                            actRun.command = ["anura-actividad", "perfil", actRow.modelData.nombre, l[(i + 1) % l.length]]; actRun.running = true
+                                        }
+                                    }
+                                    GlassButton { text: acts.confirmDel === actRow.modelData.nombre ? "¿Borrar?" : ""; themeIcon: "user-trash-symbolic"; label: "Borrar " + actRow.modelData.nombre; danger: acts.confirmDel === actRow.modelData.nombre
+                                        onClicked: { if (acts.confirmDel !== actRow.modelData.nombre) { acts.confirmDel = actRow.modelData.nombre; return }
+                                                     acts.confirmDel = ""; actRun.command = ["anura-actividad", "borrar", actRow.modelData.nombre]; actRun.running = true } }
+                                    GlassButton { text: "Abrir"; primary: true; enabled: actRow.modelData.apps.length > 0
+                                        onClicked: { Notifs.run(["anura-actividad", "abrir", actRow.modelData.nombre], null, ["No se pudo abrir «" + actRow.modelData.nombre + "»", "Vuelve a intentarlo", "dialog-warning-symbolic"]); Overlays.close() } }
+                                }
                             }
                         }
                     }
+                    Txt { visible: acts.list.length === 0; width: parent.width; text: "Todavía no tienes ninguna. Abre las apps que usas juntas y guárdalas aquí."; color: Theme.textSecondary; wrapMode: Text.WordWrap }
                     Row {
                         width: parent.width; spacing: Theme.space2
                         Rectangle {
