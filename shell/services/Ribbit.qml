@@ -78,9 +78,9 @@ Singleton {
         _lovedAt = now; setMood("enamorado", secs || 8); return true
     }
     function celebrate(secs) { if (!SystemStatus.gameMode && !Prefs.lightMode) setMood("baila", secs || 6); else setMood("feliz", 6) }
-    // Enojarse es para momentos especiales (Kevin): errores, quedarse sin internet y los programas que espían o ensucian.
-    // Nombrar Windows no basta, y con el usuario nunca
-    function touchy(q) { return /\b(bloatware|telemetria|adware|spyware|malware|virus)\b/.test(plain(q)) }
+    // Enojarse es para momentos especiales (Kevin): errores, quedarse sin internet, los programas que espían
+    // o ensucian, y cuando se habla de Windows (también lo pidió). Con el usuario nunca
+    function touchy(q) { return /\b(windows|microsoft|cortana|copilot|recall|onedrive|bloatware|telemetria|adware|spyware|malware|virus|publicidad|anuncios)\b/.test(plain(q)) }
 
     // El modelo dice con qué ánimo contesta, en una etiqueta al comienzo («[feliz] Listo…»), que no se muestra
     property string tone: ""
