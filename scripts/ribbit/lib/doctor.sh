@@ -195,6 +195,7 @@ cmd_doctor() {
 
     # en la sesión en vivo no hay instantánea que listar ni disco propio: esos dos no aplican
     if ribbit_is_live; then _doc warn "grub-btrfsd" "no aplica (sesión en vivo)"
+    elif ribbit_sin_btrfs; then _doc ok "grub-btrfsd" "no aplica (disco sin Btrfs: no hay puntos de restauración)"
     else _doc_activo grub-btrfsd.service "grub-btrfsd"; fi
 
     local yo

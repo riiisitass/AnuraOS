@@ -98,6 +98,8 @@ ribbit_as_user() {
 
 # Sesión en vivo de la ISO (archiso monta /run/archiso).
 ribbit_is_live() { [[ -d $RIBBIT_ROOT/run/archiso ]]; }
+# Instalado a mano en ext4 u otro formato: no hay subvolúmenes ni puntos de restauración
+ribbit_sin_btrfs() { [[ ! -e $RIBBIT_ROOT/etc/snapper/configs/root && $(stat -f -c %T "$RIBBIT_ROOT/" 2>/dev/null) != btrfs ]]; }
 
 # Listas de paquetes del sistema (faltan en el live y en un sistema recién instalado).
 ribbit_hay_listas() { [[ -s $RIBBIT_ROOT/var/lib/pacman/sync/core.db && -s $RIBBIT_ROOT/var/lib/pacman/sync/extra.db ]]; }

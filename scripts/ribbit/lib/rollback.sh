@@ -85,6 +85,10 @@ ribbit_rollback_limpiar() {
 # ribbit snapshots [--tsv]: «id<TAB>fecha<TAB>tipo<TAB>descripcion», sin la 0 (el sistema en marcha).
 cmd_snapshots() {
     local tsv=0
+    if ribbit_sin_btrfs && ! ribbit_is_live; then
+        [[ ${1:-} == --tsv ]] && return 0
+        ribbit_die "Este disco no usa Btrfs: no hay puntos de restauración."
+    fi
     case ${1:-} in
         '') ;;
         --tsv) tsv=1 ;;

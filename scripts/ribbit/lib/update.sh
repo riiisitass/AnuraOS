@@ -140,6 +140,8 @@ cmd_update() {
         # El live no tiene configuración de snapper: la crea el instalador en el sistema instalado.
         export SNAP_PAC_SKIP=y
         ribbit_aviso "Sesión en vivo: sin instantánea."
+    elif ribbit_sin_btrfs; then
+        ribbit_aviso "Este disco no usa Btrfs: se actualiza sin punto de restauración."
     else
         ribbit_paso instantanea "Creando una instantánea antes de actualizar…"
         snapper -c root create -d "ribbit update" >/dev/null 2>&1 ||
