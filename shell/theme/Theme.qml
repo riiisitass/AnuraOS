@@ -75,8 +75,8 @@ QtObject {
     readonly property color menuSmoke: isDark ? Qt.rgba(23/255, 28/255, 38/255, 0.94) : Qt.rgba(244/255, 248/255, 254/255, 0.94)
 
     // ── Contenedores activos pastel-tonales (siguen al acento elegido) ──
-    readonly property color tonalContainer: isDark ? _mix("#1E2636", accentPurple, 0.30) : _mix("#FFFFFF", accentPurple, 0.18)
-    readonly property color tonalContainerHover: isDark ? _mix("#1E2636", accentPurple, 0.40) : _mix("#FFFFFF", accentPurple, 0.26)
+    readonly property color tonalContainer: isDark ? _mix("#1E2636", accentPurple, 0.30) : _mix("#FFFFFF", accentPurple, 0.34)
+    readonly property color tonalContainerHover: isDark ? _mix("#1E2636", accentPurple, 0.40) : _mix("#FFFFFF", accentPurple, 0.42)
     // (no se llama «onTonalContainer»: junto a la propiedad tonalContainer, QML lo leía vacío y pintaba negro)
     readonly property color inkOnTonal: isDark ? "#E6F0FF" : _mix("#0F172A", accentPurple, 0.22)
     // acento plano para los pocos llamados a la acción (Siguiente, Instalar): cobalto con alto contraste en claro

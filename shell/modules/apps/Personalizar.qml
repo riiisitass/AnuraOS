@@ -16,6 +16,8 @@ AppWindow {
     heading: "Personalizar"
 
     property string page: "estilos"
+    // ancho de las páginas de una columna: todo el que haya, hasta donde una fila se lee de un vistazo
+    function column(w) { return Math.min(w, 880) }
     function show(p) { if (p) page = p; open() }
 
     // ── Modos: variables de juegos, protecciones del procesador, DNS y batería ──
@@ -307,7 +309,7 @@ AppWindow {
         spacing: 4
         width: parent.width
         Txt { width: parent.width; text: parent.title; font.pixelSize: 30; font.weight: Font.Bold }
-        Txt { width: parent.width; text: parent.sub; color: Theme.textSecondary }
+        Txt { width: Math.min(parent.width, 880); text: parent.sub; color: Theme.textSecondary; wrapMode: Text.WordWrap; maximumLineCount: 3 }
     }
     component Label: Txt { width: parent.width; font.pixelSize: Theme.bodySize + 3; font.weight: Font.DemiBold; topPadding: Theme.space2 }
     component ToggleRow: Rectangle {
@@ -317,7 +319,7 @@ AppWindow {
         property bool checked
         property string icon: ""          // ícono opcional a la izquierda, en una pastilla que toma el acento al encender
         signal toggled(bool on)
-        width: parent.width; height: sub ? 56 : 48
+        width: parent.width; height: sub ? Math.max(56, trText.height + 22) : 48      // la explicación se lee entera
         radius: Theme.radiusMd
         color: Theme.cardFill
         Rectangle {
@@ -330,9 +332,10 @@ AppWindow {
             Icon { anchors.centerIn: parent; themeName: tr.icon; size: 16 }
         }
         Column {
+            id: trText
             anchors { left: trIcon.right; leftMargin: tr.icon !== "" ? Theme.space3 : Theme.space4 - Theme.space3; right: sw.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
             Txt { width: parent.width; text: tr.title; font.weight: Font.DemiBold }
-            Txt { visible: tr.sub !== ""; width: parent.width; text: tr.sub; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+            Txt { visible: tr.sub !== ""; width: parent.width; text: tr.sub; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; wrapMode: Text.WordWrap; maximumLineCount: 3 }
         }
         Switch { id: sw; label: tr.title; anchors { right: parent.right; rightMargin: Theme.space4; verticalCenter: parent.verticalCenter } checked: tr.checked; onToggled: on => tr.toggled(on) }
     }
@@ -370,9 +373,9 @@ AppWindow {
         color: Theme.surfaceHigh
         border.width: on ? 2 : 1
         border.color: on ? Theme.accentPurple : Theme.innerBorder
-        Rectangle { id: pv; x: Theme.space2; y: Theme.space2; width: parent.width - Theme.space4; height: parent.height - 62; radius: Theme.radiusXs + 2; color: Theme.sunken(0.22); clip: true }
-        Txt { x: Theme.space3; y: parent.height - 50; width: parent.width - x * 2; text: op.title; font.weight: Font.DemiBold }
-        Txt { x: Theme.space3; y: parent.height - 30; width: parent.width - x * 2; text: op.sub; color: Theme.textSecondary; font.pixelSize: Theme.labelSize - 1 }
+        ClippingRectangle { id: pv; x: Theme.space2; y: Theme.space2; width: parent.width - Theme.space4; height: parent.height - 72; radius: Theme.radiusXs + 2; color: Theme.sunken(0.22) }
+        Txt { x: Theme.space3; y: parent.height - 58; width: parent.width - x * 2; text: op.title; font.weight: Font.DemiBold }
+        Txt { x: Theme.space3; y: parent.height - 40; width: parent.width - x * 2; text: op.sub; color: Theme.textSecondary; font.pixelSize: Theme.labelSize - 1; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
         Rectangle {
             visible: op.on; x: parent.width - 26; y: 8; width: 18; height: 18; radius: 9; color: Theme.accentPurple
             Icon { anchors.centerIn: parent; themeName: "object-select-symbolic"; size: 10; color: "white" }
@@ -382,8 +385,22 @@ AppWindow {
     }
     component Bar: Rectangle { radius: 4; color: Qt.alpha(Theme.glassBase, 0.6); border.width: 1; border.color: Qt.alpha("white", 0.35) }
 
+    Rectangle {
+        id: tabPill
+        readonly property Item target: { win.page; tabs.width; for (const c of tabs.children) if (c.on === true) return c; return null }
+        visible: tabs.visible && target !== null
+        x: tabs.x + (target?.x ?? 0); y: tabs.y; z: 1
+        width: target?.width ?? 0; height: 32; radius: 16; color: Theme.tonalContainer
+        // solo viaja entre pestañas del mismo grupo; al cambiar de grupo aparece en su lugar
+        property bool settled: false
+        Connections { target: win; function onGroupChanged() { tabPill.settled = false; tabSettle.restart() } }
+        Timer { id: tabSettle; interval: Motion.release; running: true; onTriggered: tabPill.settled = true }
+        Behavior on x { enabled: tabPill.settled && !Prefs.lightMode; SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: 0.25 } }
+        Behavior on width { enabled: tabPill.settled && !Prefs.lightMode; SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: 0.25 } }
+    }
     Row {
         id: tabs
+        z: 2
         x: Theme.space6 + Theme.space2; y: Theme.space3
         visible: win.group.p.length > 1
         spacing: Theme.space2
@@ -394,7 +411,7 @@ AppWindow {
                 required property string modelData
                 readonly property bool on: win.page === modelData
                 width: tabT.implicitWidth + Theme.space4 * 2; height: 32; radius: 16
-                color: on ? Theme.tonalContainer : tabM.containsMouse ? Theme.pressTint : Theme.hoverTint
+                color: on ? "transparent" : tabM.containsMouse ? Theme.pressTint : Theme.hoverTint
                 Behavior on color { ColorAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
                 Txt { id: tabT; anchors.centerIn: parent; width: implicitWidth; text: win.sections.find(s => s.id === tab.modelData)?.t ?? ""
                       color: tab.on ? Theme.inkOnTonal : Theme.textPrimary; font.weight: tab.on ? Font.DemiBold : Font.Normal }
@@ -404,6 +421,28 @@ AppWindow {
         }
     }
 
+    // dónde vas en la página: aparece solo si hay más de lo que cabe, y se puede arrastrar
+    Rectangle {
+        id: thumb
+        readonly property real room: pageFlick.height - height
+        readonly property real over: pageFlick.contentHeight - pageFlick.height
+        visible: over > 8
+        anchors { right: parent.right; rightMargin: Theme.space2 }
+        y: pageFlick.y + room * Math.max(0, Math.min(1, pageFlick.contentY / Math.max(1, over)))
+        width: thumbM.containsMouse || thumbM.pressed ? 8 : 4; height: Math.max(36, pageFlick.height * pageFlick.height / Math.max(1, pageFlick.contentHeight)); radius: width / 2
+        color: Theme.textSecondary
+        opacity: thumbM.containsMouse || thumbM.pressed ? 0.8 : pageFlick.moving ? 0.6 : 0.3
+        Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+        Behavior on width { NumberAnimation { duration: Motion.fast } }
+        MouseArea {
+            id: thumbM
+            anchors { fill: parent; margins: -6 }
+            hoverEnabled: true; preventStealing: true
+            property real grab: 0
+            onPressed: m => grab = mapToItem(thumb.parent, 0, m.y).y - thumb.y
+            onPositionChanged: m => { if (pressed) pageFlick.contentY = Math.max(0, Math.min(1, (mapToItem(thumb.parent, 0, m.y).y - grab - pageFlick.y) / Math.max(1, thumb.room))) * thumb.over }
+        }
+    }
     Flickable {
         id: pageFlick
         anchors.fill: parent
@@ -439,10 +478,10 @@ AppWindow {
                         spacing: Theme.space3
                         readonly property real cw: (estL.width - spacing * 2) / 3
                         Repeater {
-                            model: [["sutil", "Sutil", "Más transparencia, el fondo se siente vivo", 0.5], ["liquid", "Equilibrado", "Tonal Translúcido, recomendado", 0.75], ["solido", "Sólido", "Opaco, sin transparencia", 1.0]]
+                            model: [["sutil", "Sutil", "Deja ver más el fondo", 0.5], ["liquid", "Equilibrado", "Translúcido, recomendado", 0.75], ["solido", "Sólido", "Opaco, sin transparencia", 1.0]]
                             Option {
                                 required property var modelData
-                                width: parent.cw; height: 150
+                                width: parent.cw; height: 164
                                 on: Prefs.glass === modelData[0] || (modelData[0] === "sutil" && Prefs.glass === "intenso"); title: modelData[1]; sub: modelData[2]
                                 onPicked: Prefs.set("glass", modelData[0])
                                 // vista previa real: el fondo actual detrás de un panel con la translucidez del perfil
@@ -505,7 +544,7 @@ AppWindow {
                             Option {
                                 id: lo
                                 required property var modelData
-                                width: parent.cw; height: 150     // como las de «Perfil de cristal»
+                                width: parent.cw; height: 164     // como las de «Perfil de cristal»
                                 on: Prefs.widgetLayout === modelData[0]; title: modelData[1]; sub: modelData[2]
                                 onPicked: { Prefs.set("widgetLayout", modelData[0]); Desk.arrange(modelData[0]) }
                                 // miniatura del escritorio: el fondo real con los widgets como vidrio
@@ -579,8 +618,9 @@ AppWindow {
                     GlassButton { themeIcon: "media-skip-forward-symbolic"; text: "Siguiente"; onClicked: Wallpaper.next() }
                 }
                 // qué mostrar, dónde se guardan y volver a buscar
-                Row {
+                Flow {
                     id: wpTabs
+                    width: parent.width
                     spacing: Theme.space2
                     property string kind: "todos"
                     Connections { target: win; function onPageChanged() { if (win.page === "fondo") VideoWall.rescan() } }
@@ -684,8 +724,8 @@ AppWindow {
                 width: parent.width; height: visible ? implicitHeight : 0
                 spacing: Theme.space4
                 SectionTitle { title: "Resumen"; sub: "Tu escritorio de un vistazo." }
-                Rectangle {
-                    width: parent.width; height: 260; radius: Theme.radiusLg; clip: true; color: "transparent"
+                ClippingRectangle {
+                    width: parent.width; height: Math.min(260, width * 0.36); radius: Theme.radiusLg; color: "transparent"
                     Image { anchors.fill: parent; source: Paths.url(Wallpaper.source); sourceSize.width: 1200; fillMode: Image.PreserveAspectCrop }
                     // barra y dock a la misma escala que los widgets (miniW.k)
                     Rectangle { x: miniW.ox + 8 * miniW.k; y: 8 * miniW.k; width: 150 * miniW.k; height: 42 * miniW.k; radius: height / 2; color: Theme.glassBase }
@@ -712,14 +752,14 @@ AppWindow {
                     }
                 }
                 Grid {
-                    columns: 4; spacing: Theme.space3; width: parent.width
-                    readonly property real cw: (width - spacing * 3) / 4
+                    columns: width < 860 ? 2 : 4; spacing: Theme.space3; width: parent.width      // en cuatro, el nombre del fondo salía cortado
+                    readonly property real cw: (width - spacing * (columns - 1)) / columns
                     Repeater {
                         model: [["Fondo", Wallpaper.prettyName(Wallpaper.source), "fondo"], ["Cristal", Prefs.glass === "solido" ? "Sólido" : (Prefs.glass === "sutil" || Prefs.glass === "intenso") ? "Sutil" : "Equilibrado", "estilos"],
                                 ["Modo", Theme.isDark ? "Oscuro" : "Claro", "fondo"], ["Widgets", Desk.widgets.length === 0 ? "Ninguno en el escritorio" : Desk.widgets.length === 1 ? "1 en el escritorio" : Desk.widgets.length + " en el escritorio", "widgets"]]
                         Rectangle {
                             required property var modelData
-                            width: parent.cw; height: 80; radius: Theme.radiusMd
+                            width: parent.cw; height: 64; radius: Theme.radiusMd
                             color: cardMa.containsMouse ? Theme.pressTint : Theme.hoverTint; border.width: 1
                             border.color: "transparent"
                             Behavior on color { ColorAnimation { duration: Motion.fast } }
@@ -763,7 +803,7 @@ AppWindow {
             // ════ Perfil ════
             Column {
                 visible: win.page === "perfil"
-                width: parent.width * 0.6; height: visible ? implicitHeight : 0
+                width: win.column(parent.width); height: visible ? implicitHeight : 0
                 spacing: Theme.space3
                 SectionTitle { title: "Perfil"; sub: "Tu nombre y tu imagen en la sesión." }
                 Row {
@@ -831,7 +871,7 @@ AppWindow {
             // ════ Ventanas ════
             Column {
                 visible: win.page === "ventanas"
-                width: parent.width * 0.6; height: visible ? implicitHeight : 0
+                width: win.column(parent.width); height: visible ? implicitHeight : 0
                 spacing: Theme.space3
                 SectionTitle { title: "Ventanas"; sub: "Bordes, separación y desenfoque de las ventanas." }
                 // miniatura en vivo: dos ventanas con el redondeo, la separación, los botones y la atenuación elegidos
@@ -890,17 +930,17 @@ AppWindow {
             // ════ Bloqueo ════
             Column {
                 visible: win.page === "bloqueo"
-                width: parent.width * 0.6; height: visible ? implicitHeight : 0
+                width: win.column(parent.width); height: visible ? implicitHeight : 0
                 spacing: Theme.space3
-                SectionTitle { title: "Bloqueo"; sub: "La pantalla de bloqueo usa tu fondo y muestra música, avisos y batería." }
-                Rectangle {
-                    width: parent.width; height: width * 0.5; radius: Theme.radiusLg; clip: true; color: "transparent"
+                SectionTitle { title: "Bloqueo"; sub: "Usa tu fondo y muestra la hora, música, avisos y batería." }
+                ClippingRectangle {
+                    width: parent.width; height: width * 0.5; radius: Theme.radiusLg; color: "transparent"
                     Image { anchors.fill: parent; source: Paths.url(Wallpaper.source); sourceSize.width: 900; fillMode: Image.PreserveAspectCrop }
                     LockFace { anchors.fill: parent; k: parent.height / 940; edit: true }
                     // avisos y contraseña, en miniatura
                     Rectangle {
                         visible: Prefs.lockNotifs !== "no"
-                        anchors { right: parent.right; top: parent.top; margins: 20 } width: 180; height: 38; radius: 12; color: Theme.menuSmoke
+                        anchors { right: parent.right; top: parent.top; margins: 12 } width: 172; height: 38; radius: 12; color: Theme.menuSmoke
                         Icon { x: 10; anchors.verticalCenter: parent.verticalCenter; themeName: "notifications-symbolic"; size: 14 }
                         Column { x: 32; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 40
                             Txt { width: parent.width; text: Prefs.lockNotifs === "todo" ? "Camila" : "Mensajes"; font.pixelSize: 10; font.weight: Font.DemiBold; elide: Text.ElideRight }
@@ -1015,7 +1055,7 @@ AppWindow {
             // ════ Barra de tareas ════
             Column {
                 visible: win.page === "barra"
-                width: parent.width * 0.6; height: visible ? implicitHeight : 0
+                width: win.column(parent.width); height: visible ? implicitHeight : 0
                 spacing: Theme.space3
                 SectionTitle { title: "Barra de tareas"; sub: "Islas superiores y dock." }
                 // vista previa en vivo: islas y dock en miniatura siguen los interruptores de abajo
@@ -1097,7 +1137,7 @@ AppWindow {
             // ════ Ribbit ════
             Column {
                 visible: win.page === "ribbit"
-                width: parent.width * 0.6; height: visible ? implicitHeight : 0
+                width: win.column(parent.width); height: visible ? implicitHeight : 0
                 spacing: Theme.space3
                 SectionTitle { title: "Ribbit"; sub: "Tu asistente. Lo que le escribes, le dices o le muestras se queda en este equipo." }
                 ToggleRow { title: "Bailar con la música"; sub: "Sigue el compás de lo que suena; en Modo Juego y Modo Ligero se queda quieto"; checked: Prefs.ribbitDance; onToggled: on => Prefs.set("ribbitDance", on) }
@@ -1136,7 +1176,7 @@ AppWindow {
             // ════ Menú Inicio ════
             Column {
                 visible: win.page === "inicio"
-                width: parent.width * 0.6; height: visible ? implicitHeight : 0
+                width: win.column(parent.width); height: visible ? implicitHeight : 0
                 spacing: Theme.space3
                 SectionTitle { title: "Menú Inicio"; sub: "El lanzador que abre la rana o Super." }
                 // antes estos dos interruptores no hacían nada
@@ -1206,7 +1246,7 @@ AppWindow {
             // ════ Escritorio ════
             Column {
                 visible: win.page === "escritorio"
-                width: parent.width * 0.6; height: visible ? implicitHeight : 0
+                width: win.column(parent.width); height: visible ? implicitHeight : 0
                 spacing: Theme.space3
                 SectionTitle { title: "Escritorio"; sub: "Papelera, menú contextual y grilla." }
                 // estado de la papelera: cuántos elementos y cuánto pesa, con acceso directo
@@ -1362,7 +1402,7 @@ AppWindow {
             // ════ Widgets ════
             Column {
                 visible: win.page === "widgets"
-                width: parent.width * 0.6; height: visible ? implicitHeight : 0
+                width: win.column(parent.width); height: visible ? implicitHeight : 0
                 spacing: Theme.space3
                 SectionTitle { title: "Widgets"; sub: "Activa los que quieras ver en el escritorio." }
                 // cuántos hay puestos, con una barrita de progreso
@@ -1652,7 +1692,7 @@ AppWindow {
             // ════ Notificaciones ════
             Column {
                 visible: win.page === "notificaciones"
-                width: parent.width * 0.6; height: visible ? implicitHeight : 0
+                width: win.column(parent.width); height: visible ? implicitHeight : 0
                 spacing: Theme.space3
                 SectionTitle { title: "Notificaciones"; sub: "Avisos bajo la barra y en el Centro de Control." }
                 ToggleRow { title: "No molestar"; sub: "Silencia los avisos emergentes"; checked: Notifs.doNotDisturb; onToggled: on => Notifs.doNotDisturb = on }
@@ -1722,7 +1762,7 @@ AppWindow {
             // ════ Modos ════
             Column {
                 visible: win.page === "modos"
-                width: parent.width * 0.6; height: visible ? implicitHeight : 0
+                width: win.column(parent.width); height: visible ? implicitHeight : 0
                 spacing: Theme.space3
                 SectionTitle { title: "Modos"; sub: "Cambia el comportamiento del sistema con un toque." }
                 ToggleRow { icon: "input-gaming-symbolic"; title: "Modo Juego"; sub: "Sin animaciones ni desenfoque mientras juegas"; checked: SystemStatus.gameMode; onToggled: on => SystemStatus.setGameMode(on) }
@@ -1875,7 +1915,7 @@ AppWindow {
             // ════ Pantalla ════
             Column {
                 visible: win.page === "pantalla"
-                width: parent.width * 0.6; height: visible ? implicitHeight : 0
+                width: win.column(parent.width); height: visible ? implicitHeight : 0
                 spacing: Theme.space3
                 SectionTitle { title: "Pantalla"; sub: "Tamaño de los textos y ventanas, brillo y luz nocturna." }
                 Row {
@@ -1980,7 +2020,7 @@ AppWindow {
             // ════ Mouse y teclado ════
             Column {
                 visible: win.page === "raton"
-                width: parent.width * 0.6; height: visible ? implicitHeight : 0
+                width: win.column(parent.width); height: visible ? implicitHeight : 0
                 spacing: Theme.space3
                 SectionTitle { title: "Mouse y teclado"; sub: "Velocidad del puntero, rueda, touchpad y repetición de teclas." }
                 // la distribución del teclado vivía en «Ventanas», donde nadie la busca
@@ -2018,7 +2058,7 @@ AppWindow {
             Column {
                 id: keysPage
                 visible: win.page === "atajos"
-                width: parent.width * 0.6; height: visible ? implicitHeight : 0
+                width: win.column(parent.width); height: visible ? implicitHeight : 0
                 spacing: Theme.space3
                 SectionTitle { title: "Atajos de teclado"; sub: "Cambia los atajos de AnuraOS o crea los tuyos para abrir apps y comandos." }
 
@@ -2209,7 +2249,7 @@ AppWindow {
             Column {
                 id: juegos
                 visible: win.page === "juegos"
-                width: parent.width * 0.7; height: visible ? implicitHeight : 0
+                width: win.column(parent.width); height: visible ? implicitHeight : 0
                 spacing: Theme.space3
                 property var games: []           // [{ id, nombre, tamano }]
                 property var others: []          // de Heroic y Lutris: [{ nombre, portada, abrir, tienda }]
@@ -2515,7 +2555,7 @@ AppWindow {
                         anchors { left: pgIc.right; leftMargin: Theme.space3; right: pgBtns.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                         Txt { width: parent.width; font.weight: Font.DemiBold; text: "Partidas guardadas" }
                         Txt { width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight
-                              text: "Respalda las de todos tus juegos en Respaldos › Partidas, también las que no van a la nube" }
+                              text: "Copia las de todos tus juegos en Respaldos › Partidas" }
                     }
                     Row {
                         id: pgBtns
@@ -2713,7 +2753,7 @@ AppWindow {
             Column {
                 id: salud
                 visible: win.page === "salud"
-                width: parent.width * 0.7; height: visible ? implicitHeight : 0
+                width: win.column(parent.width); height: visible ? implicitHeight : 0
                 spacing: Theme.space3
                 property var checks: []          // [{ s: ok|warn|err, n: nombre, d: detalle }]
                 property string when: ""
@@ -3030,7 +3070,7 @@ AppWindow {
             Loader {
                 visible: win.page === "windows"
                 active: win.visible && win.page === "windows"
-                width: parent.width * 0.7; height: visible && item ? item.implicitHeight : 0
+                width: win.column(parent.width); height: visible && item ? item.implicitHeight : 0
                 sourceComponent: WindowsPage {}
             }
 
@@ -3145,8 +3185,8 @@ AppWindow {
                 width: parent.width; height: visible ? implicitHeight : 0
                 spacing: Theme.space6
                 Item {
-                    width: parent.width; height: 60
-                    SectionTitle { width: parent.width - 220; title: "Presets"; sub: "Fondo, acento, modo y cristal en un clic. «Probar» se revierte solo al cerrar Personalizar." }
+                    width: parent.width; height: preTitle.height
+                    SectionTitle { id: preTitle; width: parent.width - 220; title: "Presets"; sub: "Fondo, acento, modo y cristal en un clic. «Probar» se revierte solo al cerrar Personalizar." }
                     Rectangle {
                         anchors.right: parent.right
                         width: sp.implicitWidth + 64; height: 44; radius: Theme.radiusMd
@@ -3160,21 +3200,25 @@ AppWindow {
                         KeyArea { gap: 0; name: sp.text; onActivated: win.exportPreset() }
                     }
                 }
-                Row {
-                    spacing: Theme.space6
-                    readonly property real cw: (parent.width - spacing * 3) / 4
+                Grid {
+                    width: parent.width
+                    columns: width < 860 ? 2 : 4; spacing: columns === 2 ? Theme.space4 : Theme.space6
+                    readonly property real cw: (width - spacing * (columns - 1)) / columns
                     Repeater {
                         model: win.presets
-                        Rectangle {
+                        ClippingRectangle {
+                            id: pre
                             required property var modelData
-                            width: parent.cw; height: 420; radius: Theme.radiusLg; clip: true
+                            readonly property int art: parent.columns === 2 ? 132 : 180
+                            width: parent.cw; height: preText.y + preText.height + Theme.space4 + 40 + Theme.space4; radius: Theme.radiusLg
                             color: Theme.glassElevated; border.width: 1; border.color: Theme.innerBorder
-                            Image { width: parent.width; height: 180; source: "file://" + Wallpaper.assetsDir + "/" + modelData.wall; sourceSize.width: 600; fillMode: Image.PreserveAspectCrop
+                            Image { width: parent.width; height: pre.art; source: "file://" + Wallpaper.assetsDir + "/" + modelData.wall; sourceSize.width: 600; fillMode: Image.PreserveAspectCrop
                                 Rectangle { anchors.fill: parent; color: modelData.tint; opacity: modelData.tint === "transparent" ? 0 : 0.45 } }
                             Column {
-                                x: Theme.space4; y: 196; width: parent.width - Theme.space4 * 2; spacing: 4
+                                id: preText
+                                x: Theme.space4; y: pre.art + Theme.space4; width: parent.width - Theme.space4 * 2; spacing: 4
                                 Txt { width: parent.width; text: modelData.name; font.pixelSize: Theme.bodySize + 4; font.weight: Font.Bold }
-                                Txt { width: parent.width; text: modelData.by; color: Qt.lighter(Theme.accentPurple, 1.35); font.pixelSize: Theme.labelSize }
+                                Txt { width: parent.width; text: modelData.by; color: Theme.isDark ? Qt.lighter(Theme.accentPurple, 1.35) : Theme.accentSolid; font.pixelSize: Theme.labelSize }
                                 Txt { width: parent.width; text: modelData.desc; color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
                                 Item { width: 1; height: Theme.space3 }
                                 // qué trae el preset, en fichas: acento, modo y cristal
@@ -3199,8 +3243,8 @@ AppWindow {
                             Row {
                                 anchors { bottom: parent.bottom; bottomMargin: Theme.space4; horizontalCenter: parent.horizontalCenter }
                                 spacing: Theme.space2
-                                GlassButton { width: (parent.parent.width - Theme.space4 * 2 - Theme.space2) / 2; height: 40; radius: Theme.radiusXs + 2; text: "Probar"; onClicked: win.applyPreset(modelData, false) }
-                                GlassButton { width: (parent.parent.width - Theme.space4 * 2 - Theme.space2) / 2; height: 40; radius: Theme.radiusXs + 2; accent: true; text: "Instalar"; onClicked: win.applyPreset(modelData, true) }
+                                GlassButton { width: (pre.width - Theme.space4 * 2 - Theme.space2) / 2; height: 40; radius: Theme.radiusXs + 2; text: "Probar"; onClicked: win.applyPreset(modelData, false) }
+                                GlassButton { width: (pre.width - Theme.space4 * 2 - Theme.space2) / 2; height: 40; radius: Theme.radiusXs + 2; accent: true; text: "Instalar"; onClicked: win.applyPreset(modelData, true) }
                             }
                         }
                     }
