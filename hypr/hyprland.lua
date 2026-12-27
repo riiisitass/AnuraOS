@@ -138,6 +138,9 @@ hl.config({
         disable_splash_rendering = true,
         -- si el shell se cae con la pantalla bloqueada, hyprlock puede tomar el bloqueo (scripts/desktop/anura-shell)
         allow_session_lock_restore = true,
+        -- «Ribbit, apaga la pantalla»: sin esto no volvía a encenderse con el mouse ni con el teclado
+        mouse_move_enables_dpms = true,
+        key_press_enables_dpms = true,
         -- mismo tono que GRUB, Plymouth y el inicio de sesión mientras el escritorio dibuja el fondo
         background_color = "rgb(0b0b10)",
         force_default_wallpaper = 0,

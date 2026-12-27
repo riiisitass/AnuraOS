@@ -173,11 +173,11 @@ Singleton {
         Overlays.open("ribbit-panel")
         const q = "¿Qué significa «" + name + "»?"
         if (!c) { send(q, { prompt: "En la revisión del equipo salió este aviso: «" + name + ": " + detail + "». Explica en palabras simples qué significa y si es grave.", action: "salud" }); return }
-        push({ role: "user", text: q, prompt: "", file: "", action: "", at: Qt.formatTime(new Date(), "HH:mm") })
+        push({ role: "user", text: q, prompt: "", file: "", action: "", at: Clock.hm(new Date()) })
         say(c.t, c.a); _last = ""; settled()
     }
     // action: botones que acompañan al mensaje, separados por «|» («voz» y «motor»: instalar lo que le falta a Ribbit)
-    function say(t, action) { push({ role: "assistant", text: t, action: action || "", at: Qt.formatTime(new Date(), "HH:mm") }) }
+    function say(t, action) { push({ role: "assistant", text: t, action: action || "", at: Clock.hm(new Date()) }) }
 
     // ── Motor: si Ollama está instalado pero apagado, se enciende solo ──
     property bool starting: false
@@ -367,15 +367,19 @@ Singleton {
             }
         }
         // brillo
-        // un PC de escritorio no maneja el brillo de su monitor: antes decía que lo había cambiado
-        if (/brillo/.test(q) && !SystemStatus.hasBacklight && (/^(sube|subir|baja|bajar|pon|cambia|aumenta|reduce)/.test(q) || /^brillo\b/.test(q)))
-            return "No puedo cambiar el brillo de esta pantalla: se ajusta con los botones del monitor."
-        if (/brillo/.test(q)) {
-            const b = SystemStatus.brightness
-            const to = /(maximo|al tope|todo el)/.test(q) ? 1 : /(minimo)/.test(q) ? 0.05 : /(sube|subir|mas|aumenta)/.test(q) && !/\d/.test(q) ? Math.min(1, b + 0.15) : /(baja|bajar|menos|reduce)/.test(q) && !/\d/.test(q) ? Math.max(0.05, b - 0.15) : -1
-            if (to >= 0) { SystemStatus.setBrightness(to); return "Brillo al " + Math.round(to * 100) + " %." }
+        // «sube el brillo un poco», «volumen a la mitad», «baja el volumen a treinta»
+        if (/\b(brillo|volumen)\b/.test(q)) {
+            const vol = /volumen/.test(q), to = Cuando.level(q, vol ? SystemStatus.volume : SystemStatus.brightness)
+            if (to >= 0 && vol) {
+                if (!SystemStatus.defaultSink) return "No encuentro parlantes ni audífonos conectados."
+                SystemStatus.setVolume(to); return "Volumen al " + Math.round(to * 100) + " %."
+            }
+            // un PC de escritorio no maneja el brillo de su monitor: antes decía que lo había cambiado
+            if (to >= 0 && !SystemStatus.hasBacklight) return "No puedo cambiar el brillo de esta pantalla: se ajusta con los botones del monitor."
+            if (to >= 0) { const b = Math.max(0.05, to); SystemStatus.setBrightness(b); return "Brillo al " + Math.round(b * 100) + " %." }
         }
-        if (/volumen/.test(q) && /(maximo|al tope)/.test(q)) { SystemStatus.setVolume(1); return "Volumen al 100 %." }
+        // se vuelve a encender al mover el mouse o tocar una tecla
+        if (/^(apaga|apagar)( la)? pantalla$/.test(q)) { screenOff.restart(); return "Apago la pantalla. Mueve el mouse o toca una tecla para volver." }
         // carpetas personales: «abre descargas», «abre la carpeta de imágenes»
         if ((m = q.match(/^(?:abre|abrir|muestra|ve a)\s+(?:la |mis |las |los )?(?:carpeta (?:de )?)?(descargas|documentos|imagenes|fotos|musica|videos|escritorio|capturas|carpeta personal|inicio)$/))) {
             const dirs = { descargas: "DOWNLOAD", documentos: "DOCUMENTS", imagenes: "PICTURES", fotos: "PICTURES", musica: "MUSIC", videos: "VIDEOS", escritorio: "DESKTOP" }
@@ -423,15 +427,16 @@ Singleton {
         if (/modo (claro|dia)/.test(q)) { ThemeFade.set(false); return "Listo, pasé al modo claro." }
         // lo que se ve en pantalla (antes que «captura»)
         if (/(resume|resumeme|explica|explicame|lee|leeme|que (dice|hay|se ve))\b.*\b(en )?(la |mi )?pantalla/.test(q)) { Doc.screen(/explica/.test(q) ? "Explica qué se ve aquí" : "Resume lo que hay aquí"); return "Miro tu pantalla un segundo." }
-        // «captura en 10 segundos»
-        if ((m = q.match(/(?:captura|pantallazo|screenshot)\D*?(\d{1,2})\s*(?:s\b|seg)/))) {
-            Quickshell.execDetached(["anura-screenshot", "espera", String(Math.min(60, Math.max(1, +m[1])))])
-            return "Hago la captura en " + m[1] + (m[1] === "1" ? " segundo" : " segundos") + ". Se guarda en Imágenes › Capturas."
+        // «captura en 10 segundos», «en diez segundos toma una captura»
+        if (/(captura|pantallazo|screenshot)/.test(q) && (m = q.match(/\b(?:en|dentro de)\s+(\S+)\s*(?:s|seg|segundos?)\b/))) {
+            const n = Math.min(60, Math.max(1, Cuando.num(m[1]) || 3))
+            Quickshell.execDetached(["anura-screenshot", "espera", String(n)])
+            return "Hago la captura en " + n + (n === 1 ? " segundo" : " segundos") + ". Se guarda en Imágenes › Capturas."
         }
         if (/(captura|pantallazo|screenshot)/.test(q)) { captureLater.restart(); return "Abro la captura: elige la región y pulsa Copiar o Guardar." }
         // ── más acciones al instante ──
         const off = /(desactiva|quita|apaga|apagar|desconecta)/.test(q)
-        if (/^(que hora( es| son)?|hora)( ya)?$/.test(q)) return "Son las " + Qt.formatTime(new Date(), "HH:mm") + "."
+        if (/^(que hora( es| son)?|hora)( ya)?$/.test(q)) return (Prefs.clock12h && new Date().getHours() % 12 === 1 ? "Es " : "Son ") + Clock.theHour(new Date()) + "."
         // «¿va a llover mañana?», «clima de mañana», «pronóstico»
         if (/(manana|pasado|pronostico)/.test(q) && /(clima|tiempo|llover|lluvia|temperatura|pronostico|frio|calor)/.test(q)) {
             Weather.refresh()
@@ -444,7 +449,6 @@ Singleton {
         if (/bluetooth/.test(q) && /(activa|enciende|prende|desactiva|apaga|quita)/.test(q)) { SystemStatus.setBluetooth(!off); return off ? "Apagué el Bluetooth." : "Encendí el Bluetooth." }
         if (/modo juego/.test(q)) { SystemStatus.setGameMode(!off); return off ? "Desactivé el Modo Juego." : "Activé el Modo Juego: menos efectos y más rendimiento." }
         if (/^((activa|pon|enciende|prende|desactiva|quita|apaga)r? )?(el )?(modo )?cafeina$|mant(en|ener|enga) (la pantalla |el (pc|equipo) )?(activ|encendid)|(no|que no) se apague la pantalla/.test(q)) { SystemStatus.setCaffeine(!off); return off ? "Apagué «Mantener activo»." : "Encendí «Mantener activo»: la pantalla no se apagará sola." }
-        if ((m = q.match(/brillo (?:al |a |en )?(\d{1,3})/))) { SystemStatus.setBrightness(Math.min(100, +m[1]) / 100); return "Brillo al " + Math.min(100, +m[1]) + " %." }
         if (/vacia(r)? (la )?(papelera|basura)/.test(q)) { Notifs.emptyTrash(); return "Vaciando la papelera." }
         if (/^(apaga|apagar)( el| la)? (pc|equipo|computador|computadora|sistema)|^(reinicia|reiniciar)|^(cierra|cerrar) (la )?sesion/.test(q)) { Overlays.open("session"); return "Te abro el menú de sesión para que confirmes." }
         if (/^(suspende|suspender)( el| la)?( pc| equipo| computador| computadora| sistema| notebook)?$/.test(q)) { Quickshell.execDetached(["systemctl", "suspend"]); return "Suspendiendo el equipo." }
@@ -468,23 +472,15 @@ Singleton {
             const what = q.replace(/^(busca|buscar|googlea)\s+(en (internet|la web|el navegador|google)\s+)?/, "").replace(/\s+en (internet|la web|el navegador|google)$/, "")
             return webSearch(what)
         }
-        if ((m = q.match(/volumen (?:al |a |en )?(\d{1,3})/))) { SystemStatus.setVolume(Math.min(100, +m[1]) / 100); return "Volumen al " + Math.min(100, +m[1]) + " %." }
-        if (/(sube|subir|mas) (el )?volumen/.test(q)) { const v = Math.min(1, SystemStatus.volume + 0.1); SystemStatus.setVolume(v); return "Subí el volumen al " + Math.round(v * 100) + " %." }
-        if (/(baja|bajar|menos) (el )?volumen/.test(q)) { const v = Math.max(0, SystemStatus.volume - 0.1); SystemStatus.setVolume(v); return "Bajé el volumen al " + Math.round(v * 100) + " %." }
-        // «silencia las notificaciones (por 1 hora)» es No molestar, no el sonido del equipo
-        if (/^(silencia|silenciar|desactiva|desactivar) (todas )?(las |los |mis )?(notificaciones|avisos)/.test(q)) {
-            const d = q.match(/(\d{1,3})\s*(h|hora|horas|m|min|minutos?)\b/)
-            if (d) { Notifs.dndFor(+d[1] * (d[2][0] === "h" ? 60 : 1)); return "Activé No molestar hasta las " + Qt.formatTime(new Date(Notifs.dndUntil), "HH:mm") + "." }
+        // «silencia las notificaciones (por media hora)» es No molestar, no el sonido del equipo; «no molestar hasta las 6»
+        if ((m = q.match(/^(?:(?:silencia|silenciar|desactiva|desactivar) (?:todas )?(?:las |los |mis )?(?:notificaciones|avisos)|(?:activa(?:r)? |pon(?:er)? )?(?:el )?(?:modo )?no (?:me )?molest(?:ar|es))\b\s*(?:(?:por|durante)\s+(.+)|(hasta\s+.+)|(\d.*))?$/))) {
+            const till = m[2] ? Cuando.when(m[2].replace(/^hasta/, "a"), Date.now()).at : 0, span = m[1] || m[3] ? Timers.parse(Timers.digits(m[1] || m[3])) : null
+            const mins = till ? (till - Date.now()) / 60000 : span ? span.ms / 60000 : 0
+            if (mins > 0) { Notifs.dndFor(mins); return "Activé No molestar hasta " + (till ? whenLabel(till).replace(/^hoy a /, "") : Clock.theHour(new Date(Notifs.dndUntil))) + "." }
             Notifs.doNotDisturb = true
             return "Activé No molestar: las notificaciones esperan en silencio."
         }
         if (/^(silencia|silenciar|mute)|quita(r)? el sonido/.test(q)) { if (!SystemStatus.muted) SystemStatus.toggleMute(); return "Silencié el sonido." }
-        // «no molestar por 1 hora», «no molestar 30 minutos»
-        if ((m = q.match(/no molestar\D*(\d{1,3})\s*(h|hora|horas|m|min|minutos?)\b/)) && !/(desactiva|quita|apaga)/.test(q)) {
-            const mins = /^h/.test(m[2]) ? +m[1] * 60 : +m[1]
-            Notifs.dndFor(mins)
-            return "Activé No molestar hasta las " + Qt.formatTime(new Date(Notifs.dndUntil), "HH:mm") + "."
-        }
         if (/no molestar/.test(q)) { const on = !/(desactiva|quita|apaga)/.test(q); Notifs.doNotDisturb = on; return on ? "Activé No molestar: las notificaciones esperan en silencio." : "Desactivé No molestar." }
         if (/luz nocturna/.test(q)) { const on = !/(desactiva|quita|apaga)/.test(q); SystemStatus.setNightLight(on); return on ? "Encendí la luz nocturna." : "Apagué la luz nocturna." }
         if (/(cambia|cambiar|pon|elegir) (el )?fondo|fondo de pantalla/.test(q)) { Overlays.open("wallpapers"); return "Te abro los fondos de pantalla." }
@@ -550,7 +546,7 @@ Singleton {
     property var reminders: []            // [{ at, text }]
     function whenLabel(at) {
         const d = new Date(at), day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), n = Math.round((day(d) - day(new Date())) / 86400000)
-        return (n === 0 ? "hoy" : n === 1 ? "mañana" : n === -1 ? "ayer" : "el " + Qt.locale("es_ES").toString(d, n > 25 ? "dddd d 'de' MMMM" : "dddd d")) + " a las " + Qt.formatTime(d, "HH:mm")
+        return (n === 0 ? "hoy" : n === 1 ? "mañana" : n === -1 ? "ayer" : "el " + Qt.locale("es_ES").toString(d, n > 25 ? "dddd d 'de' MMMM" : "dddd d")) + " a " + Clock.theHour(d)
     }
     // «en una hora y media», «el lunes a las 9», «mañana a las 9 de la noche»: lo lee Cuando.js. Sin hora no inventa: la pide
     function remind(t) {
@@ -588,6 +584,7 @@ Singleton {
                 r.text + (now - r.at > 120000 ? "\nEra para " + whenLabel(r.at).replace(/^hoy a /, "") : "")])
         }
     }
+    Timer { id: screenOff; interval: 1500; onTriggered: Hyprland.dispatch("hl.dsp.dpms({ action = 'off' })") }
     Timer { id: captureLater; interval: 400; onTriggered: Overlays.capture() }
 
     // Respuesta en vivo: Ollama manda una línea JSON por trozo y la burbuja crece mientras llega.
@@ -628,7 +625,7 @@ Singleton {
                 if (Doc.file !== f) return            // lo quitó mientras tanto
                 if (m) { job.model = m; job.images = [f.imagen]; job.prompt = q + (f.texto ? "\n\nTexto que aparece en la imagen:\n" + f.texto.slice(0, 3000) : "") }
                 else if (f.texto.length < 12) {
-                    push({ role: "user", text: q, prompt: "", file: f.nombre, at: Qt.formatTime(new Date(), "HH:mm") })
+                    push({ role: "user", text: q, prompt: "", file: f.nombre, at: Clock.hm(new Date()) })
                     say("Es una imagen de " + f.detalle.split(" · ")[0] + " y no tiene texto que pueda leer. Para describir fotos necesito un modelo que sepa ver; se baja una sola vez (unos 1,7 GB):\n```bash\nollama pull moondream\n```")
                     return
                 } else job.prompt = docPrompt(q, title, f.texto.slice(0, Doc.part), sum) + "\n\n(El texto se sacó de una imagen y puede traer letras equivocadas.)"
@@ -716,7 +713,7 @@ Singleton {
     }
     function checkup() {
         if (busy || doctor.running) return
-        push({ role: "user", text: "Revisa mi PC", at: Qt.formatTime(new Date(), "HH:mm") })
+        push({ role: "user", text: "Revisa mi PC", at: Clock.hm(new Date()) })
         busy = true; streaming = false; _last = ""
         Overlays.open("ribbit-panel")
         doctor.running = true
@@ -771,10 +768,10 @@ Singleton {
         error = false; happy = false; flash = ""; mood = ""
         _job = job || null; _last = text
         if (!job) sent = sent.concat([text]).slice(-30)
-        push({ role: "user", text: text, prompt: job && !job.system ? job.prompt : "", file: job && job.file || "", at: Qt.formatTime(new Date(), "HH:mm") })
+        push({ role: "user", text: text, prompt: job && !job.system ? job.prompt : "", file: job && job.file || "", at: Clock.hm(new Date()) })
         if (!job && touchy(text)) react("enojado", 2.4)
         if (!job && !netCheck.running && netTrouble(p)) { busy = true; streaming = false; _last = ""; netCheck.running = true; return }
-        const local = job ? "" : localAction(text)
+        const local = job ? "" : localAction(text).replace(/ m\.\.(?=\s|$)/g, " m.")      // «hasta las 2:54 p. m..»
         // si un juego anda en Linux no lo contesta el modelo: aseguraba que Valorant sí
         const game = job || local ? "" : (Actions.match(p).find(a => a.startsWith("juego:")) || "").slice(6)
         if (game) { busy = true; streaming = false; _last = ""; gameCheck.name = game; gameCheck.running = true; return }
@@ -848,7 +845,7 @@ Singleton {
             acc = u.text
             if (u.tone !== null) { felt = u.tone; if (felt !== "enojado" || touchy(text)) tone = felt }
             if (!acc) return
-            if (_slot < 0) { push({ role: "assistant", text: acc, tone: "", action: "", at: Qt.formatTime(new Date(), "HH:mm") }); _slot = messages.count - 1 }
+            if (_slot < 0) { push({ role: "assistant", text: acc, tone: "", action: "", at: Clock.hm(new Date()) }); _slot = messages.count - 1 }
             else messages.setProperty(_slot, "text", acc)
             streaming = true
         }
@@ -908,7 +905,7 @@ Singleton {
         }
         _stopped = true
         const x = _xhr
-        if (_slot < 0) push({ role: "assistant", text: "(Detenido antes de responder)", at: Qt.formatTime(new Date(), "HH:mm") })
+        if (_slot < 0) push({ role: "assistant", text: "(Detenido antes de responder)", at: Clock.hm(new Date()) })
         x.abort()
         _slot = -1; _xhr = null; _stopped = false
         busy = false; streaming = false; stage = ""

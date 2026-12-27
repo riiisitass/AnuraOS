@@ -13,6 +13,8 @@ HISTFILE=~/.zsh_history HISTSIZE=20000 SAVEHIST=20000
 setopt share_history hist_ignore_all_dups hist_ignore_space hist_reduce_blanks
 # comandos copiados de internet: comentarios con # y signos ? * [ ] sin comillas, igual que en bash
 setopt interactive_comments no_nomatch auto_cd no_beep
+# si algo no termina en salto de línea, zsh dejaba un «%» invertido: al abrir la terminal parecía un error
+PROMPT_EOL_MARK=
 
 # ── Completar con Tab ──
 fpath=(/usr/share/anura-glass/zsh/functions $fpath)

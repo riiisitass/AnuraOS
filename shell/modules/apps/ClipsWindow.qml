@@ -89,7 +89,7 @@ AppWindow {
     function size(x) { return x >= 1e9 ? (x / 1e9).toFixed(1).replace(".", ",") + " GB" : x >= 1e6 ? Math.round(x / 1e6) + " MB" : Math.max(1, Math.round(x / 1e3)) + " kB" }
     function when(t) {
         const d = new Date(t * 1000), n = new Date(), day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()
-        const k = Math.round((day(n) - day(d)) / 864e5), h = d.toLocaleTimeString(Qt.locale("es_ES"), "HH:mm")
+        const k = Math.round((day(n) - day(d)) / 864e5), h = Clock.hm(d)
         return k === 0 ? "Hoy, " + h : k === 1 ? "Ayer, " + h : d.toLocaleDateString(Qt.locale("es_ES"), "d MMM yyyy")
     }
     onVisibleChanged: { Clips.watched = visible; if (!visible) { back(); peek("") } }

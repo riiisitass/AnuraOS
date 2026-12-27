@@ -52,7 +52,7 @@ Item {
         x: Math.round(root.cx - width / 2)
         y: root.mix(root.restY, root.upY)
         width: implicitWidth; height: implicitHeight
-        text: Qt.formatTime(Clock.now, "HH:mm")
+        text: Clock.hm(Clock.now, false, true)
         font.family: root.st.f; font.pixelSize: Math.round(root.st.s * root.kk * root.grow)
         font.weight: Prefs.lockWeight > 0 ? Prefs.lockWeight : root.st.w
         font.letterSpacing: root.still ? 0 : -font.pixelSize * 0.025

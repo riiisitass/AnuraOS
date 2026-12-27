@@ -22,7 +22,7 @@ OverlayWindow {
     // las miniaturas quedan (en memoria, solo de esta sesión) para mostrarse al instante la próxima vez; al salir se
     // borran las de ventanas que ya se cerraron
     Component.onDestruction: Quickshell.execDetached(["sh", "-c", 'cd "$XDG_RUNTIME_DIR/anura-ventanas" 2>/dev/null || exit 0
-for f in *.jpg; do case " $1 " in *" ${f%%-*} "*) ;; *) rm -f -- "$f" ;; esac; done', "limpia", Hyprland.toplevels.values.map(t => t.lastIpcObject?.stableId ?? "").join(" ")])
+for f in *.png; do case " $1 " in *" ${f%%-*} "*) ;; *) rm -f -- "$f" ;; esac; done', "limpia", Hyprland.toplevels.values.map(t => t.lastIpcObject?.stableId ?? "").join(" ")])
     onOpenChanged: if (open) { Hyprland.refreshToplevels(); if (sticky) current = 0 }
     onWindowsChanged: current = Math.max(0, Math.min(current, windows.length - 1))
 
@@ -169,9 +169,9 @@ for f in *.jpg; do case " $1 " in *" ${f%%-*} "*) ;; *) rm -f -- "$f" ;; esac; d
                     id: grab
                     // primero la de la vez anterior, si hay; la nueva espera su turno (la elegida va antes). Todas a la vez
                     // se estorbaban, y en equipos lentos se pasaban del tiempo y no salía ninguna
-                    command: ["sh", "-c", 'd="$XDG_RUNTIME_DIR/anura-ventanas"; mkdir -p -m 700 "$d"; for o in "$d/$1"-*.jpg; do [ -s "$o" ] && echo "$o"; done
+                    command: ["sh", "-c", 'd="$XDG_RUNTIME_DIR/anura-ventanas"; mkdir -p -m 700 "$d"; for o in "$d/$1"-*.png; do [ -s "$o" ] && echo "$o"; done
 sleep "$2"; exec 9>"$d/turno"; flock -w 40 9 || exit 0; f="$d/$1-$(date +%s%N).tmp"
-if timeout 12 grim -T "$1" -t jpeg -q 88 "$f" 9>&-; then n="${f%.tmp}.jpg"; mv -- "$f" "$n"; echo "$n"; for o in "$d/$1"-*.jpg; do [ "$o" = "$n" ] || rm -f -- "$o"; done; else rm -f -- "$f"; fi', "foto", card.shotId, (Math.abs(card.rel) * 0.15).toFixed(2)]
+if timeout 12 grim -T "$1" -t png -l 1 "$f" 9>&-; then n="${f%.tmp}.png"; mv -- "$f" "$n"; echo "$n"; for o in "$d/$1"-*.png; do [ "$o" = "$n" ] || rm -f -- "$o"; done; else rm -f -- "$f"; fi', "foto", card.shotId, (Math.abs(card.rel) * 0.15).toFixed(2)]
                     stdout: SplitParser { onRead: l => { if (l) shot.source = "file://" + l } }
                 }
                 // posición relativa a la ventana elegida, con vuelta circular

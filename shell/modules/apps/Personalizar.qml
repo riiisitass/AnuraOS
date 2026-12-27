@@ -1002,7 +1002,7 @@ AppWindow {
                                 Rectangle { width: seen.w; height: 148; color: Qt.rgba(0, 0, 0, 0.28) }
                                 Column {
                                     x: (seen.w - width) / 2; y: 18; width: seen.w - 32; spacing: 6
-                                    Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: Qt.formatTime(new Date(), "HH:mm"); color: "white"; font.pixelSize: 24; font.weight: Font.DemiBold }
+                                    Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: Clock.hm(Clock.now, false, true); color: "white"; font.pixelSize: 24; font.weight: Font.DemiBold }
                                     UserFace { anchors.horizontalCenter: parent.horizontalCenter; size: 40; onPhoto: true }
                                     Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: nameIn.live; color: "white"; font.pixelSize: Theme.labelSize; font.weight: Font.Medium }
                                 }
@@ -2237,7 +2237,7 @@ AppWindow {
                                         x: 40 + Theme.space3; anchors.verticalCenter: parent.verticalCenter; width: parent.width - x - 60
                                         Txt { width: parent.width; text: "No molestar"; font.weight: Font.DemiBold }
                                         Txt { width: parent.width; elide: Text.ElideRight; color: Theme.textSecondary; font.pixelSize: Theme.labelSize
-                                              text: !Notifs.doNotDisturb ? "Los avisos no saltan; quedan guardados" : Notifs.dndUntil > 0 ? "Hasta las " + Qt.formatTime(new Date(Notifs.dndUntil), "HH:mm") + ". Los avisos quedan guardados" : "Hasta que lo apagues. Los avisos quedan guardados" }
+                                              text: !Notifs.doNotDisturb ? "Los avisos no saltan; quedan guardados" : Notifs.dndUntil > 0 ? "Hasta " + Clock.theHour(new Date(Notifs.dndUntil)) + ". Los avisos quedan guardados" : "Hasta que lo apagues. Los avisos quedan guardados" }
                                     }
                                     Switch { anchors { right: parent.right; verticalCenter: parent.verticalCenter } label: "No molestar"; checked: Notifs.doNotDisturb; onToggled: on => { Notifs.dndUntil = 0; Notifs.doNotDisturb = on } }
                                 }
@@ -4026,7 +4026,7 @@ AppWindow {
                                 return { s: s, n: p.n, d: p.d.charAt(0).toUpperCase() + p.d.slice(1), raw: f[1], rawD: d }
                             // sin las piezas que el equipo no tiene, y las que se llaman igual, una sola vez
                             }).filter((c, i, l) => c.s !== "na" && (c.s !== "ok" || l.findIndex(o => o.s !== "na" && o.n === c.n) === i))
-                            salud.when = new Date().toLocaleTimeString(Qt.locale("es_ES"), "HH:mm")
+                            salud.when = Clock.hm(new Date())
                         }
                     }
                 }

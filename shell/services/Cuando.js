@@ -2,8 +2,8 @@
 // Tiempos dichos por una persona: «en una hora y media», «el lunes a las 9 de la noche», «dentro de dos días».
 // Lo usan los recordatorios de Ribbit y los temporizadores. Sin QML dentro: se prueba suelto con node.
 
-var NUM = { un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, quince: 15,
-            veinte: 20, veinticinco: 25, treinta: 30, cuarenta: 40, "cuarenta y cinco": 45, cincuenta: 50, sesenta: 60, noventa: 90 }
+var NUM = { cero: 0, un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, quince: 15,
+            veinte: 20, veinticinco: 25, treinta: 30, cuarenta: 40, "cuarenta y cinco": 45, cincuenta: 50, sesenta: 60, setenta: 70, ochenta: 80, noventa: 90, cien: 100 }
 var W = Object.keys(NUM).sort(function (a, b) { return b.length - a.length }).join("|")
 var DAYS = ["domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado"]
 var MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
@@ -97,4 +97,23 @@ function when(t, now, wake) {
         else at.setDate(at.getDate() + 1)
     }
     return done(at.getTime())
+}
+
+// volumen o brillo que pide la frase, de 0 a 1 (-1 si no pide nada). «q» en minúsculas y sin tildes; «now», el de ahora
+function level(q, now) {
+    var up = /\b(sub\w*|aument\w*|mas|increment\w*)\b/.test(q), down = /\b(baj\w*|reduc\w*|disminu\w*|menos)\b/.test(q)
+    if (!up && !down && !/^(pon\w*|deja\w*|cambia\w*|ajusta\w*|quiero|el |volumen|brillo)/.test(q)) return -1
+    var to = -1, m
+    if (/\b(maximo|al tope|a tope|todo el|a todo)\b/.test(q)) to = 1
+    else if (/\bminimo\b/.test(q)) to = 0
+    else if (/\b(mitad|al medio)\b/.test(q)) to = 0.5
+    else if ((m = q.match(new RegExp("(?:\\b(al?|hasta|hasta el|en|un)\\s+|\\b(?:volumen|brillo)\\s+)(\\d{1,3}|" + W + ")\\s*(?:%|por ?ciento)?(?:\\s+(?:el |de |del )?(?:volumen|brillo))?$"))) && !/^una?$/.test(m[2])) {
+        var n = num(m[2]) / 100
+        // «sube el volumen a 30» es hasta 30; «súbelo en 20» o «un 20» son 20 más
+        to = (up || down) && !/^(a|al|hasta|hasta el)$/.test(m[1] || "") ? now + (up ? n : -n) : n
+    } else if (up || down) {
+        var step = /\b(poco|poquito|pelin)\b/.test(q) ? 0.05 : /\b(mucho|bastante|harto)\b/.test(q) ? 0.25 : 0.1
+        to = now + (up ? step : -step)
+    }
+    return to === -1 ? -1 : Math.max(0, Math.min(1, to))
 }

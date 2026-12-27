@@ -40,7 +40,7 @@ Singleton {
     function wipe() { list = []; current = 0; later.stop(); Quickshell.execDetached(["rm", "-f", dir + "/charlas.json"]) }
     function when(t) {
         const d = new Date(t), day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), days = Math.round((day(new Date()) - day(d)) / 86400000)
-        return days <= 0 ? Qt.formatTime(d, "HH:mm") : days === 1 ? "Ayer" : Qt.locale("es_ES").toString(d, days < 300 ? "d MMM" : "d MMM yyyy")
+        return days <= 0 ? Clock.hm(d) : days === 1 ? "Ayer" : Qt.locale("es_ES").toString(d, days < 300 ? "d MMM" : "d MMM yyyy")
     }
 
     Timer { id: later; interval: 800; onTriggered: { if (saver.running) { restart(); return } saver.running = true } }

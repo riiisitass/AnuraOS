@@ -13,9 +13,15 @@ Singleton {
     readonly property date now: clock.date
     property bool needSeconds: false       // el widget de reloj con segundos lo pide
     // 12 h a mano: en Qt «h» solo pasa a 12 horas si el formato lleva AP, y AP sale en inglés
-    readonly property string time: Prefs.clock12h
-        ? (now.getHours() % 12 || 12) + Qt.formatTime(now, Prefs.clockSeconds ? ":mm:ss" : ":mm") + (now.getHours() < 12 ? " a. m." : " p. m.")
-        : Qt.formatTime(now, Prefs.clockSeconds ? "HH:mm:ss" : "HH:mm")
+    readonly property string time: hm(now, Prefs.clockSeconds)
+    // cualquier hora que se le muestre a la persona, en el formato que eligió. bare: sin «a. m.» (la hora grande del bloqueo)
+    function hm(d, seconds, bare) {
+        if (!Prefs.clock12h) return Qt.formatTime(d, seconds ? "HH:mm:ss" : "HH:mm")
+        const h = d.getHours()
+        return (h % 12 || 12) + Qt.formatTime(d, seconds ? ":mm:ss" : ":mm") + (bare ? "" : h < 12 ? " a. m." : " p. m.")
+    }
+    // «las 9:00», «la 1:30 p. m.»
+    function theHour(d) { return (Prefs.clock12h && d.getHours() % 12 === 1 ? "la " : "las ") + hm(d) }
     // "ddd" en español trae punto ("vie."): se quita para la barra
     readonly property string day: _es.toString(now, "ddd").replace(".", "")
     // el día del mes, de la fecha local (Qt.formatDate la pasaba a UTC: en Chile, desde las 21:00 salía
