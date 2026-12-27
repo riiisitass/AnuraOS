@@ -9,6 +9,8 @@ import Quickshell.Io
 Singleton {
     id: root
 
+    // nombre corto de una app para la persona («Archivos», no «Administrador de archivos Thunar»)
+    function title(e, id) { return ({ thunar: "Archivos", kitty: "Terminal" })[String(id || e?.id || "").toLowerCase()] ?? e?.name ?? id ?? "" }
     // abre una app. Quickshell no mira «Terminal=true»: las de consola (nvtop…) arrancaban sin ventana y no se veía nada
     function launch(e) {
         if (!e) return

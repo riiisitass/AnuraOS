@@ -9,7 +9,8 @@ import "../../services"
 OverlayWindow {
     id: win
     name: "desktop-menu"
-    keyboard: false
+    onKeyPressed: event => rows.key(event)
+    onOpenChanged: if (open) rows.current = -1
 
     // carpeta real del escritorio (xdg), la misma que muestran los íconos
     readonly property string deskSh: 'd=$(xdg-user-dir DESKTOP 2>/dev/null); [ -d "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Escritorio"; '
@@ -18,10 +19,11 @@ OverlayWindow {
 
     readonly property var items: [
         { t: "Widgets",                  i: "view-app-grid-symbolic",      sub: true, a: () => Overlays.open("widgets") },
+        { sep: true },
         { t: "Nueva carpeta",            i: "folder-new-symbolic",         a: () => { Overlays.close(); Desk.newFolder() } },
         { t: "Nuevo documento de texto", i: "document-new-symbolic",       a: () => { Overlays.close(); Desk.newItem("documento") } },
         { t: "Pegar",                    i: "edit-paste-symbolic",         k: "Ctrl+V",         a: () => { Overlays.close(); Desk.paste() } },
-        // antes abría la carpeta personal: ahora el escritorio, como dice el menú
+        { sep: true },
         { t: "Ordenar íconos por nombre", i: "view-sort-ascending-symbolic", a: () => { Overlays.close(); Prefs.set("iconOrder", []); Prefs.set("iconPos", ({})) } },
         { t: "Abrir terminal aquí",      i: "utilities-terminal-symbolic", a: () => win.run(win.deskSh + 'exec kitty --directory "$d"') },
         { t: "Abrir el escritorio en Archivos", i: "folder-open-symbolic", a: () => win.run(win.deskSh + 'exec thunar "$d"') },
@@ -29,6 +31,13 @@ OverlayWindow {
         { t: "Cambiar fondo de pantalla", i: "preferences-desktop-wallpaper-symbolic", k: "Super+W", a: () => Overlays.open("wallpapers") },
         { t: "Personalizar",             i: "preferences-system-symbolic", k: "Super+I", a: () => Overlays.app("personalizar", "estilos") }
     ]
+
+    // clic derecho en otra parte: el menú se muda ahí
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.RightButton
+        onClicked: m => { rows.current = -1; Desk.menuAt = Qt.point(m.x, m.y) }
+    }
 
     GlassPanel {
         id: menu
@@ -39,7 +48,7 @@ OverlayWindow {
         borderColor: Theme.menuBorder
         radius: Theme.radiusLg
         width: 290
-        height: col.implicitHeight + Theme.space2 * 2
+        height: rows.implicitHeight + Theme.space2 * 2
         x: Math.min(Desk.menuAt.x, win.width - width - Theme.space3)
         y: Math.max(win.topZone, Math.min(Desk.menuAt.y, win.height - win.bottomZone - height - Theme.space3))
         opacity: win.shown ? 1 : 0
@@ -53,52 +62,11 @@ OverlayWindow {
         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
         Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: Motion.qtEpsilon } }
 
-        // una sola marca que se desliza de una opción a otra
-        Rectangle {
-            id: mark
-            property Item at: null
-            property bool glide: false      // recién aparecida va directo a su lugar
-            onAtChanged: if (at) { glide = opacity > 0.1; y = col.y + at.y }
-            x: col.x; width: col.width; height: Theme.hitSize + 4
-            radius: Theme.radiusSm
-            color: Theme.surfaceHighest
-            opacity: at ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: Motion.fast } }
-            Behavior on y { enabled: mark.glide; NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
-        }
-        Column {
-            id: col
+        MenuRows {
+            id: rows
             x: Theme.space2; y: Theme.space2
             width: menu.width - Theme.space2 * 2
-            Repeater {
-                model: win.items
-                Item {
-                    id: it
-                    required property var modelData
-                    required property int index
-                    width: col.width
-                    height: modelData.sep ? 13 : Theme.hitSize + 4
-                    Rectangle {
-                        visible: !!it.modelData.sep
-                        anchors.centerIn: parent
-                        width: parent.width - Theme.space4; height: 1
-                        color: Theme.dividerColor
-                    }
-                    Item {
-                        visible: !it.modelData.sep
-                        anchors.fill: parent
-                        Icon { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; themeName: it.modelData.i ?? ""; size: 16 }
-                        Txt { x: 40; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 70; text: it.modelData.t ?? ""; font.weight: Font.Medium }
-                        // atajo de teclado real de esa acción, a la derecha
-                        Txt { visible: !!it.modelData.k; anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
-                            width: implicitWidth; text: it.modelData.k ?? ""; font.pixelSize: Theme.labelSize; color: Theme.textSecondary }
-                        Txt { visible: !!it.modelData.sub; anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
-                            width: implicitWidth; text: "›"; font.pixelSize: Theme.bodySize + 4; color: Theme.textSecondary }
-                        HoverHandler { cursorShape: Qt.PointingHandCursor; onHoveredChanged: if (hovered) mark.at = it; else if (mark.at === it) mark.at = null }
-                        TapHandler { onTapped: it.modelData.a() }
-                    }
-                }
-            }
+            items: win.items
         }
     }
 }

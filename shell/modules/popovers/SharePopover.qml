@@ -23,8 +23,9 @@ OverlayWindow {
     readonly property string qrFile: Quickshell.env("XDG_RUNTIME_DIR") + "/anura-compartir-qr.png"
 
     // el servidor vive mientras la tarjeta está abierta
+    function start() { url = ""; error = ""; downloads = 0; left = minutes * 60; qrImg.source = ""; if (server.running) server.again = true; else server.running = true }
     onOpenChanged: {
-        if (open && path) { url = ""; error = ""; downloads = 0; left = minutes * 60; qrImg.source = ""; if (server.running) server.again = true; else server.running = true }
+        if (open && path) start()
         else if (!open && server.running) server.signal(15)
     }
     Process {
@@ -74,8 +75,8 @@ OverlayWindow {
                 width: parent.width
                 spacing: 2
                 Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Compartir con el celular"; font.pixelSize: Theme.titleSize - 2; font.weight: Font.DemiBold }
-                Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideMiddle; text: win.fileName; color: Theme.textSecondary }
             }
+            FileCard { width: parent.width; files: win.path ? [win.path] : [] }
 
             // el código sobre blanco (las cámaras lo leen mejor), con un aparecer suave
             Rectangle {
@@ -123,15 +124,20 @@ OverlayWindow {
                 visible: win.url !== "" && !win.error
                 spacing: Theme.space3
                 Rectangle {
-                    width: tl.implicitWidth + Theme.space4 * 2; height: 28; radius: 14
+                    width: tl.implicitWidth + 28 + Theme.space4 * 2; height: 28; radius: 14
                     color: Theme.surfaceHigh
-                    Txt { id: tl; anchors.centerIn: parent; width: implicitWidth; font.features: { "tnum": 1 }
+                    // el aro se vacía con el tiempo que queda
+                    RingMeter { x: 6; anchors.verticalCenter: parent.verticalCenter; size: 16; line: 2; tint: Theme.accentPurple; value: win.left / (win.minutes * 60) }
+                    Txt { id: tl; x: 30; anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; font.features: { "tnum": 1 }
                           text: "Disponible " + Math.floor(win.left / 60) + ":" + String(win.left % 60).padStart(2, "0") }
                 }
                 Rectangle {
                     visible: win.downloads > 0
                     width: dl.implicitWidth + Theme.space4 * 2; height: 28; radius: 14
                     color: Theme.tonalContainer
+                    id: got
+                    Connections { target: win; function onDownloadsChanged() { if (win.downloads > 0) gotHop.restart() } }
+                    Hop { id: gotHop; target: got }
                     Txt { id: dl; anchors.centerIn: parent; width: implicitWidth; color: Theme.inkOnTonal
                           text: win.downloads === 1 ? "Descargado 1 vez" : "Descargado " + win.downloads + " veces" }
                 }
@@ -145,6 +151,7 @@ OverlayWindow {
                     themeIcon: "edit-copy-symbolic"; text: "Copiar enlace"
                     onClicked: { Quickshell.execDetached(["wl-copy", win.url]); Notifs.toast("Enlace copiado", win.url, "edit-copy-symbolic") }
                 }
+                GlassButton { visible: win.error !== ""; themeIcon: "view-refresh-symbolic"; text: "Volver a intentar"; onClicked: win.start() }
                 GlassButton {
                     primary: true
                     text: win.error ? "Cerrar" : "Dejar de compartir"

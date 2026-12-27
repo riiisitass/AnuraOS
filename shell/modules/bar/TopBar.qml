@@ -102,7 +102,7 @@ PanelWindow {
                 ?? DesktopEntries.heuristicLookup((active.appId || "").split(".").pop())
         }
         // ventanas del propio shell (Personalizar, Tienda…): su título, no «Quickshell»
-        readonly property string activeName: !active ? "" : (active.appId === "org.quickshell" || active.appId.startsWith("anura-") ? (active.title || "AnuraOS") : (activeEntry?.name ?? (active.title || active.appId || "")))   // sin lanzador: el título, nunca el ID crudo
+        readonly property string activeName: !active ? "" : (active.appId === "org.quickshell" || active.appId.startsWith("anura-") ? (active.title || "AnuraOS") : (activeEntry ? AppProc.title(activeEntry, active.appId) : (active.title || active.appId || "")))   // sin lanzador: el título, nunca el ID crudo
 
         // su ícono propio: sin esto salía el genérico verde de Quickshell
         readonly property string activeIcon: active?.appId === "org.quickshell"

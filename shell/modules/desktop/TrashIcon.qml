@@ -76,7 +76,7 @@ PanelWindow {
     // clic derecho: abrir o vaciar (vaciar pide confirmar con un segundo clic)
     TapHandler {
         acceptedButtons: Qt.RightButton
-        onTapped: { tmenu.confirm = false; tmenu.visible = true }
+        onTapped: { tmenu.confirm = false; trows.current = -1; tmenu.visible = true }
     }
     PopupWindow {
         id: tmenu
@@ -84,53 +84,26 @@ PanelWindow {
         anchor.window: win
         anchor.rect.x: 48; anchor.rect.y: 80
         grabFocus: true
-        implicitWidth: 240; implicitHeight: 3 * 38 + Theme.space2 * 2
+        implicitWidth: 240; implicitHeight: trows.implicitHeight + Theme.space2 * 2
         color: "transparent"
         GlassPanel {
             anchors.fill: parent; elevated: true; radius: Theme.radiusLg
             tint: Theme.menuSmoke
             borderColor: Theme.menuBorder
-            Column {
+            MenuRows {
+                id: trows
                 x: Theme.space2; y: Theme.space2; width: parent.width - Theme.space4
-                Repeater {
-                    model: [
-                        { t: "Abrir la papelera", i: "user-trash-symbolic", d: false },
-                        { t: "Restaurar todo", i: "edit-undo-symbolic", d: false, r: true },
-                        { t: tmenu.confirm ? "¿Seguro? Clic para vaciar" : "Vaciar la papelera", i: "edit-clear-all-symbolic", d: true }
-                    ]
-                    Rectangle {
-                        required property var modelData
-                        width: parent.width; height: 38; radius: Theme.radiusMd
-                        opacity: (modelData.d || modelData.r) && !win.full ? 0.45 : 1
-                        color: th.hovered ? Theme.hoverTint : "transparent"
-                        Behavior on color { ColorAnimation { duration: Motion.fast } }
-                        Row {
-                            x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; spacing: Theme.space3
-                            Icon { anchors.verticalCenter: parent.verticalCenter; themeName: modelData.i; size: 16; color: modelData.d ? Theme.error : Theme.textPrimary }
-                            Txt { anchors.verticalCenter: parent.verticalCenter; width: 180; text: modelData.t; elide: Text.ElideRight; color: modelData.d ? Theme.error : Theme.textPrimary }
-                        }
-                        HoverHandler { id: th }
-                        MouseArea {
-                            anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                if (parent.modelData.r) {
-                                    if (!win.full) return
-                                    tmenu.visible = false
-                                    // cada archivo vuelve a su carpeta de origen (la que guarda su .trashinfo)
-                                    Notifs.run(["anura-papelera", "restaurar"], ["Papelera restaurada", "Todo volvió a su lugar", "edit-undo-symbolic"],
-                                               ["No todo se pudo restaurar", "Lo que falta sigue en la papelera"])
-                                }
-                                else if (!parent.modelData.d) { tmenu.visible = false; Quickshell.execDetached(["thunar", "trash:///"]) }
-                                else if (!win.full) return
-                                else if (!tmenu.confirm) tmenu.confirm = true
-                                else {
-                                    tmenu.visible = false
-                                    Notifs.emptyTrash()
-                                }
-                            }
-                        }
-                    }
-                }
+                onChosen: tmenu.visible = false
+                Keys.onEscapePressed: tmenu.visible = false
+                items: [
+                    { t: "Abrir la papelera", i: "user-trash-symbolic", a: () => Quickshell.execDetached(["thunar", "trash:///"]) },
+                    // cada archivo vuelve a su carpeta de origen (la que guarda su .trashinfo)
+                    { t: "Restaurar todo", i: "edit-undo-symbolic", dim: !win.full, a: () => Notifs.run(["anura-papelera", "restaurar"], ["Papelera restaurada", "Todo volvió a su lugar", "edit-undo-symbolic"],
+                                               ["No todo se pudo restaurar", "Lo que falta sigue en la papelera"]) },
+                    { sep: true },
+                    { t: tmenu.confirm ? "¿Seguro? Clic para vaciar" : "Vaciar la papelera", i: "edit-clear-all-symbolic", danger: true, dim: !win.full, keep: !tmenu.confirm,
+                      a: () => { if (tmenu.confirm) Notifs.emptyTrash(); else tmenu.confirm = true } }
+                ]
             }
         }
     }

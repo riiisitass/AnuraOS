@@ -57,9 +57,8 @@ OverlayWindow {
             Column {
                 width: parent.width; spacing: 2
                 Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Convertir o achicar"; font.pixelSize: Theme.titleSize - 2; font.weight: Font.DemiBold }
-                Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideMiddle; color: Theme.textSecondary
-                      text: win.files.length === 1 ? win.files[0].split("/").pop() : win.files.length + " archivos" }
             }
+            FileCard { id: what; width: parent.width; files: win.files }
             Column {
                 visible: !Convert.busy && win.kind in win.options
                 width: parent.width; spacing: Theme.space2
@@ -68,6 +67,9 @@ OverlayWindow {
                     Rectangle {
                         id: opt
                         required property var modelData
+                        // ya cabe en WhatsApp o Discord
+                        readonly property bool fits: win.files.length === 1 && what.bytes > 0 && what.bytes < (({ whatsapp: 16e6, discord: 10e6 })[modelData[2][1]] ?? 0)
+                        KeyArea { name: opt.modelData[0]; onActivated: Convert.start(opt.modelData[2], win.files) }
                         width: parent.width; height: 60; radius: Theme.radiusMd
                         color: optTap.pressed ? Theme.pressTint : optHover.hovered ? Theme.surfaceHighest : Theme.surfaceHigh
                         Behavior on color { ColorAnimation { duration: Motion.fast } }
@@ -80,7 +82,7 @@ OverlayWindow {
                         Column {
                             anchors { left: optIc.right; leftMargin: Theme.space3; right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                             Txt { width: parent.width; text: opt.modelData[0]; font.weight: Font.DemiBold }
-                            Txt { width: parent.width; text: opt.modelData[1]; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; elide: Text.ElideRight }
+                            Txt { width: parent.width; text: opt.fits ? "Ya pesa menos: no hace falta" : opt.modelData[1]; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; elide: Text.ElideRight }
                         }
                         HoverHandler { id: optHover; cursorShape: Qt.PointingHandCursor }
                         TapHandler { id: optTap; onTapped: Convert.start(opt.modelData[2], win.files) }

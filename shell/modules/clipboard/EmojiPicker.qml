@@ -47,6 +47,22 @@ PopoverCard {
         onLoadFailed: pop.tab = 1
     }
 
+    // tono de piel: solo en los emojis de una persona o una mano (los de familias quedan como vienen)
+    readonly property var tones: ["", "\u{1F3FB}", "\u{1F3FC}", "\u{1F3FD}", "\u{1F3FE}", "\u{1F3FF}"]
+    readonly property var skin: [[0x261D, 0x261D], [0x26F9, 0x26F9], [0x270A, 0x270D], [0x1F385, 0x1F385], [0x1F3C2, 0x1F3C4], [0x1F3C7, 0x1F3C7], [0x1F3CA, 0x1F3CC], [0x1F442, 0x1F443],
+        [0x1F446, 0x1F450], [0x1F466, 0x1F469], [0x1F46B, 0x1F46E], [0x1F470, 0x1F478], [0x1F47C, 0x1F47C], [0x1F481, 0x1F483], [0x1F485, 0x1F487], [0x1F4AA, 0x1F4AA], [0x1F574, 0x1F575],
+        [0x1F57A, 0x1F57A], [0x1F590, 0x1F590], [0x1F595, 0x1F596], [0x1F645, 0x1F647], [0x1F64B, 0x1F64F], [0x1F6A3, 0x1F6A3], [0x1F6B4, 0x1F6B6], [0x1F6C0, 0x1F6C0], [0x1F6CC, 0x1F6CC],
+        [0x1F90C, 0x1F90C], [0x1F90F, 0x1F90F], [0x1F918, 0x1F91F], [0x1F926, 0x1F926], [0x1F930, 0x1F939], [0x1F93D, 0x1F93E], [0x1F977, 0x1F977], [0x1F9B5, 0x1F9B6], [0x1F9B8, 0x1F9B9],
+        [0x1F9BB, 0x1F9BB], [0x1F9CD, 0x1F9CF], [0x1F9D1, 0x1F9DD], [0x1FAC3, 0x1FAC5], [0x1FAF0, 0x1FAF8]]
+    function toned(ch) {
+        if (!Prefs.emojiTone || (tab === 0 && !query.trim())) return ch
+        const cp = Array.from(ch), at = cp.map(c => skin.some(r => c.codePointAt(0) >= r[0] && c.codePointAt(0) <= r[1]))
+        if (!at[0] || at.filter(x => x).length !== 1) return ch
+        const rest = cp.slice(1)
+        if (rest[0] === "\uFE0F") rest.shift()      // el tono reemplaza a la marca de «a color»
+        return cp[0] + tones[Prefs.emojiTone] + rest.join("")
+    }
+
     property bool onlyCopy: false
     function pick(ch) {
         recent = [ch].concat(recent.filter(c => c !== ch)).slice(0, 32)
@@ -78,7 +94,7 @@ PopoverCard {
             Keys.onDownPressed: grid.moveCurrentIndexDown()
             Keys.onUpPressed: grid.moveCurrentIndexUp()
             Keys.onTabPressed: event => { if (event.modifiers & Qt.ControlModifier) { Overlays.open("clipboard"); return } pop.tab = (pop.tab + 1) % (pop.groups.length + 1); grid.currentIndex = 0 }
-            function use(event) { if (pop.shown.length) { pop.onlyCopy = !!(event.modifiers & Qt.ShiftModifier); pop.pick(pop.shown[grid.currentIndex][0]) } }
+            function use(event) { if (pop.shown.length) { pop.onlyCopy = !!(event.modifiers & Qt.ShiftModifier); pop.pick(pop.toned(pop.shown[grid.currentIndex][0])) } }
             Keys.onReturnPressed: event => use(event)
             Keys.onEnterPressed: event => use(event)      // el del teclado numérico
             Txt { anchors.fill: parent; verticalAlignment: Text.AlignVCenter; visible: search.text === ""; text: "Buscar: corazón, risa, gato, fiesta…"; color: Theme.textSecondary; elide: Text.ElideRight }
@@ -87,7 +103,10 @@ PopoverCard {
 
     // pestañas: recientes y un emoji por grupo
     Item {
-        visible: pop.query.trim() === ""
+        // al buscar se apagan sin quitarse: así el panel no cambia de alto mientras escribes
+        readonly property bool on: pop.query.trim() === ""
+        enabled: on; opacity: on ? 1 : 0.35
+        Behavior on opacity { NumberAnimation { duration: Motion.fast } }
         width: parent.width; height: 34
         Rectangle {
             readonly property real step: (pop.cardWidth - Theme.space4 * 2 - 2 * 9) / 10
@@ -114,17 +133,59 @@ PopoverCard {
         }
         }
     }
+    Item {
+    width: parent.width; height: 24
+    // tono de piel, donde hay personas y manos
+    Row {
+        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+        visible: pop.tab === 2 || pop.query.trim() !== ""
+        spacing: 2
+        Repeater {
+            model: ["#FFCC22", "#F7DECE", "#F3D2A2", "#D5AB88", "#AF7E57", "#7C533E"]
+            Item {
+                id: dot
+                required property string modelData
+                required property int index
+                readonly property bool on: Prefs.emojiTone === index
+                width: 24; height: 24
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: 14; height: 14; radius: 7; color: dot.modelData
+                    scale: dotHover.hovered ? 1.15 : 1
+                    Behavior on scale { NumberAnimation { duration: Motion.fast } }
+                }
+                Rectangle { visible: dot.on; anchors.centerIn: parent; width: 20; height: 20; radius: 10; color: "transparent"; border.width: 2; border.color: Theme.accentPurple }
+                HoverHandler { id: dotHover; cursorShape: Qt.PointingHandCursor }
+                TapHandler { onTapped: Prefs.set("emojiTone", dot.index) }
+                Accessible.role: Accessible.RadioButton
+                Accessible.name: "Tono de piel " + (index + 1)
+                Accessible.checked: on
+            }
+        }
+    }
     Txt {
-        width: parent.width
+        anchors.verticalCenter: parent.verticalCenter
+        width: parent.width - 160
         text: pop.query.trim() ? (pop.shown.length ? pop.shown.length + " resultados" : "Nada con «" + pop.query.trim() + "»")
             : pop.tab === 0 ? (pop.recent.length ? "Recientes" : "Aún no usas emojis: aquí quedarán los últimos")
             : pop.groups[pop.tab - 1]?.g ?? ""
         color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight
     }
+    }
 
+    Item {
+    width: parent.width; height: 6 * 44
+    ScrollThumb { flick: grid; z: 1; anchors { right: parent.right; rightMargin: -10 } }
+    Column {
+        anchors.centerIn: parent
+        visible: grid.count === 0
+        spacing: Theme.space2
+        Icon { anchors.horizontalCenter: parent.horizontalCenter; themeName: pop.query.trim() ? "system-search-symbolic" : "document-open-recent-symbolic"; size: 28; opacity: 0.5 }
+        Txt { width: implicitWidth; anchors.horizontalCenter: parent.horizontalCenter; color: Theme.textSecondary; text: pop.query.trim() ? "Prueba con otra palabra" : "Elige uno y aparecerá aquí" }
+    }
     GridView {
         id: grid
-        width: parent.width; height: 6 * 44
+        anchors.fill: parent
         cellWidth: Math.floor(width / 9); cellHeight: 44
         clip: true
         boundsBehavior: Flickable.StopAtBounds
@@ -143,10 +204,11 @@ PopoverCard {
             color: "transparent"
             Txt { anchors.centerIn: parent; scale: cell.GridView.isCurrentItem ? 1.14 : 1
                   Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
-                  width: implicitWidth; text: parent.modelData[0]; font.family: "Noto Color Emoji"; font.pixelSize: 26; verticalAlignment: Text.AlignVCenter }
+                  width: implicitWidth; text: pop.toned(parent.modelData[0]); font.family: "Noto Color Emoji"; font.pixelSize: 26; verticalAlignment: Text.AlignVCenter }
             HoverHandler { id: eh; cursorShape: Qt.PointingHandCursor; onHoveredChanged: if (hovered) { grid.currentIndex = parent.index; pop.hoverName = parent.modelData[1] } }
-            TapHandler { onTapped: pop.pick(parent.modelData[0]) }
+            TapHandler { onTapped: pop.pick(pop.toned(parent.modelData[0])) }
         }
+    }
     }
     property string hoverName: ""
     // vista previa: el emoji elegido en grande con su nombre en español
@@ -158,7 +220,7 @@ PopoverCard {
             visible: !!parent.cur
             width: 44; height: 44; radius: Theme.radiusMd
             color: Theme.surfaceHigh; border.width: 1; border.color: Theme.borderSpecular
-            Txt { id: big; onTextChanged: if (pop.shown.length) bigHop.restart(); anchors.centerIn: parent; width: implicitWidth; text: parent.parent.cur?.[0] ?? ""; font.family: "Noto Color Emoji"; font.pixelSize: 30; verticalAlignment: Text.AlignVCenter }
+            Txt { id: big; onTextChanged: if (pop.shown.length) bigHop.restart(); anchors.centerIn: parent; width: implicitWidth; text: pop.toned(parent.parent.cur?.[0] ?? ""); font.family: "Noto Color Emoji"; font.pixelSize: 30; verticalAlignment: Text.AlignVCenter }
             Hop { id: bigHop; target: big }
         }
         Column {

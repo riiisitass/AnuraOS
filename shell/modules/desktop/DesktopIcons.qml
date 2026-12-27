@@ -285,16 +285,7 @@ PanelWindow {
     function iconFor(f) {
         if (f.dir) return "folder"
         const a = appOf(f); if (a && a.icon) return a.icon
-        const e = (f.name.split(".").pop() || "").toLowerCase()
-        if (["png", "jpg", "jpeg", "webp", "gif", "svg", "bmp"].indexOf(e) >= 0) return "image-x-generic"
-        if (["mp3", "ogg", "oga", "flac", "wav", "m4a", "opus"].indexOf(e) >= 0) return "audio-x-generic"
-        if (["mp4", "mkv", "webm", "avi", "mov"].indexOf(e) >= 0) return "video-x-generic"
-        if (["zip", "tar", "gz", "xz", "zst", "7z", "rar"].indexOf(e) >= 0) return "package-x-generic"
-        if (e === "pdf") return "application-pdf"
-        if (e === "sh") return "text-x-script"
-        if (e === "desktop") return "application-x-executable"
-        if (["txt", "md", "log", "conf", "json"].indexOf(e) >= 0) return "text-x-generic"
-        return "text-x-generic"
+        return Paths.icon(f.name, f.dir)
     }
 
     // lista de ~/Escritorio al arrancar y cada vez que inotifywait avisa de un cambio
@@ -507,26 +498,14 @@ PanelWindow {
                 Behavior on color { ColorAnimation { duration: Motion.fast } }
                 border.color: it.moving ? Qt.alpha(Theme.deskText, 0.6) : it.on ? Qt.alpha(Theme.accentPurple, 0.7) : Theme.deskEdge
             }
-            Icon {
-                visible: !thumb.visible
+            FileMini {
                 anchors.horizontalCenter: parent.horizontalCenter
                 // hover: el ícono sube 2 px (elevación suave)
                 y: hov.hovered && !win.dragging ? 6 : 8
                 Behavior on y { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
-                themeName: win.iconFor(it.modelData)
+                path: win.path(it.modelData.name); dir: it.modelData.dir
+                icon: win.iconFor(it.modelData)
                 size: 48
-            }
-            // miniatura de las imágenes (decodificada a 96 px, asíncrona)
-            Image {
-                id: thumb
-                visible: status === Image.Ready
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: 8; width: 52; height: 48
-                source: win.iconFor(it.modelData) === "image-x-generic" && !it.modelData.name.toLowerCase().endsWith(".svg") ? Paths.url(win.path(it.modelData.name)) : ""
-                sourceSize: Qt.size(104, 96)
-                fillMode: Image.PreserveAspectFit
-                asynchronous: true
-                cache: false
             }
             Txt {
                 visible: win.renaming !== it.modelData.name
@@ -605,6 +584,7 @@ PanelWindow {
                     if (m.button === Qt.RightButton) {
                         if (!it.on) win.select(it.modelData.name, false)
                         ctx.at = Qt.point(win.leftX + it.x + m.x, win.topY + it.y + m.y)
+                        cm.current = -1
                         ctx.visible = true
                     } else if (m.modifiers & Qt.ShiftModifier && win.sel.length) {
                         // Mayús: rango desde el último seleccionado
@@ -636,46 +616,41 @@ PanelWindow {
             tint: Theme.menuSmoke
             borderColor: Theme.menuBorder
             radius: Theme.radiusLg
-            Column {
+            MenuRows {
                 id: cm
                 x: Theme.space2; y: Theme.space2; width: parent.width - Theme.space4
-                Repeater {
-                    model: {
-                        const one = win.sel.length === 1 ? win.sel[0] : ""
-                        const ext = one.includes(".") ? one.split(".").pop().toLowerCase() : ""
-                        const extra = []
-                        // según el tipo: imagen → fondo; comprimido → extraer
-                        if (["png", "jpg", "jpeg", "jfif", "webp", "avif", "bmp"].includes(ext))
-                            extra.push({ t: "Usar como fondo de pantalla", i: "preferences-desktop-wallpaper-symbolic", a: () => Wallpaper.pick(win.path(one)) })
-                        if (["zip", "tar", "gz", "xz", "7z", "rar", "zst"].includes(ext) || one.endsWith(".tar.gz"))
-                            extra.push({ t: "Extraer aquí", i: "package-x-generic-symbolic", a: () => Quickshell.execDetached(["anura-extraer", win.path(one)]) })
-                        return [
-                        { t: "Abrir", i: "document-open-symbolic", a: () => win.sel.forEach(win.open) },
-                        ].concat(extra, [
+                onChosen: ctx.visible = false
+                Keys.onEscapePressed: ctx.visible = false
+                items: {
+                    const n = win.sel.length, one = n === 1 ? win.sel[0] : ""
+                    const isDir = win.files.some(f => f.dir && win.sel.indexOf(f.name) >= 0)
+                    const ext = one.includes(".") ? one.split(".").pop().toLowerCase() : ""
+                    const kinds = win.sel.map(x => Paths.icon(x, false))
+                    const media = !isDir && n > 0 && kinds.every(k => k === kinds[0]) && ["image-x-generic", "video-x-generic", "audio-x-generic"].indexOf(kinds[0]) >= 0 && !win.sel.some(x => /\.svg$/i.test(x))
+                    const pic = ["png", "jpg", "jpeg", "jfif", "webp", "avif", "bmp"].includes(ext)
+                    const packed = ["zip", "tar", "gz", "xz", "7z", "rar", "zst"].includes(ext)
+                    return [
+                        { t: n > 1 ? "Abrir los " + n : "Abrir", i: "document-open-symbolic", k: "Enter", a: () => win.sel.forEach(win.open) },
+                        one && { t: "Vista rápida", i: "view-reveal-symbolic", k: "Espacio", a: () => Overlays.quickLook(win.path(one)) },
+                        pic && { t: "Usar como fondo de pantalla", i: "preferences-desktop-wallpaper-symbolic", a: () => Wallpaper.pick(win.path(one)) },
+                        packed && { t: "Extraer aquí", i: "package-x-generic-symbolic", a: () => Quickshell.execDetached(["anura-extraer", win.path(one)]) },
+                        { sep: true },
+                        { t: "Cortar", i: "edit-cut-symbolic", k: "Ctrl+X", a: () => win.copySel(true) },
+                        { t: "Copiar", i: "edit-copy-symbolic", k: "Ctrl+C", a: () => win.copySel() },
                         { t: "Duplicar", i: "edit-copy-symbolic", a: () => Notifs.run(["sh", "-c", 'r=0; for f; do d=${f%/*}; n=${f##*/}; e=; [ -d "$f" ] || case "$n" in ?*.*) e=".${n##*.}"; n=${n%.*};; esac; t="$d/$n (copia)$e"; i=2; while [ -e "$t" ]; do t="$d/$n (copia $i)$e"; i=$((i+1)); done; cp -a -- "$f" "$t" || r=1; done; exit $r', "duplicar"].concat(win.sel.map(win.path)),
                               null, ["No se pudo duplicar", "Revisa el espacio libre y los permisos"]) },
-                        { t: "Renombrar", i: "document-edit-symbolic", a: () => { if (win.sel.length === 1) win.renaming = win.sel[0] } },
-                        { t: "Mostrar en Archivos", i: "folder-open-symbolic", a: () => Quickshell.execDetached(["thunar", win.dir]) },
-                        { t: "Cortar", i: "edit-cut-symbolic", a: () => win.copySel(true) },
-                        { t: "Copiar", i: "edit-copy-symbolic", a: () => win.copySel() },
+                        one && { t: "Renombrar", i: "document-edit-symbolic", k: "F2", a: () => win.renaming = one },
+                        { sep: true },
+                        one && !isDir && { t: "Compartir con el celular", i: "phone-symbolic", a: () => Overlays.share(win.path(one)) },
+                        media && { t: "Convertir o achicar", i: "document-save-as-symbolic", a: () => Overlays.convert(win.sel.map(win.path)) },
                         { t: "Comprimir en .zip", i: "package-x-generic-symbolic", a: () => win.zipSel() },
+                        { sep: true },
+                        { t: "Mostrar en Archivos", i: "folder-open-symbolic", a: () => Quickshell.execDetached(["thunar", win.dir]) },
                         { t: "Copiar ruta", i: "edit-copy-symbolic", a: () => Quickshell.execDetached(["sh", "-c", 'printf %s "$1" | wl-copy', "copiar", win.sel.map(win.path).join("\n")]) },
-                        { t: "Propiedades", i: "document-properties-symbolic", a: () => Quickshell.execDetached(["sh", "-c", 'dbus-send --session --print-reply --dest=org.xfce.FileManager /org/xfce/FileManager org.xfce.FileManager.DisplayFileProperties string:"$2" string:"" string:"" >/dev/null 2>&1 || thunar "$(dirname "$1")"', "prop", win.path(win.sel[0]), Paths.url(win.path(win.sel[0]))]) },
-                        { t: "Mover a la papelera", i: "user-trash-symbolic", a: () => win.trash(win.sel) }
-                    ])
-                    }
-                    Rectangle {
-                        required property var modelData
-                        width: cm.width; height: 38; radius: Theme.radiusMd
-                        color: ih.hovered ? Theme.hoverTint : "transparent"
-                        Row {
-                            x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; spacing: Theme.space3
-                            Icon { anchors.verticalCenter: parent.verticalCenter; themeName: modelData.i; size: 16; color: modelData.t === "Mover a la papelera" ? Theme.error : Theme.textPrimary }
-                            Txt { anchors.verticalCenter: parent.verticalCenter; width: 170; text: modelData.t; elide: Text.ElideRight; color: modelData.t === "Mover a la papelera" ? Theme.error : Theme.textPrimary }
-                        }
-                        HoverHandler { id: ih }
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { ctx.visible = false; parent.modelData.a() } }
-                    }
+                        one && { t: "Propiedades", i: "document-properties-symbolic", a: () => Quickshell.execDetached(["sh", "-c", 'dbus-send --session --print-reply --dest=org.xfce.FileManager /org/xfce/FileManager org.xfce.FileManager.DisplayFileProperties string:"$2" string:"" string:"" >/dev/null 2>&1 || thunar "$(dirname "$1")"', "prop", win.path(win.sel[0]), Paths.url(win.path(win.sel[0]))]) },
+                        { sep: true },
+                        { t: n > 1 ? "Mover los " + n + " a la papelera" : "Mover a la papelera", i: "user-trash-symbolic", k: "Supr", danger: true, a: () => win.trash(win.sel) }
+                    ].filter(m => m)
                 }
             }
         }
