@@ -12,6 +12,13 @@ Rectangle {
     color: "#0B0B10"
 
     property date now: new Date()
+    // reloj de 12 horas, si así está en Personalizar: lo deja escrito el escritorio (shell/services/Clock.qml)
+    readonly property bool h12: {
+        const x = new XMLHttpRequest()
+        x.open("GET", "file:///var/lib/anura/reloj12", false)
+        try { x.send(); return x.responseText.trim() === "1" } catch (e) { return false }
+    }
+    readonly property string hour: h12 ? (now.getHours() % 12 || 12) + Qt.formatTime(now, ":mm") : Qt.formatTime(now, "HH:mm")
     readonly property bool day: now.getHours() >= 7 && now.getHours() < 20
     readonly property color accent: day ? (config.accentDay || "#326FD0") : (config.accent || "#3B82F6")
     // los mismos tonos que Theme.qml
@@ -80,7 +87,7 @@ Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             y: Math.round((rest.ridge + 0.012) * rest.height - ascent)
             size: Math.round(320 * rest.k); weight: Font.Bold; alpha: 1
-            text: Qt.formatTime(root.now, "HH:mm")
+            text: root.hour
         }
         Image {
             anchors.fill: parent
@@ -193,7 +200,7 @@ Rectangle {
         Loose {
             anchors { horizontalCenter: parent.horizontalCenter; top: date.bottom; topMargin: -Math.round(6 * ui.k) }
             size: Math.round(160 * ui.k); weight: Font.Bold; alpha: 1
-            text: Qt.formatTime(root.now, "HH:mm")
+            text: root.hour
         }
 
         // ── Batería ──

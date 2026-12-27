@@ -233,7 +233,7 @@ install -Dm644 /dev/stdin "$R/etc/skel/.icons/default/index.theme" <<'CUR'
 Inherits=Bibata-Modern-Classic
 CUR
 install -Dm644 system/etc/sddm.conf.d/anura-sddm.conf "$R/etc/sddm.conf.d/10-anura-glass.conf"
-for f in sysctl.d/90-anura-rendimiento.conf modules-load.d/anura-bbr.conf tmpfiles.d/anura-memoria.conf systemd/journald.conf.d/20-anura-tamano.conf \
+for f in sysctl.d/90-anura-rendimiento.conf modules-load.d/anura-bbr.conf tmpfiles.d/anura-memoria.conf tmpfiles.d/anura-inicio.conf systemd/journald.conf.d/20-anura-tamano.conf \
          modprobe.d/anura-sin-pitido.conf systemd/coredump.conf.d/20-anura.conf udisks2/mount_options.conf pipewire/pipewire.conf.d/20-anura-frecuencias.conf; do
     install -Dm644 "system/etc/$f" "$R/etc/$f"
 done

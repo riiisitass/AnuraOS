@@ -96,7 +96,8 @@ OverlayWindow {
     readonly property string calc: {
         if (conversion) return conversion
         if (percent) return percent
-        let t = query.replace(/^=\s*/, "").replace(/,/g, ".").replace(/x/gi, "*").replace(/\^/g, "**")
+        // «1.500 + 300»: el punto separa miles, igual que en el resultado
+        let t = query.replace(/^=\s*/, "").replace(/(^|[^\d.,])([1-9]\d{0,2}(?:\.\d{3})+)(?![\d.])/g, (m, a, n) => a + n.replace(/\./g, "")).replace(/,/g, ".").replace(/x/gi, "*").replace(/\^/g, "**")
         if (!t || !/^[\d\s.+\-*/%()]+$/.test(t) || !/\d/.test(t) || (!query.startsWith("=") && !/[+\-*/%^]/.test(t.slice(1)))) return ""
         try {
             const v = Function('"use strict"; return (' + t + ')')()
@@ -817,7 +818,15 @@ OverlayWindow {
             width: grid.width
             spacing: Theme.space3
             visible: win.results.length === 0 && !win.groupView
-            // resultado de la calculadora
+            // resultado de la calculadora, con la cuenta escrita encima
+            Txt {
+                visible: win.calc !== ""
+                width: parent.width; horizontalAlignment: Text.AlignHCenter
+                text: win.query.replace(/^=\s*/, "").replace(/\s*[*x]\s*(?=[\d(])/gi, " × ").replace(/\s*\/\s*(?=[\d(])/g, " ÷ ").replace(/(\d|\))\s*([+-])\s*/g, "$1 $2 ").trim()
+                color: Theme.textSecondary
+                font.pixelSize: 18; font.features: { "tnum": 1 }
+                elide: Text.ElideLeft
+            }
             Txt {
                 visible: win.calc !== ""
                 width: parent.width; horizontalAlignment: Text.AlignHCenter

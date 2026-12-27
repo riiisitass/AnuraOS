@@ -118,7 +118,8 @@ Singleton {
 
     // Salidas de audio reales (sin flujos de apps)
     readonly property var sinks: Pipewire.nodes.values.filter(n => n.isSink && !n.isStream && n.audio)
-    readonly property var defaultSink: _sink
+    // sin parlantes, PipeWire pone una salida de mentira («auto_null»): no cuenta
+    readonly property var defaultSink: _sink && _sink.name !== "auto_null" ? _sink : null
     function sinkName(n) { return n ? (n.description || n.nickname || n.name) : "" }
     function setVolume(v) {
         if (!_sink?.audio) return

@@ -54,6 +54,11 @@ cat > "\${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/gtk.css" <<'FIN'
 window.background { background-color: alpha(mix(@window_bg_color, #2f62c4, 0.09), 0.86); }
 .view, iconview, treeview.view, scrolledwindow, viewport, notebook > stack, statusbar, .thunar .standard-view { background-color: transparent; }
 .sidebar, placessidebar list, placessidebar { background-color: alpha(@window_fg_color, 0.035); }
+/* preguntas (renombrar, crear carpeta, borrar): con aire y el botón principal en el color de acento */
+dialog .dialog-vbox { padding: 6px; }
+dialog .dialog-action-area button, messagedialog .dialog-action-area button { min-height: 28px; padding: 2px 16px; border-radius: 10px; }
+dialog .dialog-action-area button.default:not(:disabled), messagedialog .dialog-action-area button.default:not(:disabled) { background-color: @accent_bg_color; background-image: none; color: white; }
+dialog entry { min-height: 32px; border-radius: 10px; }
 /* abrir y guardar archivo */
 filechooser, filechooser box, filechooser stack, filechooser actionbar, dialog headerbar, window.dialog headerbar { background-color: transparent; background-image: none; box-shadow: none; }
 filechooser paned, filechooser scrolledwindow, filechooser viewport, filechooser placessidebar, filechooser placessidebar list, filechooser treeview.view:not(:selected) { background-color: transparent; background-image: none; }

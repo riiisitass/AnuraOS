@@ -32,6 +32,14 @@ Singleton {
 
     readonly property var _es: Qt.locale("es_ES")
 
+    // el inicio de sesión no puede leer estas preferencias: se le deja anotado (system/etc/tmpfiles.d/anura-inicio.conf)
+    readonly property bool _h12: Prefs.clock12h
+    function _tell() {
+        Quickshell.execDetached(["sh", "-c", 'f=/var/lib/anura/reloj12; [ -w "$f" ] && [ "$(cat "$f")" != "$1" ] && echo "$1" > "$f"', "sh", _h12 ? "1" : "0"])
+    }
+    on_H12Changed: _tell()
+    Component.onCompleted: _tell()
+
     SystemClock {
         id: clock
         // segundos solo si se piden: un tic por minuto ahorra CPU
