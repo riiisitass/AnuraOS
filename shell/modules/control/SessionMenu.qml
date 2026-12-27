@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
 import "../../theme"
 import "../../components"
 import "../../services"
@@ -24,6 +25,10 @@ OverlayWindow {
     readonly property real fit: height > 0 ? Math.min(1, (safeBottom - safeTop) / (ring * 2 + 122)) : 1
     // acción bajo el puntero: el centro explica qué va a pasar
     property string hint: ""
+    readonly property var about: ({ lock: "Tus apps siguen abiertas detrás de la contraseña", logout: "Se cierran tus apps y vuelves a la pantalla de inicio",
+                                    reboot: "Se cierra todo y el equipo vuelve a encender", poweroff: "Se cierra todo y el equipo se apaga" })
+    readonly property string note: armed ? "Pulsa " + verbs[armed][1] + " otra vez para " + verbs[armed][0].charAt(0).toLowerCase() + verbs[armed][0].slice(1)
+                                         : hint !== "" ? hint : sel ? about[sel] : ""
     // ¿hay un Windows en el menú del firmware? (equipos con arranque dual)
     property bool hasWindows: false
     Process {
@@ -41,6 +46,20 @@ OverlayWindow {
         stderr: StdioCollector { id: winErr }
         onExited: code => { if (code !== 0) Notifs.toast("No se pudo reiniciar en Windows",
             winErr.text.trim().split("\n").pop() || "Elige «Windows Boot Manager» en el menú de arranque del equipo", "dialog-warning-symbolic") }
+    }
+    // apps con ventana: se perdería lo que no esté guardado
+    readonly property var apps: Array.from(new Set(ToplevelManager.toplevels.values.map(t => t.appId || t.title)))
+    readonly property string appsText: apps.length === 1 ? "1 app abierta" : apps.length + " apps abiertas"
+    readonly property var verbs: ({ logout: ["Cerrar sesión", "C"], reboot: ["Reiniciar", "R"], poweroff: ["Apagar", "A"], windows: ["Reiniciar en Windows", "W"] })
+    // con apps abiertas, una letra suelta no apaga: hay que repetirla (el clic y Enter sí van directo)
+    property string armed: ""
+    Timer { id: disarm; interval: 4000; onTriggered: win.armed = "" }
+    // acción elegida con las flechas: cada una apunta al botón de ese lado del anillo
+    property string sel: ""
+    onOpenChanged: if (open) { armed = ""; sel = "" }
+    function press(a) {
+        if (verbs[a] && apps.length && armed !== a) { sel = ""; armed = a; disarm.restart(); return }
+        run(a)
     }
     function run(a) {
         Overlays.close()
@@ -65,7 +84,10 @@ OverlayWindow {
 
     onKeyPressed: event => {
         const k = { [Qt.Key_L]: "lock", [Qt.Key_C]: "logout", [Qt.Key_R]: "reboot", [Qt.Key_A]: "poweroff", [Qt.Key_S]: "suspend", [Qt.Key_W]: "windows", [Qt.Key_T]: "tasks" }[event.key]
-        if (k && (k !== "windows" || win.hasWindows)) { win.run(k); event.accepted = true }
+        if (k && (k !== "windows" || win.hasWindows)) { if (!event.isAutoRepeat) win.press(k); event.accepted = true; return }
+        const side = { [Qt.Key_Up]: "lock", [Qt.Key_Left]: "logout", [Qt.Key_Right]: "reboot", [Qt.Key_Down]: "poweroff" }[event.key]
+        if (side) { win.armed = ""; win.sel = side; event.accepted = true }
+        else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && win.sel) { win.run(win.sel); event.accepted = true }
     }
 
     // Velo: penumbra de noche; de día, azul profundo: con niebla blanca las tarjetas blancas se perdían
@@ -80,6 +102,9 @@ OverlayWindow {
         anchors.fill: parent
         opacity: win.shown ? 1 : 0
         property real s: win.shown ? 1 : 0.9
+        // los cuatro botones salen desde detrás de la foto hasta el anillo
+        property real out: win.shown || Prefs.lightMode ? 1 : 0.35
+        Behavior on out { enabled: !Prefs.lightMode; SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: Motion.qtEpsilon } }
         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
         Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: Motion.qtEpsilon } }
         transform: Scale { origin.x: win.c.x; origin.y: win.c.y; xScale: stage.s * win.fit; yScale: stage.s * win.fit }
@@ -112,7 +137,11 @@ OverlayWindow {
                 UserFace { anchors.horizontalCenter: parent.horizontalCenter; size: 108 }
                 Item { width: 1; height: Theme.space1 }
                 Txt { anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, 200); text: win.userName; font.pixelSize: Theme.titleSize + 2; font.weight: Font.DemiBold }
-                Txt { anchors.horizontalCenter: parent.horizontalCenter; width: implicitWidth; text: win.hint !== "" ? win.hint : "AnuraOS · Arch Linux"; color: win.hint !== "" ? Theme.textPrimary : Theme.textSecondary; font.pixelSize: Theme.labelSize + 1 }
+                // en dos líneas si hace falta: en una sola se salía del círculo
+                Txt { anchors.horizontalCenter: parent.horizontalCenter; width: 208; height: 36; horizontalAlignment: Text.AlignHCenter
+                      wrapMode: Text.WordWrap; maximumLineCount: 2; font.pixelSize: Theme.labelSize + 1; font.weight: win.armed ? Font.DemiBold : Font.Normal
+                      text: win.note !== "" ? win.note : win.apps.length ? win.appsText : "Sin apps abiertas"
+                      color: win.armed && Theme.isDark ? Theme.warning : win.note !== "" ? Theme.textPrimary : Theme.textSecondary }
             }
         }
 
@@ -128,7 +157,7 @@ OverlayWindow {
                 anchors.centerIn: parent
                 spacing: Theme.space2
                 Icon { anchors.verticalCenter: parent.verticalCenter; themeName: "preferences-system-time-symbolic"; size: 14 }
-                Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "Sesión activa · " + SystemStatus.uptimeText() + " encendido"; font.pixelSize: Theme.labelSize + 1; font.weight: Font.Medium }
+                Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "Encendido hace " + SystemStatus.uptimeText(); font.pixelSize: Theme.labelSize + 1; font.weight: Font.Medium }
             }
         }
 
@@ -152,9 +181,13 @@ OverlayWindow {
                 readonly property color tone: modelData.a === "poweroff" ? Theme.error : modelData.a === "reboot" ? Theme.warning : Theme.accentSolid
                 tint: Theme.isDark ? (danger && ah.hovered ? Qt.alpha(Theme.error, 0.28) : danger ? Qt.alpha(Theme.error, 0.14) : ah.hovered ? Theme.pressTint : Theme.glassElevated)
                                    : ah.hovered ? Qt.tint("white", Qt.alpha(tone, 0.12)) : Qt.rgba(1, 1, 1, 0.93)
-                x: win.c.x + modelData.dx * win.ring - width / 2
-                y: win.c.y + modelData.dy * win.ring - height / 2
-                property real p: at.pressed ? 0.95 : ah.hovered ? 1.04 : 1
+                readonly property bool lit: win.armed === modelData.a || win.armed === "" && win.sel === modelData.a
+                x: win.c.x + modelData.dx * win.ring * stage.out - width / 2
+                y: win.c.y + modelData.dy * win.ring * stage.out - height / 2
+                property real p: at.pressed ? 0.95 : ah.hovered || lit ? 1.04 : 1
+                // elegida con las flechas o esperando la segunda pulsación
+                Rectangle { anchors { fill: parent; margins: -4 } radius: height / 2; color: "transparent"; visible: act.lit
+                            border.width: 2; border.color: win.armed ? Theme.warning : Theme.accentSolid }
                 scale: p
                 Behavior on p { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: Motion.qtEpsilon } }
 
@@ -174,10 +207,7 @@ OverlayWindow {
                     Txt { anchors.centerIn: parent; width: implicitWidth; text: act.modelData.k; font.pixelSize: Theme.labelSize; font.weight: Font.DemiBold }
                 }
                 HoverHandler { id: ah; cursorShape: Qt.PointingHandCursor
-                    onHoveredChanged: win.hint = hovered ? ({ lock: "Tus apps siguen abiertas detrás de la contraseña",
-                        logout: "Se cierran tus apps y vuelves a la pantalla de inicio",
-                        reboot: "Se cierra todo y el equipo vuelve a encender",
-                        poweroff: "Se cierra todo y el equipo se apaga" })[act.modelData.a] : "" }
+                    onHoveredChanged: win.hint = hovered ? win.about[act.modelData.a] : "" }
                 TapHandler { id: at; onTapped: win.run(act.modelData.a) }
             }
         }

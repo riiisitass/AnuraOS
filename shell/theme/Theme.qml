@@ -119,7 +119,7 @@ QtObject {
     readonly property color error:   "#EF4444"
     // relleno rojo con texto blanco encima (detener, borrar, contraseña incorrecta): «error» es para texto e íconos
     readonly property color errorFill: "#B3261E"
-    readonly property color textMono: "#B2F2D9"   // código en tarjetas oscuras
+    readonly property color textMono: isDark ? "#B2F2D9" : "#0F5C43"   // código; en claro, verde oscuro (el pálido no se leía)
 
     // ── Velos y sombras ─────────────────────────────────────
     // color de la pantalla antes de que haya fondo: el mismo del arranque, para que no parpadee
