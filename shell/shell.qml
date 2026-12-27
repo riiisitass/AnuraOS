@@ -267,7 +267,8 @@ ShellRoot {
         if (t) shellRoot.switcherMru = [t].concat(shellRoot.switcherMru.filter(x => x !== t && ToplevelManager.toplevels.values.includes(x))).slice(0, 50)
     }
     LazyOverlay { name: "keys"; KeysSheet {} }
-    LazyOverlay { name: "overview"; Overview {} }
+    // Super + Tab: el mismo carrusel de Alt + Tab, pero queda abierto hasta elegir
+    LazyOverlay { name: "overview"; Switcher { name: "overview"; sticky: true; mru: shellRoot.switcherMru } }
     LazyOverlay { name: "quicklook"; QuickLook { path: Overlays.lookPath } }
     LazyOverlay { name: "boveda"; VaultPopover {} }                               // carpeta cifrada con contraseña
     LazyOverlay { name: "acople"; SnapPicker {} }                                 // zonas de acople (Super+Z)
