@@ -475,6 +475,35 @@ Singleton {
         save()
     }
     // Distribución de widgets (Personalizar › Estilos): reacomoda los actuales
+    // cada caja en el hueco más alto, y de esos el de más a la izquierda. Por filas enteras se perdía lo que sobra bajo las
+    // tarjetas cortas. Si en el orden de siempre no caben todas, se prueban otros (con tope) y queda el que más coloca
+    function pack(boxes, x0, y0, x1, y1) {
+        let best = [], tries = 0
+        const spot = (put, b) => {
+            const xs = [x0].concat(put.map(o => o.x + o.w + 24)).sort((p, q) => p - q)
+            const ys = [y0].concat(put.map(o => o.y + o.h + 24)).sort((p, q) => p - q)
+            for (const y of ys) {
+                if (y + b.h > y1) return null
+                for (const x of xs)
+                    if (x + b.w <= x1 && put.every(o => x + b.w + 24 <= o.x || o.x + o.w + 24 <= x || y + b.h + 24 <= o.y || o.y + o.h + 24 <= y)) return { x: x, y: y }
+            }
+            return null
+        }
+        const go = (put, rest) => {
+            if (put.length > best.length) best = put
+            if (!rest.length) return true
+            for (let i = 0; i < rest.length && tries < 3000; i++) {
+                tries++
+                const p = spot(put, rest[i])
+                if (p && go(put.concat([{ id: rest[i].id, x: p.x, y: p.y, w: rest[i].w, h: rest[i].h }]), rest.filter((_, j) => j !== i))) return true
+            }
+            return false
+        }
+        go([], boxes)
+        const r = {}
+        for (const p of best) r[p.id] = { x: p.x, y: p.y }
+        return r
+    }
     // en columna a la izquierda, a la derecha, en grilla, o los deja como están.
     // Con el tamaño real de cada uno (estilo, forma y escala): con el de catálogo, los agrandados se montaban
     function arrange(mode) {
@@ -488,12 +517,9 @@ Singleton {
         })
         const at = {}
         if (mode === "dashboard") {
-            let x = leftLimit, y = origin.y, row = 0
-            for (const b of boxes) {
-                if (x > leftLimit && x + b.w > W - 40) { x = leftLimit; y += row + 24; row = 0 }
-                at[b.id] = { x: x, y: y }
-                x += b.w + 24; row = Math.max(row, b.h)
-            }
+            const got = pack(boxes, leftLimit, origin.y, W - 40, H - 100)
+            // sin lugar: abajo a la derecha, y refit() le busca el hueco más cercano
+            for (const b of boxes) at[b.id] = got[b.id] ?? { x: W - 40 - b.w, y: H - 100 - b.h }
         } else {
             // columnas desde el borde elegido; sin pisar la Papelera ni los archivos
             let used = 0, y = origin.y, col = []

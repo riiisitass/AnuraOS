@@ -19,6 +19,7 @@ OverlayWindow {
     readonly property bool failed: !Companion.running && Companion.error !== ""
 
     GlassPanel {
+        borderColor: Theme.panelBorder
         elevated: true
         blockInput: true
         radius: Theme.radiusLg + 4

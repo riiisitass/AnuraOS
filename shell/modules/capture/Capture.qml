@@ -59,7 +59,10 @@ OverlayWindow {
     // la pantalla, congelada antes de mostrar el overlay
     Process {
         id: freeze
-        command: ["grim", "-o", win.scr?.name ?? "", win.frozen]
+        // donde el puntero se dibuja por software (máquinas virtuales, algunas NVIDIA) salía dentro de la foto: se esconde
+        // ese instante, y vuelve aunque la captura falle
+        command: ["sh", "-c", "p() { hyprctl eval \"hl.config({ cursor = { invisible = $1 } })\" >/dev/null 2>&1; }; trap 'p false' EXIT; p true; sleep 0.05; grim -o \"$1\" \"$2\"",
+                  "sh", win.scr?.name ?? "", win.frozen]
         onExited: code => {
             if (code !== 0) { Notifs.toast("No se pudo capturar", "Vuelve a intentarlo", "dialog-warning-symbolic"); return }
             shot.source = ""; shot.source = "file://" + win.frozen; win.ready = true

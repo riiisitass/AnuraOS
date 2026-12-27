@@ -50,7 +50,7 @@ PanelWindow {
     Rectangle {
         visible: win.scrim
         anchors.fill: parent
-        color: Qt.alpha(Theme.glassBase, 0.38)
+        color: Theme.scrim
         opacity: layer.opacity
     }
 

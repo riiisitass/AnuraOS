@@ -43,8 +43,8 @@ OverlayWindow {
         id: menu
         elevated: true
         blockInput: true
-        // corre en anura-overlay, con blur real de Hyprland: vidrio translúcido, no una caja opaca
-        tint: Theme.menuGlass
+        // tan firme como los demás menús: con el vidrio fino, sobre un fondo oscuro se veía gris de día
+        tint: Theme.menuSmoke
         borderColor: Theme.menuBorder
         radius: Theme.radiusLg
         width: 290

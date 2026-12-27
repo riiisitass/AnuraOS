@@ -23,6 +23,19 @@ Singleton {
         const s = Math.round(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = s % 60
         return [h ? h + " h" : "", m ? m + " min" : "", r ? r + " s" : ""].filter(x => x).join(" ")
     }
+    // dicho entero: «1 hora y 30 minutos», «1 minuto»
+    function words(ms) {
+        const s = Math.round(ms / 1000), n = (v, u) => v ? v + " " + u + (v === 1 ? "" : "s") : ""
+        const l = [n(Math.floor(s / 3600), "hora"), n(Math.floor(s % 3600 / 60), "minuto"), n(s % 60, "segundo")].filter(x => x)
+        return l.length > 1 ? l.slice(0, -1).join(", ") + " y " + l[l.length - 1] : l[0] || "0 segundos"
+    }
+    // «una hora y media», «media hora», «un cuarto de hora» o «5» a secas → con cifras, para parse()
+    function digits(q) {
+        return q.replace(/[!?.\s]+$/, "").replace(/,?\s*(por favor|gracias)$/i, "")
+                .replace(/^(?:una?\s+)?hora y media(?![a-z])/i, "1 h 30 min").replace(/^media hora(?![a-z])/i, "30 min")
+                .replace(/^(?:un\s+)?cuarto de hora(?![a-z])/i, "15 min").replace(/^(\d+)\s*h(?:oras?)? y media(?![a-z])/i, "$1 h 30 min")
+                .replace(/^una?\s+(?=hora|minuto)/i, "1 ").replace(/^(\d+)(?=$|\s+(?:de|para)\s)/i, "$1 min")
+    }
     function put(l) { list = l.sort((a, b) => a.end - b.end); file.setText(JSON.stringify(list)) }
     function add(ms, label) {
         now = Date.now()

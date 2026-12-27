@@ -92,7 +92,7 @@ QtObject {
     // filo de los paneles que se abren encima: de noche, un panel oscuro sobre una ventana oscura no se distinguía. Sin
     // transparencia (Modo Ligero, Modo Juego) no hay blur ni sombra que ayuden, y se marca más
     readonly property color panelBorder: highContrast ? glassOuterBorder : isDark ? Qt.rgba(1, 1, 1, flat ? 0.16 : 0.10) : inkA(flat ? 0.18 : 0.07)
-    readonly property color menuBorder: glassOuterBorder
+    readonly property color menuBorder: panelBorder
     readonly property color glassBevel: "transparent"
     readonly property real glassSpecular: 0
     readonly property color innerBorder: highContrast ? (isDark ? Qt.rgba(1, 1, 1, 0.38) : inkA(0.42)) : "transparent"
@@ -135,7 +135,9 @@ QtObject {
     // sombra azulada bajo texto suelto sobre la foto (reloj, nombre en el bloqueo)
     readonly property color photoShadow: "#0A1830"
     // velo que tapa el escritorio detrás de una pregunta (contraseña, bóveda)
-    readonly property color modalVeil: isDark ? Qt.rgba(0, 0, 0, 0.45) : Qt.rgba(234/255, 239/255, 247/255, 0.55)
+    readonly property color modalVeil: isDark ? Qt.rgba(0, 0, 0, 0.45) : Qt.rgba(15/255, 23/255, 42/255, 0.34)
+    // penumbra detrás de un panel centrado: de día también oscurece; con un velo blanco la tarjeta blanca no se veía
+    readonly property color scrim: isDark ? Qt.alpha(surfaceBase, 0.38) : Qt.rgba(15/255, 23/255, 42/255, 0.24)
     // hueco dentro de un panel (campos, miniaturas): negro translúcido de noche, tarjeta clara de día
     function sunken(a) { return isDark ? Qt.rgba(0, 0, 0, a) : surfaceHigh }
 

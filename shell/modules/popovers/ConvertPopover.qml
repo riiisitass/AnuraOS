@@ -42,6 +42,7 @@ OverlayWindow {
     Connections { target: Convert; function onBusyChanged() { if (!Convert.busy && win.open) Overlays.close() } }
 
     GlassPanel {
+        borderColor: Theme.panelBorder
         elevated: true
         blockInput: true
         radius: Theme.radiusLg + 4

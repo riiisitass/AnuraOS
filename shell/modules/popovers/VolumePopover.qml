@@ -133,6 +133,7 @@ PopoverCard {
         readonly property real v: SystemStatus.muted ? 0 : Math.min(1, SystemStatus.volume)
         property real drawn: v
         Behavior on drawn { enabled: pop.shown && !bigArea.pressed && !Prefs.calm; NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+        visible: !pop.noOutput      // sin nada que suene, la barra solo decía «Silenciado»
         width: parent.width; height: 56; radius: 18
         color: Theme.surfaceHigh
         activeFocusOnTab: true
@@ -184,6 +185,7 @@ PopoverCard {
 
                 // ── Por dónde suena ──
                 Item {
+                    visible: !pop.noOutput
                     width: parent.width; height: 28
                     Head { width: parent.width - 90; anchors.verticalCenter: parent.verticalCenter; topPadding: 0; text: "Suena por" }
                     GlassButton { visible: !pop.noOutput; anchors { right: parent.right; verticalCenter: parent.verticalCenter } height: 28; text: "Probar"; label: "Probar el sonido"
@@ -204,7 +206,7 @@ PopoverCard {
                 }
 
                 // ── Cada app ──
-                Head { text: pop.apps.length ? "Apps" : "Ninguna app está sonando" }
+                Head { visible: pop.apps.length > 0 || !pop.noOutput; text: pop.apps.length ? "Apps" : "Ninguna app está sonando" }
                 Repeater {
                     model: pop.apps
                     Rectangle {

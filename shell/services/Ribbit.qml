@@ -320,10 +320,13 @@ Singleton {
             const n = reminders.length; putReminders([])
             return n === 1 ? "Borré tu recordatorio." : "Borré tus " + n + " recordatorios."
         }
-        if ((m = q.match(/^(?:pon(?: un)?|inicia(?: un)?)?\s*temporizador(?: de)?\s+(\d{1,4})\s*(min|minutos?|seg|segundos?)?/))) {
-            const n = +m[1], secs = /^s/.test(m[2] || "")
-            Timers.add(n * (secs ? 1000 : 60000), "")
-            return "Temporizador de " + n + (secs ? " segundos" : " minutos") + " en marcha."
+        // «de 2 horas» ponía 2 minutos: el tiempo lo entiende Timers, igual que en el lanzador
+        if ((m = t.match(/^[¿¡\s]*(?:(?:pon(?:me|er)?|inicia|crea|haz)\s+)?(?:(?:un|el)\s+)?temporizador\s+(?:de\s+|por\s+|a\s+)?(.+)$/i))) {
+            const r = Timers.parse(Timers.digits(m[1]))
+            if (r) {
+                Timers.add(r.ms, r.label)
+                return "Temporizador de " + Timers.words(r.ms) + (r.label ? " para «" + r.label + "»" : "") + " en marcha."
+            }
         }
         if (/^(que recordatorios|mis recordatorios)/.test(q)) {
             if (!reminders.length) return "No tienes recordatorios pendientes."
@@ -551,7 +554,7 @@ Singleton {
             const at = Date.now() + n * ({ h: 3600000, s: 1000, d: 86400000 }[u] || 60000)
             const text = clean(what.replace(/\ben\s+(\d{1,4}|una?|media)\s*(min|minutos?|h|horas?|seg|segundos?|d[ií]as?)(?![a-záéíóúñ])/i, " "))
             addReminder(at, text)
-            return "Listo, te aviso " + (at - Date.now() < 120000 ? "en " + Math.round((at - Date.now()) / 1000) + " segundos" : whenLabel(at)) + ": «" + text + "»."
+            return "Listo, te aviso " + (at - Date.now() < 120000 ? "en " + Timers.words(at - Date.now()) : whenLabel(at)) + ": «" + text + "»."
         }
         r = q.match(/\ba las?\s+(\d{1,2})(?:[:.](\d{2}))?(?:\s+y\s+(media|cuarto))?\s*(am\b|pm\b|de la (?:manana|tarde|noche|madrugada))?/)
         if (!r || +r[1] > 23 || +(r[2] || 0) > 59) return "¿A qué hora te aviso? Dime, por ejemplo, «recuérdame a las 18:30 sacar la ropa»."
