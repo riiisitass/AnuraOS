@@ -16,6 +16,7 @@ import json, os, re, socket, subprocess, sys
 
 ESTADO = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "anura-ventana.json")
 HUECO = 12          # general.gaps_out
+JUEGO = re.compile(r"^(steam_app_.*|gamescope|.*\.exe)$")
 
 
 def reglas():
@@ -222,10 +223,14 @@ def escritorio():
     fuera = {c["address"] for c in todas if c.get("workspace", {}).get("name", "") == "special:minimizadas"}
     ocultas = [a for a in guardadas.pop(str(ws), []) if a in fuera]
     if ocultas:                                         # mostrar de nuevo
-        for addr in ocultas:
+        # la que se estaba usando va primera en la lista: vuelve al final, para quedar arriba y con el teclado
+        for addr in reversed(ocultas):
             dispatch(f"hl.dsp.window.move({{ workspace = '{ws}', follow = false, window = 'address:{addr}' }})")
+        dispatch(f"hl.dsp.focus({{ window = 'address:{ocultas[0]}' }})")
+        dispatch("hl.dsp.window.bring_to_top()")
     else:
-        mias = [c["address"] for c in todas if c.get("workspace", {}).get("id") == ws and c.get("mapped", True)]
+        mias = [c["address"] for c in sorted(todas, key=lambda c: c.get("focusHistoryID", 0))
+                if c.get("workspace", {}).get("id") == ws and c.get("mapped", True)]
         for addr in mias:
             dispatch(f"hl.dsp.window.move({{ workspace = 'special:minimizadas', follow = false, window = 'address:{addr}' }})")
         if mias:
@@ -253,8 +258,37 @@ def encajar(addr):
     (cx, cy), (cw, ch) = c["at"], c["size"]
     if cx >= x - HUECO and cy - b >= y - HUECO and cx + cw <= x + ancho + HUECO and cy + ch <= y + alto + HUECO:
         return
+    if JUEGO.search(c.get("class", "")):                # un juego dibuja a su tamaño: se acomoda sin achicarlo
+        nx, ny = x + (ancho - cw) / 2, y + max(0, (alto - ch - b) / 2) + b
+        dispatch(f"hl.dsp.window.move({{ x = {int(nx)}, y = {int(ny)}, relative = false, window = 'address:{addr}' }})")
+        return
     w, h = min(cw, ancho), min(ch + b, alto)
     colocar(addr, x + (ancho - w) / 2, y + (alto - h) / 2, w, h, b)
+
+
+def soltar_tope(addr):
+    """El alto máximo de la regla «tope» es para nacer: después se puede estirar hasta donde se quiera."""
+    dispatch(f"hl.dsp.window.set_prop({{ prop = 'max_size', value = '99999 99999', window = 'address:{addr}' }})")
+
+
+def escalonar(addr):
+    """Las ventanas nuevas nacen centradas: con dos iguales la segunda tapaba justo a la primera y parecía
+    que no se había abierto. Se corre en diagonal hasta un sitio libre."""
+    todas = j("clients")
+    c = next((c for c in todas if c.get("address") == addr), None)
+    if not c or not c.get("floating") or c.get("fullscreen") or c.get("pinned") or not c.get("class"):
+        return
+    ocupados = [o["at"] for o in todas if o.get("address") != addr and o.get("workspace") == c.get("workspace") and not o.get("fullscreen")]
+    x, y, ancho, alto = area(c)
+    (nx, ny), (w, h) = c["at"], c["size"]
+    for _ in range(12):
+        if not any(abs(nx - ox) < 12 and abs(ny - oy) < 12 for ox, oy in ocupados):
+            break
+        nx, ny = nx + 32, ny + 32
+        if nx + w > x + ancho or ny + h > y + alto:     # llegó al borde: otra fila desde arriba, más a la derecha
+            nx, ny = x + (nx - x) % 160, y + alto_barra(c)
+    if [nx, ny] != list(c["at"]):
+        dispatch(f"hl.dsp.window.move({{ x = {int(nx)}, y = {int(ny)}, relative = false, window = 'address:{addr}' }})")
 
 
 def a_la_vista(addr, todas=None):
@@ -415,6 +449,8 @@ def vigilar():
                     threading.Timer(0.25, tamano_recordado, (addr, partes[2])).start()
                 # las apps terminan de acomodar su tamaño un instante después de abrir
                 threading.Timer(0.35, encajar, (addr,)).start()
+                threading.Timer(0.45, escalonar, (addr,)).start()
+                threading.Timer(0.6, soltar_tope, (addr,)).start()
                 threading.Timer(0.5, enfocar, (addr,)).start()
 
 

@@ -19,8 +19,10 @@ hl.window_rule({ name = "flotantes", match = { class = ".*", xwayland = false },
 hl.window_rule({ name = "flotantes-x11", match = { class = ".*", xwayland = true, title = ".+" }, float = true, center = true })
 -- nunca más grandes que el espacio libre entre la barra y el dock: antes el navegador se abría
 -- tan alto que su barra con los botones quedaba escondida detrás de la barra superior
--- (menos las ventanas del shell: calculan su propio alto y con el tope se encogían a 800 al cambiar de tema)
-hl.window_rule({ name = "tope", match = { float = true, class = "negative:^(org.quickshell)$" }, max_size = "monitor_w*0.92 monitor_h*0.74" })
+-- (menos las ventanas del shell: calculan su propio alto y con el tope se encogían a 800 al cambiar de tema;
+-- y los juegos de Proton en ventana: achicada, la imagen salía deformada o con franjas).
+-- Es solo para nacer: medio segundo después anura-ventana vigilar lo suelta, si no nadie podía estirarla más.
+hl.window_rule({ name = "tope", match = { float = true, class = "negative:^(org.quickshell|steam_app_.*|gamescope|.*\\.exe)$" }, max_size = "monitor_w*0.92 monitor_h*0.74" })
 hl.window_rule({ name = "dialogos-modales", match = { modal = true }, float = true, center = true })
 
 -- tamaños cómodos para apps chicas o que se abren gigantes sin pedir tamaño
@@ -30,8 +32,8 @@ hl.window_rule({ name = "redes", match = { class = "^(nm-connection-editor)$" },
 -- Satty pide su tamaño después de abrirse y quedaba centrada sin contar la barra de título (− □ × bajo la barra)
 hl.window_rule({ name = "editor-capturas", match = { class = "^(com.gabm.satty)$" }, size = "monitor_w*0.84 monitor_h*0.7", center = true })
 hl.window_rule({ name = "pantallas", match = { class = "^(nwg-displays)$" }, size = "1000 640" })
--- diálogos de abrir y guardar archivos: medianos y sobre su ventana
-hl.window_rule({ name = "dialogos-archivos", match = { title = "^(Abrir.*|Guardar.*|Open.*|Save.*|Seleccionar.*|Elegir.*)$" }, float = true, center = true, size = "900 600" })
+-- diálogos de abrir y guardar archivos: medianos y sobre su ventana (la palabra entera: «OpenTTD» no es un diálogo)
+hl.window_rule({ name = "dialogos-archivos", match = { title = "^(Abrir|Guardar|Open|Save|Seleccionar|Elegir)(…|\\.\\.\\.| .*)?$" }, float = true, center = true, size = "900 600" })
 -- video flotante (Imagen en imagen): siempre visible, abajo a la derecha, en todos los escritorios
 hl.window_rule({ name = "pip", match = { title = "^(Picture-in-Picture|Imagen en imagen)$" }, float = true, pin = true, size = "480 270", move = "100%-500 100%-380" })
 -- la app que pide pasar al frente (un enlace abre el navegador) pasa al frente
