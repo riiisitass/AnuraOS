@@ -80,7 +80,7 @@ Item {
                           "<b>Español (Latinoamericano)</b>; si está en el <b>2</b>, <b>Español (España)</b>. " +
                           "Puedes cambiarlo después en <b>Personalizar → Mouse y teclado</b>.</li>" +
                           "<li>En la pantalla de particiones elige <b>Instalar junto a Windows</b> y el <b>espacio libre</b>. " +
-                          "Si ya no quieres Windows, elige <b>Reemplazar Windows</b>: borra el disco completo.</li>" +
+                          "Si no necesitas Windows, elige <b>Reemplazar Windows</b>, que borra el disco completo. Esta opción requiere iniciar el instalador desde una memoria USB.</li>" +
                           "</ol>"
                 }
                 Rectangle {

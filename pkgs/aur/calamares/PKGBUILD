@@ -4,13 +4,14 @@
 _pkgname="calamares"
 pkgname="$_pkgname"
 pkgver=3.4.2
-pkgrel=2.12  # AnuraOS: dependencias, parche de particiones y español completo (ver VENDORED.md); 2.8: recompilado contra kpmcore 26.12; 2.9: avisos con AnuraOS; 2.10: nombres de kpmcore 26.12; 2.11: la partición rechazada no queda marcada y leyenda legible en oscuro; 2.12: reemplazar Windows
+pkgrel=2.13  # AnuraOS: dependencias, parche de particiones y español completo (ver VENDORED.md); 2.8: recompilado contra kpmcore 26.12; 2.9: avisos con AnuraOS; 2.10: nombres de kpmcore 26.12; 2.11: la partición rechazada no queda marcada y leyenda legible en oscuro; 2.12: reemplazar Windows
 pkgdesc="Distribution-independent installer framework"
 url="https://codeberg.org/Calamares/calamares"
 license=("GPL-3.0-or-later")
 arch=('i686' 'x86_64')
 
 depends=(
+  ckbcomp  # AnuraOS: letras del dibujo del teclado; sale con Calamares al instalar
   'kcoreaddons'
   'kpmcore'
   'libpwquality'
@@ -38,7 +39,7 @@ source=("$_pkgname-$pkgver.$_pkgext"::"$url/releases/download/v$pkgver/$_pkgname
         # («Btrfs»); sin esto Calamares descarta btrfs, usa ext4 y los módulos que comparan con «btrfs» fallan.
         'kpmcore-26.12.patch')
 sha256sums=('733bbbb00dc9f84874bd5c22960952f317ea2537565431179fa2152b2fbfdccc'
-            'd62d0079ff9415e99f8d9c11b189710e1ffb2168c5880e30129f43168d5da11d'
+            '9e52ee2ebe67cfade646327477f94f20c73cc82475913f01dccfd9b153891066'
             '164af75bda744780b616f01f5c5ed57335bd4a330ad97bb0763c73f4d83618f6')
 
 prepare() {
@@ -49,6 +50,8 @@ prepare() {
   sed -i 's|<translation>minombredeusuario</translation>|<translation>nombre de usuario</translation>|' lang/calamares_es.ts
   sed -i 's|<translation>%Regresar</translation>|<translation>\&amp;Regresar</translation>|' lang/calamares_es.ts
   sed -i 's|<translation>Toggle log</translation>|<translation>Ver registro</translation>|' lang/calamares_es.ts
+  # El rojo puro no se lee sobre el fondo oscuro: tono claro, solo en el texto traducido (la clave en inglés no cambia).
+  sed -i '/<translation>/s|color="red"|color="#f87171"|' lang/calamares_es.ts
   cp lang/calamares_es.ts lang/calamares_es_MX.ts
   sed -i 's|language="es"|language="es_MX"|' lang/calamares_es_MX.ts
   cp lang/python/es/LC_MESSAGES/python.po lang/python/es_MX/LC_MESSAGES/python.po
