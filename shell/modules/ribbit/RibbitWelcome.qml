@@ -136,7 +136,7 @@ OverlayWindow {
             readonly property var list: [
                 { say: Theme.isDark ? "Pon el modo claro" : "Pon el modo oscuro", icon: Theme.isDark ? "weather-clear-symbolic" : "weather-clear-night-symbolic" },
                 { say: "Recuérdame en 10 minutos estirar", icon: "alarm-symbolic" },
-                { say: "Ponte enojado", icon: "starred-symbolic" }
+                { say: "Ponte feliz", icon: "starred-symbolic" }
             ]
             // Flow no se centra solo: se le da el ancho justo cuando cabe en una línea
             readonly property real need: { let w = -spacing; for (let i = 0; i < chips.count; i++) w += (chips.itemAt(i)?.width ?? 0) + spacing; return w }

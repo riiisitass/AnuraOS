@@ -60,7 +60,7 @@ terminal-height: "36%"
     item_height = 38
     item_padding = 32
     item_spacing = 30
-    # caben 4 entradas; si hay más, la barra avisa que el menú sigue
+    # caben 3 entradas; si hay más, la barra avisa que el menú sigue
     scrollbar = true
     scrollbar_width = 4
     scrollbar_thumb = "barra_*.png"

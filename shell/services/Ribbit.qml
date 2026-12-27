@@ -78,8 +78,9 @@ Singleton {
         _lovedAt = now; setMood("enamorado", secs || 8); return true
     }
     function celebrate(secs) { if (!SystemStatus.gameMode && !Prefs.lightMode) setMood("baila", secs || 6); else setMood("feliz", 6) }
-    // Se pica con esto, en broma y nunca con el usuario: Windows, el software de relleno y los que espían
-    function touchy(q) { return /\b(windows|microsoft|bloatware|telemetria|cortana|copilot|recall|adware|spyware|onedrive|publicidad|anuncios)\b/.test(plain(q)) }
+    // Enojarse es para momentos especiales (Kevin): errores, quedarse sin internet y los programas que espían o ensucian.
+    // Nombrar Windows no basta, y con el usuario nunca
+    function touchy(q) { return /\b(bloatware|telemetria|adware|spyware|malware|virus)\b/.test(plain(q)) }
 
     // El modelo dice con qué ánimo contesta, en una etiqueta al comienzo («[feliz] Listo…»), que no se muestra
     property string tone: ""
@@ -130,7 +131,7 @@ Singleton {
         }
     }
     Timer { id: netCut; interval: 4000; onTriggered: { root._missed = true; root.setMood("enojado", 5) } }
-    Connections { target: FromWindows; function onPhaseChanged() { if (FromWindows.phase === "copying") root.react("enojado", 4); else if (FromWindows.phase === "done") root.setMood("orgulloso", 8) } }
+    Connections { target: FromWindows; function onPhaseChanged() { if (FromWindows.phase === "copying") root.react("pensando", 4); else if (FromWindows.phase === "done") root.setMood("orgulloso", 8) } }
     // elegiste un color nuevo: a veces le encanta
     Connections { target: Wallpaper; function onAccentChanged() { if (Date.now() - root._born > 20000 && Math.random() < 0.35) root.love(6) } }
 
@@ -508,8 +509,8 @@ Singleton {
         if (/^(ponte|pon|haz|quedate|sonrie|sonreir|enojate|enfadate|calma|calmate|muestra|cambia|cambiar|alegrate)/.test(q) && (/(cara|caratula|animo|expresion|ponte|quedate)/.test(q) || q.split(" ").length <= 2)) {
             for (const f of faces) if (f[0].test(q)) { setMood(f[1], 20); return pick(f[2]) }
             if (/(cara|caratula|animo|expresion)/.test(q)) {
-                const l = ["feliz", "enojado", "pensando", "orgulloso", "confundido", "minimalista"].filter(x => x !== mood)
-                setMood(pick(l), 20); return "Ahí va otra cara. También puedes pedirme «ponte feliz» o «ponte enojado»."
+                const l = ["feliz", "pensando", "orgulloso", "confundido", "minimalista"].filter(x => x !== mood)
+                setMood(pick(l), 20); return "Ahí va otra cara. También puedes pedirme «ponte feliz» o «ponte pensativo»."
             }
         }
         // solo si va para él: «weon, ayúdame con Steam» y «qué feo quedó mi escritorio» son pedidos
