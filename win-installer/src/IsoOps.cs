@@ -79,6 +79,18 @@ namespace AnuraInstaller
         public const string ResumeTaskName = "AnuraOS-continuar";
         public const string LegacyResumeTaskName = "RanitaxOS-continuar";
 
+        // parte de la ISO que ya está en la partición temporal (0 a 1); -1 si aún no se puede leer
+        public static double CopiedFraction(string letter, long isoBytes)
+        {
+            try
+            {
+                DriveInfo d = new DriveInfo(letter);
+                return isoBytes <= 0 ? -1 : Math.Max(0, Math.Min(1, (d.TotalSize - d.TotalFreeSpace) / (double)isoBytes));
+            }
+            catch (IOException) { return -1; }
+            catch (UnauthorizedAccessException) { return -1; }
+        }
+
         private static string FreeUpStateFile
         {
             get
@@ -760,15 +772,26 @@ namespace AnuraInstaller
             string guid = null;
             try
             {
-                if (onStep != null) onStep("Copiando sistema vivo de AnuraOS en " + letter + ":\\…");
+                if (onStep != null) onStep("Copiando AnuraOS en " + letter + ":\\…");
                 if (onProgress != null) onProgress(40);
 
-                ProcResult tarRes = await RunProcessWithTimeoutAsync(
+                // una hora de margen: con un disco duro lento 3,5 GB pasan de los 10 minutos, y siempre se puede cancelar
+                Task<ProcResult> copy = RunProcessWithTimeoutAsync(
                     SystemExe("tar.exe"),
                     "-xf \"" + isoPath + "\" -C " + letter + ":\\",
-                    600000,
+                    3600000,
                     onLog,
                     ct);
+                // tar no informa avance: se mide lo que ya ocupa la partición (del 40 al 80 % de la barra)
+                long isoBytes = new FileInfo(isoPath).Length;
+                while (await Task.WhenAny(copy, Task.Delay(1000)) != copy)
+                {
+                    double done = CopiedFraction(letter, isoBytes);
+                    if (done < 0) continue;
+                    if (onProgress != null) onProgress(40 + 39 * done);
+                    if (onStep != null) onStep(string.Format("Copiando AnuraOS en {0}:\\… {1:0.0} de {2:0.0} GB", letter, done * isoBytes / 1073741824.0, isoBytes / 1073741824.0));
+                }
+                ProcResult tarRes = await copy;
                 if (tarRes.TimedOut || tarRes.ExitCode != 0)
                     throw new InvalidOperationException("Falló la extracción de la ISO en " + letter + ":\\ (código " + tarRes.ExitCode + ").");
 
@@ -849,7 +872,7 @@ namespace AnuraInstaller
             long endKb = NativeWin32.VolumeEndKb(volume);
             if (endKb > 0 && shrunkMb >= 5000) createCmd += " offset=" + ((endKb + 1023) / 1024 * 1024);
             if (onLog != null)
-                onLog("Espacio liberado en C:: " + shrunkMb + " MB" + (reserveMb > 0 ? " (" + reserveMb + " MB quedan sin asignar para AnuraOS)." : "."));
+                onLog("Espacio liberado en C: " + shrunkMb + " MB" + (reserveMb > 0 ? " (" + reserveMb + " MB quedan sin asignar para AnuraOS)." : "."));
 
             ProcResult dpRes = await RunDiskpartAsync("anura-mkboot.txt", new[]
             {

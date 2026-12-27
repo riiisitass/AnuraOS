@@ -1157,7 +1157,7 @@ namespace AnuraInstaller
 
         private void OnWindowLoaded()
         {
-            UiAnim.StartPulse(_logoGlow, 0.25, 0.65, 2.8);
+            UiAnim.StartPulse(_logoGlow, 0.25, 0.65, 2.8, 2);
             UiAnim.FadeSlideIn(_rootGrid, 0, 12, 260, 0);
 
             AutoDetectIso();

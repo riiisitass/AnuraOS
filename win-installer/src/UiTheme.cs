@@ -560,7 +560,7 @@ namespace AnuraInstaller
             tt.BeginAnimation(TranslateTransform.YProperty, hop);
         }
 
-        public static void StartPulse(UIElement el, double minOpacity, double maxOpacity, double seconds)
+        public static void StartPulse(UIElement el, double minOpacity, double maxOpacity, double seconds, int times = 0)
         {
             if (el == null) return;
             DoubleAnimation pulse = new DoubleAnimation
@@ -569,7 +569,8 @@ namespace AnuraInstaller
                 To = maxOpacity,
                 Duration = new Duration(TimeSpan.FromSeconds(seconds)),
                 AutoReverse = true,
-                RepeatBehavior = RepeatBehavior.Forever,
+                // sin fin solo mientras hay algo en marcha: una animación eterna redibuja la ventana aunque no pase nada
+                RepeatBehavior = times > 0 ? new RepeatBehavior(times) : RepeatBehavior.Forever,
                 EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
             };
             el.BeginAnimation(UIElement.OpacityProperty, pulse);
