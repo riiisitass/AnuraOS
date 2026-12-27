@@ -12,7 +12,7 @@ import "../../services"
 PopoverCard {
     id: pop
     name: "volume"
-    title: "Mezclador de audio"
+    title: "Sonido"
     cardWidth: 360
 
     property int tab: 2

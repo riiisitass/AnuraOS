@@ -238,6 +238,7 @@ for f in sysctl.d/90-anura-rendimiento.conf modules-load.d/anura-bbr.conf tmpfil
     install -Dm644 "system/etc/$f" "$R/etc/$f"
 done
 install -Dm644 system/etc/wireplumber/wireplumber.conf.d/51-anura-sin-suspender.conf "$R/etc/wireplumber/wireplumber.conf.d/51-anura-sin-suspender.conf"
+install -Dm644 system/etc/xdg/satty/config.toml "$R/etc/xdg/satty/config.toml"
 install -Dm644 system/usr/share/user-tmpfiles.d/anura-cache.conf "$R/usr/share/user-tmpfiles.d/anura-cache.conf"
 # tamaños de fábrica de apps GTK (el hook de glib2 recompila los esquemas al instalar el paquete)
 install -Dm644 system/usr/share/glib-2.0/schemas/zz_anuraos.gschema.override "$R/usr/share/glib-2.0/schemas/zz_anuraos.gschema.override"

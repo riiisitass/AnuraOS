@@ -23,7 +23,7 @@ Singleton {
     readonly property var edges: [["", "No"], ["#11151E", "Negro", "#11151E"], ["#FFFFFF", "Blanco", "#FFFFFF"], ["#3B82F6", "Zafiro", "#3B82F6"], ["#F59E0B", "Ámbar", "#F59E0B"], ["#EF4444", "Rojo", "#EF4444"]]
     readonly property var fontChoices: [
         ["sistema", "Sistema", Theme.fontUi], ["redonda", "Redonda", Theme.fontRounded], ["geometrica", "Geométrica", Theme.fontGeometric],
-        ["clasica", "Clásica", Theme.fontSerif], ["mono", "Mono", Theme.fontMono], ["mano", "A mano", Theme.fontHand]]
+        ["clasica", "Clásica", Theme.fontSerif], ["mono", "Código", Theme.fontMono], ["mano", "A mano", Theme.fontHand]]
     readonly property var bgChoices: [["vidrio", "Vidrio"], ["color", "Color"], ["oscuro", "Oscuro"], ["sutil", "Sutil"], ["ninguno", "Ninguno"]]
     // «Color» (opcional): vidrio teñido con el color propio de cada widget, como los de iOS 26
     function hue(id) {

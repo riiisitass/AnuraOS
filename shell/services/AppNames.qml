@@ -15,6 +15,8 @@ Singleton {
         "org.gnome.baobab": "Espacio en disco",
         "org.gnome.fileroller": "Archivos comprimidos",
         "org.pulseaudio.pavucontrol": "Volumen (avanzado)",
+        "satty": "Editar captura",
+        "com.gabm.satty": "Editar captura",
         "system-config-printer": "Impresoras"
     })
     function own(e) { return !e || e.action === true ? "" : names[String(e.id || "").toLowerCase().replace(/\.desktop$/, "")] || "" }

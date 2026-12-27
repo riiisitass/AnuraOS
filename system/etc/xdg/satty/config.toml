@@ -1,0 +1,12 @@
+# Editor de capturas (Satty): nombre en español y colores que se distinguen sobre fondos claros y oscuros.
+# Lo de cada persona va en ~/.config/satty/config.toml y manda sobre esto.
+[general]
+title = "Editar captura"
+initial-tool = "arrow"
+
+[font]
+family = "Inter"
+style = "Regular"
+
+[color-palette]
+palette = ["#ef4444ff", "#f59e0bff", "#10b981ff", "#3b82f6ff", "#ffffffff", "#6b7280ff"]

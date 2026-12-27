@@ -1015,7 +1015,7 @@ AppWindow {
                     }
                 }
                 ToggleRow { title: "Fondo de álbum al ampliar la carátula"; sub: "Los colores de la carátula llenan la pantalla"; checked: Prefs.lockAlbum; onToggled: on => Prefs.set("lockAlbum", on) }
-                ToggleRow { title: "Bloqueo clásico"; sub: "Usa hyprlock: sin música, letras ni avisos"; checked: Prefs.lockClassic; onToggled: on => Prefs.set("lockClassic", on) }
+                ToggleRow { title: "Bloqueo clásico"; sub: "Más sencillo: sin música, letras de canciones ni avisos"; checked: Prefs.lockClassic; onToggled: on => Prefs.set("lockClassic", on) }
                 Label { text: "Tiempos" }
                 SliderRow { title: "Bloquear tras inactividad"; value: Prefs.lockMinutes; from: 1; to: 60; suffix: " min"; onMoved: v => Prefs.set("lockMinutes", Math.round(v)) }
                 Row {
@@ -1503,7 +1503,7 @@ AppWindow {
 
                 // ── Mesas: el conjunto completo guardado con un nombre ──
                 Item { width: 1; height: Theme.space3 }
-                SectionTitle { title: "Mesas de widgets"; sub: "Guarda cómo tienes el escritorio y cambia todo de un clic. Lo que había queda en «Anterior»." }
+                SectionTitle { title: "Conjuntos de widgets"; sub: "Guarda los widgets como los tienes ahora y cámbialos todos de un clic. Lo que había queda en «Anterior»." }
                 Flow {
                     id: tables
                     width: parent.width; spacing: Theme.space2
@@ -1544,10 +1544,10 @@ AppWindow {
                             verticalAlignment: TextInput.AlignVCenter; clip: true; maximumLength: 24
                             color: Theme.textPrimary; font.family: Theme.fontUi; font.pixelSize: Theme.bodySize
                             onAccepted: saveTb.clicked()
-                            Txt { anchors.fill: parent; verticalAlignment: Text.AlignVCenter; visible: tbName.text === ""; text: "Nombre de la mesa"; color: Theme.textSecondary; opacity: 0.7 }
+                            Txt { anchors.fill: parent; verticalAlignment: Text.AlignVCenter; visible: tbName.text === ""; text: "Nombre del conjunto"; color: Theme.textSecondary; opacity: 0.7 }
                         }
                     }
-                    GlassButton { id: saveTb; text: "Guardar la actual"; themeIcon: "document-save-symbolic"; enabled: tbName.text.trim() !== "" && Desk.widgets.length > 0
+                    GlassButton { id: saveTb; text: "Guardar los de ahora"; themeIcon: "document-save-symbolic"; enabled: tbName.text.trim() !== "" && Desk.widgets.length > 0
                                   onClicked: { if (!enabled) return; Desk.saveProfile(tbName.text); tbName.text = "" } }
                 }
 
@@ -3223,12 +3223,6 @@ AppWindow {
                     Row {
                         anchors.horizontalCenter: parent.horizontalCenter; spacing: Theme.space3
                         Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: "AnuraOS"; font.pixelSize: 30; font.weight: Font.Bold }
-                        Rectangle {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: vl.implicitWidth + Theme.space6; height: 30; radius: Theme.radiusXs + 2
-                            color: Theme.cardFill; border.width: 1; border.color: Theme.innerBorder
-                            Txt { id: vl; anchors.centerIn: parent; width: implicitWidth; text: "v2.0"; color: Theme.accentPurple; font.weight: Font.DemiBold }
-                        }
                     }
                     // el chip del centro es el logo de esta página: animado solo mientras busca o actualiza
                     UpdateSystem {
@@ -3243,8 +3237,8 @@ AppWindow {
                             id: info
                             y: Theme.space2; x: Theme.space4; width: parent.width - Theme.space4 * 2
                             Repeater {
-                                model: [["Procesador", sysinfo.cpu], ["Gráfica", sysinfo.gpu], ["Memoria", sysinfo.ram], ["Disco", sysinfo.disk],
-                                        ["Kernel", sysinfo.kernel], ["Compositor", sysinfo.hypr], ["Sitio web", "web.anuraos.workers.dev"]]
+                                model: [["Versión de AnuraOS", sysinfo.version], ["Procesador", sysinfo.cpu], ["Gráfica", sysinfo.gpu], ["Memoria", sysinfo.ram], ["Disco", sysinfo.disk],
+                                        ["Núcleo (kernel)", sysinfo.kernel], ["Escritorio", sysinfo.hypr], ["Sitio web", "web.anuraos.workers.dev"]]
                                 Item {
                                     required property var modelData
                                     required property int index
@@ -3254,10 +3248,10 @@ AppWindow {
                                         anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                                         width: Math.min(implicitWidth, parent.width / 2); horizontalAlignment: Text.AlignRight
                                         text: modelData[1]; font.weight: Font.DemiBold; elide: Text.ElideRight
-                                        color: index === 6 ? Qt.lighter(Theme.accentPurple, 1.3) : Theme.textPrimary
-                                        MouseArea { enabled: index === 6; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Qt.openUrlExternally("https://web.anuraos.workers.dev") }
+                                        color: index === 7 ? (Theme.isDark ? Qt.lighter(Theme.accentPurple, 1.3) : Theme.accentSolid) : Theme.textPrimary
+                                        MouseArea { enabled: index === 7; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Qt.openUrlExternally("https://web.anuraos.workers.dev") }
                                     }
-                                    Rectangle { visible: index < 6; anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.dividerColor }
+                                    Rectangle { visible: index < 7; anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.dividerColor }
                                 }
                             }
                         }
@@ -3268,14 +3262,15 @@ AppWindow {
                         anchors.horizontalCenter: parent.horizontalCenter
                         themeIcon: "edit-copy-symbolic"; text: "Copiar ficha del equipo"
                         onClicked: {
-                            Quickshell.execDetached(["wl-copy", ["AnuraOS v2.0", "Procesador: " + sysinfo.cpu, "Gráfica: " + sysinfo.gpu, "Memoria: " + sysinfo.ram,
-                                "Disco: " + sysinfo.disk, "Kernel: " + sysinfo.kernel, "Compositor: " + sysinfo.hypr].join("\n")])
+                            Quickshell.execDetached(["wl-copy", ["AnuraOS " + sysinfo.version, "Procesador: " + sysinfo.cpu, "Gráfica: " + sysinfo.gpu, "Memoria: " + sysinfo.ram,
+                                "Disco: " + sysinfo.disk, "Kernel: " + sysinfo.kernel, "Escritorio: " + sysinfo.hypr].join("\n")])
                             Notifs.toast("Ficha copiada", "Procesador, gráfica, memoria, disco y versiones", "edit-copy-symbolic")
                         }
                     }
                 }
                 QtObject {
                     id: sysinfo
+                    property string version: "…"   // la del paquete anura-settings: sube con cada «ribbit update»
                     property string kernel: "Linux"
                     property string hypr: "Hyprland"
                     property string cpu: "…"
@@ -3288,10 +3283,11 @@ AppWindow {
                     command: ["sh", "-c", "uname -r; hyprctl version -j 2>/dev/null | sed -n 's/.*\"tag\": *\"v\\{0,1\\}\\([^\"]*\\)\".*/\\1/p' | head -1; "
                         + "echo; sed -n 's/^model name[^:]*: *//p' /proc/cpuinfo | head -1; nproc; "
                         + "lspci 2>/dev/null | sed -n 's/.*\\(VGA\\|3D\\|Display\\)[^:]*: *//p' | sed 's/ (rev .*//; s/Corporation //; s/Advanced Micro Devices, Inc. \\[AMD\\/ATI\\]/AMD/' | paste -sd'|'; "
-                        + "awk '/MemTotal/{print $2}' /proc/meminfo; df -B1 --output=size,avail / | tail -1"]
+                        + "awk '/MemTotal/{print $2}' /proc/meminfo; df -B1 --output=size,avail / | tail -1; pacman -Q anura-settings 2>/dev/null | cut -d' ' -f2"]
                     stdout: StdioCollector {
                         onStreamFinished: {
                             const l = text.split("\n")
+                            sysinfo.version = (l[8] || "").trim().replace("-", " · revisión ") || "Desconocida"
                             sysinfo.kernel = "Linux " + (l[0] || "").replace(/-/, " · ")
                             sysinfo.hypr = "Hyprland " + (l[1] || "")
                             const cpu = (l[3] || "").replace(/\((R|TM)\)/g, "").replace(/ CPU| Processor|\s+\d+-Core| with Radeon.*| w\/ Radeon.*/g, "").replace(/\s+/g, " ").trim()
