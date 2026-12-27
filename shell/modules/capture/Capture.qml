@@ -454,7 +454,7 @@ OverlayWindow {
     // ── Barra de herramientas ──
     GlassPanel {
         id: bar
-        visible: win.ready
+        visible: win.ready && opacity > 0
         elevated: true
         // opaca: detrás hay una foto y no el escritorio, así que el blur no llega y el dock se veía a través
         tint: Theme.isDark ? Qt.rgba(23/255, 28/255, 38/255, 1) : Qt.rgba(244/255, 248/255, 254/255, 1)
@@ -464,7 +464,8 @@ OverlayWindow {
         readonly property bool picked: win.hasSel && win.mode !== "window"
         // pantallas angostas o muy ampliadas: los botones secundarios quedan solo con su ícono
         readonly property bool tight: win.width < 1360
-        opacity: win.shown ? 1 : 0
+        // mientras se arrastra se aparta: tapaba la lupa justo en la esquina que se está ajustando
+        opacity: win.shown && !win.dragging ? 1 : 0
         transform: Translate { y: win.shown || Prefs.calm ? 0 : Theme.space6; Behavior on y { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } } }
         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
         anchors.horizontalCenter: parent.horizontalCenter

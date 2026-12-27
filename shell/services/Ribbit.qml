@@ -6,6 +6,7 @@ import Quickshell.Io
 import "../theme"
 import "."
 import "RibbitActions.js" as Actions
+import "Cuando.js" as Cuando
 
 // Ribbit AI: conversación con el Ollama local (http://127.0.0.1:11434/api/chat).
 // Si Ollama no responde, contesta con un aviso local y el flujo sigue funcionando.
@@ -314,8 +315,15 @@ Singleton {
             && /(brillo|volumen|sonido|pantalla completa|mosaico|modo (oscuro|noche|claro|dia|juego)|wi-?fi|bluetooth|cafeina|activo|papelera|basura|graba|no molestar|luz nocturna|se apague)/.test(q)) return ""
         // lo que se anota o se recuerda va primero: «agrega tarea bajar el brillo» bajaba el brillo
         // recordatorios y temporizador: «recuérdame en 10 minutos sacar la ropa», «avísame mañana a las 9 de la reunión»
-        if (/^(recuerdame|recordarme|avisame|avisarme)\b/.test(q)) return remind(t, q)
-        if (/^(borra|borrar|cancela|cancelar|elimina|eliminar|quita|quitar) (todos )?(el |los |mis |mi )?recordatorios?$/.test(q)) {
+        if (/^(recuerdame|recordarme|recuerdes|avisame|avisarme|avises|despiertame|despiertes|levantame)\b|^me (recuerdes|avises|despiertes)\b|^((pon(me|er)?|crea(me|r)?|agrega(r)?|haz(me)?|programa(r)?) )?((un|una|el|la) )?(recordatorio|alarma)\b(?= )/.test(q)) return remind(t)
+        if (/^(borra|borrar|cancela|cancelar|elimina|eliminar|quita|quitar|apaga|para|deten) (el |los |mi |mis )?(temporizador(es)?|timers?|cuenta regresiva)$/.test(q)) {
+            const n = Timers.list.length
+            for (const x of Timers.list.slice()) Timers.cancel(x.id)
+            return n === 0 ? "No hay ningún temporizador en marcha." : n === 1 ? "Cancelé el temporizador." : "Cancelé los " + n + " temporizadores."
+        }
+        if (/^(cuanto (tiempo )?(le )?(queda|falta)( (al?|en el|para el|del))?|como va el) (temporizador|timer)$/.test(q))
+            return Timers.next ? "Quedan " + Timers.words(Math.max(1000, Timers.next.end - Date.now())) + (Timers.next.label ? " para «" + Timers.next.label + "»" : "") + "." : "No hay ningún temporizador en marcha."
+        if (/^(borra|borrar|cancela|cancelar|elimina|eliminar|quita|quitar) (todos |todas )?(el |los |mis |mi |la |las )?(recordatorios?|alarmas?)$/.test(q)) {
             if (!reminders.length) return "No tienes recordatorios pendientes."
             const n = reminders.length; putReminders([])
             return n === 1 ? "Borré tu recordatorio." : "Borré tus " + n + " recordatorios."
@@ -328,7 +336,7 @@ Singleton {
                 return "Temporizador de " + Timers.words(r.ms) + (r.label ? " para «" + r.label + "»" : "") + " en marcha."
             }
         }
-        if (/^(que recordatorios|mis recordatorios)/.test(q)) {
+        if (/^((que|cuales son mis|muestra(me)?( mis)?|ver( mis)?|mis) (recordatorios|alarmas))/.test(q)) {
             if (!reminders.length) return "No tienes recordatorios pendientes."
             return "Pendientes: " + reminders.map(r => "«" + r.text + "» " + whenLabel(r.at)).join(", ") + "."
         }
@@ -542,35 +550,16 @@ Singleton {
     property var reminders: []            // [{ at, text }]
     function whenLabel(at) {
         const d = new Date(at), day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), n = Math.round((day(d) - day(new Date())) / 86400000)
-        return (n === 0 ? "hoy" : n === 1 ? "mañana" : n === -1 ? "ayer" : "el " + Qt.locale("es_ES").toString(d, "dddd d")) + " a las " + Qt.formatTime(d, "HH:mm")
+        return (n === 0 ? "hoy" : n === 1 ? "mañana" : n === -1 ? "ayer" : "el " + Qt.locale("es_ES").toString(d, n > 25 ? "dddd d 'de' MMMM" : "dddd d")) + " a las " + Qt.formatTime(d, "HH:mm")
     }
-    // «en media hora», «a las 18:30», «mañana a las 9 de la noche». Sin hora no inventa: la pide
-    function remind(t, q) {
-        const now = new Date(), what = t.replace(/^.*?(recu[eé]rdame|recordarme|av[ií]same|avisarme)\s*/i, "")
-        const clean = s => s.replace(/\s+/g, " ").trim().replace(/^[,.]?\s*(que|de|a|para|del)\s+/i, "").replace(/[\s,.]+$/, "") || "Tu recordatorio"
-        let r = q.match(/\ben\s+(\d{1,4}|un|una|media)\s*(min|minutos?|h|horas?|seg|segundos?|dias?)\b/)
-        if (r) {
-            const n = r[1] === "media" ? 0.5 : /^u/.test(r[1]) ? 1 : +r[1], u = r[2][0]
-            const at = Date.now() + n * ({ h: 3600000, s: 1000, d: 86400000 }[u] || 60000)
-            const text = clean(what.replace(/\ben\s+(\d{1,4}|una?|media)\s*(min|minutos?|h|horas?|seg|segundos?|d[ií]as?)(?![a-záéíóúñ])/i, " "))
-            addReminder(at, text)
-            return "Listo, te aviso " + (at - Date.now() < 120000 ? "en " + Timers.words(at - Date.now()) : whenLabel(at)) + ": «" + text + "»."
-        }
-        r = q.match(/\ba las?\s+(\d{1,2})(?:[:.](\d{2}))?(?:\s+y\s+(media|cuarto))?\s*(am\b|pm\b|de la (?:manana|tarde|noche|madrugada))?/)
-        if (!r || +r[1] > 23 || +(r[2] || 0) > 59) return "¿A qué hora te aviso? Dime, por ejemplo, «recuérdame a las 18:30 sacar la ropa»."
-        let h = +r[1]
-        const min = r[2] ? +r[2] : r[3] === "media" ? 30 : r[3] ? 15 : 0, part = r[4] || "", rest = q.replace(r[0], " ")
-        if (/pm|tarde|noche/.test(part) && h < 12) h += 12
-        else if (/am|manana|madrugada/.test(part) && h === 12) h = 0
-        const days = /pasado manana/.test(rest) ? 2 : /\bmanana\b/.test(rest) ? 1 : 0
-        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, h, min)
-        if (d <= now) {      // «a las 6» dicho a las 3 de la tarde es a las 18; si ya pasó también, mañana
-            if (!part && h < 12 && d.getTime() + 43200000 > now.getTime()) d.setHours(h + 12)
-            else d.setDate(d.getDate() + 1)
-        }
-        const text = clean(what.replace(/\ba las?\s+\d{1,2}([:.]\d{2})?(\s+y\s+(media|cuarto))?\s*(am\b|pm\b|de la (mañana|manana|tarde|noche|madrugada))?/i, " ").replace(/(^|\s)(pasado )?(mañana|manana|hoy)(?=\s|,|$)/i, " "))
-        addReminder(d.getTime(), text)
-        return "Listo, te aviso " + whenLabel(d.getTime()) + ": «" + text + "»."
+    // «en una hora y media», «el lunes a las 9», «mañana a las 9 de la noche»: lo lee Cuando.js. Sin hora no inventa: la pide
+    function remind(t) {
+        const cmd = t.match(/^.*?(?:recu[eé]rda?me|recordarme|recuerdes|av[ií]same|avisarme|avises|despi[eé]rtame|despiertes|lev[aá]ntame|recordatorio|alarma)(?![a-záéíóú])\s*/i)
+        const wake = /(despi|levant|alarma)/i.test(cmd ? cmd[0] : ""), r = Cuando.when(cmd ? t.slice(cmd[0].length) : t, Date.now(), wake)
+        if (r.ask) return wake ? "¿A qué hora? Dime, por ejemplo, «pon una alarma mañana a las 7»." : "¿A qué hora te aviso? Dime, por ejemplo, «recuérdame a las 18:30 sacar la ropa»."
+        const text = r.text ? r.text.charAt(0).toUpperCase() + r.text.slice(1) : wake ? "Alarma" : "Tu recordatorio"
+        addReminder(r.at, text)
+        return "Listo, te aviso " + (r.at - Date.now() < 120000 ? "en " + Timers.words(r.at - Date.now()) : whenLabel(r.at)) + (r.text ? ": «" + text + "»." : ".")
     }
     function putReminders(l) { reminders = l; remFile.setText(JSON.stringify(l)) }
     function addReminder(at, text) { putReminders(reminders.concat([{ at: at, text: text }]).sort((a, b) => a.at - b.at)) }
@@ -778,7 +767,7 @@ Singleton {
         const p = plain(text), here = /(pantalla|portapapeles|lo que copie|lo copiado|lo que acabo de copiar)/.test(p)
         if (!job && Doc.reading && !here) { Doc.ask(text); return }      // todavía lo está leyendo: se contesta al terminar
         // con un archivo a la vista, lo que se pregunta es sobre él; las órdenes al equipo siguen funcionando
-        if (!job && Doc.ready && !/^[¿¡]?(cuanto espacio|abre|abrir|pon|sube|baja|activa|desactiva|enciende|apaga|cambia|cierra|reproduce|pausa|recuerdame|avisame|anota|busca|silencia|captura|temporizador|gracias|muchas gracias|perdon|ponte|te quiero|que hora)(\s|$)/.test(p) && !here) { askDoc(text); return }
+        if (!job && Doc.ready && !/^[¿¡]?(cuanto espacio|cuanto (tiempo )?(le )?(queda|falta) (al?|en el|para el|del) (temporizador|timer)|(cancela|borra|quita|elimina|apaga|para|deten)r? (el |los |mi |mis |todos |todas |la |las )*(temporizador(es)?|timers?|recordatorios?|alarmas?)|despiertame|levantame|recordarme|avisarme|(crea|agrega|programa|haz)(me|r)? (un |una )?(recordatorio|alarma)|recordatorio|alarma|mis recordatorios|abre|abrir|pon|sube|baja|activa|desactiva|enciende|apaga|cambia|cierra|reproduce|pausa|recuerdame|avisame|anota|busca|silencia|captura|temporizador|gracias|muchas gracias|perdon|ponte|te quiero|que hora)(\s|$)/.test(p) && !here) { askDoc(text); return }
         error = false; happy = false; flash = ""; mood = ""
         _job = job || null; _last = text
         if (!job) sent = sent.concat([text]).slice(-30)

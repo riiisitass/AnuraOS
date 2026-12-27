@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "Cuando.js" as Cuando
 
 // Temporizadores rápidos («timer 10m pasta» en el lanzador o a Ribbit): la cuenta se ve en la isla y al
 // terminar avisa con «+5 min». Se guardan, así que siguen aunque el escritorio se reinicie.
@@ -29,13 +30,7 @@ Singleton {
         const l = [n(Math.floor(s / 3600), "hora"), n(Math.floor(s % 3600 / 60), "minuto"), n(s % 60, "segundo")].filter(x => x)
         return l.length > 1 ? l.slice(0, -1).join(", ") + " y " + l[l.length - 1] : l[0] || "0 segundos"
     }
-    // «una hora y media», «media hora», «un cuarto de hora» o «5» a secas → con cifras, para parse()
-    function digits(q) {
-        return q.replace(/[!?.\s]+$/, "").replace(/,?\s*(por favor|gracias)$/i, "")
-                .replace(/^(?:una?\s+)?hora y media(?![a-z])/i, "1 h 30 min").replace(/^media hora(?![a-z])/i, "30 min")
-                .replace(/^(?:un\s+)?cuarto de hora(?![a-z])/i, "15 min").replace(/^(\d+)\s*h(?:oras?)? y media(?![a-z])/i, "$1 h 30 min")
-                .replace(/^una?\s+(?=hora|minuto)/i, "1 ").replace(/^(\d+)(?=$|\s+(?:de|para)\s)/i, "$1 min")
-    }
+    function digits(q) { return Cuando.digits(q) }
     function put(l) { list = l.sort((a, b) => a.end - b.end); file.setText(JSON.stringify(list)) }
     function add(ms, label) {
         now = Date.now()
@@ -60,9 +55,10 @@ Singleton {
             const due = root.list.filter(t => t.end <= root.now)
             if (!due.length) return
             root.put(root.list.filter(t => t.end > root.now))
+            // se queda hasta cerrarlo, también en No molestar: el horno no espera a que alguien mire la pantalla
             for (const t of due)
-                Notifs.toast(t.label || "Terminó el tiempo", (t.label ? "Terminó el tiempo · " : "") + root.human(t.total), "alarm-symbolic",
-                             { actions: [{ t: "+5 min", a: () => root.add(300000, t.label) }] })
+                Notifs.toast(t.label || "Terminó el tiempo", (t.label ? "Terminó el tiempo · " : "") + root.words(t.total), "alarm-symbolic",
+                             { urgent: true, stay: true, actions: [{ t: "Listo", a: () => {} }, { t: "+5 min", a: () => root.add(300000, t.label) }] })
             Notifs.alarm()
         }
     }

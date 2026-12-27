@@ -22,7 +22,7 @@ Reglas:
 | `surfaceBase` | `#171C26` al 76 % | `#F4F9FF` al 76 % | centro de control, menús, lanzador, widgets, OSD |
 | `windowContent` | `#131822` al 88 % | `#F4F8FE` al 86 % | área de trabajo de Personalizar y Anura Store |
 | `surfaceHigh` / `surfaceHighest` | blanco al 8 % / 14 % | blanco al 72 % / 88 % | tarjetas / al pasar el mouse |
-| `menuSmoke` | `#171C26` al 94 % | `#F4F8FE` al 94 % | menús sin desenfoque detrás |
+| `menuSmoke` | `#171C26` al 94 % | `#F4F8FE` al 98 % | menús sin desenfoque detrás |
 | `tonalContainer` / `inkOnTonal` | mezcla con el acento | mezcla con el acento | elemento activo y su texto |
 | `textPrimary` / `textSecondary` | blanco al 95 % / 60 % | `#11151E` al 96 % / 62 % | texto principal / descripciones |
 | `separator` / `dividerColor` | blanco al 16 % / 4 % | tinta al 14 % / 4 % | raya entre grupos / entre filas |

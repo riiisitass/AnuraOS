@@ -88,7 +88,8 @@ Scope {
             anchors { top: win.place !== "abajo"; bottom: win.place === "abajo"; right: win.place !== "centro" }
             margins.top: Theme.barMargin + Theme.barHeight + Theme.space3
             margins.bottom: Theme.barMargin + Theme.dockHeight
-            margins.right: win.place === "centro" ? 0 : Theme.barMargin
+            // con Ribbit abierto se corre a su lado: tapaba el nombre y los botones de su panel
+            margins.right: win.place === "centro" ? 0 : Theme.barMargin + (Ribbit.panelOpen && win.place !== "abajo" ? 380 + Theme.space3 : 0)
             implicitWidth: card.width
             implicitHeight: card.height + Theme.space6
             color: "transparent"

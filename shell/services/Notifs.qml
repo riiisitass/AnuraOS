@@ -30,11 +30,11 @@ Singleton {
         if (!doNotDisturb) dndUntil = 0
         if (Prefs.doNotDisturb !== doNotDisturb) Prefs.set("doNotDisturb", doNotDisturb)   // se recuerda al reiniciar
     }
-    // extra (opcional): { image: ruta de una vista previa, actions: [{ t, a }], tap: función al hacer clic, urgent: sale aunque esté «No molestar» }
+    // extra (opcional): { image: ruta de una vista previa, actions: [{ t, a }], tap: función al hacer clic, urgent: sale aunque esté «No molestar», stay: se queda hasta cerrarlo }
     function toast(summary, body, icon, extra) {
         const x = extra || {}
         toastRequested({ summary: summary, body: body || "", icon: icon || "", photo: "", appName: "AnuraOS",
-                         image: x.image || "", actions: x.actions || [], tap: x.tap || null, urgent: !!x.urgent })
+                         image: x.image || "", actions: x.actions || [], tap: x.tap || null, urgent: !!x.urgent, stay: !!x.stay })
     }
 
     function dismiss(n) { n.dismiss() }
