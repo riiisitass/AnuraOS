@@ -14,6 +14,7 @@ Singleton {
     property real since: 0               // cuándo empezó (ms)
     // una revisión de fondo (al abrir la Tienda, al terminar de instalar algo) no interrumpe lo que se está viendo
     property bool loud: false
+    signal settled()                     // terminó una búsqueda, con o sin éxito
     readonly property bool checking: proc.running && (loud || !checked)
     readonly property bool updating: StoreTask.busyId === "*"
     // idle · searching · found · none · error · downloading · installing · done (components/UpdateStage.qml y UpdateSystem.qml los dibujan)
@@ -73,6 +74,7 @@ Singleton {
             root.list = all.filter(a => a.app).concat(rest)
             root.failed = !ok; root.checked = true; root.loud = false
             if (!ok) SystemStatus.recheckNet()
+            root.settled()
         }
     }
     Timer { id: late; interval: 500; onTriggered: proc.settle(false) }

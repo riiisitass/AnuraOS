@@ -130,6 +130,8 @@ cmd_update() {
     fi
     _update_check_nvidia
 
+    ribbit_is_live || ribbit_renovar_llaves
+
     # con --drivers, además vuelve a instalar los de la gráfica. Va junto a la actualización: solos quedarían de otra
     # versión que el kernel, que es justo lo que los rompe
     ribbit_paso paquetes "Descargando actualizaciones…"

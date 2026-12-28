@@ -247,6 +247,8 @@ ShellRoot {
     readonly property var avisos: Avisos
     // Modo Juego automático con juegos en pantalla completa
     readonly property var gameWatch: GameWatch
+    // aviso de actualizaciones pendientes
+    readonly property var updateWatch: UpdateWatch
     // recorta al personaje del fondo al elegirlo, no al bloquear: la hora ya sale detrás desde el primer cuadro
     readonly property var depth: Depth
     Variants {

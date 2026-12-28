@@ -9,6 +9,7 @@ singleton Paths 1.0 Paths.qml
 singleton Profile 1.0 Profile.qml
 singleton Pins 1.0 Pins.qml
 singleton Updates 1.0 Updates.qml
+singleton UpdateWatch 1.0 UpdateWatch.qml
 singleton Media 1.0 Media.qml
 singleton Weather 1.0 Weather.qml
 singleton Focus 1.0 Focus.qml

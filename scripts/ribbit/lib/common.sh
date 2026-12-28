@@ -139,6 +139,27 @@ ribbit_leer_listas() {
         pacman "${PACCONF[@]}" --dbpath "$RIBBIT_LISTAS" -Sy
 }
 
+# ribbit_renovar_llaves: si hay versión nueva de las llaves que comprueban los paquetes, se instalan antes que lo demás:
+# con las de una ISO de hace meses, pacman rechaza lo firmado con una llave más nueva. Usa las listas de RIBBIT_LISTAS,
+# así que las del sistema no cambian y no queda una actualización a medias. Si falla se sigue: puede no hacer falta.
+RIBBIT_LLAVES=(archlinux-keyring cachyos-keyring anura-keyring)
+ribbit_renovar_llaves() {
+    local p nuevas=()
+    for p in "${RIBBIT_LLAVES[@]}"; do
+        pacman "${PACCONF[@]}" --dbpath "$RIBBIT_LISTAS" -Qu "$p" &>/dev/null && nuevas+=("$p")
+    done
+    ((${#nuevas[@]})) || return 0
+    ribbit_paso llaves "Renovando las llaves de seguridad…"
+    # sin instantánea propia (snap-pac): la de la actualización se crea después
+    ribbit_run _ribbit_admin env SNAP_PAC_SKIP=y pacman "${PACCONF[@]}" --dbpath "$RIBBIT_LISTAS" -S --noconfirm "${nuevas[@]}" && return 0
+    # el propio paquete de llaves puede venir firmado con una que aquí no está: Arch las publica también en su web
+    if command -v archlinux-keyring-wkd-sync >/dev/null; then
+        ribbit_run _ribbit_admin timeout --foreground -k 5 90 archlinux-keyring-wkd-sync
+        ribbit_run _ribbit_admin env SNAP_PAC_SKIP=y pacman "${PACCONF[@]}" --dbpath "$RIBBIT_LISTAS" -S --noconfirm "${nuevas[@]}" && return 0
+    fi
+    ribbit_aviso "No se pudieron renovar las llaves de seguridad. Se continúa con las actuales."
+}
+
 # ribbit_bajar_todo [paquete…]: deja en la caché todo lo que se va a instalar.
 ribbit_bajar_todo() { ribbit_run _ribbit_admin pacman "${PACCONF[@]}" --dbpath "$RIBBIT_LISTAS" -Suw --noconfirm "$@"; }
 
@@ -165,7 +186,7 @@ ribbit_poner_todo() (
 )
 
 # ribbit_al_dia <paquete…>: actualiza todo e instala esos paquetes en la misma operación.
-ribbit_al_dia() { ribbit_leer_listas && ribbit_bajar_todo --needed "$@" && ribbit_poner_todo --needed "$@"; }
+ribbit_al_dia() { ribbit_leer_listas && ribbit_renovar_llaves && ribbit_bajar_todo --needed "$@" && ribbit_poner_todo --needed "$@"; }
 
 # ribbit_instalar <paquete…>: con listas viejas o sin ellas se pone al día todo junto, nunca solo la lista
 # (actualización parcial). En el live solo se leen las listas: lo demás iría a la memoria.
