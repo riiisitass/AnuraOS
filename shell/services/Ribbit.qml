@@ -3,10 +3,12 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
+import Quickshell.Wayland
 import "../theme"
 import "."
 import "RibbitActions.js" as Actions
 import "Cuando.js" as Cuando
+import "Medidas.js" as Medidas
 
 // Ribbit AI: conversación con el Ollama local (http://127.0.0.1:11434/api/chat).
 // Si Ollama no responde, contesta con un aviso local y el flujo sigue funcionando.
@@ -217,7 +219,7 @@ Singleton {
     // de la memoria ahora (keep_alive 0), en vez de dejarlo cargado ocupando RAM
     function unload() {
         stop(); _retryText = ""      // sin stop() el corte se tomaba por un fallo y decía que faltaba instalar el motor
-        if (!doctor.running && !netCheck.running && !gameCheck.running) { busy = false; streaming = false }
+        if (!doctor.running && !netCheck.running && !gameCheck.running && !facts.running) { busy = false; streaming = false }
         if (!model) return
         const x = new XMLHttpRequest()
         x.open("POST", endpoint.replace(/\/api\/chat$/, "") + "/api/generate")
@@ -287,6 +289,39 @@ Singleton {
 
     // Acciones que Ribbit hace por su cuenta, sin Ollama: responde al instante.
     // Devuelve el texto de la respuesta, o "" si no es una acción conocida.
+    function appNamed(want) {
+        const apps = DesktopEntries.applications.values.filter(a => !a.noDisplay)
+        const norm = x => (x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        return apps.find(a => norm(a.name) === want) || apps.find(a => norm(a.name).startsWith(want))
+            || apps.find(a => norm(a.name).includes(want) || norm(a.genericName).includes(want) || norm(a.id).includes(want))
+    }
+    // datos del equipo que no están a mano: «qué ip tengo», «qué gráfica tengo», «qué versión de AnuraOS tengo»
+    function factOf(q) {
+        q = q.replace(/[¿?¡!.]/g, "").trim()
+        if (!/^(que|cual|cuales|dime|ver|muestrame|mi)\b/.test(q)) return ""
+        if (/^(?:que|cual es(?: mi| la)?|dime(?: mi| la)?|ver mi|mi) (?:direccion )?ip(?: local)?(?: tengo| de (?:mi|este) (?:pc|equipo))?$/.test(q)) return "ip"
+        if (/^(?:que|cual es mi|dime mi) (?:tarjeta (?:grafica|de video)|grafica|gpu|placa de video)(?: tengo| tiene (?:mi|este|el) (?:pc|equipo|computador))?$/.test(q)) return "gpu"
+        if (/^(?:que|cual es mi|dime mi) (?:procesador|cpu)(?: tengo| tiene (?:mi|este|el) (?:pc|equipo|computador))?$/.test(q)) return "cpu"
+        if (/^(?:que|cual es (?:mi|la)|dime (?:mi|la)) version (?:de anura(?: ?os)?|del sistema)(?: tengo| es esta| uso)?$/.test(q)) return "version"
+        return ""
+    }
+    Process {
+        id: facts
+        property string what: ""
+        command: ["sh", "-c", 'case "$1" in ip) ip -4 route get 1.1.1.1 2>/dev/null | sed -n "s/.* src \\([0-9.]*\\).*/\\1/p" ;; gpu) lspci 2>/dev/null | sed -nE "s/^[^ ]+ (VGA compatible|3D|Display) controller: //p" | sed -E "s/ \\(rev [0-9a-f]+\\)$//" ;; '
+            + 'cpu) sed -n "s/^model name[^:]*: //p" /proc/cpuinfo | head -n 1 ;; version) i=$(sed -n "s/^IMAGE_VERSION=//p" /etc/os-release); p=$(pacman -Q anura-glass 2>/dev/null); echo "${i:+$i, con el }escritorio ${p#* }" ;; esac', "sh", what]
+        stdout: StdioCollector { onStreamFinished: {
+            if (!root.busy) return
+            root.busy = false
+            const l = text.trim().split("\n").filter(x => x)
+            root.say(!l.length ? (facts.what === "ip" ? "No estás conectado a ninguna red." : "No pude consultarlo. Míralo en Personalizar › Acerca de.")
+                : facts.what === "ip" ? "Tu dirección IP en esta red es " + l[0] + "."
+                : facts.what === "version" ? "Tienes AnuraOS " + l[0] + "."
+                : facts.what === "cpu" ? "Tu procesador es " + l[0] + "."
+                : l.length > 1 ? "Tienes " + l.length + " gráficas: " + l.join(" y ") + "." : "Tu gráfica es " + l[0] + ".")
+            root.settled()
+        } }
+    }
     function localAction(t) {
         // «Ribbit, abre YouTube» es lo mismo que «abre YouTube»
         t = t.replace(/^\s*(?:(?:hola|oye|ey|hey|ribbit|por favor|porfa)[\s,]+)+(?=\S)/i, "")
@@ -313,6 +348,10 @@ Singleton {
         if ((/^(como|por ?que|para que|que (es|hace|hago|pasa|significa)|cuando|donde|cuant[oa]s?|mi|el|la|se)\s/.test(q) || /^no (?!molestar|se )/.test(q)
              || /\b(problema|no (funciona|anda|sirve|me deja|puedo)|se me|se (apaga|desactiva|cae|corta|quita|enciende|prende|activa) |se (apaga|desactiva|cae|corta|quita|enciende|prende|activa)$|por ?que|cada vez|historia|beneficios|diferencia)\b/.test(q))
             && /(brillo|volumen|sonido|pantalla completa|mosaico|modo (oscuro|noche|claro|dia|juego)|wi-?fi|bluetooth|cafeina|activo|papelera|basura|graba|no molestar|luz nocturna|se apague)/.test(q)) return ""
+        // conversar o pedir un texto no es una orden: «¿qué opinas del modo oscuro?» lo activaba y «escribe un texto sobre la luz
+        // nocturna» la encendía. Lo que se resume o explica de la pantalla y del portapapeles sí se hace aquí
+        if (/^(escrib\S*|redact\S*|invent\S*|hablame|cuentame|cuenta|opin\S*|que (opinas|piensas|te parece)|(no )?me (gusta|encanta|molesta)|odio|prefiero|define|un (texto|poema|resumen|ensayo|correo)|(haz|hazme|crea|creame|dame|genera) (un|una|el|la) (?!captura|pantallazo|recordatorio|alarma|temporizador|lugar|zoom))\b/.test(q)
+            || (/^(resum\S*|expli\S*|traduc\S*|corrige)\b/.test(q) && !/(pantalla|portapapeles|copi)/.test(q)) || /\bportapapeles de \S/.test(q) || / no$/.test(q)) return ""
         // lo que se anota o se recuerda va primero: «agrega tarea bajar el brillo» bajaba el brillo
         // recordatorios y temporizador: «recuérdame en 10 minutos sacar la ropa», «avísame mañana a las 9 de la reunión»
         if (/^(recuerdame|recordarme|recuerdes|avisame|avisarme|avises|despiertame|despiertes|levantame)\b|^me (recuerdes|avises|despiertes)\b|^((pon(me|er)?|crea(me|r)?|agrega(r)?|haz(me)?|programa(r)?) )?((un|una|el|la) )?(recordatorio|alarma)\b(?= )/.test(q)) return remind(t)
@@ -394,13 +433,17 @@ Singleton {
         if (/(cuanta|uso de) (memoria|ram)|memoria (libre|usada)/.test(q)) return "La memoria está al " + Math.round(SystemStatus.ram * 100) + " % y el procesador al " + Math.round(SystemStatus.cpu * 100) + " %."
         if (/(cuanto|que) espacio|espacio (libre|en (el )?disco)|disco lleno/.test(q))
             return SystemStatus.diskTotalGb > 0 ? "Usas " + Math.round(SystemStatus.diskUsedGb) + " de " + Math.round(SystemStatus.diskTotalGb) + " GB; quedan " + Math.round(SystemStatus.diskTotalGb - SystemStatus.diskUsedGb) + " GB libres." : "Aún no sé cuánto espacio hay; pregúntame en unos segundos."
-        if (/(que tiempo hace|clima|temperatura afuera|va a llover)/.test(q) && !/(manana|pasado|pronostico)/.test(q) && !/\ben (?!mi\b|la (tarde|noche)|casa|este)\S/.test(q))
+        if (/(que tiempo hace|clima|temperatura afuera|va a llover)/.test(q) && !/clima (de|del) (?!hoy|aqui|ahora|mi\b|la semana)/.test(q) && !/(manana|pasado|pronostico)/.test(q) && !/\ben (?!mi\b|la (tarde|noche)|casa|este)\S/.test(q))
             return Weather.temp ? "En " + (Weather.place || "tu zona") + " hay " + Weather.temp + ", " + Weather.desc.toLowerCase() + "." : "Todavía no tengo el clima; revisa la conexión a internet."
+        // «cuántos cm son 5 pulgadas», «convierte 30 grados celsius a fahrenheit»
+        const conv = Medidas.convert(q)
+        if (conv) return "Son " + (Math.abs(conv.v) < 0.001 && conv.v ? String(+conv.v.toPrecision(4)) : String(+conv.v.toFixed(4))).replace(".", ",") + " " + conv.unit + "."
+        if ((m = q.match(/^(?:(?:cuanto|cual) es )?(?:la )?raiz(?: cuadrada)? de ([\d.,]+)$/))) return "Da " + String(+Math.sqrt(Medidas.num(m[1])).toFixed(6)).replace(".", ",") + "."
         // cuentas: «cuanto es 12*7», «calcula 15% de 80»
         if ((m = q.match(/^(?:cuanto es|calcula|calcular)\s+(.+)$/))) {
             // «1.500» son mil quinientos, igual que en la calculadora del menú Inicio
-            let e = m[1].replace(/^(?:el|la) /, "").replace(/[x×]/g, "*").replace(/÷/g, "/").replace(/ por ?ciento/g, "%").replace(/(^|[^\d.,])([1-9]\d{0,2}(?:\.\d{3})+)(?![\d.])/g, (_, a, n) => a + n.replace(/\./g, ""))
-                .replace(/,/g, ".").replace(/(\d+(?:\.\d+)?)\s*% del?\s*(\d+(?:\.\d+)?)/, "($1/100*$2)").replace(/ por /g, "*").replace(/ entre | dividido (?:en|por) /g, "/").replace(/ mas /g, "+").replace(/ menos /g, "-")
+            let e = m[1].replace(/^la mitad de /, "0.5*").replace(/^el doble de /, "2*").replace(/^el triple de /, "3*").replace(/^(?:el|la) /, "").replace(/[x×]/g, "*").replace(/÷/g, "/").replace(/ por ?ciento/g, "%").replace(/(^|[^\d.,])([1-9]\d{0,2}(?:\.\d{3})+)(?![\d.])/g, (_, a, n) => a + n.replace(/\./g, ""))
+                .replace(/,/g, ".").replace(/(\d+(?:\.\d+)?)\s*% del?\s*(\d+(?:\.\d+)?)/, "($1/100*$2)").replace(/ por /g, "*").replace(/ entre | dividido (?:en|por) /g, "/").replace(/ mas /g, "+").replace(/ menos /g, "-").replace(/ (?:elevado (?:a|al)|a la) /g, "**").replace(/ al cuadrado$/, "**2").replace(/ al cubo$/, "**3")
             if (/^[\d\s.+\-*\/()]+$/.test(e)) {
                 try { const r = Function('"use strict"; return (' + e + ')')(); if (isFinite(r)) return "Da " + String(+r.toFixed(6)).replace(".", ",") + "." } catch (x) { /* cuenta mal escrita: la contesta el modelo */ }
             }
@@ -409,11 +452,7 @@ Singleton {
         if (/pantalla completa/.test(q) && !/(captura|pantallazo|screenshot|graba)/.test(q)) { Hyprland.dispatch("hl.dsp.window.fullscreen()"); return "Listo, alterné la pantalla completa." }
         if (/^(?:\S+ )?(?:el |las ventanas en )?(?:modo )?mosaico$/.test(q)) { const on = !/(desactiva|quita|apaga)/.test(q); Prefs.set("tiling", on); return on ? "Las ventanas nuevas se acomodarán en mosaico." : "Las ventanas nuevas vuelven a flotar." }
         if ((m = q.match(/^(?:abre|abrir|abreme|inicia|iniciar|lanza|ejecuta|open)\s+(?:el |la |los |las )?(.+)$/)) && !/^(ajustes|configuracion|opciones|personalizar)\b/.test(m[1])) {
-            const want = m[1].trim()
-            const apps = DesktopEntries.applications.values.filter(a => !a.noDisplay)
-            const norm = x => (x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-            const hit = apps.find(a => norm(a.name) === want) || apps.find(a => norm(a.name).startsWith(want))
-                     || apps.find(a => norm(a.name).includes(want) || norm(a.genericName).includes(want) || norm(a.id).includes(want))
+            const hit = appNamed(m[1].trim())
             if (!hit) return "No encontré una app llamada «" + m[1] + "». Puedes buscarla en la Anura Store."
             AppProc.launch(hit)
             return "Listo, abrí " + hit.name + "."
@@ -421,6 +460,7 @@ Singleton {
         // música
         if (/^(pausa|pausar|deten la musica|para la musica)/.test(q) && Media.playing) { Media.toggle(); return "Pausé la música." }
         if (/^(reanuda|continua|sigue|pon) (la )?musica/.test(q) && Media.active && !Media.playing) { Media.toggle(); return "Sigo con la música." }
+        if (/^(pon|ponme|reproduce) (algo de |la )?musica$/.test(q) && !Media.active) { Overlays.open("music"); return "Te abro tu música." }
         if (/(siguiente|proxima) cancion/.test(q) && Media.active) { Media.next(); return "Pasé a la siguiente canción." }
         if (/(que (cancion|tema) (suena|es)|que esta sonando)/.test(q)) return Media.active ? "Suena «" + Media.title + "»" + (Media.artist ? " de " + Media.artist : "") + "." : "No está sonando nada."
         // fondo siguiente
@@ -430,6 +470,8 @@ Singleton {
             const dark = /modo (oscuro|noche)/.test(q) !== /(desactiva|quita|apaga|saca)/.test(q)
             ThemeFade.set(dark); return dark ? "Listo, pasé al modo oscuro." : "Listo, pasé al modo claro."
         }
+        // preguntar cómo no es pedirlo: abría la captura
+        if (/^como\b.*\b(captura|pantallazo|screenshot)/.test(q)) return "Presiona **Impr Pant**, o dime «toma una captura». También puedes pedirme «captura en 5 segundos»."
         // lo que se ve en pantalla (antes que «captura»)
         if (/(resume|resumeme|explica|explicame|lee|leeme|que (dice|hay|se ve))\b.*\b(en )?(la |mi )?pantalla/.test(q)) { Doc.screen(/explica/.test(q) ? "Explica qué se ve aquí" : "Resume lo que hay aquí"); return "Miro tu pantalla un segundo." }
         // «captura en 10 segundos», «en diez segundos toma una captura»
@@ -454,7 +496,7 @@ Singleton {
         if (/bluetooth/.test(q) && /(activa|enciende|prende|desactiva|apaga|quita)/.test(q)) { if (!SystemStatus.btAvailable) return "Este equipo no tiene Bluetooth, o su adaptador no responde."; SystemStatus.setBluetooth(!off); return off ? "Apagué el Bluetooth." : "Encendí el Bluetooth." }
         if (/modo juego/.test(q)) { SystemStatus.setGameMode(!off); return off ? "Desactivé el Modo Juego." : "Activé el Modo Juego: menos efectos y más rendimiento." }
         if (/^((activa|pon|enciende|prende|desactiva|quita|apaga)r? )?(el )?(modo )?cafeina$|mant(en|ener|enga) (la pantalla |el (pc|equipo) )?(activ|encendid)|(no|que no) se apague la pantalla/.test(q)) { SystemStatus.setCaffeine(!off); return off ? "Apagué «Mantener activo»." : "Encendí «Mantener activo»: la pantalla no se apagará sola." }
-        if (/vacia(r)? (la )?(papelera|basura)/.test(q)) { Notifs.emptyTrash(); return "Vaciando la papelera." }
+        if (/^vacia(r|me)? (la |mi )?(papelera|basura)( de reciclaje)?$/.test(q)) { Notifs.emptyTrash(); return "Vaciando la papelera." }
         // «apaga el equipo en 30 minutos»: antes abría el menú de sesión y el tiempo se ignoraba
         if ((m = q.match(/^(?:apaga|apagar)(?: el| la| mi)? (?:pc|equipo|computador|computadora|notebook|sistema) (?:en|dentro de) (.+)$/))) {
             const w = Timers.parse(Timers.digits(m[1]))
@@ -471,11 +513,11 @@ Singleton {
             StoreTask.suspend(); return "Suspendiendo el equipo." }
         if (/^(cierra|cerrar) (esta |la )?ventana/.test(q)) { Hyprland.dispatch("hl.dsp.window.close()"); return "Cerré la ventana." }
         if (/^(minimiza|minimizar)( la| esta)? ventana/.test(q)) { Hyprland.dispatch("hl.dsp.window.move({ workspace = 'special:minimizadas', follow = false })"); return "Minimicé la ventana." }
-        if (/(muestra|mostrar|ver) (el )?escritorio/.test(q)) { Quickshell.execDetached(["anura-ventana", "escritorio"]); return "Listo, te muestro el escritorio." }
+        if (/(muestra|muestrame|mostrar|ver) (el )?escritorio|^minimiza(r)? (todo|todas( las ventanas)?|las ventanas)$/.test(q)) { Quickshell.execDetached(["anura-ventana", "escritorio"]); return "Listo, te muestro el escritorio." }
         // «resume lo que copié», «traduce el portapapeles»
         if ((m = q.match(/\b(resume|resumir|resumeme|explica|explicame|traduce|traduceme|traducir|corrige|que (?:dice|significa))\b.*\b(portapapeles|lo que (?:acabo de copiar|copie)|lo copiado)/))) { clipRead.what = m[1]; clipRead.running = true; return "Leo lo que copiaste." }
         if (/(portapapeles|lo que copie)/.test(q)) { Overlays.open("clipboard"); return "Te abro el portapapeles." }
-        if (/atajos/.test(q) && !/atajos (de|en|para) (?!teclado|anura|el sistema|aqui)/.test(q)) { Overlays.open("keys"); return "Te muestro los atajos de teclado." }
+        if (/atajos/.test(q) && !/atajos (de|en|para|tiene|usa|hay en) (?!teclado|anura|el sistema|aqui)/.test(q)) { Overlays.open("keys"); return "Te muestro los atajos de teclado." }
         // antes que «graba la pantalla»: «deja de grabar la pantalla» también lo contiene, y el interruptor hacía lo contrario
         if (/(deten|detener|para|parar|termina|terminar) (la )?grabacion|^(deja|dejar|para|parar|deten|termina)( de)? grabar/.test(q)) {
             if (!SystemStatus.recording) return "No estaba grabando la pantalla."
@@ -484,6 +526,11 @@ Singleton {
         if (/(graba|grabar) (la )?pantalla/.test(q)) {
             if (SystemStatus.recording) return "Ya estoy grabando la pantalla. Dime «detén la grabación» para terminar."
             SystemStatus.toggleRecord(); return "Empecé a grabar la pantalla. Dime «detén la grabación» o usa el centro de control."
+        }
+        // un archivo se busca en este equipo: su nombre se iba a un buscador de internet
+        if ((m = q.match(/^(?:busca|buscar|buscame|encuentra|donde esta)\s+(?:el |la |los |las |mi |mis |un |una )?(?:archivos?|documentos?|carpetas?|fotos?|videos?|pdf)\s+(?:llamad[oa]s? |de |que se llama )?(.+)$/))) {
+            Overlays.typed = m[1]; Overlays.open("launcher")
+            return "Busqué «" + m[1] + "» entre tus archivos."
         }
         if (/(busca|buscar|googlea) (en (internet|la web|el navegador|google) )?(.+)/.test(q) && /^(busca|buscar|googlea)/.test(q)) {
             const what = q.replace(/^(busca|buscar|googlea)\s+(en (internet|la web|el navegador|google)\s+)?/, "").replace(/\s+en (internet|la web|el navegador|google)$/, "")
@@ -497,10 +544,14 @@ Singleton {
             Notifs.doNotDisturb = true
             return "Activé No molestar: las notificaciones esperan en silencio."
         }
-        if (/^(silencia|silenciar|mute)|quita(r)? el sonido/.test(q)) { if (!SystemStatus.muted) SystemStatus.toggleMute(); return "Silencié el sonido." }
+        if (/^(silencia(r)?|mute|silencio|pon silencio)( (el |la |los )?(sonido|audio|volumen|equipo|pc|computador|parlantes|musica|todo))?$|^quita(r)? el (sonido|audio)$/.test(q)) { if (!SystemStatus.defaultSink) return "No encuentro parlantes ni audífonos conectados."; if (!SystemStatus.muted) SystemStatus.toggleMute(); return "Silencié el sonido." }
+        if (/^(quita(r)? (el )?silencio|(activa|devuelve|pon|enciende)(r)? (el )?(sonido|audio))$/.test(q)) {
+            if (!SystemStatus.defaultSink) return "No encuentro parlantes ni audífonos conectados."
+            if (SystemStatus.muted) SystemStatus.toggleMute(); return "Activé el sonido."
+        }
         if (/no molestar/.test(q)) { const on = !/(desactiva|quita|apaga)/.test(q); Notifs.doNotDisturb = on; return on ? "Activé No molestar: las notificaciones esperan en silencio." : "Desactivé No molestar." }
         if (/luz nocturna/.test(q)) { const on = !/(desactiva|quita|apaga)/.test(q); SystemStatus.setNightLight(on); return on ? "Encendí la luz nocturna." : "Apagué la luz nocturna." }
-        if (/(cambia|cambiar|pon|elegir) (el )?fondo|fondo de pantalla/.test(q)) { Overlays.open("wallpapers"); return "Te abro los fondos de pantalla." }
+        if (/(cambia|cambiar|pon|poner|elige|elegir) (el |un |otro )?fondo|fondo de pantalla/.test(q)) { Overlays.open("wallpapers"); return "Te abro los fondos de pantalla." }
         if (/^(bloquea|bloquear)( la| el)?( pantalla| sesion| pc| equipo| computador)?$/.test(q)) { Quickshell.execDetached(["anura-bloquear"]); return "Bloqueando la sesión." }
         // «abre los ajustes de pantalla», «configuración del mouse», «ajustes de sonido»…
         if ((m = q.match(/(?:ajustes|configuracion|opciones)\s+(?:de\s+(?:la\s+|los\s+|las\s+)?|del\s+)?(pantalla|escala|mouse|raton|teclado|touchpad|sonidos?|fondo|colores|notificaciones|bloqueo|ventanas|widgets|dock|barra|escritorio|modos|perfil|estilos|cristal|ribbit)/))) {
@@ -509,6 +560,28 @@ Singleton {
                          barra: "barra", escritorio: "escritorio", modos: "modos", perfil: "perfil", estilos: "estilos", cristal: "estilos", ribbit: "ribbit" }[m[1]]
             Overlays.app("personalizar", pg)
             return "Te abro Personalizar › " + (m[1] === "ribbit" ? "Ribbit" : m[1]) + "."
+        }
+        if (/^(limpia|limpiar|libera|liberar)( el| mi)? (disco|espacio|almacenamiento|pc|equipo)( en (el )?disco)?$/.test(q)) { Overlays.app("personalizar", "salud"); return "Te abro Personalizar › Salud. Ahí puedes usar «Liberar espacio»." }
+        if (/^((mi|el) )?(pc|equipo|computador|computadora|notebook) (esta|anda|va) (muy |bastante )?lent[oa]$/.test(q)) { Overlays.app("personalizar", "salud"); return "La memoria está al " + Math.round(SystemStatus.ram * 100) + " % y el procesador al " + Math.round(SystemStatus.cpu * 100) + " %. Te abro Personalizar › Salud para revisar el equipo. Si sigue lento, prueba el Modo Ligero en Personalizar › Estilos." }
+        if (/^(como )?(cambio|cambiar|cambia)( la| mi)? (contrasena|clave)( de (mi )?(usuario|sesion|cuenta|inicio de sesion|anura(os)?))?$/.test(q)) return "Abre la terminal, escribe `passwd` y sigue los pasos: pide tu contraseña actual y dos veces la nueva. Mientras escribes no se ve nada, es normal."
+        // apps: instalar, quitar y actualizar se hacen en la Tienda, donde se ve qué es y se confirma
+        if (/^(actualiza|actualizar)( (todo|el sistema|mi sistema|el equipo|el pc|mi pc|anura(os)?|mis apps|las apps))?$|^(hay|busca|buscar|tengo) actualizaciones( pendientes| disponibles)?$/.test(q)) { Overlays.app("store", "actualizaciones"); return "Te abro las actualizaciones en Anura Store." }
+        if ((m = q.match(/^(?:desinstala|desinstalar|desinstalame)\s+(?:el |la |los |las )?(?:app(?:licacion)? |programa )?(.+)$/))) { Overlays.app("store", "instaladas"); return "Te abro tus apps instaladas. Busca «" + m[1] + "» y selecciona Quitar." }
+        if ((m = q.match(/^(?:instala|instalar|instalame)\s+(?:el |la |los |las )?(?:app(?:licacion)? |programa )?(.+)$/)) && !/\b(motor|voz|oido|modelo)\b/.test(m[1])) { Overlays.app("store", m[1].slice(0, 60)); return "Busqué «" + m[1] + "» en Anura Store. Selecciona Instalar para agregarla." }
+        // cerrar una app: por sus ventanas abiertas, como «Salir» del dock
+        if ((m = q.match(/^(?:cierra|cerrar|cierrame)\s+(?:el |la |los |las )?(.+)$/)) && !/^(sesion|todo|ventana|pestana|tapa)/.test(m[1])) {
+            const app = appNamed(m[1].trim())
+            const wins = app ? ToplevelManager.toplevels.values.filter(w => DesktopEntries.heuristicLookup(w.appId)?.id === app.id) : []
+            if (!app) return m[1].split(" ").length > 3 ? "" : "No encontré una app llamada «" + m[1] + "»."
+            if (!wins.length) return app.name + " no está abierta."
+            for (const w of wins) w.close()
+            return "Cerré " + app.name + "."
+        }
+        if (/^(conectame|conectarme|conectar|conecta)( el (pc|equipo))? (al|a una red|a la red|a un) ?(wi-?fi)?$|^(ver|muestra|muestrame|buscar?) (las )?redes( wi-?fi)?$/.test(q)) { Overlays.open("network"); return "Te abro las redes disponibles." }
+        if ((m = q.match(/^(?:pon |ponme |quiero )?(?:la )?letras? (?:de las apps )?(?:mas )(grande|chica|pequena)s?$|^(agranda|achica) la letra$/))) {
+            const up = m[1] === "grande" || m[2] === "agranda", s = [1, 1.15, 1.3], i = s.findIndex(x => Math.abs(x - Prefs.appText) < 0.01), n = Math.max(0, Math.min(2, i + (up ? 1 : -1)))
+            if (n === i) return up ? "La letra ya está en su tamaño más grande. Para agrandar todo, cambia la escala en Personalizar › Pantalla." : "La letra ya está en su tamaño normal."
+            Prefs.set("appText", s[n]); return up ? "Agrandé la letra de las apps." : "Achiqué la letra de las apps."
         }
         if (/(personalizar|ajustes|configuracion)/.test(q) && q.split(" ").length <= 3) { Overlays.app("personalizar", ""); return "Te abro Personalizar." }
         return ""
@@ -572,8 +645,9 @@ Singleton {
     }
     // «en una hora y media», «el lunes a las 9», «mañana a las 9 de la noche»: lo lee Cuando.js. Sin hora no inventa: la pide
     function remind(t) {
+        if (/(^|\s)ayer(\s|$)/i.test(t)) return "Eso ya pasó. ¿A qué hora te aviso? Dime, por ejemplo, «recuérdame mañana a las 9 pagar la luz»."
         const cmd = t.match(/^.*?(?:recu[eé]rda?me|recordarme|recuerdes|av[ií]same|avisarme|avises|despi[eé]rtame|despiertes|lev[aá]ntame|recordatorio|alarma)(?![a-záéíóú])\s*/i)
-        const wake = /(despi|levant|alarma)/i.test(cmd ? cmd[0] : ""), r = Cuando.when(cmd ? t.slice(cmd[0].length) : t, Date.now(), wake)
+        const wake = /(despi|levant)/i.test(cmd ? cmd[0] : "") ? 2 : /alarma/i.test(cmd ? cmd[0] : "") ? 1 : 0, r = Cuando.when(cmd ? t.slice(cmd[0].length) : t, Date.now(), wake)
         if (r.ask) return wake ? "¿A qué hora? Dime, por ejemplo, «pon una alarma mañana a las 7»." : "¿A qué hora te aviso? Dime, por ejemplo, «recuérdame a las 18:30 sacar la ropa»."
         const text = r.text ? r.text.charAt(0).toUpperCase() + r.text.slice(1) : wake ? "Alarma" : "Tu recordatorio"
         addReminder(r.at, text)
@@ -787,13 +861,15 @@ Singleton {
         const p = plain(text), here = /(pantalla|portapapeles|lo que copie|lo copiado|lo que acabo de copiar)/.test(p)
         if (!job && Doc.reading && !here) { Doc.ask(text); return }      // todavía lo está leyendo: se contesta al terminar
         // con un archivo a la vista, lo que se pregunta es sobre él; las órdenes al equipo siguen funcionando
-        if (!job && Doc.ready && !/^[¿¡]?(cuanto espacio|cuanto (tiempo )?(le )?(queda|falta) (al?|en el|para el|del) (temporizador|timer)|(cancela|borra|quita|elimina|apaga|para|deten)r? (el |los |mi |mis |todos |todas |la |las )*(temporizador(es)?|timers?|recordatorios?|alarmas?)|despiertame|levantame|recordarme|avisarme|(crea|agrega|programa|haz)(me|r)? (un |una )?(recordatorio|alarma)|recordatorio|alarma|mis recordatorios|abre|abrir|pon|sube|baja|activa|desactiva|enciende|apaga|cambia|cierra|reproduce|pausa|recuerdame|avisame|anota|busca|silencia|captura|temporizador|gracias|muchas gracias|perdon|ponte|te quiero|que hora)(\s|$)/.test(p) && !here) { askDoc(text); return }
+        if (!job && Doc.ready && !/^[¿¡]?(cuanto espacio|cuanto (tiempo )?(le )?(queda|falta) (al?|en el|para el|del) (temporizador|timer)|(cancela|borra|quita|elimina|apaga|para|deten)r? (el |los |mi |mis |todos |todas |la |las )*(temporizador(es)?|timers?|recordatorios?|alarmas?)|despiertame|levantame|recordarme|avisarme|(crea|agrega|programa|haz)(me|r)? (un |una )?(recordatorio|alarma)|recordatorio|alarma|mis recordatorios|abre|abrir|pon|sube|baja|activa|desactiva|enciende|apaga|cambia|cierra|instala|desinstala|actualiza|reproduce|pausa|recuerdame|avisame|anota|busca|silencia|captura|temporizador|gracias|muchas gracias|perdon|ponte|te quiero|que hora)(\s|$)/.test(p) && !here) { askDoc(text); return }
         error = false; happy = false; flash = ""; mood = ""
         _job = job || null; _last = text
         if (!job) sent = sent.concat([text]).slice(-30)
         push({ role: "user", text: text, prompt: job && !job.system ? job.prompt : "", file: job && job.file || "", at: Clock.hm(new Date()) })
         if (!job && touchy(text)) react("enojado", 2.4)
         if (!job && !netCheck.running && netTrouble(p)) { busy = true; streaming = false; _last = ""; netCheck.running = true; return }
+        const fact = job ? "" : factOf(p)
+        if (fact) { busy = true; streaming = false; _last = ""; facts.what = fact; facts.running = true; return }
         const local = job ? "" : localAction(text).replace(/ m\.\.(?=\s|$)/g, " m.")      // «hasta las 2:54 p. m..»
         // si un juego anda en Linux no lo contesta el modelo: aseguraba que Valorant sí
         const game = job || local ? "" : (Actions.match(p).find(a => a.startsWith("juego:")) || "").slice(6)
@@ -925,8 +1001,8 @@ Singleton {
             // esperando a que encienda el motor: también se puede arrepentir
             if (_retryText !== "") { _retryText = ""; busy = false; say("(Detenido antes de responder)"); settled() }
             // revisando el equipo, la red o un juego: «Detener» no hacía nada
-            else if (busy && (doctor.running || netCheck.running || gameCheck.running)) {
-                busy = false; doctor.running = false; netCheck.running = false; gameCheck.running = false
+            else if (busy && (doctor.running || netCheck.running || gameCheck.running || facts.running)) {
+                busy = false; doctor.running = false; netCheck.running = false; gameCheck.running = false; facts.running = false
                 say("(Detenido antes de responder)"); settled()
             }
             return

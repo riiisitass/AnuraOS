@@ -218,6 +218,7 @@ Singleton {
     // un proceso por cada paso
     function save() { if (_loaded) saveTimer.restart() }
     Timer { id: saveTimer; interval: 500; onTriggered: root._write() }
+    Component.onDestruction: if (saveTimer.running) _write()      // un cambio hecho justo antes de recargar se perdía
     function _write() {
         const o = {}
         keys.forEach(k => o[k] = root[k])

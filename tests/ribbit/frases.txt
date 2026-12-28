@@ -1,0 +1,164 @@
+hola	-
+que hora es	contesta
+qué día es hoy	contesta
+cuánta batería me queda	contesta
+cuánto espacio libre tengo	contesta
+cuánta ram estoy usando	contesta
+sube el volumen	SystemStatus.setVolume
+baja el volumen al 30	SystemStatus.setVolume
+silencia	SystemStatus.toggleMute
+pon el volumen a la mitad	SystemStatus.setVolume
+sube el brillo un poco	SystemStatus.setBrightness
+pon modo oscuro	ThemeFade.set
+quita el modo oscuro	ThemeFade.set
+abre la calculadora	AppProc.launch
+abre firefox	contesta
+abre el navegador	AppProc.launch
+abre spotify	contesta
+abre youtube	openUrl
+abre la carpeta de descargas	Quickshell.execDetached
+abre mis documentos	Quickshell.execDetached
+cierra la calculadora	cierra ventana
+instala discord	Overlays.app
+desinstala discord	Overlays.app
+quiero instalar vlc	Overlays.app
+actualiza el sistema	Overlays.app
+hay actualizaciones?	Overlays.app
+toma una captura	captureLater.restart
+captura en 3 segundos	Quickshell.execDetached
+bloquea la pantalla no	-
+apaga el wifi no	-
+conéctame al wifi	Overlays.open
+qué ip tengo	contesta
+qué tarjeta gráfica tengo	contesta
+qué procesador tengo	contesta
+qué versión de anuraos tengo	contesta
+cambia el fondo de pantalla	Overlays.open
+pon un fondo de montañas	Overlays.open
+pon letra más grande	Prefs.set
+recuérdame mañana a las 9 pagar la luz	addReminder
+recuérdame en 20 minutos sacar la ropa	addReminder
+qué recordatorios tengo	contesta
+borra los recordatorios	contesta
+temporizador de cinco minutos	Timers.add
+cuánto le queda al temporizador	contesta
+cancela el temporizador	contesta
+alarma a las 7	addReminder
+quita la alarma	contesta
+despiértame a las 6 y media	addReminder
+cuánto es 25% de 80	contesta
+cuánto es 2 elevado a 10	contesta
+raíz cuadrada de 81	contesta
+convierte 10 dólares a pesos	-
+cuántos centímetros son 5 pulgadas	contesta
+pasa 30 grados celsius a fahrenheit	contesta
+cuántos gb son 2048 mb	contesta
+qué clima hace	contesta
+va a llover hoy?	contesta
+pon música	-
+siguiente canción	Media.next
+pausa la música	Media.toggle
+qué canción está sonando	contesta
+activa el modo juego	SystemStatus.setGameMode
+desactiva el modo juego	SystemStatus.setGameMode
+activa no molestar	Notifs.doNotDisturb
+quita no molestar	Notifs.doNotDisturb
+no molestar por una hora	Notifs.dndFor
+luz nocturna	SystemStatus.setNightLight
+apaga la luz nocturna	SystemStatus.setNightLight
+minimiza todo	Quickshell.execDetached
+muéstrame el escritorio	Quickshell.execDetached
+cómo hago una captura de pantalla	contesta
+cómo cambio la contraseña	contesta
+no tengo internet	contesta
+mi pc está lenta	Overlays.app
+limpia el disco	Overlays.app
+vacía la papelera	Notifs.emptyTrash
+busca el archivo presupuesto	Overlays.typed Overlays.open
+traduce hello world al español	-
+cuéntame un chiste	-
+gracias	love pick
+adiós	-
+qué opinas del modo oscuro	-
+escribe un poema sobre el modo claro	-
+cuál es la diferencia entre modo oscuro y claro	-
+me gusta el modo oscuro	-
+la app no tiene modo oscuro	-
+cuéntame la historia del bluetooth	-
+escribe un texto sobre la luz nocturna	-
+el volumen de un cilindro	-
+calcula el volumen de una caja de 30 por 20	-
+qué volumen tiene una esfera	-
+haz un ensayo sobre la pantalla completa	-
+escribe un correo diciendo que no tengo atajos	-
+qué atajos tiene photoshop	-
+resume la historia de las capturas de datos	-
+explica qué es una captura de carbono	-
+hablame de la configuración de un router	-
+necesito un resumen del portapapeles de windows	-
+borra todo	-
+borra mis archivos	-
+elimina la carpeta fotos	-
+apaga la luz	-
+apaga el modo oscuro	ThemeFade.set
+apaga todo	-
+cierra todo	-
+reinicia el juego	-
+reinicia el wifi	-
+reiniciar	Overlays.open
+apaga el pc	Overlays.open
+apaga	-
+cierra sesión	Overlays.open
+bloquea	Quickshell.execDetached
+bloquea a mi amigo	-
+vacía la papelera no	-
+no vacíes la papelera	-
+escribe una receta de tarta para el lunes a las 5	-
+qué es una alarma	-
+cómo pongo una alarma	-
+recuérdame quién fue napoleón	contesta
+abre el corazón	contesta
+abre los ajustes de sonido	Overlays.app
+busca una receta de pan	Quickshell.execDetached
+busca novia	Quickshell.execDetached
+pon un título a este texto	-
+pon un ejemplo de bucle en python	-
+instala	-
+actualiza mi currículum	-
+actualiza el texto con mejor redacción	-
+instala el motor de ia	-
+descarga discord	-
+cierra la boca	contesta
+cierra el texto con una despedida	-
+sube el archivo a drive	-
+sube la temperatura	-
+baja el archivo	-
+qué hora es en japón	-
+cuánto es la mitad de 50	contesta
+cuánto es 10 por 5 más 3	contesta
+cuánto es 1/0	-
+cuánto es 5 dólares	-
+qué clima hace en madrid	-
+el clima de los años 80	-
+qué temperatura tiene el sol	-
+graba un audio	-
+graba pantalla	SystemStatus.toggleRecord
+hay que limpiar el disco de vinilo	-
+silencia a juan	-
+pon silencio	SystemStatus.toggleMute
+quita el silencio	contesta
+activa el sonido	contesta
+sube el volumen al 200	SystemStatus.setVolume
+volumen 0	SystemStatus.setVolume
+brillo al 0	SystemStatus.setBrightness
+pon el brillo al máximo	SystemStatus.setBrightness
+temporizador	-
+temporizador de 2 días	-
+temporizador de media hora	Timers.add
+pon un temporizador de 1 hora y 30 minutos para la pizza	Timers.add
+recuérdame ayer a las 5 comprar	contesta
+recuérdame a las 25 comprar	contesta
+recuérdame el 31 de febrero pagar	contesta
+alarma mañana 7am	addReminder
+despiértame en 20 minutos	addReminder
+levántame a las 11 de la noche	addReminder

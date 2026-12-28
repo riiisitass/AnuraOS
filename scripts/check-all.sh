@@ -76,6 +76,7 @@ prueba "Lua de Hyprland" luac luac -p hypr/*.lua
 prueba "sintaxis de Python ($(wc -l <"$tmp/py") archivos)" python3 de_python
 prueba "archivos JSON" python3 de_json
 prueba "QML (qmllint)" /usr/lib/qt6/bin/qmllint python3 scripts/qml-lint.py
+prueba "órdenes de Ribbit" node node tests/ribbit/frases.js
 prueba "configuración de Hyprland" Hyprland de_hyprland
 if [[ -d /srv/anura-repo && $(id -un) == builder ]]; then prueba "hyprbars contra el Hyprland de Arch" bsdtar de_hyprbars
 else echo "omitida  hyprbars (se ejecuta como builder, con /srv/anura-repo)"; fi

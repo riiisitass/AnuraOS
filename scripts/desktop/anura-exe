@@ -21,8 +21,8 @@ APPS = [
 ]
 YA = {"Steam": "Steam ya viene en AnuraOS.", "Archivos comprimidos": "AnuraOS ya abre .zip, .rar y .7z con doble clic."}
 # controladores y utilidades del propio Windows: en Linux no hacen nada útil
-NO_SIRVE = (r"geforce ?(experience|game ready)|nvidia ?(app|driver)|adrenalin|amd ?software|realtek|chipset|driver|controlador|directx|dxwebsetup|vc_?redist|"
-            r"ccleaner|antivirus|avast|avg|mcafee|norton|armoury ?crate|windows ?update")
+NO_SIRVE = (r"geforce ?(experience|game ready)|nvidia ?(app|driver)|adrenalin|amd ?software|realtek|chipset|drivers?(?! ?(san francisco|parallel|3|76|renegade))|controlador|directx|dxwebsetup|vc_?redist|"
+            r"ccleaner|antivirus|avast|\bavg\b|mcafee|norton|armoury ?crate|windows ?update")
 
 
 def producto(f):

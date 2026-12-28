@@ -18,7 +18,7 @@ cmd_respaldo() {
 
 _resp_exportar() {
     ((EUID == 0)) && ribbit_die "Ejecútalo como tu usuario, sin sudo: el respaldo es de tu sesión."
-    local destino=${1:-$HOME/anura-respaldo-$(date +%F).tar.gz} tmp estado f fondo
+    local destino=${1:-$HOME/anura-respaldo-$(date +%F).tar.gz} tmp estado f fondo foto
     estado=$(_resp_estado)
     tmp=$(mktemp -d) || ribbit_die "No se pudo crear una carpeta temporal: revisa el espacio en disco."
     _RESP_TMP=$tmp        # la función ya terminó cuando corre el trap: «tmp» no existiría
@@ -39,6 +39,10 @@ _resp_exportar() {
     if [[ -n $fondo && -f $fondo && $fondo != */assets/wallpapers/* ]]; then
         cp "$fondo" "$tmp/fondos/" && ribbit_say info "Fondo propio: $(basename "$fondo")"
     fi
+
+    # la foto de perfil vive fuera de la carpeta de preferencias: sin ella se restauraba una ruta a nada
+    foto=$(sed -n 's/.*"userPhoto" *: *"\([^"]*\)".*/\1/p' "$estado/prefs.json" 2>/dev/null)
+    [[ -n $foto && -f $foto ]] && mkdir -p "$tmp/perfil" && cp "$foto" "$tmp/perfil/"
 
     # atajos.lua: los de Personalizar › Atajos
     for f in user.lua atajos.lua hypridle.conf hyprlock-reloj.conf; do
@@ -75,6 +79,9 @@ _resp_copiar() {  # <carpeta del respaldo> <carpeta de estado>
     [[ -f $1/actividades.json ]] && mkdir -p "$HOME/.config/anura" && cp "$1/actividades.json" "$HOME/.config/anura/"
     for f in "$1"/hypr/*; do [[ -f $f ]] && cp "$f" "$HOME/.config/hypr/"; done
     for f in "$1"/env/90-anura-*.conf; do [[ -f $f ]] && mkdir -p "$cfg/environment.d" && cp "$f" "$cfg/environment.d/"; done
+    for f in "$1"/perfil/*; do
+        [[ -f $f ]] && mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/anura/perfil" && cp "$f" "${XDG_DATA_HOME:-$HOME/.local/share}/anura/perfil/"
+    done
     return 0
 }
 

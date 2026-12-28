@@ -25,4 +25,6 @@ if hay "$@"; then
 else
     echo "La lista de paquetes falta o es antigua: se actualiza el sistema junto con la instalación."; echo
 fi
-exec sudo pacman -Syu --needed "$@"
+# con las llaves de una ISO de hace meses pacman rechaza lo nuevo: van primero, y enseguida se actualiza todo
+sudo pacman -Sy --needed --noconfirm archlinux-keyring cachyos-keyring || echo "No se pudieron renovar las llaves: se continúa con las actuales."
+exec sudo pacman -Su --needed "$@"

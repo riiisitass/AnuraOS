@@ -27,7 +27,7 @@ else
     timeout 5 getent ahostsv4 archlinux.org >/dev/null 2>&1; nombres=$?
     if ((fuera == 0 && nombres == 0)); then bien=1; di "Ahora tienes internet: estás conectado$nombre."
     elif ((nombres == 0)) && curl -s -o /dev/null --max-time 6 https://archlinux.org; then bien=1; di "Ahora tienes internet: estás conectado$nombre."
-    elif ((fuera == 0)); then di "Hay internet, pero no se encuentran las páginas por su nombre: falla el DNS. Puedes cambiarlo en Personalizar › Red."
+    elif ((fuera == 0)); then di "Hay internet, pero no se encuentran las páginas por su nombre: falla el DNS. Puedes cambiarlo en Personalizar › Internet."
     elif [[ -n $gw ]] && { ping -q -c 2 -i 0.3 -W 2 "$gw" >/dev/null 2>&1 || ip neigh show "$gw" | grep -qE 'REACHABLE|DELAY'; }; then
         di "Estás conectado$nombre y el router responde, pero no llega internet: el corte es del router o de tu proveedor. Si el celular anda con la misma red, reinicia el router."
     else di "Estás conectado$nombre, pero el router no responde: se perdió el enlace entre la tarjeta y el router. Apaga y enciende el Wi-Fi para reconectar."; fi

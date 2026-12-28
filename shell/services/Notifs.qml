@@ -138,6 +138,7 @@ Singleton {
         onNotification: n => {
             n.tracked = true
             root.times[n.id] = Date.now()
+            n.closed.connect(() => { delete root.times[n.id] })
             if (n.appName && n.appName !== "notify-send" && !Prefs.knownApps.includes(n.appName)) Prefs.set("knownApps", Prefs.knownApps.concat([n.appName]).slice(-40))
             // no molestar, horas de silencio o app silenciada: queda en el centro, sin aviso (las urgentes sí avisan)
             const urgent = n.urgency === NotificationUrgency.Critical

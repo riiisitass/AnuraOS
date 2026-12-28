@@ -1686,9 +1686,9 @@ AppWindow {
                             spacing: Theme.space2
                             GlassButton { icon: "search"; text: "Abrir el menú Inicio"; onClicked: { win.visible = false; Overlays.open("launcher") } }
                             GlassButton {
-                                themeIcon: "edit-clear-history-symbolic"; text: "Borrar Frecuentes"
+                                themeIcon: "edit-clear-all-symbolic"; text: "Borrar Frecuentes"
                                 visible: Object.keys(Prefs.launches).length > 0
-                                onClicked: { Prefs.set("launches", {}); Notifs.toast("Frecuentes borradas", "El menú Inicio volverá a registrar las apps que más usas", "edit-clear-history-symbolic") }
+                                onClicked: { Prefs.set("launches", {}); Notifs.toast("Frecuentes borradas", "El menú Inicio volverá a registrar las apps que más usas", "edit-clear-all-symbolic") }
                             }
                         }
                         // apps ocultas desde el lanzador (clic derecho › Ocultar)
@@ -4470,8 +4470,10 @@ AppWindow {
                 spacing: Theme.space6
                 Item {
                     width: parent.width; height: preTitle.height
-                    SectionTitle { id: preTitle; width: parent.width - 220; title: "Presets"; sub: "Aplica un fondo, color, modo y transparencia en un clic. «Probar» muestra una vista previa hasta cerrar Personalizar." }
+                    SectionTitle { id: preTitle; width: parent.width - 340; title: "Presets"; sub: "Aplica un fondo, color, modo y transparencia en un clic. «Probar» muestra una vista previa hasta cerrar Personalizar." }
+                    GlassButton { anchors { right: preSave.left; rightMargin: Theme.space2 } height: 44; radius: Theme.radiusMd; themeIcon: "document-open-symbolic"; text: "Abrir"; onClicked: win.importPreset() }
                     Rectangle {
+                        id: preSave
                         anchors.right: parent.right
                         width: sp.implicitWidth + 64; height: 44; radius: Theme.radiusMd
                         gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentPurple } GradientStop { position: 1; color: Theme.accentPurple } }
@@ -4561,6 +4563,34 @@ AppWindow {
         Theme.isDark = _before.dark; Prefs.set("glass", _before.glass)
         if (_before.video) VideoWall.use(_before.video)      // probar un estilo quitaba el fondo animado para siempre
         _before = null
+    }
+    // un preset guardado con «Guardar preset actual»: antes se podía guardar pero no volver a usarlo
+    function importPreset() { if (!openPreset.running) openPreset.running = true }
+    Process {
+        id: openPreset
+        command: ["sh", "-c", 'd=$(xdg-user-dir DOCUMENTS 2>/dev/null); [ -d "$d" ] || d=$HOME; f=$(zenity --file-selection --title="Abrir un preset" --filename="$d/" --file-filter="Presets de AnuraOS | *.json") || exit 0; [ "$(stat -c %s -- "$f")" -lt 65536 ] && cat -- "$f" || echo no']
+        stdout: StdioCollector { onStreamFinished: {
+            if (!text.trim()) return
+            let o = null
+            try { o = JSON.parse(text) } catch (e) {}
+            if (!o || !/^#[0-9a-f]{6,8}$/i.test(o.accent) || typeof o.dark !== "boolean" || typeof o.wallpaper !== "string") {
+                Notifs.toast("No se pudo abrir el preset", "El archivo no es un preset de AnuraOS", "dialog-warning-symbolic"); return
+            }
+            win._before = null
+            wallProbe.preset = o; wallProbe.running = true
+        } }
+    }
+    Process {
+        id: wallProbe
+        property var preset: ({})
+        command: ["test", "-f", preset.wallpaper || ""]
+        onExited: code => {
+            const p = preset
+            if (code === 0) Wallpaper.set(p.wallpaper)
+            Wallpaper.setAccent(p.accent); Theme.isDark = p.dark
+            if (["sutil", "liquid", "intenso", "solido"].includes(p.glass)) Prefs.set("glass", p.glass)
+            Notifs.toast("Preset en uso", code === 0 ? "" : "Su fondo no está en este equipo. Se aplicaron los colores y la transparencia", "object-select-symbolic")
+        }
     }
     function exportPreset() {
         const o = { name: "Mi preset", wallpaper: Wallpaper.source, accent: Theme.accentPurple.toString(), dark: Theme.isDark, glass: Prefs.glass }

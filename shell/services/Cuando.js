@@ -61,7 +61,7 @@ function when(t, now, wake) {
     var h = -1, min = 0, part = ""
     var PART = "(?:\\s*(am|pm|a\\.\\s?m\\.?|p\\.\\s?m\\.?)(?![a-z])|\\s+(?:de|por|en)\\s+la\\s+(manana|tarde|noche|madrugada)\\b)?"
     m = take(new RegExp("\\b(?:a|para)\\s+las?\\s+(\\d{1,2}|" + W + ")(?![\\w])(?:[:.](\\d{2})(?!\\d))?(?:\\s+(y|menos)\\s+(media|cuarto|(?:\\d{1,2}|" + W + ")(?=\\s*$|\\s+(?:de|por|en)\\s+la\\b|\\s*,)))?" + PART), "\u0001")
-        || take(new RegExp("\\b(?:a|para)\\s+las?\\s+(\\d{1,2})(?:[:.](\\d{2}))?()()" + PART.replace(/\?$/, "")), "\u0001")
+        || take(new RegExp("\\b(?:(?:a|para)\\s+las?\\s+)?(\\d{1,2})(?:[:.](\\d{2}))?()()" + PART.replace(/\?$/, "")), "\u0001")
     if (m) {
         h = num(m[1]); min = m[2] ? +m[2] : 0
         if (m[3]) { var k = m[4] === "media" ? 30 : m[4] === "cuarto" ? 15 : num(m[4]); min += m[3] === "menos" ? -k : k }
@@ -102,7 +102,9 @@ function when(t, now, wake) {
     else if (!part && !wake && h >= 1 && h <= 5) h += 12
     var at = new Date(Y, M, D + (day || 0), h, min)
     if (at <= today && !(day > 0)) {     // «a las 6» dicho a las 3 de la tarde es a las 18; si ya pasó también, mañana
-        if (!part && h < 12 && at.getTime() + 43200000 > now) at.setHours(at.getHours() + 12)
+        // despertar (wake 2) «a las 6 y media», dicho en la mañana, es mañana temprano y no esta tarde; una siesta de hasta 4 horas sí
+        if (wake === 2 && !part && at.getTime() + 43200000 - now > 4 * 3600000) at.setDate(at.getDate() + 1)
+        else if (!part && h < 12 && at.getTime() + 43200000 > now) at.setHours(at.getHours() + 12)
         else at.setDate(at.getDate() + 1)
     }
     return done(at.getTime())

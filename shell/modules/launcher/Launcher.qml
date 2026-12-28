@@ -6,6 +6,7 @@ import "../../theme"
 import "../../components"
 import "../../services"
 import "../../services/WinWords.js" as WinWords
+import "../../services/Medidas.js" as Medidas
 
 // Menú Inicio / Lanzador (Figma Frame 8): buscador, píldoras de categoría,
 // grilla de 6 columnas con las apps reales y pie con usuario, Ajustes y Apagar.
@@ -59,39 +60,13 @@ OverlayWindow {
     readonly property bool askMode: Prefs.askWithQuestion && search.text.startsWith("?")
     // calculadora: «=2*(3+4)» o una cuenta sola («12/5»); Enter copia el resultado
     // conversión de unidades: «10 km a millas», «100 f en c», «2 gb a mb», «90 min a h»
-    readonly property var units: ({
-        mm: ["L", 0.001], cm: ["L", 0.01], m: ["L", 1], metro: ["L", 1], metros: ["L", 1], km: ["L", 1000],
-        in: ["L", 0.0254], pulgada: ["L", 0.0254], pulgadas: ["L", 0.0254], ft: ["L", 0.3048], pie: ["L", 0.3048], pies: ["L", 0.3048],
-        yd: ["L", 0.9144], mi: ["L", 1609.344], milla: ["L", 1609.344], millas: ["L", 1609.344],
-        mg: ["M", 0.001], g: ["M", 1], gramos: ["M", 1], kg: ["M", 1000], kilos: ["M", 1000], t: ["M", 1e6], toneladas: ["M", 1e6],
-        lb: ["M", 453.59237], libra: ["M", 453.59237], libras: ["M", 453.59237], oz: ["M", 28.349523], onzas: ["M", 28.349523],
-        ml: ["V", 0.001], l: ["V", 1], litro: ["V", 1], litros: ["V", 1], gal: ["V", 3.785411784], galones: ["V", 3.785411784],
-        b: ["D", 1], bytes: ["D", 1], kb: ["D", 1024], mb: ["D", 1048576], gb: ["D", 1073741824], tb: ["D", 1099511627776],
-        s: ["T", 1], seg: ["T", 1], segundos: ["T", 1], min: ["T", 60], minutos: ["T", 60], h: ["T", 3600], horas: ["T", 3600],
-        dia: ["T", 86400], dias: ["T", 86400], semana: ["T", 604800], semanas: ["T", 604800],
-        kmh: ["S", 1 / 3.6], "km/h": ["S", 1 / 3.6], mph: ["S", 0.44704], "m/s": ["S", 1],
-        c: ["C", 0], "°c": ["C", 0], celsius: ["C", 0], f: ["C", 1], "°f": ["C", 1], fahrenheit: ["C", 1], k: ["C", 2], kelvin: ["C", 2]
-    })
-    // «1.500» son mil quinientos y «1,5» uno y medio, igual que en las cuentas
-    function num(t) { return parseFloat(t.replace(/^(-?[1-9]\d{0,2})((?:\.\d{3})+)(?=,|$)/, (m, a, b) => a + b.replace(/\./g, "")).replace(",", ".")) }
+    function num(t) { return Medidas.num(t) }
     function fmt(v) {
         // un resultado muy chico se leía «0»
         if (v !== 0 && Math.abs(v) < 0.001) return String(+v.toPrecision(4)).replace(".", ",")
         return (Math.round(v * 1e4) / 1e4).toLocaleString(Qt.locale("es_CL"), "f", 4).replace(/,?0+$/, "")
     }
-    readonly property string conversion: {
-        const m = norm(query).match(/^(-?[\d.,]+)\s*([a-z°\/]+)\s+(?:a|en|to|->)\s+([a-z°\/]+)$/)
-        if (!m) return ""
-        const a = units[m[2]], b = units[m[3]], n = num(m[1])
-        if (!a || !b || a[0] !== b[0] || isNaN(n)) return ""
-        let v
-        if (a[0] === "C") {
-            const c = a[1] === 0 ? n : a[1] === 1 ? (n - 32) * 5 / 9 : n - 273.15
-            v = b[1] === 0 ? c : b[1] === 1 ? c * 9 / 5 + 32 : c + 273.15
-        } else v = n * a[1] / b[1]
-        const pretty = { c: "°C", celsius: "°C", "°c": "°C", f: "°F", fahrenheit: "°F", "°f": "°F", k: "K", kelvin: "K", kmh: "km/h" }
-        return fmt(v) + " " + (pretty[m[3]] || m[3])
-    }
+    readonly property string conversion: { const r = Medidas.convert(norm(query)); return r ? fmt(r.v) + " " + r.unit : "" }
     // porcentajes: «15% de 89900», «20 % of 50»
     readonly property string percent: {
         const m = norm(query).match(/^(-?[\d.,]+)\s*%\s*(?:de|of|del)\s*(-?[\d.,]+)$/)
@@ -204,8 +179,8 @@ OverlayWindow {
         { name: "Administrador de tareas", where: "Mission Center", icon: "utilities-system-monitor-symbolic", k: "tareas procesos memoria cpu monitor taskmgr task manager", run: sh("missioncenter") },
         { name: "Quitar programas", where: "Anura Store › Instaladas", icon: "user-trash-symbolic", k: "agregar quitar programas desinstalar eliminar aplicaciones caracteristicas uninstall", run: () => Overlays.app("store", "instaladas") },
         { name: "Buscar actualizaciones", where: "Anura Store › Actualizaciones", icon: "software-update-available-symbolic", k: "actualizar actualizaciones sistema windows update", run: () => Overlays.app("store", "actualizaciones") },
-        { name: "Puntos de restauración", where: "Personalizar › Salud del sistema", icon: "document-revert-symbolic", k: "restaurar sistema punto restauracion volver atras anterior instantanea deshacer", run: () => Overlays.app("personalizar", "salud") },
-        { name: "Salud del sistema", where: "Personalizar › Salud del sistema", icon: "dialog-information-symbolic", k: "solucionar problemas diagnostico reparar administrador dispositivos drivers controladores", run: () => Overlays.app("personalizar", "salud") }
+        { name: "Puntos de restauración", where: "Personalizar › Salud", icon: "document-revert-symbolic", k: "restaurar sistema punto restauracion volver atras anterior instantanea deshacer", run: () => Overlays.app("personalizar", "salud") },
+        { name: "Salud del sistema", where: "Personalizar › Salud", icon: "dialog-information-symbolic", k: "solucionar problemas diagnostico reparar administrador dispositivos drivers controladores", run: () => Overlays.app("personalizar", "salud") }
     ].concat(activities.map(x => ({ name: "Actividad: " + x.nombre, where: x.apps.map(p => p.nombre).join(", "), icon: "view-app-grid-symbolic", k: "actividad abrir " + x.nombre + " " + norm(x.nombre),
         run: () => Notifs.run(["anura-actividad", "abrir", x.nombre], null, ["No se pudo abrir «" + x.nombre + "»", "Inténtalo de nuevo", "dialog-warning-symbolic"]) })))
      .map(a => Object.assign(a, { action: true, id: "accion:" + a.name }))

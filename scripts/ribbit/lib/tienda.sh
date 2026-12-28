@@ -174,7 +174,8 @@ _tienda_accion() {  # instalar|desinstalar <origen> <id> [--progreso]
         command -v flatpak >/dev/null || ribbit_paso_die "Flatpak no está instalado."
         if [[ $accion == instalar ]]; then
             flatpak remotes --system --columns=name 2>/dev/null | grep -qx flathub ||
-                flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo >&2
+                flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo >&2 ||
+                ribbit_paso_die "No se pudo conectar con Flathub. Revisa tu conexión e inténtalo de nuevo."
             ribbit_paso descargar "Descargando $id"
             ribbit_run flatpak install --system -y "${callado[@]}" --no-deploy flathub "$id" ||
                 ribbit_paso_die "No se pudo descargar $id de Flathub."
