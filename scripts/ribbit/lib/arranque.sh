@@ -16,12 +16,12 @@ _arr_mio=/boot/grub/themes/anura-mio
 _arr_espera_actual() { sed -nE 's/^GRUB_TIMEOUT="?([0-9]+)"?.*/\1/p' "$_arr_grub" 2>/dev/null | tail -1; }
 
 _arr_leer() {
-    fondo=original acento='#3B82F6' tty=anura letra=normal espera=$(_arr_espera_actual)
+    fondo=original acento='#3B82F6' tty=anura letra=normal espera_fabrica='' espera=$(_arr_espera_actual)
     espera=${espera:-5}
     local k v
     [[ -r $_arr_conf ]] || return 0
     while IFS='=' read -r k v; do
-        case $k in fondo | acento | tty | letra) printf -v "$k" %s "$v" ;; esac
+        case $k in fondo | acento | tty | letra | espera_fabrica) printf -v "$k" %s "$v" ;; esac
     done <"$_arr_conf"
 }
 
@@ -33,10 +33,10 @@ _arr_poner() {
 _arr_fin() { if ((RIBBIT_PROGRESO)); then ribbit_tsv fin ok "$1"; else ribbit_say ok "$1"; fi; }
 
 cmd_arranque() {
-    local fondo acento espera tty letra a pedido=() restaurar=0
+    local fondo acento espera espera_fabrica tty letra a pedido=() restaurar=0
     _arr_leer
     if (($# == 0)); then
-        printf '%s=%s\n' fondo "$fondo" acento "$acento" espera "$espera" tty "$tty" letra "$letra"
+        printf '%s=%s\n' fondo "$fondo" acento "$acento" espera "$espera" tty "$tty" letra "$letra" espera_fabrica "$espera_fabrica"
         return
     fi
     for a in "$@"; do
@@ -45,7 +45,7 @@ cmd_arranque() {
             restaurar) restaurar=1 ;;
             fondo=original | fondo=/*) fondo=${a#*=}; pedido+=(grub) ;;
             acento=\#[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]) acento=${a#*=}; pedido+=(grub) ;;
-            espera=[1-9] | espera=[1-5][0-9] | espera=60) espera=${a#*=}; pedido+=(grub) ;;
+            espera=[1-9] | espera=[1-5][0-9] | espera=60) [[ -n $espera_fabrica ]] || espera_fabrica=$espera; espera=${a#*=}; pedido+=(grub) ;;
             tty=anura | tty=ambar | tty=fosforo | tty=clasico) tty=${a#*=}; pedido+=(tty) ;;
             letra=normal | letra=mediana | letra=grande) letra=${a#*=}; pedido+=(tty) ;;
             *) ribbit_paso_die "No entiendo «$a». Mira: ribbit help" ;;
@@ -53,6 +53,7 @@ cmd_arranque() {
     done
     if ((restaurar)); then
         fondo=original acento='#3B82F6' tty=anura letra=normal pedido=(grub tty)
+        espera=${espera_fabrica:-$espera}      # el instalador pone 2 o 5 s, según haya otro sistema
     fi
     ribbit_is_live && ribbit_paso_die "No disponible en la sesión en vivo: instala AnuraOS para usarlo."
     [[ $fondo == *$'\n'* ]] && ribbit_paso_die "Ese nombre de archivo no se puede usar."
@@ -86,8 +87,8 @@ cmd_arranque() {
     fi
 
     mkdir -p "${_arr_conf%/*}"
-    printf '# Lo escribe «ribbit arranque» (Personalizar › Arranque)\nfondo=%s\nacento=%s\ntty=%s\nletra=%s\n' \
-        "$fondo" "$acento" "$tty" "$letra" >"$_arr_conf"
+    printf '# Lo escribe «ribbit arranque» (Personalizar › Arranque)\nfondo=%s\nacento=%s\ntty=%s\nletra=%s\nespera_fabrica=%s\n' \
+        "$fondo" "$acento" "$tty" "$letra" "$espera_fabrica" >"$_arr_conf"
     chmod 644 "$_arr_conf"
 
     if [[ " ${pedido[*]} " == *" tty "* ]]; then

@@ -340,7 +340,7 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     Txt { font.family: win.ff; width: implicitWidth; text: Weather.temp || "—"; font.pixelSize: Theme.titleSize + 10; font.weight: Font.DemiBold; style: win.noBg ? Text.Raised : Text.Normal; styleColor: Qt.rgba(0, 0, 0, 0.45) }
                     Txt { font.family: win.ff; width: implicitWidth; visible: win.o("place", true); text: Weather.place; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; style: win.noBg ? Text.Raised : Text.Normal; styleColor: Qt.rgba(0, 0, 0, 0.45) }
-                    Txt { font.family: win.ff; width: implicitWidth; visible: win.o("feels", true) && Weather.feels !== ""; text: "Sensación " + Weather.feels + (Weather.sunrise ? " · sol " + Weather.sunrise + "–" + Weather.sunset : ""); color: Theme.textSecondary; font.pixelSize: Theme.labelSize; style: win.noBg ? Text.Raised : Text.Normal; styleColor: Qt.rgba(0, 0, 0, 0.45) }
+                    Txt { font.family: win.ff; width: implicitWidth; visible: win.o("feels", true) && Weather.feels !== ""; text: "Sensación " + Weather.feels + (Weather.sunrise ? " · sol " + Clock.text24(Weather.sunrise) + "–" + Clock.text24(Weather.sunset) : ""); color: Theme.textSecondary; font.pixelSize: Theme.labelSize; style: win.noBg ? Text.Raised : Text.Normal; styleColor: Qt.rgba(0, 0, 0, 0.45) }
                 }
             }
             // próximas horas (opción del widget)

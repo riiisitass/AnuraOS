@@ -16,6 +16,7 @@ Scope {
     readonly property var top: Hyprland.activeToplevel
     property var geo: null          // [x, y, w, h]
     property string key: ""
+    property double moved: 0        // último cambio de tamaño o de ventana
     property var seen: ({})         // cuándo se vio activa cada ventana por primera vez
 
     function check() {
@@ -26,15 +27,17 @@ Scope {
         const now = Date.now()
         if (!win.seen[o.address]) win.seen[o.address] = now
         if (sameWin && k !== win.key && now - win.seen[o.address] > 3000) { win.geo = [o.at[0], o.at[1], o.size[0], o.size[1]]; hide.restart() }
+        if (k !== win.key) win.moved = now
         win.key = k
     }
     Timer {
-        // rápido si la ventana activa flota; lento si no (para enterarse de que ahora flota)
-        interval: (win.top?.lastIpcObject?.floating ?? false) ? 200 : 1500
+        // rápido solo mientras cambia: aquí todas las ventanas flotan, y se consultaban 5 veces por segundo sin parar
+        property bool fast: false
+        interval: fast ? 200 : 800
         repeat: true
         // en pantalla completa o en Modo Juego no hace falta (y ahorra CPU al jugar)
         running: win.top !== null && !SystemStatus.gameMode && !(win.top?.lastIpcObject?.fullscreen ?? false)
-        onTriggered: { Hyprland.refreshToplevels(); win.check() }
+        onTriggered: { Hyprland.refreshToplevels(); win.check(); fast = Date.now() - win.moved < 4000 }
     }
     Timer { id: hide; interval: 1200 }
 

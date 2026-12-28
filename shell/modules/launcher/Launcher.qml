@@ -103,7 +103,7 @@ OverlayWindow {
         if (conversion) return conversion
         if (percent) return percent
         // «1.500 + 300»: el punto separa miles, igual que en el resultado
-        let t = query.replace(/^=\s*/, "").replace(/(^|[^\d.,])([1-9]\d{0,2}(?:\.\d{3})+)(?![\d.])/g, (m, a, n) => a + n.replace(/\./g, "")).replace(/,/g, ".").replace(/x/gi, "*").replace(/\^/g, "**")
+        let t = query.replace(/^=\s*/, "").replace(/(^|[^\d.,])([1-9]\d{0,2}(?:\.\d{3})+)(?![\d.])/g, (m, a, n) => a + n.replace(/\./g, "")).replace(/,/g, ".").replace(/[x×]/gi, "*").replace(/÷/g, "/").replace(/\^/g, "**")
         if (!t || !/^[\d\s.+\-*/%()]+$/.test(t) || !/\d/.test(t) || (!query.startsWith("=") && !/[+\-*/%^]/.test(t.slice(1)))) return ""
         try {
             const v = Function('"use strict"; return (' + t + ')')()
@@ -121,7 +121,7 @@ OverlayWindow {
     readonly property var actions: [
         { name: "Apagar", icon: "system-shutdown-symbolic", k: "apagar shutdown power", run: () => Overlays.open("session") },
         { name: "Reiniciar", icon: "system-reboot-symbolic", k: "reiniciar reboot restart", run: () => Overlays.open("session") },
-        { name: "Suspender", icon: "media-playback-pause-symbolic", k: "suspender dormir sleep", run: sh("systemctl suspend") },
+        { name: "Suspender", icon: "media-playback-pause-symbolic", k: "suspender dormir sleep", run: () => StoreTask.suspend() },
         { name: "Bloquear pantalla", icon: "system-lock-screen-symbolic", k: "bloquear lock", run: sh("exec anura-bloquear") },
         { name: "Cerrar sesión", icon: "system-log-out-symbolic", k: "cerrar sesion salir logout", run: () => Overlays.open("session") },
         { name: "Wi-Fi y red", where: "Panel de red", icon: "network-wireless-symbolic", k: "wifi red internet conexion ethernet", run: () => Overlays.open("network") },
@@ -151,7 +151,7 @@ OverlayWindow {
         { name: "Modo oscuro", where: "Personalizar › Fondo y colores", icon: "preferences-system-symbolic", k: "oscuro claro tema", run: () => Overlays.app("personalizar", "fondo") },
         { name: "Colores del fondo", where: "Personalizar › Fondo y colores", icon: "preferences-system-symbolic", k: "acento color fondo", run: () => Overlays.app("personalizar", "fondo") },
         { name: "Modo Ligero", where: "Personalizar › Estilos", icon: "preferences-system-symbolic", k: "ligero rendimiento blur sombras rapido", run: () => Overlays.app("personalizar", "estilos") },
-        { name: "Desenfoque de ventanas, islas y dock", where: "Personalizar › Estilos", icon: "preferences-system-symbolic", k: "desenfoque blur vidrio transparencia", run: () => Overlays.app("personalizar", "estilos") },
+        { name: "Blur de ventanas, islas y dock", where: "Personalizar › Estilos", icon: "preferences-system-symbolic", k: "desenfoque blur vidrio transparencia", run: () => Overlays.app("personalizar", "estilos") },
         { name: "Atenuar ventanas inactivas", where: "Personalizar › Ventanas", icon: "preferences-system-symbolic", k: "atenuar oscurecer inactivas", run: () => Overlays.app("personalizar", "ventanas") },
         { name: "Botones de ventana a la derecha", where: "Personalizar › Ventanas", icon: "preferences-system-symbolic", k: "botones cerrar minimizar derecha izquierda", run: () => Overlays.app("personalizar", "ventanas") },
         { name: "Ventanas en mosaico", where: "Personalizar › Ventanas", icon: "preferences-system-symbolic", k: "mosaico tiling acomodar cuadricula", run: () => Overlays.app("personalizar", "ventanas") },
@@ -171,20 +171,20 @@ OverlayWindow {
         { name: "Silencio nocturno", where: "Personalizar › Notificaciones", icon: "preferences-system-symbolic", k: "silencio noche notificaciones", run: () => Overlays.app("personalizar", "notificaciones") },
         { name: "Modo juego", where: "Personalizar › Modos", icon: "preferences-system-symbolic", k: "juego gaming rendimiento mangohud", run: () => Overlays.app("personalizar", "modos") },
         { name: "Modo avión", where: "Centro de control", icon: "airplane-mode-symbolic", k: "avion vuelo radios apagar wifi bluetooth airplane", run: () => SystemStatus.setAirplane(!SystemStatus.airplane) },
-        { name: "Micrófono sin ruido", where: "Panel de sonido › Entradas", icon: "audio-input-microphone-symbolic", k: "ruido microfono filtro eco llamadas discord noise", run: () => SystemStatus.setNoiseSuppress(!SystemStatus.noiseSuppress) },
+        { name: "Micrófono sin ruido", where: "Panel de sonido", icon: "audio-input-microphone-symbolic", k: "ruido microfono filtro eco llamadas discord noise", run: () => SystemStatus.setNoiseSuppress(!SystemStatus.noiseSuppress) },
         { name: "Escalado FSR y Proton en Wayland", where: "Personalizar › Modos", icon: "preferences-system-symbolic", k: "fsr escalado proton wine wayland juegos windows", run: () => Overlays.app("personalizar", "modos") },
         { name: "Rendimiento extremo", where: "Personalizar › Modos", icon: "preferences-system-symbolic", k: "mitigaciones spectre meltdown rendimiento extremo cpu", run: () => Overlays.app("personalizar", "modos") },
         { name: "Compatibilidad de juegos", where: "Personalizar › Juegos", icon: "applications-games-symbolic", k: "funciona juego compatible compatibilidad antitrampas anticheat protondb linux valorant fortnite roblox", run: () => Overlays.app("personalizar", "juegos") },
         { name: "Ajustes de juegos", where: "Personalizar › Juegos", icon: "applications-games-symbolic", k: "juegos steam proton protondb mangohud gamescope fps hdr fsr shaders no abre antitrampas anticheat", run: () => Overlays.app("personalizar", "juegos") },
         { name: "Resumen de partida", where: "Personalizar › Juegos", icon: "input-gaming-symbolic", k: "resumen partida fps tirones temperatura rendimiento juego ultimas", run: () => Overlays.app("personalizar", "juegos") },
-        { name: "DNS", where: "Personalizar › Sistema", icon: "preferences-system-symbolic", k: "dns cloudflare google quad9 adguard anuncios bloquear internet lento", run: () => Overlays.app("personalizar", "red") },
-        { name: "Límite de carga de la batería", where: "Personalizar › Sistema", icon: "preferences-system-symbolic", k: "bateria carga limite 80 cuidar", run: () => Overlays.app("personalizar", "red") },
+        { name: "Servidor DNS", where: "Personalizar › Internet", icon: "preferences-system-symbolic", k: "dns cloudflare google quad9 adguard anuncios bloquear internet lento", run: () => Overlays.app("personalizar", "red") },
+        { name: "Límite de carga de la batería", where: "Personalizar › Internet y batería", icon: "preferences-system-symbolic", k: "bateria carga limite 80 cuidar", run: () => Overlays.app("personalizar", "red") },
         { name: "Sonidos del sistema", where: "Personalizar › Sonidos", icon: "preferences-system-symbolic", k: "sonidos efectos silencio", run: () => Overlays.app("personalizar", "sonidos") },
         { name: "Velocidad del puntero", where: "Personalizar › Mouse y teclado", icon: "preferences-system-symbolic", k: "puntero mouse velocidad sensibilidad", run: () => Overlays.app("personalizar", "raton") },
         { name: "Desplazamiento natural", where: "Personalizar › Mouse y teclado", icon: "preferences-system-symbolic", k: "desplazamiento natural scroll rueda", run: () => Overlays.app("personalizar", "raton") },
         { name: "Tocar para hacer clic", where: "Personalizar › Mouse y teclado", icon: "preferences-system-symbolic", k: "touchpad tocar clic", run: () => Overlays.app("personalizar", "raton") },
         { name: "Distribución del teclado", where: "Personalizar › Mouse y teclado", icon: "preferences-system-symbolic", k: "teclado idioma distribucion layout", run: () => Overlays.app("personalizar", "raton") },
-        { name: "Accesibilidad", where: "Personalizar › Pantalla", icon: "preferences-desktop-accessibility-symbolic", k: "lupa contraste letra grande ver mejor movimiento animaciones puntero", run: () => Overlays.app("personalizar", "acceso") },
+        { name: "Accesibilidad", where: "Personalizar › Accesibilidad", icon: "preferences-desktop-accessibility-symbolic", k: "lupa contraste letra grande ver mejor movimiento animaciones puntero", run: () => Overlays.app("personalizar", "acceso") },
         { name: "Tamaño de todo", where: "Personalizar › Pantalla", icon: "preferences-system-symbolic", k: "escala tamano zoom grande texto", run: () => Overlays.app("personalizar", "pantalla") },
         { name: "Luz nocturna automática", where: "Personalizar › Pantalla", icon: "preferences-system-symbolic", k: "luz nocturna automatica horario", run: () => Overlays.app("personalizar", "pantalla") },
         { name: "Cambiar atajos de teclado", where: "Personalizar › Atajos", icon: "preferences-system-symbolic", k: "atajos cambiar crear nuevo teclado shortcut", run: () => Overlays.app("personalizar", "atajos") },
@@ -230,12 +230,14 @@ OverlayWindow {
         if (finder.running) return
         finder.asked = query; finder.running = true
     }
+    // «cancion» encuentra «canción», y los corchetes o asteriscos de un nombre se buscan tal cual
+    function globOf(t) { return norm(t).replace(/[\[\]*?\\]/g, "\\$&").replace(/[aeioun]/g, c => ({ a: "[aáàäâã]", e: "[eéèëê]", i: "[iíìïî]", o: "[oóòöôõ]", u: "[uúùüû]", n: "[nñ]" })[c]) }
     onQueryChanged: fileSearch.restart()
     Process {
         id: finder
         property string asked: ""
         onExited: if (asked !== win.query) win.findFiles()
-        command: ["sh", "-c", 'timeout 2 find "$HOME" -maxdepth 4 \\( -path "$HOME/.*" -prune \\) -o -iname "*$1*" -printf "%y\\t%p\\n" 2>/dev/null | head -n 6', "buscar", finder.asked]
+        command: ["sh", "-c", 'timeout 2 find "$HOME" -maxdepth 4 \\( -path "$HOME/.*" -prune \\) -o -iname "*$1*" -printf "%y\\t%p\\n" 2>/dev/null | head -n 6', "buscar", globOf(finder.asked)]
         stdout: StdioCollector {
             onStreamFinished: if (finder.asked === win.query) win.fileHits = text.split("\n").filter(x => x.indexOf("\t") > 0).map(l => {
                 const dir = l[0] === "d", f = l.slice(l.indexOf("\t") + 1)
@@ -346,7 +348,7 @@ OverlayWindow {
         const hit = e => !q || norm(e.name).includes(q) || norm(AppNames.label(e)).includes(q) || wordHit(e.genericName, q) || wordHit(e.comment, q)
                          || (e.keywords || []).some(k => wordHit(k, q))
         const pool = (askMode || calc) ? allApps : allApps.filter(hit)
-        if (c.frequent) return pool.filter(e => uses(e) > 0).length
+        if (c.frequent) return Math.min(24, pool.filter(e => uses(e) > 0).length)      // la lista muestra 24
         if (c.groups) return q ? pool.length : groups.length   // buscando, «Grupos» muestra la lista de resultados
         if (!c.match || !c.match.length) return pool.length
         return pool.filter(e => (e.categories || []).some(x => c.match.includes(x))).length
@@ -828,7 +830,7 @@ OverlayWindow {
             Txt {
                 visible: win.calc !== ""
                 width: parent.width; horizontalAlignment: Text.AlignHCenter
-                text: win.query.replace(/^=\s*/, "").replace(/\s*[*x]\s*(?=[\d(])/gi, " × ").replace(/\s*\/\s*(?=[\d(])/g, " ÷ ").replace(/(\d|\))\s*([+-])\s*/g, "$1 $2 ").trim()
+                text: win.query.replace(/^=\s*/, "").replace(/\s*[*x×]\s*(?=[\d(])/gi, " × ").replace(/\s*\/\s*(?=[\d(])/g, " ÷ ").replace(/(\d|\))\s*([+-])\s*/g, "$1 $2 ").trim()
                 color: Theme.textSecondary
                 font.pixelSize: 18; font.features: { "tnum": 1 }
                 elide: Text.ElideLeft

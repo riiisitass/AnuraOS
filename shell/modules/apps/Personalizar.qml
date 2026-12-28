@@ -134,17 +134,17 @@ AppWindow {
         ["Color de acento", "fondo", "color acento azul tema"], ["Modo oscuro", "fondo", "oscuro claro noche dia tema"], ["Fondo de pantalla", "fondo", "wallpaper imagen foto video animado"],
         ["Animación al desbloquear", "fondo", "onda fusion bloqueo"], ["Efecto agua en el bloqueo", "fondo", "brisa agua lago"],
         ["Transparencia", "estilos", "cristal vidrio sutil solido translucido"], ["Blur", "estilos", "desenfoque difuminado borroso cristal vidrio"], ["Modo Ligero", "estilos", "rendimiento lento ram gpu blur"], ["Distribución de widgets", "estilos", "widgets"],
-        ["Nombre para mostrar", "perfil", "usuario nombre foto avatar"], ["Perfil de uso", "perfil", "trabajo juegos estudio"],
+        ["Nombre que se muestra en AnuraOS", "perfil", "usuario nombre foto avatar mostrar"], ["Uso principal del equipo", "perfil", "perfil de uso trabajo juegos estudio"],
         ["Redondeo de esquinas", "ventanas", "bordes redondas"], ["Botones de cerrar y minimizar", "ventanas", "derecha izquierda cerrar minimizar maximizar mac"], ["Ventanas sueltas o en mosaico", "ventanas", "tiling cuadricula"], ["Cerrar la terminal al terminar", "ventanas", "terminal comandos"],
         ["Reloj", "bloqueo", "hora letra tipografia fuente bloqueo"], ["Efecto profundidad", "bloqueo", "hora detras personaje anime fondo recorte"], ["Bloquear tras inactividad", "bloqueo", "suspender apagar pantalla tiempo contraseña"], ["Notificaciones en el bloqueo", "bloqueo", "avisos privacidad mensajes"],
         ["Hora en la barra", "barra", "reloj isla dinamica"], ["Abrir el menú Inicio con la esquina", "barra", "esquina activa hot corner lanzador"], ["Ocultar el dock siempre", "barra", "dock esconder"], ["Segundos en el reloj", "barra", "hora"], ["Reloj de 12 horas", "barra", "am pm hora 24"], ["Tamaño del dock", "barra", "grande chico iconos"], ["Porcentaje de batería", "barra", "bateria"], ["Aros de rendimiento", "barra", "cpu temperatura"],
         ["Abrir con la tecla Super", "inicio", "lanzador windows menu"], ["Preguntar a Ribbit con «?»", "inicio", "ia asistente"], ["Ribbit", "ribbit", "ia asistente microfono voz conversaciones historial baile musica dictado"],
         ["Ubicación de la papelera", "escritorio", "basura papelera en el escritorio dock ocultar"], ["Vaciar la papelera automáticamente", "escritorio", "borrar basura"], ["Actividades", "escritorio", "abrir apps juntas"],
-        ["Widgets", "widgets", "reloj clima musica calendario notas bateria juegos foto"], ["Ciudad del clima", "widgets", "tiempo pronostico ubicacion lugar"], ["Mesas de widgets", "widgets", "perfil guardar"], ["Diseño", "widgets", "tamaño letra fondo opacidad"],
-        ["No molestar", "notificaciones", "silencio avisos"], ["Silencio nocturno", "notificaciones", "avisos"], ["Actualizaciones disponibles", "notificaciones", "avisar aviso actualizacion actualizar"], ["Posición de las notificaciones", "notificaciones", "posicion lugar esquina centro notificaciones"], ["Duración de las notificaciones", "notificaciones", "tiempo segundos notificaciones"], ["Tu celular", "notificaciones", "telefono android iphone kde connect"],
-        ["Modos", "modos", "modo juego rendimiento ahorro bateria"], ["Juegos de Windows", "modos", "proton fsr mangohud fps steam"], ["DNS", "red", "internet anuncios adguard quad9 cloudflare privacidad lento paginas"], ["Límite de carga de la batería", "red", "bateria carga limite 80 cuidar pila"], ["Probar el teclado", "raton", "tecla no funciona falla teclas"], ["Probar el mouse", "raton", "boton no funciona clic falla rueda"],
-        ["Sonidos", "sonidos", "audio volumen aviso temporizador captura usb papelera"], ["Velocidad del puntero", "raton", "mouse raton cursor sensibilidad"], ["Lupa", "acceso", "zoom agrandar acercar ver mejor accesibilidad"], ["Más contraste", "acceso", "ver mejor leer accesibilidad bordes texto"], ["Menos movimiento", "acceso", "animaciones quitar mareo accesibilidad"], ["Letra de las apps", "acceso", "texto grande fuente tamaño leer accesibilidad"], ["Tamaño del puntero", "raton", "cursor flecha grande chico ver mejor accesibilidad mouse raton"], ["Velocidad de la rueda", "raton", "scroll desplazamiento mouse raton"], ["Mouse para zurdos", "raton", "zurdo izquierda botones invertir clic mano"], ["Pausar al escribir", "raton", "touchpad palma puntero salta solo"], ["Idioma del teclado", "raton", "distribucion ñ español latino ingles teclas"], ["Segunda tecla Windows", "raton", "super otra windows mala rota no funciona bloq mayus menu cambiar tecla"], ["Sin aceleración del mouse", "raton", "1:1 aceleracion precision puntero gamer raw input"], ["Controles", "juegos", "control joystick gamepad xbox dualsense playstation bateria"], ["Modo Consola", "juegos", "big picture steam tele tv sofa mando"], ["Desplazamiento natural", "raton", "touchpad rueda desplazamiento scroll dedos"], ["Invertir la rueda del mouse", "raton", "scroll desplazamiento natural"], ["Repetición de teclas", "raton", "teclado"],
-        ["Atajos de teclado", "atajos", "teclas combinaciones"], ["Según el sol", "modos", "amanecer atardecer automatico oscuro luz nocturna horario"], ["Nuevo atajo", "atajos", "teclas"], ["Pantalla", "pantalla", "escala tamaño brillo resolucion"], ["Luz nocturna", "pantalla", "calida noche"], ["Monitores", "pantalla", "hz resolucion segunda pantalla"],
+        ["Widgets", "widgets", "reloj clima musica calendario notas bateria juegos foto"], ["Ciudad del clima", "widgets", "tiempo pronostico ubicacion lugar"], ["Conjuntos de widgets", "widgets", "mesas perfil guardar"], ["Diseño", "widgets", "tamaño letra fondo opacidad"],
+        ["No molestar", "notificaciones", "silencio avisos"], ["Silencio nocturno", "notificaciones", "avisos"], ["Actualizaciones disponibles", "notificaciones", "avisar aviso actualizacion actualizar"], ["Posición de las notificaciones", "notificaciones", "posicion lugar esquina centro notificaciones", "Posición en pantalla"], ["Duración de las notificaciones", "notificaciones", "tiempo segundos notificaciones", "Duración en pantalla"], ["Tu celular", "notificaciones", "telefono android iphone kde connect"],
+        ["Modos", "modos", "modo juego rendimiento ahorro bateria"], ["Juegos de Windows", "modos", "proton fsr mangohud fps steam"], ["Servidor DNS", "red", "internet anuncios adguard quad9 cloudflare privacidad lento paginas"], ["Límite de carga de la batería", "red", "bateria carga limite 80 cuidar pila"], ["Probar el teclado", "raton", "tecla no funciona falla teclas", "Escribe aquí para probar el teclado"], ["Probar el mouse", "raton", "boton no funciona clic falla rueda", "Prueba del mouse"],
+        ["Sonidos", "sonidos", "audio volumen aviso temporizador captura usb papelera"], ["Velocidad del puntero", "raton", "mouse raton cursor sensibilidad"], ["Lupa", "acceso", "zoom agrandar acercar ver mejor accesibilidad"], ["Más contraste", "acceso", "ver mejor leer accesibilidad bordes texto", "Contraste"], ["Menos movimiento", "acceso", "animaciones quitar mareo accesibilidad"], ["Letra de las apps", "acceso", "texto grande fuente tamaño leer accesibilidad"], ["Tamaño del puntero", "raton", "cursor flecha grande chico ver mejor accesibilidad mouse raton"], ["Velocidad de la rueda", "raton", "scroll desplazamiento mouse raton"], ["Mouse para zurdos", "raton", "zurdo izquierda botones invertir clic mano", "Botón principal"], ["Pausar al escribir", "raton", "touchpad palma puntero salta solo"], ["Idioma del teclado", "raton", "distribucion ñ español latino ingles teclas"], ["Segunda tecla Windows", "raton", "super otra windows mala rota no funciona bloq mayus menu cambiar tecla"], ["Sin aceleración del mouse", "raton", "1:1 aceleracion precision puntero gamer raw input"], ["Controles", "juegos", "control joystick gamepad xbox dualsense playstation bateria"], ["Modo Consola", "juegos", "big picture steam tele tv sofa mando"], ["Desplazamiento natural", "raton", "touchpad rueda desplazamiento scroll dedos"], ["Invertir la rueda del mouse", "raton", "scroll desplazamiento natural"], ["Repetición de teclas", "raton", "teclado"],
+        ["Atajos de teclado", "atajos", "teclas combinaciones"], ["Según el sol", "modos", "amanecer atardecer automatico oscuro luz nocturna horario"], ["Nuevo atajo", "atajos", "teclas"], ["Pantalla", "pantalla", "escala tamaño brillo resolucion"], ["Luz nocturna", "pantalla", "calida noche"], ["Varios monitores", "pantalla", "monitores hz resolucion segunda pantalla"],
         ["Juegos", "juegos", "steam proton gamescope"], ["Compatibilidad de juegos", "juegos", "compatible compatibilidad antitrampas protondb valorant fortnite roblox"], ["Salud del sistema", "salud", "errores diagnostico"], ["Reparar", "salud", "limpiar espacio arranque restaurar"], ["Transferir AnuraOS a otro equipo", "salud", "respaldo exportar backup"],
         ["Desde Windows", "windows", "traer importar copiar archivos carpetas documentos fotos favoritos marcadores chrome edge migrar"],
         ["Menú de arranque", "arranque", "grub inicio encender fondo color espera segundos windows"], ["Terminal de texto", "arranque", "tty consola colores letra fuente"],
@@ -160,7 +160,7 @@ AppWindow {
     }
     function jump(e) {
         page = e[1]; query = ""
-        jumpTo.title = e[0]; jumpTo.restart()
+        jumpTo.title = e[3] ?? e[0]; jumpTo.restart()      // e[3]: cómo se llama en la página, si es distinto
     }
     // espera a que la página nueva tome su alto y baja hasta el ajuste
     Timer {
@@ -2460,8 +2460,8 @@ AppWindow {
                     onToggled: on => Prefs.set("replay", on)
                 }
                 Label { text: "De noche" }
-                ToggleRow { icon: "alarm-symbolic"; title: "Luz nocturna automática"; sub: Sun.times ? "Se activa al anochecer y se desactiva al amanecer" : "Se activa a las 20:00 y se desactiva a las 7:00"; checked: Prefs.autoNightLight; onToggled: on => Prefs.set("autoNightLight", on) }
-                ToggleRow { icon: "weather-clear-night-symbolic"; title: "Modo oscuro automático"; sub: Sun.times ? "Oscuro al anochecer y claro al amanecer" : "Oscuro a las 19:00 y claro a las 7:00"; checked: Prefs.autoDark; onToggled: on => Prefs.set("autoDark", on) }
+                ToggleRow { icon: "alarm-symbolic"; title: "Luz nocturna automática"; sub: Sun.times ? "Se activa al anochecer y se desactiva al amanecer" : "Se activa a las " + Clock.text24("20:00") + " y se desactiva a las " + Clock.text24("7:00"); checked: Prefs.autoNightLight; onToggled: on => Prefs.set("autoNightLight", on) }
+                ToggleRow { icon: "weather-clear-night-symbolic"; title: "Modo oscuro automático"; sub: Sun.times ? "Oscuro al anochecer y claro al amanecer" : "Oscuro a las " + Clock.text24("19:00") + " y claro a las " + Clock.text24("7:00"); checked: Prefs.autoDark; onToggled: on => Prefs.set("autoDark", on) }
                 ToggleRow { icon: "weather-clear-symbolic"; visible: Prefs.autoDark || Prefs.autoNightLight; title: "Según el sol"; sub: Sun.label ? "Hoy " + Sun.label : "Usa el horario de amanecer y atardecer de tu ubicación aproximada"; checked: Prefs.sunSchedule; onToggled: on => Prefs.set("sunSchedule", on) }
 
                 // ── Juegos de Windows (Proton y Wine): variables que leen al abrirse ──
@@ -2775,7 +2775,7 @@ AppWindow {
                         ToggleRow { title: "Luz nocturna"; sub: "Reduce la luz azul para descansar la vista"; checked: SystemStatus.nightLight; onToggled: on => SystemStatus.setNightLight(on) }
                         SliderRow { visible: SystemStatus.nightLight || Prefs.autoNightLight; title: "Calidez"; minLabel: "Suave"; maxLabel: "Fuerte"
                                     value: 5500 - Prefs.nightTemp; from: 0; to: 3000; onMoved: v => Prefs.set("nightTemp", 5500 - Math.round(v / 100) * 100) }
-                        ToggleRow { title: "Luz nocturna automática"; sub: Sun.times ? "Se activa al anochecer y se desactiva al amanecer" : "Se activa a las 20:00 y se desactiva a las 7:00"; checked: Prefs.autoNightLight; onToggled: on => Prefs.set("autoNightLight", on) }
+                        ToggleRow { title: "Luz nocturna automática"; sub: Sun.times ? "Se activa al anochecer y se desactiva al amanecer" : "Se activa a las " + Clock.text24("20:00") + " y se desactiva a las " + Clock.text24("7:00"); checked: Prefs.autoNightLight; onToggled: on => Prefs.set("autoNightLight", on) }
                         ToggleRow { visible: Prefs.autoDark || Prefs.autoNightLight; title: "Según el sol"; sub: Sun.label ? "Hoy " + Sun.label : "Usa el horario de amanecer y atardecer de tu ubicación aproximada"; checked: Prefs.sunSchedule; onToggled: on => Prefs.set("sunSchedule", on) }
 
                     }
@@ -2903,7 +2903,7 @@ AppWindow {
                 SliderRow { title: "Velocidad de la rueda"; minLabel: "Lenta"; maxLabel: "Rápida"; value: Prefs.wheelSpeed; from: 0.5; to: 3
                             shown: Prefs.wheelSpeed === 1 ? "Normal" : "× " + Prefs.wheelSpeed.toFixed(2).replace(".", ",").replace(/,?0+$/, ""); onMoved: v => Prefs.set("wheelSpeed", Math.round(v * 4) / 4) }
                 ToggleRow { title: "Sin aceleración del mouse"; sub: "El puntero sigue con exactitud el movimiento de la mano. Se activa en Modo Juego"; checked: Prefs.mouseFlat; onToggled: on => Prefs.set("mouseFlat", on) }
-                ToggleRow { title: "Invertir la rueda del mouse"; sub: "Desactivado. Usa el comportamiento predeterminado"; checked: Prefs.naturalScroll; onToggled: on => Prefs.set("naturalScroll", on) }
+                ToggleRow { title: "Invertir la rueda del mouse"; sub: "Cambia el sentido en que se desplaza el contenido"; checked: Prefs.naturalScroll; onToggled: on => Prefs.set("naturalScroll", on) }
                 Label { text: "Tamaño del puntero" }
                 PointerSizes {}
                 Label { text: "Touchpad" }
@@ -2956,7 +2956,7 @@ AppWindow {
                 Txt { visible: Prefs.superAlt !== ""; width: parent.width; color: Theme.textSecondary; font.pixelSize: Theme.labelSize + 1; wrapMode: Text.WordWrap
                       text: Prefs.superAlt === "caps" ? "Bloq Mayús ahora funciona como la tecla Windows. Para escribir en mayúsculas, mantén presionada la tecla Mayús." : "La tecla Menú ahora funciona como la tecla Windows." }
                 SliderRow { title: "Repetición de teclas"; minLabel: "Lenta"; maxLabel: "Rápida"; value: Prefs.repeatRate; from: 10; to: 50; shown: Math.round(Prefs.repeatRate) + " por seg."; onMoved: v => Prefs.set("repeatRate", Math.round(v)) }
-                SliderRow { title: "Retraso de repetición"; minLabel: "Corta"; maxLabel: "Larga"; value: Prefs.repeatDelay; from: 200; to: 1000; shown: (Prefs.repeatDelay / 1000).toFixed(2).replace(".", ",") + " s"; onMoved: v => Prefs.set("repeatDelay", Math.round(v / 50) * 50) }
+                SliderRow { title: "Retraso de repetición"; minLabel: "Corto"; maxLabel: "Largo"; value: Prefs.repeatDelay; from: 200; to: 1000; shown: (Prefs.repeatDelay / 1000).toFixed(2).replace(".", ",") + " s"; onMoved: v => Prefs.set("repeatDelay", Math.round(v / 50) * 50) }
             }
 
             // ════ Atajos de teclado ════
@@ -3430,7 +3430,7 @@ AppWindow {
                 Process { running: win.page === "juegos"; command: ["anura-dgpu-run", "--hay"]; onExited: code => juegos.hybrid = code === 0 }
                 Connections {
                     target: win
-                    function onPageChanged() { if (win.page === "juegos") steamState.running = true; if (win.page === "juegos" && !juegos.loaded) { listProc.running = true; otherProc.running = true } }
+                    function onPageChanged() { if (win.page === "juegos") steamState.running = true; if (win.page === "juegos") { listProc.running = true; otherProc.running = true } }
                 }
                 Process {
                     id: listProc
@@ -4008,7 +4008,7 @@ AppWindow {
                 // «2026-12-26 18:40» → «Hoy a las 18:40»
                 function human(t) {
                     if (!t) return "Iniciaste desde este punto. Restáuralo para conservarlo"
-                    const d = new Date(t.replace(" ", "T")), h = t.slice(11, 16), day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()
+                    const d = new Date(t.replace(" ", "T")), h = Clock.hm(d), day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()
                     const n = Math.round((day(new Date()) - day(d)) / 86400000)
                     return (n === 0 ? "Hoy" : n === 1 ? "Ayer" : d.toLocaleDateString(Qt.locale("es_ES"), "d 'de' MMMM")) + " a las " + h
                 }
@@ -4074,7 +4074,7 @@ AppWindow {
                         Txt {
                             width: parent.width; font.pixelSize: Theme.bodySize + 4; font.weight: Font.DemiBold
                             text: docProc.running && !salud.checks.length ? "Comprobando el equipo…"
-                                : salud.nErr ? (salud.nErr === 1 ? "Se encontró 1 problema" : "Hay " + salud.nErr + " cosas por arreglar")
+                                : salud.nErr ? (salud.nErr === 1 ? "Se encontró 1 problema" : "Se encontraron " + salud.nErr + " problemas")
                                 : salud.nWarn ? (salud.nWarn === 1 ? "Sin problemas · 1 aviso" : "Sin problemas · " + salud.nWarn + " avisos")
                                 : "Todo en orden"
                         }
@@ -4564,7 +4564,8 @@ AppWindow {
     }
     function exportPreset() {
         const o = { name: "Mi preset", wallpaper: Wallpaper.source, accent: Theme.accentPurple.toString(), dark: Theme.isDark, glass: Prefs.glass }
-        Notifs.run(["sh", "-c", 'd=$(xdg-user-dir DOCUMENTS 2>/dev/null); [ -d "$d" ] || d="$HOME/Documentos"; mkdir -p "$d" && printf %s "$1" > "$d/mi-preset-anura.json"', "sh", JSON.stringify(o)],
-                   ["Preset exportado", "Guardado en Documentos › mi-preset-anura.json", "document-save-symbolic"], ["No se pudo exportar el preset", "Comprueba el espacio y los permisos de la carpeta Documentos"])
+        const file = "mi-preset-anura-" + Qt.formatDateTime(new Date(), "yyyyMMdd-HHmmss") + ".json"      // con el mismo nombre pisaba el anterior
+        Notifs.run(["sh", "-c", 'd=$(xdg-user-dir DOCUMENTS 2>/dev/null); [ -d "$d" ] || d="$HOME/Documentos"; mkdir -p "$d" && printf %s "$1" > "$d/$2"', "sh", JSON.stringify(o), file],
+                   ["Preset exportado", "Guardado en Documentos › " + file, "document-save-symbolic"], ["No se pudo exportar el preset", "Comprueba el espacio y los permisos de la carpeta Documentos"])
     }
 }

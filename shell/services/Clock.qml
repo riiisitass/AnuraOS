@@ -20,6 +20,9 @@ Singleton {
         const h = d.getHours()
         return (h % 12 || 12) + Qt.formatTime(d, seconds ? ":mm:ss" : ":mm") + (bare ? "" : h < 12 ? " a. m." : " p. m.")
     }
+    // una hora guardada como «7:21» o como número, en el formato elegido
+    function text24(s) { const m = /^(\d+):(\d+)/.exec(s || ""); return m ? hm(new Date(2000, 0, 1, +m[1], +m[2])) : s || "" }
+    function hourText(h) { return Prefs.clock12h ? (h % 12 || 12) + (h < 12 ? " a. m." : " p. m.") : String(h).padStart(2, "0") + " h" }
     // «las 9:00», «la 1:30 p. m.»
     function theHour(d) { return (Prefs.clock12h && d.getHours() % 12 === 1 ? "la " : "las ") + hm(d) }
     // "ddd" en español trae punto ("vie."): se quita para la barra

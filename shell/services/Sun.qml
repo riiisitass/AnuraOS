@@ -14,7 +14,7 @@ Singleton {
     }
     readonly property bool dark: times ? mins < times.rise || mins >= times.set : mins >= 19 * 60 || mins < 7 * 60
     readonly property bool night: times ? dark : mins >= 20 * 60 || mins < 7 * 60
-    readonly property string label: times ? Prefs.sunTimes.replace(/^\S+ (\S+) (\S+)$/, "amanece a las $1 y anochece a las $2") : ""
+    readonly property string label: times ? Prefs.sunTimes.replace(/^\S+ (\S+) (\S+)$/, (_, a, b) => "amanece a las " + Clock.text24(a) + " y anochece a las " + Clock.text24(b)) : ""
 
     // se pide al activarlo y luego una vez al día (si no hay red, se reintenta cada hora)
     readonly property string today: Qt.formatDate(Clock.now, "yyyy-MM-dd")

@@ -114,7 +114,7 @@ def resumen(inicio, nombre):
         except OSError:
             continue
         if not mejor or len(d[0]) > len(mejor[0]):
-            mejor = d
+            mejor, elegido = d, f
     c = cuentas(mejor[0]) if mejor else None
     if c:
         r.update(c)
@@ -133,6 +133,8 @@ def resumen(inicio, nombre):
     # los registros pesan (una línea por cuadro): se borran los de esta partida y los que quedaron de otras
     for f in glob.glob(os.path.join(REGISTROS, "*.csv")):
         try:
+            if os.path.getmtime(f) >= inicio and time.time() - os.path.getmtime(f) < 3 and not (mejor and f == elegido):
+                continue      # otro juego sigue abierto y lo está escribiendo
             os.unlink(f)
         except OSError:
             pass

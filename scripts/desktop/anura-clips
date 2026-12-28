@@ -52,8 +52,13 @@ def lista():
     for tipo, d in carpetas():
         try:
             with os.scandir(d) as it:
-                vs += [(e.stat().st_mtime, e.stat().st_size, tipo, e.path) for e in it
-                       if e.is_file() and e.name.lower().endswith(EXT) and not e.name.startswith(".")]
+                for e in it:
+                    try:      # un video borrado o a medio mover no deja fuera a los demás de la carpeta
+                        if e.is_file() and e.name.lower().endswith(EXT) and not e.name.startswith("."):
+                            s = e.stat()
+                            vs.append((s.st_mtime, s.st_size, tipo, e.path))
+                    except OSError:
+                        continue
         except OSError:
             pass
     usados = set()

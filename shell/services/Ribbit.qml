@@ -351,7 +351,7 @@ Singleton {
         }
         // buscar en internet dicho con todas sus letras: «busca modo oscuro en internet» no cambia el modo
         const find = q.match(/^(?:busca|buscar)\s+(?:en (?:internet|la web|el navegador|google)\s+(.+)|(.+?)\s+en (?:internet|la web|el navegador|google))$/) || q.match(/^googlea\s+(.+)$/)
-        if (find) return webSearch(find[1] || find[2])
+        if (find) return webSearch(webWhat(t))
         // páginas web: «abre youtube», «ve a wikipedia.org», «abrirlo tú» después de que dio una dirección
         const site = { "youtube": "youtube.com", "youtube music": "music.youtube.com", "gmail": "mail.google.com", "google": "google.com", "whatsapp web": "web.whatsapp.com", "netflix": "netflix.com",
                        "github": "github.com", "wikipedia": "es.wikipedia.org", "instagram": "instagram.com", "facebook": "facebook.com", "twitch": "twitch.tv", "reddit": "reddit.com", "chatgpt": "chatgpt.com", "google drive": "drive.google.com" }
@@ -398,7 +398,9 @@ Singleton {
             return Weather.temp ? "En " + (Weather.place || "tu zona") + " hay " + Weather.temp + ", " + Weather.desc.toLowerCase() + "." : "Todavía no tengo el clima; revisa la conexión a internet."
         // cuentas: «cuanto es 12*7», «calcula 15% de 80»
         if ((m = q.match(/^(?:cuanto es|calcula|calcular)\s+(.+)$/))) {
-            let e = m[1].replace(/x/g, "*").replace(/,/g, ".").replace(/(\d+(?:\.\d+)?)\s*% de\s*(\d+(?:\.\d+)?)/, "($1/100*$2)").replace(/ por /g, "*").replace(/ entre | dividido (?:en|por) /g, "/").replace(/ mas /g, "+").replace(/ menos /g, "-")
+            // «1.500» son mil quinientos, igual que en la calculadora del menú Inicio
+            let e = m[1].replace(/^(?:el|la) /, "").replace(/[x×]/g, "*").replace(/÷/g, "/").replace(/ por ?ciento/g, "%").replace(/(^|[^\d.,])([1-9]\d{0,2}(?:\.\d{3})+)(?![\d.])/g, (_, a, n) => a + n.replace(/\./g, ""))
+                .replace(/,/g, ".").replace(/(\d+(?:\.\d+)?)\s*% del?\s*(\d+(?:\.\d+)?)/, "($1/100*$2)").replace(/ por /g, "*").replace(/ entre | dividido (?:en|por) /g, "/").replace(/ mas /g, "+").replace(/ menos /g, "-")
             if (/^[\d\s.+\-*\/()]+$/.test(e)) {
                 try { const r = Function('"use strict"; return (' + e + ')')(); if (isFinite(r)) return "Da " + String(+r.toFixed(6)).replace(".", ",") + "." } catch (x) { /* cuenta mal escrita: la contesta el modelo */ }
             }
@@ -448,15 +450,25 @@ Singleton {
             return d.day + ": " + d.desc.toLowerCase() + ", máxima " + d.max + "° y mínima " + d.min + "°."
         }
         if (/^(que (dia|fecha)( es| estamos)?( hoy)?|(cual es )?la fecha( de hoy)?|fecha( de hoy)?|hoy que (dia|fecha) es)$/.test(q)) return "Hoy es " + Qt.locale("es_ES").toString(new Date(), "dddd d 'de' MMMM 'de' yyyy") + "."
-        if (/\bwi-?fi\b/.test(q) && /(activa|enciende|prende|desactiva|apaga|quita)/.test(q)) { SystemStatus.setWifi(!off); return off ? "Apagué el Wi-Fi." : "Encendí el Wi-Fi." }
-        if (/bluetooth/.test(q) && /(activa|enciende|prende|desactiva|apaga|quita)/.test(q)) { SystemStatus.setBluetooth(!off); return off ? "Apagué el Bluetooth." : "Encendí el Bluetooth." }
+        if (/\bwi-?fi\b/.test(q) && /(activa|enciende|prende|desactiva|apaga|quita)/.test(q)) { if (!SystemStatus.hasWifi) return "Este equipo no tiene Wi-Fi, o su adaptador no responde."; SystemStatus.setWifi(!off); return off ? "Apagué el Wi-Fi." : "Encendí el Wi-Fi." }
+        if (/bluetooth/.test(q) && /(activa|enciende|prende|desactiva|apaga|quita)/.test(q)) { if (!SystemStatus.btAvailable) return "Este equipo no tiene Bluetooth, o su adaptador no responde."; SystemStatus.setBluetooth(!off); return off ? "Apagué el Bluetooth." : "Encendí el Bluetooth." }
         if (/modo juego/.test(q)) { SystemStatus.setGameMode(!off); return off ? "Desactivé el Modo Juego." : "Activé el Modo Juego: menos efectos y más rendimiento." }
         if (/^((activa|pon|enciende|prende|desactiva|quita|apaga)r? )?(el )?(modo )?cafeina$|mant(en|ener|enga) (la pantalla |el (pc|equipo) )?(activ|encendid)|(no|que no) se apague la pantalla/.test(q)) { SystemStatus.setCaffeine(!off); return off ? "Apagué «Mantener activo»." : "Encendí «Mantener activo»: la pantalla no se apagará sola." }
         if (/vacia(r)? (la )?(papelera|basura)/.test(q)) { Notifs.emptyTrash(); return "Vaciando la papelera." }
-        if (/^(apaga|apagar)( el| la)? (pc|equipo|computador|computadora|sistema)|^(reinicia|reiniciar)|^(cierra|cerrar) (la )?sesion/.test(q)) { Overlays.open("session"); return "Te abro el menú de sesión para que confirmes." }
+        // «apaga el equipo en 30 minutos»: antes abría el menú de sesión y el tiempo se ignoraba
+        if ((m = q.match(/^(?:apaga|apagar)(?: el| la| mi)? (?:pc|equipo|computador|computadora|notebook|sistema) (?:en|dentro de) (.+)$/))) {
+            const w = Timers.parse(Timers.digits(m[1]))
+            if (w) {
+                const min = Math.max(1, Math.round(w.ms / 60000))
+                Quickshell.execDetached(["shutdown", "-h", "+" + min])
+                return "El equipo se apaga en " + min + (min === 1 ? " minuto" : " minutos") + ". Para evitarlo, dime «cancela el apagado»."
+            }
+        }
+        if (/^(cancela|cancelar|anula|anular|deten|detener)( el)? apagado( programado)?$/.test(q)) { Quickshell.execDetached(["shutdown", "-c"]); return "Listo: el equipo no se apagará solo." }
+        if (/^(apaga|apagar)( el| la)? (pc|equipo|computador|computadora|sistema)|^(reinicia|reiniciar)( (el|la|mi))?( (pc|equipo|computador|computadora|notebook|sistema))?$|^(cierra|cerrar) (la )?sesion/.test(q)) { Overlays.open("session"); return "Te abro el menú de sesión para que confirmes." }
         if (/^(suspende|suspender)( el| la)?( pc| equipo| computador| computadora| sistema| notebook)?$/.test(q)) {
             if (StoreTask.active) { Overlays.open("session"); return "Hay una instalación en curso. Te abro el menú de sesión para que decidas." }
-            Quickshell.execDetached(["systemctl", "suspend"]); return "Suspendiendo el equipo." }
+            StoreTask.suspend(); return "Suspendiendo el equipo." }
         if (/^(cierra|cerrar) (esta |la )?ventana/.test(q)) { Hyprland.dispatch("hl.dsp.window.close()"); return "Cerré la ventana." }
         if (/^(minimiza|minimizar)( la| esta)? ventana/.test(q)) { Hyprland.dispatch("hl.dsp.window.move({ workspace = 'special:minimizadas', follow = false })"); return "Minimicé la ventana." }
         if (/(muestra|mostrar|ver) (el )?escritorio/.test(q)) { Quickshell.execDetached(["anura-ventana", "escritorio"]); return "Listo, te muestro el escritorio." }
@@ -475,7 +487,7 @@ Singleton {
         }
         if (/(busca|buscar|googlea) (en (internet|la web|el navegador|google) )?(.+)/.test(q) && /^(busca|buscar|googlea)/.test(q)) {
             const what = q.replace(/^(busca|buscar|googlea)\s+(en (internet|la web|el navegador|google)\s+)?/, "").replace(/\s+en (internet|la web|el navegador|google)$/, "")
-            return webSearch(what)
+            return webSearch(webWhat(t) || what)
         }
         // «silencia las notificaciones (por media hora)» es No molestar, no el sonido del equipo; «no molestar hasta las 6»
         if ((m = q.match(/^(?:(?:silencia|silenciar|desactiva|desactivar) (?:todas )?(?:las |los |mis )?(?:notificaciones|avisos)|(?:activa(?:r)? |pon(?:er)? )?(?:el )?(?:modo )?no (?:me )?molest(?:ar|es))\b\s*(?:(?:por|durante)\s+(.+)|(hasta\s+.+)|(\d.*))?$/))) {
@@ -515,6 +527,11 @@ Singleton {
                 root.explain(t)
             }
         }
+    }
+    // lo que se busca, como lo escribió la persona: sin tildes ni mayúsculas los resultados cambian
+    function webWhat(t) {
+        return t.replace(/^.*?(?=\b(?:busca|buscar|googlea)\s)/i, "").replace(/^(?:busca|buscar|googlea)\s+(?:en (?:internet|la web|el navegador|google)\s+)?/i, "")
+                .replace(/[¿?¡!.\s]+$/, "").replace(/,?\s+(?:por favor|porfa)$/i, "").replace(/\s+en (?:internet|la web|el navegador|google)$/i, "").trim()
     }
     function webSearch(what) {
         Quickshell.execDetached(["xdg-open", "https://duckduckgo.com/?q=" + encodeURIComponent(what)])
@@ -707,6 +724,7 @@ Singleton {
                 const l = text.split("\n").map(x => x.split("\t")).filter(f => f.length > 1 && !(f[0] === "warn" && /^no aplica/i.test(f[2] || "")))
                 const line = f => "• " + f[1] + (f[2] ? ": " + f[2] : "")
                 const bad = l.filter(f => f[0] !== "ok" && f[0] !== "warn"), warn = l.filter(f => f[0] === "warn")
+                if (!root.busy) return            // se detuvo antes de terminar
                 root.busy = false
                 if (!l.length) { root.say("No pude revisar el equipo. Prueba en Personalizar › Salud.", "salud"); return }
                 root.say((bad.length ? "Hay " + bad.length + (bad.length === 1 ? " cosa" : " cosas") + " por arreglar:\n" + bad.map(line).join("\n") + (warn.length ? "\n\nY para tener en cuenta:\n" : "")
@@ -906,6 +924,11 @@ Singleton {
         if (!_xhr) {
             // esperando a que encienda el motor: también se puede arrepentir
             if (_retryText !== "") { _retryText = ""; busy = false; say("(Detenido antes de responder)"); settled() }
+            // revisando el equipo, la red o un juego: «Detener» no hacía nada
+            else if (busy && (doctor.running || netCheck.running || gameCheck.running)) {
+                busy = false; doctor.running = false; netCheck.running = false; gameCheck.running = false
+                say("(Detenido antes de responder)"); settled()
+            }
             return
         }
         _stopped = true

@@ -42,7 +42,9 @@ OverlayWindow {
     // y, si el firmware no lo acepta, dice por qué en vez de dejar todo igual sin explicación.
     Process {
         id: toWindows
-        command: ["pkexec", "/usr/lib/anura/reiniciar-en-windows"]
+        // pacman en una terminal o el instalador también cuentan: reiniciar los cortaba sin avisar
+        command: ["sh", "-c", StoreTask.guard("Reiniciar") + "echo sigue; exec pkexec /usr/lib/anura/reiniciar-en-windows"]
+        stdout: SplitParser { onRead: l => { if (l === "sigue") Notifs.toast("Reiniciando en Windows", "Cierra las apps e inicia Windows una vez", "system-reboot-symbolic") } }
         stderr: StdioCollector { id: winErr }
         onExited: code => { if (code !== 0) Notifs.toast("No se pudo reiniciar en Windows",
             winErr.text.trim().split("\n").pop() || "Selecciona «Windows Boot Manager» en el menú de arranque del equipo", "dialog-warning-symbolic") }
@@ -68,10 +70,8 @@ OverlayWindow {
             return
         }
         // con pacman a medias, apagar puede dejar el sistema sin arrancar: se avisa y se puede insistir
-        const safe = verb => 'if { [ -e /var/lib/pacman/db.lck ] && pgrep -x pacman >/dev/null; } || pgrep -x calamares >/dev/null; then r=$(notify-send -a AnuraOS -u critical -i dialog-warning-symbolic -A si="' + verb + ' de todos modos" '
-            + '"Instalación en curso" "Interrumpirla puede dañar el sistema. Espera a que finalice"); [ "$r" = si ] || exit 0; fi; '
+        const safe = verb => StoreTask.guard(verb)
         if (a === "windows") {
-            Notifs.toast("Reiniciando en Windows", "Cierra las apps e inicia Windows una vez", "system-reboot-symbolic")
             toWindows.running = true
             return
         }
@@ -83,7 +83,7 @@ OverlayWindow {
                 + "hyprctl dispatch 'hl.dsp.exit()' >/dev/null 2>&1; sleep 6; pkill -TERM -u \"$(id -u)\" -x Hyprland",
             reboot:   safe("Reiniciar") + "exec systemctl reboot",
             poweroff: safe("Apagar") + "exec systemctl poweroff",
-            suspend:  "exec systemctl suspend",
+            suspend:  StoreTask.guard("Suspender", true) + "exec systemctl suspend",
             tasks:    "exec missioncenter",
         }[a]
         Quickshell.execDetached(["sh", "-c", "sleep 0.2; " + cmd])

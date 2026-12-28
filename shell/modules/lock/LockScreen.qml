@@ -28,7 +28,7 @@ Item {
         Quickshell.execDetached(["touch", flag])
         // con la pantalla bloqueada nadie te escucha: el micrófono vuelve como estaba al entrar
         _micWas = SystemStatus.hasMic && !SystemStatus.micMuted
-        if (_micWas) SystemStatus.toggleMic()
+        if (_micWas) { SystemStatus.toggleMic(); Quickshell.execDetached(["touch", flag + "-mic"]) }
         gate.checkCaps()
         active = true
         lock.locked = true
@@ -38,7 +38,8 @@ Item {
         active = false
         confirm.stop()
         Quickshell.execDetached(["rm", "-f", flag])
-        if (_micWas && SystemStatus.micMuted) SystemStatus.toggleMic()
+        // si el escritorio se reinició con la pantalla bloqueada, _micWas se perdió y el micrófono quedaba silenciado
+        Quickshell.execDetached(["sh", "-c", '[ -e "$1" ] && rm -f "$1" && exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0', "sh", flag + "-mic"])
         StoreTask.locked = false
     }
     // Hyprland confirma el bloqueo (secure) apenas cubre todas las pantallas

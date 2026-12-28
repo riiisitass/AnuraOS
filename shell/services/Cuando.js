@@ -4,6 +4,15 @@
 
 var NUM = { cero: 0, un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, quince: 15,
             veinte: 20, veinticinco: 25, treinta: 30, cuarenta: 40, "cuarenta y cinco": 45, cincuenta: 50, sesenta: 60, setenta: 70, ochenta: 80, noventa: 90, cien: 100 }
+// los que faltaban, de 13 a 99, con y sin tilde: «en dieciocho minutos», «treinta y cinco»
+;(function () {
+    var u = ["", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve"], extra = { trece: 13, catorce: 14, veintiun: 21, "veintiún": 21, veintiuna: 21, "dieciséis": 16, "veintidós": 22, "veintitrés": 23, "veintiséis": 26 }
+    var tens = { treinta: 30, cuarenta: 40, cincuenta: 50, sesenta: 60, setenta: 70, ochenta: 80, noventa: 90 }, k, i
+    for (i = 6; i < 10; i++) NUM["dieci" + u[i]] = 10 + i
+    for (i = 1; i < 10; i++) NUM["veinti" + u[i]] = 20 + i
+    for (k in tens) { NUM[k + " y un"] = NUM[k + " y una"] = tens[k] + 1; for (i = 1; i < 10; i++) NUM[k + " y " + u[i]] = tens[k] + i }
+    for (k in extra) NUM[k] = extra[k]
+})()
 var W = Object.keys(NUM).sort(function (a, b) { return b.length - a.length }).join("|")
 var DAYS = ["domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado"]
 var MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]

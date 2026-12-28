@@ -22,20 +22,29 @@ Scope {
     Connections {
         target: Notifs
         function onToastRequested(t) {
-            // Con el centro de notificaciones abierto no hace falta el toast
-            if (Overlays.active === "control" || (Notifs.doNotDisturb && !t.urgent)) return
+            if (Notifs.doNotDisturb && !t.urgent) return
+            // Con el centro abierto las notificaciones ya se ven ahí. Las del propio escritorio no se guardan en la lista:
+            // las que importan esperan a que se cierre
+            if (Overlays.active === "control") { if (win.keeps(t)) win.push(t); return }
             if (!win.showing && !nextLater.running) { win.present(t); return }
             // el mismo aviso otra vez (un porcentaje, un mensaje repetido): se pone al día en su lugar
             const same = x => x && x.summary === t.summary && x.appName === t.appName && (!t.stay || x.body === t.body)
             if (same(win.current) && win.showing) { win.present(t); return }
             const i = win.queue.findIndex(same)
-            win.queue = i >= 0 ? win.queue.map((x, k) => k === i ? t : x) : win.queue.concat([t]).slice(-8)
+            if (i >= 0) win.queue = win.queue.map((x, k) => k === i ? t : x); else win.push(t)
             win.hurry()
         }
     }
     // en fila: el que espera no borra al que se está leyendo. Si hay otro esperando, uno sin botones cede a los 2 s;
     // uno con botones se queda su tiempo completo
     property var queue: []
+    function keeps(t) { return !!t.own && (t.stay || t.urgent || (t.actions || []).length > 0 || /warning|error/.test(t.icon)) }
+    // hasta 8 en espera; si sobran se va el más antiguo que no pida quedarse
+    function push(t) {
+        const l = queue.concat([t])
+        if (l.length > 8) l.splice(Math.max(0, l.findIndex(x => !x.stay)), 1)
+        queue = l
+    }
     property double shownAt: 0
     // los que se quedan (recordatorios) no tienen cuenta regresiva
     function present(t) { current = t; showing = true; shownAt = Date.now(); if (t.stay) life.stop(); else life.restart(); hurry() }
@@ -48,14 +57,20 @@ Scope {
         if (win.current.stay) win.queue = win.queue.concat([win.current])
         win.showing = false
     } }
-    // al abrir el centro ya se ven ahí
-    Connections { target: Overlays; function onActiveChanged() { if (Overlays.active === "control" && win.current && win.current.stay) win.showing = false } }
+    // al abrir el centro las notificaciones ya se ven ahí; un recordatorio o un temporizador vuelve al cerrarlo
+    Connections {
+        target: Overlays
+        function onActiveChanged() {
+            if (Overlays.active !== "control") { if (!win.showing && win.queue.length) nextLater.restart(); return }
+            if (win.showing && win.current && win.current.stay) { if (win.current.own) win.push(win.current); win.showing = false }
+        }
+    }
     onShowingChanged: if (!showing) { giveWay.stop(); if (queue.length) nextLater.restart() }
     Timer {
         id: nextLater; interval: Motion.fast + 60
         onTriggered: {
-            if (Overlays.active === "control") win.queue = []
-            else if (Notifs.doNotDisturb) win.queue = win.queue.filter(x => x.urgent)
+            if (Overlays.active === "control") { win.queue = win.queue.filter(x => win.keeps(x)); return }
+            if (Notifs.doNotDisturb) win.queue = win.queue.filter(x => x.urgent)
             if (!win.queue.length) return
             const k = Math.max(0, win.queue.findIndex(x => !x.stay)), t = win.queue[k]
             win.queue = win.queue.filter((x, j) => j !== k); win.present(t)

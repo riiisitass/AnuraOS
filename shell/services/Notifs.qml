@@ -36,7 +36,7 @@ Singleton {
     function toast(summary, body, icon, extra) {
         const x = extra || {}
         toastRequested({ summary: summary, body: body || "", icon: icon || "", photo: "", appName: "AnuraOS",
-                         image: x.image || "", actions: x.actions || [], tap: x.tap || null, urgent: !!x.urgent, stay: !!x.stay })
+                         image: x.image || "", actions: x.actions || [], tap: x.tap || null, urgent: !!x.urgent, stay: !!x.stay, own: true })
     }
 
     function dismiss(n) { n.dismiss() }

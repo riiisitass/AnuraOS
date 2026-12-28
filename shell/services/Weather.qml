@@ -38,9 +38,10 @@ Singleton {
     function iconFor(code) {
         return code === 113 ? "weather-clear-symbolic"
              : code === 116 ? "weather-few-clouds-symbolic"
-             : (code >= 200 && code < 300) || code >= 386 ? "weather-storm-symbolic"
+             // solo 200 y de 386 en adelante traen truenos: la llovizna (266, 296) y la niebla (248) salían como tormenta
+             : code === 200 || code >= 386 ? "weather-storm-symbolic"
              : [176, 263, 266, 293, 296, 299, 302, 305, 308, 353, 356, 359].includes(code) ? "weather-showers-symbolic"
-             : (code >= 320 && code < 380) || code === 179 ? "weather-snow-symbolic"
+             : [179, 182, 185, 227, 230, 281, 284, 311, 314, 317].includes(code) || (code >= 320 && code < 380) ? "weather-snow-symbolic"
              : "weather-overcast-symbolic"
     }
 
@@ -100,7 +101,7 @@ Singleton {
                     const nowH = new Date().getHours(), hs = []
                     j.weather.slice(0, 2).forEach((w, di) => (w.hourly || []).forEach(x => {
                         const h = Math.floor(parseInt(x.time) / 100) + di * 24
-                        if (h > nowH) hs.push({ t: String(h % 24).padStart(2, "0") + " h", temp: x.tempC + "°", icon: root.iconFor(parseInt(x.weatherCode)) })
+                        if (h > nowH) hs.push({ t: Clock.hourText(h % 24), temp: x.tempC + "°", icon: root.iconFor(parseInt(x.weatherCode)) })
                     }))
                     root.hours = [{ t: "Ahora", temp: root.temp, icon: root.icon }].concat(hs.slice(0, 4))
                     if (proc.testing) {

@@ -43,7 +43,7 @@ PanelWindow {
             }
             Row {
                 spacing: Theme.space2
-                GlassButton { height: 32; visible: win.windows.length > 0; primary: true; text: win.windows.length === 1 ? "Traerla" : "Restaurar todas"; onClicked: win.bringAll() }
+                GlassButton { height: 32; visible: win.windows.length > 0; primary: true; text: win.windows.length === 1 ? "Restaurar" : "Restaurar todas"; onClicked: win.bringAll() }
                 GlassButton { height: 32; text: "Ocultar"; onClicked: win.hide() }
             }
         }

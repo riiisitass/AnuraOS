@@ -62,7 +62,7 @@ OverlayWindow {
     function load() {
         if (!path) return
         player.stop(); player.source = ""
-        kind = ""; mime = ""; info = ""; dims = ""; textBody = ""; pdfPng = ""; pdfPage = 1; pdfPages = 1; inside = []; total = 0
+        kind = ""; locked = false; mime = ""; info = ""; dims = ""; textBody = ""; pdfPng = ""; pdfPage = 1; pdfPages = 1; inside = []; total = 0
         if (probe.running) probe.again = true
         else probe.running = true
     }
@@ -106,7 +106,7 @@ OverlayWindow {
         id: probe
         property bool again: false
         onExited: if (again) { again = false; Qt.callLater(() => probe.running = true) }
-        command: ["sh", "-c", 'f="$1"; if [ -d "$f" ]; then echo "inode/directory"; echo "$(find "$f" -mindepth 1 -maxdepth 1 | wc -l)"; '
+        command: ["sh", "-c", 'f="$1"; if [ -d "$f" ]; then echo "inode/directory"; echo "$(find "$f" -mindepth 1 -maxdepth 1 ! -name ".*" | wc -l)"; '
             + 'else file -b --mime-type -- "$f"; stat -c %s -- "$f"; fi; date -r "$f" "+%-d %b %Y, %H:%M"; '
             + '[ -d "$f" ] && find "$f" -mindepth 1 -maxdepth 1 ! -name ".*" -printf "%y%f\\n" | LC_ALL=C sort | head -8', "vista", win.path]
         stdout: StdioCollector {

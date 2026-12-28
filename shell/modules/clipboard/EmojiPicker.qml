@@ -167,7 +167,7 @@ PopoverCard {
     Txt {
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width - 160
-        text: pop.query.trim() ? (pop.shown.length ? pop.shown.length + " resultados" : "Sin resultados para «" + pop.query.trim() + "»")
+        text: pop.query.trim() ? (pop.shown.length ? pop.shown.length + (pop.shown.length === 1 ? " resultado" : " resultados") : "Sin resultados para «" + pop.query.trim() + "»")
             : pop.tab === 0 ? (pop.recent.length ? "Recientes" : "Los emojis que uses aparecerán aquí")
             : pop.groups[pop.tab - 1]?.g ?? ""
         color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight

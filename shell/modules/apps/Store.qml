@@ -125,15 +125,25 @@ AppWindow {
 
     readonly property var shown: {
         if (cat === "actualizaciones" && query.trim().length <= 1) return updates
-        if (cat === "packs" && query.trim().length <= 1) return source === "todos" ? packApps : packApps.filter(a => a.src === source || (a.other && a.other.src === source))
-        if (cat === "windows" && query.trim().length <= 1) return source === "todos" ? fromWindows : fromWindows.filter(a => a.src === source)
+        if (cat === "packs" && query.trim().length <= 1) return source === "todos" ? packApps : packApps.map(a => sided(a)).filter(a => a)
+        if (cat === "windows" && query.trim().length <= 1) return source === "todos" ? fromWindows : fromWindows.map(a => sided(a)).filter(a => a)
         let l = query.trim().length > 1 ? results : cat === "inicio" ? base.filter(a => !a.featured) : catalog
-        if (cat === "instaladas") l = catalog.filter(a => isInstalled(a))
+        // también lo instalado que no está en el catálogo: sin esto no se podía quitar desde aquí
+        // con algo escrito manda la búsqueda: en «Instaladas» el buscador no hacía nada
+        const mineOnly = cat === "instaladas" && query.trim().length <= 1
+        if (mineOnly) { l = catalog.filter(a => isInstalled(a)); const seen = {}; l.forEach(a => { seen[installedAs(a).id] = true }); l = l.concat(others.filter(a => !seen[a.id])) }
         else if (cat !== "inicio" && query.trim().length <= 1) l = l.filter(a => a.c === cat)
-        if (source !== "todos") l = l.filter(a => a.src === source)
+        if (source !== "todos") l = mineOnly ? l.filter(a => (installedAs(a) ?? a).src === source) : l.map(a => sided(a)).filter(a => a)
         return l
     }
 
+    // con el filtro puesto, una app que está en los dos sitios se muestra en la versión pedida (antes desaparecía)
+    function sided(a) {
+        if (a.src === source) return a
+        if (!a.other || a.other.src !== source) return null
+        return Object.assign({}, a, { src: a.other.src, id: a.other.id, other: { src: a.src, id: a.id } })
+    }
+    property var others: []                  // instaladas por la persona y con ventana, de cualquier origen
     // instalada si está su id o alguno de sus paquetes alternativos (p. ej. Heroic del repo en vez de Flathub)
     // también cuenta la versión del otro gestor (Steam nativo o de Flathub: es la misma app) y, para los
     // resultados de búsqueda, el mismo nombre en el otro gestor (com.valvesoftware.Steam ↔ steam)
@@ -201,11 +211,17 @@ AppWindow {
             })
             win.installed = o; win.installedNames = n
         } }
-        onExited: win.installedReady = true
+        onExited: { win.installedReady = true; if (!extras.running) extras.running = true }
+    }
+    // nombre e ícono de lo instalado: Flatpak los trae; los del repositorio salen de su lanzador
+    Process {
+        id: extras
+        command: ["python3", Qt.resolvedUrl("../../services/instaladas.py").toString().replace(/^file:\/\//, "")]
+        stdout: StdioCollector { onStreamFinished: { try { win.others = JSON.parse(text) } catch (e) { win.others = [] } } }
     }
     Process {
         id: count
-        command: ["sh", "-c", win.dbSh + "a=$(pacman --dbpath \"$db\" -Slq 2>/dev/null | wc -l); b=$(flatpak remote-ls --system --app flathub 2>/dev/null | wc -l); echo $((a+b))"]
+        command: ["sh", "-c", win.dbSh + "a=$(pacman --dbpath \"$db\" -Slq 2>/dev/null | wc -l); b=$(flatpak remote-ls " + (SystemStatus.metered ? "--cached " : "") + "--system --app flathub 2>/dev/null | wc -l); echo $((a+b))"]
         stdout: StdioCollector { onStreamFinished: { win.total = parseInt(text.trim()) || 0; if (win.query.trim().length > 1) debounce.restart() } }  // con la lista ya bajada, repetir la búsqueda
     }
     // catálogo al día sin pedirlo: si las listas tienen más de `mins` minutos (o no están), se bajan en segundo plano.
@@ -224,7 +240,7 @@ AppWindow {
     Process {
         id: search
         property string q: ""
-        command: ["sh", "-c", win.dbSh + 'pacman --dbpath "$db" -Ss -- "$1" 2>/dev/null | paste - - | head -30 | sed "s/^[^/]*\\/\\([^ ]*\\) [^\\t]*\\t */R\\t\\1\\t/"; flatpak search --system --columns=name,application,description -- "$1" 2>/dev/null | head -30 | sed "s/^/F\\t/"', "sh", search.q]
+        command: ["sh", "-c", win.dbSh + 'pacman --dbpath "$db" -Ss -- "$1" 2>/dev/null | paste - - | awk -v q="$(printf %s "$1" | tr "[:upper:]" "[:lower:]")" \'{ n = substr($1, index($1, "/") + 1); if (!s[n]++) print (n == q ? 0 : index(n, q) == 1 ? 1 : index(n, q) ? 2 : 3) "\\t" $0 }\' | sort -s -n -k1,1 | cut -f2- | head -30 | sed "s/^[^/]*\\/\\([^ ]*\\) [^\\t]*\\t */R\\t\\1\\t/"; flatpak search --system --columns=name,application,description -- "$1" 2>/dev/null | head -30 | sed "s/^/F\\t/"', "sh", search.q]
         stdout: StdioCollector {
             onStreamFinished: {
                 if (search.q !== win.query.trim()) return       // ya se escribió otra cosa

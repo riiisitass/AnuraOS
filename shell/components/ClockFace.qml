@@ -112,7 +112,7 @@ Column {
     Row {
         visible: parent.dots
         spacing: 6
-        readonly property string txt: Qt.formatTime(Clock.now, (parent.h12 ? "hh" : "HH") + ":mm" + (parent.secs ? ":ss" : ""))
+        readonly property string txt: (parent.h12 ? String(Clock.now.getHours() % 12 || 12).padStart(2, "0") : Qt.formatTime(Clock.now, "HH")) + Qt.formatTime(Clock.now, parent.secs ? ":mm:ss" : ":mm")
         readonly property real dot: parent.secs ? 5 : 7
         Repeater {
             model: parent.txt.split("")

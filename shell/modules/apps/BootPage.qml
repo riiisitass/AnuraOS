@@ -18,7 +18,7 @@ Column {
     property var pick: saved
     readonly property var changes: Object.keys(saved).filter(k => String(pick[k]).toUpperCase() !== String(saved[k]).toUpperCase())
     readonly property bool busy: StoreTask.busyId === "tarea:aspecto-arranque" || StoreTask.isQueued("tarea:aspecto-arranque")
-    readonly property bool factory: saved.fondo === "original" && saved.acento.toUpperCase() === "#3B82F6" && saved.tty === "anura" && saved.letra === "normal"
+    readonly property bool factory: saved.fondo === "original" && saved.acento.toUpperCase() === "#3B82F6" && saved.tty === "anura" && saved.letra === "normal" && (!saved.espera_fabrica || saved.espera === saved.espera_fabrica)
     function choose(k, v) { const p = Object.assign({}, pick); p[k] = v; pick = p }
     Component.onCompleted: reader.running = true
     // al elegir la espera, la muestra cuenta de verdad: así se siente cuánto es

@@ -67,7 +67,9 @@ Rectangle {
     // Asíncrono y con tiempo máximo, para no congelar la ventana con internet lento. No se envía ningún dato.
     property bool online: false
     property string when: "later"
-    onOnlineChanged: if (!online && when === "now") when = "later"
+    // un corte pasajero no cambia lo elegido: al volver internet se recupera
+    property bool dropped: false
+    onOnlineChanged: if (!online && when === "now") { dropped = true; when = "later"; }
     property var probeXhr: null
     function probe() {
         if (probeXhr) return;
@@ -79,7 +81,7 @@ Rectangle {
             probeLimit.stop();
             const was = page.online;
             page.online = x.status > 0 && x.status < 500;
-            if (page.online && !was && !page.whenTouched) page.when = "now";
+            if (page.online && !was && (page.dropped || !page.whenTouched)) { page.dropped = false; page.when = "now"; }
         };
         x.open("HEAD", "https://dl.flathub.org/repo/summary.idx");
         x.send();
@@ -175,7 +177,7 @@ Rectangle {
                         }
                         MouseArea {
                             anchors.fill: parent; enabled: wc.ok; cursorShape: Qt.PointingHandCursor
-                            onClicked: { page.whenTouched = true; page.when = wc.modelData.v; }
+                            onClicked: { page.whenTouched = true; page.dropped = false; page.when = wc.modelData.v; }
                         }
                     }
                 }

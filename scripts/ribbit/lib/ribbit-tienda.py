@@ -135,13 +135,16 @@ def cache_flathub(appstream, cache):
         filas = list(leer_appstream(appstream))
     except (ET.ParseError, OSError, EOFError):      # descarga a medias: sin esto la Tienda quedaba vacía, también lo del sistema
         return []
-    os.makedirs(os.path.dirname(cache), exist_ok=True)
-    tmp = cache + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        f.write(marca + "\n")
-        for fila in filas:
-            f.write("\t".join(fila[c] for c in CAMPOS_CACHE) + "\n")
-    os.replace(tmp, cache)
+    try:
+        os.makedirs(os.path.dirname(cache), exist_ok=True)
+        tmp = cache + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write(marca + "\n")
+            for fila in filas:
+                f.write("\t".join(fila[c] for c in CAMPOS_CACHE) + "\n")
+        os.replace(tmp, cache)
+    except OSError:      # disco lleno: el catálogo se muestra igual, solo que sin guardarlo
+        pass
     return filas
 
 

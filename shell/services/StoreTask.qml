@@ -90,6 +90,12 @@ Singleton {
     }
     // ── Tareas que no son de la Tienda, también sin terminal ──
     function repo(id, name, opts) { return start(id, "La instalación", name, ["pkexec", "/usr/bin/ribbit", "tienda", "instalar", "repo", id, "--progreso"], opts) }
+    // con pacman o el instalador a medias se avisa y se puede insistir. Trozo de sh que va antes de la orden
+    function guard(verb, sleeping) {
+        return 'if { [ -e /var/lib/pacman/db.lck ] && pgrep -x pacman >/dev/null; } || pgrep -x calamares >/dev/null; then r=$(notify-send -a AnuraOS -u critical -i dialog-warning-symbolic -A si="' + verb + ' de todos modos" '
+            + '"Instalación en curso" "' + (sleeping ? "Se detendrá mientras el equipo esté suspendido y podría fallar" : "Interrumpirla puede dañar el sistema") + '. Espera a que finalice"); [ "$r" = si ] || exit 0; fi; '
+    }
+    function suspend() { Quickshell.execDetached(["sh", "-c", guard("Suspender", true) + "exec systemctl suspend"]) }
     function cleanup() { return start("tarea:limpiar", "La limpieza", "Liberar espacio", ["pkexec", "/usr/bin/ribbit", "clean", "--progreso"], { ok: ["Limpieza terminada", ""], started: "Se eliminarán paquetes, registros e instantáneas antiguas" }) }
     function repairBoot() { return start("tarea:arranque", "La reparación", "Reparar el arranque", ["pkexec", "/usr/bin/ribbit", "boot-repair", "--progreso"], { ok: ["Reparación del arranque finalizada", ""] }) }
     property bool rebootPending: false      // se volvió a un punto anterior y falta reiniciar

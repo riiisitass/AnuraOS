@@ -19,7 +19,7 @@ Item {
     onToChanged: b = to
     function px(h) { return inset + (h + 12) % 24 / 24 * w }
     function hourAt(x) { return (Math.round(Math.max(0, Math.min(1, (x - inset) / w)) * 24) + 12) % 24 }
-    function hh(h) { return (h < 10 ? "0" : "") + h + ":00" }
+    function hh(h) { return Clock.text24(h + ":00") }
 
     Rectangle {
         id: rail
@@ -45,9 +45,9 @@ Item {
         model: [12, 18, 0, 6]
         Txt {
             required property int modelData
-            width: 44; x: Math.max(0, band.px(modelData) - (modelData === 12 ? 12 : 22)); y: 38
+            width: 56; x: Math.max(0, band.px(modelData) - (modelData === 12 ? 12 : 28)); y: 38
             horizontalAlignment: modelData === 12 ? Text.AlignLeft : Text.AlignHCenter
-            text: band.hh(modelData); color: Theme.textSecondary; font.pixelSize: Theme.labelSize; font.features: { "tnum": 1 }
+            text: Prefs.clock12h ? Clock.hourText(modelData) : band.hh(modelData); color: Theme.textSecondary; font.pixelSize: Theme.labelSize; font.features: { "tnum": 1 }
         }
     }
     Repeater {
@@ -59,7 +59,7 @@ Item {
             x: band.px(hour) - width / 2; y: 13 - height / 2
             width: gripA.pressed ? 34 : 30; height: width; radius: width / 2
             color: "white"; border.width: 2; border.color: Theme.accentSolid
-            Txt { anchors.centerIn: parent; width: implicitWidth; text: grip.hour; color: "#1B2333"; font.pixelSize: Theme.labelSize; font.weight: Font.Bold }
+            Txt { anchors.centerIn: parent; width: implicitWidth; text: Prefs.clock12h ? grip.hour % 12 || 12 : grip.hour; color: "#1B2333"; font.pixelSize: Theme.labelSize; font.weight: Font.Bold }
             function move(h) { if (h === (index === 0 ? band.b : band.a)) return; if (index === 0) band.a = h; else band.b = h }
             MouseArea {
                 id: gripA

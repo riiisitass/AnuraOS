@@ -414,11 +414,11 @@ OverlayWindow {
                 // ── Liberar memoria: cierra Steam si no hay un juego abierto, descarga el modelo de Ribbit y borra las miniaturas guardadas (se rehacen solas) ──
                 Process {
                     id: freeProc
-                    command: ["sh", "-c", 'a=$(awk \'/MemAvailable/{print $2}\' /proc/meminfo); s=0; if pgrep -x steam >/dev/null && ! pgrep -f "SteamLaunch AppId=" >/dev/null; then s=1; timeout 5 steam -shutdown >/dev/null 2>&1; i=0; while pgrep -x steam >/dev/null && [ $i -lt 20 ]; do sleep 0.5; i=$((i+1)); done; fi; t=$(du -sm "$HOME/.cache/thumbnails" 2>/dev/null | cut -f1); rm -rf "$HOME/.cache/thumbnails/"*; sleep 2; b=$(awk \'/MemAvailable/{print $2}\' /proc/meminfo); echo "$(( (b - a) / 1024 )) ${t:-0} $s"']
+                    command: ["sh", "-c", 'a=$(awk \'/MemAvailable/{print $2}\' /proc/meminfo); s=0; if pgrep -x steam >/dev/null && ! pgrep -f "SteamLaunch AppId=" >/dev/null; then b=$(sed -n \'s/^[[:space:]]*"path"[[:space:]]*"\\(.*\\)"/\\1/p\' "$HOME/.local/share/Steam/steamapps/libraryfolders.vdf" 2>/dev/null | while IFS= read -r p; do find "$p/steamapps/downloading" -type f -mmin -1 -print -quit 2>/dev/null; done); if [ -n "$b" ]; then s=2; else s=1; timeout 5 steam -shutdown >/dev/null 2>&1; i=0; while pgrep -x steam >/dev/null && [ $i -lt 20 ]; do sleep 0.5; i=$((i+1)); done; fi; fi; t=$(du -sm "$HOME/.cache/thumbnails" 2>/dev/null | cut -f1); rm -rf "$HOME/.cache/thumbnails/"*; sleep 2; b=$(awk \'/MemAvailable/{print $2}\' /proc/meminfo); echo "$(( (b - a) / 1024 )) ${t:-0} $s"']
                     stdout: StdioCollector {
                         onStreamFinished: {
                             const f = text.trim().split(" "), ram = Math.max(0, parseInt(f[0]) || 0), th = parseInt(f[1]) || 0
-                            Notifs.toast("Memoria liberada", (f[2] === "1" ? "Steam cerrado · " : "") + (ram > 0 ? ram + " MB adicionales de RAM disponibles" : "La memoria ya estaba optimizada") + (th > 0 ? " · " + th + " MB de miniaturas eliminadas" : ""), "edit-clear-all-symbolic")
+                            Notifs.toast("Memoria liberada", (f[2] === "1" ? "Steam cerrado · " : f[2] === "2" ? "Steam sigue abierto porque está descargando · " : "") + (ram > 0 ? ram + " MB adicionales de RAM disponibles" : "La memoria ya estaba optimizada") + (th > 0 ? " · " + th + " MB de miniaturas eliminadas" : ""), "edit-clear-all-symbolic")
                         }
                     }
                 }
