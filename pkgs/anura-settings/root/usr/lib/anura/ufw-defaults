@@ -6,8 +6,10 @@ ufw default deny incoming
 ufw default allow outgoing
 # un permiso que falle no puede dejar el cortafuegos apagado: se activa igual y el fallo se informa al final
 mal=0
-ufw allow Steam-RemotePlay || mal=1
-ufw allow LocalSend || mal=1
+# solo desde la red de casa: abiertos a todas, en un Wi-Fi con dirección pública o por IPv6 cualquiera podía tocar la puerta
+for red in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 fe80::/10; do
+    for app in Steam-RemotePlay LocalSend; do ufw allow from "$red" to any app "$app" || mal=1; done
+done
 /usr/lib/anura/ufw-compartir || mal=1
 sed -i 's/^ENABLED=no$/ENABLED=yes/' /etc/ufw/ufw.conf
 exit "$mal"

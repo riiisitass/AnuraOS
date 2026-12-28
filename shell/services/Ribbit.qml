@@ -423,8 +423,11 @@ Singleton {
         if (/(que (cancion|tema) (suena|es)|que esta sonando)/.test(q)) return Media.active ? "Suena «" + Media.title + "»" + (Media.artist ? " de " + Media.artist : "") + "." : "No está sonando nada."
         // fondo siguiente
         if (/(otro|siguiente) fondo/.test(q)) { Wallpaper.next(); return "Cambié el fondo de pantalla." }
-        if (/modo (oscuro|noche)/.test(q)) { ThemeFade.set(true); return "Listo, pasé al modo oscuro." }
-        if (/modo (claro|dia)/.test(q)) { ThemeFade.set(false); return "Listo, pasé al modo claro." }
+        if (/modo (oscuro|noche|claro|dia)/.test(q)) {
+            // «quita el modo oscuro» lo encendía
+            const dark = /modo (oscuro|noche)/.test(q) !== /(desactiva|quita|apaga|saca)/.test(q)
+            ThemeFade.set(dark); return dark ? "Listo, pasé al modo oscuro." : "Listo, pasé al modo claro."
+        }
         // lo que se ve en pantalla (antes que «captura»)
         if (/(resume|resumeme|explica|explicame|lee|leeme|que (dice|hay|se ve))\b.*\b(en )?(la |mi )?pantalla/.test(q)) { Doc.screen(/explica/.test(q) ? "Explica qué se ve aquí" : "Resume lo que hay aquí"); return "Miro tu pantalla un segundo." }
         // «captura en 10 segundos», «en diez segundos toma una captura»
@@ -451,7 +454,9 @@ Singleton {
         if (/^((activa|pon|enciende|prende|desactiva|quita|apaga)r? )?(el )?(modo )?cafeina$|mant(en|ener|enga) (la pantalla |el (pc|equipo) )?(activ|encendid)|(no|que no) se apague la pantalla/.test(q)) { SystemStatus.setCaffeine(!off); return off ? "Apagué «Mantener activo»." : "Encendí «Mantener activo»: la pantalla no se apagará sola." }
         if (/vacia(r)? (la )?(papelera|basura)/.test(q)) { Notifs.emptyTrash(); return "Vaciando la papelera." }
         if (/^(apaga|apagar)( el| la)? (pc|equipo|computador|computadora|sistema)|^(reinicia|reiniciar)|^(cierra|cerrar) (la )?sesion/.test(q)) { Overlays.open("session"); return "Te abro el menú de sesión para que confirmes." }
-        if (/^(suspende|suspender)( el| la)?( pc| equipo| computador| computadora| sistema| notebook)?$/.test(q)) { Quickshell.execDetached(["systemctl", "suspend"]); return "Suspendiendo el equipo." }
+        if (/^(suspende|suspender)( el| la)?( pc| equipo| computador| computadora| sistema| notebook)?$/.test(q)) {
+            if (StoreTask.active) { Overlays.open("session"); return "Hay una instalación en curso. Te abro el menú de sesión para que decidas." }
+            Quickshell.execDetached(["systemctl", "suspend"]); return "Suspendiendo el equipo." }
         if (/^(cierra|cerrar) (esta |la )?ventana/.test(q)) { Hyprland.dispatch("hl.dsp.window.close()"); return "Cerré la ventana." }
         if (/^(minimiza|minimizar)( la| esta)? ventana/.test(q)) { Hyprland.dispatch("hl.dsp.window.move({ workspace = 'special:minimizadas', follow = false })"); return "Minimicé la ventana." }
         if (/(muestra|mostrar|ver) (el )?escritorio/.test(q)) { Quickshell.execDetached(["anura-ventana", "escritorio"]); return "Listo, te muestro el escritorio." }

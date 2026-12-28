@@ -52,7 +52,8 @@ cmd_clean() {
         # con una biblioteca en un disco sin conectar no se sabe qué juegos quedan: no se borra nada
         ((ausente)) || for d in "$steam"/shadercache/*/; do
             id=$(basename "$d")
-            [[ $id =~ ^[0-9]+$ ]] || continue
+            # los números enormes son juegos agregados a mano a Steam: no tienen ficha y no están desinstalados
+            [[ $id =~ ^[0-9]+$ ]] && ((${#id} < 10)) || continue
             [[ " ${quedan[*]} " == *" $id "* ]] && continue
             kb=$(du -sk "$d" | cut -f1); libre=$((libre + kb))
             rm -rf "$d"

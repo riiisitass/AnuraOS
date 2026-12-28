@@ -127,7 +127,9 @@ _resp_restaurar() {
             fi
             pacman -Slq ${db:+--dbpath "$db"} 2>/dev/null | sort -u > "$tmp/repos.txt"
             if [[ -s $tmp/repos.txt ]]; then
-                mapfile -t faltan < <(comm -12 "$tmp/no-estan.txt" "$tmp/repos.txt")
+                # controladores y kernels son del otro equipo: con los de NVIDIA en uno que no los usa, la pantalla queda en negro
+                local hw='^(linux(-.*)?|(lib32-)?nvidia.*|.*-ucode|virtualbox-guest.*|open-vm-tools|qemu-guest-agent|hyperv|xf86-video-.*|(lib32-)?vulkan-(radeon|intel|nouveau)|grub|calamares)$'
+                mapfile -t faltan < <(comm -12 "$tmp/no-estan.txt" "$tmp/repos.txt" | grep -vE "$hw")
                 otras=$(comm -23 "$tmp/no-estan.txt" "$tmp/repos.txt" | tr '\n' ' ')
             fi
         fi

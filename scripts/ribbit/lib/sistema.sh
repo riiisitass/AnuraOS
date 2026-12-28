@@ -42,7 +42,8 @@ Cache=yes
 CONF
     fi
     if [[ ${RIBBIT_NO_ROOT:-0} != 1 ]]; then
-        systemctl restart systemd-resolved.service 2>/dev/null || ribbit_say warn "No se pudo reiniciar systemd-resolved."
+        systemctl restart systemd-resolved.service 2>/dev/null ||
+            ribbit_die "Se guardó, pero el servicio de DNS no respondió: se aplicará al reiniciar el equipo."
     fi
     ribbit_say ok "DNS: $modo."
 }

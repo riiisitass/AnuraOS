@@ -18,6 +18,8 @@ import time
 import libcalamares
 
 PER_APP_TIMEOUT = 15 * 60      # segundos por app antes de dejarla para el primer inicio
+STALL = 180                    # sin avanzar nada (internet cortado): no se espera más
+RESERVE = 9 * 1024 ** 3        # espacio que necesitan los pasos que siguen (intercambio, arranque) y un poco de aire
 ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 USER = re.compile(r"[a-z_][a-z0-9_-]*")
 status = "Preparando tus apps"
@@ -37,6 +39,11 @@ def used_bytes(path):
     return (st.f_blocks - st.f_bfree) * st.f_frsize
 
 
+def free_bytes(path):
+    st = os.statvfs(path)
+    return st.f_bavail * st.f_frsize
+
+
 def install_one(app_id, env, k, total):
     """Instala una app; devuelve True si quedó instalada."""
     global status
@@ -45,10 +52,14 @@ def install_one(app_id, env, k, total):
     start, buf, pct = time.time(), b"", 0
     disk = env["FLATPAK_USER_DIR"]
     base = used_bytes(disk)
+    seen, moved = None, start
     while True:
-        if time.time() - start > PER_APP_TIMEOUT:
+        # llenar el disco haría fallar la instalación entera: la app queda para después
+        full = free_bytes(disk) < RESERVE
+        if full or time.time() - start > PER_APP_TIMEOUT or time.time() - moved > STALL:
             p.kill()
-            libcalamares.utils.warning(f"anuraapps: {app_id} tardó demasiado; queda para el primer inicio")
+            p.wait()
+            libcalamares.utils.warning(f"anuraapps: {app_id} {"no cabe" if full else "tardó demasiado"}; queda para el primer inicio")
             return False
         r, _, _ = select.select([p.stdout], [], [], 1.0)
         if r:
@@ -62,6 +73,8 @@ def install_one(app_id, env, k, total):
         elif p.poll() is not None:
             break
         mb = max(0, used_bytes(disk) - base) // (1024 * 1024)
+        if (pct, mb) != seen:
+            seen, moved = (pct, mb), time.time()
         extra = f" · {pct} %" if pct else (f" · {mb} MB descargados" if mb else "")
         status = f"Instalando {names.get(app_id, app_id)} ({k + 1} de {total}){extra}"
         libcalamares.job.setprogress((k + pct / 100.0) / total)
@@ -109,12 +122,17 @@ def run():
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
         except Exception as e:  # sin internet: todo queda para el primer inicio
             libcalamares.utils.warning(f"anuraapps: Flathub: {e}")
+        failed = 0          # seguidas: sin internet no se prueba una por una
         for k, app_id in enumerate(ids):
+            if failed >= 2 or free_bytes(env["FLATPAK_USER_DIR"]) < RESERVE:
+                pending.append(app_id)
+                continue
             try:
                 ok = install_one(app_id, env, k, len(ids))
             except Exception as e:  # nunca romper la instalación por una app
                 libcalamares.utils.warning(f"anuraapps: {app_id}: {e}")
                 ok = False
+            failed = 0 if ok else failed + 1
             if not ok:
                 pending.append(app_id)
             libcalamares.job.setprogress((k + 1) / len(ids))

@@ -74,25 +74,30 @@ con_btrfs=0
 
 msg "4. Creando el swapfile de 4 GiB"
 if [[ ! -e $T/swap/swapfile ]]; then
+    mkdir -p "$T/swap"
     if ((con_btrfs)); then
-        btrfs filesystem mkswapfile --size 4g "$T/swap/swapfile"
+        hecho=(btrfs filesystem mkswapfile --size 4g "$T/swap/swapfile")
     else
-        mkdir -p "$T/swap"
-        mkswap --file --size 4G "$T/swap/swapfile"
+        hecho=(mkswap --file --size 4G "$T/swap/swapfile")
     fi
+    # con el disco casi lleno no cabe: se sigue sin él (hay zram) en vez de dejar la instalación a medias
+    "${hecho[@]}" || { rm -f -- "$T/swap/swapfile"; msg "Aviso: no hubo espacio para el archivo de intercambio."; }
 fi
-grep -q '^/swap/swapfile ' "$T/etc/fstab" ||
+[[ ! -e $T/swap/swapfile ]] || grep -q '^/swap/swapfile ' "$T/etc/fstab" ||
     echo '/swap/swapfile none swap defaults,pri=10 0 0' >> "$T/etc/fstab"
 
 if ((con_btrfs)); then
     msg "5. Configurando snapper sobre @snapshots"
     # create-config exige que /.snapshots no exista y crea un subvolumen anidado: se cambia por @snapshots (fstab).
-    umount "$T/.snapshots"
-    rmdir "$T/.snapshots"
-    snapper --no-dbus -c root create-config -t anura "$T/"
-    btrfs subvolume delete "$T/.snapshots"
+    # si falla, AnuraOS queda sin puntos de restauración, pero instalado: aquí todavía faltan los kernels y el arranque
+    puntos() {
+        umount "$T/.snapshots" && rmdir "$T/.snapshots" || return 1
+        snapper --no-dbus -c root create-config -t anura "$T/" || return 1
+        btrfs subvolume delete "$T/.snapshots"
+    }
+    puntos || msg "Aviso: no se pudieron configurar los puntos de restauración."
     mkdir -p "$T/.snapshots"
-    mount "$T/.snapshots"
+    mountpoint -q "$T/.snapshots" || mount "$T/.snapshots" || true
     chmod 750 "$T/.snapshots"
 else
     msg "5. Disco sin Btrfs: AnuraOS queda sin puntos de restauración"
@@ -213,11 +218,12 @@ quitar=("${LIVE_PKGS[@]}")
 [[ $virt == microsoft ]] || quitar+=(hyperv)
 # Solo los instalados; -u salta los que otro paquete necesita en vez de fallar.
 mapfile -t quitar < <(pacman -Qq "${quitar[@]}" 2>/dev/null || true)
-((${#quitar[@]} == 0)) || pacman -Rnsu --noconfirm "${quitar[@]}"
+# lo que sobra no estorba: si no se puede quitar, la instalación ya está completa y no debe terminar en error
+((${#quitar[@]} == 0)) || pacman -Rnsu --noconfirm "${quitar[@]}" || msg "Aviso: quedaron herramientas del USB sin quitar."
 
 msg "13. Quitando el instalador"
 # Es la copia del disco instalado; el Calamares que está corriendo es el del live.
 # cage se queda: el inicio de sesión de SDDM (anura-glass) corre dentro de él.
-pacman -Rns --noconfirm calamares anura-installer
+pacman -Rns --noconfirm calamares anura-installer || msg "Aviso: no se pudo quitar el instalador."
 
 msg "Listo."

@@ -58,7 +58,10 @@ def lista():
         for n in sorted(os.listdir(sa)):
             if not (n.startswith("appmanifest_") and n.endswith(".acf")):
                 continue
-            d = dict(vdf_pares(open(os.path.join(sa, n), encoding="utf-8", errors="replace").read()))
+            try:                    # Steam lo borra o lo reescribe mientras se lee: un juego no puede ocultar a los demás
+                d = dict(vdf_pares(open(os.path.join(sa, n), encoding="utf-8", errors="replace").read()))
+            except (OSError, ValueError):
+                continue
             nombre, appid = d.get("name", ""), d.get("appid", "")
             if not appid or not nombre or NO_JUEGO.search(nombre):
                 continue
@@ -82,7 +85,10 @@ def recientes():
     # Steam: la fecha viene en el manifiesto y la portada en la caché de la biblioteca
     for lib in bibliotecas():
         for f in glob.glob(os.path.join(lib, "steamapps", "appmanifest_*.acf")):
-            d = dict(vdf_pares(open(f, encoding="utf-8", errors="replace").read()))
+            try:
+                d = dict(vdf_pares(open(f, encoding="utf-8", errors="replace").read()))
+            except (OSError, ValueError):
+                continue
             nombre, appid = d.get("name", ""), d.get("appid", "")
             if not appid or not nombre or NO_JUEGO.search(nombre):
                 continue

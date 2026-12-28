@@ -71,6 +71,11 @@ class Tarea:
         if s and (t.lstrip().startswith("Total") or not self.varios):
             falta = re.sub(r"^0", "", s[3])
             self.di("dato", f"{s[1].replace('.', ',')} {s[2]}B/s" + (f" · quedan {falta}" if falta != "0:00" else ""))
+        else:       # flatpak: «Installing 2/3… ███ 45%  5.2 MB/s  00:12»
+            s = re.search(r"([\d.,]+)\s([kMG])B/s(?:\s+(\d+:\d\d))?", t)
+            if s:
+                falta = re.sub(r"^0", "", s[3] or "0:00")
+                self.di("dato", f"{s[1].replace('.', ',')} {s[2].upper()}B/s" + (f" · quedan {falta}" if falta != "0:00" else ""))
         m = re.search(r"(\d+)/(\d+)", t)
         if t.lstrip().startswith("Total"):  # pacman bajando varios: la línea del total
             self.avanza(0.8 * v)

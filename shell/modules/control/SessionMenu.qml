@@ -68,7 +68,7 @@ OverlayWindow {
             return
         }
         // con pacman a medias, apagar puede dejar el sistema sin arrancar: se avisa y se puede insistir
-        const safe = verb => 'if [ -e /var/lib/pacman/db.lck ] && pgrep -x pacman >/dev/null; then r=$(notify-send -a AnuraOS -u critical -i dialog-warning-symbolic -A si="' + verb + ' de todos modos" '
+        const safe = verb => 'if { [ -e /var/lib/pacman/db.lck ] && pgrep -x pacman >/dev/null; } || pgrep -x calamares >/dev/null; then r=$(notify-send -a AnuraOS -u critical -i dialog-warning-symbolic -A si="' + verb + ' de todos modos" '
             + '"Instalación en curso" "Interrumpirla puede dañar el sistema. Espera a que finalice"); [ "$r" = si ] || exit 0; fi; '
         if (a === "windows") {
             Notifs.toast("Reiniciando en Windows", "Cierra las apps e inicia Windows una vez", "system-reboot-symbolic")

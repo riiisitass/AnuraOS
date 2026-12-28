@@ -135,6 +135,10 @@ _sb_activar() {
     while IFS= read -r f; do
         ribbit_run sbctl sign -s "$f" || ribbit_paso_die "No se pudo firmar $f."
     done < <(_sb_arranque)
+    # un kernel desinstalado sigue anotado y hacía fallar la firma de todos
+    while IFS= read -r f; do
+        [[ -z $f || -e $RIBBIT_ROOT$f ]] || ribbit_run sbctl remove-file "$f" || true
+    done < <(_sb_registrados)
     ribbit_run sbctl sign-all || ribbit_paso_die "sbctl no pudo firmar los archivos registrados."
 
     ribbit_paso verificar "Comprobando las firmas"

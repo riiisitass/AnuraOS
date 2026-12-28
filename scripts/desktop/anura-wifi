@@ -62,8 +62,11 @@ case ${1:-} in
         if [[ -n $clave ]]; then
             # la clave nueva reemplaza a la guardada; el resto del perfil (IP fija, DNS…) se conserva
             if [[ -n $existe ]]; then
+                antes=$(nmcli -s -g 802-11-wireless-security.psk con show id "$red" 2>/dev/null)
                 nmcli con modify id "$red" wifi-sec.psk "$clave" 2>/dev/null
                 salida=$(nmcli -w 25 con up id "$red" 2>&1); c=$?
+                # una clave mal escrita no debe borrar la que servía
+                ((c)) && [[ -n $antes ]] && nmcli con modify id "$red" wifi-sec.psk "$antes" 2>/dev/null
             else
                 salida=$(nmcli -w 25 dev wifi connect "$red" password "$clave" 2>&1); c=$?
             fi

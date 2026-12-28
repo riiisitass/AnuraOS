@@ -12,7 +12,8 @@ case $(cat "/proc/$pid/comm" 2>/dev/null) in qs|quickshell|Hyprland|hyprland) ex
 wine=$(tr '\0' '\n' < "/proc/$pid/environ" 2>/dev/null | sed -n 's/^WINEPREFIX=//p' | head -1)
 kill -9 "$pid" 2>/dev/null
 if [ -n "$wine" ] || printf '%s' "$name" | grep -qiE '\.exe$|^steam_app_'; then
-    WINEPREFIX=$wine wineserver -k 2>/dev/null
+    # sin WINEPREFIX la variable vacía hacía fallar a wineserver: se usa la carpeta de siempre
+    WINEPREFIX=${wine:-$HOME/.wine} wineserver -k 2>/dev/null
 fi
 # un proceso terminado que nadie recogió (zombi) ya no tiene ventana: cuenta como cerrado
 vivo() { [ -d "/proc/$pid" ] && ! grep -q '^State:.Z' "/proc/$pid/status" 2>/dev/null; }

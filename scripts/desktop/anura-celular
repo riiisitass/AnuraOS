@@ -13,7 +13,10 @@ SVC = "org.kde.kdeconnect"
 
 
 def call(*a):
-    r = subprocess.run(BUS + list(a), capture_output=True, text=True, timeout=5)
+    try:
+        r = subprocess.run(BUS + list(a), capture_output=True, text=True, timeout=5)
+    except subprocess.TimeoutExpired:      # el celular se fue de la red: no hay dato
+        return None
     if r.returncode != 0:
         return None
     try:

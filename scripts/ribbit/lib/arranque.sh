@@ -60,6 +60,8 @@ cmd_arranque() {
 
     if [[ " ${pedido[*]} " == *" grub "* ]]; then
         [[ -f $_arr_grub && -d $RIBBIT_ROOT$_arr_base ]] || ribbit_paso_die "Este equipo no arranca con el menú de AnuraOS."
+        # la imagen elegida antes ya no está y ahora se cambia otra cosa: no debe impedirlo
+        [[ $fondo == original || -f $fondo || " $* " == *" fondo="* ]] || fondo=original
         [[ $fondo == original || -f $fondo ]] || ribbit_paso_die "No encuentro la imagen: $fondo"
         local antes; antes=$(mktemp) || ribbit_paso_die "No se pudo guardar una copia de la configuración."
         cp -- "$_arr_grub" "$antes"

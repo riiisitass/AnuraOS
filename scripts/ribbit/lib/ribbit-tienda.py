@@ -131,7 +131,10 @@ def cache_flathub(appstream, cache):
                 return [dict(zip(CAMPOS_CACHE, l.rstrip("\n").split("\t"))) for l in f if l.strip()]
     except OSError:
         pass
-    filas = list(leer_appstream(appstream))
+    try:
+        filas = list(leer_appstream(appstream))
+    except (ET.ParseError, OSError, EOFError):      # descarga a medias: sin esto la Tienda quedaba vacía, también lo del sistema
+        return []
     os.makedirs(os.path.dirname(cache), exist_ok=True)
     tmp = cache + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:

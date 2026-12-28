@@ -10,7 +10,7 @@
 
 _TIENDA_APPSTREAM=var/lib/flatpak/appstream/flathub/x86_64/active/appstream.xml
 # Paquetes que la tienda nunca desinstala.
-_TIENDA_PROTEGIDOS='^(base|base-devel|linux-firmware|linux-cachyos.*|ribbit|anura-.*|pacman|systemd|grub|sbctl|hyprland|quickshell|calamares|sddm)$'
+_TIENDA_PROTEGIDOS='^(base|base-devel|linux-firmware|linux-cachyos.*|ribbit|anura-.*|pacman|systemd|grub|sbctl|hyprland|quickshell|calamares|sddm|networkmanager|pipewire.*|wireplumber|mkinitcpio|plymouth|hypridle|xdg-desktop-portal.*|polkit|ufw|snapper|snap-pac|btrfs-progs|nvidia-utils|mesa|kitty|thunar|sudo|flatpak|paru)$'
 
 _tienda_uso() { ribbit_say err "Uso: ribbit tienda catalogo --tsv | colecciones --tsv | detalle <origen> <id> --tsv | instalar|desinstalar <origen> <id> [--progreso] | actualizar"; exit 2; }
 

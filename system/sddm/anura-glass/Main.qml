@@ -44,9 +44,11 @@ Rectangle {
 
     function enter() {
         if (checking) return
-        checking = true; locked = ""
+        checking = true; locked = ""; stuck.restart()
         sddm.login(userLogin, pass.text, sessionIndex)
     }
+    // sin respuesta en medio minuto se puede volver a intentar, en vez de quedar en «Iniciando sesión…»
+    Timer { id: stuck; interval: 30000; onTriggered: root.checking = false }
     // escribir con un botón enfocado sigue en la contraseña: si no, el Enter del final apagaba el equipo
     function typeBack(e) {
         if (e.modifiers & (Qt.ControlModifier | Qt.AltModifier) || !/^[\x21-\uffff]$/.test(e.text)) return
@@ -174,7 +176,7 @@ Rectangle {
         color: tm.pressed || activeFocus ? Qt.alpha(root.accent, 0.28) : tm.containsMouse ? root.hover : "transparent"
         Behavior on color { ColorAnimation { duration: 140 } }
         activeFocusOnTab: enabled
-        Keys.onPressed: e => { if (!root.awake) { root.wake(); e.accepted = true } else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Space) { tp.go(); e.accepted = true } else root.typeBack(e) }
+        Keys.onPressed: e => { if (!root.awake) { root.typeBack(e); root.wake(); e.accepted = true } else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Space) { tp.go(); e.accepted = true } else root.typeBack(e) }
         MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tp.go() }
     }
 
@@ -209,7 +211,7 @@ Rectangle {
             // necesita GreeterEnvironment=QML_XHR_ALLOW_FILE_READ=1 (lo pone anura-sddm.conf)
             property string level: ""
             function read() {
-                for (const b of ["BAT0", "BAT1", "BAT"]) {
+                for (const b of ["BAT0", "BAT1", "BAT2", "BAT", "BATT", "BATC", "CMB0", "CMB1"]) {
                     const x = new XMLHttpRequest()
                     x.open("GET", "file:///sys/class/power_supply/" + b + "/capacity", false)
                     try { x.send(); if (x.responseText.trim()) { level = x.responseText.trim(); return } } catch (e) {}

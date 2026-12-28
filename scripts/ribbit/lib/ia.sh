@@ -178,6 +178,11 @@ cmd_ia() {
             # otra variante instalada: se cambia (Ollama no admite dos a la vez). pacman escribe en stderr
             # para no ensuciar las líneas TSV de --progreso
             if [[ -n $inst ]]; then
+                # primero se baja el nuevo: con internet cortado a la mitad, el equipo quedaba sin ninguno
+                if ! ribbit_is_live; then
+                    ribbit_paso bajar "Descargando $paquete…"
+                    pacman -Sw --noconfirm "$paquete" >&2 || ribbit_paso_die "No se pudo descargar $paquete. El motor actual sigue instalado."
+                fi
                 ribbit_paso quitar "Quitando $inst…"
                 pacman -Rns --noconfirm "$inst" >&2 || ribbit_paso_die "No se pudo quitar $inst."
             fi

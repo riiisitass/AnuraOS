@@ -97,6 +97,11 @@ def de_excel(z):
         for fila in (e for e in xml(z, h).iter() if sin_ns(e) == "row"):
             celdas = []
             for c in fila:
+                # Excel no guarda las celdas vacías: sin contar la columna, los datos quedaban bajo otro título
+                col = 0
+                for x in re.match(r"[A-Z]*", c.get("r") or "")[0]:
+                    col = col * 26 + ord(x) - 64
+                celdas += [""] * min(col - 1 - len(celdas), 200)
                 v = next((x.text or "" for x in c.iter() if sin_ns(x) in ("v", "t")), "")
                 if c.get("t") == "s" and v.isdigit() and int(v) < len(comunes):
                     v = comunes[int(v)]
@@ -183,6 +188,8 @@ def lee(ruta):
         texto, detalle, imagen = de_foto(ruta)
     elif ext in (".docx", ".pptx", ".xlsx", ".odt", ".odp", ".ods", ".epub"):
         tipo, (texto, detalle) = "documento", de_zip(ruta, ext)
+    elif cabeza.startswith(b"{\\rtf"):
+        raise Falla("Es un documento RTF: guárdalo como .docx o .txt y vuelve a soltarlo")
     elif ext in (".doc", ".xls", ".ppt"):
         raise Falla("Es un formato antiguo de Office: guárdalo como " + ext + "x y vuelve a soltarlo")
     else:

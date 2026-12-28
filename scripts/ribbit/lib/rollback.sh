@@ -77,6 +77,8 @@ ribbit_rollback_limpiar() {
         [[ ${f%%-*} < $limite ]] || continue
         # recién vuelto atrás y sin reiniciar: es el sistema en marcha
         findmnt -rno SOURCE | grep -qF "[/${d##*/}" && continue
+        # las carpetas propias que quedaron vacías dentro impedían borrarlo para siempre
+        while IFS= read -r f; do rmdir "/run/ribbit-btrfs/$f" 2>/dev/null; done < <(btrfs subvolume list -o "$d" | sed 's/.* path //' | sort -r)
         btrfs subvolume delete "$d" >/dev/null || ribbit_aviso "No se pudo borrar ${d##*/}."
     done
     _rollback_cerrar

@@ -23,7 +23,7 @@ PanelWindow {
         { id: "browser",  label: "Navegador",     theme: "librewolf",                 cmd: ["librewolf"],     match: "librewolf|firefox|chromium|brave" },
         { id: "files",    label: "Archivos",      theme: "anura-archivos",             cmd: ["thunar"],        match: "thunar|nautilus|dolphin" },
         { id: "terminal", label: "Terminal",      theme: "anura-terminal",          cmd: ["kitty"],         match: "kitty" },
-        { id: "games",    label: "Juegos",        theme: "steam",                     cmd: ["steam"],         match: "steam" },
+        { id: "games",    label: "Juegos",        theme: "steam",                     cmd: ["steam"],         match: "^steam$" },
         { id: "store",    label: "Anura Store", theme: "anura-tienda",            cmd: [],              match: "", title: "Anura Store", app: "store" }
     ]
 
@@ -58,12 +58,14 @@ PanelWindow {
             if (!id || seen[low] || low === "org.quickshell" || low.startsWith("anura-")) continue
             if (pinnedApps.some(a => a.match && new RegExp(a.match).test(low))) continue
             seen[low] = true
-            const e = lookup(id)
+            const game = low.match(/^steam_app_(\d+)$/)
+            const e = game ? null : lookup(id)      // la búsqueda por parecido lo tomaba por Steam
             // otra ventana de una app que ya está (Sober: «sober» y «sober_services»): un solo ícono para las dos
             const same = e ? out.find(a => a.entry === e) : null
             if (same) { same.match = same.match + "|^" + esc(low) + "$"; continue }
+            // los juegos de Steam (steam_app_570) traen su ícono como steam_icon_570; antes salían dentro del de Steam, y «Cerrar» los cerraba
             out.push(e ? Object.assign(entryApp(e, id), { running: true })
-                       : { id: id, label: t.title || id, theme: id, running: true, match: "^" + esc(low) + "$" })
+                       : { id: id, label: t.title || id, theme: game ? "steam_icon_" + game[1] : id, running: true, match: "^" + esc(low) + "$" })
         }
         const store = Pins.hidden.indexOf("store") >= 0 ? fixedApps.filter(a => a.id === "store") : []
         for (const a of shellApps.concat(store)) if (windowsOf(a).length) out.push(a)

@@ -23,6 +23,7 @@ cmd_partidas() {
     [[ $orden == respaldar || $orden == restaurar ]] || { dir=$orden; orden=respaldar; }
     ((EUID)) || ribbit_die "Usa ribbit partidas sin sudo: las partidas son de tu usuario."
     dir=${dir:-${2:-$HOME/Respaldos/Partidas}}
+    [[ $dir == /* ]] || dir=$PWD/$dir      # Flatpak no entiende rutas relativas
     command -v flatpak >/dev/null || ribbit_die "Falta flatpak."
     _partidas_ludusavi
     mkdir -p "$dir" || ribbit_die "No se pudo crear $dir."

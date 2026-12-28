@@ -26,9 +26,15 @@ anura-integrar limpiar &      # AppImage borradas: fuera del menú
 seat="${XDG_RUNTIME_DIR:-/tmp}/hypr/${HYPRLAND_INSTANCE_SIGNATURE:-}/hyprland.lock"
 # recién abierto todavía no escribe ese archivo: sin dato, se da por vivo
 alive() { read -r p 2>/dev/null < "$seat" || return 0; [ -z "$p" ] || kill -0 "$p" 2>/dev/null; }
+# el registro vive en la memoria: con el equipo días encendido no debe crecer sin fin
+( while kill -0 $$ 2>/dev/null; do
+    sleep 60
+    [ "$(stat -c %s "$log" 2>/dev/null || echo 0)" -lt 4000000 ] || : > "$log"
+done ) &
 while :; do
     [ ! -r "$seat" ] || alive || exit 0
-    qs -p "$HOME/.config/anura/shell/shell.qml" >"$log" 2>&1
+    : > "$log"
+    qs -p "$HOME/.config/anura/shell/shell.qml" >>"$log" 2>&1
     code=$?
     # se fue con la pantalla bloqueada: Hyprland la mantiene cerrada y hyprlock pide la contraseña
     if [ -e "$flag" ]; then
