@@ -45,7 +45,7 @@ Singleton {
         if (!l.length) return
         if (repo.length) { const t = _many(repo); start(t.id, t.verb, t.name, t.command, t.opts) }
         for (const a of l) if (a.src === "flatpak") start(a.id, "La instalación", a.n, ["/usr/bin/ribbit", "tienda", "instalar", "flatpak", a.id, "--progreso"], { quiet: true })
-        Notifs.toast(l.length === 1 ? "Instalando 1 app" : "Instalando " + l.length + " apps", "Puedes seguir usando el equipo durante la actualización", "folder-download-symbolic")
+        Notifs.toast(l.length === 1 ? "Instalando 1 app" : "Instalando " + l.length + " apps", "Puedes seguir usando el equipo durante la instalación", "folder-download-symbolic")
     }
     function start(id, verb, name, command, opts) {
         if (isBusy(id) || isQueued(id)) return false
@@ -90,7 +90,7 @@ Singleton {
     }
     // ── Tareas que no son de la Tienda, también sin terminal ──
     function repo(id, name, opts) { return start(id, "La instalación", name, ["pkexec", "/usr/bin/ribbit", "tienda", "instalar", "repo", id, "--progreso"], opts) }
-    function cleanup() { return start("tarea:limpiar", "La limpieza", "Liberar espacio", ["pkexec", "/usr/bin/ribbit", "clean", "--progreso"], { ok: ["Limpieza terminada", ""], started: "Se eliminaron paquetes, registros e instantáneas antiguas" }) }
+    function cleanup() { return start("tarea:limpiar", "La limpieza", "Liberar espacio", ["pkexec", "/usr/bin/ribbit", "clean", "--progreso"], { ok: ["Limpieza terminada", ""], started: "Se eliminarán paquetes, registros e instantáneas antiguas" }) }
     function repairBoot() { return start("tarea:arranque", "La reparación", "Reparar el arranque", ["pkexec", "/usr/bin/ribbit", "boot-repair", "--progreso"], { ok: ["Reparación del arranque finalizada", ""] }) }
     property bool rebootPending: false      // se volvió a un punto anterior y falta reiniciar
     function restorePoint(id) { return start("tarea:punto", "La restauración", "Restaurar un punto anterior", ["pkexec", "/usr/bin/ribbit", "rollback", id, "--progreso"],

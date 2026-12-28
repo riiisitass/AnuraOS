@@ -10,7 +10,7 @@
 #   soltar    los devuelve a como estaban
 #   escala <x>  «Tamaño de todo» de Personalizar: la misma escala en todos los monitores del perfil
 # monitors.conf es el formato de nwg-displays («Ordenar monitores»); hyprland.lua lo lee al iniciar.
-import hashlib, json, os, re, subprocess, sys
+import hashlib, json, os, re, subprocess, sys, time
 
 HOME = os.path.expanduser("~")
 CFG = os.environ.get("XDG_CONFIG_HOME", f"{HOME}/.config")
@@ -25,7 +25,8 @@ MONCONF = os.path.join(CFG, "hypr", "monitors.conf")
 def monitores():
     r = subprocess.run(["hyprctl", "-j", "monitors", "all"], capture_output=True, text=True)
     try:
-        return json.loads(r.stdout or "[]")
+        # sin ninguna pantalla encendida Hyprland inventa una llamada FALLBACK: no cuenta
+        return [m for m in json.loads(r.stdout or "[]") if m.get("name") != "FALLBACK"]
     except json.JSONDecodeError:
         return []
 
@@ -77,7 +78,8 @@ def aplicar_linea(l):
         if "transform" in v[4:]:
             extra = f", transform = {v[v.index('transform') + 1]}"
         extra += f", mirror = '{v[v.index('mirror') + 1] if 'mirror' in v[4:] else ''}'"      # vacío: deja de ser espejo
-        lua = f"hl.monitor({{ output = '{v[0]}', mode = '{v[1]}', position = '{v[2]}', scale = {v[3]}{extra} }})"
+        # «disabled = false» explícito: sin eso, una pantalla apagada no volvía a encenderse nunca
+        lua = f"hl.monitor({{ output = '{v[0]}', disabled = false, mode = '{v[1]}', position = '{v[2]}', scale = {v[3]}{extra} }})"
     else:
         return
     subprocess.run(["hyprctl", "dispatch", f"function() {lua} end"], capture_output=True)
@@ -131,6 +133,24 @@ def soltar(ms):
         pass
 
 
+def rescatar(perfil):
+    """Nunca a oscuras: con la pantalla del portátil apagada por usar la TV, al desconectar la TV (o al encender sin
+    ella) no quedaba ninguna encendida. Si pasa, se enciende todo lo conectado y se recuerda así."""
+    ms = monitores()
+    if not ms or any(not m.get("disabled") for m in ms):
+        return
+    for m in ms:
+        aplicar_linea(f"monitor={m['name']},preferred,auto,{m.get('scale') or 1:g}")
+    for _ in range(10):
+        time.sleep(0.5)
+        ms = monitores()
+        if any(not m.get("disabled") and m.get("width") for m in ms):
+            k, ids = clave(ms)
+            escribir(perfil, lineas(ms), ids)
+            escribir(MONCONF, lineas(ms), ids)
+            return
+
+
 def escribir(path, ls, ids):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path + ".nuevo", "w", encoding="utf-8") as f:
@@ -163,6 +183,7 @@ def main():
     elif cmd == "aplicar":
         ls = leer_lineas(perfil)
         if not ls:
+            rescatar(perfil)
             return
         if leer_lineas(MONCONF) != ls:
             escribir(MONCONF, ls, ids)
@@ -170,6 +191,7 @@ def main():
         for l in ls:
             if l not in actual:
                 aplicar_linea(l)
+        rescatar(perfil)
     elif cmd == "lista":
         out = []
         for f in sorted(os.listdir(DIR)) if os.path.isdir(DIR) else []:

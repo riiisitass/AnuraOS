@@ -16,7 +16,7 @@ import json, os, re, socket, subprocess, sys
 
 ESTADO = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "anura-ventana.json")
 HUECO = 12          # general.gaps_out
-JUEGO = re.compile(r"^(steam_app_.*|gamescope|.*\.exe)$")
+JUEGO = re.compile(r"^(steam_app_.*|gamescope|.*\.exe|org\.vinegarhq\.Sober)$")
 
 
 def reglas():
@@ -95,9 +95,10 @@ def tamano(mon):
     return (h, w) if mon.get("transform", 0) % 2 else (w, h)
 
 
-def area(win):
+def area(win, mons=None):
     """Rectángulo libre del monitor de la ventana (sin barra ni dock)."""
-    mon = next((m for m in j("monitors") if m["id"] == win.get("monitor")), None) or j("monitors")[0]
+    mons = mons or j("monitors")
+    mon = next((m for m in mons if m["id"] == win.get("monitor")), None) or mons[0]
     ancho, alto = tamano(mon)
     l, t, r, b = mon.get("reserved", [0, 0, 0, 0])
     x, y = mon["x"] + l + HUECO, mon["y"] + t + HUECO
@@ -296,12 +297,12 @@ def escalonar(addr):
         dispatch(f"hl.dsp.window.move({{ x = {int(nx)}, y = {int(ny)}, relative = false, window = 'address:{addr}' }})")
 
 
-def a_la_vista(addr, todas=None):
+def a_la_vista(addr, todas=None, mons=None):
     """Arrastrada muy arriba, la barra con − □ × quedaba tapada y no había cómo cerrarla: se baja lo justo."""
     c = next((c for c in (todas or j("clients")) if c.get("address") == addr), None)
     if not c or not c.get("floating") or c.get("fullscreen") or c.get("pinned") or not c.get("class"):
         return
-    x, y, ancho, alto = area(c)
+    x, y, ancho, alto = area(c, mons)
     b = alto_barra(c) or 38
     arriba, cw = c["at"][1] - alto_barra(c), c["size"][0]
     ny = min(max(arriba, y - HUECO), y + alto + HUECO - b)
@@ -326,7 +327,7 @@ def clave_tamano(c, todas):
     Solo la ventana única de cada app: con dos abiertas, la segunda suele ser un diálogo, y al darle
     el tamaño de la principal se estiraba y saltaba de lugar. El instalador fija el suyo."""
     clase = c.get("class") or ""
-    if not clase or "calamares" in clase:
+    if not clase or "calamares" in clase or JUEGO.search(clase):      # un juego elige su propio tamaño
         return None
     if clase == "org.quickshell":               # Personalizar y Anura Store comparten clase
         return clase + "/" + (c.get("title") or "")
@@ -391,9 +392,10 @@ def recordar_tamanos():
             revisar_respuesta(todas)
             # las apps con barra propia se arrastran sin pasar por hyprbars: aquí se revisan cuando ya están quietas
             sitios = {c["address"]: c["at"] for c in todas if not c.get("workspace", {}).get("name", "").startswith("special")}
+            mons = j("monitors")                    # una sola consulta: antes era una por ventana cada 3 s
             for addr, at in sitios.items():
                 if antes.get(addr) == at:
-                    a_la_vista(addr, todas)
+                    a_la_vista(addr, todas, mons)
             antes = sitios
             for c in todas:
                 if not c.get("floating") or c.get("fullscreen") or not c.get("class"):

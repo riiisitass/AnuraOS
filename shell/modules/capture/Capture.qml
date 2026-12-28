@@ -84,7 +84,17 @@ OverlayWindow {
 
     // Recorta la imagen congelada con Qt (sin depender de ImageMagick) y luego
     // copia, guarda o la pasa por zbarimg / tesseract si están instalados.
-    readonly property string cutPath: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/anura-recorte.png"
+    // un archivo por captura: el aviso de una anterior («Guardar también») guardaba la última. Quedan las 5 más recientes
+    property var _cuts: []
+    function newCut() {
+        const p = (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/anura-recorte-" + Date.now() + ".png"
+        const all = _cuts.concat([p])
+        if (all.length > 5) Quickshell.execDetached(["rm", "-f", "--", all.shift()])
+        _cuts = all
+        return p
+    }
+    // un proceso por captura: con uno solo, copiar mientras se leía el texto de la anterior no hacía nada
+    function launch(action, out, cmd) { act.createObject(win, { action: action, cut: out, command: cmd }).running = true }
     // «Fijar»: el recorte queda flotando sobre las ventanas, en el mismo lugar (PinLayer.qml)
     function pin() {
         holdWindow()
@@ -105,9 +115,9 @@ OverlayWindow {
         // cuadro más, y cerrarla antes dejaba la captura sin hacer (Copiar, Guardar, QR y Texto no hacían nada)
         const ok = cropper.grabToImage(r => {
             Overlays.close()
-            if (!r.saveToFile(win.cutPath)) { Notifs.toast("No se pudo guardar la captura", "", "dialog-warning-symbolic"); return }
+            const out = win.newCut()
+            if (!r.saveToFile(out)) { Notifs.toast("No se pudo guardar la captura", "", "dialog-warning-symbolic"); return }
             Notifs.cue("camera-shutter")
-            const out = win.cutPath
             const cmds = {
                 copy: 'wl-copy < ' + out + ' && echo ok',
                 save: 'd=$(xdg-user-dir PICTURES 2>/dev/null); [ -d "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Imágenes"; d="$d/Capturas"; mkdir -p "$d" && f="$d/Captura $(date "+%Y-%m-%d a las %H.%M.%S").png"; b="${f%.png}"; n=2; while [ -e "$f" ]; do f="$b ($n).png"; n=$((n + 1)); done; cp ' + out + ' "$f" && wl-copy < "$f" && echo "$f"',
@@ -115,17 +125,13 @@ OverlayWindow {
                 qr:   'command -v zbarimg >/dev/null || { echo "falta:zbar"; exit; }; t=$(zbarimg -q --raw ' + out + ') && printf %s "$t" | wl-copy; echo "qr:$t"',
                 ocr:  'command -v tesseract >/dev/null || { echo "falta:tesseract"; exit; }; t=$(tesseract ' + out + ' - -l spa+eng 2>/dev/null) && printf %s "$t" | wl-copy; echo "ocr:$t"'
             }
-            act.action = action
-            act.command = ["sh", "-c", cmds[action]]
-            act.running = true
+            win.launch(action, out, ["sh", "-c", cmds[action]])
         }, Qt.size(Math.round(win.sel.width), Math.round(win.sel.height)))
         if (!ok) { Overlays.close(); Notifs.toast("No se pudo realizar la captura", "Inténtalo de nuevo", "dialog-warning-symbolic") }
     }
     // guardar lo que ya se copió (desde el aviso)
-    function saveCopied() {
-        act.action = "save"
-        act.command = ["sh", "-c", 'd=$(xdg-user-dir PICTURES 2>/dev/null); [ -d "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Imágenes"; d="$d/Capturas"; mkdir -p "$d" && f="$d/Captura $(date "+%Y-%m-%d a las %H.%M.%S").png" && cp "$1" "$f" && echo "$f"', "guardar", cutPath]
-        act.running = true
+    function saveCopied(cut) {
+        launch("save", cut, ["sh", "-c", 'd=$(xdg-user-dir PICTURES 2>/dev/null); [ -d "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Imágenes"; d="$d/Capturas"; mkdir -p "$d" && f="$d/Captura $(date "+%Y-%m-%d a las %H.%M.%S").png" && cp "$1" "$f" && echo "$f"', "guardar", cut])
     }
     // pantalla completa dentro de unos segundos (para menús que se cierran al capturar)
     function delayed(sec) {
@@ -183,29 +189,31 @@ OverlayWindow {
             cache: false
         }
     }
-    Process {
-        id: act
+    Component { id: act; Process {
+        id: one
         property string action: ""
+        property string cut: ""
+        onExited: destroy(3000)
         stdout: StdioCollector {
             onStreamFinished: {
-                const t = text.trim()
+                const t = text.trim(), cut = one.cut
                 if (t.startsWith("falta:")) Notifs.toast("Falta " + t.slice(6), "Se requiere para usar esta función", "dialog-warning-symbolic")
                 // sin respuesta = el comando falló (disco lleno, carpeta sin permiso…)
-                else if (t === "") Notifs.toast(act.action === "save" ? "No se pudo guardar la captura" : act.action === "edit" ? "No se pudo abrir el editor" : "No se pudo copiar la captura",
-                    act.action === "save" ? "Comprueba el espacio libre y los permisos de la carpeta Imágenes" : "Inténtalo de nuevo", "dialog-warning-symbolic")
-                else if (act.action === "copy") Notifs.toast("Captura copiada", "Presiona Ctrl+V para pegarla", "edit-copy-symbolic",
-                    { image: win.cutPath, actions: [{ t: "Guardar también", a: () => win.saveCopied() }] })
-                else if (act.action === "save") Notifs.toast("Captura guardada", "Imágenes › Capturas · copiada al portapapeles", "camera-photo-symbolic",
+                else if (t === "") Notifs.toast(one.action === "save" ? "No se pudo guardar la captura" : one.action === "edit" ? "No se pudo abrir el editor" : "No se pudo copiar la captura",
+                    one.action === "save" ? "Comprueba el espacio libre y los permisos de la carpeta Imágenes" : "Inténtalo de nuevo", "dialog-warning-symbolic")
+                else if (one.action === "copy") Notifs.toast("Captura copiada", "Presiona Ctrl+V para pegarla", "edit-copy-symbolic",
+                    { image: cut, actions: [{ t: "Guardar también", a: () => win.saveCopied(cut) }] })
+                else if (one.action === "save") Notifs.toast("Captura guardada", "Imágenes › Capturas · copiada al portapapeles", "camera-photo-symbolic",
                     { image: t, tap: () => Quickshell.execDetached(["xdg-open", t]),
                       actions: [{ t: "Abrir", a: () => Quickshell.execDetached(["xdg-open", t]) },
                                 { t: "Mostrar en su carpeta", a: () => Paths.reveal(t) },
                                 { t: "Enviar al celular", a: () => Quickshell.execDetached(["qs", "-p", Quickshell.shellDir + "/shell.qml", "ipc", "call", "share", "file", t]) }] })
-                else if (act.action === "qr") Notifs.toast(t.length > 3 ? "QR copiado" : "No se encontró un código QR", t.slice(3), "edit-copy-symbolic")
-                else if (act.action === "ocr") Notifs.toast(t.length > 4 ? "Texto copiado" : "No se encontró texto", t.slice(4).split("\n")[0], "edit-copy-symbolic",
+                else if (one.action === "qr") Notifs.toast(t.length > 3 ? "QR copiado" : "No se encontró un código QR", t.slice(3), "edit-copy-symbolic")
+                else if (one.action === "ocr") Notifs.toast(t.length > 4 ? "Texto copiado" : "No se encontró texto", t.slice(4).split("\n")[0], "edit-copy-symbolic",
                     t.length > 4 ? { actions: [{ t: "Traducir", a: () => Ribbit.translate(t.slice(4)) }, { t: "Preguntar a Ribbit", a: () => Ribbit.explain(t.slice(4)) }] } : undefined)
             }
         }
-    }
+    } }
 
     // Teclado: Enter o Ctrl+C copia, Ctrl+S guarda, R/V/P cambia de modo,
     // flechas mueven la selección (Mayús: de a 10 px) y Ctrl+flechas la agrandan o achican

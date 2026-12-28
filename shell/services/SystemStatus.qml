@@ -73,18 +73,18 @@ Singleton {
     }
     signal wifiReady()                                     // terminó: los paneles vuelven a pedir la lista
     function setWifi(on) {
-        if (!on) { Networking.wifiEnabled = false; return }
+        if (!on) { wifiOn.running = false; Networking.wifiEnabled = false; return }      // si aún se estaba encendiendo, lo volvía a encender
         airplane = false
         wifiOn.running = true
     }
     // tarjeta trabada (no ve ninguna red): recarga su controlador y reconecta
-    function restartWifi() { airplane = false; wifiOn.mode = "reiniciar"; wifiOn.running = true }
+    function restartWifi() { if (wifiOn.running) return; airplane = false; wifiOn.mode = "reiniciar"; wifiOn.running = true }
     Process {
         id: wifiOn
         property string mode: "encender"
         command: ["anura-wifi", mode]
         onExited: code => {
-            if (mode === "reiniciar" && code !== 0) Notifs.toast("No se pudo reiniciar el Wi-Fi", "Reinicia el equipo si las redes no aparecen", "network-wireless-offline-symbolic")
+            if (mode === "reiniciar" && code !== 0 && code !== 15) Notifs.toast("No se pudo reiniciar el Wi-Fi", "Reinicia el equipo si las redes no aparecen", "network-wireless-offline-symbolic")
             mode = "encender"; root.wifiReady()
         }
     }
@@ -155,7 +155,8 @@ Singleton {
     readonly property var _bat: UPower.displayDevice
     readonly property bool hasBattery: (_bat?.isLaptopBattery ?? false) && (_bat?.isPresent ?? true)
     readonly property real battery: _bat?.percentage ?? 0            // 0..1
-    readonly property bool charging: _bat?.state === UPowerDeviceState.Charging
+    // PendingCharge: enchufado con la carga limitada (al 60 u 80 %); parecía que se estaba gastando
+    readonly property bool charging: _bat?.state === UPowerDeviceState.Charging || _bat?.state === UPowerDeviceState.PendingCharge
                                      || _bat?.state === UPowerDeviceState.FullyCharged
     // «2 h 10 min restantes» o «carga completa en 40 min» (vacío si UPower aún no lo sabe)
     readonly property string batteryTime: {
@@ -204,9 +205,10 @@ Singleton {
         airplane = on
         if (!on) {
             wifiOn.running = true
-            Notifs.toast("Modo avión desactivado", "Se activaron Wi-Fi y Bluetooth", "airplane-mode-symbolic")
+            Notifs.toast("Modo avión desactivado", "Activando Wi-Fi y Bluetooth", "airplane-mode-symbolic")
             return
         }
+        wifiOn.running = false
         Notifs.run(["anura-wifi", "avion", "on"], ["Modo avión activado", "Wi-Fi y Bluetooth desactivados", "airplane-mode-symbolic"],
                    ["No se pudo activar el modo avión", "Wi-Fi y Bluetooth siguen activados", "dialog-warning-symbolic"], () => rfState.running = true)
     }
@@ -223,9 +225,12 @@ Singleton {
     }
     Process {
         running: true
+        id: rfWatch
         command: ["rfkill", "event"]
+        onExited: rfAgain.restart()
         stdout: SplitParser { onRead: rfLater.restart() }
     }
+    Timer { id: rfAgain; interval: 10000; onTriggered: rfWatch.running = true }      // si se cae, se retoma
     Timer { id: rfLater; interval: 250; onTriggered: rfState.running = true }
 
     // ── Micrófono sin ruido: filtro de PipeWire (WebRTC) que quita ventiladores, teclado y eco ──
@@ -291,17 +296,21 @@ Singleton {
             else if (ev.name === "configreloaded") monSave.restart()
         }
     }
-    Timer { id: monApply; interval: 1500; onTriggered: Quickshell.execDetached(["anura-monitores", "aplicar"]) }
+    Timer { id: monApply; interval: 1500; running: true; onTriggered: if (monApplyProc.running) monApply.restart(); else monApplyProc.running = true }      // también al iniciar
+    // el perfil guarda los Hz de cuando se hizo: con batería hay que volver a bajarlos
+    Process { id: monApplyProc; command: ["anura-monitores", "aplicar"]; onExited: root._applyHz() }
     Timer { id: monSave; interval: 1500; onTriggered: Quickshell.execDetached(["anura-monitores", "guardar"]) }
     function _applyHz() { if (hasBattery) { Hyprland.refreshMonitors(); hzLater.restart() } }
     function hzMode(modes, battery) {
         const ms = (modes || []).map(s => String(s).match(/^(\d+x\d+)@([\d.]+)Hz$/)).filter(x => x)
         if (!ms.length) return ""
-        const res = ms[0][1]                                        // el primero es el nativo (EDID)
+        // la resolución elegida en Personalizar › Pantalla; si no, la primera, que es la nativa (EDID)
+        const want = Prefs.panelMode.split("@"), res = ms.some(x => x[1] === want[0]) ? want[0] : ms[0][1]
         const rates = ms.filter(x => x[1] === res).map(x => parseFloat(x[2]))
         const max = Math.max(...rates)
         if (max < 75) return ""
-        const r = battery ? rates.reduce((a, b) => Math.abs(b - 60) < Math.abs(a - 60) ? b : a) : max
+        const pick = res === want[0] ? rates.find(x => Math.abs(x - parseFloat(want[1])) < 0.6) : undefined
+        const r = battery ? rates.reduce((a, b) => Math.abs(b - 60) < Math.abs(a - 60) ? b : a) : (pick ?? max)
         return res + "@" + r.toFixed(2)
     }
     FileView { id: monConf; path: Quickshell.env("HOME") + "/.config/hypr/monitors.conf"; blockLoading: true; printErrors: false }
@@ -318,6 +327,7 @@ Singleton {
                 // el cargador, volvía a la general
                 const scale = /^monitor=/m.test(monConf.text() || "") ? (o.scale || 1) : Prefs.validScale(Prefs.scale)
                 if (mode === "" || (Math.abs(parseFloat(mode.split("@")[1]) - (o.refreshRate || 0)) < 0.5
+                                    && mode.split("@")[0] === o.width + "x" + o.height
                                     && Math.abs((o.scale || 1) - scale) < 0.01)) continue
                 const src = Hyprland.monitors.values.find(x => String(x.id) === String(o.mirrorOf) && x.id !== o.id)      // girada o en espejo: sigue así
                 Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.monitor({ output = '" + o.name + "', mode = '" + mode
@@ -675,10 +685,11 @@ Singleton {
 t=0; for z in /sys/class/hwmon/hwmon*; do read -r n 2>/dev/null < $z/name || continue; case $n in coretemp|k10temp|zenpower|cpu_thermal) read -r t 2>/dev/null < $z/temp1_input; break;; esac; done
 [ "$t" = 0 ] && { read -r t 2>/dev/null < /sys/class/thermal/thermal_zone0/temp || t=0; }
 g=""; gt=0
-for c in /sys/class/drm/card*/device; do [ -r $c/gpu_busy_percent ] || continue; read -r g < $c/gpu_busy_percent; for h in $c/hwmon/hwmon*/temp1_input; do read -r gt 2>/dev/null < $h; break; done; break; done
-if [ -z "$g" ] && [ -d /proc/driver/nvidia ]; then
+for c in /sys/class/drm/card*/device; do [ -r $c/gpu_busy_percent ] || continue; read -r x < $c/gpu_busy_percent; [ -z "$g" ] || [ "$x" -gt "$g" ] || continue; g=$x; for h in $c/hwmon/hwmon*/temp1_input; do read -r gt 2>/dev/null < $h; break; done; done
+# con dos gráficas manda la NVIDIA mientras esté despierta: jugando se mostraba el uso de la integrada
+if [ -d /proc/driver/nvidia ]; then
   nv=""; for v in /sys/bus/pci/devices/*; do read -r x 2>/dev/null < $v/vendor; [ "$x" = 0x10de ] || continue; read -r x < $v/class; case $x in 0x03*) read -r nv 2>/dev/null < $v/power/runtime_status || nv=active; break;; esac; done
-  if [ "$nv" = suspended ]; then g=0
+  if [ "$nv" = suspended ]; then g=\${g:-0}
   elif [ -n "$nv" ] && [ "$1" = 0 ]; then g=-
   elif [ -n "$nv" ]; then set -- $(nvidia-smi --query-gpu=utilization.gpu,temperature.gpu --format=csv,noheader,nounits 2>/dev/null | tr -d ,); g=$1; gt=$(( \${2:-0} * 1000 )); fi
 fi
@@ -767,7 +778,15 @@ echo "$t|$g|$gt|$ps"`, "extra", root._askGpu ? "1" : "0"]
     }
     function setPowerProfile(p) {
         powerProfile = p
-        Quickshell.execDetached(["powerprofilesctl", "set", p])
+        _profileWant = p
+        if (!profileProc.running) profileProc.go()
+    }
+    // de a uno, para que dos cambios seguidos no se crucen; al final se lee el que quedó, por si el equipo no admite el pedido
+    property string _profileWant: ""
+    Process {
+        id: profileProc
+        function go() { command = ["powerprofilesctl", "set", root._profileWant]; root._profileWant = ""; running = true }
+        onExited: if (root._profileWant) Qt.callLater(go); else root.readSlow()
     }
 
     function uptimeText() {

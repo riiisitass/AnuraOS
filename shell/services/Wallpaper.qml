@@ -65,9 +65,9 @@ Singleton {
         + "if ok: im.load(); shutil.copyfile(p,o)\n"
         + "else: im=ImageOps.exif_transpose(im).convert('RGB'); im.thumbnail((5120,5120)); im.save(o,quality=93)\n"
         + "os.utime(o)\n"
-        + "for x in sorted(glob.glob(d+'/*'),key=os.path.getmtime)[:-40]: os.remove(x)\n"
+        + "for x in sorted(glob.glob(d+'/*'),key=os.path.getmtime)[:-40]:\n if x!=sys.argv[2]: os.remove(x)\n"
         + "print(o)\n"
-    function pick(p) { pickProc.running = false; pickProc.command = ["python3", "-c", pickScript, p]; pickProc.running = true }
+    function pick(p) { pickProc.running = false; pickProc.command = ["python3", "-c", pickScript, p, source]; pickProc.running = true }
     Process {
         id: pickProc
         stdout: StdioCollector { id: pickOut }
@@ -196,15 +196,22 @@ Singleton {
         }
     }
 
-    function rescan() { scan.running = true }
+    function rescan() { if (scan.running) scan.again = true; else scan.running = true }
     // copias de las fotos que elegiste (pickScript); se pueden sacar de la lista, la foto original no se toca
     readonly property string ownDir: (Quickshell.env("XDG_DATA_HOME") || (Quickshell.env("HOME") + "/.local/share")) + "/anura/fondos"
     function forget(p) {
         if (!p.startsWith(ownDir + "/")) return
         if (p === source) set(fallback, true)
-        rm.command = ["rm", "-f", "--", p]; rm.running = true
+        list = list.filter(w => w.path !== p)
+        rm.queue.push(p)
+        rm.next()
     }
-    Process { id: rm; onExited: root.rescan() }
+    Process {
+        id: rm
+        property var queue: []           // borrar dos seguidas perdía la segunda
+        function next() { if (running || !queue.length) return; command = ["rm", "-f", "--"].concat(queue); queue = []; running = true }
+        onExited: { root.rescan(); next() }
+    }
     // presentación: pasa al siguiente fondo de la lista cada Prefs.wallRotate minutos
     function next() {
         if (list.length < 2) return
@@ -220,6 +227,8 @@ Singleton {
     Component.onCompleted: { rescan(); linkLockLogo() }
     Process {
         id: scan
+        property bool again: false
+        onExited: if (again) { again = false; running = true }
         // primero las tuyas (la más nueva adelante), después las de AnuraOS
         command: ["sh", "-c", 'for d in "$2" "$HOME/Imágenes/Fondos" "$HOME/Pictures/Wallpapers" "$1"; do ls -1t "$d" 2>/dev/null | grep -iE "\\.(jpe?g|png|webp)$" | sed "s|^|$d/|"; done', "sh", root.assetsDir, root.ownDir]
         stdout: StdioCollector {

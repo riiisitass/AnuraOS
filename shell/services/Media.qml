@@ -156,6 +156,7 @@ Singleton {
         lyrics = []; lyricsState = ""
         if (!lyricsWanted || !player || !player.trackTitle) return
         lyricsState = "buscando"
+        if (lrc.running) { lrc.again = true; return }      // aún busca la canción anterior: al terminar se busca esta
         // varios artistas («A, B y C») o adornos del título («(Video Oficial)», «ft. …») no calzan con LRCLIB
         const who = (player.trackArtist || "").split(/\s*(?:,|;|&|\bfeat\.?|\bft\.?|\s+y\s+|\s+x\s+)\s*/i)[0].replace(/\s*-\s*Topic$/i, "").replace(/VEVO$/, "").trim()
         let song = player.trackTitle.replace(/\s*[\(\[][^\)\]]*(?:official|oficial|video|audio|lyric|letra|visuali[sz]er|feat|ft\.|remaster|prod)[^\)\]]*[\)\]]/gi, "").replace(/\s+(?:feat|ft)\.?\s.*$/i, "").trim()
@@ -168,6 +169,7 @@ Singleton {
     Process {
         id: lrc
         property string key
+        property bool again: false
         stdout: StdioCollector {
             onStreamFinished: {
                 if (lrc.key !== root.trackKey) return
@@ -191,6 +193,6 @@ Singleton {
                 root.lyricsState = out.length ? "ok" : "ninguna"
             }
         }
-        onExited: code => { if (code !== 0 && lrc.key === root.trackKey) root.lyricsState = "ninguna" }
+        onExited: code => { if (lrc.again) { lrc.again = false; root.fetchLyrics() } else if (code !== 0 && lrc.key === root.trackKey) root.lyricsState = "ninguna" }
     }
 }

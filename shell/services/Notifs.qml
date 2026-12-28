@@ -96,7 +96,7 @@ Singleton {
     function ago(n) {
         const t = times[n.id]; if (!t) return ""
         const m = Math.floor((Date.now() - t) / 60000)
-        return m < 1 ? "ahora" : m < 60 ? "hace " + m + " min" : "hace " + Math.floor(m / 60) + " h"
+        return m < 1 ? "ahora" : m < 60 ? "hace " + m + " min" : m < 1440 ? "hace " + Math.floor(m / 60) + " h" : m < 2880 ? "ayer" : "hace " + Math.floor(m / 1440) + " días"
     }
     function buttons(n) {
         const own = (n.actions || []).filter(a => a.identifier !== "default" && a.text).slice(0, 3)

@@ -333,7 +333,14 @@ def funciona(texto):
     print(json.dumps(r, ensure_ascii=False))
 
 
+def cerrado(appid):
+    """Con el juego abierto, mover su prefijo o borrar sus shaders puede dañar la partida."""
+    if corre("-f", f"SteamLaunch AppId={appid}( |$)"):
+        sys.exit("el juego está abierto")
+
+
 def limpiar_shaders(appid):
+    cerrado(appid)
     s = buscar(appid, "shadercache")
     if s:
         shutil.rmtree(s, ignore_errors=True)
@@ -343,6 +350,7 @@ def limpiar_shaders(appid):
 
 
 def reiniciar_prefijo(appid):
+    cerrado(appid)
     p = buscar(appid, "compatdata")
     if not p:
         print("sin-prefijo")
@@ -437,7 +445,10 @@ def steam_activar(cual):
     # Steam reescribe localconfig.vdf al cerrarse: con él abierto, el cambio se perdería
     abierto = corre("-x", "steam")
     if abierto:
-        subprocess.run(["steam", "-shutdown"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
+        try:
+            subprocess.run(["steam", "-shutdown"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
+        except subprocess.TimeoutExpired:
+            pass                              # la orden tarda, pero Steam puede estar cerrándose: se espera abajo
         limite = time.time() + 45
         while corre("-x", "steam"):
             if time.time() > limite:

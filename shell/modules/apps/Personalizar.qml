@@ -1829,8 +1829,11 @@ AppWindow {
                     }
                     Process {
                         id: actRun
+                        property var queue: []       // un toque mientras corre la anterior espera su turno
+                        function go(cmd) { queue.push(cmd); next() }
+                        function next() { if (running || !queue.length) return; command = queue.shift(); running = true }
                         stderr: StdioCollector { onStreamFinished: if (text.trim()) Notifs.toast("Actividades", text.trim(), "dialog-warning-symbolic") }
-                        onExited: code => { if (code === 0) acts.reload() }
+                        onExited: code => { if (code === 0) acts.reload(); next() }
                     }
                     Grid {
                         id: actGrid
@@ -1876,12 +1879,12 @@ AppWindow {
                                         text: "Widgets: " + (actRow.modelData.perfil || "los de ahora")
                                         onClicked: {
                                             const l = [""].concat(Desk.profileNames), i = l.indexOf(actRow.modelData.perfil || "")
-                                            actRun.command = ["anura-actividad", "perfil", actRow.modelData.nombre, l[(i + 1) % l.length]]; actRun.running = true
+                                            actRun.go(["anura-actividad", "perfil", actRow.modelData.nombre, l[(i + 1) % l.length]])
                                         }
                                     }
                                     GlassButton { text: acts.confirmDel === actRow.modelData.nombre ? "¿Borrar?" : ""; themeIcon: "user-trash-symbolic"; label: "Borrar " + actRow.modelData.nombre; danger: acts.confirmDel === actRow.modelData.nombre
                                         onClicked: { if (acts.confirmDel !== actRow.modelData.nombre) { acts.confirmDel = actRow.modelData.nombre; return }
-                                                     acts.confirmDel = ""; actRun.command = ["anura-actividad", "borrar", actRow.modelData.nombre]; actRun.running = true } }
+                                                     acts.confirmDel = ""; actRun.go(["anura-actividad", "borrar", actRow.modelData.nombre]) } }
                                     GlassButton { text: "Abrir"; primary: true; enabled: actRow.modelData.apps.length > 0
                                         onClicked: { Notifs.run(["anura-actividad", "abrir", actRow.modelData.nombre], null, ["No se pudo abrir «" + actRow.modelData.nombre + "»", "Inténtalo de nuevo", "dialog-warning-symbolic"]); Overlays.close() } }
                                 }
@@ -1910,7 +1913,7 @@ AppWindow {
                             themeIcon: "document-save-symbolic"
                             enabled: actName.text.trim() !== ""
                             // las apps abiertas en este escritorio (Personalizar no cuenta: no es una app con .desktop)
-                            onClicked: { actRun.command = ["anura-actividad", "guardar", actName.text.trim()]; actRun.running = true; actName.text = "" }
+                            onClicked: { actRun.go(["anura-actividad", "guardar", actName.text.trim()]); actName.text = "" }
                         }
                     }
                 }
@@ -2798,10 +2801,10 @@ AppWindow {
                             width: parent.width; height: 76; radius: Theme.radiusMd; color: Theme.cardFill
                             border.width: 1; border.color: Theme.innerBorder
                             property real zoom: 1
-                            function go(how) { lensRun.command = ["sh", "-c", (how ? "anura-lupa " + how + "; " : "") + "LC_ALL=C hyprctl getoption cursor:zoom_factor | awk '/float/ {print $2}'"]; lensRun.running = true }
+                            function go(how) { if (lensRun.running) { lensRun.then = how; return }; lensRun.then = null; lensRun.command = ["sh", "-c", (how ? "anura-lupa " + how + "; " : "") + "LC_ALL=C hyprctl getoption cursor:zoom_factor | awk '/float/ {print $2}'"]; lensRun.running = true }
                             Component.onCompleted: go("")
                             Connections { target: win; function onPageChanged() { if (win.page === "acceso") lens.go("") } }
-                            Process { id: lensRun; stdout: StdioCollector { onStreamFinished: lens.zoom = parseFloat(text) || 1 } }
+                            Process { id: lensRun; property var then: null; onExited: if (then !== null) lens.go(then); stdout: StdioCollector { onStreamFinished: lens.zoom = parseFloat(text) || 1 } }
                             Column {
                                 anchors { left: parent.left; leftMargin: Theme.space4; right: lensRow.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                                 spacing: 2
@@ -3667,7 +3670,7 @@ AppWindow {
                                 GlassButton {
                                     themeIcon: "edit-clear-all-symbolic"; text: "Borrar shaders"
                                     visible: !!juegos.diag && juegos.diag.shaders > 0
-                                    onClicked: { fixProc.what = "shaders"; fixProc.command = ["anura-juegos", "limpiar-shaders", juegos.open]; fixProc.running = true }
+                                    onClicked: { if (fixProc.running) return; fixProc.what = "shaders"; fixProc.command = ["anura-juegos", "limpiar-shaders", juegos.open]; fixProc.running = true }
                                 }
                                 // el prefijo guarda configuraciones y a veces partidas: no se borra, se aparta como respaldo
                                 GlassButton {
@@ -3677,7 +3680,7 @@ AppWindow {
                                     onClicked: {
                                         if (!juegos.prefixArmed) { juegos.prefixArmed = true; prefixDisarm.restart(); return }
                                         juegos.prefixArmed = false
-                                        fixProc.what = "prefijo"; fixProc.command = ["anura-juegos", "reiniciar-prefijo", juegos.open]; fixProc.running = true
+                                        if (fixProc.running) return; fixProc.what = "prefijo"; fixProc.command = ["anura-juegos", "reiniciar-prefijo", juegos.open]; fixProc.running = true
                                     }
                                 }
                             }
@@ -4235,7 +4238,7 @@ AppWindow {
                             Txt { anchors { left: parent.left; leftMargin: Theme.space4; right: rbBtn.left; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
                                   text: "El cambio se aplicará al reiniciar"; font.weight: Font.Medium }
                             GlassButton { id: rbBtn; anchors { right: parent.right; rightMargin: Theme.space3; verticalCenter: parent.verticalCenter }
-                                          accent: true; text: "Reiniciar ahora"; onClicked: Quickshell.execDetached(["systemctl", "reboot"]) }
+                                          accent: true; text: "Reiniciar ahora"; onClicked: Quickshell.execDetached(["sh", "-c", 'if pgrep -x pacman >/dev/null; then exec notify-send -a AnuraOS -u critical -i dialog-warning-symbolic "Hay una instalación en curso" "Espera a que termine para reiniciar"; fi; exec systemctl reboot']) }
                         }
                         Rectangle {
                             visible: salud.pointsRead && !salud.points.length

@@ -72,11 +72,17 @@ OverlayWindow {
         kmh: ["S", 1 / 3.6], "km/h": ["S", 1 / 3.6], mph: ["S", 0.44704], "m/s": ["S", 1],
         c: ["C", 0], "°c": ["C", 0], celsius: ["C", 0], f: ["C", 1], "°f": ["C", 1], fahrenheit: ["C", 1], k: ["C", 2], kelvin: ["C", 2]
     })
-    function fmt(v) { return (Math.round(v * 1e4) / 1e4).toLocaleString(Qt.locale("es_CL"), "f", 4).replace(/,?0+$/, "") }
+    // «1.500» son mil quinientos y «1,5» uno y medio, igual que en las cuentas
+    function num(t) { return parseFloat(t.replace(/^(-?[1-9]\d{0,2})((?:\.\d{3})+)(?=,|$)/, (m, a, b) => a + b.replace(/\./g, "")).replace(",", ".")) }
+    function fmt(v) {
+        // un resultado muy chico se leía «0»
+        if (v !== 0 && Math.abs(v) < 0.001) return String(+v.toPrecision(4)).replace(".", ",")
+        return (Math.round(v * 1e4) / 1e4).toLocaleString(Qt.locale("es_CL"), "f", 4).replace(/,?0+$/, "")
+    }
     readonly property string conversion: {
         const m = norm(query).match(/^(-?[\d.,]+)\s*([a-z°\/]+)\s+(?:a|en|to|->)\s+([a-z°\/]+)$/)
         if (!m) return ""
-        const a = units[m[2]], b = units[m[3]], n = parseFloat(m[1].replace(",", "."))
+        const a = units[m[2]], b = units[m[3]], n = num(m[1])
         if (!a || !b || a[0] !== b[0] || isNaN(n)) return ""
         let v
         if (a[0] === "C") {
@@ -90,7 +96,7 @@ OverlayWindow {
     readonly property string percent: {
         const m = norm(query).match(/^(-?[\d.,]+)\s*%\s*(?:de|of|del)\s*(-?[\d.,]+)$/)
         if (!m) return ""
-        const p = parseFloat(m[1].replace(",", ".")), n = parseFloat(m[2].replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", "."))
+        const p = num(m[1]), n = num(m[2])
         return isNaN(p) || isNaN(n) ? "" : fmt(p * n / 100)
     }
     readonly property string calc: {

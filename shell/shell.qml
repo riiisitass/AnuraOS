@@ -497,7 +497,7 @@ ShellRoot {
         function caps(): void { statusChip.check() }
         function chip(text: string, icon: string, on: bool): void { statusChip.show(text, "", icon, on) }
         function slow(): void { SystemStatus.readSlow() }
-        function locate(x: int, y: int): void { cursorLocator.locate(x, y) }
+        function locate(x: int, y: int): void { if (!SystemStatus.gameMode && !SystemStatus.covered) cursorLocator.locate(x, y) }      // en un juego, Ctrl dos veces es agacharse
     }
     IpcHandler {
         target: "toast"

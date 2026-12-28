@@ -16,10 +16,13 @@ case ${1:-} in
         exec thunar "$p" ;;
     expulsar)
         disco=$(lsblk -no PKNAME "$d" | head -1); disco=/dev/${disco:-${d#/dev/}}
+        # con copias pendientes puede tardar: que no parezca que no pasó nada
+        (sleep 2; notify-send -a AnuraOS -i drive-removable-media "Terminando de escribir" "No retires «$nombre» todavía") >/dev/null 2>&1 & aviso=$!
         for x in $(lsblk -lnpo NAME,MOUNTPOINT "$disco" | awk '$2 { print $1 }'); do
-            udisksctl unmount -b "$x" >/dev/null 2>&1 ||
-                error "«$nombre» está en uso" "No lo quites todavía: cierra los archivos y ventanas que lo usan y vuelve a expulsarlo"
+            udisksctl unmount -b "$x" >/dev/null 2>&1 || { kill "$aviso" 2>/dev/null
+                error "«$nombre» está en uso" "No lo quites todavía: cierra los archivos y ventanas que lo usan y vuelve a expulsarlo"; }
         done
+        kill "$aviso" 2>/dev/null
         udisksctl power-off -b "$disco" >/dev/null 2>&1    # no todos los lectores se apagan; ya está desmontado
         notify-send -a AnuraOS -i drive-removable-media "Es seguro retirar el dispositivo" "$nombre" ;;
     *) echo "Uso: anura-usb abrir|expulsar <dispositivo>" >&2; exit 2 ;;

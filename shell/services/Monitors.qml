@@ -81,8 +81,9 @@ Singleton {
     }
     function _q(s) { return String(s).replace(/\\/g, "\\\\").replace(/'/g, "\\'") }
     function _lua(m) {
+        const src = list.find(x => String(x.id) === String(m.mirrorOf) && x.id !== m.id)      // en espejo: sigue así
         return "hl.monitor({ output = '" + _q(m.name) + "', mode = '" + m.width + "x" + m.height + "@" + m.refreshRate.toFixed(2) + "', position = '" + m.x + "x" + m.y
-             + "', scale = " + m.scale + ", transform = " + m.transform + " })"
+             + "', scale = " + m.scale + ", transform = " + m.transform + (src ? ", mirror = '" + _q(src.name) + "'" : "") + " })"
     }
     function _send(ms) { Quickshell.execDetached(["hyprctl", "dispatch", "function() " + ms.map(_lua).join(" ") + " end"]); list = ms; later.restart() }
 
@@ -104,7 +105,14 @@ Singleton {
         // los mismos Hz si existen; si no, los más altos
         if (hz.length) setMode(name, w, h, hz.find(x => Math.abs(x - m.refreshRate) < 0.6) ?? Math.max(...hz))
     }
-    function keep() { secs = 0; later.restart(); Quickshell.execDetached(["anura-monitores", "guardar"]) }
+    function keep() {
+        // la pantalla integrada la vuelve a poner SystemStatus al iniciar y con el cargador: tiene que saber qué se eligió
+        const p = list.find(m => /^eDP/.test(m.name))
+        if (p && SystemStatus.hasBattery) {
+            const old = Prefs.panelMode.split("@")[1]
+            Prefs.set("panelMode", p.width + "x" + p.height + "@" + (SystemStatus.onBattery ? (old || "0") : p.refreshRate.toFixed(2)))
+        }
+        secs = 0; later.restart(); Quickshell.execDetached(["anura-monitores", "guardar"]) }
     function undo() { secs = 0; _send(_before) }
     Timer { interval: 1000; repeat: true; running: root.secs > 0; onTriggered: { if (root.secs === 1) root.undo(); else root.secs-- } }
 }

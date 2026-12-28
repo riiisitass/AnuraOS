@@ -77,7 +77,7 @@ OverlayWindow {
         }
         const cmd = {
             lock:     "exec anura-bloquear",
-            logout:   'anura-boveda cerrar --forzar; '
+            logout:   safe("Cerrar sesión") + 'anura-boveda cerrar --forzar; '
                 // Hyprland se cierra solo y SDDM vuelve a mostrar el inicio de sesión. Terminar la sesión a la fuerza
                 // mataba también a sddm-helper («Process crashed») y quedaba la pantalla en negro
                 + "hyprctl dispatch 'hl.dsp.exit()' >/dev/null 2>&1; sleep 6; pkill -TERM -u \"$(id -u)\" -x Hyprland",

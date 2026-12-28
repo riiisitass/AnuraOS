@@ -53,10 +53,12 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("hypridle")
     -- el shell se vuelve a abrir solo si se cae (scripts/desktop/anura-shell)
     hl.exec_cmd("anura-shell")
-    hl.exec_cmd("wl-paste --type text --watch cliphist store")
+    -- si uno se cae, vuelve: sin él se perdía el historial del portapapeles o las ventanas dejaban de acomodarse hasta reiniciar
+    local function siempre(orden) hl.exec_cmd("while hyprctl version >/dev/null 2>&1; do " .. orden .. "; sleep 3; done") end
+    siempre("wl-paste --type text --watch cliphist store")
     hl.exec_cmd("anura-apps-pendientes")     -- apps elegidas al instalar que quedaron para después
-    hl.exec_cmd("anura-ventana vigilar")
-    hl.exec_cmd("wl-paste --type image --watch cliphist store")
+    siempre("anura-ventana vigilar")
+    siempre("wl-paste --type image --watch cliphist store")
 end)
 
 -- caché de shaders grande y sin limpieza automática: los juegos no vuelven a compilar shaders

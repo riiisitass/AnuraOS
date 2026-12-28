@@ -615,7 +615,7 @@ def main():
             listo = True
             break
     if not listo:
-        return di(e="error", t="No se leyó Windows (¿cancelaste la contraseña?)")
+        return di(e="error", t="No se pudo leer Windows. Se requiere tu contraseña")
     hilo = None
     try:
         # el lector va aparte para poder cancelar también mientras se mide

@@ -1,0 +1,37 @@
+#!/bin/bash
+# AnuraOS · suspensión por inactividad (la llama hypridle, Personalizar › Bloqueo).
+#   anura-suspender            suspende cuando no se corta nada: espera si hay una descarga, una instalación o música
+#   anura-suspender cancelar   la persona volvió: se deja de esperar
+# Antes el equipo se suspendía a mitad de una descarga de Steam o del navegador.
+f="${XDG_RUNTIME_DIR:-/tmp}/anura-suspender.pid"
+if [ "${1:-}" = cancelar ]; then
+    read -r p 2>/dev/null < "$f" || exit 0
+    rm -f -- "$f"
+    # el número pudo pasar a otro programa: solo se termina si sigue siendo este guion
+    grep -qsa anura-suspender "/proc/$p/cmdline" && kill "$p"
+    exit 0
+fi
+[ "$USER" = liveuser ] && exit 0          # en la sesión en vivo todo está en la memoria
+echo $$ > "$f"
+trap 'rm -f -- "$f"; exit 0' TERM INT
+
+trafico() { cat /sys/class/net/[ew]*/statistics/[rt]x_bytes 2>/dev/null | awk '{ s += $1 } END { printf "%d", s }'; }
+poca_bateria() {
+    local b c
+    for b in /sys/class/power_supply/BAT*; do
+        [ "$(cat "$b/status" 2>/dev/null)" = Discharging ] || continue
+        read -r c 2>/dev/null < "$b/capacity" && [ "$c" -le 15 ] && return 0
+    done
+    return 1
+}
+ocupado() {
+    pgrep -x 'pacman|calamares' >/dev/null && return 0
+    poca_bateria && return 1               # mejor suspender que quedarse sin batería
+    playerctl -a status 2>/dev/null | grep -q Playing && return 0
+    local a b
+    a=$(trafico); sleep 10; b=$(trafico)
+    ((b - a > 3000000))                    # más de unos 300 KB/s: algo se está descargando
+}
+while ocupado; do sleep 50 & wait $!; done
+rm -f -- "$f"
+exec systemctl suspend

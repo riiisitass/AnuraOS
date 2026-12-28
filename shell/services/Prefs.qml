@@ -124,6 +124,7 @@ Singleton {
     property bool gameOtherHz: false          // Modo Juego: los monitores sin el juego bajan a 60 Hz (anura-monitores jugar)
     property bool doNotDisturb: false
     property double dndUntil: 0               // hasta cuándo (0 = sin límite)
+    property string panelMode: ""             // resolución y Hz elegidos para la pantalla integrada («1920x1080@60.00»); vacío: los mejores
     property var hzOffered: []                // monitores a los que ya se les ofreció su frecuencia más alta
     // mosaicos del Centro de control, en orden (los conoce modules/control/QuickGrid.qml)
     property var ccTiles: ["oscuro", "nomolestar", "juego", "nocturna", "ahorro", "activo"]
@@ -148,7 +149,7 @@ Singleton {
     property bool askWithQuestion: true       // «?» en el lanzador pregunta a Ribbit
 
     readonly property string path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/anura/prefs.json"
-    readonly property var keys: ["dndUntil", "hzOffered", "updateNotices", "updateNoticeAt", "knownApps", "toastPlace", "toastTime", "ribbitDance", "ribbitHistory", "cmdAutoClose", "depthAlways", "lockX", "lockY", "lockScale", "ccTiles", "glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "autoHideWidgets", "widgetLayout", "sound", "displayName", "userPhoto", "rounding", "gaps", "profile", "dimInactive", "gameFreeze", "gameFocus", "gameOtherHz", "lockMinutes", "lockClock", "lockWeight", "lockBright", "lockGlass", "lockTall", "lockTone", "lockShortDate", "lockNotifs", "lockAlbum", "lockClassic", "clockDepth", "unlockAnim", "lockWater", "systemSounds", "soundVolume", "mutedSounds", "showActiveApp", "showTrash", "dockTrash", "snapGrid", "showDesktopFiles", "clockSeconds", "clock12h", "batteryPercent", "barPerf", "autoGameMode", "mangohud", "gameSummary", "replay", "gameFsr", "protonWayland", "chargeLimit", "doNotDisturb", "launches", "hiddenApps", "emojiTone", "iconOrder", "iconPos", "superLauncher", "askWithQuestion", "windowButtons", "tiling", "mutedApps", "quietNights", "quietFrom", "quietTo", "phone", "autoDark", "autoNightLight", "nightTemp", "sunSchedule", "sunTimes", "weatherCity", "wallRotate", "kbLayout", "superAlt", "mouseSpeed", "mouseFlat", "naturalScroll", "highContrast", "lessMotion", "appText", "wheelSpeed", "leftHanded", "cursorSize", "touchPause", "touchNatural", "tapClick", "repeatRate", "repeatDelay", "scale", "hotCorner", "dockAutoHide", "dockSize", "trashAutoClean", "screenOffMinutes", "suspendMinutes", "keyOverrides", "customKeys"]
+    readonly property var keys: ["dndUntil", "panelMode", "hzOffered", "updateNotices", "updateNoticeAt", "knownApps", "toastPlace", "toastTime", "ribbitDance", "ribbitHistory", "cmdAutoClose", "depthAlways", "lockX", "lockY", "lockScale", "ccTiles", "glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "autoHideWidgets", "widgetLayout", "sound", "displayName", "userPhoto", "rounding", "gaps", "profile", "dimInactive", "gameFreeze", "gameFocus", "gameOtherHz", "lockMinutes", "lockClock", "lockWeight", "lockBright", "lockGlass", "lockTall", "lockTone", "lockShortDate", "lockNotifs", "lockAlbum", "lockClassic", "clockDepth", "unlockAnim", "lockWater", "systemSounds", "soundVolume", "mutedSounds", "showActiveApp", "showTrash", "dockTrash", "snapGrid", "showDesktopFiles", "clockSeconds", "clock12h", "batteryPercent", "barPerf", "autoGameMode", "mangohud", "gameSummary", "replay", "gameFsr", "protonWayland", "chargeLimit", "doNotDisturb", "launches", "hiddenApps", "emojiTone", "iconOrder", "iconPos", "superLauncher", "askWithQuestion", "windowButtons", "tiling", "mutedApps", "quietNights", "quietFrom", "quietTo", "phone", "autoDark", "autoNightLight", "nightTemp", "sunSchedule", "sunTimes", "weatherCity", "wallRotate", "kbLayout", "superAlt", "mouseSpeed", "mouseFlat", "naturalScroll", "highContrast", "lessMotion", "appText", "wheelSpeed", "leftHanded", "cursorSize", "touchPause", "touchNatural", "tapClick", "repeatRate", "repeatDelay", "scale", "hotCorner", "dockAutoHide", "dockSize", "trashAutoClean", "screenOffMinutes", "suspendMinutes", "keyOverrides", "customKeys"]
     // solo estas cambian Hyprland: las demás no mandan un hyprctl cada vez
     readonly property var visualKeys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "rounding", "gaps", "dimInactive", "windowButtons", "tiling", "kbLayout", "superAlt", "mouseSpeed", "mouseFlat", "naturalScroll", "lessMotion", "wheelSpeed", "leftHanded", "cursorSize", "touchPause", "touchNatural", "tapClick", "repeatRate", "repeatDelay", "scale"]
     property bool _loaded: false
@@ -190,9 +191,8 @@ Singleton {
               + "    after_sleep_cmd = hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })'\n}\n"
         if (lockMinutes > 0) c += L(lockMinutes, "loginctl lock-session")
         if (screenOffMinutes > 0) c += L(screenOffMinutes, "hyprctl dispatch 'hl.dsp.dpms({ action = \"off\" })'", "hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })'")
-        // no se suspende en la sesión live (todo vive en RAM y el instalador puede estar corriendo)
-        // ni con pacman a medias: un corte ahí puede dejar paquetes rotos
-        if (suspendMinutes > 0) c += L(suspendMinutes, '[ "$USER" = liveuser ] || pgrep -x pacman >/dev/null || pgrep -x calamares >/dev/null || systemctl suspend')
+        // anura-suspender espera si hay una instalación, una descarga o música
+        if (suspendMinutes > 0) c += L(suspendMinutes, "anura-suspender", "anura-suspender cancelar")
         // portátiles con batería: la luz del teclado se apaga tras 30 s sin tocar nada y vuelve al escribir
         c += "listener {\n    timeout = 30\n"
            + "    on-timeout = grep -qs 0 /sys/class/power_supply/A*/online && brightnessctl -sd '*::kbd_backlight' set 0 >/dev/null && touch \"$XDG_RUNTIME_DIR/anura-kbd\"\n"
@@ -201,7 +201,14 @@ Singleton {
         // se reinicia para leerlo
         Quickshell.execDetached(["sh", "-c", 'sleep 0.3; pkill -x hypridle; sleep 0.5; pkill -KILL -x hypridle; exec setsid hypridle >/dev/null 2>&1'])
     }
-    FileView { id: idleFile; path: Quickshell.env("HOME") + "/.config/hypr/hypridle.conf"; blockLoading: false; printErrors: false }
+    FileView {
+        id: idleFile; path: Quickshell.env("HOME") + "/.config/hypr/hypridle.conf"; blockLoading: false; printErrors: false
+        // el archivo de fábrica bloqueaba y suspendía a otros minutos que los que se ven en Personalizar, y los de antes
+        // suspendían a mitad de una descarga: se escribe otra vez con lo elegido. Uno hecho a mano no se toca
+        onLoaded: { root._idleOld = /AnuraOS/.test(text().split("\n")[0]) && /systemctl suspend/.test(text()); root._idleFix() }
+    }
+    property bool _idleOld: false
+    function _idleFix() { if (_loaded && _idleOld) { _idleOld = false; writeIdle() } }      // con las preferencias ya leídas
     function countLaunch(id) {
         if (!id) return
         const o = Object.assign({}, launches); o[id] = (o[id] || 0) + 1
@@ -310,13 +317,14 @@ Singleton {
             catch (e) { if (text().trim() !== "") Quickshell.execDetached(["cp", "-f", root.path, root.path + ".danado"]) }
             if (o.lightMode === undefined) ramProbe.running = true
             root._loaded = true
+            root._idleFix()
             root.apply()
             root.writeLockClock()     // también en equipos que se actualizaron sin el archivo
             Shortcuts.load(root.keyOverrides, root.customKeys)
         }
         // sin preferencias guardadas (sesión en vivo, primer arranque) también se aplican las de fábrica:
         // si no, un Modo Juego interrumpido dejaba el desenfoque y las sombras apagados
-        onLoadFailed: { root._loaded = true; root.apply(); ramProbe.running = true }
+        onLoadFailed: { root._loaded = true; root._idleFix(); root.apply(); ramProbe.running = true }
     }
     // Primer arranque en un equipo con 4 GB de RAM o menos: Modo Ligero de entrada (sin desenfoque ni
     // sombras), con un aviso para quitarlo. Solo mira la RAM: el desenfoque se mantiene en máquinas

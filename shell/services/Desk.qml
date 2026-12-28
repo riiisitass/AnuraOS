@@ -176,18 +176,15 @@ Singleton {
     function newFolder() { newItem("carpeta") }
     // carpeta o documento de texto nuevo en el escritorio, con nombre libre y listo para renombrar
     function newItem(kind) {
-        Quickshell.execDetached(["sh", "-c", 'd=$(xdg-user-dir DESKTOP 2>/dev/null); [ -d "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Escritorio"; mkdir -p "$d"; if [ "$1" = carpeta ]; then b="Carpeta nueva"; e=""; else b="Documento nuevo"; e=".txt"; fi; n="$b$e"; i=2; while [ -e "$d/$n" ]; do n="$b $i$e"; i=$((i+1)); done; if [ "$1" = carpeta ]; then mkdir "$d/$n"; else : > "$d/$n"; fi && echo "$n" > "${XDG_RUNTIME_DIR:-/tmp}/anura-carpeta-nueva"', "nuevo", kind])
-        _nfArmed = true
-        newFolderName.restart()
+        if (nfProc.running) return
+        nfProc.command = ["sh", "-c", 'd=$(xdg-user-dir DESKTOP 2>/dev/null); [ -d "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Escritorio"; mkdir -p "$d"; if [ "$1" = carpeta ]; then b="Carpeta nueva"; e=""; else b="Documento nuevo"; e=".txt"; fi; n="$b$e"; i=2; while [ -e "$d/$n" ]; do n="$b $i$e"; i=$((i+1)); done; if [ "$1" = carpeta ]; then mkdir "$d/$n"; else : > "$d/$n"; fi && echo "$n"', "nuevo", kind]
+        nfProc.running = true
     }
-    property bool _nfArmed: false
-    Timer { id: newFolderName; interval: 250; onTriggered: nfFile.reload() }
-    FileView {
-        id: nfFile
-        path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/anura-carpeta-nueva"
-        blockLoading: false
-        printErrors: false
-        onLoaded: if (root._nfArmed) { root._nfArmed = false; root.pendingRename = text().trim() }
+    // el nombre se lee cuando la carpeta ya existe: con una espera fija, en un disco lento se renombraba la anterior
+    Process {
+        id: nfProc
+        stdout: StdioCollector { onStreamFinished: if (text.trim()) root.pendingRename = text.trim() }
+        onExited: code => { if (code !== 0) Notifs.toast("No se pudo crear en el escritorio", "Comprueba el espacio libre y los permisos de la carpeta", "dialog-warning-symbolic") }
     }
 
     // Grilla de acomodo (Frame 16): paso de 162 px; los widgets se pegan a ella

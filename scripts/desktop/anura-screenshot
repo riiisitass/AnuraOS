@@ -8,7 +8,9 @@ lock="${XDG_RUNTIME_DIR:-/tmp}/anura-screenshot.lock"
 exec 9>"$lock" || exit 1
 flock -n 9 || exit 0
 pgrep -x slurp >/dev/null 2>&1 && exit 0
-dir=$(xdg-user-dir PICTURES 2>/dev/null || echo "$HOME/Imágenes")/Capturas
+dir=$(xdg-user-dir PICTURES 2>/dev/null)
+[ -d "$dir" ] && [ "$dir" != "$HOME" ] || dir="$HOME/Imágenes"      # sin esa carpeta caían sueltas en la de usuario
+dir=$dir/Capturas
 mkdir -p "$dir"
 # mismo nombre que la captura del shell: «Captura 2026-12-12 a las 17.37.02.png»
 archivo="$dir/Captura $(date +%Y-%m-%d) a las $(date +%H.%M.%S).png"
@@ -41,7 +43,7 @@ guardar() {
         notify-send -a AnuraOS -i dialog-error "No se pudo guardar la captura" "Comprueba el espacio disponible en el disco"
         exit 1
     fi
-    wl-copy --type image/png < "$archivo" 9>&-
+    wl-copy --type image/png < "$archivo" 9>&- || true      # guardada está, aunque no se pueda copiar
 }
 case ${1:-zona} in
     zona)

@@ -93,6 +93,8 @@ OverlayWindow {
                 // gocryptfs sale con 12 si la contraseña no es la correcta
                 win.err = code === 12 ? "Contraseña incorrecta" : code === 5 ? "La carpeta Bóveda contiene archivos sin cifrar. Muévelos a otra ubicación y vuelve a abrirla" : create ? "No se pudo crear la bóveda" : "No se pudo abrir la bóveda"
                 shake.restart()
+                // se creó pero no se pudo abrir: reintentar volvía a crearla y fallaba siempre
+                if (create && code !== 3 && code !== 4 && code !== 5) win.state = "cerrada"
                 f1.input.forceActiveFocus()
             }
         }

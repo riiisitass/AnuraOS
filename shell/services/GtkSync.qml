@@ -49,7 +49,10 @@ done
 # cristal ahumado en las apps GTK 3 (Thunar…): fondo translúcido para que se vea el blur de Hyprland.
 # Con los colores del tema (adw-gtk3) y no fijos: GTK lee este archivo una sola vez, al abrir la app, y al
 # cambiar de modo con la app abierta un color fijo dejaba el fondo del modo anterior (texto ilegible).
-cat > "\${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/gtk.css" <<'FIN'
+g3="\${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/gtk.css"
+# como en GTK 4: si la persona ya tiene un gtk.css propio, no se toca
+if [ ! -s "$g3" ] || head -1 "$g3" | grep -q 'AnuraOS'; then
+cat > "$g3" <<'FIN'
 /* AnuraOS: cristal ahumado; sigue el modo claro u oscuro del tema sin reabrir la app */
 window.background { background-color: alpha(mix(@window_bg_color, #2f62c4, 0.09), 0.86); }
 .view, iconview, treeview.view, scrolledwindow, viewport, notebook > stack, statusbar, .thunar .standard-view { background-color: transparent; }
@@ -86,7 +89,8 @@ menu, .menu, .context-menu { border-radius: 14px; padding: 6px; background-color
 menu menuitem { min-height: 24px; border-radius: 8px; padding: 4px 10px; }
 FIN
 # el acento elegido en Personalizar también en las apps GTK 3 (las abiertas lo toman al volver a abrirse)
-printf '@define-color accent_bg_color #%s;\\n' "$3" >> "\${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/gtk.css"
+printf '@define-color accent_bg_color #%s;\\n' "$3" >> "$g3"
+fi
 # apps GTK 4 (editor, calculadora, abrir archivo…): los azules de AnuraOS en vez del gris de fábrica, y el acento.
 # Si la persona ya tiene un gtk.css propio, no se toca.
 g4="\${XDG_CONFIG_HOME:-$HOME/.config}/gtk-4.0/gtk.css"
