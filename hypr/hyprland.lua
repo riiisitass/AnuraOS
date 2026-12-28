@@ -175,7 +175,8 @@ hl.gesture({ fingers = 3, direction = "up", action = function() hl.exec_cmd("qs 
 hl.gesture({ fingers = 3, direction = "down", action = function() hl.exec_cmd("qs -p ~/.config/anura/shell/shell.qml ipc call overlay shut overview") end })
 
 -- Juegos: «tearing» permitido para que el cuadro llegue apenas está listo (menos retraso de entrada).
--- Solo en juegos a pantalla completa; el resto del escritorio sigue sin cortes.
+-- Solo en juegos a pantalla completa; el resto del escritorio sigue sin cortes. Roblox (Sober) no va aquí: con «tearing»
+-- Hyprland dibuja el cursor con la gráfica, y en un juego que muestra el cursor se arrastra cuando está cargada.
 hl.config({ general = { allow_tearing = true } })
 hl.window_rule({ name = "juegos-inmediato", match = { class = "^(steam_app_.*|gamescope|.*\\.exe)$" }, immediate = true })
 

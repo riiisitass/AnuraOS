@@ -28,6 +28,7 @@ fun tope(v) { if (v < 0) return 0; if (v > 1) return 1; return v; }
 SIMBOLO_Y = -90;     # centro del símbolo
 AGUA_Y = -4;         # línea de agua
 GOTA_X = 42;         # sitio de la gota en el símbolo de 148 px
+CAE_X = 0;           # dónde cae: en el centro, para que las ondas se abran bajo el logo y no a su derecha
 GOTA_Y = -117;
 NOMBRE_Y = 96;
 CAMPO_Y = 192;
@@ -54,7 +55,7 @@ fun pone_luz(q) {
     luz_w = w;
     im = luz.Scale(w, Math.Int(32 * esc));
     luz_s.SetImage(im);
-    pone(luz_s, im, GOTA_X * (1 - q), AGUA_Y, 3);
+    pone(luz_s, im, CAE_X * (1 - q), AGUA_Y, 3);
 }
 fun progress_callback(duracion, p) { if (p > meta) meta = p; }
 Plymouth.SetBootProgressFunction(progress_callback);
@@ -81,7 +82,7 @@ fun anima_ondas(p) {
             if (i != onda_i[k]) {
                 onda_i[k] = i;
                 onda_s[k].SetImage(ondas[i]);
-                pone(onda_s[k], ondas[i], GOTA_X, AGUA_Y, 0);
+                pone(onda_s[k], ondas[i], CAE_X, AGUA_Y, 0);
             }
             fuerza = 0.62 - 0.14 * k;
             if (ciclo) fuerza = fuerza * 0.5;
@@ -106,7 +107,7 @@ fun entrada() {
     if (paso <= 30 && paso % 3 == 0) fondo_s.SetOpacity(paso / 30);
     if (paso <= CAIDA) {
         q = paso / CAIDA;
-        pone(gota_s, gota, GOTA_X, AGUA_Y - 250 * (1 - q * q), 6);
+        pone(gota_s, gota, CAE_X, AGUA_Y - 250 * (1 - q * q), 6);
         gota_s.SetOpacity(tope(q * 2.5));
         return;
     }
@@ -115,7 +116,7 @@ fun entrada() {
     if (p <= 40) {
         r = p / 40;
         v = 1 - (1 - r) * (1 - r) * Math.Cos(r * Math.Pi * 1.9);
-        pone(gota_s, gota, GOTA_X, AGUA_Y + (GOTA_Y - AGUA_Y) * v, 6);
+        pone(gota_s, gota, CAE_X + (GOTA_X - CAE_X) * v, AGUA_Y + (GOTA_Y - AGUA_Y) * v, 6);
     }
     # las olas emergen del agua, la de abajo primero
     if (p <= 46) {

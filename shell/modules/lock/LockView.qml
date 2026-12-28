@@ -53,10 +53,11 @@ Item {
         sourceSize.width: 1920; fillMode: Image.PreserveAspectCrop; asynchronous: false
         Rectangle { anchors.fill: parent; color: Theme.isDark ? Qt.rgba(0, 0, 0, 0.1) : "transparent" }
     }
-    // los colores del álbum en toda la pantalla al ampliar la carátula
+    // los colores del álbum en toda la pantalla al ampliar la carátula. Tapan del todo el paisaje: si no, se transparentaba
     ArtHalo {
+        id: album
         anchors.fill: parent; radius: 0
-        opacity: root.albumOn && !root.leaving ? 0.86 : 0
+        opacity: root.albumOn && !root.leaving ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Motion.settle; easing.type: Easing.OutCubic } }
         Rectangle { anchors.fill: parent; color: Theme.isDark ? Qt.rgba(0, 0, 0, 0.35) : Qt.rgba(1, 1, 1, 0.35) }
     }
@@ -66,6 +67,8 @@ Item {
         fondo: root.preview ? root.behind : surf
         edit: root.preview && !root.noPass && root.awake
         awake: root.awake || root.leaving
+        // sin esto las montañas y el personaje, que van delante de la hora, asomaban nítidos sobre esos colores
+        veil: album.visible ? album.opacity : 0
         visible: opacity > 0
         // en pantallas bajas la tarjeta grande taparía la hora
         opacity: root.big && card.y < face.bottomEdge + 16 ? 0 : 1

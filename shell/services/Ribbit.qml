@@ -52,7 +52,7 @@ Singleton {
     readonly property string orbState: glance !== "" ? glance : typing ? "escuchando" : dancing ? "baila" : "quieto"
     readonly property bool talking: busy && streaming
     // suena música: baila. En Modo Juego no, que ahí todo es para el juego
-    readonly property bool dancing: Media.playing && Prefs.ribbitDance && !SystemStatus.gameMode && !Prefs.calm
+    readonly property bool dancing: Media.playing && Prefs.ribbitDance && !SystemStatus.gameMode && !SystemStatus.covered && !Prefs.calm
     readonly property string busyLabel: stage !== "" ? "Ribbit · " + stage : streaming ? "Ribbit · Escribiendo…" : "Ribbit · Pensando…"
     readonly property string statusLabel: online ? "Local · Ollama" : "Sin conexión"
     readonly property string modelLabel: model ? model.replace(/:latest$/, "") : "Qwen 2.5"

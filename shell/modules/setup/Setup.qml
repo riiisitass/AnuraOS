@@ -64,9 +64,12 @@ OverlayWindow {
                 win.material = ({ liquid: "glass", sutil: "translucido", solido: "solido" })[Prefs.glass] ?? win.material
             } catch (e) { /* dañado: quedan los valores iniciales */ }
         }
-        onLoadFailed: { win.fresh = true; first.start() }
+        onLoadFailed: { win.fresh = true; first.start(); win.begin() }
     }
-    Timer { id: first; interval: 800; onTriggered: { win.step = 0; Overlays.open("setup") } }
+    // la primera vez se abre apenas el fondo está cargado (antes esperaba siempre 800 ms); si tarda, no espera más de eso
+    Timer { id: first; interval: 800; onTriggered: win.launch() }
+    function begin() { if (first.running && bgNow.status === Image.Ready) launch() }
+    function launch() { first.stop(); win.step = 0; Overlays.open("setup") }
     onShownChanged: if (shown) { leaving = false; playIntro() }
 
     function finish(skip) {
@@ -91,7 +94,7 @@ OverlayWindow {
 
     // entrada escalonada de la portada: logo → ondas → saludo → nombre → frase → botones (un solo reloj: introT)
     property real introT: 1
-    NumberAnimation { id: intro; target: win; property: "introT"; from: 0; to: 1; duration: Motion.setupIntro; easing.type: Easing.Linear }
+    NumberAnimation { id: intro; target: win; property: "introT"; from: 0; to: 1; duration: Motion.setupIntro * 0.75; easing.type: Easing.Linear }
     function playIntro() { intro.restart(); heroLogo.replay() }
     // progreso propio de cada pieza: arranca a los `d` ms y dura 520 ms (OutCubic)
     function stagger(d, len) { const q = Math.max(0, Math.min(1, (introT * Motion.setupIntro - d) / (len || 520))); return 1 - Math.pow(1 - q, 3) }
@@ -108,6 +111,7 @@ OverlayWindow {
         scale: (win.calm ? 1 : 1.07 - 0.07 * win.stagger(0, 1500)) * (win.leaving && !win.calm ? 1.04 : 1)
         Image {
             id: bgNow
+            onStatusChanged: win.begin()
             anchors.fill: parent
             source: Paths.url(Wallpaper.source)
             sourceSize.width: 1920

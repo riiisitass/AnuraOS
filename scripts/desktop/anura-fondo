@@ -15,7 +15,7 @@ ESTADO = os.path.join(RT, "anura-fondo.json")
 MARCA = os.path.join(RT, "anura-congelada.")       # anura-ventana no avisa «no responde» por estas
 
 # juegos seguros, también en ventana
-JUEGO = re.compile(r"^steam_app_|^gamescope|^lutris-game|^heroic-game|^minecraft|^retroarch|(^|\.)(rpcs3|dolphin-emu|pcsx2|ppsspp|duckstation|ryujinx|cemu|xemu|melonds|azahar|citra|shadps4|flycast|mgba)", re.I)
+JUEGO = re.compile(r"^steam_app_|^gamescope|^lutris-game|^heroic-game|^minecraft|^retroarch|(^|\.)(rpcs3|dolphin-emu|pcsx2|ppsspp|duckstation|ryujinx|cemu|xemu|melonds|azahar|citra|shadps4|flycast|mgba)|(^|\.)sober$", re.I)
 # programas de Windows: solo cuentan a pantalla completa (en ventana puede ser cualquier programa)
 WINDOWS = re.compile(r"\.exe$|^wine|^proton|^steam_proton", re.I)
 VARIABLES = ("SteamAppId", "SteamGameId", "LUTRIS_GAME_UUID", "HEROIC_APP_NAME")

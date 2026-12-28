@@ -25,6 +25,8 @@ Item {
     // sube y se achica a su lugar de siempre. Si se la movió o cambió de tamaño a mano, se queda donde la dejaron.
     property bool awake: true
     readonly property bool custom: Prefs.lockX !== 0.5 || Prefs.lockY !== 0.09 || Prefs.lockScale !== 1 || dragX >= 0
+    // 0 a 1: cuánto tapa el fondo otra cosa (los colores del álbum). Lo que sale de la foto se va con ella
+    property real veil: 0
     readonly property bool still: custom || Prefs.lockClassic || (Depth.ready && !Depth.hasCrest)     // sin postura de reposo
     readonly property real grow: still ? 1 : (Depth.hasCrest ? 2 : 1.4) / (Prefs.lockTall ? 1.32 : 1)
     property real p: awake || still ? 1 : 0
@@ -71,6 +73,7 @@ Item {
         width: root.width; height: root.height
         visible: root.live && root.visible && Depth.hasCrest && !root.custom && !Prefs.lockClassic
         source: visible ? Depth.crest : ""
+        opacity: 1 - root.veil
         sourceSize.width: Math.min(2560, Math.ceil(root.width * Screen.devicePixelRatio * 1.07))
         fillMode: Image.PreserveAspectCrop; asynchronous: false; mipmap: true
         scale: 1 + 0.07 * root.look
@@ -122,12 +125,14 @@ Item {
     }
     // efecto profundidad: el personaje del fondo por delante de la hora. Mismas cuentas que
     // shaders/fusion_anura.frag: 7 % de acercamiento, o se vería corrido
+    Item { anchors.fill: parent; opacity: 1 - root.veil
     DepthCut {
         live: root.live && root.visible && !Depth.hasCrest
         width: root.width; height: root.height
         zoom: 1 + 0.07 * root.look
         fitZoom: root.moves ? 1.07 : 1
         clock: Qt.rect(root.cx - root.hw / 2, root.upY + root.hh * 0.2, root.hw, root.hh * 0.6 * root.tall)
+    }
     }
     // arrastrar la hora la cambia de lugar; doble clic la devuelve al suyo. Va encima del recorte
     MouseArea {

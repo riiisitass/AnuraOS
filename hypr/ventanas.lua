@@ -22,7 +22,7 @@ hl.window_rule({ name = "flotantes-x11", match = { class = ".*", xwayland = true
 -- (menos las ventanas del shell: calculan su propio alto y con el tope se encogían a 800 al cambiar de tema;
 -- y los juegos de Proton en ventana: achicada, la imagen salía deformada o con franjas).
 -- Es solo para nacer: medio segundo después anura-ventana vigilar lo suelta, si no nadie podía estirarla más.
-hl.window_rule({ name = "tope", match = { float = true, class = "negative:^(org.quickshell|steam_app_.*|gamescope|.*\\.exe)$" }, max_size = "monitor_w*0.92 monitor_h*0.74" })
+hl.window_rule({ name = "tope", match = { float = true, class = "negative:^(org.quickshell|steam_app_.*|gamescope|.*\\.exe|sober|org.vinegarhq.Sober)$" }, max_size = "monitor_w*0.92 monitor_h*0.74" })
 hl.window_rule({ name = "dialogos-modales", match = { modal = true }, float = true, center = true })
 
 -- tamaños cómodos para apps chicas o que se abren gigantes sin pedir tamaño

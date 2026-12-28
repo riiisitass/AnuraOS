@@ -230,34 +230,27 @@ Singleton {
 
     // ── Micrófono sin ruido: filtro de PipeWire (WebRTC) que quita ventiladores, teclado y eco ──
     // Crea «Micrófono sin ruido» y lo deja como micrófono por defecto; apagado, vuelve el micrófono real.
+    // El filtro es un servicio aparte (anura-sin-ruido.service). Antes iba dentro de PipeWire y había que reiniciarlo:
+    // se cortaba todo lo que sonaba y el navegador no volvía a sonar hasta cerrarlo y abrirlo.
     property bool noiseSuppress: false
-    readonly property string _noiseConf: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/pipewire/pipewire.conf.d/60-anura-sin-ruido.conf"
     function setNoiseSuppress(on) {
         noiseSuppress = on
-        const conf = "# Lo escribe AnuraOS (Sonido › Micrófono sin ruido)\n"
-            + "context.modules = [\n  { name = libpipewire-module-echo-cancel\n    args = {\n"
-            + "      library.name = aec/libspa-aec-webrtc\n"
-            // el eco se toma del monitor de la salida actual: no aparece una salida extra en Sonido
-            + "      monitor.mode = true\n"
-            + "      aec.args = { webrtc.noise_suppression = true webrtc.high_pass_filter = true webrtc.gain_control = true webrtc.extended_filter = false }\n"
-            + "      capture.props = { node.name = \"anura-mic-captura\" node.passive = true }\n"
-            + "      source.props = { node.name = \"anura-mic-limpio\" node.description = \"Micrófono sin ruido\" }\n"
-            + "    }\n  }\n]\n"
         // el aviso sale cuando el micrófono limpio aparece de verdad; si no aparece, se vuelve al de siempre
-        Notifs.run(["sh", "-c", 'f=$1; if [ "$2" = 1 ]; then mkdir -p "$(dirname "$f")"; printf %b "$3" > "$f"; else rm -f "$f"; fi; '
-            + 'systemctl --user restart pipewire.service || exit 1; [ "$2" = 1 ] || exit 0; '
+        Notifs.run(["sh", "-c", 'u=anura-sin-ruido.service; [ "$1" = 1 ] || exec systemctl --user disable --now "$u"; '
+            + 'systemctl --user enable --now "$u" || exit 1; '
             // con el filtro, su micrófono pasa a ser el de por defecto (WirePlumber recuerda el anterior para cuando se quita)
-            + 'for i in $(seq 20); do sleep 0.5; pactl set-default-source anura-mic-limpio 2>/dev/null && exit 0; done; '
-            + 'rm -f "$f"; systemctl --user restart pipewire.service; exit 1',
-            "sin-ruido", _noiseConf, on ? "1" : "0", conf],
+            + 'for i in $(seq 40); do pactl set-default-source anura-mic-limpio 2>/dev/null && exit 0; sleep 0.25; done; '
+            + 'systemctl --user disable --now "$u"; exit 1', "sin-ruido", on ? "1" : "0"],
             on ? ["Micrófono sin ruido", "Reduce el ruido y el eco en llamadas y grabaciones", "audio-input-microphone-symbolic"]
                : ["Micrófono normal", "Se desactivó el filtro de ruido", "audio-input-microphone-symbolic"],
             ["No se pudo cambiar el micrófono", "No se pudo iniciar el filtro de ruido. Se restauró el micrófono anterior", "dialog-warning-symbolic"],
-            ok => { if (!ok) root.noiseSuppress = false })
+            ok => { if (!ok) root.noiseSuppress = !on })
     }
     Process {
         running: true
-        command: ["test", "-f", root._noiseConf]
+        // quien lo tenía puesto con la forma anterior pasa a la nueva desde el próximo inicio de sesión
+        command: ["sh", "-c", 'f="${XDG_CONFIG_HOME:-$HOME/.config}/pipewire/pipewire.conf.d/60-anura-sin-ruido.conf"; '
+            + 'if [ -f "$f" ]; then systemctl --user enable anura-sin-ruido.service && rm -f "$f"; fi; exec systemctl --user is-enabled -q anura-sin-ruido.service']
         onExited: code => root.noiseSuppress = code === 0
     }
 
@@ -354,23 +347,39 @@ Singleton {
     property int _temp: Prefs.nightTemp
     on_TempChanged: if (nightLight) tempSend.restart()
     Timer { id: tempSend; interval: 90; onTriggered: Quickshell.execDetached(["hyprctl", "hyprsunset", "temperature", String(Prefs.nightTemp)]) }
-    // ── Grabación de pantalla (wf-recorder) ──
+    // ── Grabación de pantalla ──
+    // Comprime la gráfica (gpu-screen-recorder): el juego no pierde cuadros. Si la gráfica no puede, sigue
+    // wf-recorder, que comprime con el procesador. Con el sonido del equipo, sin el micrófono.
     // Vive aquí y no en el centro de control: ese panel se libera al cerrarse y perdía el estado
     // (la grabación seguía y no había cómo detenerla).
-    property bool recording: rec.running
+    property bool recording: rec.running || rec.again
     property double recStart: 0
     property string recFile: ""
     property string _recOn: ""        // la pantalla donde estás: con dos, sin decirle cuál, wf-recorder lo pregunta y no graba
+    property bool _recCpu: false      // la gráfica no pudo: comprime el procesador
+    property bool _recStop: false     // la detuvo la persona
     function toggleRecord() {
-        if (rec.running) { Quickshell.execDetached(["pkill", "-INT", "-x", "wf-recorder"]); return }
-        recStart = Date.now(); _recOn = Hyprland.focusedMonitor?.name ?? ""
+        if (recording) { _recStop = true; rec.again = false; if (rec.running) rec.signal(2); return }     // SIGINT: cierra bien el video
+        recStart = Date.now(); _recOn = Hyprland.focusedMonitor?.name ?? ""; _recCpu = false; _recStop = false
         rec.running = true
     }
     Process {
         id: rec
-        command: ["sh", "-c", 'command -v wf-recorder >/dev/null || { echo falta; exit 9; }; d=$(xdg-user-dir VIDEOS 2>/dev/null); [ -d "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Vídeos"; d="$d/Grabaciones"; mkdir -p "$d"; f="$d/Grabación $(date "+%Y-%m-%d a las %H.%M.%S").mp4"; echo "$f"; exec wf-recorder ${1:+-o "$1"} -f "$f" >/dev/null 2>&1', "grabar", root._recOn]
+        property bool again: false
+        command: ["sh", "-c", 'd=$(xdg-user-dir VIDEOS 2>/dev/null); [ -d "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Vídeos"; d="$d/Grabaciones"; mkdir -p "$d"; f="$d/Grabación $(date "+%Y-%m-%d a las %H.%M.%S").mp4"; '
+            + 'if [ "$2" != cpu ]; then command -v gpu-screen-recorder >/dev/null || exit 8; echo "$f"; '
+            + 'exec gpu-screen-recorder -w "${1:-screen}" -f 60 -a default_output -c mp4 -k auto -q very_high -cursor yes -o "$f" >/dev/null 2>&1; fi; '
+            + 'command -v wf-recorder >/dev/null || { echo falta; exit 9; }; echo "$f"; s=$(pactl get-default-sink 2>/dev/null); '
+            + 'exec wf-recorder ${1:+-o "$1"} ${s:+--audio="$s.monitor"} -f "$f" >/dev/null 2>&1', "grabar", root._recOn, root._recCpu ? "cpu" : ""]
         stdout: SplitParser { onRead: l => { if (l !== "falta") root.recFile = l } }
         onExited: code => {
+            // la gráfica no pudo empezar: se graba con el procesador, sin que haya que volver a pedirlo
+            if (code !== 0 && !root._recCpu && !root._recStop && Date.now() - root.recStart < 8000) {
+                if (root.recFile) Quickshell.execDetached(["rm", "-f", root.recFile])
+                root.recFile = ""; root._recCpu = true; again = true
+                Qt.callLater(() => { if (rec.again) { rec.again = false; root.recStart = Date.now(); rec.running = true } })
+                return
+            }
             if (code === 9) { Notifs.toast("Falta wf-recorder", "Se requiere para grabar la pantalla", "dialog-warning-symbolic"); return }
             const f = root.recFile
             if (!f) return
@@ -456,6 +465,8 @@ Singleton {
     }
 
     property bool gameMode: false
+    // una ventana a pantalla completa tapa la barra y el dock: lo que se mueve ahí se detiene
+    readonly property bool covered: Hyprland.focusedWorkspace?.hasFullscreen ?? false
     // si el shell se reinició con Modo Juego puesto, Hyprland quedaba sin animaciones, con el mouse
     // sin aceleración y PipeWire en baja latencia: se devuelve todo (desenfoque, sombras y mouse, en Prefs.apply)
     Component.onCompleted: {
@@ -506,8 +517,9 @@ Singleton {
             // procesador en perfil Rendimiento (EPP «performance»): sube de frecuencia sin titubear.
             // Solo enchufado: con batería se respeta el perfil elegido
             _askPerf = !onBattery; readSlow()
-            // audio de baja latencia: PipeWire trabaja en bloques de 128 muestras (≈2,7 ms a 48 kHz)
-            Quickshell.execDetached(["pw-metadata", "-n", "settings", "0", "clock.force-quantum", "128"])
+            // audio de baja latencia: PipeWire trabaja en bloques de 256 muestras (≈5,3 ms a 48 kHz). Con 128, cada app que
+            // suena despertaba al procesador 375 veces por segundo y con música se perdían cuadros
+            Quickshell.execDetached(["pw-metadata", "-n", "settings", "0", "clock.force-quantum", "256"])
             if (!onBattery) _latency(true)
             // Ryzen X3D de dos CCD: los juegos van al CCD con la caché 3D (el servicio no hace nada en otros)
             Quickshell.execDetached(["systemctl", "--no-ask-password", "start", "anura-x3d.service"])

@@ -438,8 +438,14 @@ PanelWindow {
                 }
                 Item { width: Theme.space4; height: 1 }
                 Row {
+                    id: eq
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 3
+                    // 20 cuadros por segundo: a los Hz de la pantalla, la barra y su blur se dibujaban sin parar con la música.
+                    // Jugando, con algo a pantalla completa o sin gráfica 3D: barras quietas
+                    property real beat: 0
+                    readonly property bool on: centerIsland.music && !SystemStatus.gameMode && !SystemStatus.covered && !Fusion.lowPower
+                    Timer { interval: 50; repeat: true; running: eq.on; onTriggered: eq.beat += interval / 1000 }
                     Repeater {
                         model: 4
                         Rectangle {
@@ -448,13 +454,9 @@ PanelWindow {
                             width: 3; radius: 1.5
                             color: Media.artTone
                             Behavior on color { ColorAnimation { duration: Motion.ambient } }
-                            height: 6
-                            SequentialAnimation on height {
-                                running: centerIsland.music && !SystemStatus.gameMode && !Fusion.lowPower   // jugando, o sin gráfica 3D: barras quietas
-                                loops: Animation.Infinite
-                                NumberAnimation { to: 16 - index * 2; duration: Motion.release + index * 70; easing.type: Easing.InOutSine }
-                                NumberAnimation { to: 5; duration: Motion.release + index * 70; easing.type: Easing.InOutSine }
-                            }
+                            // cada barra sube y baja a su propio ritmo, de 5 px a su altura máxima
+                            readonly property real period: 2 * (Motion.release + index * 70) / 1000
+                            height: eq.on ? 5 + (11 - index * 2) * (0.5 - 0.5 * Math.cos(2 * Math.PI * eq.beat / period)) : 6
                         }
                     }
                 }
