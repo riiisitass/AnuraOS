@@ -111,6 +111,12 @@ def con_sonido():
         for k in ("application.process.binary", "application.name"):    # en Flatpak el pid es el de dentro de la caja
             if len(str(p.get(k, ""))) > 2:
                 nombres.add(str(p[k]).lower())
+    # una canción en pausa no suena, pero congelada ya no respondía a «reproducir» hasta volver a su ventana
+    for l in orden("busctl", "--user", "list", "--no-legend").splitlines():
+        m = re.match(r"org\.mpris\.MediaPlayer2\.([A-Za-z][\w-]*)\S*\s+(\d+)", l)
+        if m:
+            pids.add(int(m[2]))
+            nombres.add(m[1].lower())
     return pids, nombres
 
 

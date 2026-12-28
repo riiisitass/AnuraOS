@@ -518,7 +518,7 @@ PanelWindow {
                             transformOrigin: Item.Center
                             scale: 0.35
                             SequentialAnimation on scale {
-                                running: Ribbit.busy && !SystemStatus.gameMode
+                                running: Ribbit.busy && !SystemStatus.gameMode && !SystemStatus.covered
                                 loops: Animation.Infinite
                                 PauseAnimation { duration: wbar.index * 90 }
                                 NumberAnimation { to: 1.0;  duration: Motion.ambient; easing.type: Motion.ambientEasing }
@@ -638,7 +638,7 @@ PanelWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 8; height: 8; radius: 4; color: Theme.error
                         SequentialAnimation on opacity {
-                            running: SystemStatus.recording && !SystemStatus.gameMode; loops: Animation.Infinite
+                            running: SystemStatus.recording && !SystemStatus.gameMode && !SystemStatus.covered; loops: Animation.Infinite
                             NumberAnimation { to: 0.3; duration: Motion.pulse } NumberAnimation { to: 1; duration: Motion.pulse }
                         }
                     }

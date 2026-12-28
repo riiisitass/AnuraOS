@@ -58,7 +58,7 @@ Item {
         property point uOrigin: root.origin
         property point uMouse: root.mouse
         NumberAnimation on uTime {
-            running: root.breathing && Fusion.water && !Fusion.lowPower && root.visible && !SystemStatus.gameMode
+            running: root.breathing && Fusion.water && !Fusion.lowPower && root.visible && !SystemStatus.gameMode && !SystemStatus.covered
             from: 0; to: 600; duration: 600000; loops: Animation.Infinite
         }
     }

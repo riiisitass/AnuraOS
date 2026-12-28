@@ -130,6 +130,10 @@ _tienda_post_install_flatpak() {
                 flatpak override --user --nosocket=wayland --socket=x11 org.vinegarhq.Sober 2>/dev/null || true
                 _tienda_sober_opengl
             fi
+            # dos gráficas con NVIDIA: que dibuje en la dedicada también si se abre desde un enlace de roblox.com
+            if [[ -e /dev/dri/anura-dgpu ]]; then
+                flatpak override --user --env=__NV_PRIME_RENDER_OFFLOAD=1 --env=__VK_LAYER_NV_optimus=NVIDIA_only --env=__GLX_VENDOR_LIBRARY_NAME=nvidia org.vinegarhq.Sober 2>/dev/null || true
+            fi
             ;;
     esac
 }

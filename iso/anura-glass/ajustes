@@ -12,4 +12,18 @@ n=/etc/nsswitch.conf
 if [ -f "$n" ] && [ -f /usr/lib/libnss_mdns_minimal.so.2 ] && ! grep -q mdns_minimal "$n"; then
     sed -i 's/^hosts: mymachines resolve/hosts: mymachines mdns_minimal [NOTFOUND=return] resolve/' "$n"
 fi
+# La animación de arranque viaja dentro del initramfs: sin rehacerlo, una versión nueva no se veía hasta el próximo
+# kernel. Solo en un equipo instalado (ni al crear la ISO ni en la sesión en vivo) y solo si cambió de verdad.
+if [ -d /run/systemd/system ] && [ ! -d /run/archiso ] && command -v mkinitcpio >/dev/null; then
+    p=/usr/share/plymouth/themes/anura-glass
+    m=/var/lib/anura/arranque.sha256
+    if [ "$(plymouth-set-default-theme 2>/dev/null)" = anura-glass ] && [ -d "$p" ]; then
+        s=$(cat "$p"/* | sha256sum | cut -d' ' -f1)
+        if [ "$s" != "$(cat "$m" 2>/dev/null)" ]; then
+            echo "Aplicando la animación de arranque..."
+            if mkinitcpio -P >/dev/null 2>&1; then mkdir -p "${m%/*}" && echo "$s" > "$m"
+            else echo "No se pudo aplicar la animación de arranque. Ejecuta: sudo mkinitcpio -P"; fi
+        fi
+    fi
+fi
 exit 0

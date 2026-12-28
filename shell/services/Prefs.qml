@@ -227,6 +227,7 @@ Singleton {
             }
         return 1
     }
+    readonly property string touchpadLua: "for _, d in ipairs(hl.get_devices()) do if d.name and d.name:lower():find('touchpad', 1, true) then hl.device({ name = d.name, accel_profile = 'adaptive' }) end end"
     function apply() {
         // en Modo Juego siguen apagados aunque se cambie un ajuste a mitad del juego
         const on = b => (b && !lightMode && !SystemStatus.gameMode) ? "true" : "false"
@@ -249,7 +250,7 @@ Singleton {
             + ", repeat_rate = " + repeatRate + ", repeat_delay = " + repeatDelay
             + ", touchpad = { natural_scroll = " + touchNatural + ", tap_to_click = " + tapClick + ", disable_while_typing = " + touchPause + " } } }) "
             // el 1:1 es para el mouse: el touchpad sin aceleración se siente lentísimo
-            + (mouseFlat ? "for _, d in ipairs(hl.get_devices()) do if d.name and d.name:lower():find('touchpad', 1, true) then hl.device({ name = d.name, accel_profile = 'adaptive' }) end end " : "")
+            + (mouseFlat || SystemStatus.gameMode ? touchpadLua + " " : "")
             + "hl.window_rule({ name = 'flotantes', match = { class = '.*', xwayland = false }, float = " + (tiling ? "false" : "true") + ", center = " + (tiling ? "false" : "true") + " }) "
             + "hl.window_rule({ name = 'flotantes-x11', match = { class = '.*', xwayland = true, title = '.+' }, float = " + (tiling ? "false" : "true") + ", center = " + (tiling ? "false" : "true") + " })"
             + " end"

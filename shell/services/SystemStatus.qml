@@ -491,7 +491,7 @@ Singleton {
     }
     function gameConfig() {
         if (gameMode) Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.config({ animations = { enabled = false }, "
-            + "decoration = { blur = { enabled = false }, shadow = { enabled = false } }, input = { accel_profile = 'flat' }, misc = { focus_on_activate = false } }) end"])
+            + "decoration = { blur = { enabled = false }, shadow = { enabled = false } }, input = { accel_profile = 'flat' }, misc = { focus_on_activate = false } }) " + Prefs.touchpadLua + " end"])
     }
     // Modo Juego: todo lo que se pueda soltar mientras se juega, y de vuelta como estaba al salir
     // diagnóstico para pedir ayuda: sin tu usuario, el nombre del equipo, direcciones IP ni MAC

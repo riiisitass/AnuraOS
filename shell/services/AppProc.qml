@@ -22,6 +22,10 @@ Singleton {
         if (!e) return
         if (e.runInTerminal && (e.command || []).length)
             Quickshell.execDetached({ command: ["kitty", "--title", e.name].concat(e.command), workingDirectory: e.workingDirectory || Quickshell.env("HOME") })
+        // en un equipo con dos gráficas, los juegos van a la dedicada (Roblox, Minecraft… abrían en la integrada). Con una
+        // sola, anura-dgpu-run no cambia nada. Steam no: ya lo hace juego por juego
+        else if ((e.categories || []).includes("Game") && (e.command || []).length && !/(^|\/)steam$/.test(e.command[0]))
+            Quickshell.execDetached({ command: ["anura-dgpu-run"].concat(e.command), workingDirectory: e.workingDirectory || Quickshell.env("HOME") })
         else e.execute()
     }
 

@@ -114,7 +114,7 @@ Item {
                         width: 4; radius: 2; color: "white"
                         height: 14 - index % 3 * 4
                         SequentialAnimation on height {
-                            running: root.cover && root.win.onTop && Media.playing && !SystemStatus.gameMode && !Fusion.lowPower; loops: Animation.Infinite
+                            running: root.cover && root.win.onTop && Media.playing && !SystemStatus.gameMode && !SystemStatus.covered && !Fusion.lowPower; loops: Animation.Infinite
                             NumberAnimation { to: 16 - index * 2; duration: Motion.release + index * 70; easing.type: Easing.InOutQuad }
                             NumberAnimation { to: 5; duration: Motion.release + index * 70; easing.type: Easing.InOutQuad }
                         }
