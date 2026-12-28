@@ -64,7 +64,7 @@ Singleton {
     // Quickshell se recarga al cambiar sus archivos. Si pasa en plena actualización se pierde de vista la tarea, y con la
     // pantalla bloqueada la abriría: mientras tanto no los mira, y al terminar se recarga una sola vez si cambiaron.
     property bool locked: false          // lo pone modules/lock/LockScreen.qml
-    readonly property bool hold: locked || active || queue.length > 0
+    readonly property bool hold: locked || active || queue.length > 0 || SystemStatus.recording || SystemStatus.converting || SystemStatus.importing   // la recarga cortaba el video o la copia
     // huella de los archivos al empezar: comparar fechas con el reloj fallaba desde el USB (con la hora atrasada todo
     // parecía recién cambiado y el escritorio se recargaba tras cada instalación)
     property string _print: ""
@@ -121,7 +121,7 @@ Singleton {
             const verb = root.busyVerb
             root.busyId = ""
             if (r === "ok" && o.ok) Notifs.toast(o.ok[0], o.ok[1] || root._end[1] || "", "emblem-ok-symbolic")
-            else if (r === "ok") Notifs.toast(id === "*" ? "Sistema actualizado" : n + " " + done, id === "*" ? "Actualización completada" : done === "instalada" ? "Lista para usar" : "", "emblem-ok-symbolic")
+            else if (r === "ok") Notifs.toast(id === "*" ? "Sistema actualizado" : n + " " + done, id === "*" ? (/^Reinicia/.test(root._end[1] || "") ? root._end[1] : "Actualización completada") : done === "instalada" ? "Lista para usar" : "", "emblem-ok-symbolic")
             else if (r === "err") Notifs.toast("No se pudo completar: " + n, root._end[1] || "", "dialog-warning-symbolic",
                 { actions: [{ t: "Ver detalles", a: () => Quickshell.execDetached(["sh", "-c", 'xdg-open "${XDG_CACHE_HOME:-$HOME/.cache}/anura/tienda.log"']) }] })
             root.finished(); root.ended(id, verb, r)

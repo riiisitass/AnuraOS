@@ -6,6 +6,9 @@ set -eu
 # conexión medida (datos del celular): NetworkManager dice 1 (sí) o 3 (probablemente sí)
 m=$(busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager org.freedesktop.NetworkManager Metered 2>/dev/null | awk '{print $2}')
 case ${m:-0} in 1|3) echo "Conexión medida: no se descarga nada."; exit 0 ;; esac
+# con el Modo Juego puesto, tampoco: subía el ping en plena partida. Sigue en la próxima vuelta
+jugando() { for j in /run/user/*/anura-jugando; do [ -e "$j" ] && return 0; done; return 1; }
+if jugando; then echo "Modo Juego: no se descarga nada."; exit 0; fi
 db=/var/lib/anura-descargas
 mkdir -p "$db"
 ln -sfn /var/lib/pacman/local "$db/local"
@@ -13,5 +16,11 @@ rm -f "$db/db.lck"
 pacman -Sy --dbpath "$db" --logfile /dev/null >/dev/null
 n=$(pacman -Qu --dbpath "$db" 2>/dev/null | wc -l)
 [ "$n" -gt 0 ] || { echo "Sin actualizaciones."; exit 0; }
-pacman -Suw --noconfirm --dbpath "$db" --logfile /dev/null >/dev/null
+pacman -Suw --noconfirm --dbpath "$db" --logfile /dev/null >/dev/null &
+p=$!
+while kill -0 "$p" 2>/dev/null; do
+    if jugando; then kill -INT "$p" 2>/dev/null; kill "$p" 2>/dev/null; wait "$p" || true; echo "Modo Juego: descarga en pausa."; exit 0; fi
+    sleep 5
+done
+wait "$p"
 echo "$n actualizaciones descargadas y listas para instalar."

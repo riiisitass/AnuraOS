@@ -230,6 +230,20 @@ class Estado:
             del self.d["nucleos"][p]
 
 
+def conservar_copiado():
+    """Lo copiado lo entrega la app de donde salió: congelada, pegar en el chat del juego no hacía nada. El texto pasa a
+    wl-copy, que queda aparte."""
+    try:
+        tipos = orden("wl-paste", "-l").split("\n")
+        if not any(t.startswith("text/plain") for t in tipos) or any(t.startswith(("image/", "text/uri-list", "x-special/", "x-kde-password")) for t in tipos):
+            return
+        t = subprocess.run(["wl-paste", "-n", "-t", "text/plain;charset=utf-8" if "text/plain;charset=utf-8" in tipos else "text/plain"], capture_output=True, timeout=2)
+        if t.returncode == 0 and 0 < len(t.stdout) < 1000000:
+            subprocess.run(["wl-copy", "-t", "text/plain;charset=utf-8"], input=t.stdout, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+
+
 def aplicar(congelar, nucleos):
     with Estado() as e:
         procs = procesos()
@@ -259,6 +273,8 @@ def aplicar(congelar, nucleos):
                 quietas[pid] = a
         todas = set().union(*quietas.values()) if quietas else set()
         e.descongelar(procs, salvo=todas)
+        if any(str(p) not in e.d["congelados"] for p in todas):
+            conservar_copiado()
         for pid, a in quietas.items():
             e.congelar(a, pid, procs)
 

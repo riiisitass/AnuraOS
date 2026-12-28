@@ -38,10 +38,13 @@ Singleton {
         id: orphan; interval: 5000
         onTriggered: Quickshell.execDetached(["sh", "-c", "pgrep -x wineserver >/dev/null || exit 0; pgrep -fi '\\.exe( |$)' >/dev/null || pkill -x wineserver"])
     }
-    Timer { id: look; onTriggered: check.running = true }
+    // si la consulta anterior sigue en marcha, se repite al terminar: perderla dejaba el Modo Juego puesto o sin poner
+    property bool _again: false
+    Timer { id: look; onTriggered: if (check.running) root._again = true; else check.running = true }
     Process {
         id: check
         command: ["anura-fondo", "juegos"]
+        onExited: if (root._again) { root._again = false; look.restart() }
         stdout: StdioCollector {
             onStreamFinished: {
                 const playing = text.trim() !== ""

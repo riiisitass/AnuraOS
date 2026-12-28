@@ -17,7 +17,9 @@ Singleton {
     signal toastRequested(var t)     // { summary, body, icon, photo, appName }
     property bool doNotDisturb: Prefs.doNotDisturb
     // No molestar por un rato: se apaga solo a esa hora (0 = sin límite)
-    property double dndUntil: 0
+    // se recuerda: si el equipo se reiniciaba antes de esa hora, quedaba puesto para siempre
+    property double dndUntil: Prefs.dndUntil
+    onDndUntilChanged: if (Prefs.dndUntil !== dndUntil) Prefs.set("dndUntil", dndUntil)
     function dndFor(minutes) { doNotDisturb = true; dndUntil = Date.now() + minutes * 60000; dndTimer.restart() }
     // hasta las 8 de la mañana que viene
     function dndTomorrow() { const n = new Date(), m = new Date(n); m.setHours(8, 0, 0, 0); if (m <= n) m.setDate(m.getDate() + 1); dndFor((m - n) / 60000) }
@@ -54,7 +56,7 @@ Singleton {
         if (!t || t === "ninguno" || !theme && (SystemStatus.gameMode || !soundOn("aviso"))) return
         play("aviso", t)
     }
-    function alarm() { if (Prefs.sound !== "ninguno" && !SystemStatus.gameMode && soundOn("tiempo")) play("tiempo", Prefs.sound) }
+    function alarm() { if (Prefs.sound !== "ninguno" && soundOn("tiempo")) play("tiempo", Prefs.sound) }
     // toque breve de una acción, más bajo que un aviso. Los nombres son los de freedesktop
     readonly property var _cues: ({ "camera-shutter": "captura", "device-added": "conectado", "trash-empty": "papelera", "complete": "listo", "message": "aviso" })
     function cue(name) {

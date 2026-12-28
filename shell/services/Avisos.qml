@@ -32,7 +32,7 @@ Singleton {
         if (!hasBat || charging) return
         if (pct <= 7 && warned > 7) {
             warned = 7
-            Notifs.toast("Batería crítica: " + pct + " %", "Conecta el cargador para evitar que el equipo se suspenda", "battery-empty-symbolic",
+            Notifs.toast("Batería crítica: " + pct + " %", "Conecta el cargador para evitar que el equipo se apague", "battery-empty-symbolic",
                          { urgent: true, actions: [{ t: "Ahorrar energía", a: () => SystemStatus.setPowerProfile("power-saver") }] })
         } else if (pct <= 20 && warned > 20) {
             warned = 20
@@ -77,15 +77,17 @@ print(n)`]
         stdout: SplitParser {
             onRead: l => {
                 const m = l.match(/block_devices\/(\w+): Added interface org\.freedesktop\.UDisks2\.Filesystem/)
-                if (m) { info.dev = "/dev/" + m[1]; info.running = false; infoLater.restart() }
+                if (m) { info.queue.push("/dev/" + m[1]); if (!info.running) infoLater.restart() }
             }
         }
     }
     Timer { id: relaunch; interval: 5000; onTriggered: monitor.running = true }
-    Timer { id: infoLater; interval: 1200; onTriggered: info.running = true }
+    Timer { id: infoLater; interval: 1200; onTriggered: { if (!info.running && info.queue.length) { info.dev = info.queue.shift(); info.running = true } } }
     Process {
         id: info
         property string dev: ""
+        property var queue: []           // un disco con varias particiones, o dos memorias a la vez: antes solo salía la última
+        onExited: if (queue.length) infoLater.restart()
         // solo particiones con sistema de archivos, que no sean del propio sistema
         command: ["lsblk", "-Pno", "FSTYPE,LABEL,SIZE,TYPE", dev]
         stdout: StdioCollector {

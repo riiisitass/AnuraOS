@@ -268,7 +268,12 @@ Singleton {
     property real _brightBat: -1
     onOnBatteryChanged: {
         _applyHz()
-        if (gameMode) _latency(!onBattery)   // se desenchufa jugando: vuelve el reposo profundo
+        if (gameMode) {      // se desenchufa jugando: vuelven el reposo profundo y el perfil de antes; al enchufar, Rendimiento otra vez
+            _latency(!onBattery)
+            _askPerf = !onBattery
+            if (onBattery && _beforeGame) { setPowerProfile(_beforeGame); _keep("game", "") }
+            readSlow()
+        }
         if (!hasBacklight || !hasBattery) return
         if (onBattery) { _brightAC = brightness; _fadeBrightness(_brightBat >= 0 ? _brightBat : Math.min(brightness, Math.max(0.3, brightness * 0.7))) }
         else { _brightBat = brightness; if (_brightAC >= 0) _fadeBrightness(_brightAC) }
@@ -478,6 +483,7 @@ Singleton {
         Quickshell.execDetached(["hyprctl", "dispatch", "function() hl.config({ misc = { focus_on_activate = true } }) end"])
         Quickshell.execDetached(["pw-metadata", "-n", "settings", "0", "clock.force-quantum", "0"])
         _latency(false)
+        _playing(false)
         Quickshell.execDetached(["systemctl", "--no-ask-password", "stop", "anura-x3d.service"])
     }
     // Modo Juego con cargador (o equipo de escritorio): el procesador no baja a reposo profundo
@@ -503,10 +509,13 @@ Singleton {
             ["Diagnóstico copiado", "No incluye tu usuario, el nombre del equipo ni direcciones · pégalo al solicitar ayuda", "edit-copy-symbolic"],
             ["No se pudo copiar el diagnóstico", "Inténtalo de nuevo"])
     }
+    // la descarga de actualizaciones en segundo plano (anura-descargas) espera mientras exista: subía el ping
+    function _playing(on) { Quickshell.execDetached(["sh", "-c", '[ "$1" = si ] && : > "$XDG_RUNTIME_DIR/anura-jugando" || rm -f "$XDG_RUNTIME_DIR/anura-jugando"', "sh", on ? "si" : "no"]) }
     function setGameMode(on) {
         if (on === gameMode) return
         if (on) Notifs.cue("complete")     // antes de entrar: en Modo Juego no suena nada del sistema
         gameMode = on
+        _playing(on)
         if (on) {
             // sin animaciones, desenfoque ni sombras; ninguna app de fondo pasa al frente sola; mouse 1:1 (sin aceleración) para apuntar en shooters
             gameConfig()

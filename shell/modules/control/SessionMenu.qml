@@ -63,6 +63,13 @@ OverlayWindow {
     }
     function run(a) {
         Overlays.close()
+        if (a === "windows" && StoreTask.active && !StoreTask.cancelable) {
+            Notifs.toast("Instalación en curso", "Espera a que finalice para reiniciar en Windows", "dialog-warning-symbolic")
+            return
+        }
+        // con pacman a medias, apagar puede dejar el sistema sin arrancar: se avisa y se puede insistir
+        const safe = verb => 'if [ -e /var/lib/pacman/db.lck ] && pgrep -x pacman >/dev/null; then r=$(notify-send -a AnuraOS -u critical -i dialog-warning-symbolic -A si="' + verb + ' de todos modos" '
+            + '"Instalación en curso" "Interrumpirla puede dañar el sistema. Espera a que finalice"); [ "$r" = si ] || exit 0; fi; '
         if (a === "windows") {
             Notifs.toast("Reiniciando en Windows", "Cierra las apps e inicia Windows una vez", "system-reboot-symbolic")
             toWindows.running = true
@@ -74,8 +81,8 @@ OverlayWindow {
                 // Hyprland se cierra solo y SDDM vuelve a mostrar el inicio de sesión. Terminar la sesión a la fuerza
                 // mataba también a sddm-helper («Process crashed») y quedaba la pantalla en negro
                 + "hyprctl dispatch 'hl.dsp.exit()' >/dev/null 2>&1; sleep 6; pkill -TERM -u \"$(id -u)\" -x Hyprland",
-            reboot:   "exec systemctl reboot",
-            poweroff: "exec systemctl poweroff",
+            reboot:   safe("Reiniciar") + "exec systemctl reboot",
+            poweroff: safe("Apagar") + "exec systemctl poweroff",
             suspend:  "exec systemctl suspend",
             tasks:    "exec missioncenter",
         }[a]

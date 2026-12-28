@@ -123,6 +123,8 @@ Singleton {
     property bool gameFocus: true             // Modo Juego: lo de fondo a los núcleos que el juego no prefiere
     property bool gameOtherHz: false          // Modo Juego: los monitores sin el juego bajan a 60 Hz (anura-monitores jugar)
     property bool doNotDisturb: false
+    property double dndUntil: 0               // hasta cuándo (0 = sin límite)
+    property var hzOffered: []                // monitores a los que ya se les ofreció su frecuencia más alta
     // mosaicos del Centro de control, en orden (los conoce modules/control/QuickGrid.qml)
     property var ccTiles: ["oscuro", "nomolestar", "juego", "nocturna", "ahorro", "activo"]
     property bool cmdAutoClose: false         // terminal de «Ejecutar»: se cierra sola 3 s después de terminar bien
@@ -146,7 +148,7 @@ Singleton {
     property bool askWithQuestion: true       // «?» en el lanzador pregunta a Ribbit
 
     readonly property string path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/anura/prefs.json"
-    readonly property var keys: ["updateNotices", "updateNoticeAt", "knownApps", "toastPlace", "toastTime", "ribbitDance", "ribbitHistory", "cmdAutoClose", "depthAlways", "lockX", "lockY", "lockScale", "ccTiles", "glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "autoHideWidgets", "widgetLayout", "sound", "displayName", "userPhoto", "rounding", "gaps", "profile", "dimInactive", "gameFreeze", "gameFocus", "gameOtherHz", "lockMinutes", "lockClock", "lockWeight", "lockBright", "lockGlass", "lockTall", "lockTone", "lockShortDate", "lockNotifs", "lockAlbum", "lockClassic", "clockDepth", "unlockAnim", "lockWater", "systemSounds", "soundVolume", "mutedSounds", "showActiveApp", "showTrash", "dockTrash", "snapGrid", "showDesktopFiles", "clockSeconds", "clock12h", "batteryPercent", "barPerf", "autoGameMode", "mangohud", "gameSummary", "replay", "gameFsr", "protonWayland", "chargeLimit", "doNotDisturb", "launches", "hiddenApps", "emojiTone", "iconOrder", "iconPos", "superLauncher", "askWithQuestion", "windowButtons", "tiling", "mutedApps", "quietNights", "quietFrom", "quietTo", "phone", "autoDark", "autoNightLight", "nightTemp", "sunSchedule", "sunTimes", "weatherCity", "wallRotate", "kbLayout", "superAlt", "mouseSpeed", "mouseFlat", "naturalScroll", "highContrast", "lessMotion", "appText", "wheelSpeed", "leftHanded", "cursorSize", "touchPause", "touchNatural", "tapClick", "repeatRate", "repeatDelay", "scale", "hotCorner", "dockAutoHide", "dockSize", "trashAutoClean", "screenOffMinutes", "suspendMinutes", "keyOverrides", "customKeys"]
+    readonly property var keys: ["dndUntil", "hzOffered", "updateNotices", "updateNoticeAt", "knownApps", "toastPlace", "toastTime", "ribbitDance", "ribbitHistory", "cmdAutoClose", "depthAlways", "lockX", "lockY", "lockScale", "ccTiles", "glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "autoHideWidgets", "widgetLayout", "sound", "displayName", "userPhoto", "rounding", "gaps", "profile", "dimInactive", "gameFreeze", "gameFocus", "gameOtherHz", "lockMinutes", "lockClock", "lockWeight", "lockBright", "lockGlass", "lockTall", "lockTone", "lockShortDate", "lockNotifs", "lockAlbum", "lockClassic", "clockDepth", "unlockAnim", "lockWater", "systemSounds", "soundVolume", "mutedSounds", "showActiveApp", "showTrash", "dockTrash", "snapGrid", "showDesktopFiles", "clockSeconds", "clock12h", "batteryPercent", "barPerf", "autoGameMode", "mangohud", "gameSummary", "replay", "gameFsr", "protonWayland", "chargeLimit", "doNotDisturb", "launches", "hiddenApps", "emojiTone", "iconOrder", "iconPos", "superLauncher", "askWithQuestion", "windowButtons", "tiling", "mutedApps", "quietNights", "quietFrom", "quietTo", "phone", "autoDark", "autoNightLight", "nightTemp", "sunSchedule", "sunTimes", "weatherCity", "wallRotate", "kbLayout", "superAlt", "mouseSpeed", "mouseFlat", "naturalScroll", "highContrast", "lessMotion", "appText", "wheelSpeed", "leftHanded", "cursorSize", "touchPause", "touchNatural", "tapClick", "repeatRate", "repeatDelay", "scale", "hotCorner", "dockAutoHide", "dockSize", "trashAutoClean", "screenOffMinutes", "suspendMinutes", "keyOverrides", "customKeys"]
     // solo estas cambian Hyprland: las demás no mandan un hyprctl cada vez
     readonly property var visualKeys: ["glass", "blurWindows", "blurIslands", "blurDock", "lightMode", "rounding", "gaps", "dimInactive", "windowButtons", "tiling", "kbLayout", "superAlt", "mouseSpeed", "mouseFlat", "naturalScroll", "lessMotion", "wheelSpeed", "leftHanded", "cursorSize", "touchPause", "touchNatural", "tapClick", "repeatRate", "repeatDelay", "scale"]
     property bool _loaded: false
@@ -217,14 +219,14 @@ Singleton {
     // Hyprland solo acepta escalas que dejen un tamaño lógico entero: se busca la más cercana
     // a la pedida (si no, muestra un aviso rojo y vuelve a 1)
     function validScale(want) {
-        const sc = Quickshell.screens[0]
-        if (!sc || want === 1) return 1
-        const w = Math.round(sc.width * sc.devicePixelRatio), h = Math.round(sc.height * sc.devicePixelRatio)
-        for (let k = 0; k <= 60; k++)
-            for (const c of [want - k / 120, want + k / 120]) {
-                if (c < 1) continue
-                if (Math.abs(w / c - Math.round(w / c)) < 0.001 && Math.abs(h / c - Math.round(h / c)) < 0.001) return +c.toFixed(6)
-            }
+        if (!Quickshell.screens.length || want === 1) return 1
+        const sizes = Array.from(Quickshell.screens).map(s => [Math.round(s.width * s.devicePixelRatio), Math.round(s.height * s.devicePixelRatio)])
+        const whole = v => Math.abs(v - Math.round(v)) < 0.001
+        // la misma escala va a todos los monitores: primero una que sirva en todos; si no hay, la del principal
+        for (const set of [sizes, sizes.slice(0, 1)])
+            for (let k = 0; k <= (set === sizes && sizes.length > 1 ? 18 : 60); k++)      // para todos, a 0,15 como mucho de lo pedido
+                for (const c of [want - k / 120, want + k / 120])
+                    if (c >= 1 && set.every(s => whole(s[0] / c) && whole(s[1] / c))) return +c.toFixed(6)
         return 1
     }
     readonly property string touchpadLua: "for _, d in ipairs(hl.get_devices()) do if d.name and d.name:lower():find('touchpad', 1, true) then hl.device({ name = d.name, accel_profile = 'adaptive' }) end end"

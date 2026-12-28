@@ -200,10 +200,16 @@ cmd_update() {
     elif ! ((RIBBIT_PROGRESO)); then
         ribbit_say info "Sin sesión de Hyprland: no se revisa su configuración."
     fi
+    # pacman quita los módulos del kernel en uso al poner otro: hasta reiniciar, lo que se conecte y no estuviera
+    # cargado (memorias USB, mandos, VPN) puede no funcionar
+    local final="Sistema actualizado."
+    [[ -d $RIBBIT_ROOT/usr/lib/modules/$(uname -r) ]] || ribbit_is_live ||
+        final="Reinicia el equipo: hasta entonces, algunos dispositivos que conectes pueden no funcionar."
     if ((RIBBIT_PROGRESO)); then
         ribbit_paso fin "Sistema actualizado."
-        ribbit_tsv fin ok "Sistema actualizado."
+        ribbit_tsv fin ok "$final"
     else
         ribbit_say ok "Sistema actualizado."
+        [[ $final == Sistema* ]] || ribbit_say warn "$final"
     fi
 }

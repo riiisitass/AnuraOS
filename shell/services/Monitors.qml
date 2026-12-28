@@ -24,7 +24,25 @@ Singleton {
     Timer { id: settle; interval: 2500; onTriggered: root.refresh() }
     Connections {
         target: Hyprland
-        function onRawEvent(ev) { if (root.list.length && /^monitor(added|removed)/.test(ev.name)) later.restart() }
+        function onRawEvent(ev) { if (!/^monitor(added|removed)/.test(ev.name)) return; if (root.list.length) later.restart(); offer.restart() }
+    }
+
+    // Un monitor externo arranca con los Hz que él mismo pide, muchas veces 60 aunque llegue a 144 o más. Se ofrece una vez
+    // por monitor; al aceptarlo rigen los 15 segundos de prueba. La pantalla de un portátil la lleva SystemStatus
+    Timer { id: offer; interval: 45000; running: true; onTriggered: root.list.length ? root.offerRate() : offerRead.running = true }
+    Process {
+        id: offerRead
+        command: ["sh", "-c", "[ ! -d /run/archiso ] && hyprctl -j monitors all"]
+        stdout: StdioCollector { onStreamFinished: { try { root.list = JSON.parse(text).filter(m => !m.disabled); root.offerRate() } catch (e) { /* sesión en vivo */ } } }
+    }
+    function offerRate() {
+        if (SystemStatus.gameMode || SystemStatus.covered || secs > 0) { offer.restart(); return }
+        const m = list.find(x => !(SystemStatus.hasBattery && /^eDP/.test(x.name)) && Prefs.hzOffered.indexOf(x.description || x.name) < 0 && (rates(x)[0] || 0) - x.refreshRate >= 10)
+        if (!m) return
+        const hz = rates(m)[0], name = m.name
+        Prefs.set("hzOffered", Prefs.hzOffered.concat([m.description || m.name]).slice(-20))
+        Notifs.toast("Tu monitor admite " + Math.round(hz) + " Hz", title(m) + " · ahora usa " + Math.round(m.refreshRate) + " Hz. Con más, el movimiento es más fluido", "video-display-symbolic",
+            { stay: true, actions: [{ t: "Usar " + Math.round(hz) + " Hz", a: () => { const n = root.list.find(x => x.name === name); if (n) root.setMode(name, n.width, n.height, hz) } }] })
     }
 
     // nombre que se entiende: la del portátil, o marca y modelo
