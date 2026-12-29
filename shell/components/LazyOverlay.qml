@@ -8,7 +8,8 @@ LazyLoader {
     id: root
     required property string name
     property bool keep: false
-    active: keep || Overlays.active === name
+    property bool ahead: false      // se abrirá enseguida: se crea antes
+    active: keep || ahead || Overlays.active === name
     readonly property bool _open: Overlays.active === name
     on_OpenChanged: if (_open) { off.stop(); keep = true } else off.restart()
     onKeepChanged: if (keep && !_open) off.restart()   // cargado por adelantado: se suelta si nunca se abre

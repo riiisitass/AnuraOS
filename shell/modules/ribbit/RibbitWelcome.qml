@@ -5,7 +5,7 @@ import "../../components"
 import "../../services"
 
 // Primer contacto con Ribbit: él te recibe, habla y deja probarlo ahí mismo. Sale sola al terminar la bienvenida
-// (Setup.finish → Overlays.meetRibbit); después queda la marca en ~/.local/state/anura/ribbit-welcome-seen.
+// (el temporizador bye de Setup.qml); después queda la marca en ~/.local/state/anura/ribbit-welcome-seen.
 // Para volver a verla:  qs -p … ipc call ribbit welcome
 //
 // Los ejemplos son órdenes que Ribbit cumple aunque su motor de IA no esté instalado (Ribbit.localAction).

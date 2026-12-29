@@ -226,14 +226,13 @@ ShellRoot {
         }
         function onActiveChanged() {
             if (Overlays.active !== "setup" && setupL.item) shellRoot.setupNeeded = false
-            if (Overlays.active === "" && Overlays.meetRibbit) { Overlays.meetRibbit = false; meetT.start() }
         }
     }
-    // un respiro para ver el escritorio terminado antes de que Ribbit salude
-    Timer { id: meetT; interval: 1400; onTriggered: if (Overlays.active === "" && !metRibbit.loaded) Overlays.open("ribbit-welcome") }
     FileView {
         id: metRibbit
         path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/anura/ribbit-welcome-seen"
+        onLoaded: Overlays.ribbitMet = true
+        onLoadFailed: Overlays.ribbitMet = false
         printErrors: false
     }
 
@@ -304,7 +303,7 @@ ShellRoot {
     }
     LazyOverlay { name: "ribbit-capsule"; RibbitCapsule {} }
     LazyOverlay { name: "ribbit-panel"; RibbitPanel {} }
-    LazyOverlay { name: "ribbit-welcome"; RibbitWelcome {} }
+    LazyOverlay { name: "ribbit-welcome"; ahead: Overlays.setupEnding && !Overlays.ribbitMet; RibbitWelcome {} }
     LazyOverlay { name: "clipboard"; ClipboardPopover {} }
     LazyOverlay { name: "emoji"; EmojiPicker {} }
     LazyWindow { wanted: OsdState.pill; Osd {} }

@@ -29,10 +29,13 @@ Singleton {
                 // al cerrar se espera más: muchos juegos cierran su lanzador antes de abrir la ventana buena
                 look.interval = ev.name === "closewindow" ? 3000 : 600
                 look.restart()
+                if (ev.name === "openwindow") late.restart()
             }
             if (SystemStatus.gameMode && ev.name === "activewindowv2") root.background()
         }
     }
+    // un juego puede cargar su motor o cambiar de nombre después de abrir la ventana: se mira otra vez
+    Timer { id: late; interval: 9000; onTriggered: look.restart() }
     // una sola vez, 5 s después de la última ventana cerrada
     Timer {
         id: orphan; interval: 5000

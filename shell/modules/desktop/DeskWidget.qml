@@ -606,6 +606,7 @@ PanelWindow {
                     font.pixelSize: win.o("big", false) ? Theme.bodySize + 4 : Theme.bodySize
                     onTextChanged: if (text !== Desk.notes) Desk.setNotes(text)
                     onCursorRectangleChanged: if (activeFocus) noteFlick.follow(cursorRectangle)
+                    TextGrip { field: note; host: win }
                     // texto guía arriba, donde empieza a escribirse, con un lápiz
                     Row {
                         visible: note.text === "" && !note.activeFocus
@@ -845,6 +846,7 @@ PanelWindow {
                     clip: true
                     onAccepted: { Desk.addTask(text); text = ""; taskList.forceLayout(); taskList.positionViewAtEnd() }
                     Txt { font.family: win.ff; anchors.fill: parent; visible: ti.text === ""; text: "Agregar una tarea"; color: Theme.textSecondary }
+                    TextGrip { field: ti; host: win }
                 }
             }
         }

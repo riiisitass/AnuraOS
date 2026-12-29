@@ -101,7 +101,12 @@ Singleton {
         onTriggered: Quickshell.execDetached(["sh", "-c", 'f=/run/systemd/shutdown/scheduled; [ -r "$f" ] || exit 0; u=$(sed -n "s/^USEC=//p" "$f"); grep -q "^MODE=poweroff" "$f" || exit 0; '
             + '[ $((u / 1000000 - $(date +%s))) -lt 90 ] && shutdown -h +5 && notify-send -a AnuraOS -i system-shutdown-symbolic "Apagado aplazado 5 minutos" "Hay una instalación en curso"'])
     }
-    function suspend() { Quickshell.execDetached(["sh", "-c", guard("Suspender", true) + "exec systemctl suspend"]) }
+    // si otra app lo impide (una copia, una llamada), se dice cuál: antes el botón parecía no hacer nada
+    function sleepCmd() {
+        return guard("Suspender", true) + 'e=$(systemctl suspend 2>&1) && exit 0; q=$(systemd-inhibit --list --no-legend --mode=block 2>/dev/null | grep -w sleep | awk \'{print $1}\' | sort -u | paste -sd, | sed "s/,/, /g"); '
+            + '[ -n "$q" ] && e="Lo impide $q. Cierra esa app e inténtalo de nuevo"; notify-send -a AnuraOS -i dialog-warning-symbolic "No se pudo suspender" "$e"'
+    }
+    function suspend() { Quickshell.execDetached(["sh", "-c", sleepCmd()]) }
     function cleanup() { return start("tarea:limpiar", "La limpieza", "Liberar espacio", ["pkexec", "/usr/bin/ribbit", "clean", "--progreso"], { ok: ["Limpieza terminada", ""], started: "Se eliminarán paquetes, registros e instantáneas antiguas" }) }
     function repairBoot() { return start("tarea:arranque", "La reparación", "Reparar el arranque", ["pkexec", "/usr/bin/ribbit", "boot-repair", "--progreso"], { ok: ["Reparación del arranque finalizada", ""] }) }
     property bool rebootPending: false      // se volvió a un punto anterior y falta reiniciar

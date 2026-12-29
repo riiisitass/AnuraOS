@@ -39,6 +39,11 @@ done
 # el MangoHud.conf de AnuraOS viene oculto (el resumen de partida mide sin mostrar nada): con «FPS en los juegos» se ve
 [[ -e ${XDG_CONFIG_HOME:-$HOME/.config}/environment.d/90-anura-mangohud.conf && -z ${MANGOHUD_CONFIG:-} ]] &&
     export MANGOHUD_CONFIG=read_cfg,no_display=0
+# bibliotecas con que arranca esta sesión (X.Y): ventanas.lua elige con ellas la barra de ventanas que Hyprland acepta
+ANURA_HYPR_LIBS=$(for l in aquamarine hyprutils hyprgraphics hyprcursor hyprlang; do
+    v=$(sed -nE 's/^Version: *([0-9]+\.[0-9]+).*/\1/p' "$r/usr/lib/pkgconfig/$l.pc" 2>/dev/null); echo "${v:-?}"
+done | paste -sd-)
+export ANURA_HYPR_LIBS
 # configuración de fábrica al día antes de que Hyprland la lea (lo editado por el usuario se respeta)
 command -v anura-config >/dev/null && anura-config
 # start-hyprland (Hyprland >= 0.53) vigila a Hyprland y es el lanzador recomendado.

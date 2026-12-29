@@ -7,7 +7,7 @@ ordenes=(
     'battery:Límite de carga de la batería' 'steam:Los juegos de Steam usan la NVIDIA' 'boot-repair:Pone AnuraOS primero en el arranque'
     'secureboot:Secure Boot y firmas' 'tienda:Datos y acciones de Anura Store' 'firewall:Abre un perfil en el cortafuegos'
     'anticheat:¿Funciona el antitrampas de un juego?' 'theme:Configuración de fábrica del escritorio' 'ia:Asistente con IA local'
-    'bench:Prueba rápida del equipo' 'dns:Servidores DNS' 'arranque:Aspecto del menú de arranque' 'mitigaciones:Protecciones del procesador'
+    'bench:Prueba rápida del equipo' 'dns:Servidores DNS' 'arranque:Aspecto del menú de arranque' 'mitigaciones:Protecciones del procesador' 'autologin:Inicio de sesión automático'
     'respaldo:Lleva tu AnuraOS a otro equipo' 'caja:Otro Linux dentro de AnuraOS' 'partidas:Respalda tus partidas guardadas' 'help:Ayuda'
 )
 if ((CURRENT == 2)); then _describe -t ordenes 'órdenes de ribbit' ordenes; return; fi
@@ -24,7 +24,7 @@ case $words[2] in
     theme) compadd -- reset ;;
     ia) compadd -- estado recomendar instalar quitar ;;
     dns) compadd -- auto cloudflare google quad9 adguard ;;
-    mitigaciones) compadd -- on off ;;
+    mitigaciones | autologin) compadd -- on off ;;
     respaldo) compadd -- exportar restaurar ;;
     partidas) compadd -- respaldar restaurar ;;
     caja) compadd -- ubuntu fedora debian lista borrar ;;

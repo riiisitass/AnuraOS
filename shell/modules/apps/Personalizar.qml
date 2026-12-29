@@ -30,7 +30,7 @@ AppWindow {
         Quickshell.execDetached(["sh", "-c", 'd="${XDG_CONFIG_HOME:-$HOME/.config}/environment.d"; mkdir -p "$d"; if [ -n "$2" ]; then printf "%s\\n" "$2" > "$d/$1"; else rm -f "$d/$1"; fi', "juegos", file, line])
     }
     // con uno de estos en marcha, cerrar la ventana no la libera: al liberarla se cortaba y nunca avisaba cómo terminó
-    readonly property bool working: mitigRun.running || dnsRun.running || batRun.running || gpuRun.running || actRun.running
+    readonly property bool working: mitigRun.running || dnsRun.running || autoRun.running || batRun.running || gpuRun.running || actRun.running
                                     || saveProc.running || fixProc.running || respProc.running
     property bool mitigOff: false
     property string gpuMode: "none"   // hybrid | integrated | none (sin dos gráficas no se muestra)
@@ -43,12 +43,13 @@ AppWindow {
     property bool sysReady: false            // hasta leerlos, los dos de arriba son un supuesto: no se pueden tocar
     Timer { id: mitigDisarm; interval: 6000; onTriggered: win.mitigArmed = false }
     Process {
-        running: win.visible && (win.page === "modos" || win.page === "red")
-        command: ["sh", "-c", "ribbit mitigaciones 2>/dev/null; ribbit dns 2>/dev/null"]
+        running: win.visible && (win.page === "modos" || win.page === "red" || win.page === "bloqueo")
+        command: ["sh", "-c", "ribbit mitigaciones 2>/dev/null; ribbit dns 2>/dev/null; ribbit autologin 2>/dev/null"]
         stdout: StdioCollector { onStreamFinished: {
             const l = text.trim().split("\n")
             if (!mitigRun.running) win.mitigOff = l[0] === "off"     // con un cambio en marcha manda lo pedido
             if (!dnsRun.running) win.dns = l[1] || "auto"
+            if (!autoRun.running) win.autoLogin = l[2] === "on"
             win.sysReady = true
         } }
     }
@@ -58,6 +59,12 @@ AppWindow {
         onExited: code => code === 0
             ? Notifs.toast("Rendimiento extremo", win.mitigOff ? "El cambio se aplicará al reiniciar" : "Las protecciones se activarán al reiniciar", "system-reboot-symbolic")
             : (win.mitigOff = before, Notifs.toast("Rendimiento extremo", code === 126 ? "No se guardaron los cambios. Se requiere tu contraseña." : "No se pudo aplicar el cambio", "dialog-warning-symbolic"))
+    }
+    property bool autoLogin: false
+    Process {
+        id: autoRun
+        property bool before: false
+        onExited: code => { if (code !== 0) { win.autoLogin = before; Notifs.toast("Inicio de sesión automático", code === 126 ? "No se guardaron los cambios. Se requiere tu contraseña." : "No se pudo realizar el cambio", "dialog-warning-symbolic") } }
     }
     Process {
         id: dnsRun
@@ -136,7 +143,7 @@ AppWindow {
         ["Transparencia", "estilos", "cristal vidrio sutil solido translucido"], ["Blur", "estilos", "desenfoque difuminado borroso cristal vidrio"], ["Modo Ligero", "estilos", "rendimiento lento ram gpu blur"], ["Distribución de widgets", "estilos", "widgets"],
         ["Nombre que se muestra en AnuraOS", "perfil", "usuario nombre foto avatar mostrar"], ["Uso principal del equipo", "perfil", "perfil de uso trabajo juegos estudio"],
         ["Redondeo de esquinas", "ventanas", "bordes redondas"], ["Botones de cerrar y minimizar", "ventanas", "derecha izquierda cerrar minimizar maximizar mac"], ["Ventanas sueltas o en mosaico", "ventanas", "tiling cuadricula"], ["Cerrar la terminal al terminar", "ventanas", "terminal comandos"],
-        ["Reloj", "bloqueo", "hora letra tipografia fuente bloqueo"], ["Efecto profundidad", "bloqueo", "hora detras personaje anime fondo recorte"], ["Bloquear tras inactividad", "bloqueo", "suspender apagar pantalla tiempo contraseña"], ["Notificaciones en el bloqueo", "bloqueo", "avisos privacidad mensajes"],
+        ["Reloj", "bloqueo", "hora letra tipografia fuente bloqueo"], ["Efecto profundidad", "bloqueo", "hora detras personaje anime fondo recorte"], ["Iniciar sesión automáticamente", "bloqueo", "contraseña autologin entrar sin clave encender"], ["Bloquear tras inactividad", "bloqueo", "suspender apagar pantalla tiempo contraseña"], ["Notificaciones en el bloqueo", "bloqueo", "avisos privacidad mensajes"],
         ["Hora en la barra", "barra", "reloj isla dinamica"], ["Abrir el menú Inicio con la esquina", "barra", "esquina activa hot corner lanzador"], ["Ocultar el dock siempre", "barra", "dock esconder"], ["Segundos en el reloj", "barra", "hora"], ["Reloj de 12 horas", "barra", "am pm hora 24"], ["Tamaño del dock", "barra", "grande chico iconos"], ["Porcentaje de batería", "barra", "bateria"], ["Aros de rendimiento", "barra", "cpu temperatura"],
         ["Abrir con la tecla Super", "inicio", "lanzador windows menu"], ["Preguntar a Ribbit con «?»", "inicio", "ia asistente"], ["Ribbit", "ribbit", "ia asistente microfono voz conversaciones historial baile musica dictado"],
         ["Ubicación de la papelera", "escritorio", "basura papelera en el escritorio dock ocultar"], ["Vaciar la papelera automáticamente", "escritorio", "borrar basura"], ["Actividades", "escritorio", "abrir apps juntas"],
@@ -1333,6 +1340,15 @@ AppWindow {
                             }
                         }
                     }
+                }
+                Label { text: "Al encender el equipo" }
+                ToggleRow {
+                    width: win.column(parent.width)
+                    enabled: win.sysReady && !autoRun.running
+                    title: "Iniciar sesión automáticamente"
+                    sub: "Entra al escritorio sin escribir tu contraseña. Cualquiera que encienda el equipo podrá usarlo. Las apps que guardan claves, como los navegadores, pueden pedirte la contraseña una vez"
+                    checked: win.autoLogin
+                    onToggled: on => { autoRun.before = win.autoLogin; win.autoLogin = on; autoRun.command = ["pkexec", "/usr/bin/ribbit", "autologin", on ? "on" : "off"]; autoRun.running = true }
                 }
                 Label { text: "Por inactividad" }
                 // qué pasa y en qué orden, según lo elegido abajo

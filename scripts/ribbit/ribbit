@@ -44,6 +44,7 @@ Uso: ribbit <subcomando> [opciones]
   bench                       Prueba rápida del equipo (arranque, RAM, disco y gráfica).
   dns [auto|cloudflare|google|quad9|adguard]
                               Muestra o cambia los DNS del sistema (auto: los de la red).
+  autologin [on|off]          Muestra o cambia el inicio de sesión automático, sin contraseña.
   arranque [clave=valor…]     Fondo, color y espera del menú de arranque, y colores y letra de la terminal de texto.
   mitigaciones [on|off]       Muestra o cambia las protecciones del procesador (off: más rendimiento, menos seguridad).
   respaldo [exportar [<archivo>] | restaurar <archivo>]
@@ -60,13 +61,13 @@ cmd=${1:-help}
 (($#)) && shift
 case $cmd in
     help | -h | --help) ribbit_help ;;
-    update | clean | rollback | snapshots | doctor | bench | gpu | fan | battery | steam | boot-repair | secureboot | tienda | firewall | anticheat | theme | ia | dns | mitigaciones | respaldo | caja | partidas | arranque)
+    update | clean | rollback | snapshots | doctor | bench | gpu | fan | battery | steam | boot-repair | secureboot | tienda | firewall | anticheat | theme | ia | dns | mitigaciones | autologin | respaldo | caja | partidas | arranque)
         export RIBBIT_CMD=$cmd  # lo usa ribbit_need_root para volver a ejecutarse con sudo
         case $cmd in
             gpu | fan | battery) archivo=hw ;;
             boot-repair) archivo=boot ;;
             snapshots) archivo=rollback ;;
-            dns | mitigaciones) archivo=sistema ;;
+            dns | mitigaciones | autologin) archivo=sistema ;;
             *) archivo=$cmd ;;
         esac
         # shellcheck source=/dev/null

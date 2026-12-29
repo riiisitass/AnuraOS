@@ -83,7 +83,7 @@ OverlayWindow {
                 + "hyprctl dispatch 'hl.dsp.exit()' >/dev/null 2>&1; sleep 6; pkill -TERM -u \"$(id -u)\" -x Hyprland",
             reboot:   safe("Reiniciar") + "exec systemctl reboot",
             poweroff: safe("Apagar") + "exec systemctl poweroff",
-            suspend:  StoreTask.guard("Suspender", true) + "exec systemctl suspend",
+            suspend:  StoreTask.sleepCmd(),
             tasks:    "exec missioncenter",
         }[a]
         Quickshell.execDetached(["sh", "-c", "sleep 0.2; " + cmd])

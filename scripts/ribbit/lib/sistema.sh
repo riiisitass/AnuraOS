@@ -48,6 +48,30 @@ CONF
     ribbit_say ok "DNS: $modo."
 }
 
+# Entrar sin escribir la contraseña. El instalador lo deja en /etc/sddm.conf, que manda sobre sddm.conf.d: se quita de
+# ahí y queda en un archivo propio.
+_AUTO_FILE=$RIBBIT_ROOT/etc/sddm.conf.d/20-anura-inicio.conf
+cmd_autologin() {
+    local modo=${1:-} viejo=$RIBBIT_ROOT/etc/sddm.conf u
+    if [[ -z $modo ]]; then
+        if grep -qsE '^User=.' "$viejo" "$_AUTO_FILE"; then echo on; else echo off; fi
+        return
+    fi
+    [[ $modo == on || $modo == off ]] || { ribbit_say err "Uso: ribbit autologin [on|off]"; exit 2; }
+    ribbit_is_live && ribbit_die "La sesión de prueba ya entra sola: se configura en el sistema instalado."
+    ribbit_need_root "$modo"
+    if [[ $modo == on ]]; then
+        u=${SUDO_USER:-}; [[ -n ${PKEXEC_UID:-} ]] && u=$(id -un "$PKEXEC_UID" 2>/dev/null)
+        [[ -n $u && $u != root ]] || ribbit_die "No se sabe para qué cuenta activarlo: ejecútalo con tu cuenta."
+        install -d "${_AUTO_FILE%/*}" && printf '# Lo escribe AnuraOS (Personalizar › Bloqueo)\n[Autologin]\nUser=%s\nSession=anura\n' "$u" > "$_AUTO_FILE" ||
+            ribbit_die "No se pudo guardar el cambio."
+    else
+        rm -f -- "$_AUTO_FILE"
+    fi
+    [[ -f $viejo ]] && sed -i '/^\[Autologin\]/,/^\[/{/^\(User\|Session\)=/d}' "$viejo"
+    ribbit_say ok "Inicio de sesión automático: $modo."
+}
+
 # Mitigaciones de Spectre, Meltdown y compañía: apagarlas da 2-10 % más en CPU antiguas a cambio de
 # seguridad. Solo para equipos de juego que no corren código ajeno; se aplica al reiniciar.
 cmd_mitigaciones() {

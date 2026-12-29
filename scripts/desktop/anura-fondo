@@ -16,8 +16,10 @@ MARCA = os.path.join(RT, "anura-congelada.")       # anura-ventana no avisa «no
 
 # juegos seguros, también en ventana
 JUEGO = re.compile(r"^steam_app_|^gamescope|^lutris-game|^heroic-game|^minecraft|^retroarch|(^|\.)(rpcs3|dolphin-emu|pcsx2|ppsspp|duckstation|ryujinx|cemu|xemu|melonds|azahar|citra|shadps4|flycast|mgba)|(^|\.)sober$", re.I)
-# programas de Windows: solo cuentan a pantalla completa (en ventana puede ser cualquier programa)
+# programas de Windows: cuentan a pantalla completa o, en ventana, si dibujan en 3D y no son un lanzador, un instalador ni de oficina
 WINDOWS = re.compile(r"\.exe$|^wine|^proton|^steam_proton", re.I)
+NO_JUEGO = re.compile(r"launcher|setup|install|update|battle\.net|epicgames|ubisoft|upc\.exe|eadesktop|galaxy|rockstar|winword|excel|powerpnt|outlook|photoshop|illustrator|premiere|office|explorer\.exe|winecfg|control\.exe|browser|chrome", re.I)
+EN_3D = re.compile(rb"/(d3d(8|9|10|10core|11|12|12core)|winevulkan|vulkan-1)\.(dll|so)", re.I)
 VARIABLES = ("SteamAppId", "SteamGameId", "LUTRIS_GAME_UUID", "HEROIC_APP_NAME")
 
 SIEMPRE = re.compile(
@@ -83,11 +85,52 @@ def de_lanzador(pid):
     return any(v.get(k, "0") not in ("", "0") for k in VARIABLES)
 
 
+def dibuja_3d(pid):
+    try:
+        with open(f"/proc/{pid}/maps", "rb") as f:
+            return EN_3D.search(f.read()) is not None
+    except OSError:
+        return False
+
+
+_apps = None
+
+
+def categoria_juego(clase):
+    """La app de esta ventana dice en su acceso directo que es un juego (y no un lanzador)."""
+    global _apps
+    if _apps is None:
+        _apps = {}
+        dirs = (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share:/var/lib/flatpak/exports/share").split(":")
+        for d in [os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), *dirs]:
+            for f in glob.glob(os.path.join(d, "applications", "*.desktop")):
+                try:
+                    with open(f, encoding="utf-8", errors="replace") as h:
+                        t = h.read(20000)
+                except OSError:
+                    continue
+                cat = re.search(r"^Categories=(.*)$", t, re.M)
+                if not cat or "Game" not in cat[1].split(";") or re.search(r"PackageManager|Settings|Utility", cat[1]):
+                    continue
+                nombre = os.path.basename(f)[:-8].lower()
+                clases = {nombre, nombre.rsplit(".", 1)[-1]}
+                w = re.search(r"^StartupWMClass=(.+)$", t, re.M)
+                if w:
+                    clases.add(w[1].strip().lower())
+                for k in clases:
+                    _apps[k] = True
+    return clase.lower() in _apps
+
+
 def es_juego(c):
     clase = c.get("class") or c.get("initialClass") or ""
     if JUEGO.search(clase):
         return True
-    if WINDOWS.search(clase) and c.get("fullscreen"):
+    if WINDOWS.search(clase):
+        if c.get("fullscreen") or de_lanzador(c.get("pid", 0)):
+            return True
+        return not NO_JUEGO.search(clase + " " + (c.get("title") or "")) and dibuja_3d(c.get("pid", 0))
+    if clase and not SIEMPRE.search(clase) and categoria_juego(clase):
         return True
     return clase != "" and not SIEMPRE.search(clase) and de_lanzador(c.get("pid", 0))
 

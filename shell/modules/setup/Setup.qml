@@ -24,6 +24,7 @@ OverlayWindow {
     property int stepDir: 1
     onStepChanged: {
         stepDir = step >= _prevStep ? 1 : -1; _prevStep = step
+        if (step === 4) Overlays.setupEnding = true
         if (step === 0) win.playIntro()
         else if (!calm) paneIn.restart()
     }
@@ -83,7 +84,7 @@ OverlayWindow {
         leaving = true
         bye.restart()
     }
-    Timer { id: bye; interval: 380; onTriggered: { if (!skipped) Overlays.meetRibbit = true; Overlays.close(); Ribbit.celebrate(8) } }
+    Timer { id: bye; interval: 380; onTriggered: { if (!skipped && !Overlays.ribbitMet) Overlays.open("ribbit-welcome"); else Overlays.close(); Overlays.setupEnding = false; Ribbit.celebrate(8) } }
     // muestra del tema de sonido (los mismos .wav que suenan con cada aviso)
     function preview(id) { Notifs.chime(id) }
 

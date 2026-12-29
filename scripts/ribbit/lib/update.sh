@@ -120,6 +120,9 @@ cmd_update() {
     # (con --progreso su aviso iría a la salida de datos: se manda a stderr)
     ribbit_soltar_pacman >&2 || ribbit_paso_die "Hay otra instalación o actualización en curso. Espera a que termine e inténtalo de nuevo."
 
+    # en vivo, [anura] es la copia que trae el USB: «Sistema actualizado» hacía creer que AnuraOS ya era el último
+    local vivo=0; ribbit_is_live && grep -A3 '^\[anura\]' "$RIBBIT_ROOT/etc/pacman.conf" | grep -q 'file://' && vivo=1
+    local antes; antes=$(pacman -Q anura-glass 2>/dev/null)
     ribbit_paso buscar "Buscando actualizaciones…"
     local rc=0
     ribbit_leer_listas || rc=$?
@@ -205,6 +208,10 @@ cmd_update() {
     local final="Sistema actualizado."
     [[ -d $RIBBIT_ROOT/usr/lib/modules/$(uname -r) ]] || ribbit_is_live ||
         final="Reinicia el equipo: hasta entonces, algunos dispositivos que conectes pueden no funcionar."
+    if ((vivo)); then final="AnuraOS se actualiza después de instalarlo: esta sesión de prueba usa la versión del USB."
+    elif [[ $final == Sistema* && $(pacman -Q anura-glass 2>/dev/null) != "$antes" ]]; then
+        final="Cierra sesión o reinicia para usar el escritorio nuevo."
+    fi
     if ((RIBBIT_PROGRESO)); then
         ribbit_paso fin "Sistema actualizado."
         ribbit_tsv fin ok "$final"

@@ -2,13 +2,13 @@
 # AnuraOS: recompila hyprbars para el Hyprland instalado cuando el del paquete quedó desfasado (Arch actualizó
 # hyprland antes que anura-hyprbars). Lo lanza hypr/ventanas.lua en segundo plano cuando la versión de Hyprland
 # no es la del paquete; deja el plugin en ~/.local/share/anura/hyprbars/<huella>/hyprbars.so y recarga Hyprland,
-# que entonces lo carga. La huella es la versión de Hyprland en hexadecimal.
+# que entonces lo carga. La huella es la versión de Hyprland y la de sus bibliotecas, en hexadecimal.
 # Uso: anura-hyprbars-local <huella>
 # Si falla deja <huella>.fallo (no se reintenta en 6 h) y las ventanas siguen sin barra, como antes.
 set -uo pipefail
 
 huella=${1:?Uso: anura-hyprbars-local <huella>}
-[[ $huella =~ ^[0-9a-f]{8,64}$ ]] || { echo "Huella no válida: $huella" >&2; exit 2; }
+[[ $huella =~ ^[0-9a-f]{8,200}$ ]] || { echo "Huella no válida: $huella" >&2; exit 2; }
 base=${XDG_DATA_HOME:-$HOME/.local/share}/anura/hyprbars
 dest=$base/$huella
 pins_url=${ANURA_HYPRBARS_PINS:-https://raw.githubusercontent.com/hyprwm/hyprland-plugins/main/hyprpm.toml}

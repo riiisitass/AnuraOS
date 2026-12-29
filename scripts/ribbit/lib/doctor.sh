@@ -260,13 +260,18 @@ cmd_doctor() {
 
     # Botones de ventana (− □ ×): el plugin hyprbars solo carga en el Hyprland con el que se compiló.
     # Si Arch subió Hyprland antes que anura-hyprbars, ventanas.lua pide compilarlo en el equipo.
-    local hv pv hx hb
+    local hv pv hx hb hl hp l
     hv=$(hyprctl version -j 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin).get("version",""))' 2>/dev/null)
     pv=$(cat "$RIBBIT_ROOT/usr/share/anura/hyprbars-hyprland" 2>/dev/null)
     if [[ -n $hv && -n $pv ]]; then
-        hx=$(printf %s "$hv" | od -An -tx1 | tr -d ' \n')
+        hl=${ANURA_HYPR_LIBS:-} hp=''
+        for l in aquamarine hyprutils hyprgraphics hyprcursor hyprlang; do
+            hp+=-$(sed -nE "s/^$l ([0-9]+\.[0-9]+).*/\1/p" "$RIBBIT_ROOT/usr/share/anura/hyprbars-build" 2>/dev/null)
+        done
+        hp=${hp#-}; hl=${hl:-$hp}
+        hx=$(printf %s "${hv}_$hl" | od -An -tx1 | tr -d ' \n')
         hb=${XDG_DATA_HOME:-$HOME/.local/share}/anura/hyprbars/$hx
-        if [[ $hv == "$pv" ]]; then _doc ok "Botones de ventana" "hyprbars del paquete, para Hyprland $hv"
+        if [[ $hv == "$pv" && $hl == "$hp" ]]; then _doc ok "Botones de ventana" "hyprbars del paquete, para Hyprland $hv"
         elif [[ -f $hb/hyprbars.so ]]; then _doc ok "Botones de ventana" "hyprbars compilado en este equipo para Hyprland $hv"
         elif [[ -e $hb.fallo ]]; then _doc err "Botones de ventana" "no se pudo compilar hyprbars para Hyprland $hv: prueba «anura-hyprbars-local $hx» o actualiza el sistema"
         else _doc warn "Botones de ventana" "compilando hyprbars para Hyprland $hv (el paquete es para $pv)"; fi

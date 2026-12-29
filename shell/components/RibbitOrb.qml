@@ -310,6 +310,8 @@ Item {
         rotation: 12
     }
 
+    // con el botón apretado el mouse sigue llegando desde fuera del orbe: sin tope, los ojos se salían de la cara
+    function _look(v) { return Math.max(-0.75, Math.min(0.75, v)) }
     property real _dragX: 0              // el mouse encima: lo sigue con la mirada
     property real _dragY: 0
     MouseArea {
@@ -318,8 +320,9 @@ Item {
         hoverEnabled: true
         cursorShape: root.interactive ? Qt.PointingHandCursor : Qt.ArrowCursor
         onContainsMouseChanged: { rig.hover = containsMouse ? 1.08 : 1.0; if (!containsMouse) { root._dragX = 0; root._dragY = 0 } }
-        onPositionChanged: m => { root._dragX = (m.x / width - 0.5) * 1.8; root._dragY = (0.5 - m.y / height) * 1.8; root._wake = Math.max(root._wake, 0.4) }
+        onPositionChanged: m => { root._dragX = root._look((m.x / width - 0.5) * 1.8); root._dragY = root._look((0.5 - m.y / height) * 1.8); root._wake = Math.max(root._wake, 0.4) }
         onPressed: rig.hover = 0.92
-        onReleased: { rig.hover = containsMouse ? 1.08 : 1.0; root._hv = 1.7; root._qv -= 3; root._wake = 1.2; Ribbit.poke() }
+        onCanceled: { rig.hover = 1.0; root._dragX = 0; root._dragY = 0 }
+        onReleased: { rig.hover = containsMouse ? 1.08 : 1.0; if (!containsMouse) { root._dragX = 0; root._dragY = 0 } root._hv = 1.7; root._qv -= 3; root._wake = 1.2; Ribbit.poke() }
     }
 }

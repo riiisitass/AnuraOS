@@ -45,6 +45,7 @@ Item {
         function ask() { if (!full || Ribbit.busy) return; Ribbit.send(text); text = ""; Overlays.open("ribbit-panel") }
         onAccepted: ask()
         HoverHandler { cursorShape: Qt.IBeamCursor }
+        TextGrip { field: ti; host: root.win }
         Txt { font.family: root.win.ff; anchors.fill: parent; verticalAlignment: Text.AlignVCenter; visible: ti.text === ""; text: Ribbit.busy ? "Pensando…" : "Pregúntale a Ribbit…"; color: Theme.textSecondary; elide: Text.ElideRight }
     }
     component Send: Rectangle {

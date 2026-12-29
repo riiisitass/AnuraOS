@@ -570,18 +570,19 @@ Singleton {
         onExited: Qt.callLater(launch)
         Component.onCompleted: go("soltar")
     }
+    // solo «idle»: con «sleep» también se negaba el Suspender del menú, sin decir nada
     // mientras se juega, la pantalla no se apaga ni el equipo se suspende aunque solo se use el mando
     Process {
         running: root.gameMode
         // termina junto con el shell aunque este se caiga: si no, el equipo no volvía a suspenderse
-        command: ["sh", "-c", "exec systemd-inhibit --what=idle:sleep --who=AnuraOS --why='Modo Juego' tail --pid=$PPID -f /dev/null"]
+        command: ["sh", "-c", "exec systemd-inhibit --what=idle --who=AnuraOS --why='Modo Juego' tail --pid=$PPID -f /dev/null"]
     }
     // una descarga, copia o conversión larga no se corta porque el equipo se suspenda solo
     property bool converting: false     // las escriben Convert y FromWindows: leerlos desde aquí los cargaba al arrancar
     property bool importing: false
     Process {
         running: !root.gameMode && (StoreTask.active || root.converting || root.importing || root.recording)
-        command: ["sh", "-c", "exec systemd-inhibit --what=idle:sleep --who=AnuraOS --why='Tarea en curso' tail --pid=$PPID -f /dev/null"]
+        command: ["sh", "-c", "exec systemd-inhibit --what=idle --who=AnuraOS --why='Tarea en curso' tail --pid=$PPID -f /dev/null"]
     }
     Process {
         running: true
