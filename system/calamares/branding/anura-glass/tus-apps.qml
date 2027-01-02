@@ -31,7 +31,6 @@ Rectangle {
 
     // ── catálogo ──
     // incluida: viene en AnuraOS y solo se muestra; unica: en ese tema se elige una como máximo
-    // etiqueta: texto corto opcional
     readonly property var temas: [
         { clave: "web", titulo: "Internet", nota: "LibreWolf viene de serie. Puedes sumar otro navegador.", unica: false, apps: [
             { id: "io.gitlab.librewolf-community", nombre: "LibreWolf", info: "Privado por defecto", incluida: true },
@@ -41,8 +40,8 @@ Rectangle {
             { id: "com.vivaldi.Vivaldi", nombre: "Vivaldi", info: "Pestañas y paneles a tu gusto" },
             { id: "org.chromium.Chromium", nombre: "Chromium", info: "Base libre de Chrome" } ] },
         { clave: "oficina", titulo: "Oficina", nota: "Para documentos, planillas y presentaciones. Abren archivos de Word, Excel y PowerPoint.", unica: true, apps: [
-            { id: "org.libreoffice.LibreOffice", nombre: "LibreOffice", info: "Procesador, planillas y más", etiqueta: "Recomendada" },
-            { id: "org.onlyoffice.desktopeditors", nombre: "ONLYOFFICE", info: "Diseño parecido a Office", etiqueta: "Estilo Office" } ] },
+            { id: "org.libreoffice.LibreOffice", nombre: "LibreOffice", info: "Procesador, planillas y más" },
+            { id: "org.onlyoffice.desktopeditors", nombre: "ONLYOFFICE", info: "Diseño parecido a Office" } ] },
         { clave: "juegos", titulo: "Juegos", nota: "Steam, Heroic y Lutris vienen de serie.", unica: false, apps: [
             { id: "com.valvesoftware.Steam", nombre: "Steam", info: "Tu biblioteca de Steam", incluida: true },
             { id: "com.heroicgameslauncher.hgl", nombre: "Heroic", info: "Epic, GOG y Amazon", incluida: true },
@@ -50,7 +49,7 @@ Rectangle {
             { id: "org.prismlauncher.PrismLauncher", nombre: "Prism Launcher", info: "Minecraft edición Java" },
             { id: "net.davidotek.pupgui2", nombre: "ProtonUp-Qt", info: "Gestiona versiones de Proton" } ] },
         { clave: "social", titulo: "Comunicación", nota: "Mensajes, llamadas y música.", unica: false, apps: [
-            { id: "com.discordapp.Discord", nombre: "Discord", info: "Servidores y voz", etiqueta: "Popular" },
+            { id: "com.discordapp.Discord", nombre: "Discord", info: "Servidores y voz" },
             { id: "org.telegram.desktop", nombre: "Telegram", info: "Mensajes en la nube" },
             { id: "us.zoom.Zoom", nombre: "Zoom", info: "Reuniones en video" },
             { id: "com.spotify.Client", nombre: "Spotify", info: "Música y podcasts" } ] },
@@ -60,7 +59,7 @@ Rectangle {
             { id: "org.kde.kdenlive", nombre: "Kdenlive", info: "Montaje de video" },
             { id: "org.videolan.VLC", nombre: "VLC", info: "Reproductor multimedia" } ] },
         { clave: "retro", titulo: "Consolas", nota: "Emuladores. Los juegos y las BIOS los pones tú: no vienen incluidos.", unica: false, apps: [
-            { id: "org.libretro.RetroArch", nombre: "RetroArch", info: "Muchas consolas en uno", etiqueta: "Todo en uno" },
+            { id: "org.libretro.RetroArch", nombre: "RetroArch", info: "Muchas consolas en uno" },
             { id: "org.duckstation.DuckStation", nombre: "DuckStation", info: "PlayStation" },
             { id: "net.pcsx2.PCSX2", nombre: "PCSX2", info: "PlayStation 2" },
             { id: "org.ppsspp.PPSSPP", nombre: "PPSSPP", info: "PlayStation Portable" },
@@ -84,7 +83,6 @@ Rectangle {
         if (estaba) delete m[app.id]; else m[app.id] = true;
         marcadas = m;
     }
-    function inicial(nombre) { return nombre.replace(/^Google /, "").charAt(0).toUpperCase(); }
 
     // ── conexión: se mira cada 6 s si Flathub responde (sin enviar datos; con tope de 5 s para no trabar) ──
     property bool conInternet: false
@@ -129,319 +127,210 @@ Rectangle {
     onAhoraChanged: guardar()
     Component.onCompleted: guardar()
 
-    // ── fondo con profundidad: un resplandor índigo muy suave arriba a la izquierda ──
-    Canvas {
-        anchors.fill: parent
-        onWidthChanged: requestPaint()
-        onHeightChanged: requestPaint()
-        onPaint: {
-            const c = getContext("2d");
-            c.reset();
-            const r = Math.max(width, height) * 0.85;
-            const g = c.createRadialGradient(width * 0.12, -height * 0.05, 0, width * 0.12, -height * 0.05, r);
-            g.addColorStop(0, "rgba(37, 99, 235, 0.13)");
-            g.addColorStop(0.45, "rgba(56, 189, 248, 0.03)");
-            g.addColorStop(1, "rgba(28, 28, 38, 0)");
-            c.fillStyle = g;
-            c.fillRect(0, 0, width, height);
-        }
-    }
-
-    // ficha de una app: su inicial con la paleta de AnuraOS (sin logos de terceros);
-    // elegida lleva el degradado firma, como el logo del instalador
-    component Ficha: Rectangle {
-        id: ficha
-        property var app: ({ nombre: "" })
-        property bool elegida: false
-        property bool apagada: false
-        property int lado: 48
-        width: lado; height: lado; radius: Math.round(lado * 0.28)
-        color: apagada ? pal.tarjetaAlta : pal.acentoFondo
-        border.width: 1; border.color: elegida ? "transparent" : pal.borde
+    // ── vista: una tarjeta, como «Antes de empezar»; temas a la izquierda y apps en filas a la derecha ──
+    component Interruptor: Rectangle {
+        id: sw
+        property bool on: false
+        property bool activo: true
+        signal cambiar()
+        width: 40; height: 24; radius: 12
+        opacity: activo ? 1 : 0.4
+        color: on ? pal.acento : Qt.rgba(1, 1, 1, 0.14)
+        Behavior on color { ColorAnimation { duration: pal.medio } }
         Rectangle {
-            anchors.fill: parent; radius: parent.radius
-            opacity: ficha.elegida ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: pal.medio } }
-            gradient: Gradient { orientation: Gradient.Horizontal
-                GradientStop { position: 0; color: pal.acento } GradientStop { position: 1; color: pal.acentoFin } }
+            width: 18; height: 18; radius: 9; y: 3; color: "white"
+            x: sw.on ? sw.width - width - 3 : 3
+            Behavior on x { NumberAnimation { duration: pal.medio; easing.type: Easing.OutCubic } }
         }
-        Text { anchors.centerIn: parent; text: root.inicial(ficha.app.nombre); font.family: pal.letra; font.weight: Font.Bold
-               font.pixelSize: Math.round(ficha.lado * 0.42)
-               color: ficha.elegida ? "white" : ficha.apagada ? pal.tenue : pal.acentoClaro }
+        MouseArea { anchors.fill: parent; enabled: sw.activo; cursorShape: Qt.PointingHandCursor; onClicked: sw.cambiar() }
     }
 
-    // ── columna central de hasta 900 px ──
-    Item {
-        id: columna
-        width: Math.min(900, root.width - 72)
-        anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 40; bottom: pie.top }
+    Rectangle {
+        id: tarjeta
+        anchors.fill: parent
+        anchors.margins: 18
+        radius: 16
+        color: pal.tarjeta
 
+        // encabezado
         Column {
             id: cabeza
-            width: parent.width
-            spacing: 10
-            Text { text: "Tus apps"; color: pal.texto; font.family: pal.letra; font.pixelSize: 34; font.bold: true; font.letterSpacing: -0.5 }
+            x: 28; y: 24
+            width: parent.width - 56
+            spacing: 8
+            Text { text: "PASO OPCIONAL"; color: pal.acento; font.family: pal.letra; font.pixelSize: 13; font.bold: true }
+            Text { text: "Tus apps"; color: pal.texto; font.family: pal.letra; font.pixelSize: 26; font.bold: true }
             Text {
                 width: parent.width
-                text: "Marca las que quieras tener al empezar. Son gratuitas y puedes quitarlas o sumar otras en Anura Store cuando quieras."
-                font.family: pal.letra; color: pal.tenue; font.pixelSize: 15; lineHeight: 1.15; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
+                text: "Elige lo que quieras tener listo al entrar. Todo es gratis y puedes cambiarlo cuando quieras en Anura Store."
+                color: pal.tenue; font.family: pal.letra; font.pixelSize: 15; wrapMode: Text.WordWrap
             }
         }
 
-        // pestañas
-        Flow {
-            id: pestanas
-            anchors { left: parent.left; right: parent.right; top: cabeza.bottom; topMargin: 26 }
-            spacing: 8
+        // temas
+        Column {
+            id: lista
+            anchors { left: parent.left; leftMargin: 14; top: cabeza.bottom; topMargin: 22 }
+            width: 196
+            spacing: 2
             Repeater {
                 model: root.temas
-                Item {
-                    id: pes
+                Rectangle {
+                    id: tema
                     required property var modelData
                     required property int index
-                    readonly property bool activa: root.temaActual === index
-                    readonly property int marcas: root.cuantasEn(modelData)
-                    width: pesFondo.width; height: 38
-                    // resplandor de la activa
-                    Rectangle {
-                        anchors.fill: pesFondo; anchors.margins: -4; radius: height / 2
-                        color: Qt.rgba(0.23, 0.51, 0.96, 0.22)
-                        opacity: pes.activa ? 1 : 0
-                        Behavior on opacity { NumberAnimation { duration: pal.medio } }
+                    readonly property bool activo: root.temaActual === index
+                    readonly property int cuenta: root.cuantasEn(modelData)
+                    width: lista.width; height: 40; radius: 10
+                    color: activo ? Qt.rgba(0.23, 0.51, 0.96, 0.12) : temaArea.containsMouse ? Qt.rgba(1, 1, 1, 0.04) : "transparent"
+                    border.width: activo ? 1 : 0; border.color: Qt.rgba(1, 1, 1, 0.12)
+                    Behavior on color { ColorAnimation { duration: pal.rapido } }
+                    Text {
+                        x: 14; anchors.verticalCenter: parent.verticalCenter
+                        text: tema.modelData.titulo; font.family: pal.letra; font.pixelSize: 14
+                        font.weight: tema.activo ? Font.DemiBold : Font.Normal
+                        color: tema.activo ? pal.texto : pal.tenue
                     }
-                    Rectangle {
-                        id: pesFondo
-                        width: pesFila.implicitWidth + 30; height: 38; radius: 19
-                        color: pes.activa ? pal.acento : pesArea.containsMouse ? pal.tarjetaAlta : pal.tarjeta
-                        border.width: pes.activa ? 0 : 1
-                        border.color: pesArea.containsMouse ? pal.bordeAlto : pal.borde
-                        Behavior on color { ColorAnimation { duration: pal.rapido } }
-                        Row {
-                            id: pesFila
-                            anchors.centerIn: parent
-                            spacing: 8
-                            Text { anchors.verticalCenter: parent.verticalCenter; text: pes.modelData.titulo; font.family: pal.letra; font.pixelSize: 14; font.bold: true
-                                   color: pes.activa ? "white" : pal.texto }
-                            Rectangle {
-                                visible: pes.marcas > 0
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: Math.max(20, cuenta.implicitWidth + 10); height: 20; radius: 10
-                                color: pes.activa ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(0.23, 0.51, 0.96, 0.22)
-                                border.width: 1; border.color: pes.activa ? Qt.rgba(1, 1, 1, 0.35) : Qt.rgba(0.58, 0.77, 0.99, 0.35)
-                                Text { id: cuenta; anchors.centerIn: parent; text: pes.marcas; font.family: pal.letra; font.pixelSize: 11; font.bold: true
-                                       color: pes.activa ? "white" : pal.acentoClaro }
-                            }
-                        }
+                    Text {
+                        anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
+                        visible: tema.cuenta > 0
+                        text: tema.cuenta; font.family: pal.letra; font.pixelSize: 13; font.weight: Font.DemiBold
+                        color: pal.acentoClaro
                     }
-                    MouseArea { id: pesArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                onClicked: root.temaActual = pes.index }
+                    MouseArea { id: temaArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: root.temaActual = tema.index }
                 }
             }
         }
 
-        // apps del tema elegido
+        // apps del tema
         Flickable {
             id: zona
-            anchors { left: parent.left; right: parent.right; top: pestanas.bottom; topMargin: 22; bottom: parent.bottom; bottomMargin: 16 }
-            contentHeight: contenido.height + 8
+            anchors { left: lista.right; leftMargin: 20; right: parent.right; rightMargin: 24; top: lista.top; bottom: pie.top; bottomMargin: 12 }
+            contentHeight: apps.height
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             Column {
-                id: contenido
-                x: 4; y: 4
-                width: zona.width - 8
-                spacing: 16
+                id: apps
+                width: zona.width
+                spacing: 12
                 readonly property var tema: root.temas[root.temaActual]
-                Row {
+                Text {
                     width: parent.width
-                    spacing: 10
-                    Text {
-                        width: Math.min(implicitWidth, parent.width - (soloUna.visible ? soloUna.width + 10 : 0))
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: contenido.tema.nota
-                        font.family: pal.letra; color: pal.tenue; font.pixelSize: 13; wrapMode: Text.WordWrap
-                    }
-                    Rectangle {
-                        id: soloUna
-                        visible: contenido.tema.unica
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: soloUnaT.implicitWidth + 16; height: 22; radius: 11
-                        color: Qt.rgba(0.23, 0.51, 0.96, 0.14); border.width: 1; border.color: Qt.rgba(0.58, 0.77, 0.99, 0.3)
-                        Text { id: soloUnaT; anchors.centerIn: parent; text: "Elige una"; color: pal.acentoClaro; font.family: pal.letra; font.pixelSize: 11; font.bold: true }
-                    }
+                    text: apps.tema.nota + (apps.tema.unica ? " Se puede elegir una." : "")
+                    color: pal.tenue; font.family: pal.letra; font.pixelSize: 13; wrapMode: Text.WordWrap
                 }
-                Flow {
-                    id: apps
+                // grupo de filas con separadores finos
+                Rectangle {
                     width: parent.width
-                    spacing: 12
-                    readonly property int porFila: Math.max(2, Math.floor((width + 12) / 360))
-                    readonly property real ancho: (width - 12 * (porFila - 1)) / porFila
-                    Repeater {
-                        model: contenido.tema.apps
-                        Item {
-                            id: app
-                            required property var modelData
-                            readonly property bool incluida: !!modelData.incluida
-                            readonly property bool marcada: !incluida && !!root.marcadas[modelData.id]
-                            readonly property bool encima: appArea.containsMouse && !incluida
-                            width: apps.ancho; height: 84
-                            scale: appArea.pressed && !incluida ? 0.985 : encima ? 1.012 : 1
-                            Behavior on scale { NumberAnimation { duration: pal.rapido; easing.type: Easing.OutCubic } }
-                            Rectangle {
-                                anchors.fill: parent; radius: 16
-                                color: app.encima ? pal.tarjetaAlta : pal.tarjeta
-                                border.width: 1
-                                border.color: app.marcada ? Qt.rgba(0.38, 0.62, 1, 0.75) : app.encima ? pal.bordeAlto : pal.borde
-                                Behavior on color { ColorAnimation { duration: pal.rapido } }
-                                Behavior on border.color { ColorAnimation { duration: pal.rapido } }
-                                // degradado de la elegida
+                    height: filas.height
+                    radius: 12
+                    color: Qt.rgba(1, 1, 1, 0.03)
+                    border.width: 1; border.color: pal.borde
+                    Column {
+                        id: filas
+                        width: parent.width
+                        Repeater {
+                            model: apps.tema.apps
+                            Item {
+                                id: fila
+                                required property var modelData
+                                required property int index
+                                readonly property bool incluida: !!modelData.incluida
+                                readonly property bool marcada: !incluida && !!root.marcadas[modelData.id]
+                                width: filas.width; height: 60
                                 Rectangle {
-                                    anchors.fill: parent; anchors.margins: 1; radius: 15
-                                    opacity: app.marcada ? 1 : 0
-                                    Behavior on opacity { NumberAnimation { duration: pal.medio } }
-                                    gradient: Gradient {
-                                        orientation: Gradient.Horizontal
-                                        GradientStop { position: 0; color: Qt.rgba(0.23, 0.51, 0.96, 0.20) }
-                                        GradientStop { position: 1; color: Qt.rgba(0.23, 0.51, 0.96, 0.05) }
-                                    }
+                                    anchors.fill: parent; anchors.margins: 1
+                                    radius: 11
+                                    color: filaArea.containsMouse && !fila.incluida ? Qt.rgba(1, 1, 1, 0.035) : "transparent"
+                                    Behavior on color { ColorAnimation { duration: pal.rapido } }
                                 }
-                            }
-                            Ficha { id: fichaApp; app: app.modelData; elegida: app.marcada; apagada: app.incluida; x: 16; anchors.verticalCenter: parent.verticalCenter }
-                            Column {
-                                anchors { left: fichaApp.right; leftMargin: 14; right: marca.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
-                                spacing: 4
-                                Row {
-                                    width: parent.width
-                                    spacing: 8
-                                    Text { id: nom; width: Math.min(implicitWidth, parent.width - (chip.visible ? chip.width + 8 : 0))
-                                           text: app.modelData.nombre; color: pal.texto; font.family: pal.letra; font.pixelSize: 15; font.bold: true; elide: Text.ElideRight }
+                                Rectangle {
+                                    visible: fila.index > 0
+                                    x: 18; width: parent.width - 36; height: 1
+                                    color: pal.borde
+                                }
+                                Column {
+                                    anchors { left: parent.left; leftMargin: 18; right: control.left; rightMargin: 16; verticalCenter: parent.verticalCenter }
+                                    spacing: 3
+                                    Text { width: parent.width; text: fila.modelData.nombre; color: pal.texto; font.family: pal.letra
+                                           font.pixelSize: 15; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                                    Text { width: parent.width; text: fila.modelData.info; color: pal.tenue; font.family: pal.letra
+                                           font.pixelSize: 13; elide: Text.ElideRight }
+                                }
+                                Item {
+                                    id: control
+                                    anchors { right: parent.right; rightMargin: 18; verticalCenter: parent.verticalCenter }
+                                    width: fila.incluida ? incluidaT.implicitWidth : (apps.tema.unica ? 22 : 40); height: 24
+                                    Text { id: incluidaT; visible: fila.incluida; anchors.verticalCenter: parent.verticalCenter
+                                           text: "Incluida"; color: pal.apagado; font.family: pal.letra; font.pixelSize: 13 }
+                                    // una sola: círculo de opción; varias: interruptor
                                     Rectangle {
-                                        id: chip
-                                        readonly property string rotulo: app.incluida ? "De serie" : (app.modelData.etiqueta || "")
-                                        visible: rotulo !== ""
-                                        anchors.verticalCenter: nom.verticalCenter
-                                        width: chipT.implicitWidth + 12; height: 18; radius: 9
-                                        color: app.incluida ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(0.23, 0.51, 0.96, 0.16)
-                                        Text { id: chipT; anchors.centerIn: parent; text: chip.rotulo; font.family: pal.letra; font.pixelSize: 10; font.bold: true
-                                               color: app.incluida ? pal.tenue : pal.acentoClaro }
+                                        visible: !fila.incluida && apps.tema.unica
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: 22; height: 22; radius: 11
+                                        color: "transparent"; border.width: 2
+                                        border.color: fila.marcada ? pal.acento : pal.apagado
+                                        Behavior on border.color { ColorAnimation { duration: pal.rapido } }
+                                        Rectangle { anchors.centerIn: parent; width: 10; height: 10; radius: 5; color: pal.acento
+                                                    scale: fila.marcada ? 1 : 0
+                                                    Behavior on scale { NumberAnimation { duration: pal.rapido; easing.type: Easing.OutCubic } } }
+                                    }
+                                    Interruptor {
+                                        visible: !fila.incluida && !apps.tema.unica
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        on: fila.marcada
+                                        onCambiar: root.alternar(apps.tema, fila.modelData)
                                     }
                                 }
-                                Text { width: parent.width; text: app.modelData.info; color: pal.tenue; font.family: pal.letra; font.pixelSize: 12; elide: Text.ElideRight }
-                            }
-                            // marca: radio en los temas de una sola, check redondo en los demás
-                            Rectangle {
-                                id: marca
-                                anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
-                                width: 22; height: 22; radius: 11
-                                visible: !app.incluida
-                                color: app.marcada && !contenido.tema.unica ? pal.acento : "transparent"
-                                border.width: app.marcada && !contenido.tema.unica ? 0 : 2
-                                border.color: app.marcada ? pal.acento : app.encima ? pal.tenue : pal.apagado
-                                Behavior on border.color { ColorAnimation { duration: pal.rapido } }
-                                Rectangle {
-                                    anchors.centerIn: parent; width: 10; height: 10; radius: 5; color: pal.acento
-                                    visible: contenido.tema.unica
-                                    scale: app.marcada ? 1 : 0
-                                    Behavior on scale { NumberAnimation { duration: pal.rapido; easing.type: Easing.OutBack } }
+                                MouseArea {
+                                    id: filaArea
+                                    anchors.fill: parent; hoverEnabled: true; z: -1
+                                    cursorShape: fila.incluida ? Qt.ArrowCursor : Qt.PointingHandCursor
+                                    onClicked: root.alternar(apps.tema, fila.modelData)
                                 }
-                                Text {
-                                    anchors.centerIn: parent; text: "✓"; color: "white"; font.pixelSize: 13; font.bold: true
-                                    visible: !contenido.tema.unica
-                                    scale: app.marcada ? 1 : 0
-                                    Behavior on scale { NumberAnimation { duration: pal.rapido; easing.type: Easing.OutBack } }
-                                }
-                            }
-                            MouseArea {
-                                id: appArea
-                                anchors.fill: parent; hoverEnabled: true
-                                cursorShape: app.incluida ? Qt.ArrowCursor : Qt.PointingHandCursor
-                                onClicked: root.alternar(contenido.tema, app.modelData)
                             }
                         }
                     }
                 }
             }
         }
-    }
 
-    // ── pie: resumen y cuándo descargarlas ──
-    Rectangle {
-        id: pie
-        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-        height: 84
-        color: pal.tarjeta
-        Rectangle { width: parent.width; height: 1; color: pal.borde }
+        // pie: resumen y cuándo descargarlas
         Item {
-            width: columna.width
-            height: parent.height
-            anchors.horizontalCenter: parent.horizontalCenter
-            // mini fichas de lo elegido (hasta 5 y un «+N»)
-            Row {
-                id: minis
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: -8
-                visible: root.elegidas.length > 0
-                Repeater {
-                    model: root.elegidas.slice(0, 5)
-                    Rectangle {
-                        required property var modelData
-                        width: 34; height: 34; radius: 11; color: pal.tarjeta
-                        Ficha { app: parent.modelData; elegida: true; lado: 30; anchors.centerIn: parent }
-                    }
-                }
-                Rectangle {
-                    visible: root.elegidas.length > 5
-                    width: 34; height: 34; radius: 11; color: pal.tarjeta
-                    Rectangle { anchors.centerIn: parent; width: 30; height: 30; radius: 8; color: pal.tarjetaAlta; border.width: 1; border.color: pal.borde
-                                Text { anchors.centerIn: parent; text: "+" + (root.elegidas.length - 5); color: pal.texto; font.family: pal.letra; font.pixelSize: 11; font.bold: true } }
-                }
-            }
+            id: pie
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+            height: 72
+            Rectangle { x: 20; width: parent.width - 40; height: 1; color: pal.borde }
             Column {
-                anchors { left: minis.visible ? minis.right : parent.left; leftMargin: minis.visible ? 14 : 0
-                          right: cuando.left; rightMargin: 16; verticalCenter: parent.verticalCenter }
+                anchors { left: parent.left; leftMargin: 28; right: cuando.left; rightMargin: 16; verticalCenter: parent.verticalCenter }
                 spacing: 3
                 Text {
                     width: parent.width
-                    text: root.elegidas.length === 0 ? "Ninguna app extra" : root.elegidas.length === 1 ? "1 app elegida" : root.elegidas.length + " apps elegidas"
-                    font.family: pal.letra; color: pal.texto; font.pixelSize: 15; font.bold: true; elide: Text.ElideRight
+                    text: root.elegidas.length === 0 ? "Sin apps extra"
+                        : root.elegidas.map(a => a.nombre).join(", ")
+                    color: pal.texto; font.family: pal.letra; font.pixelSize: 14; font.weight: Font.DemiBold; elide: Text.ElideRight
                 }
                 Text {
                     width: parent.width
-                    text: root.elegidas.length === 0 ? "Siempre puedes instalarlas después desde Anura Store."
-                        : !root.conInternet ? "Sin internet: se descargarán al entrar por primera vez."
-                        : root.ahora ? "Se descargan ahora; la instalación tardará unos minutos más."
-                        : "Se descargan cuando entres por primera vez."
-                    font.family: pal.letra; color: pal.tenue; font.pixelSize: 12; elide: Text.ElideRight
+                    text: root.elegidas.length === 0 ? "Puedes instalarlas después desde Anura Store."
+                        : !root.conInternet ? "Sin internet: se descargarán la primera vez que entres."
+                        : root.ahora ? "Se descargan durante la instalación; tardará unos minutos más."
+                        : "Se descargan la primera vez que entres."
+                    color: pal.tenue; font.family: pal.letra; font.pixelSize: 13; elide: Text.ElideRight
                 }
             }
-            // interruptor «Descargar ahora»
-            Item {
+            Row {
                 id: cuando
-                anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                width: cuandoFila.implicitWidth; height: 30
+                anchors { right: parent.right; rightMargin: 28; verticalCenter: parent.verticalCenter }
+                spacing: 12
                 visible: root.elegidas.length > 0
-                opacity: root.conInternet ? 1 : 0.45
-                Row {
-                    id: cuandoFila
+                Text { anchors.verticalCenter: parent.verticalCenter; text: "Descargar ahora"
+                       color: root.conInternet ? pal.texto : pal.apagado; font.family: pal.letra; font.pixelSize: 14 }
+                Interruptor {
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 12
-                    Text { anchors.verticalCenter: parent.verticalCenter; text: "Descargar ahora"; color: pal.texto; font.family: pal.letra; font.pixelSize: 14 }
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 48; height: 28; radius: 14
-                        color: root.ahora ? pal.acento : Qt.rgba(1, 1, 1, 0.12)
-                        border.width: 1; border.color: root.ahora ? Qt.rgba(0.58, 0.77, 0.99, 0.5) : pal.borde
-                        Behavior on color { ColorAnimation { duration: pal.medio } }
-                        Rectangle {
-                            width: 22; height: 22; radius: 11; y: 3; color: "white"
-                            x: root.ahora ? parent.width - width - 3 : 3
-                            Behavior on x { NumberAnimation { duration: pal.medio; easing.type: Easing.OutCubic } }
-                        }
-                    }
-                }
-                MouseArea {
-                    anchors.fill: parent; enabled: root.conInternet; cursorShape: Qt.PointingHandCursor
-                    onClicked: { root.elegidoAMano = true; root.perdioConexion = false; root.ahora = !root.ahora; }
+                    on: root.ahora; activo: root.conInternet
+                    onCambiar: { root.elegidoAMano = true; root.perdioConexion = false; root.ahora = !root.ahora; }
                 }
             }
         }
