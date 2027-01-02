@@ -5,11 +5,3 @@ vm/anura-test
 *.qsb
 # Local secrets written by `elevenlabs onboard`
 /.env
-
-# Notas internas: se quedan en el equipo, no van al repositorio
-mejoras/
-DESIGN_PROGRESS.md
-scripts/vm-captura.ps1
-docs/MEJORAS_PENDIENTES.md
-docs/pendientes.md
-docs/mejoras-*.md
