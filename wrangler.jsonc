@@ -5,6 +5,10 @@
   "name": "web",
   "main": "./web-worker.js",
   "compatibility_date": "2026-12-01",
+  // igual que el panel de Cloudflare: solo se anota cada visita, sin registros del código
+  "observability": {
+    "logs": { "enabled": false, "invocation_logs": true }
+  },
   "assets": {
     "directory": "./web",
     "binding": "ASSETS"
