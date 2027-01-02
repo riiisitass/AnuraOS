@@ -79,10 +79,10 @@ Scope {
         height: col.implicitHeight + Theme.space6 * 2
         anchors.centerIn: parent
         opacity: win.shown ? 1 : 0
-        property real s: win.shown ? 1 : 0.94
+        property real s: win.shown ? 1 : 0.98
         scale: s
-        Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
-        Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: Motion.qtEpsilon } }
+        Behavior on opacity { NumberAnimation { duration: Motion.medium; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
+        Behavior on s { NumberAnimation { duration: Motion.medium; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
 
         transform: Translate { id: tr }
         SequentialAnimation {

@@ -22,10 +22,11 @@ Rectangle {
     readonly property bool day: now.getHours() >= 7 && now.getHours() < 20
     readonly property color accent: day ? (config.accentDay || "#326FD0") : (config.accent || "#3B82F6")
     // los mismos tonos que Theme.qml
-    readonly property color glass: day ? Qt.rgba(244/255, 249/255, 1, 0.78) : Qt.rgba(15/255, 19/255, 27/255, 0.66)
-    readonly property color text1: day ? Qt.rgba(17/255, 21/255, 30/255, 0.96) : Qt.rgba(1, 1, 1, 0.95)
-    readonly property color text2: day ? Qt.rgba(17/255, 21/255, 30/255, 0.66) : Qt.rgba(1, 1, 1, 0.66)
-    readonly property color hover: day ? Qt.rgba(17/255, 21/255, 30/255, 0.08) : Qt.rgba(1, 1, 1, 0.12)
+    readonly property color glass: day ? Qt.rgba(244/255, 248/255, 254/255, 0.72) : Qt.rgba(18/255, 24/255, 35/255, 0.62)
+    readonly property color glassEdge: day ? Qt.rgba(1, 1, 1, 0.72) : Qt.rgba(1, 1, 1, 0.12)
+    readonly property color text1: day ? "#11151E" : "#F3F6FC"
+    readonly property color text2: day ? "#4A566B" : "#9BA8BE"
+    readonly property color hover: day ? Qt.rgba(17/255, 21/255, 30/255, 0.08) : Qt.rgba(1, 1, 1, 0.14)
     readonly property string font: config.font || "Inter"
     property int userIndex: userModel.lastIndex >= 0 ? userModel.lastIndex : 0
     property int sessionIndex: sessionModel.lastIndex >= 0 ? sessionModel.lastIndex : 0
@@ -146,7 +147,10 @@ Rectangle {
         }
         Label { id: main; font.pixelSize: lo.size; font.weight: lo.weight; font.features: { "tnum": 1 } color: Qt.rgba(1, 1, 1, lo.alpha) }
     }
-    component Glass: Rectangle { color: root.glass; radius: height / 2 }
+    component Glass: Rectangle {
+        color: root.glass; radius: height / 2
+        border.width: 1; border.color: root.glassEdge
+    }
     component Glyph: Canvas {
         // íconos simples dibujados (sin depender de un tema de íconos en el greeter)
         property string kind

@@ -26,7 +26,7 @@ Singleton {
         const u = Quickshell.env("USER") || "liveuser"
         return u.charAt(0).toUpperCase() + u.slice(1)
     }
-    property int rounding: 22
+    property int rounding: 14
     property int gaps: 12
     property string profile: "trabajo"
     property bool dimInactive: true
@@ -280,10 +280,9 @@ Singleton {
     onSolidChanged: retone()
     function retone() { if (_loaded) Quickshell.execDetached(["hyprctl", "dispatch", "function() if hl.plugin.hyprbars then hl.config({ plugin = { hyprbars = { " + toneLua() + " end end"]) }
     function toneLua() {
-        return "bar_color = '" + (Theme.isDark ? (solid ? "rgba(111318ff)" : "rgba(111318cc)") : solid ? "rgba(eaeff7ff)" : "rgba(eaeff7dc)") + "', ['col.text'] = '" + (Theme.isDark ? "rgb(f2f4f8)" : "rgb(11151e)") + "' } } }) "
-            + "hl.config({ decoration = { shadow = { color = '" + (Theme.isDark ? "rgba(00000048)" : "rgba(11151e1a)") + "' } } }) "
-            // hyprbars guarda el título ya dibujado: con esta regla por ventana lo repinta en las ventanas abiertas
-            + "hl.window_rule({ name = 'anura-titulo', match = { class = '.*' }, ['hyprbars:title_color'] = '" + (Theme.isDark ? "rgb(f2f4f8)" : "rgb(11151e)") + "' })"
+        return "bar_color = '" + (Theme.isDark ? (solid ? "rgba(121823ff)" : "rgba(1218239e)") : solid ? "rgba(f4f8feff)" : "rgba(f4f8feb8)") + "', ['col.text'] = '" + (Theme.isDark ? "rgb(f3f6fc)" : "rgb(11151e)") + "' } } }) "
+            + "hl.config({ decoration = { shadow = { color = '" + (Theme.isDark ? "rgba(00000061)" : "rgba(11151e24)") + "' } } }) "
+            + "hl.window_rule({ name = 'anura-titulo', match = { class = '.*' }, ['hyprbars:title_color'] = '" + (Theme.isDark ? "rgb(f3f6fc)" : "rgb(11151e)") + "' })"
     }
     Connections {
         target: Theme
@@ -299,6 +298,7 @@ Singleton {
     // Sin blur (Modo Ligero y Modo Juego) también opaco: si no, el texto de atrás se lee a través de menús y ventanas
     Binding { target: Theme; property: "highContrast"; value: root.highContrast }
     Binding { target: Theme; property: "flat"; value: root.solid }
+    Binding { target: Motion; property: "reduced"; value: root.calm || SystemStatus.gameMode }
     Binding {
         target: Theme; property: "glassOpacity"
         value: root.solid ? 0.3 : root.glass === "sutil" || root.glass === "intenso" ? -0.12 : 0
@@ -317,6 +317,7 @@ Singleton {
             // dañado: se parte de las de fábrica, pero el archivo se conserva al lado para poder rescatarlo
             catch (e) { if (text().trim() !== "") Quickshell.execDetached(["cp", "-f", root.path, root.path + ".danado"]) }
             if (o.lightMode === undefined) ramProbe.running = true
+            if (o.lessMotion === undefined) animProbe.running = true
             root._loaded = true
             root._idleFix()
             root.apply()
@@ -325,7 +326,14 @@ Singleton {
         }
         // sin preferencias guardadas (sesión en vivo, primer arranque) también se aplican las de fábrica:
         // si no, un Modo Juego interrumpido dejaba el desenfoque y las sombras apagados
-        onLoadFailed: { root._loaded = true; root._idleFix(); root.apply(); ramProbe.running = true }
+        onLoadFailed: { root._loaded = true; root._idleFix(); root.apply(); ramProbe.running = true; animProbe.running = true }
+    }
+    Process {
+        id: animProbe
+        command: ["sh", "-c", "command -v gsettings >/dev/null && gsettings get org.gnome.desktop.interface enable-animations || echo true"]
+        stdout: StdioCollector {
+            onStreamFinished: { if (this.text.trim() === "false") root.lessMotion = true }
+        }
     }
     // Primer arranque en un equipo con 4 GB de RAM o menos: Modo Ligero de entrada (sin desenfoque ni
     // sombras), con un aviso para quitarlo. Solo mira la RAM: el desenfoque se mantiene en máquinas

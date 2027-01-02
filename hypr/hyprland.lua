@@ -10,7 +10,7 @@ ANURA = {
     purple = "rgb(3b82f6)",
     cyan   = "rgb(60a5fa)",
     border = "rgba(ffffff24)", -- borderSpecular oscuro (0.14)
-    shadow = "rgba(00000048)", -- 0.28 (de día la pone más suave Prefs.qml)
+    shadow = "rgba(00000061)", -- sombra estándar de ventana (oscuro)
     mod    = "SUPER",
 }
 
@@ -118,13 +118,13 @@ hl.config({
         hover_icon_on_border = true,
     },
     decoration = {
-        rounding = 22, -- Theme.radiusLg: esquinas suaves
+        rounding = 14, -- Theme.radiusWindow: 14px en todas las ventanas
         -- la ventana activa resalta apenas: las demás, un velo muy suave (sin transparentarlas)
         active_opacity = 1.0,
         inactive_opacity = 1.0,
         dim_inactive = true,
         dim_strength = 0.08,
-        shadow = { enabled = true, range = 30, render_power = 3, offset = "0 10", color = ANURA.shadow },
+        shadow = { enabled = true, range = 28, render_power = 3, offset = "0 10", color = ANURA.shadow },
     },
     dwindle = { preserve_split = true },
     -- juego a pantalla completa: la imagen va directo al monitor sin pasar por el compositor (menos latencia)

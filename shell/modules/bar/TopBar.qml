@@ -106,11 +106,12 @@ PanelWindow {
 
         // su ícono propio: sin esto salía el genérico verde de Quickshell
         readonly property string activeIcon: active?.appId === "org.quickshell"
-            ? (active.title === "Anura Store" ? "anura-tienda" : active.title === "Clips" ? "camera-video-symbolic" : "preferences-system-symbolic")
+            ? (active.title === "Anura Store" ? "anura-tienda" : active.title === "Clips" ? "anura-clips" : "anura-personalizar")
             : (activeEntry?.icon ?? "application-x-executable")
 
         IslandButton {
             id: brand
+            label: "Abrir el menú Inicio"
             x: Theme.space2
             anchors.verticalCenter: parent.verticalCenter
             padding: Theme.space1
@@ -203,10 +204,9 @@ PanelWindow {
                 focus: true; Keys.onEscapePressed: appMenu.visible = false
                 anchors.fill: parent
                 elevated: true
-                // los menús emergentes no tienen el desenfoque de Hyprland: tinte casi opaco para leerse
-                tint: Theme.menuSmoke
+                tint: Prefs.solid ? Theme.menuSmoke : Theme.menuGlass
                 borderColor: Theme.menuBorder
-                radius: Theme.radiusLg
+                radius: Theme.radiusPanel
                 Column {
                     id: menuCol
                     x: Theme.space2; y: Theme.space2; width: parent.width - Theme.space2 * 2
@@ -648,6 +648,7 @@ PanelWindow {
                 }
                 HoverHandler { id: recHover; cursorShape: Qt.PointingHandCursor }
                 TapHandler { onTapped: SystemStatus.toggleRecord() }
+                KeyArea { name: "Detener grabación de pantalla"; radius: 15; onActivated: SystemStatus.toggleRecord() }
             }
             Item { visible: recPill.visible; width: Theme.space1; height: 1 }
 
@@ -666,6 +667,7 @@ PanelWindow {
                     Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: Notifs.dndUntil > 0 ? "No molestar · hasta " + Clock.theHour(new Date(Notifs.dndUntil)) : "No molestar"; font.pixelSize: Theme.labelSize; font.weight: Font.Medium }
                 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Notifs.doNotDisturb = false }
+                KeyArea { name: "Desactivar No molestar"; radius: 15; onActivated: Notifs.doNotDisturb = false }
             }
             Item { visible: Notifs.doNotDisturb; width: Theme.space2; height: 1 }
 
@@ -692,8 +694,10 @@ PanelWindow {
                 }
                 HoverHandler { id: perfHover; cursorShape: Qt.PointingHandCursor }
                 TapHandler { onTapped: { Overlays.dashTab = 1; Overlays.toggle("dashboard") } }
+                KeyArea { name: "Abrir rendimiento del sistema"; radius: 15; onActivated: { Overlays.dashTab = 1; Overlays.toggle("dashboard") } }
             }
             IslandButton {
+                label: "Red e internet"
                 onClicked: bar.popoverRequested("network")
                 Icon {
                     name: SystemStatus.netKind
@@ -704,6 +708,7 @@ PanelWindow {
             }
             IslandButton {
                 visible: SystemStatus.btAvailable
+                label: "Bluetooth"
                 onClicked: bar.popoverRequested("bluetooth")
                 Icon {
                     name: SystemStatus.btEnabled ? "bluetooth" : "bluetooth-off"
@@ -713,6 +718,7 @@ PanelWindow {
                 }
             }
             IslandButton {
+                label: "Sonido y volumen"
                 onClicked: bar.popoverRequested("audio")
                 // rueda: sube o baja el volumen de a 5 % (muestra el OSD); clic del medio: silencia
                 StepWheel { onStep: dir => SystemStatus.setVolume(Math.max(0, Math.min(1, SystemStatus.volume + dir * 0.05))) }
@@ -727,6 +733,7 @@ PanelWindow {
             }
             IslandButton {
                 visible: SystemStatus.hasBattery
+                label: "Batería"
                 onClicked: bar.popoverRequested("battery")
                 HoverHandler { id: batHover }
                 Row {
@@ -766,6 +773,7 @@ PanelWindow {
             Item { width: Theme.space1; height: 1 }
 
             IslandButton {
+                label: "Centro de control y notificaciones"
                 onClicked: bar.popoverRequested("notifications")
                 Icon { name: "bell" }
                 Rectangle {     // cuántas sin leer (antes solo un punto)
@@ -785,6 +793,7 @@ PanelWindow {
                 }
             }
             IslandButton {
+                label: "Menú de sesión y apagado"
                 onClicked: bar.popoverRequested("power")
                 Icon { name: "power" }
             }

@@ -1,61 +1,50 @@
+// GENERADO desde assets/tokens/tokens.json por scripts/gen-tokens.py — NO editar a mano.
 pragma Singleton
 import QtQuick
 
-// Duraciones y curvas de AnuraOS v2. Animar solo opacity, scale, y, rotation
-// (propiedades baratas para el scene graph, también en llvmpipe).
+// Duraciones y curva estándar de AnuraOS: una sola voz de movimiento.
+// Respeta prefers-reduced-motion / Modo Ligero mediante `reduced` (lo enlaza Prefs.qml).
 QtObject {
-    // Micro / Rápida
-    readonly property int fast: 160
-    readonly property int fastEasing: Easing.OutQuint
+    property bool reduced: false
 
-    // Ambiental / Suave
-    readonly property int ambient: 300
+    // Escala estándar (ms)
+    readonly property int fast:    reduced ? 0 : 160     // hover/press de controles
+    readonly property int flyout:  reduced ? 0 : 180   // flyouts, menús, launcher, tooltips
+    readonly property int medium:  reduced ? 0 : 220   // ventanas, tabs y páginas
+    readonly property int slow:    reduced ? 0 : 320     // transiciones grandes
+
+    readonly property var stdCurve: [0.2, 0.8, 0.2, 1.0, 1.0, 1.0]
+    readonly property int fastEasing: Easing.OutQuart
+    readonly property int ambient: medium
     readonly property int ambientEasing: Easing.OutQuart
 
-    // Escala completa, de menor a mayor (ms). Un movimiento nuevo usa el escalón que le toque, no un número suelto.
-    readonly property int shake:   55       // cada vaivén de un «no» (contraseña incorrecta)
-    readonly property int nudge:   80       // paso corto dentro de un vaivén
-    readonly property int press:   110      // hundirse o saltar al hacer clic
-    readonly property int release: 220      // volver de ese clic
-    readonly property int settle:  420      // asentarse, cambiar de color un fondo entero
-    readonly property int enter:   500      // entrar o salir algo grande
-    readonly property int pulse:   700      // medio latido de un aviso; barras de avance
-    readonly property int reveal:  900      // aparición en cascada
-    readonly property int spin:    1100     // una vuelta de «cargando»
-    readonly property int breath:  1600     // respiración del logo
-    readonly property int drift:   2400     // vaivén de fondo
-    readonly property int orbit:   11000    // vuelta de los íconos al buscar actualizaciones
-    // coreografías con tiempo propio
-    readonly property int fusionBoot: 1300  // Fusión Anura: del arranque al fondo
-    readonly property int fusionWave: 1250  // Fusión Anura: la onda al desbloquear
-    readonly property int setupIntro: 1500  // bienvenida
+    // Escala extendida (compatibilidad)
+    readonly property int shake:   reduced ? 0 : 55
+    readonly property int nudge:   reduced ? 0 : 80
+    readonly property int press:   reduced ? 0 : 110
+    readonly property int release: medium
+    readonly property int settle:  slow
+    readonly property int enter:   slow
+    readonly property int pulse:   700
+    readonly property int reveal:  medium
+    readonly property int spin:    1100
+    readonly property int breath:  1600
+    readonly property int drift:   2400
+    readonly property int orbit:   11000
+    readonly property int fusionBoot: 1300
+    readonly property int fusionWave: 1250
+    readonly property int setupIntro: 1500
 
-    // Física / Elástica — valores de diseño (masa, rigidez, amortiguación)
+    // Resortes amortiguados (sin rebote excesivo)
     readonly property real springMass:      1.0
-    readonly property real springStiffness: 360
-    readonly property real springDamping:   29
-
-    // Conversión a los parámetros de SpringAnimation de Qt:
+    readonly property real springStiffness: 380
+    readonly property real springDamping:   34
     readonly property real qtSpring:  Math.sqrt(springStiffness / springMass)
     readonly property real qtDamping: springDamping / (2 * Math.sqrt(springStiffness * springMass))
     readonly property real qtEpsilon: 0.005
 
-    // Perfiles dedicados: ágil (dock, píldoras, pestañas) y fluido (paneles grandes)
     readonly property real snappySpring:  22.0
-    readonly property real snappyDamping: 0.78
-    readonly property real fluidSpring:   15.5
-    readonly property real fluidDamping:  0.84
+    readonly property real snappyDamping: 0.86
+    readonly property real fluidSpring:   16.5
+    readonly property real fluidDamping:  0.90
 }
-
-/* ── hyprland.conf ──────────────────────────────────────────
-animations {
-    enabled = true
-    bezier = anura, 0.16, 1, 0.3, 1
-    animation = windowsIn, 1, 4, anura, popin 90%
-    animation = windowsOut, 1, 4, anura, popin 90%
-    animation = windowsMove, 1, 4, anura
-    animation = fade, 1, 3, anura
-    animation = layers, 1, 4, anura, fade
-    animation = workspaces, 1, 4, anura, slide
-}
-─────────────────────────────────────────────────────────── */

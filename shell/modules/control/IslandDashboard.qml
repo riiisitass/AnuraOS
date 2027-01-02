@@ -47,13 +47,14 @@ OverlayWindow {
         width: 800
         height: Math.max(420, pages.implicitHeight + header.height + Theme.space6 * 3)
         x: (win.width - width) / 2
-        y: win.topZone + Theme.space2
+        y: win.topZone + Theme.space2 + (win.shown ? 0 : -8)
         opacity: win.shown ? 1 : 0
         transformOrigin: Item.Top
-        property real s: win.shown ? 1 : 0.92
+        property real s: win.shown ? 1 : 0.98
         scale: s
-        Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
-        Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: Motion.qtEpsilon } }
+        Behavior on opacity { NumberAnimation { duration: Motion.flyout; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
+        Behavior on s { NumberAnimation { duration: Motion.flyout; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
+        Behavior on y { NumberAnimation { duration: Motion.flyout; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
 
         // asa
         Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: Theme.space2; width: 60; height: 4; radius: 2; color: Theme.surfaceHighest }
@@ -72,8 +73,8 @@ OverlayWindow {
                 width: target ? target.width : 0
                 height: 36; radius: 18
                 color: Theme.tonalContainer
-                Behavior on x { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: 0.1 } }
-                Behavior on width { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: 0.1 } }
+                Behavior on x { NumberAnimation { duration: Motion.fast; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
+                Behavior on width { NumberAnimation { duration: Motion.fast; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
             }
 
             Row {
@@ -102,8 +103,15 @@ OverlayWindow {
             }
         }
 
+        Connections { target: win; function onTabChanged() { tabIn.restart() } }
+        ParallelAnimation {
+            id: tabIn
+            NumberAnimation { target: pages; property: "opacity"; from: 0; to: 1; duration: Motion.medium; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve }
+            NumberAnimation { target: pagesShift; property: "y"; from: 6; to: 0; duration: Motion.medium; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve }
+        }
         Item {
             id: pages
+            transform: Translate { id: pagesShift }
             x: Theme.space6
             anchors.top: header.bottom
             anchors.topMargin: Theme.space6

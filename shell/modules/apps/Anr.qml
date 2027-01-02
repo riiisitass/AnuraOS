@@ -36,7 +36,9 @@ PanelWindow {
         elevated: true
         radius: Theme.radiusLg
         opacity: win.shown ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+        scale: win.shown ? 1 : 0.98
+        Behavior on opacity { NumberAnimation { duration: Motion.medium; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
+        Behavior on scale { NumberAnimation { duration: Motion.medium; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
 
         Column {
             x: Theme.space6; y: Theme.space6; width: parent.width - Theme.space6 * 2
@@ -66,9 +68,9 @@ PanelWindow {
         Row {
             anchors { bottom: parent.bottom; bottomMargin: Theme.space6; horizontalCenter: parent.horizontalCenter }
             spacing: Theme.space2
-            GlassButton { width: 170; height: 42; radius: Theme.radiusXs + 2; text: "Esperar"; onClicked: win.shown = false }
+            GlassButton { width: 170; height: Theme.hitSize; radius: Theme.radiusControl; text: "Esperar"; onClicked: win.shown = false }
             GlassButton {
-                width: 170; height: 42; radius: Theme.radiusXs + 2; danger: true; text: "Forzar cierre"
+                width: 170; height: Theme.hitSize; radius: Theme.radiusControl; danger: true; text: "Forzar cierre"
                 onClicked: { if (win.pid > 0) Quickshell.execDetached(["kill", "-9", String(win.pid)]); win.shown = false }
             }
         }

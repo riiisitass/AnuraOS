@@ -76,12 +76,13 @@ OverlayWindow {
         spacing: Theme.space3
         Rectangle {
             anchors.verticalCenter: parent.verticalCenter
-            width: 32; height: 32; radius: 16
+            width: 36; height: 36; radius: Theme.radiusFull
             color: icoMa.containsMouse ? Theme.pressTint : Theme.hoverTint
             Behavior on color { ColorAnimation { duration: Motion.fast } }
             border.width: 1; border.color: Theme.innerBorder
             Icon { anchors.centerIn: parent; themeName: sr.themeIcon; size: 16; color: Theme.textPrimary }
-            MouseArea { id: icoMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sr.iconClicked() }
+            MouseArea { id: icoMa; anchors.fill: parent; anchors.margins: -2; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sr.iconClicked() }
+            KeyArea { name: sr.label; radius: Theme.radiusFull; onActivated: sr.iconClicked() }
         }
         Column {
             anchors.verticalCenter: parent.verticalCenter
@@ -125,10 +126,13 @@ OverlayWindow {
         width: win.cardWidth
         height: win.height - y - win.bottomZone
         opacity: win.shown ? 1 : 0
-        property real dy: win.shown ? 0 : -12
+        property real dy: win.shown ? 0 : -8
+        scale: win.shown ? 1 : 0.98
+        transformOrigin: Item.TopRight
         transform: Translate { y: stack.dy }
-        Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
-        Behavior on dy { SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: 0.1 } }
+        Behavior on opacity { NumberAnimation { duration: Motion.flyout; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
+        Behavior on dy { NumberAnimation { duration: Motion.flyout; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
+        Behavior on scale { NumberAnimation { duration: Motion.flyout; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
 
         GlassPanel {
             id: card
@@ -167,25 +171,27 @@ OverlayWindow {
                     Rectangle {
                         id: ccEdit
                         anchors { right: ccGear.left; rightMargin: Theme.space2; verticalCenter: parent.verticalCenter }
-                        width: win.editing ? edT.implicitWidth + 24 : 32; height: 32; radius: 16
+                        width: win.editing ? edT.implicitWidth + 24 : Theme.hitSize; height: Theme.hitSize; radius: Theme.radiusFull
                         color: win.editing ? Theme.accentSolid : edM.containsMouse ? Theme.pressTint : Theme.hoverTint
                         Behavior on color { ColorAnimation { duration: Motion.fast } }
                         border.width: win.editing ? 0 : 1; border.color: Theme.innerBorder
                         Icon { visible: !win.editing; anchors.centerIn: parent; themeName: "document-edit-symbolic"; size: 15 }
-                        Txt { id: edT; visible: win.editing; anchors.centerIn: parent; width: implicitWidth; text: "Listo"; color: "white"; font.weight: Font.DemiBold; font.pixelSize: Theme.labelSize + 1 }
+                        Txt { id: edT; visible: win.editing; anchors.centerIn: parent; width: implicitWidth; text: "Listo"; color: "white"; font.weight: Font.DemiBold; font.pixelSize: Theme.labelSize }
                         MouseArea { id: edM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.editing = !win.editing }
+                        KeyArea { name: win.editing ? "Terminar de editar controles" : "Editar controles"; radius: Theme.radiusFull; onActivated: win.editing = !win.editing }
                     }
                     // atajo a Personalizar, donde están el resto de los ajustes
                     Rectangle {
                         id: ccGear
                         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                        width: 32; height: 32; radius: 16
+                        width: Theme.hitSize; height: Theme.hitSize; radius: Theme.radiusFull
                         color: gearM.containsMouse ? Theme.pressTint : Theme.hoverTint
                         Behavior on color { ColorAnimation { duration: Motion.fast } }
                         border.width: 1; border.color: Theme.innerBorder
                         Icon { anchors.centerIn: parent; themeName: "preferences-system-symbolic"; size: 15 }
                         MouseArea { id: gearM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                             onClicked: { Overlays.close(); Overlays.app("personalizar", "resumen") } }
+                        KeyArea { name: "Abrir Personalizar"; radius: Theme.radiusFull; onActivated: { Overlays.close(); Overlays.app("personalizar", "resumen") } }
                     }
                 }
 
@@ -231,6 +237,7 @@ OverlayWindow {
                                 TapHandler { id: cbTap; enabled: cb.av; onTapped: cb.modelData.a() }
                                 // clic derecho: el panel completo (redes Wi-Fi o micrófonos)
                                 TapHandler { acceptedButtons: Qt.RightButton; enabled: !!cb.modelData.more; onTapped: Overlays.open(cb.modelData.more) }
+                                KeyArea { enabled: cb.av; name: cb.modelData.t; role: Accessible.CheckBox; checked: cb.on; radius: 22; onActivated: cb.modelData.a() }
                             }
                             // el nombre despliega su lista debajo (redes, dispositivos o micrófonos), con una flecha que gira
                             Item {

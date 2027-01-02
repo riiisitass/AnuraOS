@@ -88,9 +88,15 @@ Item {
     // sombra suave para el texto suelto sobre el fondo
     component Soft: MultiEffect { shadowEnabled: true; shadowColor: Theme.photoShadow; shadowOpacity: 0.6; shadowBlur: 0.6; blurMax: 24; shadowVerticalOffset: 1 }
     component Glass: Rectangle {
-        color: Theme.isDark ? Qt.rgba(0.04, 0.06, 0.1, 0.62) : Qt.rgba(1, 1, 1, 0.72)
-        border.width: 1; border.color: Theme.innerBorder
-        radius: Theme.radiusLg
+        color: Theme.surfaceGlass
+        border.width: 1; border.color: Theme.panelBorder
+        radius: Theme.radiusCard
+        Rectangle {
+            anchors.fill: parent; anchors.margins: 1
+            radius: Math.max(0, parent.radius - 1)
+            color: "transparent"
+            border.width: Theme.flat ? 0 : 1; border.color: Theme.glassInnerEdge
+        }
     }
     readonly property var iconNames: ({ "media-skip-backward-symbolic": "Anterior", "media-skip-forward-symbolic": "Siguiente", "media-playback-pause-symbolic": "Pausar",
         "media-playback-start-symbolic": "Reproducir", "media-playlist-shuffle-symbolic": "Aleatorio", "media-playlist-repeat-symbolic": "Repetir" })

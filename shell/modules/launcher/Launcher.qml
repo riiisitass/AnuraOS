@@ -422,14 +422,12 @@ OverlayWindow {
         height: Math.min(660, win.height - win.topZone - win.bottomZone - Theme.space6 * 2)
         anchors.centerIn: parent
         opacity: win.shown ? 1 : 0
-        property real s: win.shown ? 1 : 0.95
+        property real s: win.shown ? 1 : 0.98
         scale: s
-        // al cerrar solo se apaga la capa (OverlayWindow): dos fundidos a la vez se veían como un corte
-        Behavior on opacity { NumberAnimation { duration: win.shown ? Motion.fast : 480; easing.type: win.shown ? Motion.fastEasing : Easing.InQuad } }
-        Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: Motion.qtEpsilon } }
-        // como la búsqueda de iOS 26: el panel sube desde el dock con un resorte
-        property real rise: win.shown ? 0 : 48
-        Behavior on rise { SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: Motion.qtEpsilon } }
+        Behavior on opacity { NumberAnimation { duration: Motion.flyout; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
+        Behavior on s { NumberAnimation { duration: Motion.flyout; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
+        property real rise: win.shown ? 0 : 8
+        Behavior on rise { NumberAnimation { duration: Motion.flyout; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
         transform: Translate { y: card.rise }
 
         readonly property int pad: Theme.space6
@@ -439,11 +437,11 @@ OverlayWindow {
             id: searchBox
             x: card.pad; y: card.pad
             width: card.width - card.pad * 2
-            height: 46
-            radius: Theme.radiusMd
+            height: 44
+            radius: Theme.radiusControl
             color: Theme.surfaceHigh
-            border.width: 1
-            border.color: search.activeFocus ? Qt.alpha(Theme.accentPurple, 0.55) : Theme.innerBorder
+            border.width: search.activeFocus ? 2 : 1
+            border.color: search.activeFocus ? Theme.accent : Theme.border
             IslandButton {
                 id: clearX
                 visible: search.text !== ""
@@ -504,8 +502,8 @@ OverlayWindow {
             height: 32; radius: 16
             color: Theme.tonalContainer
             // indicador elástico: se pasa un poco y vuelve, como una gota que se acomoda
-            Behavior on x { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: 0.5; epsilon: 0.1 } }
-            Behavior on width { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: 0.55; epsilon: 0.1 } }
+            Behavior on x { NumberAnimation { duration: Motion.fast; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
+            Behavior on width { NumberAnimation { duration: Motion.fast; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
         }
         Row {
             id: pills
@@ -864,7 +862,7 @@ OverlayWindow {
                     ].filter(m => !m.game || win.isGame(appMenu.entry))
                     Rectangle {
                         required property var modelData
-                        width: amc.width; height: 38; radius: Theme.radiusMd
+                        width: amc.width; height: Theme.hitSize; radius: Theme.radiusControl
                         color: amh.hovered ? Theme.hoverTint : "transparent"
                         Behavior on color { ColorAnimation { duration: Motion.fast } }
                         Row {

@@ -1,24 +1,40 @@
 import QtQuick
-import QtQuick.Shapes
 import "../theme"
+import "../services"
 
-// Rueda de «trabajando»: un arco del acento que gira. Solo se anima mientras se ve.
+// Rueda de carga liviana en Canvas (sin QtQuick.Shapes), respeta Prefs.calm.
 Item {
     id: root
-    property real size: 16
-    property color color: Theme.accentPurple
+    property real size: 18
+    property color color: Theme.accent
+    property real strokeWidth: 2
     implicitWidth: size; implicitHeight: size
-    Shape {
+
+    Canvas {
+        id: cv
         anchors.fill: parent
-        preferredRendererType: Shape.CurveRenderer
-        ShapePath {
-            strokeColor: Qt.alpha(root.color, 0.25); strokeWidth: 2; fillColor: "transparent"
-            PathAngleArc { centerX: root.width / 2; centerY: root.height / 2; radiusX: root.size / 2 - 1; radiusY: radiusX; startAngle: 0; sweepAngle: 360 }
+        onPaint: {
+            const c = getContext("2d")
+            c.reset()
+            const r = Math.max(2, Math.min(width, height) / 2 - root.strokeWidth)
+            const cx = width / 2, cy = height / 2
+            c.lineWidth = root.strokeWidth
+            c.lineCap = "round"
+            c.strokeStyle = Qt.alpha(root.color, 0.22)
+            c.beginPath()
+            c.arc(cx, cy, r, 0, Math.PI * 2)
+            c.stroke()
+            c.strokeStyle = root.color
+            c.beginPath()
+            c.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 0.65)
+            c.stroke()
         }
-        ShapePath {
-            strokeColor: root.color; strokeWidth: 2; fillColor: "transparent"; capStyle: ShapePath.RoundCap
-            PathAngleArc { centerX: root.width / 2; centerY: root.height / 2; radiusX: root.size / 2 - 1; radiusY: radiusX; startAngle: -90; sweepAngle: 100 }
+        Connections { target: root; function onColorChanged() { cv.requestPaint() } }
+        RotationAnimation on rotation {
+            running: root.visible && !Prefs.calm
+            from: 0; to: 360
+            duration: Motion.spin
+            loops: Animation.Infinite
         }
-        RotationAnimation on rotation { running: root.visible; from: 0; to: 360; duration: Motion.spin; loops: Animation.Infinite }
     }
 }

@@ -73,8 +73,8 @@ PanelWindow {
     }
     // ventanas del propio shell: todas comparten la clase org.quickshell y se distinguen por el título
     readonly property var shellApps: [
-        { id: "anura-personalizar", label: "Personalizar", theme: "preferences-system", match: "", title: "Personalizar", app: "personalizar", running: true },
-        { id: "anura-clips", label: "Clips", theme: "camera-video", match: "", title: "Clips", app: "clips", running: true }]
+        { id: "anura-personalizar", label: "Personalizar", theme: "anura-personalizar", match: "", title: "Personalizar", app: "personalizar", running: true },
+        { id: "anura-clips", label: "Clips", theme: "anura-clips", match: "", title: "Clips", app: "clips", running: true }]
     // la clase de la ventana no siempre es el nombre del .desktop («sober» → org.vinegarhq.Sober)
     function lookup(id) {
         const low = id.toLowerCase(), all = DesktopEntries.applications.values
@@ -285,8 +285,8 @@ PanelWindow {
         property var items: []
         GlassPanel {
             focus: true; Keys.onEscapePressed: menu.visible = false
-            anchors.fill: parent; elevated: true; radius: Theme.radiusLg
-            tint: Theme.menuSmoke
+            anchors.fill: parent; elevated: true; radius: Theme.radiusPanel
+            tint: Prefs.solid ? Theme.menuSmoke : Theme.menuGlass
             borderColor: Theme.menuBorder
             Column {
                 id: mcol
@@ -641,6 +641,11 @@ PanelWindow {
                         id: tap
                         onTapped: dock.activate(slot.modelData, slot)
                     }
+                    KeyArea {
+                        name: slot.modelData.label
+                        radius: 11
+                        onActivated: dock.activate(slot.modelData, slot)
+                    }
                     // rueda sobre el ícono: pasa por sus ventanas abiertas
                     StepWheel {
                         onStep: dir => {
@@ -699,12 +704,15 @@ PanelWindow {
         Behavior on width { enabled: tip.opacity > 0; SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: Motion.qtEpsilon } }
         visible: opacity > 0
         opacity: owner ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+        scale: owner ? 1 : 0.98
+        Behavior on opacity { NumberAnimation { duration: Motion.flyout; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
+        Behavior on scale { NumberAnimation { duration: Motion.flyout; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
 
         // Centrado sobre el ícono, por encima de su elevación
         x: owner ? Math.round(owner.mapToItem(dock.contentItem, owner.width / 2, 0).x - width / 2) : x
-        y: pill.y - height - Theme.space3 - Theme.dockHoverLift
-        Behavior on x { enabled: tip.opacity > 0; NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+        y: pill.y - height - Theme.space3 - Theme.dockHoverLift + (owner ? 0 : 6)
+        Behavior on x { enabled: tip.opacity > 0; NumberAnimation { duration: Motion.fast; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
+        Behavior on y { NumberAnimation { duration: Motion.flyout; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
 
         Column {
             id: tipList
@@ -779,6 +787,7 @@ PanelWindow {
                         Icon { anchors.centerIn: parent; themeName: "window-close-symbolic"; size: 12; color: xh.hovered ? "white" : Theme.textPrimary }
                         HoverHandler { id: xh }
                         TapHandler { onTapped: wrow.modelData.close() }
+                        KeyArea { name: "Cerrar ventana " + (wrow.modelData.title || tip.text); radius: 13; onActivated: wrow.modelData.close() }
                     }
                 }
             }

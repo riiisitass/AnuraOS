@@ -18,8 +18,9 @@ Singleton {
         if (sync.running) { _again = true; return }
         const dark = Theme.isDark
         sync.command = ["sh", "-c", `
-dark="$1"; lay="$2"; cur="$4"; txt="$5"; sol="$6"
+dark="$1"; lay="$2"; cur="$4"; txt="$5"; sol="$6"; anim="$7"
 if [ "$dark" = 1 ]; then gtk=adw-gtk3-dark; esq=prefer-dark; ico=WhiteSur-dark; else gtk=adw-gtk3; esq=prefer-light; ico=WhiteSur-light; fi
+anim_b=true; [ "$anim" = 0 ] && anim_b=false
 # Sin blur (Modo Ligero, Modo Juego, estilo sólido) las ventanas de estas apps van sólidas: si no, se leía la de atrás.
 # GTK relee el tema con la app abierta, pero no su gtk.css: por eso es un tema que hereda el de siempre y tapa el fondo.
 if [ "$sol" = 1 ] && [ -e "/usr/share/themes/$gtk/gtk-3.0/gtk.css" ]; then
@@ -36,6 +37,7 @@ if command -v gsettings >/dev/null; then
     gsettings set org.gnome.desktop.interface cursor-theme "Bibata-Modern-Classic"
     gsettings set org.gnome.desktop.interface cursor-size "$cur"
     gsettings set org.gnome.desktop.interface text-scaling-factor "$txt"
+    gsettings set org.gnome.desktop.interface enable-animations "$anim_b"
     # botones a la izquierda, como la barra de las demás ventanas (antes ":" los dejaba sin cerrar)
     gsettings set org.gnome.desktop.wm.preferences button-layout "$lay"
 fi
@@ -44,74 +46,77 @@ fi
 for v in 3.0 4.0; do
     d="\${XDG_CONFIG_HOME:-$HOME/.config}/gtk-$v"; mkdir -p "$d"
     pd=$dark; [ "$v" = 3.0 ] && pd=0
-    printf '[Settings]\\ngtk-theme-name=%s\\ngtk-icon-theme-name=%s\\ngtk-font-name=Inter 10\\ngtk-cursor-theme-name=Bibata-Modern-Classic\\ngtk-cursor-theme-size=%s\\ngtk-application-prefer-dark-theme=%s\\ngtk-decoration-layout=%s\\n' "$gtk" "$ico" "$cur" "$pd" "$lay" > "$d/settings.ini"
+    printf '[Settings]\\ngtk-theme-name=%s\\ngtk-icon-theme-name=%s\\ngtk-font-name=Inter 10\\ngtk-cursor-theme-name=Bibata-Modern-Classic\\ngtk-cursor-theme-size=%s\\ngtk-application-prefer-dark-theme=%s\\ngtk-decoration-layout=%s\\ngtk-enable-animations=%s\\n' "$gtk" "$ico" "$cur" "$pd" "$lay" "$anim_b" > "$d/settings.ini"
 done
-# cristal ahumado en las apps GTK 3 (Thunar…): fondo translúcido para que se vea el blur de Hyprland.
-# Con los colores del tema (adw-gtk3) y no fijos: GTK lee este archivo una sola vez, al abrir la app, y al
-# cambiar de modo con la app abierta un color fijo dejaba el fondo del modo anterior (texto ilegible).
+# cristal ahumado en las apps GTK 3 (Thunar…): vidrio unificado, chrome 44px y radios 14/16/10
 g3="\${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/gtk.css"
-# como en GTK 4: si la persona ya tiene un gtk.css propio, no se toca
 if [ ! -s "$g3" ] || head -1 "$g3" | grep -q 'AnuraOS'; then
-cat > "$g3" <<'FIN'
-/* AnuraOS: cristal ahumado; sigue el modo claro u oscuro del tema sin reabrir la app */
-window.background { background-color: alpha(mix(@window_bg_color, #2f62c4, 0.09), 0.86); }
+g3_alpha=0.72; g3_edge="rgba(255,255,255,0.72)"; g3_border="rgba(17,21,30,0.10)"; g3_win="#f4f8fe"
+if [ "$dark" = 1 ]; then g3_alpha=0.62; g3_edge="rgba(255,255,255,0.12)"; g3_border="rgba(255,255,255,0.10)"; g3_win="#121823"; fi
+if [ "$sol" = 1 ]; then g3_alpha=1.0; fi
+cat > "$g3" <<FIN
+/* AnuraOS: vidrio unificado, chrome 44px y radios 14/16/10 */
+window.background { background-color: alpha(mix(@window_bg_color, $g3_win, 0.45), $g3_alpha); border-radius: 14px; }
+headerbar { min-height: 44px; padding: 0 12px; background-color: alpha(mix(@window_bg_color, $g3_win, 0.45), $g3_alpha); background-image: none; border: none; box-shadow: inset 0 1px 0 $g3_edge; }
+headerbar .title { font-family: "Inter"; font-size: 13px; font-weight: 600; }
+headerbar button.titlebutton { min-width: 28px; min-height: 28px; border-radius: 999px; margin: 0 2px; background-color: alpha(@window_fg_color, 0.08); border: none; }
+headerbar button.titlebutton:hover { background-color: alpha(@window_fg_color, 0.14); }
+headerbar button.titlebutton.close:hover { background-color: alpha(#ef4444, 0.22); color: #ef4444; }
 .view, iconview, treeview.view, scrolledwindow, viewport, notebook > stack, statusbar, .thunar .standard-view { background-color: transparent; }
-.sidebar, placessidebar list, placessidebar { background-color: alpha(@window_fg_color, 0.035); }
-/* preguntas (renombrar, crear carpeta, borrar): con aire y el botón principal en el color de acento */
-dialog .dialog-vbox { padding: 6px; }
-dialog .dialog-action-area button, messagedialog .dialog-action-area button { min-height: 28px; padding: 2px 16px; border-radius: 10px; }
+.sidebar, placessidebar list, placessidebar { background-color: alpha(@window_fg_color, 0.04); }
+dialog .dialog-vbox { padding: 8px; }
+dialog .dialog-action-area button, messagedialog .dialog-action-area button { min-height: 40px; padding: 0 16px; border-radius: 10px; }
 dialog .dialog-action-area button.default:not(:disabled), messagedialog .dialog-action-area button.default:not(:disabled) { background-color: @accent_bg_color; background-image: none; color: white; }
-dialog entry { min-height: 32px; border-radius: 10px; }
-/* abrir y guardar archivo */
+dialog entry { min-height: 40px; border-radius: 10px; }
 filechooser, filechooser box, filechooser stack, filechooser actionbar, dialog headerbar, window.dialog headerbar { background-color: transparent; background-image: none; box-shadow: none; }
 filechooser paned, filechooser scrolledwindow, filechooser viewport, filechooser placessidebar, filechooser placessidebar list, filechooser treeview.view:not(:selected) { background-color: transparent; background-image: none; }
-filechooser placessidebar row { border-radius: 10px; margin: 1px 6px; }
+filechooser placessidebar row { border-radius: 10px; margin: 2px 6px; min-height: 36px; }
 filechooser placessidebar row:selected { background-color: alpha(@accent_bg_color, 0.24); color: @window_fg_color; }
-/* Archivos: barra aireada, ruta en pastillas, filas y selección redondeadas */
 .thunar toolbar { background-color: transparent; border: none; box-shadow: none; padding: 6px 8px; }
-.thunar toolbar button { min-height: 32px; min-width: 32px; padding: 0 6px; border-radius: 16px; border: none; box-shadow: none; }
+.thunar toolbar button { min-height: 36px; min-width: 36px; padding: 0 8px; border-radius: 10px; border: none; box-shadow: none; }
 .thunar toolbar separator, .thunar toolbar .linked { background: none; border: none; box-shadow: none; }
-.thunar toolbar menubutton button, .thunar toolbar button.toggle, .thunar toolbar button.popup { background-color: alpha(@window_fg_color, 0.07); }
-.thunar .path-bar button, .thunar .path-bar-button { padding: 0 12px; margin: 0 2px; border-radius: 16px; background-color: transparent; }
-.thunar .path-bar button:hover, .thunar .path-bar-button:hover { background-color: alpha(@window_fg_color, 0.08); }
+.thunar toolbar menubutton button, .thunar toolbar button.toggle, .thunar toolbar button.popup { background-color: alpha(@window_fg_color, 0.08); }
+.thunar .path-bar button, .thunar .path-bar-button { padding: 0 12px; margin: 0 2px; border-radius: 999px; background-color: transparent; }
+.thunar .path-bar button:hover, .thunar .path-bar-button:hover { background-color: alpha(@window_fg_color, 0.10); }
 .thunar .path-bar button:checked, .thunar .path-bar-button:checked { background-color: alpha(@accent_bg_color, 0.24); font-weight: 600; }
-.thunar toolbar entry { min-height: 32px; border-radius: 16px; padding: 0 12px; }
+.thunar toolbar entry { min-height: 36px; border-radius: 10px; padding: 0 12px; }
 .thunar .shortcuts-pane treeview { -GtkTreeView-vertical-separator: 10; padding-left: 4px; }
 .thunar .sidebar { border: none; }
 .thunar paned > separator { background: none; border: none; }
 .thunar scrolledwindow, .thunar frame, .thunar frame > border, .thunar notebook, .thunar notebook > stack { border: none; box-shadow: none; }
-.thunar .sidebar .view:hover { background-color: alpha(@window_fg_color, 0.06); border-radius: 10px; }
-.thunar .view:selected, .thunar .view:selected:focus { background-color: alpha(@accent_bg_color, 0.30); color: @window_fg_color; border-radius: 10px; }
-.thunar .rubberband, .thunar .view.rubberband { background-color: alpha(@accent_bg_color, 0.18); border: 1px solid @accent_bg_color; border-radius: 8px; }
+.thunar .sidebar .view:hover { background-color: alpha(@window_fg_color, 0.08); border-radius: 10px; }
+.thunar .view:selected, .thunar .view:selected:focus { background-color: alpha(@accent_bg_color, 0.28); color: @window_fg_color; border-radius: 10px; }
+.thunar .rubberband, .thunar .view.rubberband { background-color: alpha(@accent_bg_color, 0.18); border: 1px solid @accent_bg_color; border-radius: 10px; }
 .thunar treeview.view header button { background-color: transparent; border: none; font-weight: 600; }
-.thunar statusbar { border: none; padding: 2px 12px; font-size: 0.92em; color: alpha(@window_fg_color, 0.68); }
-menu, .menu, .context-menu { border-radius: 14px; padding: 6px; background-color: mix(@window_bg_color, #2f62c4, 0.09); border: 1px solid alpha(@window_fg_color, 0.10); }
-menu menuitem { min-height: 24px; border-radius: 8px; padding: 4px 10px; }
+.thunar statusbar { border: none; padding: 4px 12px; font-size: 12px; color: alpha(@window_fg_color, 0.68); }
+menu, .menu, .context-menu { border-radius: 16px; padding: 6px; background-color: alpha(mix(@window_bg_color, $g3_win, 0.45), $g3_alpha); border: 1px solid $g3_border; box-shadow: inset 0 1px 0 $g3_edge; }
+menu menuitem { min-height: 32px; border-radius: 10px; padding: 4px 10px; }
 FIN
-# el acento elegido en Personalizar también en las apps GTK 3 (las abiertas lo toman al volver a abrirse)
 printf '@define-color accent_bg_color #%s;\\n' "$3" >> "$g3"
 fi
-# apps GTK 4 (editor, calculadora, abrir archivo…): los azules de AnuraOS en vez del gris de fábrica, y el acento.
-# Si la persona ya tiene un gtk.css propio, no se toca.
+# apps GTK 4: vidrio unificado, chrome 44px y radios 14/16/10
 g4="\${XDG_CONFIG_HOME:-$HOME/.config}/gtk-4.0/gtk.css"
 if [ ! -e "$g4" ] || head -1 "$g4" | grep -q 'AnuraOS'; then
+g4_a=0.72; g4_edge="rgba(255,255,255,0.72)"; g4_b="rgba(17,21,30,0.10)"; g4_bg="244,248,254"; g4_fg="#11151e"; g4_acc="#2563eb"
+if [ "$dark" = 1 ]; then g4_a=0.62; g4_edge="rgba(255,255,255,0.12)"; g4_b="rgba(255,255,255,0.10)"; g4_bg="18,24,35"; g4_fg="#f3f6fc"; g4_acc="#$3"; fi
+if [ "$sol" = 1 ]; then g4_a=1.0; fi
 cat > "$g4" <<FIN
-/* AnuraOS: colores del escritorio; se escribe solo al cambiar el modo o el acento */
+/* AnuraOS: vidrio unificado, chrome 44px y radios 14/16/10 */
 :root {
-    --accent-bg-color: #$3; --accent-fg-color: #ffffff;
-    --window-bg-color: #f3f6fb; --window-fg-color: #11151e; --view-bg-color: #ffffff; --view-fg-color: #11151e;
-    --headerbar-bg-color: #f3f6fb; --headerbar-fg-color: #11151e; --headerbar-backdrop-color: #f3f6fb;
-    --sidebar-bg-color: #eaf0f8; --sidebar-backdrop-color: #eaf0f8; --secondary-sidebar-bg-color: #eaf0f8;
-    --dialog-bg-color: #f3f6fb; --popover-bg-color: #ffffff; --card-bg-color: #ffffff;
+    --accent-bg-color: $g4_acc; --accent-fg-color: #ffffff;
+    --window-bg-color: rgba($g4_bg, $g4_a); --window-fg-color: $g4_fg;
+    --view-bg-color: rgba($g4_bg, 0.35); --view-fg-color: $g4_fg;
+    --headerbar-bg-color: rgba($g4_bg, $g4_a); --headerbar-fg-color: $g4_fg; --headerbar-backdrop-color: rgba($g4_bg, $g4_a);
+    --sidebar-bg-color: rgba($g4_bg, 0.40); --sidebar-backdrop-color: rgba($g4_bg, 0.40); --secondary-sidebar-bg-color: rgba($g4_bg, 0.40);
+    --dialog-bg-color: rgba($g4_bg, $g4_a); --popover-bg-color: rgba($g4_bg, $g4_a); --card-bg-color: rgba(255,255,255,0.08);
 }
-@media (prefers-color-scheme: dark) {
-    :root {
-        --window-bg-color: #171c26; --window-fg-color: #e6eaf2; --view-bg-color: #11161f; --view-fg-color: #e6eaf2;
-        --headerbar-bg-color: #171c26; --headerbar-fg-color: #e6eaf2; --headerbar-backdrop-color: #171c26;
-        --sidebar-bg-color: #1c2230; --sidebar-backdrop-color: #1c2230; --secondary-sidebar-bg-color: #1c2230;
-        --dialog-bg-color: #1c2230; --popover-bg-color: #222938; --card-bg-color: rgb(255 255 255 / 6%);
-    }
-}
+window.background { background-color: var(--window-bg-color); border-radius: 14px; }
+headerbar { min-height: 44px; box-shadow: inset 0 1px 0 $g4_edge; }
+headerbar .title { font-family: "Inter"; font-size: 13px; font-weight: 600; }
+windowcontrols button { min-width: 28px; min-height: 28px; border-radius: 999px; }
+popover.background > contents { border-radius: 16px; border: 1px solid $g4_b; box-shadow: inset 0 1px 0 $g4_edge; }
+button, entry, dropdown > button { border-radius: 10px; min-height: 36px; }
+.card { border-radius: 16px; }
 FIN
 fi
 # Kitty cambia de paleta sola, también con ventanas abiertas, si encuentra estos archivos. Solo con la configuración
@@ -151,13 +156,51 @@ fila() { printf '%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, #ffffffff, 
     echo "inactive_colors=$(fila "$wt" "$tx" "$btx" "$a")"
     echo "disabled_colors=$(fila "$dis" "$dis" "$dis" "$ml")"
 } > "$q/colors/Anura.conf"
+kv_dir="\${XDG_CONFIG_HOME:-$HOME/.config}/Kvantum/Anura"; mkdir -p "$kv_dir"
+kv_tr=true; kv_ro=26; kv_rm=22
+if [ "$dark" != 1 ]; then kv_ro=20; kv_rm=16; fi
+if [ "$sol" = 1 ]; then kv_tr=false; kv_ro=0; kv_rm=0; fi
+cat > "$kv_dir/Anura.kvconfig" <<FIN
+[%General]
+author=AnuraOS
+comment=Tonal Translúcido · Zafiro
+translucent_windows=$kv_tr
+blurring=$kv_tr
+popup_blurring=$kv_tr
+composite=true
+reduce_window_opacity=$kv_ro
+reduce_menu_opacity=$kv_rm
+
+[GeneralColors]
+window.color=\${wn#ff}
+base.color=\${bs#ff}
+alt.base.color=\${ab#ff}
+button.color=\${bt#ff}
+light.color=\${li#ff}
+mid.light.color=\${ml#ff}
+dark.color=\${dk#ff}
+mid.color=\${md#ff}
+highlight.color=#$acc
+inactive.highlight.color=\${ab#ff}
+text.color=\${tx#ff}
+window.text.color=\${wt#ff}
+button.text.color=\${btx#ff}
+disabled.text.color=\${dis#ff}
+tooltip.text.color=\${ttt#ff}
+highlight.text.color=#FFFFFF
+link.color=#$acc
+link.visited.color=#$acc
+progress.indicator.text.color=#FFFFFF
+FIN
+qt_style=Fusion
+if [ -e /usr/lib/qt6/plugins/styles/libkvantum.so ] && [ "$sol" != 1 ]; then qt_style=kvantum; fi
 cat > "$q/qt6ct.conf" <<FIN
 [Appearance]
 color_scheme_path=$q/colors/Anura.conf
 custom_palette=true
 icon_theme=$ico
 standard_dialogs=default
-style=Fusion
+style=$qt_style
 
 [Fonts]
 fixed="JetBrains Mono,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
@@ -194,7 +237,7 @@ PY
 # las apps de KDE abiertas cambian al momento
 gdbus emit --session --object-path /KGlobalSettings --signal org.kde.KGlobalSettings.notifyChange 0 0 2>/dev/null
 `, "gtk", dark ? "1" : "0", Prefs.windowButtons === "derecha" ? "appmenu:minimize,maximize,close" : "close,minimize,maximize:",
-   Theme.accentPurple.toString().slice(1, 7), String(Prefs.cursorSize), String(Prefs.appText), Prefs.solid ? "1" : "0"]    // sin «#»: la paleta Qt lo quiere en #AARRGGBB
+   Theme.accentPurple.toString().slice(1, 7), String(Prefs.cursorSize), String(Prefs.appText), Prefs.solid ? "1" : "0", Prefs.calm ? "0" : "1"]    // sin «#»: la paleta Qt lo quiere en #AARRGGBB
         sync.running = true
     }
     property bool _dark: Theme.isDark
@@ -205,7 +248,7 @@ gdbus emit --session --object-path /KGlobalSettings --signal org.kde.KGlobalSett
     Timer { id: applyLater; interval: 400; onTriggered: root.apply() }
     property string _lay: Prefs.windowButtons
     on_LayChanged: apply()
-    readonly property string _see: Prefs.cursorSize + " " + Prefs.appText + " " + Prefs.solid
+    readonly property string _see: Prefs.cursorSize + " " + Prefs.appText + " " + Prefs.solid + " " + Prefs.calm
     on_SeeChanged: apply()
     Component.onCompleted: apply()
 }

@@ -43,24 +43,25 @@ OverlayWindow {
         id: menu
         elevated: true
         blockInput: true
-        // tan firme como los demás menús: con el vidrio fino, sobre un fondo oscuro se veía gris de día
-        tint: Theme.menuSmoke
+        tint: Prefs.solid ? Theme.menuSmoke : Theme.menuGlass
         borderColor: Theme.menuBorder
-        radius: Theme.radiusLg
+        radius: Theme.radiusPanel
         width: 290
         height: rows.implicitHeight + Theme.space2 * 2
         x: Math.min(Desk.menuAt.x, win.width - width - Theme.space3)
         y: Math.max(win.topZone, Math.min(Desk.menuAt.y, win.height - win.bottomZone - height - Theme.space3))
         opacity: win.shown ? 1 : 0
-        property real s: win.shown ? 1 : 0.94
-        // crece desde donde se hizo clic, también cuando cerca de un borde el menú se corre para caber
-        transform: Scale {
-            origin.x: Math.max(0, Math.min(menu.width, Desk.menuAt.x - menu.x))
-            origin.y: Math.max(0, Math.min(menu.height, Desk.menuAt.y - menu.y))
-            xScale: menu.s; yScale: menu.s
-        }
-        Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
-        Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: Motion.qtEpsilon } }
+        property real s: win.shown ? 1 : 0.98
+        transform: [
+            Scale {
+                origin.x: Math.max(0, Math.min(menu.width, Desk.menuAt.x - menu.x))
+                origin.y: Math.max(0, Math.min(menu.height, Desk.menuAt.y - menu.y))
+                xScale: menu.s; yScale: menu.s
+            },
+            Translate { y: win.shown ? 0 : 6; Behavior on y { NumberAnimation { duration: Motion.flyout; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } } }
+        ]
+        Behavior on opacity { NumberAnimation { duration: Motion.flyout; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
+        Behavior on s { NumberAnimation { duration: Motion.flyout; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
 
         MenuRows {
             id: rows

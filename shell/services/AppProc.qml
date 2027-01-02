@@ -14,7 +14,7 @@ Singleton {
     // ícono de una ventana por su clase. Las del propio shell comparten clase: el suyo sale del título (si no, el verde
     // genérico de Quickshell)
     function windowIcon(cls, wtitle) {
-        if (cls === "org.quickshell") return wtitle === "Anura Store" ? "anura-tienda" : wtitle === "Clips" ? "camera-video" : "preferences-system"
+        if (cls === "org.quickshell") return wtitle === "Anura Store" ? "anura-tienda" : wtitle === "Clips" ? "anura-clips" : "anura-personalizar"
         return cls ? DesktopEntries.heuristicLookup(cls)?.icon ?? "" : ""
     }
     // abre una app. Quickshell no mira «Terminal=true»: las de consola (nvtop…) arrancaban sin ventana y no se veía nada

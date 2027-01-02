@@ -108,12 +108,11 @@ OverlayWindow {
         id: stage
         anchors.fill: parent
         opacity: win.shown ? 1 : 0
-        property real s: win.shown ? 1 : 0.9
-        // los cuatro botones salen desde detrás de la foto hasta el anillo
-        property real out: win.shown || Prefs.calm ? 1 : 0.35
-        Behavior on out { enabled: !Prefs.calm; SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: Motion.qtEpsilon } }
-        Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
-        Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: Motion.qtEpsilon } }
+        property real s: win.shown ? 1 : 0.98
+        property real out: win.shown || Motion.reduced ? 1 : 0.85
+        Behavior on out { NumberAnimation { duration: Motion.medium; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
+        Behavior on opacity { NumberAnimation { duration: Motion.medium; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
+        Behavior on s { NumberAnimation { duration: Motion.medium; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
         transform: Scale { origin.x: win.c.x; origin.y: win.c.y; xScale: stage.s * win.fit; yScale: stage.s * win.fit }
 
         // Anillo punteado

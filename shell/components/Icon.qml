@@ -104,6 +104,8 @@ Item {
     readonly property string _variant: _lightGlyph ? "WhiteSur-dark" : "WhiteSur-light"
     readonly property string _themePath: {
         if (!themeName) return ""
+        const ov = IconIndex.override(themeName)
+        if (ov) return ov
         const d = _symbolicDir(themeName)
         if (d) return "file:///usr/share/icons/" + _variant + "/" + d + "/" + themeName + ".svg"
         const p = Quickshell.iconPath(themeName, true)

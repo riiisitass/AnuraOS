@@ -144,11 +144,13 @@ Scope {
                 readonly property int textEnd: Math.max(40, body.implicitHeight) + pad * 2     // hasta aquí, sin botones ni vista previa
                 height: textEnd + extras.height
                 opacity: (view.on ? 1 : 0) * (1 - Math.min(1, swipe.dx / width))
-                property real dy: view.on ? 0 : win.place === "abajo" ? 10 : -10
+                property real dy: view.on ? 0 : win.place === "abajo" ? 8 : -8
+                scale: view.on ? 1 : 0.98
                 y: dy
                 x: swipe.dx
-                Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
-                Behavior on dy { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.1 } }
+                Behavior on opacity { NumberAnimation { duration: Motion.flyout; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
+                Behavior on dy { NumberAnimation { duration: Motion.flyout; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
+                Behavior on scale { NumberAnimation { duration: Motion.flyout; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
 
                 NotifBadge {
                     id: badge

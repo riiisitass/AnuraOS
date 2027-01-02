@@ -6,50 +6,37 @@
 <meta name="color-scheme" content="dark light">
 <meta name="robots" content="noindex">
 <title>AnuraOS</title>
+<link rel="stylesheet" href="tokens.css">
 <style>
 :root {
-  --fondo: #0b0f19;
-  --fondo-luz: rgba(59, 130, 246, 0.24);
-  --fondo-luz-2: rgba(96, 165, 250, 0.10);
-  --cristal: rgba(21, 28, 42, 0.72);
-  --cristal-alta: rgba(255, 255, 255, 0.075);
+  --fondo: var(--bg, #0d121a);
+  --fondo-luz: rgba(59, 130, 246, 0.22);
+  --fondo-luz-2: rgba(16, 185, 129, 0.10);
+  --cristal: rgba(var(--surface-glass, 18, 24, 35), var(--glass-alpha, 0.62));
+  --cristal-alta: var(--surface-high, rgba(255, 255, 255, 0.08));
   --campo: rgba(255, 255, 255, 0.06);
-  --campo-fuerte: rgba(255, 255, 255, 0.13);
-  --borde: rgba(255, 255, 255, 0.10);
-  --sombra: 0 14px 36px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  --texto: #f3f6fc;
-  --suave: #9ca9c0;
-  --azul: #3b82f6;
-  --azul-fuerte: #2563eb;
-  --azul-suave: rgba(59, 130, 246, 0.18);
-  --azul-brillo: rgba(59, 130, 246, 0.40);
-  --bien: #34d399;
+  --campo-fuerte: rgba(255, 255, 255, 0.14);
+  --borde: var(--border, rgba(255, 255, 255, 0.10));
+  --sombra: var(--shadow-flyout, 0 12px 32px rgba(0, 0, 0, 0.28)), inset 0 1px 0 var(--glass-edge, rgba(255, 255, 255, 0.12));
+  --texto: var(--text, #f3f6fc);
+  --suave: var(--text-muted, #9ba8be);
+  --azul: var(--accent, #3b82f6);
+  --azul-fuerte: var(--accent-solid, #2563eb);
+  --azul-suave: rgba(59, 130, 246, 0.20);
+  --azul-brillo: rgba(59, 130, 246, 0.36);
+  --bien: var(--ok, #34d399);
   --bien-fondo: rgba(16, 185, 129, 0.16);
-  --espera: #fbbf24;
-  --mal: #f87171;
+  --espera: var(--warn, #fbbf24);
+  --mal: var(--danger, #ff8a8a);
   --mal-fondo: rgba(239, 68, 68, 0.16);
 }
 @media (prefers-color-scheme: light) {
   :root {
-    --fondo: #eaf1fc;
-    --fondo-luz: rgba(59, 130, 246, 0.20);
-    --fondo-luz-2: rgba(96, 165, 250, 0.16);
-    --cristal: rgba(255, 255, 255, 0.76);
-    --cristal-alta: rgba(17, 21, 30, 0.055);
-    --campo: rgba(17, 21, 30, 0.045);
-    --campo-fuerte: rgba(17, 21, 30, 0.11);
-    --borde: rgba(17, 21, 30, 0.08);
-    --sombra: 0 12px 30px rgba(30, 58, 138, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.82);
-    --texto: #11151e;
-    --suave: #516077;
-    --azul: #2563eb;
-    --azul-fuerte: #1d4ed8;
-    --azul-suave: rgba(37, 99, 235, 0.12);
-    --azul-brillo: rgba(37, 99, 235, 0.30);
-    --bien: #059669;
+    --campo: rgba(17, 21, 30, 0.05);
+    --campo-fuerte: rgba(17, 21, 30, 0.12);
+    --azul-suave: rgba(37, 99, 235, 0.14);
+    --azul-brillo: rgba(37, 99, 235, 0.26);
     --bien-fondo: rgba(16, 185, 129, 0.14);
-    --espera: #d97706;
-    --mal: #dc2626;
     --mal-fondo: rgba(239, 68, 68, 0.12);
   }
 }
@@ -168,12 +155,12 @@ header {
 section {
   background: var(--cristal);
   border: 1px solid var(--borde);
-  border-radius: 24px;
+  border-radius: var(--radius-card, 16px);
   padding: 18px;
   margin-bottom: 14px;
   box-shadow: var(--sombra);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: var(--glass-blur, blur(24px) saturate(140%));
+  -webkit-backdrop-filter: var(--glass-blur, blur(24px) saturate(140%));
   min-width: 0;
   max-width: 100%;
 }

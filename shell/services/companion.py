@@ -142,7 +142,7 @@ class Manejador(http.server.BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Referrer-Policy", "no-referrer")
-        self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+        self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
         if self.close_connection:
             self.send_header("Connection", "close")
         self.end_headers()
@@ -184,6 +184,8 @@ class Manejador(http.server.BaseHTTPRequestHandler):
             return self.responder(404)
         if r == "":
             return self.responder(200, PAGINA, "text/html; charset=utf-8")
+        if r == "tokens.css":
+            return self.responder(200, TOKENS_CSS, "text/css; charset=utf-8")
         if r == "estado":
             p = self.pedido()
             if not p:
@@ -352,6 +354,8 @@ class Servidor(http.server.ThreadingHTTPServer):
 if __name__ == "__main__":
     with open(os.path.join(AQUI, "companion.html"), "rb") as h:
         PAGINA = h.read()
+    _tok = os.path.join(AQUI, "..", "..", "assets", "tokens", "anura-tokens.css")
+    TOKENS_CSS = open(_tok, "rb").read() if os.path.exists(_tok) else b""
     ip = ip_local()
     if not ip:
         terminar("Conéctate a una red Wi-Fi o por cable", "error")

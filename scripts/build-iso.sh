@@ -125,9 +125,45 @@ install -Dm755 system/grub/anura-grub-silencio "$R/usr/share/libalpm/scripts/anu
 cp -r system/calamares/branding/anura-glass "$R/usr/share/calamares/branding/"
 # cursor por defecto del usuario (el del sistema es de default-cursors y apunta a Adwaita):
 # las apps XWayland y las que no leen XCURSOR_THEME también usan Bibata
-# íconos propios (Archivos, Anura Store, Terminal, Instalar AnuraOS) y Thunar con el de Archivos.
-# PNG de 256 px y no SVG con la imagen adentro: Qt achica la imagen de un SVG sin suavizar (bordes dentados)
+# íconos squircle unificados (propios y retematizados de terceros). PNG en hicolor y enlaces XDG en
+# /usr/local/share/icons/ (prioridad sobre /usr/share/icons/, sin conflictos de archivos con pacman).
 install -Dm644 -t "$R/usr/share/icons/hicolor/256x256/apps" iso/anura-glass/icons/*.png
+link_icon() {
+    local dst=$1; shift
+    local src="/usr/share/icons/hicolor/256x256/apps/$dst.png"
+    for name in "$@"; do
+        for dir in hicolor/256x256/apps WhiteSur/apps/scalable WhiteSur-dark/apps/scalable WhiteSur-light/apps/scalable; do
+            install -d "$R/usr/local/share/icons/$dir"
+            ln -sf "$src" "$R/usr/local/share/icons/$dir/$name.png"
+        done
+    done
+}
+link_icon anura-personalizar anura-personalizar preferences-system
+link_icon anura-clips anura-clips
+link_icon anura-notas anura-notas org.gnome.TextEditor gnome-text-editor
+link_icon anura-heroic heroic com.heroicgameslauncher.hgl heroic-games-launcher heroic-games-launcher-bin
+link_icon anura-lutris lutris net.lutris.Lutris
+link_icon anura-rog rog-control-center asus_notif_daemon
+link_icon anura-sober sober sober_services org.vinegarhq.Sober
+link_icon anura-video celluloid io.github.celluloid_player.Celluloid io.github.celluloid_player.celluloid mpv io.mpv.Mpv
+link_icon anura-vlc vlc org.videolan.VLC
+link_icon anura-music rhythmbox org.gnome.Rhythmbox3 elisa org.kde.elisa strawberry org.strawberrymusicplayer.strawberry
+link_icon anura-spotify spotify com.spotify.Client spotify-launcher
+link_icon anura-obs obs obs-studio com.obsproject.Studio
+link_icon anura-bottles bottles com.usebottles.bottles
+link_icon anura-prism prismlauncher org.prismlauncher.PrismLauncher
+link_icon anura-proton protonplus com.vysp3r.ProtonPlus net.davidotek.pupgui2 goverlay io.github.benjamimgois.goverlay
+link_icon anura-btrfs btrfs-assistant
+link_icon anura-displays nwg-displays
+link_icon anura-satty satty com.gabm.satty
+link_icon anura-localsend localsend org.localsend.localsend_app
+link_icon anura-monitor missioncenter mission-center io.missioncenter.MissionCenter io.missioncenter.missioncenter
+link_icon anura-audio pavucontrol org.pulseaudio.pavucontrol easyeffects com.github.wwmm.easyeffects
+link_icon anura-network nm-connection-editor
+link_icon anura-disks baobab org.gnome.baobab gnome-disk-utility org.gnome.DiskUtility gparted
+link_icon anura-archive file-roller org.gnome.FileRoller org.gnome.fileroller
+link_icon anura-flatseal flatseal com.github.tchx84.Flatseal
+link_icon anura-printer system-config-printer cups
 install -Dm644 /dev/stdin "$R/etc/skel/.local/share/applications/thunar.desktop" <<'THU'
 [Desktop Entry]
 Type=Application

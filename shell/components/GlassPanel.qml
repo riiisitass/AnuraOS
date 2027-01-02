@@ -11,16 +11,11 @@ Item {
     id: root
 
     property bool  elevated: false
-    property real  radius: Theme.radiusLg
-    property color tint: elevated ? Theme.glassElevated : Theme.glassBase
-    property color borderColor: Theme.glassOuterBorder
-    // Sin sombra externa: con el blur de Hyprland (ignore_alpha = 0) cualquier capa
-    // semitransparente alrededor del vidrio se desenfoca y deja aros escalonados.
-    // Se conserva la propiedad para no romper a quien la asigne.
+    property real  radius: Theme.radiusPanel
+    property color tint: elevated ? Theme.surfaceBase : Theme.surfaceGlass
+    property color borderColor: Theme.panelBorder
     property bool  shadow: false
-    // Tonal Translúcido: sin bisel, filo especular ni velo (se conservan las propiedades para
-    // no romper a quien las asigne)
-    property bool  highlight: false
+    property bool  highlight: true
     property bool  veil: false
     property real  padding: 0
 
@@ -40,9 +35,18 @@ Item {
         border.width: root.borderColor.a > 0 ? 1 : 0
         border.color: root.borderColor
         antialiasing: true
-        // el color no se anima: al cambiar de modo el texto pasa al instante, y un cristal que llega tarde lo deja
-        // ilegible mientras tanto (el fundido entre modos lo hace ThemeFade, con todo junto)
         Behavior on border.color { ColorAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
+    }
+    // Canto interior especular de 1px para el filo de vidrio (sin costo de shader)
+    Rectangle {
+        anchors.fill: parent
+        anchors.margins: 1
+        radius: Math.max(0, root.radius - 1)
+        color: "transparent"
+        visible: root.highlight && !Theme.flat && Theme.glassInnerEdge.a > 0
+        border.width: 1
+        border.color: Theme.glassInnerEdge
+        antialiasing: true
     }
 
     // Absorbe los clics en zonas vacías de la tarjeta (los overlays cierran con clic fuera)

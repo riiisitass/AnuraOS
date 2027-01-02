@@ -119,15 +119,16 @@ Scope {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: Theme.space1
                 width: row.implicitWidth + Theme.space4 * 2; height: 36; radius: 18
-                color: Theme.menuSmoke
+                color: Prefs.solid ? Theme.menuSmoke : Theme.menuGlass
                 border.width: 1; border.color: Theme.borderSpecular
                 // entra con resorte; sale con un fundido rápido
                 opacity: view.shown ? 1 : 0
-                property real s: view.shown ? 1 : 0.9
+                property real s: view.shown ? 1 : 0.98
                 scale: s
-                Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
-                Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: Motion.qtEpsilon } }
-                Behavior on width { enabled: chip.opacity > 0.5; NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+                transform: Translate { y: view.shown ? 0 : -6; Behavior on y { NumberAnimation { duration: Motion.flyout; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } } }
+                Behavior on opacity { NumberAnimation { duration: Motion.flyout; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
+                Behavior on s { NumberAnimation { duration: Motion.flyout; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
+                Behavior on width { enabled: chip.opacity > 0.5; NumberAnimation { duration: Motion.fast; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
                 Row {
                     id: row
                     anchors.centerIn: parent

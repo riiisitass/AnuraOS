@@ -1,28 +1,31 @@
-# AnuraOS: tema Kvantum. Solo colores: las formas son las del tema por defecto de Kvantum.
-# Valores de fábrica (paleta Zafiro oscura); el shell lo reescribe al cambiar de modo o de acento.
+# GENERADO desde assets/tokens/tokens.json por scripts/gen-tokens.py — NO editar a mano.
 [%General]
 author=AnuraOS
 comment=Tonal Translúcido · Zafiro
-translucent_windows=false
+translucent_windows=true
+blurring=true
+popup_blurring=true
 composite=true
+reduce_window_opacity=26
+reduce_menu_opacity=22
 
 [GeneralColors]
-window.color=#171C26
-base.color=#0F131B
-alt.base.color=#1C2230
-button.color=#222938
-light.color=#2A3142
-mid.light.color=#1C2230
-dark.color=#0B0E14
-mid.color=#222938
+window.color=#121823
+base.color=#0D121A
+alt.base.color=#151C28
+button.color=#1E2636
+light.color=#283246
+mid.light.color=#1A2232
+dark.color=#0A0E14
+mid.color=#222B3C
 highlight.color=#3B82F6
-inactive.highlight.color=#1C2230
-text.color=#E6EAF2
-window.text.color=#E6EAF2
-button.text.color=#E6EAF2
-disabled.text.color=#6B7385
-tooltip.text.color=#E6EAF2
+inactive.highlight.color=#151C28
+text.color=#F3F6FC
+window.text.color=#F3F6FC
+button.text.color=#F3F6FC
+disabled.text.color=#6E7B91
+tooltip.text.color=#F3F6FC
 highlight.text.color=#FFFFFF
-link.color=#3B82F6
+link.color=#60A5FA
 link.visited.color=#3B82F6
 progress.indicator.text.color=#FFFFFF

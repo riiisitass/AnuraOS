@@ -12,6 +12,54 @@ Singleton {
     property var dark: ({})    // nombre → ruta con glifo claro
     function path(name, lightGlyph) { return (lightGlyph ? dark : light)[name] ?? "" }
 
+    // Mapa canónico de iconos squircle unificados (shell/assets/icons/*.png).
+    // Se priorizan sobre iconos crudos de terceros/Flatpak para mantener una sola familia visual.
+    readonly property var overrides: ({
+        "anura-archivos": "anura-archivos", "anura-tienda": "anura-tienda",
+        "anura-terminal": "anura-terminal", "anura-instalar": "anura-instalar",
+        "anura-personalizar": "anura-personalizar", "preferences-system": "anura-personalizar",
+        "anura-clips": "anura-clips", "anura-notas": "anura-notas",
+        "org.gnome.texteditor": "anura-notas", "gnome-text-editor": "anura-notas",
+        "heroic": "anura-heroic", "com.heroicgameslauncher.hgl": "anura-heroic",
+        "heroic-games-launcher": "anura-heroic", "heroic-games-launcher-bin": "anura-heroic",
+        "lutris": "anura-lutris", "net.lutris.lutris": "anura-lutris",
+        "rog-control-center": "anura-rog", "asus_notif_daemon": "anura-rog",
+        "sober": "anura-sober", "sober_services": "anura-sober", "org.vinegarhq.sober": "anura-sober",
+        "celluloid": "anura-video", "io.github.celluloid_player.celluloid": "anura-video",
+        "mpv": "anura-video", "io.mpv.mpv": "anura-video",
+        "vlc": "anura-vlc", "org.videolan.vlc": "anura-vlc",
+        "rhythmbox": "anura-music", "org.gnome.rhythmbox3": "anura-music",
+        "elisa": "anura-music", "org.kde.elisa": "anura-music",
+        "strawberry": "anura-music", "org.strawberrymusicplayer.strawberry": "anura-music",
+        "spotify": "anura-spotify", "com.spotify.client": "anura-spotify", "spotify-launcher": "anura-spotify",
+        "obs": "anura-obs", "obs-studio": "anura-obs", "com.obsproject.studio": "anura-obs",
+        "bottles": "anura-bottles", "com.usebottles.bottles": "anura-bottles",
+        "prismlauncher": "anura-prism", "org.prismlauncher.prismlauncher": "anura-prism",
+        "protonplus": "anura-proton", "com.vysp3r.protonplus": "anura-proton",
+        "net.davidotek.pupgui2": "anura-proton", "goverlay": "anura-proton",
+        "io.github.benjamimgois.goverlay": "anura-proton",
+        "btrfs-assistant": "anura-btrfs", "nwg-displays": "anura-displays",
+        "satty": "anura-satty", "com.gabm.satty": "anura-satty",
+        "localsend": "anura-localsend", "org.localsend.localsend_app": "anura-localsend",
+        "missioncenter": "anura-monitor", "mission-center": "anura-monitor",
+        "io.missioncenter.missioncenter": "anura-monitor",
+        "pavucontrol": "anura-audio", "org.pulseaudio.pavucontrol": "anura-audio",
+        "easyeffects": "anura-audio", "com.github.wwmm.easyeffects": "anura-audio",
+        "nm-connection-editor": "anura-network",
+        "baobab": "anura-disks", "org.gnome.baobab": "anura-disks",
+        "gnome-disk-utility": "anura-disks", "org.gnome.diskutility": "anura-disks", "gparted": "anura-disks",
+        "file-roller": "anura-archive", "org.gnome.fileroller": "anura-archive",
+        "flatseal": "anura-flatseal", "com.github.tchx84.flatseal": "anura-flatseal",
+        "system-config-printer": "anura-printer", "cups": "anura-printer"
+    })
+    function override(name) {
+        if (!name) return ""
+        const k = String(name).toLowerCase().replace(/\.desktop$/, "")
+        if (k.endsWith("-symbolic")) return ""
+        const f = overrides[k]
+        return f ? Qt.resolvedUrl("../assets/icons/" + f + ".png") : ""
+    }
+
     // Íconos de apps Flatpak que el tema no encuentra: Qt fija las carpetas de íconos al arrancar, así que lo
     // instalado después (o la primera app Flatpak) salía con el ícono genérico. Se buscan al primer fallo.
     property var apps: ({})

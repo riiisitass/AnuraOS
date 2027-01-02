@@ -53,10 +53,11 @@ OverlayWindow {
         x: Math.min(Desk.menuAt.x + 300, win.width - width - Theme.barMargin)
         y: Math.max(win.topZone + Theme.space4, Math.min(Desk.menuAt.y, win.height - win.bottomZone - height - Theme.space4))
         opacity: !win.shown ? 0 : win.held !== "" ? 0.12 : 1
-        property real s: win.shown ? 1 : 0.95
+        property real s: win.shown ? 1 : 0.98
         scale: s
-        Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
-        Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: Motion.qtEpsilon } }
+        transform: Translate { y: win.shown ? 0 : 6; Behavior on y { NumberAnimation { duration: Motion.flyout; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } } }
+        Behavior on opacity { NumberAnimation { duration: Motion.flyout; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
+        Behavior on s { NumberAnimation { duration: Motion.flyout; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
 
         Txt { x: Theme.space6; y: Theme.space6; width: 300; text: "Widgets"; font.pixelSize: Theme.bodySize + 5; font.weight: Font.DemiBold }
         Txt {

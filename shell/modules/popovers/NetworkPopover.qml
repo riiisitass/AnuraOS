@@ -41,7 +41,9 @@ PopoverCard {
         else { btStop(); all = false; Overlays.netTab = 0; SystemStatus.askKey = ""; if (pairProc.running) pairProc.running = false }
     }
     Connections { target: Overlays; function onNetTabChanged() { if (pop.open) pop.tab = Overlays.netTab } }
-    onTabChanged: if (open) { if (tab === 1) btSearch(); else btStop() }
+    property real tabFade: 1
+    NumberAnimation { id: tabSwap; target: pop; property: "tabFade"; from: 0.25; to: 1; duration: Motion.medium; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve }
+    onTabChanged: if (open) { tabSwap.restart(); if (tab === 1) btSearch(); else btStop() }
 
     // ── Bluetooth: buscar y emparejar ──
     // la búsqueda gasta batería y estorba al audio: 30 s, y se corta al cerrar el panel o al emparejar
@@ -166,6 +168,7 @@ PopoverCard {
     Column {
         width: parent.width
         visible: pop.tab === 0 && !pop.all
+        opacity: pop.tabFade
         spacing: Theme.space3
         NetPath {
             width: parent.width

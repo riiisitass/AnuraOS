@@ -10,12 +10,12 @@ Rectangle {
     // Calamares fija el ancho del lateral (≈190 px): todo se mide sobre width
     implicitWidth: 240
     implicitHeight: 820
-    color: "#16161E"
+    color: "#101620"
 
     readonly property color accent: "#3B82F6"
-    readonly property color text1: "#F2F2F5"
-    readonly property color text2: "#8E8E99"
-    readonly property color line: "#24FFFFFF"
+    readonly property color text1: "#F3F6FC"
+    readonly property color text2: "#9BA8BE"
+    readonly property color line: "#1AFFFFFF"
     readonly property int total: Math.max(1, steps.count)
     readonly property int cur: Math.max(0, ViewManager.currentStepIndex)
 
@@ -67,9 +67,9 @@ Rectangle {
             required property string display
             readonly property bool on: index === root.cur
             readonly property bool done: index < root.cur
-            width: steps.width; height: 36; radius: 9
-            color: on ? "#1AFFFFFF" : "transparent"
-            border.width: on ? 1 : 0; border.color: "#33FFFFFF"
+            width: steps.width; height: 40; radius: 10
+            color: on ? "#1F3B82F6" : "transparent"
+            border.width: on ? 1 : 0; border.color: "#1FFFFFFF"
             Rectangle {
                 x: 8; anchors.verticalCenter: parent.verticalCenter
                 width: 20; height: 20; radius: 10

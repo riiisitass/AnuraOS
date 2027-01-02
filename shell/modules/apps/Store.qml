@@ -278,12 +278,12 @@ AppWindow {
     property real reveal: 1
     NumberAnimation { id: reveal; target: win; property: "reveal"; from: 0; to: 1; duration: Motion.reveal }
     property bool _searched: false       // la primera visita de cada apertura busca a la vista; después, con el botón
-    // cambio de categoría: el contenido entra suave (opacidad + 10 px), como las secciones de Personalizar
+    // cambio de categoría: crossfade + slide corto 6px (220ms, curva estándar)
     onCatChanged: { if (cat === "actualizaciones" && !_searched && !Updates.updating) { _searched = true; Updates.check(true) } grid.positionViewAtBeginning(); catIn.restart() }
     ParallelAnimation {
         id: catIn
-        NumberAnimation { targets: [hero, secTitle, grid]; property: "opacity"; from: 0; to: 1; duration: Motion.ambient; easing.type: Motion.fastEasing }
-        NumberAnimation { target: gridShift; property: "y"; from: 10; to: 0; duration: Motion.ambient; easing.type: Motion.fastEasing }
+        NumberAnimation { targets: [hero, secTitle, grid]; property: "opacity"; from: 0; to: 1; duration: Motion.medium; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve }
+        NumberAnimation { target: gridShift; property: "y"; from: 6; to: 0; duration: Motion.medium; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve }
     }
 
     sidebar: Item {
@@ -296,7 +296,7 @@ AppWindow {
             y: target ? target.y : 0
             visible: target !== null; opacity: win.query.trim().length > 1 ? 0 : 1
             Behavior on opacity { NumberAnimation { duration: Motion.fast } }
-            Behavior on y { enabled: sidePill.settled && !Prefs.calm; SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: 0.25 } }
+            Behavior on y { enabled: sidePill.settled && !Motion.reduced; NumberAnimation { duration: Motion.fast; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
             Timer { running: win.visible; interval: Motion.release; onTriggered: sidePill.settled = true }
         }
         Column {
@@ -403,14 +403,15 @@ AppWindow {
     }
     component AppIcon: Rectangle {
         property var app
-        width: 52; height: 52; radius: 14
-        color: Theme.isDark ? Theme.pressTint : Theme.inkA(0.05)
-        // orden: ícono del tema → logo de Flathub en disco → logo de la web de Flathub → ícono genérico
-        readonly property bool themed: !!app && Quickshell.iconPath(app.icon, true) !== ""
+        width: 52; height: 52; radius: Theme.radiusControl + 2
+        readonly property string customIcon: app ? (IconIndex.override(app.icon) || IconIndex.override(app.id)) : ""
+        // orden: override squircle Anura → ícono del tema → logo de Flathub en disco → web Flathub → genérico
+        readonly property bool themed: customIcon !== "" || (!!app && Quickshell.iconPath(app.icon, true) !== "")
         readonly property string fid: app && !themed ? win.flathubId(app) : ""
         property int tries: win.localLogos ? 0 : 1
         onFidChanged: tries = win.localLogos ? 0 : 1
-        Icon { anchors.centerIn: parent; visible: logo.status !== Image.Ready; themeName: parent.app ? parent.app.icon : ""; size: Math.round(parent.width * 0.77); opacity: parent.themed || logo.status !== Image.Loading ? 1 : 0.35 }
+        color: customIcon !== "" ? "transparent" : (Theme.isDark ? Theme.pressTint : Theme.inkA(0.05))
+        Icon { anchors.centerIn: parent; visible: logo.status !== Image.Ready; themeName: parent.customIcon !== "" ? (parent.app.icon || parent.app.id) : (parent.app ? parent.app.icon : ""); size: parent.customIcon !== "" ? parent.width : Math.round(parent.width * 0.77); opacity: parent.themed || logo.status !== Image.Loading ? 1 : 0.35 }
         Image {
             id: logo
             anchors.centerIn: parent
@@ -432,8 +433,8 @@ AppWindow {
             width: parent.width
             spacing: Theme.space3
             Rectangle {
-                width: parent.width - filters.width - Theme.space3; height: 44; radius: 22
-                color: Theme.cardFill; border.width: 1; border.color: q.activeFocus ? Theme.accentPurple : Theme.innerBorder
+                width: parent.width - filters.width - Theme.space3; height: Theme.hitSize; radius: Theme.radiusControl
+                color: Theme.cardFill; border.width: q.activeFocus ? 2 : 1; border.color: q.activeFocus ? Theme.accent : Theme.border
                 Icon {
                     id: si; x: Theme.space4; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 16; color: Theme.textSecondary
                     // la lupa se mueve mientras busca
@@ -666,12 +667,34 @@ AppWindow {
             GlassButton { height: 40; themeIcon: "view-refresh-symbolic"; text: "Buscar de nuevo"; onClicked: Updates.check(true) }
             GlassButton { height: 40; primary: true; themeIcon: "folder-download-symbolic"; text: "Actualizar todo"; onClicked: Updates.updateAll() }
         }
+        // skeleton de carga mientras se lee lo instalado o se busca sin resultados previos
+        Grid {
+            id: loadGrid
+            visible: (!win.installedReady || (win.searching && win.shown.length === 0)) && !scene.here
+            y: secTitle.y + secTitle.height + Theme.space3
+            width: parent.width + Theme.space6
+            columns: grid.cols
+            Repeater {
+                model: grid.cols * 2
+                Item {
+                    width: grid.cellWidth; height: 152
+                    Rectangle {
+                        anchors.fill: parent; anchors.rightMargin: Theme.space6; anchors.bottomMargin: Theme.space6
+                        radius: Theme.radiusCard; color: Theme.cardFill
+                        Skeleton { x: Theme.space4; y: Theme.space4; width: 52; height: 52; radius: Theme.radiusControl + 2 }
+                        Skeleton { x: Theme.space4 + 64; y: Theme.space4 + 4; width: parent.width - 112; height: 16 }
+                        Skeleton { x: Theme.space4 + 64; y: Theme.space4 + 28; width: parent.width - 148; height: 12 }
+                        Skeleton { anchors { right: parent.right; rightMargin: Theme.space4; bottom: parent.bottom; bottomMargin: Theme.space3 } width: 112; height: Theme.hitSize; radius: Theme.radiusControl }
+                    }
+                }
+            }
+        }
         // grilla
         GridView {
             id: grid
             transform: Translate { id: gridShift }
             y: secTitle.y + secTitle.height + (scene.here || win.picking ? Theme.space6 : Theme.space3)
-            visible: !scene.here || scene.landed
+            visible: (!scene.here || scene.landed) && !loadGrid.visible
             // cada celda trae su separación a la derecha: con ese margen de más, la última tarjeta termina donde el banner
             width: parent.width + Theme.space6; height: parent.height - y
             // en pantallas chicas, menos columnas: con tres, los botones se encimaban con las etiquetas
@@ -758,7 +781,7 @@ AppWindow {
                     GlassButton {
                         id: mainBtn
                         anchors { right: parent.right; rightMargin: Theme.space4; bottom: parent.bottom; bottomMargin: Theme.space3 }
-                        width: 110; height: 36; radius: Theme.radiusXs + 2; onCard: true
+                        width: 112; height: Theme.hitSize; radius: Theme.radiusControl; onCard: true
                         enabled: win.installedReady; opacity: enabled ? 1 : 0
                         Behavior on opacity { NumberAnimation { duration: Motion.fast } }
                         accent: !parent.parent.isIn

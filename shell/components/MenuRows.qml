@@ -7,7 +7,7 @@ import "../theme"
 Item {
     id: root
     property var items: []
-    property int rowHeight: 36
+    property int rowHeight: Theme.hitSize
     property int current: -1
     signal chosen()
     implicitHeight: col.implicitHeight
@@ -41,8 +41,8 @@ Item {
         property bool glide: false      // recién aparecida va directo a su lugar
         onAtChanged: if (at) { glide = opacity > 0.1; y = at.y }
         width: root.width; height: root.rowHeight
-        radius: Theme.radiusSm
-        color: danger ? Qt.alpha(Theme.error, 0.16) : Theme.surfaceHighest
+        radius: Theme.radiusControl
+        color: danger ? Qt.alpha(Theme.danger, 0.16) : Theme.surfaceHighest
         opacity: at ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Motion.fast } }
         Behavior on color { ColorAnimation { duration: Motion.fast } }

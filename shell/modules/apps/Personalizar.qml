@@ -130,8 +130,8 @@ AppWindow {
     }
     ParallelAnimation {
         id: pageIn
-        NumberAnimation { target: pages; property: "opacity"; from: 0; to: 1; duration: Motion.ambient; easing.type: Motion.fastEasing }
-        NumberAnimation { target: pageShift; property: "y"; from: 10; to: 0; duration: Motion.ambient; easing.type: Motion.fastEasing }
+        NumberAnimation { target: pages; property: "opacity"; from: 0; to: 1; duration: Motion.medium; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve }
+        NumberAnimation { target: pageShift; property: "y"; from: 6; to: 0; duration: Motion.medium; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve }
     }
     // ── Buscador: cada ajuste con las palabras con que se lo suele buscar; al elegirlo se abre su
     // página y se baja hasta él ──
@@ -195,8 +195,8 @@ AppWindow {
     sidebar: [Rectangle {
         id: finder
         anchors { left: parent.left; right: parent.right; top: parent.top }
-        height: 34; radius: 17; color: Theme.surfaceHigh
-        border.width: 1; border.color: findIn.activeFocus ? Theme.accentPurple : Theme.innerBorder
+        height: Theme.hitSize; radius: Theme.radiusControl; color: Theme.surfaceHigh
+        border.width: findIn.activeFocus ? 2 : 1; border.color: findIn.activeFocus ? Theme.accent : Theme.border
         Icon { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; themeName: "system-search-symbolic"; size: 14; color: Theme.textSecondary }
         TextInput {
             id: findIn
@@ -209,14 +209,16 @@ AppWindow {
             activeFocusOnTab: true; Accessible.name: "Buscar un ajuste"
             Txt { anchors.fill: parent; visible: findIn.text === ""; text: "Buscar"; color: Theme.textSecondary }
         }
-        Item { id: findX; anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter } width: 24; height: 24; visible: win.query !== ""
-               Icon { anchors.centerIn: parent; name: "close"; size: 11 } MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.query = "" } }
+        Item { id: findX; anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter } width: 28; height: 28; visible: win.query !== ""
+               Icon { anchors.centerIn: parent; name: "close"; size: 11 }
+               MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: win.query = "" }
+               KeyArea { name: "Borrar la búsqueda"; radius: 14; onActivated: win.query = "" } }
     }, Flickable {
         id: sideFlick
         // cuando el menú no cabe, se reserva una franja abajo para «Más opciones»:
         // el botón nunca tapa una sección
         readonly property bool overflows: win.query === "" && sideCol.height + 40 > parent.height - 42
-        anchors { fill: parent; topMargin: 34 + Theme.space2; bottomMargin: overflows ? 34 : 0 }
+        anchors { fill: parent; topMargin: Theme.hitSize + Theme.space2; bottomMargin: overflows ? 34 : 0 }
         contentHeight: win.query !== "" ? findCol.height + 40 : sideCol.height + 40
         clip: true
         boundsBehavior: Flickable.StopAtBounds
@@ -233,16 +235,13 @@ AppWindow {
             if (bottom > sideFlick.contentY + sideFlick.height)
                 sideFlick.contentY = Math.min(sideFlick.contentHeight - sideFlick.height, bottom - sideFlick.height)
         })
-        width: parent.width; height: 36
+        width: parent.width; height: Theme.hitSize
         y: target ? target.y : 0
         visible: target !== null && win.query === ""
-        radius: height / 2
-        // píldora pastel-tonal de la sección elegida (sin degradado)
+        radius: Theme.radiusControl
         color: Theme.tonalContainer
-        // al abrir directo en una sección la píldora aparece ya en su lugar (sin viajar desde arriba);
-        // el resorte solo se activa cuando la ventana lleva un momento abierta
         property bool settled: false
-        Behavior on y { enabled: navSlider.settled; SpringAnimation { mass: Motion.springMass; spring: Motion.snappySpring; damping: Motion.snappyDamping; epsilon: 0.25 } }
+        Behavior on y { enabled: navSlider.settled && !Motion.reduced; NumberAnimation { duration: Motion.fast; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
         Timer { id: navSettle; interval: 220; onTriggered: navSlider.settled = true }
         Connections {
             target: win
@@ -281,10 +280,10 @@ AppWindow {
             model: win.groups
             Item {
                 required property var modelData
-                width: parent.width; height: 36
+                width: parent.width; height: Theme.hitSize
                 Rectangle {
                     anchors.fill: parent
-                    radius: Theme.radiusXs + 2
+                    radius: Theme.radiusControl
                     readonly property bool on: win.group.t === modelData.t
                     color: on ? "transparent" : ma.containsMouse ? Theme.hoverTint : "transparent"
                     Behavior on color { ColorAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }

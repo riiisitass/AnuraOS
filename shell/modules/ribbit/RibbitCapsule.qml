@@ -34,10 +34,12 @@ OverlayWindow {
         width: Math.min(620, win.width - Theme.space6 * 2)
         height: 60
         anchors.horizontalCenter: parent.horizontalCenter
-        y: win.height - win.bottomZone - height - Theme.space4 + (win.shown ? 0 : 16)
+        y: win.height - win.bottomZone - height - Theme.space4 + (win.shown ? 0 : 8)
+        scale: win.shown ? 1 : 0.98
         opacity: win.shown ? 1 : 0
-        Behavior on y { SpringAnimation { mass: Motion.springMass; spring: Motion.qtSpring; damping: Motion.qtDamping; epsilon: 0.1 } }
-        Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+        Behavior on y { NumberAnimation { duration: Motion.flyout; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
+        Behavior on scale { NumberAnimation { duration: Motion.flyout; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
+        Behavior on opacity { NumberAnimation { duration: Motion.flyout; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
 
         // si ya hay una conversación, una píldora encima la retoma en el panel
         Rectangle {

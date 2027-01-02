@@ -108,43 +108,38 @@ FloatingWindow {
     GlassPanel {
         anchors.fill: parent
         elevated: true
-        radius: Theme.radiusXl
-        // dos planos tonales: la base es el cristal translúcido del lateral; el contenido lleva encima
-        // un plano más denso (contentPlane). El salto de tono los divide: sin línea entre ambos.
-        // Sin blur de ventana, vidrio casi opaco para que se lea.
+        radius: Theme.radiusWindow
         tint: Prefs.blurWindows ? Theme.windowSidebar : Qt.alpha(Theme.glassBase, 0.96)
         borderColor: Theme.glassOuterBorder
 
-        // plano de contenido: a la derecha del lateral, de arriba abajo (incluye la barra de título)
         Rectangle {
             id: contentPlane
             x: sideBg.visible ? sideBg.width : 0
             width: parent.width - x
             height: parent.height
-            topLeftRadius: sideBg.visible ? 0 : Theme.radiusXl
-            bottomLeftRadius: sideBg.visible ? 0 : Theme.radiusXl
-            topRightRadius: Theme.radiusXl
-            bottomRightRadius: Theme.radiusXl
+            topLeftRadius: sideBg.visible ? 0 : Theme.radiusWindow
+            bottomLeftRadius: sideBg.visible ? 0 : Theme.radiusWindow
+            topRightRadius: Theme.radiusWindow
+            bottomRightRadius: Theme.radiusWindow
             color: Prefs.blurWindows ? Theme.windowContent : "transparent"
             Behavior on color { ColorAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
         }
 
-        // «Más contraste»: el marco va encima, porque el contenido tapaba el del vidrio
-        Rectangle { visible: Theme.highContrast; z: 1; anchors.fill: parent; radius: Theme.radiusXl; color: "transparent"; border.width: 1; border.color: Theme.glassOuterBorder }
+        Rectangle { visible: Theme.highContrast; z: 1; anchors.fill: parent; radius: Theme.radiusWindow; color: "transparent"; border.width: 1; border.color: Theme.glassOuterBorder }
 
-        // barra de título
+        // barra de título unificada (44px, título centrado Inter 13 SemiBold, botones 28px)
         Item {
             id: titleBar
-            width: parent.width; height: 56
-            Txt { anchors.centerIn: parent; width: implicitWidth; text: win.heading; font.pixelSize: Theme.bodySize + 4; font.weight: Font.DemiBold }
+            width: parent.width; height: Theme.titlebarHeight
+            Txt { anchors.centerIn: parent; width: implicitWidth; text: win.heading; font.pixelSize: Theme.titlebarTextSize; font.weight: Font.DemiBold }
             Row {
                 id: winBtns
                 readonly property bool onRight: Prefs.windowButtons === "derecha"
                 anchors {
                     right: onRight ? parent.right : undefined
                     left: onRight ? undefined : parent.left
-                    rightMargin: Theme.space4
-                    leftMargin: Theme.space4
+                    rightMargin: Theme.space3
+                    leftMargin: Theme.space3
                     verticalCenter: parent.verticalCenter
                 }
                 spacing: Theme.space2
@@ -162,27 +157,26 @@ FloatingWindow {
                         ]
                     Rectangle {
                         required property var modelData
-                        width: 28; height: 28; radius: 14
-                        // − □ × circulares sin borde: plano tonal; cerrar se tiñe de rojo al pasar
+                        width: Theme.windowButtonSize; height: Theme.windowButtonSize; radius: width / 2
                         color: modelData.danger && btnMa.containsMouse
-                            ? Qt.alpha(Theme.error, 0.18)
+                            ? Qt.alpha(Theme.danger, 0.22)
                             : (btnMa.containsMouse ? Theme.surfaceHighest : Theme.surfaceHigh)
                         Behavior on color { ColorAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
                         Icon {
                             anchors.centerIn: parent
                             themeName: parent.modelData.i
                             size: 13
-                            color: parent.modelData.danger && btnMa.containsMouse ? Theme.error : Theme.textPrimary
+                            color: parent.modelData.danger && btnMa.containsMouse ? Theme.danger : Theme.textPrimary
                         }
                         MouseArea {
                             id: btnMa
                             anchors.fill: parent
+                            anchors.margins: -6
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: go()
                             function go() {
-                                if (parent.modelData.act === "max") Hyprland.dispatch("hl.dsp.window.fullscreen({ mode = 'maximized', window = 'title:^(" + win.heading + ")$' })")     // esta ventana, no la que tenga el foco
-                                // minimizar la esconde como a cualquier otra: sigue en el dock y vuelve con un clic
+                                if (parent.modelData.act === "max") Hyprland.dispatch("hl.dsp.window.fullscreen({ mode = 'maximized', window = 'title:^(" + win.heading + ")$' })")
                                 else if (parent.modelData.act === "min") Hyprland.dispatch("hl.dsp.window.move({ workspace = 'special:minimizadas', follow = false, window = 'title:^(" + win.heading + ")$' })")
                                 else win.visible = false
                             }

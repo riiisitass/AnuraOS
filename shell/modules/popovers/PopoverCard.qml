@@ -29,16 +29,17 @@ OverlayWindow {
         width: pop.cardWidth
         height: column.implicitHeight + Theme.space4 * 2
         // cuando cambia el contenido (lista de redes, dispositivos) crece suave en vez de saltar
-        Behavior on height { enabled: pop.shown; NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
+        Behavior on height { enabled: pop.shown; NumberAnimation { duration: Motion.medium; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
         x: pop.centered ? (pop.width - width) / 2 : pop.width - width - Theme.barMargin
-        y: Theme.barMargin + Theme.barHeight + Theme.space2
+        y: Theme.barMargin + Theme.barHeight + Theme.space2 + (pop.shown ? 0 : -6)
 
         opacity: pop.shown ? 1 : 0
         transformOrigin: pop.centered ? Item.Top : Item.TopRight
-        property real s: pop.shown ? 1 : 0.94
+        property real s: pop.shown ? 1 : 0.98
         scale: s
-        Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
-        Behavior on s { SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: Motion.qtEpsilon } }
+        Behavior on opacity { NumberAnimation { duration: Motion.flyout; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
+        Behavior on s { NumberAnimation { duration: Motion.flyout; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
+        Behavior on y { NumberAnimation { duration: Motion.flyout; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
 
         Loader { anchors.fill: parent; sourceComponent: pop.backdrop }
 

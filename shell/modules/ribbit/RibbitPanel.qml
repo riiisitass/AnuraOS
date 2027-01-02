@@ -51,10 +51,12 @@ OverlayWindow {
         width: 380
         y: win.topZone + Theme.space2
         height: win.height - y - win.bottomZone - Theme.space2
-        x: win.width - width - Theme.barMargin + (win.shown ? 0 : width / 3)
+        x: win.width - width - Theme.barMargin + (win.shown ? 0 : 16)
+        scale: win.shown ? 1 : 0.98
         opacity: win.shown ? 1 : 0
-        Behavior on x { SpringAnimation { mass: Motion.springMass; spring: Motion.fluidSpring; damping: Motion.fluidDamping; epsilon: 0.25 } }
-        Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+        Behavior on x { NumberAnimation { duration: Motion.medium; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
+        Behavior on scale { NumberAnimation { duration: Motion.medium; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
+        Behavior on opacity { NumberAnimation { duration: Motion.medium; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.stdCurve } }
 
         // ── Encabezado ──
         Item {

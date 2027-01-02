@@ -9,19 +9,20 @@
 
 hl.config({
     decoration = {
-        -- Hyprland usa un solo blur global; size 10 × 3 pasadas: esmerilado cremoso y limpio, sin
-        -- sobresaturar ni agrisar el modo claro
+        -- Equivalente perceptual a backdrop-filter: blur(24px) saturate(140%)
         blur = {
             enabled = true,
-            size = 10,
+            size = 12,
             passes = 3,
-            vibrancy = 0.45,
-            vibrancy_darkness = 0.08,
-            noise = 0.010,
-            contrast = 1.02,
+            vibrancy = 0.40,
+            vibrancy_darkness = 0.06,
+            noise = 0.008,
+            contrast = 1.03,
             brightness = 1.00,
             new_optimizations = true,
             xray = false,
+            popups = true,
+            popups_ignorealpha = 0.05,
         },
     },
 })
