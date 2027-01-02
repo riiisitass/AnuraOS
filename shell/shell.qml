@@ -246,6 +246,7 @@ ShellRoot {
     readonly property var avisos: Avisos
     // Modo Juego automático con juegos en pantalla completa
     readonly property var gameWatch: GameWatch
+    readonly property var archivosAvisos: ArchivosAvisos
     // aviso de actualizaciones pendientes
     readonly property var updateWatch: UpdateWatch
     readonly property var monitorWatch: Monitors
