@@ -1,257 +1,231 @@
-// AnuraOS v2 (Tonal Translúcido): paso «Tus apps» del instalador. Tarjetas para elegir navegador, oficina, juegos, chat, creación y
-// emuladores (todo de Flathub) y si se instalan durante la instalación o al primer inicio.
-// Lo elegido va a Global Storage: anuraApps (ids separados por espacio), anuraAppNames (nombres separados
-// por «;») y anuraAppsWhen (now | later | none). Lo lee el job anuraapps (/usr/lib/calamares/modules/anuraapps).
-// Colores: paleta oficial de AnuraOS.
+// AnuraOS: paso «Tus apps» del instalador. Pestañas por tema, apps de Flathub para sumar desde el primer día
+// y un interruptor para bajarlas durante la instalación o en la primera sesión.
+// Deja en Global Storage lo que lee el job anuraapps (/usr/lib/calamares/modules/anuraapps):
+//   anuraApps (ids separados por espacios), anuraAppNames (nombres separados por «;»), anuraAppsWhen (now | later | none)
 import io.calamares.core 1.0
 
 import QtQuick 2.15
 
 Rectangle {
-    id: page
-    color: "#1C1C26"
+    id: root
+    color: pal.fondo
 
-    // ----------------------------------------------------------- catálogo
-    // single: solo se puede elegir una (o ninguna) en la sección; fixed: ya viene en AnuraOS
-    readonly property var sections: [
-        { t: "Navegador", h: "LibreWolf ya viene incluido. Agrega otro si lo prefieres.", single: false, apps: [
-            { id: "io.gitlab.librewolf-community", n: "LibreWolf", d: "Ya incluido", fixed: true },
-            { id: "com.google.Chrome", n: "Google Chrome", d: "El de Google" },
-            { id: "org.mozilla.firefox", n: "Firefox", d: "El clásico de Mozilla" },
-            { id: "com.brave.Browser", n: "Brave", d: "Bloquea anuncios" },
-            { id: "com.vivaldi.Vivaldi", n: "Vivaldi", d: "Muy personalizable" },
-            { id: "org.chromium.Chromium", n: "Chromium", d: "Chrome sin Google" } ] },
-        { t: "Oficina", h: "Documentos, hojas de cálculo y presentaciones (abren archivos de Office).", single: true, apps: [
-            { id: "org.libreoffice.LibreOffice", n: "LibreOffice", d: "La suite libre más completa" },
-            { id: "org.onlyoffice.desktopeditors", n: "OnlyOffice", d: "Se ve como Microsoft Office" } ] },
-        { t: "Juegos", h: "Steam, Heroic y Lutris ya vienen incluidos. Suma otros lanzadores.", single: false, apps: [
-            { id: "com.valvesoftware.Steam", n: "Steam", d: "Ya incluido", fixed: true },
-            { id: "com.heroicgameslauncher.hgl", n: "Heroic", d: "Ya incluido", fixed: true },
-            { id: "net.lutris.Lutris", n: "Lutris", d: "Ya incluido", fixed: true },
-            { id: "net.davidotek.pupgui2", n: "ProtonUp-Qt", d: "Más versiones de Proton" },
-            { id: "org.prismlauncher.PrismLauncher", n: "Prism Launcher", d: "Minecraft (Java)" } ] },
-        { t: "Chat y música", h: "Habla con tus amigos y escucha música.", single: false, apps: [
-            { id: "com.discordapp.Discord", n: "Discord", d: "Chat con tus amigos" },
-            { id: "org.telegram.desktop", n: "Telegram", d: "Mensajería" },
-            { id: "com.spotify.Client", n: "Spotify", d: "Música" },
-            { id: "us.zoom.Zoom", n: "Zoom", d: "Videollamadas" } ] },
-        { t: "Crear", h: "Graba, edita fotos y videos.", single: false, apps: [
-            { id: "com.obsproject.Studio", n: "OBS Studio", d: "Graba y transmite" },
-            { id: "org.gimp.GIMP", n: "GIMP", d: "Edita fotos" },
-            { id: "org.kde.kdenlive", n: "Kdenlive", d: "Edita videos" },
-            { id: "org.videolan.VLC", n: "VLC", d: "Reproduce cualquier video" } ] },
-        { t: "Emuladores", h: "Juega tus juegos de consola. Los juegos (ROMs) y BIOS no vienen incluidos.", single: false, apps: [
-            { id: "org.DolphinEmu.dolphin-emu", n: "Dolphin", d: "Wii y GameCube" },
-            { id: "net.pcsx2.PCSX2", n: "PCSX2", d: "PlayStation 2" },
-            { id: "org.duckstation.DuckStation", n: "DuckStation", d: "PlayStation 1" },
-            { id: "org.ppsspp.PPSSPP", n: "PPSSPP", d: "PSP" },
-            { id: "net.kuribo64.melonDS", n: "melonDS", d: "Nintendo DS" },
-            { id: "org.libretro.RetroArch", n: "RetroArch", d: "Todas las retro" } ] }
+    QtObject {
+        id: pal
+        readonly property color fondo: "#1C1C26"
+        readonly property color tarjeta: "#24242F"
+        readonly property color tarjetaAlta: "#2E2E3A"
+        readonly property color linea: "#3A3A48"
+        readonly property color texto: "#F2F2F5"
+        readonly property color tenue: "#A0A0AB"
+        readonly property color apagado: "#6B6B78"
+        readonly property color acento: "#3B82F6"
+        readonly property color acentoSuave: "#93C5FD"
+        readonly property color acentoFondo: "#1E3256"
+    }
+
+    // ── catálogo ──
+    // incluida: viene en AnuraOS y solo se muestra; unica: en ese tema se elige una como máximo
+    readonly property var temas: [
+        { clave: "web", titulo: "Internet", nota: "LibreWolf viene de serie. Puedes sumar otro navegador.", unica: false, apps: [
+            { id: "io.gitlab.librewolf-community", nombre: "LibreWolf", info: "De serie en AnuraOS", incluida: true },
+            { id: "org.mozilla.firefox", nombre: "Firefox", info: "Navegador de Mozilla" },
+            { id: "com.google.Chrome", nombre: "Google Chrome", info: "Sincroniza con tu cuenta de Google" },
+            { id: "com.brave.Browser", nombre: "Brave", info: "Con bloqueo de publicidad" },
+            { id: "com.vivaldi.Vivaldi", nombre: "Vivaldi", info: "Pestañas y paneles a tu gusto" },
+            { id: "org.chromium.Chromium", nombre: "Chromium", info: "Base libre de Chrome" } ] },
+        { clave: "oficina", titulo: "Oficina", nota: "Para documentos, planillas y presentaciones. Abren archivos de Word, Excel y PowerPoint.", unica: true, apps: [
+            { id: "org.libreoffice.LibreOffice", nombre: "LibreOffice", info: "Procesador, planillas y más" },
+            { id: "org.onlyoffice.desktopeditors", nombre: "ONLYOFFICE", info: "Diseño parecido a Office" } ] },
+        { clave: "juegos", titulo: "Juegos", nota: "Steam, Heroic y Lutris vienen de serie.", unica: false, apps: [
+            { id: "com.valvesoftware.Steam", nombre: "Steam", info: "De serie en AnuraOS", incluida: true },
+            { id: "com.heroicgameslauncher.hgl", nombre: "Heroic", info: "De serie en AnuraOS", incluida: true },
+            { id: "net.lutris.Lutris", nombre: "Lutris", info: "De serie en AnuraOS", incluida: true },
+            { id: "org.prismlauncher.PrismLauncher", nombre: "Prism Launcher", info: "Minecraft edición Java" },
+            { id: "net.davidotek.pupgui2", nombre: "ProtonUp-Qt", info: "Gestiona versiones de Proton" } ] },
+        { clave: "social", titulo: "Comunicación", nota: "Mensajes, llamadas y música.", unica: false, apps: [
+            { id: "com.discordapp.Discord", nombre: "Discord", info: "Servidores y voz" },
+            { id: "org.telegram.desktop", nombre: "Telegram", info: "Mensajes en la nube" },
+            { id: "us.zoom.Zoom", nombre: "Zoom", info: "Reuniones en video" },
+            { id: "com.spotify.Client", nombre: "Spotify", info: "Música y podcasts" } ] },
+        { clave: "crear", titulo: "Creatividad", nota: "Graba tu pantalla, retoca imágenes y monta videos.", unica: false, apps: [
+            { id: "com.obsproject.Studio", nombre: "OBS Studio", info: "Grabación y streaming" },
+            { id: "org.gimp.GIMP", nombre: "GIMP", info: "Retoque de imágenes" },
+            { id: "org.kde.kdenlive", nombre: "Kdenlive", info: "Montaje de video" },
+            { id: "org.videolan.VLC", nombre: "VLC", info: "Reproductor multimedia" } ] },
+        { clave: "retro", titulo: "Consolas", nota: "Emuladores. Los juegos y las BIOS los pones tú: no vienen incluidos.", unica: false, apps: [
+            { id: "org.libretro.RetroArch", nombre: "RetroArch", info: "Muchas consolas en uno" },
+            { id: "org.duckstation.DuckStation", nombre: "DuckStation", info: "PlayStation" },
+            { id: "net.pcsx2.PCSX2", nombre: "PCSX2", info: "PlayStation 2" },
+            { id: "org.ppsspp.PPSSPP", nombre: "PPSSPP", info: "PlayStation Portable" },
+            { id: "org.DolphinEmu.dolphin-emu", nombre: "Dolphin", info: "GameCube y Wii" },
+            { id: "net.kuribo64.melonDS", nombre: "melonDS", info: "Nintendo DS" } ] }
     ]
 
-    property var chosen: ({})          // id -> true
-    readonly property var picked: {
-        const out = [];
-        for (const s of sections) for (const a of s.apps) if (!a.fixed && chosen[a.id]) out.push(a);
-        return out;
+    property int temaActual: 0
+    property var marcadas: ({})                       // id -> true
+    readonly property var elegidas: {
+        const lista = [];
+        temas.forEach(t => t.apps.forEach(a => { if (!a.incluida && marcadas[a.id]) lista.push(a); }));
+        return lista;
     }
-    function toggle(sec, app) {
-        if (app.fixed) return;
-        const c = Object.assign({}, chosen);
-        if (sec.single && !c[app.id]) for (const a of sec.apps) delete c[a.id];
-        if (c[app.id]) delete c[app.id]; else c[app.id] = true;
-        chosen = c;
+    function cuantasEn(tema) { return tema.apps.filter(a => !a.incluida && marcadas[a.id]).length; }
+    function alternar(tema, app) {
+        if (app.incluida) return;
+        const m = Object.assign({}, marcadas);
+        const estaba = !!m[app.id];
+        if (tema.unica) tema.apps.forEach(a => delete m[a.id]);
+        if (estaba) delete m[app.id]; else m[app.id] = true;
+        marcadas = m;
     }
 
-    // internet: se comprueba cada pocos segundos (por si se conectan ahora) contra Flathub, de donde se descargan.
-    // Asíncrono y con tiempo máximo, para no congelar la ventana con internet lento. No se envía ningún dato.
-    property bool online: false
-    property string when: "later"
-    // un corte pasajero no cambia lo elegido: al volver internet se recupera
-    property bool dropped: false
-    onOnlineChanged: if (!online && when === "now") { dropped = true; when = "later"; }
-    property var probeXhr: null
-    function probe() {
-        if (probeXhr) return;
+    // ── conexión: se mira cada 6 s si Flathub responde (sin enviar datos; con tope de 5 s para no trabar) ──
+    property bool conInternet: false
+    property bool ahora: false                         // true: bajar durante la instalación
+    property bool elegidoAMano: false
+    property bool perdioConexion: false
+    property var consulta: null
+    function revisarConexion() {
+        if (consulta) return;
         const x = new XMLHttpRequest();
-        probeXhr = x;
-        x.onreadystatechange = function () {
-            if (x.readyState !== XMLHttpRequest.DONE || page.probeXhr !== x) return;
-            page.probeXhr = null;
-            probeLimit.stop();
-            const was = page.online;
-            page.online = x.status > 0 && x.status < 500;
-            if (page.online && !was && (page.dropped || !page.whenTouched)) { page.dropped = false; page.when = "now"; }
+        consulta = x;
+        x.onreadystatechange = () => {
+            if (x.readyState !== XMLHttpRequest.DONE || consulta !== x) return;
+            consulta = null;
+            tope.stop();
+            marcarConexion(x.status > 0 && x.status < 500);
         };
         x.open("HEAD", "https://dl.flathub.org/repo/summary.idx");
         x.send();
-        probeLimit.restart();
+        tope.restart();
     }
-    property bool whenTouched: false
+    function marcarConexion(hay) {
+        const antes = conInternet;
+        conInternet = hay;
+        if (!hay && ahora) { ahora = false; perdioConexion = true; }
+        // al volver internet se recupera lo que estaba; al encontrarlo la primera vez se propone «durante»
+        else if (hay && !antes && (perdioConexion || !elegidoAMano)) { perdioConexion = false; ahora = true; }
+    }
     Timer {
-        id: probeLimit
+        id: tope
         interval: 5000
-        onTriggered: {
-            const x = page.probeXhr;
-            page.probeXhr = null;
-            page.online = false;
-            if (x) x.abort();
+        onTriggered: { const x = root.consulta; root.consulta = null; if (x) x.abort(); root.marcarConexion(false); }
+    }
+    Timer { interval: 6000; repeat: true; triggeredOnStart: true; running: root.visible; onTriggered: root.revisarConexion() }
+
+    function guardar() {
+        Global.insert("anuraApps", elegidas.map(a => a.id).join(" "));
+        Global.insert("anuraAppNames", elegidas.map(a => a.nombre).join(";"));
+        Global.insert("anuraAppsWhen", elegidas.length === 0 ? "none" : (ahora ? "now" : "later"));
+    }
+    onElegidasChanged: guardar()
+    onAhoraChanged: guardar()
+    Component.onCompleted: guardar()
+
+    // ── encabezado ──
+    Column {
+        id: cabeza
+        x: 36; y: 28
+        width: root.width - 72
+        spacing: 6
+        Text { text: "Tus apps"; color: pal.texto; font.pixelSize: 28; font.bold: true }
+        Text {
+            width: parent.width
+            text: "Marca las que quieras tener al empezar. Son gratuitas y puedes quitarlas o sumar otras en Anura Store cuando quieras."
+            color: pal.tenue; font.pixelSize: 14; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
         }
     }
-    Timer {
-        interval: 6000; repeat: true; triggeredOnStart: true; running: page.visible
-        onTriggered: page.probe()
+
+    // ── pestañas de temas ──
+    Flow {
+        id: pestanas
+        anchors { left: cabeza.left; right: cabeza.right; top: cabeza.bottom; topMargin: 20 }
+        spacing: 8
+        Repeater {
+            model: root.temas
+            Rectangle {
+                id: pes
+                required property var modelData
+                required property int index
+                readonly property bool activa: root.temaActual === index
+                readonly property int marcas: root.cuantasEn(modelData)
+                width: pesFila.implicitWidth + 28; height: 36; radius: 18
+                color: activa ? pal.acento : pesArea.containsMouse ? pal.tarjetaAlta : pal.tarjeta
+                Row {
+                    id: pesFila
+                    anchors.centerIn: parent
+                    spacing: 8
+                    Text { anchors.verticalCenter: parent.verticalCenter; text: pes.modelData.titulo; font.pixelSize: 14; font.bold: true
+                           color: pes.activa ? "white" : pal.texto }
+                    Rectangle {
+                        visible: pes.marcas > 0
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 20; height: 20; radius: 10
+                        color: pes.activa ? "white" : pal.acento
+                        Text { anchors.centerIn: parent; text: pes.marcas; font.pixelSize: 11; font.bold: true
+                               color: pes.activa ? pal.acento : "white" }
+                    }
+                }
+                MouseArea { id: pesArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: root.temaActual = pes.index }
+            }
+        }
     }
 
-    function save() {
-        Global.insert("anuraApps", picked.map(a => a.id).join(" "));
-        Global.insert("anuraAppNames", picked.map(a => a.n).join(";"));
-        Global.insert("anuraAppsWhen", picked.length ? when : "none");
-    }
-    onPickedChanged: save()
-    onWhenChanged: save()
-    Component.onCompleted: save()
-
-    // --------------------------------------------------------------- vista
+    // ── apps del tema elegido ──
     Flickable {
-        id: flick
-        anchors.fill: parent
-        anchors.bottomMargin: 64
-        contentHeight: col.height + 48
+        id: zona
+        anchors { left: cabeza.left; right: cabeza.right; top: pestanas.bottom; topMargin: 18; bottom: pie.top; bottomMargin: 12 }
+        contentHeight: contenido.height
         clip: true
         boundsBehavior: Flickable.StopAtBounds
-
         Column {
-            id: col
-            x: 36; y: 28
-            width: flick.width - 72
-            spacing: 24
-
-            // encabezado
-            Column {
-                width: col.width
-                spacing: 8
-                Text {
-                    width: col.width
-                    text: "Tus apps"
-                    color: "#F2F2F5"; font.pixelSize: 28; font.bold: true
-                    elide: Text.ElideRight; verticalAlignment: Text.AlignVCenter
-                }
-                Text {
-                    width: col.width
-                    text: "Elige lo que quieres tener listo desde el primer día. Todo es gratis y puedes cambiarlo después en Anura Store."
-                    color: "#A0A0AB"; font.pixelSize: 14
-                    wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight
-                }
+            id: contenido
+            width: zona.width
+            spacing: 14
+            readonly property var tema: root.temas[root.temaActual]
+            Text {
+                width: parent.width
+                text: contenido.tema.nota + (contenido.tema.unica ? " Elige una." : "")
+                color: pal.tenue; font.pixelSize: 13; wrapMode: Text.WordWrap
             }
-
-            // ¿cuándo?
-            Row {
+            Flow {
+                id: apps
+                width: parent.width
                 spacing: 12
+                readonly property int porFila: Math.max(2, Math.floor((width + 12) / 250))
+                readonly property real ancho: (width - 12 * (porFila - 1)) / porFila
                 Repeater {
-                    model: [
-                        { v: "now", t: "Durante la instalación", h: page.online ? "Todo queda listo al terminar. Puede tardar varios minutos según tu internet." : "Necesita internet: conéctate para activarlo." },
-                        { v: "later", t: "Al primer inicio", h: "La instalación es más rápida y se descargan al entrar." }
-                    ]
+                    model: contenido.tema.apps
                     Rectangle {
-                        id: wc
+                        id: app
                         required property var modelData
-                        readonly property bool on: page.when === modelData.v
-                        readonly property bool ok: modelData.v !== "now" || page.online
-                        width: (col.width - 12) / 2; height: 80; radius: 16
-                        color: on ? "#33333F" : "#24242F"
-                        border.width: on ? 2 : 0
-                        border.color: on ? "#3B82F6" : "#33333F"
-                        opacity: ok ? 1 : 0.45
+                        readonly property bool marcada: !!modelData.incluida || !!root.marcadas[modelData.id]
+                        width: apps.ancho; height: 64; radius: 14
+                        color: marcada && !modelData.incluida ? pal.acentoFondo : appArea.containsMouse && !modelData.incluida ? pal.tarjetaAlta : pal.tarjeta
+                        border.width: 1
+                        border.color: marcada && !modelData.incluida ? pal.acento : pal.linea
+                        opacity: modelData.incluida ? 0.7 : 1
+                        // casilla a la izquierda
                         Rectangle {
+                            id: casilla
                             x: 16; anchors.verticalCenter: parent.verticalCenter
-                            width: 24; height: 24; radius: 12
-                            color: "transparent"; border.width: 2; border.color: wc.on ? "#3B82F6" : "#6B6B78"
-                            Rectangle { anchors.centerIn: parent; width: 12; height: 12; radius: 6; color: "#3B82F6"; visible: wc.on }
+                            width: 22; height: 22; radius: 6
+                            color: app.marcada ? (app.modelData.incluida ? pal.apagado : pal.acento) : "transparent"
+                            border.width: app.marcada ? 0 : 2; border.color: pal.apagado
+                            Text { anchors.centerIn: parent; visible: app.marcada; text: "✓"; color: "white"; font.pixelSize: 14; font.bold: true }
                         }
                         Column {
-                            x: 52; anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width - 68; spacing: 4
-                            Text { width: parent.width; text: wc.modelData.t; color: "#F2F2F5"; font.pixelSize: 15; font.bold: true; elide: Text.ElideRight; verticalAlignment: Text.AlignVCenter }
-                            Text { width: parent.width; text: wc.modelData.h; color: "#A0A0AB"; font.pixelSize: 12; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
+                            anchors { left: casilla.right; leftMargin: 14; right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
+                            spacing: 3
+                            Text { width: parent.width; text: app.modelData.nombre; color: pal.texto; font.pixelSize: 14; font.bold: true; elide: Text.ElideRight }
+                            Text { width: parent.width; text: app.modelData.info; color: pal.tenue; font.pixelSize: 12; elide: Text.ElideRight }
                         }
                         MouseArea {
-                            anchors.fill: parent; enabled: wc.ok; cursorShape: Qt.PointingHandCursor
-                            onClicked: { page.whenTouched = true; page.dropped = false; page.when = wc.modelData.v; }
-                        }
-                    }
-                }
-            }
-
-            // secciones
-            Repeater {
-                model: page.sections
-                Column {
-                    id: sec
-                    required property var modelData
-                    width: col.width
-                    spacing: 12
-                    Column {
-                        width: col.width
-                        spacing: 4
-                        Row {
-                            spacing: 8
-                            Text { text: sec.modelData.t; color: "#F2F2F5"; font.pixelSize: 18; font.bold: true; elide: Text.ElideRight; verticalAlignment: Text.AlignVCenter }
-                            Rectangle {
-                                visible: sec.modelData.single
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: oneT.implicitWidth + 16; height: 20; radius: 10; color: "#33333F"
-                                Text { id: oneT; anchors.centerIn: parent; text: "elige una"; color: "#93C5FD"; font.pixelSize: 11; font.bold: true; verticalAlignment: Text.AlignVCenter }
-                            }
-                        }
-                        Text { width: col.width; text: sec.modelData.h; color: "#A0A0AB"; font.pixelSize: 12; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
-                    }
-                    Grid {
-                        id: grid
-                        columns: Math.max(2, Math.floor((col.width + 12) / 240))
-                        spacing: 12
-                        Repeater {
-                            model: sec.modelData.apps
-                            Rectangle {
-                                id: card
-                                required property var modelData
-                                readonly property bool on: modelData.fixed || !!page.chosen[modelData.id]
-                                width: (col.width - 12 * (grid.columns - 1)) / grid.columns
-                                height: 72; radius: 16
-                                color: on ? "#33333F" : cArea.containsMouse ? "#33333F" : "#24242F"
-                                border.width: on ? 2 : 0
-                                border.color: on ? (modelData.fixed ? "#6B6B78" : "#3B82F6") : "#33333F"
-                                // inicial de la app (sin íconos de terceros dentro del instalador)
-                                Rectangle {
-                                    x: 12; anchors.verticalCenter: parent.verticalCenter
-                                    width: 44; height: 44; radius: 12
-                                    color: card.on && !card.modelData.fixed ? "#1E3256" : "#1C1C26"
-                                    Text { anchors.centerIn: parent; text: card.modelData.n.charAt(0); color: "#93C5FD"; font.pixelSize: 20; font.bold: true; verticalAlignment: Text.AlignVCenter }
-                                }
-                                Column {
-                                    x: 68; anchors.verticalCenter: parent.verticalCenter
-                                    width: parent.width - 68 - 40
-                                    spacing: 2
-                                    Text { width: parent.width; text: card.modelData.n; color: "#F2F2F5"; font.pixelSize: 14; font.bold: true; elide: Text.ElideRight; verticalAlignment: Text.AlignVCenter }
-                                    Text { width: parent.width; text: card.modelData.d; color: "#A0A0AB"; font.pixelSize: 11; elide: Text.ElideRight; verticalAlignment: Text.AlignVCenter }
-                                }
-                                // marca: círculo lleno = elegida
-                                Rectangle {
-                                    anchors.right: parent.right; anchors.rightMargin: 12
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: 22; height: 22; radius: 11
-                                    color: card.on ? (card.modelData.fixed ? "#6B6B78" : "#3B82F6") : "transparent"
-                                    border.width: card.on ? 0 : 2; border.color: "#6B6B78"
-                                    Rectangle { anchors.centerIn: parent; visible: card.on; width: 8; height: 8; radius: 4; color: "#1C1C26" }
-                                }
-                                MouseArea {
-                                    id: cArea
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: card.modelData.fixed ? Qt.ArrowCursor : Qt.PointingHandCursor
-                                    onClicked: page.toggle(sec.modelData, card.modelData)
-                                }
-                            }
+                            id: appArea
+                            anchors.fill: parent; hoverEnabled: true
+                            cursorShape: app.modelData.incluida ? Qt.ArrowCursor : Qt.PointingHandCursor
+                            onClicked: root.alternar(contenido.tema, app.modelData)
                         }
                     }
                 }
@@ -259,29 +233,51 @@ Rectangle {
         }
     }
 
-    // resumen fijo abajo
+    // ── pie: resumen y cuándo descargarlas ──
     Rectangle {
-        anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
-        height: 64
-        color: "#24242F"
-        Rectangle { width: parent.width; height: 1; color: "#33333F" }
-        Row {
-            x: 36; anchors.verticalCenter: parent.verticalCenter
-            spacing: 12
-            Rectangle {
-                anchors.verticalCenter: parent.verticalCenter
-                width: 36; height: 36; radius: 18
-                color: "#3B82F6"
-                Text { anchors.centerIn: parent; text: page.picked.length; color: "#1C1C26"; font.pixelSize: 15; font.bold: true; verticalAlignment: Text.AlignVCenter }
+        id: pie
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+        height: 76
+        color: pal.tarjeta
+        Rectangle { width: parent.width; height: 1; color: pal.linea }
+        Column {
+            anchors { left: parent.left; leftMargin: 36; right: cuando.left; rightMargin: 16; verticalCenter: parent.verticalCenter }
+            spacing: 3
+            Text {
+                width: parent.width
+                text: root.elegidas.length === 0 ? "Ninguna app extra" : root.elegidas.length === 1 ? "1 app elegida" : root.elegidas.length + " apps elegidas"
+                color: pal.texto; font.pixelSize: 15; font.bold: true; elide: Text.ElideRight
             }
             Text {
+                width: parent.width
+                text: root.elegidas.length === 0 ? "Siempre puedes instalarlas después desde Anura Store."
+                    : !root.conInternet ? "Sin internet: se descargarán al entrar por primera vez."
+                    : root.ahora ? "Se descargan ahora; la instalación tardará unos minutos más."
+                    : "Se descargan cuando entres por primera vez."
+                color: pal.tenue; font.pixelSize: 12; elide: Text.ElideRight
+            }
+        }
+        // interruptor «descargar ahora»
+        Row {
+            id: cuando
+            anchors { right: parent.right; rightMargin: 36; verticalCenter: parent.verticalCenter }
+            spacing: 12
+            visible: root.elegidas.length > 0
+            opacity: root.conInternet ? 1 : 0.45
+            Text { anchors.verticalCenter: parent.verticalCenter; text: "Descargar ahora"; color: pal.texto; font.pixelSize: 14 }
+            Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
-                width: page.width - 140
-                text: page.picked.length === 0 ? "Sin apps extra: puedes instalarlas después desde Anura Store."
-                    : (page.picked.length === 1 ? "1 app" : page.picked.length + " apps") + " "
-                      + (page.when === "now" ? "durante la instalación" : "al primer inicio")
-                color: "#F2F2F5"; font.pixelSize: 13; font.bold: true
-                elide: Text.ElideRight; verticalAlignment: Text.AlignVCenter
+                width: 46; height: 26; radius: 13
+                color: root.ahora ? pal.acento : pal.linea
+                Rectangle {
+                    width: 20; height: 20; radius: 10; y: 3; color: "white"
+                    x: root.ahora ? parent.width - width - 3 : 3
+                    Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                }
+                MouseArea {
+                    anchors.fill: parent; enabled: root.conInternet; cursorShape: Qt.PointingHandCursor
+                    onClicked: { root.elegidoAMano = true; root.perdioConexion = false; root.ahora = !root.ahora; }
+                }
             }
         }
     }

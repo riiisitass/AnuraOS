@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Instalador de AnuraOS: instala las apps elegidas en el paso «Tus apps» (tus-apps.qml).
+"""Paso «Tus apps» del instalador de AnuraOS: pone en el disco nuevo las apps de Flathub que se eligieron.
 
-Lee de Global Storage anuraApps (ids de Flathub separados por espacio), anuraAppNames (nombres separados
-por «;») y anuraAppsWhen (now | later | none).
-Con «now» instala cada app con el flatpak del sistema en vivo (que tiene internet) dentro del disco nuevo,
-mostrando el avance. Se usa el modo «usuario» apuntando a /var/lib/flatpak del disco nuevo (FLATPAK_USER_DIR):
-así flatpak crea solo su repositorio y el sistema instalado lo ve como instalación del sistema.
-Lo que falle, tarde demasiado o se haya pedido «later» queda en ~/.local/state/anura/apps-pendientes del
-usuario nuevo: anura-apps-pendientes lo instala al primer inicio de sesión. Nunca detiene la instalación.
+Datos de entrada (Global Storage, los deja tus-apps.qml):
+  anuraApps       ids de Flathub separados por espacios
+  anuraAppNames   nombres para mostrar, en el mismo orden, separados por «;»
+  anuraAppsWhen   now (instalar ahora) | later (al primer inicio) | none
+
+Con «now» se usa el flatpak de la sesión en vivo, que ya tiene internet, apuntando al /var/lib/flatpak del disco
+nuevo como si fuera una instalación de usuario (FLATPAK_USER_DIR). El sistema instalado lo ve después como
+instalación del sistema. Lo que no se pudo instalar queda anotado para anura-apps-pendientes, que lo termina en la
+primera sesión. Este paso jamás hace fallar la instalación.
 """
 import os
 import re
@@ -17,13 +19,15 @@ import time
 
 import libcalamares
 
-PER_APP_TIMEOUT = 15 * 60      # segundos por app antes de dejarla para el primer inicio
-STALL = 180                    # sin avanzar nada (internet cortado): no se espera más
-RESERVE = 9 * 1024 ** 3        # espacio que necesitan los pasos que siguen (intercambio, arranque) y un poco de aire
-ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
-USER = re.compile(r"[a-z_][a-z0-9_-]*")
-status = "Preparando tus apps"
-names = {}
+FLATHUB = "https://dl.flathub.org/repo/flathub.flatpakrepo"
+LIMITE_APP = 900            # s: una app que tarda más queda para después
+SIN_AVANCE = 180            # s sin que cambie nada: probablemente se cortó internet
+ESPACIO_MINIMO = 9 << 30    # lo que necesitan los pasos siguientes (intercambio, arranque) con margen
+APP_VALIDA = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+CUENTA_VALIDA = re.compile(r"^[a-z_][a-z0-9_-]*$")
+PORCENTAJE = re.compile(rb"(\d{1,3})%")
+
+_mensaje = "Preparando tus apps"
 
 
 def pretty_name():
@@ -31,118 +35,155 @@ def pretty_name():
 
 
 def pretty_status_message():
-    return status
+    return _mensaje
 
 
-def used_bytes(path):
-    st = os.statvfs(path)
-    return (st.f_blocks - st.f_bfree) * st.f_frsize
+def _avisar(texto, avance=None):
+    global _mensaje
+    _mensaje = texto
+    if avance is not None:
+        libcalamares.job.setprogress(max(0.0, min(1.0, avance)))
 
 
-def free_bytes(path):
-    st = os.statvfs(path)
-    return st.f_bavail * st.f_frsize
+class Disco:
+    """Cuánto ocupa y cuánto queda libre en la carpeta de flatpak del disco nuevo."""
+
+    def __init__(self, ruta):
+        self.ruta = ruta
+
+    def usado(self):
+        v = os.statvfs(self.ruta)
+        return (v.f_blocks - v.f_bfree) * v.f_frsize
+
+    def libre(self):
+        v = os.statvfs(self.ruta)
+        return v.f_bavail * v.f_frsize
+
+    def alcanza(self):
+        return self.libre() >= ESPACIO_MINIMO
 
 
-def install_one(app_id, env, k, total):
-    """Instala una app; devuelve True si quedó instalada."""
-    global status
-    cmd = ["flatpak", "install", "--user", "-y", "--noninteractive", "flathub", app_id]
-    p = subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    start, buf, pct = time.time(), b"", 0
-    disk = env["FLATPAK_USER_DIR"]
-    base = used_bytes(disk)
-    seen, moved = None, start
-    while True:
-        # llenar el disco haría fallar la instalación entera: la app queda para después
-        full = free_bytes(disk) < RESERVE
-        if full or time.time() - start > PER_APP_TIMEOUT or time.time() - moved > STALL:
-            p.kill()
-            p.wait()
-            libcalamares.utils.warning(f"anuraapps: {app_id} {"no cabe" if full else "tardó demasiado"}; queda para el primer inicio")
-            return False
-        r, _, _ = select.select([p.stdout], [], [], 1.0)
-        if r:
-            chunk = os.read(p.stdout.fileno(), 4096)
-            if not chunk:
+class Instalador:
+    def __init__(self, raiz, apps, nombres):
+        self.apps = apps
+        self.nombres = nombres
+        carpeta = os.path.join(raiz, "var/lib/flatpak")
+        os.makedirs(carpeta, exist_ok=True)
+        self.env = dict(os.environ, FLATPAK_USER_DIR=carpeta)
+        self.disco = Disco(carpeta)
+
+    def nombre(self, app):
+        return self.nombres.get(app, app)
+
+    def preparar_flathub(self):
+        _avisar("Conectando con Flathub", 0.0)
+        try:
+            subprocess.run(["flatpak", "remote-add", "--user", "--if-not-exists", "flathub", FLATHUB],
+                           env=self.env, capture_output=True, timeout=120)
+        except (OSError, subprocess.SubprocessError) as e:
+            libcalamares.utils.warning(f"anuraapps: no se pudo agregar Flathub ({e})")
+
+    def _cortar(self, proc, app, motivo):
+        proc.kill()
+        proc.wait()
+        libcalamares.utils.warning(f"anuraapps: {app}: {motivo}, se instalará al primer inicio")
+        return False
+
+    def instalar(self, i, app):
+        """Instala una app mostrando su avance. True si terminó bien."""
+        total = len(self.apps)
+        proc = subprocess.Popen(["flatpak", "install", "--user", "--assumeyes", "--noninteractive", "flathub", app],
+                                env=self.env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        inicio = ultimo_cambio = time.monotonic()
+        usado_antes = self.disco.usado()
+        cola, por_ciento, estado = b"", 0, None
+        while True:
+            ahora = time.monotonic()
+            if not self.disco.alcanza():
+                return self._cortar(proc, app, "no queda espacio suficiente")
+            if ahora - inicio > LIMITE_APP or ahora - ultimo_cambio > SIN_AVANCE:
+                return self._cortar(proc, app, "demoró demasiado")
+            listo, _, _ = select.select([proc.stdout], [], [], 1.0)
+            if listo:
+                trozo = os.read(proc.stdout.fileno(), 4096)
+                if not trozo:
+                    break
+                cola = (cola + trozo)[-2048:]
+                hallados = PORCENTAJE.findall(cola)
+                if hallados:
+                    por_ciento = min(100, int(hallados[-1]))
+            elif proc.poll() is not None:
                 break
-            buf = (buf + chunk)[-2048:]
-            found = re.findall(rb"(\d{1,3})%", buf)
-            if found:
-                pct = min(100, int(found[-1]))
-        elif p.poll() is not None:
-            break
-        mb = max(0, used_bytes(disk) - base) // (1024 * 1024)
-        if (pct, mb) != seen:
-            seen, moved = (pct, mb), time.time()
-        extra = f" · {pct} %" if pct else (f" · {mb} MB descargados" if mb else "")
-        status = f"Instalando {names.get(app_id, app_id)} ({k + 1} de {total}){extra}"
-        libcalamares.job.setprogress((k + pct / 100.0) / total)
-    p.wait()
-    for line in buf.decode(errors="ignore").replace("\r", "\n").splitlines()[-6:]:
-        libcalamares.utils.debug(f"anuraapps [{app_id}] {line}")
-    return p.returncode == 0
+            megas = max(0, self.disco.usado() - usado_antes) >> 20
+            if (por_ciento, megas) != estado:
+                estado, ultimo_cambio = (por_ciento, megas), ahora
+            detalle = f", {por_ciento} %" if por_ciento else (f", {megas} MB" if megas else "")
+            _avisar(f"{self.nombre(app)}: app {i + 1} de {total}{detalle}", (i + por_ciento / 100) / total)
+        proc.wait()
+        for linea in cola.decode(errors="replace").replace("\r", "\n").splitlines()[-6:]:
+            libcalamares.utils.debug(f"anuraapps {app}: {linea}")
+        return proc.returncode == 0
+
+    def instalar_todas(self):
+        """Devuelve las que quedaron sin instalar."""
+        self.preparar_flathub()
+        faltan, errores_seguidos = [], 0
+        for i, app in enumerate(self.apps):
+            # dos errores seguidos suelen ser falta de internet: el resto va directo a pendientes
+            if errores_seguidos >= 2 or not self.disco.alcanza():
+                faltan.append(app)
+                continue
+            try:
+                bien = self.instalar(i, app)
+            except Exception as e:  # una app con problemas no puede detener la instalación
+                libcalamares.utils.warning(f"anuraapps: {app}: {e}")
+                bien = False
+            errores_seguidos = 0 if bien else errores_seguidos + 1
+            if not bien:
+                faltan.append(app)
+            libcalamares.job.setprogress((i + 1) / len(self.apps))
+        return faltan
 
 
-def save_pending(root, user, pending):
-    """Deja la lista en la carpeta del usuario nuevo (suya, para que la vacíe al instalarlas)."""
-    if not USER.fullmatch(user or ""):
-        libcalamares.utils.warning("anuraapps: sin usuario válido; no quedan apps pendientes")
+def anotar_pendientes(raiz, cuenta, apps, nombres):
+    """Deja la lista en la carpeta de la cuenta nueva para anura-apps-pendientes (una app por línea: id y nombre)."""
+    if not CUENTA_VALIDA.match(cuenta or ""):
+        libcalamares.utils.warning("anuraapps: la cuenta no es válida, no se anotan pendientes")
         return
-    rel = f"home/{user}/.local/state/anura"
-    path = os.path.join(root, rel)
-    os.makedirs(path, exist_ok=True)
-    with open(os.path.join(path, "apps-pendientes"), "a", encoding="utf-8") as f:
-        for app_id in pending:
-            f.write(f"{app_id}\t{names.get(app_id, app_id)}\n")
-    libcalamares.utils.target_env_call(["chown", "-R", f"{user}:", f"/home/{user}/.local"])
+    carpeta = os.path.join(raiz, "home", cuenta, ".local/state/anura")
+    os.makedirs(carpeta, exist_ok=True)
+    with open(os.path.join(carpeta, "apps-pendientes"), "a", encoding="utf-8") as f:
+        f.writelines(f"{app}\t{nombres.get(app, app)}\n" for app in apps)
+    libcalamares.utils.target_env_call(["chown", "-R", f"{cuenta}:", f"/home/{cuenta}/.local"])
+
+
+def leer_eleccion(gs):
+    cuando = str(gs.value("anuraAppsWhen") or "none")
+    apps = [a for a in str(gs.value("anuraApps") or "").split() if APP_VALIDA.match(a)]
+    rotulos = str(gs.value("anuraAppNames") or "").split(";")
+    nombres = {}
+    for i, app in enumerate(apps):
+        rotulo = rotulos[i].strip() if i < len(rotulos) else ""
+        nombres[app] = rotulo or app
+    return cuando, apps, nombres
 
 
 def run():
-    global status
     gs = libcalamares.globalstorage
-    when = str(gs.value("anuraAppsWhen") or "none")
-    ids = [i for i in str(gs.value("anuraApps") or "").split() if ID.fullmatch(i)]
-    labels = str(gs.value("anuraAppNames") or "").split(";")
-    names.update({i: (labels[k] if k < len(labels) and labels[k] else i) for k, i in enumerate(ids)})
-    if when == "none" or not ids:
+    cuando, apps, nombres = leer_eleccion(gs)
+    if cuando not in ("now", "later") or not apps:
         return None
-    root = gs.value("rootMountPoint")
-    user = str(gs.value("username") or "")
-    pending = []
+    raiz = gs.value("rootMountPoint")
+    cuenta = str(gs.value("username") or "")
 
-    if when == "now":
-        env = dict(os.environ, FLATPAK_USER_DIR=os.path.join(root, "var/lib/flatpak"))
-        os.makedirs(env["FLATPAK_USER_DIR"], exist_ok=True)
-        status = "Conectando con Flathub"
-        libcalamares.job.setprogress(0.0)
+    faltan = Instalador(raiz, apps, nombres).instalar_todas() if cuando == "now" else list(apps)
+
+    if faltan:
         try:
-            subprocess.run(["flatpak", "remote-add", "--user", "--if-not-exists", "flathub",
-                            "https://dl.flathub.org/repo/flathub.flatpakrepo"], env=env,
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
-        except Exception as e:  # sin internet: todo queda para el primer inicio
-            libcalamares.utils.warning(f"anuraapps: Flathub: {e}")
-        failed = 0          # seguidas: sin internet no se prueba una por una
-        for k, app_id in enumerate(ids):
-            if failed >= 2 or free_bytes(env["FLATPAK_USER_DIR"]) < RESERVE:
-                pending.append(app_id)
-                continue
-            try:
-                ok = install_one(app_id, env, k, len(ids))
-            except Exception as e:  # nunca romper la instalación por una app
-                libcalamares.utils.warning(f"anuraapps: {app_id}: {e}")
-                ok = False
-            failed = 0 if ok else failed + 1
-            if not ok:
-                pending.append(app_id)
-            libcalamares.job.setprogress((k + 1) / len(ids))
+            anotar_pendientes(raiz, cuenta, faltan, nombres)
+        except OSError as e:
+            libcalamares.utils.warning(f"anuraapps: no se pudieron anotar las pendientes ({e})")
+        _avisar("Algunas apps se terminarán de instalar en tu primera sesión", 1.0)
     else:
-        pending = ids
-
-    if pending:
-        try:
-            save_pending(root, user, pending)
-        except Exception as e:
-            libcalamares.utils.warning(f"anuraapps: no se pudo anotar las apps pendientes: {e}")
-    status = "Tus apps están listas" if not pending else "Algunas apps se instalarán al primer inicio"
+        _avisar("Apps instaladas", 1.0)
     return None
