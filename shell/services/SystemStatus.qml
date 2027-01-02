@@ -599,10 +599,13 @@ Singleton {
 
     // ── Tiempo encendido, CPU y RAM (para el dashboard) ──
     property int uptimeMin: 0
-    property real cpu: 0          // 0..1
-    property real ram: 0          // 0..1
-    property real ramUsedGb: 0
-    property real ramTotalGb: 0
+    // memoria en kB tal como la da el kernel; lo demás sale de aquí
+    property real _memKb: 0
+    property real _libreKb: 0
+    readonly property real ramTotalGb: _memKb / 1048576
+    readonly property real ramUsedGb: Math.max(0, _memKb - _libreKb) / 1048576
+    readonly property real ram: _memKb > 0 ? Math.max(0, _memKb - _libreKb) / _memKb : 0
+    property real cpu: 0          // fracción ocupada del procesador
     property var _cpuPrev: null
     // solo se mide CPU/RAM mientras alguien lo muestra
     property bool summary: false     // Personalizar › Resumen a la vista
@@ -645,9 +648,8 @@ Singleton {
             const t = text(), valor = clave => Number((new RegExp("^" + clave + ":\\s*(\\d+)", "m").exec(t) || [0, 0])[1])
             const totalKb = valor("MemTotal"), usadoKb = totalKb - valor("MemAvailable")
             if (totalKb <= 0) return
-            root.ramTotalGb = totalKb / 1048576
-            root.ramUsedGb = usadoKb / 1048576
-            root.ram = usadoKb / totalKb
+            root._libreKb = totalKb - usadoKb
+            root._memKb = totalKb
             const h = root.ramHistory.length >= 40 ? root.ramHistory.slice(1) : root.ramHistory.slice()
             h.push(root.ram); root.ramHistory = h
         }

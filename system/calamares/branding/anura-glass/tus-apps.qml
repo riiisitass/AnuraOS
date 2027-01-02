@@ -84,7 +84,7 @@ Rectangle {
         marcadas = m;
     }
 
-    // ── conexión: se mira cada 6 s si Flathub responde (sin enviar datos; con tope de 5 s para no trabar) ──
+    // ── conexión con Flathub (solo se pregunta si responde; no se envía ningún dato) ──
     property bool conInternet: false
     property bool ahora: false                         // true: bajar durante la instalación
     property bool elegidoAMano: false
@@ -92,19 +92,25 @@ Rectangle {
     property var consulta: null
     property Item opAhora: null
     property Item opDespues: null
-    function revisarConexion() {
-        if (consulta) return;
+    // ¿Hay internet? Un solo reloj de 1 s hace todo: lanza una consulta cada 8 s, la corta a los 4 s
+    // y solo da la red por perdida tras dos fallos seguidos, para que un corte breve no cambie la elección.
+    property int _seg: 0
+    property int _inicioConsulta: -1
+    property int _fallos: 0
+    function _respuesta(bien) {
+        consulta = null; _inicioConsulta = -1;
+        _fallos = bien ? 0 : _fallos + 1;
+        if (bien) marcarConexion(true);
+        else if (_fallos >= 2 || !conInternet) marcarConexion(false);
+    }
+    function _consultar() {
         const x = new XMLHttpRequest();
-        consulta = x;
+        consulta = x; _inicioConsulta = _seg;
         x.onreadystatechange = () => {
-            if (x.readyState !== XMLHttpRequest.DONE || consulta !== x) return;
-            consulta = null;
-            tope.stop();
-            marcarConexion(x.status > 0 && x.status < 500);
+            if (x.readyState === XMLHttpRequest.DONE && consulta === x) _respuesta(x.status > 0 && x.status < 500);
         };
-        x.open("HEAD", "https://dl.flathub.org/repo/summary.idx");
+        x.open("HEAD", "https://flathub.org/api/v2/stats");
         x.send();
-        tope.restart();
     }
     function marcarConexion(hay) {
         const antes = conInternet;
@@ -114,11 +120,13 @@ Rectangle {
         else if (hay && !antes && (perdioConexion || !elegidoAMano)) { perdioConexion = false; ahora = true; }
     }
     Timer {
-        id: tope
-        interval: 5000
-        onTriggered: { const x = root.consulta; root.consulta = null; if (x) x.abort(); root.marcarConexion(false); }
+        interval: 1000; repeat: true; triggeredOnStart: true; running: root.visible
+        onTriggered: {
+            const s = root._seg++;
+            if (root.consulta && s - root._inicioConsulta >= 4) { const x = root.consulta; root.consulta = null; x.abort(); root._respuesta(false); }
+            else if (!root.consulta && s % 8 === 0) root._consultar();
+        }
     }
-    Timer { interval: 6000; repeat: true; triggeredOnStart: true; running: root.visible; onTriggered: root.revisarConexion() }
 
     function guardar() {
         Global.insert("anuraApps", elegidas.map(a => a.id).join(" "));

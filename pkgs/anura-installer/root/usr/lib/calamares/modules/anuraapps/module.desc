@@ -1,4 +1,5 @@
-# AnuraOS: instala las apps elegidas en «Tus apps» (o las deja para el primer inicio)
+# AnuraOS · paso del instalador que baja desde Flathub lo marcado en la pantalla de apps;
+# lo que no alcance a bajar queda anotado para la primera sesión
 ---
 type:       "job"
 name:       "anuraapps"
