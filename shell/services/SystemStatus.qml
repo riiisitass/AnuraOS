@@ -721,12 +721,13 @@ echo "$t|$g|$gt|$ps"`, "extra", root._askGpu ? "1" : "0"]
     }
     Process {
         id: slow
-        command: ["sh", "-c", 'df -B1 --output=used,size / | tail -1; busctl --system get-property org.freedesktop.UPower.PowerProfiles /org/freedesktop/UPower/PowerProfiles org.freedesktop.UPower.PowerProfiles ActiveProfile 2>/dev/null']
+        command: ["sh", "-c", 'df -B1 --output=used,size / | tail -1; p=$(busctl --system get-property org.freedesktop.UPower.PowerProfiles /org/freedesktop/UPower/PowerProfiles org.freedesktop.UPower.PowerProfiles ActiveProfile 2>/dev/null); echo "$p"; powerprofilesctl list 2>/dev/null | sed -n "s/^[* ] *\\([a-z-]*\\):$/\\1/p" | tr "\\n" " "']
         stdout: StdioCollector {
             onStreamFinished: {
                 const l = text.split("\n"), d = l[0].trim().split(/\s+/).map(Number)
                 root.diskUsedGb = (d[0] || 0) / 1e9; root.diskTotalGb = (d[1] || 0) / 1e9
                 root.powerProfile = (l[1] || "").replace(/^s |"/g, "").trim()   // busctl: «s "balanced"»
+                root.powerProfiles = (l[2] || "").trim().split(/\s+/).filter(x => x)
                 root._profileRead()
             }
         }
@@ -777,7 +778,16 @@ echo "$t|$g|$gt|$ps"`, "extra", root._askGpu ? "1" : "0"]
             if (powerProfile === "power-saver") setPowerProfile(b)      // si elegiste otro a mano, se respeta
         }
     }
+    // los que admite este equipo: sin un controlador del fabricante ni del procesador (equipos de
+    // escritorio, Intel viejos, máquinas virtuales) solo hay Equilibrado y Ahorro, y Rendimiento fallaba callado
+    property var powerProfiles: []
+    function canProfile(p) { return !powerProfiles.length || powerProfiles.includes(p) }
     function setPowerProfile(p) {
+        if (!canProfile(p)) {
+            if (!gameMode) Notifs.toast("Rendimiento no está disponible", "Este equipo solo admite los perfiles Equilibrado y Ahorro de energía", "power-profile-balanced-symbolic")
+            readSlow()
+            return
+        }
         powerProfile = p
         _profileWant = p
         if (!profileProc.running) profileProc.go()

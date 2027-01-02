@@ -29,7 +29,9 @@ PanelWindow {
     readonly property int topY: Theme.barMargin + Theme.barHeight + Theme.space6 + (Prefs.deskTrash ? 96 + Theme.space2 : 0)
     readonly property int leftX: Theme.barMargin + Theme.space4
     color: "transparent"
-    visible: Prefs.showDesktopFiles && files.length > 0 && Desk.zenFade > 0.01
+    // sigue visible mientras vuela el último ícono a la Papelera (si no, se iba con él)
+    property int flying: 0
+    visible: Prefs.showDesktopFiles && (files.length > 0 || flying > 0) && Desk.zenFade > 0.01
     contentItem.opacity: Desk.iconFade
     // al arrastrar o al renombrar, toda la ventana (renombrando, un clic en el escritorio vacío tiene
     // que llegar aquí para confirmar el nombre); si no, solo la casilla de cada ícono (con íconos
@@ -190,8 +192,8 @@ PanelWindow {
     Binding { target: Desk; property: "dockTrashHot"; when: win.onMain; value: win.dragging && Desk.overDockTrash(win.dropPt.x, win.dropPt.y) }
     function drop(gx, gy) {
         const names = sel.indexOf(dragName) >= 0 ? sel : [dragName]
-        if (overTrash(gx, gy)) { trash(names); Desk.trashDropped(); return }
-        if (onMain && Desk.overDockTrash(gx, gy)) { trash(names); Desk.dockTrashDropped(); return }
+        if (overTrash(gx, gy)) { trash(names, true); Desk.trashDropped(); return }
+        if (onMain && Desk.overDockTrash(gx, gy)) { trash(names, true); Desk.dockTrashDropped(); return }
         const t = hitAt(gx, gy)
         const tf = files.find(f => f.name === t)
         if (tf && tf.dir && names.indexOf(t) < 0) {
@@ -242,8 +244,9 @@ PanelWindow {
         Notifs.run(["sh", "-c", 'cd "$1" && shift && n="$1"; shift; z="$n.zip"; i=2; while [ -e "$z" ]; do z="$n $i.zip"; i=$((i+1)); done; bsdtar -a -cf "$z" -- "$@" || { rm -f -- "$z"; exit 1; }', "zip", dir, base].concat(sel),
                    null, ["No se pudo comprimir", "Comprueba el espacio libre y los permisos de los archivos"])
     }
-    function trash(names) {
+    function trash(names, dropped) {
         if (!names.length) return
+        if (!dropped) flyToTrash(names)
         const gone = names.map(path)
         Notifs.run(["gio", "trash", "--"].concat(gone),
                    ["Movido a la papelera", (names.length === 1 ? names[0] : names.length + " elementos") + " · Ctrl+Z para deshacer", "user-trash-symbolic"],
@@ -251,6 +254,50 @@ PanelWindow {
                    ok => { if (ok) lastTrashed = gone; refresh.restart() })
         files = files.filter(f => names.indexOf(f.name) < 0)
         sel = []
+    }
+    // Supr o el menú: cada ícono vuela en arco hasta la Papelera (la del escritorio o, si no está,
+    // la del dock), se achica al entrar y la Papelera da su pulso. Sin papelera a la vista o con las
+    // animaciones reducidas, se va sin vuelo
+    function flyToTrash(names) {
+        const t = Prefs.deskTrash ? Qt.point(trashRect.x + trashRect.width / 2, trashRect.y + 36)
+                : onMain && Desk.dockTrash.width > 0 ? Qt.point(Desk.dockTrash.x + Desk.dockTrash.width / 2, Desk.dockTrash.y + Desk.dockTrash.height / 2) : null
+        console.warn("VUELO", t, Prefs.calm, Prefs.deskTrash, names, flights.width, flights.height)
+        if (!t || Prefs.calm) return
+        let n = 0
+        for (const name of names.slice(0, 12)) {       // con muchos, basta la docena de adelante
+            const i = files.findIndex(f => f.name === name)
+            if (i < 0 || !place[i]) continue
+            win.flying++
+            flight.createObject(flights, { fx: grid.x + place[i].c * 96 + 24, fy: grid.y + place[i].r * cell + 8, tx: t.x - 24, ty: t.y - 24,
+                                           delay: n++ * 45, last: name === names[names.length - 1] || n === 12,
+                                           ipath: path(name), idir: files[i].dir, iicon: iconFor(files[i]), toDock: !Prefs.deskTrash })
+        }
+    }
+    Component {
+        id: flight
+        Item {
+            id: fl
+            property real fx; property real fy; property real tx; property real ty
+            property int delay: 0
+            property bool last: false
+            property bool toDock: false
+            property string ipath; property bool idir; property var iicon
+            property real p: 0
+            width: 48; height: 48
+            // x avanza parejo y la altura sigue una parábola: sube un poco y cae en la papelera
+            x: fx + (tx - fx) * p
+            y: fy + (ty - fy) * p - Math.sin(p * Math.PI) * Math.min(160, 60 + Math.abs(tx - fx) * 0.25)
+            scale: 1 - 0.7 * p * p
+            rotation: (tx < fx ? -1 : 1) * 18 * p
+            opacity: p < 0.85 ? 1 : (1 - p) / 0.15
+            FileMini { path: fl.ipath; dir: fl.idir; icon: fl.iicon; size: 48 }
+            SequentialAnimation {
+                running: true
+                PauseAnimation { duration: fl.delay }
+                NumberAnimation { target: fl; property: "p"; from: 0; to: 1; duration: 520; easing.type: Easing.InOutCubic }
+                ScriptAction { script: { if (fl.last) { if (fl.toDock) Desk.dockTrashDropped(); else Desk.trashDropped() } win.flying--; fl.destroy() } }
+            }
+        }
     }
     // Ctrl+Z: devuelve al escritorio lo último que se mandó a la papelera
     property var lastTrashed: []
@@ -456,6 +503,7 @@ PanelWindow {
         onPressed: m => { m.accepted = true; win.commitRename() }
     }
 
+    Item { id: flights; anchors.fill: parent; z: 30 }
     Item {
       id: grid
       x: win.leftX; y: win.topY

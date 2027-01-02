@@ -55,7 +55,10 @@ ListView {
         color: now || lh.hovered ? Theme.textPrimary : Theme.textSecondary
         // el que no cabe entero abajo no se asoma cortado
         readonly property bool fits: now || y + height <= root.contentY + root.height + 2
-        opacity: !fits ? 0 : now || lh.hovered ? 1 : 0.7
+        // los versos se apagan según lo lejos que están del actual: la vista se centra en lo que suena
+        readonly property int gap: root.synced && root.cur >= 0 ? Math.abs(index - root.cur) : 0
+        opacity: !fits ? 0 : now || lh.hovered ? 1 : !root.synced ? 0.8 : gap === 1 ? 0.66 : gap === 2 ? 0.46 : 0.3
+        Behavior on opacity { enabled: !Prefs.calm; NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
         HoverHandler { id: lh; enabled: root.synced; cursorShape: Qt.PointingHandCursor }
         TapHandler { enabled: root.synced; onTapped: { peek.stop(); Media.seekSec(line.modelData.t) } }
     }

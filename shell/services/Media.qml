@@ -161,8 +161,18 @@ Singleton {
         const who = (player.trackArtist || "").split(/\s*(?:,|;|&|\bfeat\.?|\bft\.?|\s+y\s+|\s+x\s+)\s*/i)[0].replace(/\s*-\s*Topic$/i, "").replace(/VEVO$/, "").trim()
         let song = player.trackTitle.replace(/\s*[\(\[][^\)\]]*(?:official|oficial|video|audio|lyric|letra|visuali[sz]er|feat|ft\.|remaster|prod)[^\)\]]*[\)\]]/gi, "").replace(/\s+(?:feat|ft)\.?\s.*$/i, "").trim()
         if (who && song.toLowerCase().startsWith(who.toLowerCase() + " - ")) song = song.slice(who.length + 3).trim()
-        lrc.command = ["sh", "-c", 'curl -sfG --max-time 8 -A "AnuraOS" https://lrclib.net/api/get --data-urlencode "artist_name=$1" --data-urlencode "track_name=$2" ' + (player.length > 0 ? '--data-urlencode "duration=$3"' : '') + ' || curl -sfG --max-time 8 -A "AnuraOS" https://lrclib.net/api/search --data-urlencode "track_name=$4" --data-urlencode "artist_name=$5"',
-                       "letra", player.trackArtist || "", player.trackTitle || "", String(Math.round(player.length || 0)), song || player.trackTitle, who]
+        // varias fuentes, de la más precisa a la más amplia: LRCLIB exacto (con duración), LRCLIB por artista y título,
+        // LRCLIB por texto libre y, si nada de eso tiene letra, lyrics.ovh (sin tiempos)
+        lrc.command = ["sh", "-c", `
+ok() { [ -n "$r" ] && [ "$r" != "[]" ] && [ "$r" != "null" ]; }
+q() { curl -sfG --max-time 6 -A "AnuraOS" "$@"; }
+L=https://lrclib.net/api
+r=$(q $L/get --data-urlencode "artist_name=$1" --data-urlencode "track_name=$2" \${3:+--data-urlencode "duration=$3"}); ok && { echo "$r"; exit; }
+r=$(q $L/search --data-urlencode "track_name=$4" --data-urlencode "artist_name=$5"); ok && { echo "$r"; exit; }
+r=$(q $L/search --data-urlencode "q=$5 $4"); ok && { echo "$r"; exit; }
+e() { printf %s "$1" | jq -sRr @uri; }
+r=$(curl -sf --max-time 6 -A "AnuraOS" "https://api.lyrics.ovh/v1/$(e "$5")/$(e "$4")"); ok && echo "$r"`,
+                       "letra", player.trackArtist || "", player.trackTitle || "", player.length > 0 ? String(Math.round(player.length)) : "", song || player.trackTitle, who || player.trackArtist || ""]
         lrc.key = trackKey
         lrc.running = true
     }
@@ -188,6 +198,8 @@ Singleton {
                     }
                 } else if (j && j.plainLyrics) {
                     for (const l of j.plainLyrics.split("\n")) if (l.trim()) out.push({ t: -1, s: l.trim() })
+                } else if (j && typeof j.lyrics === "string") {        // lyrics.ovh
+                    for (const l of j.lyrics.replace(/\r/g, "").split("\n")) if (l.trim()) out.push({ t: -1, s: l.trim() })
                 }
                 root.lyrics = out
                 root.lyricsState = out.length ? "ok" : "ninguna"
