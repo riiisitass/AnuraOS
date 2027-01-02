@@ -81,6 +81,8 @@ repo	meld	0	trabajo	Meld	Compara archivos y carpetas	org.gnome.Meld
 repo	keepassxc	0	sistema	KeePassXC	Gestor de contraseñas sin conexión	keepassxc	org.keepassxc.KeePassXC
 repo	bleachbit	0	sistema	BleachBit	Libera espacio borrando cachés y temporales	bleachbit	org.bleachbit.BleachBit
 repo	filelight	0	sistema	Filelight	Qué ocupa espacio en tu disco, en un gráfico	filelight	org.kde.filelight
+repo	coolercontrol	0	sistema	CoolerControl	Ventiladores y temperaturas de cualquier equipo	org.coolercontrol.CoolerControl	
+repo	lenovolegionlinux	0	sistema	Lenovo Legion Linux	Ventiladores y perfiles de los Lenovo Legion	legion_logo	
 repo	baobab	0	sistema	Analizador de disco	Qué carpetas ocupan más espacio	org.gnome.baobab	org.gnome.baobab
 repo	gnome-disk-utility	0	sistema	Discos	Formatea, revisa y crea USB de arranque	org.gnome.DiskUtility	
 repo	flameshot	0	sistema	Flameshot	Capturas de pantalla con anotaciones	org.flameshot.Flameshot	org.flameshot.Flameshot

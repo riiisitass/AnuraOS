@@ -216,10 +216,18 @@ quitar=("${LIVE_PKGS[@]}")
 [[ $virt == vmware ]] || quitar+=(open-vm-tools)
 [[ $virt == kvm || $virt == qemu ]] || quitar+=(qemu-guest-agent)
 [[ $virt == microsoft ]] || quitar+=(hyperv)
+# Ventiladores y perfiles: solo la herramienta de la marca del equipo. Sin leer la marca no se quita nada
+fab=$(cat "$T/sys/class/dmi/id/sys_vendor" 2>/dev/null || true)
+modelo=$(cat "$T/sys/class/dmi/id/product_version" "$T/sys/class/dmi/id/product_name" 2>/dev/null | tr '\n' ' ' || true)
+[[ -z $fab || $fab == *ASUS* ]] || quitar+=(asusctl rog-control-center)
 # Solo los instalados; -u salta los que otro paquete necesita en vez de fallar.
 mapfile -t quitar < <(pacman -Qq "${quitar[@]}" 2>/dev/null || true)
 # lo que sobra no estorba: si no se puede quitar, la instalación ya está completa y no debe terminar en error
 ((${#quitar[@]} == 0)) || pacman -Rnsu --noconfirm "${quitar[@]}" || msg "Aviso: quedaron herramientas del USB sin quitar."
+# Lenovo Legion: su control de ventiladores y perfiles (repositorio cachyos; sin internet se instala después desde Anura Store)
+if [[ -z $T && ${fab:-} == LENOVO && ${modelo:-} == *Legion* ]]; then
+    pacman -S --noconfirm --needed lenovolegionlinux || msg "Aviso: el control de Lenovo Legion se puede instalar después desde Anura Store."
+fi
 
 msg "13. Quitando el instalador"
 # Es la copia del disco instalado; el Calamares que está corriendo es el del live.
