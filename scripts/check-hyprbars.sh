@@ -22,7 +22,7 @@ if [[ -n ${HYPRBARS_ACTUAL:-} ]]; then
     actual=$HYPRBARS_ACTUAL
 else
     [[ -d $CHROOT ]] || { echo "Falta el chroot de construcción ($CHROOT): ejecuta scripts/build-repo.sh." >&2; exit 2; }
-    sudo arch-nspawn "$CHROOT" pacman -Sy >/dev/null
+    sudo arch-nspawn "$CHROOT" pacman -Syy >/dev/null   # -Syy: baja siempre los índices, aunque el reloj se haya movido
     # Con el mismo paquete en varios repositorios, pacman usa el primero: se toma la primera aparición.
     actual=$(sudo arch-nspawn "$CHROOT" pacman -Si "${DEPS[@]}" 2>/dev/null |
              awk -F' *: ' '/^Name/{n=$2} /^Version/{if (!(n in s)) {s[n]=1; print n " " $2}}')
