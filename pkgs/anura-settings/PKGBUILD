@@ -38,6 +38,9 @@ package() {
 ' | while read -r f; do
     install -Dm644 "$f" "$pkgdir/$f"
   done
+  # la caché de fuentes se rehace en el primer arranque (anura-fuentes.service): habilitado de fábrica
+  install -d "$pkgdir/usr/lib/systemd/system/multi-user.target.wants"
+  ln -s ../anura-fuentes.service "$pkgdir/usr/lib/systemd/system/multi-user.target.wants/anura-fuentes.service"
   chmod 0750 "$pkgdir/etc/sudoers.d"
   chmod 0440 "$pkgdir/etc/sudoers.d/10-anura-pwfeedback"
   chmod 0755 "$pkgdir/usr/lib/anura/ufw-defaults"

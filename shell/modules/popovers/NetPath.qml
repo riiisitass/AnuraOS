@@ -30,11 +30,29 @@ Item {
                 color: link.modelData ? Qt.alpha(Theme.accentPurple, 0.45) : link.known ? Qt.alpha(Theme.error, 0.6) : Qt.alpha(Theme.textPrimary, 0.12)
                 Behavior on color { ColorAnimation { duration: Motion.ambient } }
             }
+            // el punto nace y se apaga en las orillas (antes saltaba de golpe al inicio y se notaba el
+            // bucle) y recorre un tramo y luego el otro, como un mismo paquete que va a internet
             Rectangle {
+                id: dot
                 visible: link.modelData && !Prefs.calm
                 anchors.verticalCenter: parent.verticalCenter
                 width: 7; height: 7; radius: 3.5; color: Theme.accentPurple
-                NumberAnimation on x { running: path.live && link.modelData && !Prefs.calm; from: 0; to: link.width - 7; duration: Motion.drift / 2; loops: Animation.Infinite; easing.type: Easing.InOutQuad }
+                opacity: 0
+                readonly property int trip: Motion.drift / 2
+                SequentialAnimation {
+                    running: path.live && link.modelData && !Prefs.calm
+                    loops: Animation.Infinite
+                    PauseAnimation { duration: link.index * dot.trip }
+                    ParallelAnimation {
+                        NumberAnimation { target: dot; property: "x"; from: 0; to: link.width - dot.width; duration: dot.trip; easing.type: Easing.InOutSine }
+                        SequentialAnimation {
+                            NumberAnimation { target: dot; property: "opacity"; from: 0; to: 1; duration: dot.trip * 0.25; easing.type: Easing.OutQuad }
+                            PauseAnimation { duration: dot.trip * 0.5 }
+                            NumberAnimation { target: dot; property: "opacity"; to: 0; duration: dot.trip * 0.25; easing.type: Easing.InQuad }
+                        }
+                    }
+                    PauseAnimation { duration: (1 - link.index) * dot.trip + dot.trip * 0.3 }
+                }
             }
             Rectangle {
                 visible: !link.modelData && link.known

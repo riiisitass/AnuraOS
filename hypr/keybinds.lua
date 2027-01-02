@@ -46,15 +46,21 @@ hl.bind(mod .. " + T", hl.dsp.window.float({ action = "toggle" }))
 -- Siempre encima (video, calculadora, chat): la deja flotante y la fija sobre las demás y en
 -- todos los escritorios; otra vez la suelta. Un aviso breve dice en qué quedó.
 hl.bind(mod .. " + SHIFT + Z", hl.dsp.exec_cmd(qs .. "desk zen"))   -- Modo Zen
-hl.bind(mod .. " + P", function()
+-- anura_pin es global: el menú de la ventana en la barra también la llama (hyprctl eval)
+function anura_pin()
     local w = hl.get_active_window()
     if not w then return end
     local was = w.pinned          -- se lee antes: el objeto se actualiza al fijarla
-    if not w.floating then hl.dispatch(hl.dsp.window.float({ action = "enable" })) end
-    hl.dispatch(hl.dsp.window.pin())
+    if was then
+        hl.dispatch(hl.dsp.window.pin({ action = "disable" }))
+    else
+        if not w.floating then hl.dispatch(hl.dsp.window.float({ action = "enable" })) end
+        hl.dispatch(hl.dsp.window.pin({ action = "enable" }))
+    end
     local msg = was and "'Ya no está siempre encima' ''" or "'Siempre encima' 'Super + P otra vez para soltarla'"
     hl.dispatch(hl.dsp.exec_cmd(qs .. "toast send " .. msg))
-end)
+end
+hl.bind(mod .. " + P", anura_pin)
 hl.bind("ALT + Tab", hl.dsp.exec_cmd(qs .. "switcher next"))
 hl.bind("ALT + SHIFT + Tab", hl.dsp.exec_cmd(qs .. "switcher prev"))
 -- Alt + Tab muy rápido: Alt se soltaba antes de que el selector tuviera el teclado, así que quedaba abierto
@@ -158,12 +164,18 @@ end
 for _, k in ipairs({ "Caps_Lock", "CAPS + Caps_Lock" }) do
     hl.bind(k, hl.dsp.exec_cmd("sleep 0.15; " .. qs .. "osd caps"), { non_consuming = true })
 end
--- Dos toques de Ctrl (en menos de 0,4 s): un anillo se cierra sobre el puntero para encontrarlo.
+-- Dos toques de Ctrl (entre 0,06 y 0,4 s): un anillo se cierra sobre el puntero para encontrarlo.
 -- Son atajos «al soltar»: Hyprland no los dispara si entre medio se pulsó otra tecla (Ctrl + C no cuenta).
 -- Todo pasa dentro de Hyprland; solo el segundo toque lanza el aviso al shell.
 do
-    local armado = false
+    local armado, reciente = false, false
     local function ctrl()
+        -- un solo toque casaba con los dos atajos («Control_L» y «CTRL + Control_L») en el mismo
+        -- instante: contaba como doble y el anillo salía con cada Ctrl. Lo que llega en menos de
+        -- 60 ms es el mismo toque.
+        if reciente then return end
+        reciente = true
+        hl.timer(function() reciente = false end, { timeout = 60, type = "oneshot" })
         if armado then
             armado = false
             local p = hl.get_cursor_pos()

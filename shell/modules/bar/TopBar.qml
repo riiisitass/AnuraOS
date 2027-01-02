@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import "../../theme"
@@ -112,15 +113,15 @@ PanelWindow {
         IslandButton {
             id: brand
             label: "Abrir el menú Inicio"
-            x: Theme.space2
+            // el resalte queda a 4 px del borde de la isla por los cuatro lados (concéntrico): antes
+            // quedaba a 8 a la izquierda y a 4 a la derecha, y sin app abierta se veía cortado
+            x: Theme.space1
             anchors.verticalCenter: parent.verticalCenter
-            padding: Theme.space1
+            padding: Theme.space2
             onClicked: bar.launcherRequested()
 
             Row {
                 spacing: Theme.space2
-                leftPadding: 0
-                rightPadding: Theme.space1     // 4 + 4 del botón: 8 hasta el separador, igual que después
 
                 // símbolo de AnuraOS a 16 px, con la tinta del tema y sin sombra (el vidrio da el contraste)
                 AnuraLogo {
@@ -188,7 +189,15 @@ PanelWindow {
             anchors.fill: appRow
             visible: appRow.visible
             cursorShape: Qt.PointingHandCursor
-            onClicked: appMenu.visible = !appMenu.visible
+            onClicked: { if (!appMenu.visible) pinRead.running = true; appMenu.visible = !appMenu.visible }
+            // «Siempre visible» dice si ya lo está, para que el mismo renglón la suelte. Se pregunta a
+            // Hyprland al abrir: lo que guarda Quickshell de la ventana no se actualiza al fijarla
+            Process {
+                id: pinRead
+                property bool pinned: false
+                command: ["hyprctl", "activewindow", "-j"]
+                stdout: StdioCollector { onStreamFinished: { try { pinRead.pinned = !!JSON.parse(text).pinned } catch (e) { pinRead.pinned = false } } }
+            }
         }
         PopupWindow {
             id: appMenu
@@ -217,7 +226,10 @@ PanelWindow {
                             { t: "A la izquierda", i: "go-previous-symbolic", a: () => { appMenu.visible = false; Quickshell.execDetached(["anura-ventana", "izquierda"]) } },
                             { t: "A la derecha", i: "go-next-symbolic", a: () => { appMenu.visible = false; Quickshell.execDetached(["anura-ventana", "derecha"]) } },
                             { t: "Centrar", i: "zoom-fit-best-symbolic", a: () => { appMenu.visible = false; Quickshell.execDetached(["anura-ventana", "centrar"]) } },
-                            { t: "Siempre visible", i: "view-pin-symbolic", a: () => appMenu.run("hl.dsp.window.pin()") },
+                            // pin solo vale en ventanas flotantes y, a ciegas, a veces la dejaba fija sin poder soltarla:
+                            // se decide según su estado real, igual que Super + P
+                            { t: pinRead.pinned ? "Quitar siempre visible" : "Siempre visible", i: "view-pin-symbolic",
+                              a: () => { appMenu.visible = false; Quickshell.execDetached(["hyprctl", "eval", "anura_pin()"]) } },
                             { t: "Nueva ventana", i: "window-new-symbolic", show: !!leftIsland.activeEntry && !leftIsland.own, a: () => { appMenu.visible = false; AppProc.launch(leftIsland.activeEntry) } },
                             { t: "Al siguiente escritorio", i: "go-next-symbolic", a: () => appMenu.run("hl.dsp.window.move({ workspace = 'r+1' })") },
                             { t: "Captura de la ventana", i: "camera-photo-symbolic", a: () => { appMenu.visible = false; Quickshell.execDetached(["sh", "-c", "sleep 0.3; exec anura-screenshot ventana"]) } },

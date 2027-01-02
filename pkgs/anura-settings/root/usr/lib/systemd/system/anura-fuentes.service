@@ -1,0 +1,17 @@
+[Unit]
+Description=AnuraOS: caché de fuentes al día (la ISO la trae con fechas que no coinciden)
+# mksquashfs deja todos los archivos de la ISO con la misma fecha: la caché de fontconfig que viene
+# adentro queda inválida, las apps no encuentran Inter ni JetBrains Mono y todo sale en Adwaita Mono.
+# Pasa en la sesión de prueba y en los equipos instalados desde ella. Se rehace una vez, antes de la
+# pantalla de inicio; después la mantiene el gancho de pacman de fontconfig.
+ConditionPathExists=!/var/lib/anura/fuentes-al-dia
+Before=display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/fc-cache -sf
+ExecStartPost=/usr/bin/mkdir -p /var/lib/anura
+ExecStartPost=/usr/bin/touch /var/lib/anura/fuentes-al-dia
+
+[Install]
+WantedBy=multi-user.target

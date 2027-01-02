@@ -675,9 +675,15 @@ Singleton {
             const now = Date.now(), due = root.reminders.filter(r => r.at <= now)
             if (!due.length) return
             root.putReminders(root.reminders.filter(r => r.at > now))
-            for (const r of due) Quickshell.execDetached(["notify-send", "-a", "Ribbit", "-u", "critical", "-i", "alarm-symbolic", "Recordatorio",
+            // antes era un aviso crítico que tapaba la pantalla hasta pulsar «Listo»: ahora suena, se va
+            // solo y queda en el centro de avisos, con la opción de posponerlo
+            for (const r of due) {
+                const text = r.text
                 // con el equipo apagado o suspendido llega tarde: se dice para cuándo era
-                r.text + (now - r.at > 120000 ? "\nEra para " + whenLabel(r.at).replace(/^hoy a /, "") : "")])
+                Notifs.toast(text, now - r.at > 120000 ? "Recordatorio · era para " + whenLabel(r.at).replace(/^hoy a /, "") : "Recordatorio", "alarm-symbolic",
+                             { urgent: true, actions: [{ t: "Listo", a: () => {} }, { t: "En 10 min", a: () => root.addReminder(Date.now() + 600000, text) }] })
+            }
+            Notifs.alarm()
         }
     }
     Timer { id: screenOff; interval: 1500; onTriggered: Hyprland.dispatch("hl.dsp.dpms({ action = 'off' })") }
