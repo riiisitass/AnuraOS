@@ -155,7 +155,7 @@ Item {
             }
             Row {
                 visible: SystemStatus.hasBattery; spacing: 6
-                BatteryGlyph { anchors.verticalCenter: parent.verticalCenter; level: SystemStatus.battery; charging: SystemStatus.charging; color: "white" }
+                BatteryGlyph { anchors.verticalCenter: parent.verticalCenter; size: 12; level: SystemStatus.battery; charging: SystemStatus.charging; color: "white" }
                 Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: Math.round(SystemStatus.battery * 100) + " %"; color: "white"; font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
             }
         }

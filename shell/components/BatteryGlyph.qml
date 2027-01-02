@@ -1,54 +1,68 @@
 import QtQuick
 import "../theme"
+import "../services"
 
-// Pila dibujada con Rectangles (nivel real, color semántico, rayo al cargar).
+// Pila dibujada con Rectangles (nivel real, color semántico, rayo al cargar). Todo sale de `size`
+// (el alto): el cuerpo, el relleno concéntrico y el borne crecen juntos, así se ve igual de fina en
+// la barra que en la hora grande del bloqueo.
 Item {
     id: root
 
     property real level: 1.0          // 0..1
     property bool charging: false
     property color color: Theme.textPrimary
+    property real size: 12
 
+    readonly property real lv: Math.max(0, Math.min(1, level))
     readonly property color _fill: charging ? Theme.success
-                                 : level <= 0.15 ? Theme.error
-                                 : level <= 0.30 ? Theme.warning
+                                 : lv <= 0.15 ? Theme.error
+                                 : lv <= 0.30 ? Theme.warning
                                  : color
+    readonly property real _line: Math.max(1.2, size / 8.5)
+    readonly property real _gap: Math.max(1.4, size / 7)
 
-    implicitWidth: 24
-    implicitHeight: 12
+    implicitHeight: size
+    implicitWidth: Math.round(size * 2.05)
 
     Rectangle {
         id: shell
-        width: parent.width - 2
+        width: parent.width - Math.round(root.size * 0.2)
         height: parent.height
-        radius: 3.5
-        color: "transparent"
-        border.width: 1.4
-        border.color: root.color
-        opacity: 0.85
+        radius: height * 0.34
+        color: Qt.alpha(root.color, 0.10)        // el hueco vacío se lee como cuerpo, no como agujero
+        border.width: root._line
+        border.color: Qt.alpha(root.color, 0.75)
+        antialiasing: true
 
         Rectangle {
-            x: 2.2; y: 2.2
-            height: parent.height - 4.4
-            width: Math.max(1.5, (parent.width - 4.4) * Math.max(0, Math.min(1, root.level)))
-            radius: 1.6
-            color: root._fill
-            Behavior on width { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
-            Behavior on color { ColorAnimation { duration: Motion.ambient } }
+            id: fill
+            x: root._line + root._gap * 0.5
+            y: x
+            height: parent.height - 2 * y
+            readonly property real full: parent.width - 2 * x
+            width: Math.max(height * 0.5, full * root.lv)
+            radius: Math.max(1, shell.radius - y)    // concéntrico con el cuerpo
+            antialiasing: true
+            gradient: Gradient {
+                GradientStop { position: 0; color: Qt.lighter(root._fill, 1.18) }
+                GradientStop { position: 1; color: root._fill }
+            }
+            Behavior on width { enabled: !Prefs.calm; NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
         }
     }
     Rectangle {   // borne
-        anchors { left: shell.right; leftMargin: 0.5; verticalCenter: shell.verticalCenter }
-        width: 1.6; height: 4.5; radius: 0.8
-        color: root.color
-        opacity: 0.85
+        anchors { left: shell.right; leftMargin: Math.max(0.5, root.size * 0.05); verticalCenter: shell.verticalCenter }
+        width: Math.max(1.5, root.size * 0.15); height: root.size * 0.38
+        radius: width / 2
+        color: Qt.alpha(root.color, 0.6)
+        antialiasing: true
     }
     Icon {
         visible: root.charging
         anchors.centerIn: shell
         name: "bolt"
-        size: 10
+        size: Math.round(root.size * 0.85)
         strokeWidth: 2.4
-        color: Theme.isDark ? Qt.rgba(0, 0, 0, 0.85) : Qt.rgba(1, 1, 1, 0.95)
+        color: Qt.rgba(1, 1, 1, 0.95)
     }
 }

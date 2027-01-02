@@ -118,7 +118,7 @@ Item {
             Bit { visible: !!info.next; icon: "alarm-symbolic"; text: info.next ? (Prefs.lockNotifs === "todo" ? info.next.text : "Recordatorio") + ", " + Ribbit.whenLabel(info.next.at) : "" }
             Row {
                 visible: SystemStatus.hasBattery; spacing: Math.round(6 * root.k)
-                BatteryGlyph { anchors.verticalCenter: parent.verticalCenter; level: SystemStatus.battery; charging: SystemStatus.charging; color: info.tone }
+                BatteryGlyph { anchors.verticalCenter: parent.verticalCenter; size: Math.round(info.px * 0.8); level: SystemStatus.battery; charging: SystemStatus.charging; color: info.tone }
                 Txt { anchors.verticalCenter: parent.verticalCenter; width: implicitWidth; text: Math.round(SystemStatus.battery * 100) + " %"; color: info.tone; font.pixelSize: info.px; font.weight: Font.Medium; font.features: { "tnum": 1 } }
             }
         }
