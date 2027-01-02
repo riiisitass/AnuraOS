@@ -444,13 +444,68 @@ PanelWindow {
                 Behavior on opacity { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
                 RoundCover { anchors.verticalCenter: parent.verticalCenter; width: 32; height: 32; radius: Theme.radiusXs; iconSize: 14 }
                 Column {
+                    id: songInfo
                     anchors.verticalCenter: parent.verticalCenter
-                    Txt { width: Math.min(implicitWidth, 220); text: Media.title; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                    Txt { width: Math.min(implicitWidth, 220); text: Media.artist; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
+                    spacing: 1
+                    readonly property real w: Math.max(120, Math.min(220, Math.max(songT.implicitWidth, songA.implicitWidth)))
+                    Txt { id: songT; width: songInfo.w; text: Media.title; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                    Txt { id: songA; width: songInfo.w; text: Media.artist; color: Theme.textSecondary; font.pixelSize: Theme.labelSize; elide: Text.ElideRight }
+                    // avance de la canción, fino y del color de la carátula (sin duración conocida, no se dibuja)
+                    Item {
+                        width: songInfo.w; height: 4
+                        visible: Media.length > 0
+                        Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 2; radius: 1; color: Theme.separator }
+                        Rectangle {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.max(2, parent.width * Media.progress); height: 2; radius: 1
+                            color: Media.artTone
+                            Behavior on color { ColorAnimation { duration: Motion.ambient } }
+                        }
+                    }
                 }
-                Item { width: Theme.space4; height: 1 }
+                Item { width: Theme.space2; height: 1 }
+                // al pasar el mouse, el ecualizador deja su lugar a anterior, pausa y siguiente
+                Item {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: islandHover.hovered && centerIsland.music ? ctlRow.implicitWidth : eq.implicitWidth
+                    height: 28
+                    Behavior on width { enabled: !Prefs.calm; NumberAnimation { duration: Motion.fast; easing.type: Motion.fastEasing } }
+                    Row {
+                        id: ctlRow
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 2
+                        opacity: islandHover.hovered && centerIsland.music ? 1 : 0
+                        visible: opacity > 0
+                        Behavior on opacity { enabled: !Prefs.calm; NumberAnimation { duration: Motion.fast } }
+                        Repeater {
+                            model: ["prev", "toggle", "next"]
+                            Rectangle {
+                                id: ctl
+                                required property string modelData
+                                width: 28; height: 28; radius: 14
+                                color: ctlHover.hovered ? Qt.alpha(Theme.textPrimary, 0.12) : "transparent"
+                                Icon {
+                                    anchors.centerIn: parent
+                                    themeName: ctl.modelData === "prev" ? "media-skip-backward-symbolic"
+                                             : ctl.modelData === "next" ? "media-skip-forward-symbolic"
+                                             : Media.playing ? "media-playback-pause-symbolic" : "media-playback-start-symbolic"
+                                    size: ctl.modelData === "toggle" ? 16 : 14
+                                    tinted: true; color: Theme.textPrimary
+                                }
+                                HoverHandler { id: ctlHover }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: ctl.modelData === "prev" ? Media.previous() : ctl.modelData === "next" ? Media.next() : Media.toggle()
+                                }
+                            }
+                        }
+                    }
                 Row {
                     id: eq
+                    opacity: islandHover.hovered && centerIsland.music ? 0 : 1
+                    visible: opacity > 0
+                    Behavior on opacity { enabled: !Prefs.calm; NumberAnimation { duration: Motion.fast } }
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 3
                     // 20 cuadros por segundo: a los Hz de la pantalla, la barra y su blur se dibujaban sin parar con la música.
@@ -471,6 +526,7 @@ PanelWindow {
                             height: eq.on ? 5 + (11 - index * 2) * (0.5 - 0.5 * Math.cos(2 * Math.PI * eq.beat / period)) : 6
                         }
                     }
+                }
                 }
                 // la hora sigue a la vista dentro de la isla (antes colgaba en una ficha bajo la barra,
                 // tapada por las ventanas)
@@ -547,7 +603,7 @@ PanelWindow {
         // Clic izquierdo: menú de la isla (fecha y calendario). Clic derecho: Ribbit AI.
         TapHandler { acceptedButtons: Qt.LeftButton; onTapped: centerIsland.music ? Overlays.toggle("music") : bar.popoverRequested("calendar") }
         TapHandler { acceptedButtons: Qt.RightButton; onTapped: Overlays.toggle(Ribbit.busy ? "ribbit-panel" : "ribbit-capsule") }
-        HoverHandler { cursorShape: Qt.PointingHandCursor }
+        HoverHandler { id: islandHover; cursorShape: Qt.PointingHandCursor }
     }
 
     // ═════════════════ Isla derecha ═════════════════
