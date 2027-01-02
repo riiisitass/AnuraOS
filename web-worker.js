@@ -65,9 +65,44 @@ async function fetchCatalogCount() {
   };
 }
 
+// Descargas de la ISO desde R2: /descargar/2027.01.02/anuraos-2027.01.02-x86_64.iso (también .sha256 y .sig).
+// Admite rangos (los gestores de descargas y el navegador retoman una descarga cortada) y HEAD.
+const DESCARGA = /^\/descargar\/(\d{4}\.\d{2}\.\d{2}(?:\.\d+)?)\/(anuraos-[\w.]+-x86_64\.iso(?:\.sha256|\.sig)?)$/;
+
+async function serveIso(request, env, key, name) {
+  if (!env.ISO) return new Response("Descarga no disponible", { status: 503 });
+  const head = request.method === "HEAD";
+  const obj = head
+    ? await env.ISO.head(key)
+    : await env.ISO.get(key, { range: request.headers, onlyIf: request.headers });
+  if (!obj) return new Response("No existe esa versión", { status: 404 });
+  const h = new Headers();
+  obj.writeHttpMetadata(h);
+  h.set("ETag", obj.httpEtag);
+  h.set("Accept-Ranges", "bytes");
+  h.set("Content-Disposition", `attachment; filename="${name}"`);
+  h.set("Cache-Control", "public, max-age=86400");
+  if (!h.has("Content-Type")) h.set("Content-Type", name.endsWith(".iso") ? "application/x-iso9660-image" : "text/plain; charset=utf-8");
+  if (head) { h.set("Content-Length", String(obj.size)); return new Response(null, { status: 200, headers: h }); }
+  if (!("body" in obj)) return new Response(null, { status: 304, headers: h });     // onlyIf: el navegador ya lo tiene
+  const r = obj.range;
+  if (r && request.headers.has("Range")) {
+    const suf = r.suffix !== undefined;
+    const start = suf ? obj.size - r.suffix : (r.offset ?? 0);
+    const len = suf ? r.suffix : (r.length ?? obj.size - start);
+    h.set("Content-Range", `bytes ${start}-${start + len - 1}/${obj.size}`);
+    h.set("Content-Length", String(len));
+    return new Response(obj.body, { status: 206, headers: h });
+  }
+  h.set("Content-Length", String(obj.size));
+  return new Response(obj.body, { status: 200, headers: h });
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    const iso = url.pathname.match(DESCARGA);
+    if (iso && (request.method === "GET" || request.method === "HEAD")) return serveIso(request, env, iso[1] + "/" + iso[2], iso[2]);
     if (url.pathname !== "/api/catalogo" || (request.method !== "GET" && request.method !== "HEAD")) {
       return env.ASSETS.fetch(request);
     }

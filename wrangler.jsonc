@@ -8,5 +8,9 @@
   "assets": {
     "directory": "./web",
     "binding": "ASSETS"
-  }
+  },
+  // ISO en Cloudflare R2: /descargar/<versión>/<archivo> (web-worker.js), sin cobro por tráfico
+  "r2_buckets": [
+    { "binding": "ISO", "bucket_name": "anuraos-iso" }
+  ]
 }
