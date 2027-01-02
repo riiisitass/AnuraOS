@@ -90,6 +90,8 @@ Rectangle {
     property bool elegidoAMano: false
     property bool perdioConexion: false
     property var consulta: null
+    property Item opAhora: null
+    property Item opDespues: null
     function revisarConexion() {
         if (consulta) return;
         const x = new XMLHttpRequest();
@@ -359,22 +361,53 @@ Rectangle {
                     width: parent.width
                     text: root.elegidas.length === 0 ? "Puedes instalarlas después desde Anura Store."
                         : !root.conInternet ? "Sin internet: se descargarán la primera vez que entres."
-                        : root.ahora ? "Se descargan durante la instalación; tardará unos minutos más."
-                        : "Se descargan la primera vez que entres."
+                        : root.ahora ? "Quedan listas al terminar; la instalación tarda unos minutos más."
+                        : "La instalación es más rápida; se descargan la primera vez que entres."
                     color: pal.tenue; font.family: pal.letra; font.pixelSize: 13; elide: Text.ElideRight
                 }
             }
-            Row {
+            // cuándo descargarlas: ahora (quedan listas, la instalación tarda más) o después (instala más rápido)
+            Rectangle {
                 id: cuando
                 anchors { right: parent.right; rightMargin: 28; verticalCenter: parent.verticalCenter }
-                spacing: 12
                 visible: root.elegidas.length > 0
-                Text { anchors.verticalCenter: parent.verticalCenter; text: "Descargar ahora"
-                       color: root.conInternet ? pal.texto : pal.apagado; font.family: pal.letra; font.pixelSize: 14 }
-                Interruptor {
-                    anchors.verticalCenter: parent.verticalCenter
-                    on: root.ahora; activo: root.conInternet
-                    onCambiar: { root.elegidoAMano = true; root.perdioConexion = false; root.ahora = !root.ahora; }
+                width: opciones.width + 8; height: 40; radius: 12
+                color: Qt.rgba(1, 1, 1, 0.05); border.width: 1; border.color: pal.borde
+                // marca deslizante bajo la opción elegida
+                Rectangle {
+                    y: 4; height: 32; radius: 9
+                    readonly property Item sel: root.ahora ? root.opAhora : root.opDespues
+                    visible: sel !== null
+                    width: sel ? sel.width : 0
+                    x: 4 + (sel ? sel.x : 0)
+                    color: pal.acento
+                    Behavior on x { NumberAnimation { duration: pal.medio; easing.type: Easing.OutCubic } }
+                    Behavior on width { NumberAnimation { duration: pal.medio; easing.type: Easing.OutCubic } }
+                }
+                Row {
+                    id: opciones
+                    x: 4; anchors.verticalCenter: parent.verticalCenter
+                    Repeater {
+                        model: [{ ahora: false, t: "Descargar después" }, { ahora: true, t: "Descargar ahora" }]
+                        Item {
+                            id: op
+                            required property var modelData
+                            readonly property bool elegida: root.ahora === modelData.ahora
+                            readonly property bool posible: !modelData.ahora || root.conInternet
+                            width: opT.implicitWidth + 32; height: 32
+                            Component.onCompleted: if (modelData.ahora) opAhora = op; else opDespues = op
+                            Text {
+                                id: opT; anchors.centerIn: parent; text: op.modelData.t
+                                font.family: pal.letra; font.pixelSize: 13; font.weight: Font.DemiBold
+                                color: op.elegida ? "white" : op.posible ? pal.tenue : pal.apagado
+                                Behavior on color { ColorAnimation { duration: pal.rapido } }
+                            }
+                            MouseArea {
+                                anchors.fill: parent; enabled: op.posible; cursorShape: Qt.PointingHandCursor
+                                onClicked: { root.elegidoAMano = true; root.perdioConexion = false; root.ahora = op.modelData.ahora; }
+                            }
+                        }
+                    }
                 }
             }
         }
