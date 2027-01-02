@@ -15,7 +15,9 @@ for p in $(hyprctl monitors -j 2>/dev/null | jq -r '.[] | (if .transform % 2 == 
 done
 swaybg "$@" >/dev/null 2>&1 &
 pid=$!
-trap 'kill $pid 2>/dev/null' EXIT
+# sin cursor en medio del símbolo mientras tanto; vuelve al salir, pase lo que pase
+hyprctl eval 'hl.config({ cursor = { invisible = true } })' >/dev/null 2>&1
+trap 'kill $pid 2>/dev/null; hyprctl eval "hl.config({ cursor = { invisible = false } })" >/dev/null 2>&1' EXIT
 trap 'exit 0' INT TERM
 # hasta que el fondo del escritorio está puesto encima (aparece con un fundido corto). Nunca más de 40 s
 n=0
