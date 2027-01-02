@@ -127,6 +127,7 @@ ShellRoot {
         command: ["sh", "-c", 'f="${XDG_RUNTIME_DIR:-/tmp}/anura-intro"; [ -e "$f" ] && exit 0; : > "$f"; echo si']
         stdout: StdioCollector { onStreamFinished: {
                 if (this.text.trim() === "si" && Prefs.unlockAnim && !shellRoot.setupNeeded) { Fusion.introRunning = true; intro.active = true }
+                else if (shellRoot.setupNeeded) Fusion.holdChrome = true
                 else Fusion.chrome = 1
             } }
     }
@@ -225,7 +226,7 @@ ShellRoot {
             else { persOff.stop(); if (persL.item && !persL.item.visible) persL.active = false; persL.active = true; persL.item.show(page) }
         }
         function onActiveChanged() {
-            if (Overlays.active !== "setup" && setupL.item) shellRoot.setupNeeded = false
+            if (Overlays.active !== "setup" && setupL.item) { shellRoot.setupNeeded = false; if (Fusion.holdChrome) Fusion.reveal() }
         }
     }
     FileView {

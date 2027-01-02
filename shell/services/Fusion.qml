@@ -15,8 +15,15 @@ Singleton {
     // la pone en 1 (y un seguro la pone en 1 a los 4 s pase lo que pase). Así la barra y el dock no
     // asoman un instante antes de la intro.
     property real chrome: 0
-    Timer { interval: 4000; running: true; onTriggered: if (!root.introRunning) root.chrome = 1 }
+    Timer { interval: 4000; running: true; onTriggered: if (!root.introRunning && !root.holdChrome) root.chrome = 1 }
     property bool introRunning: false
+    // primer inicio: la bienvenida es la presentación. Barra, dock e íconos esperan detrás y entran al terminarla
+    // (antes se asomaban un instante entre el símbolo del arranque y la bienvenida)
+    property bool holdChrome: false
+    function reveal() { holdChrome = false; if (Prefs.calm) { chrome = 1; return } enter.restart() }
+    NumberAnimation { id: enter; target: root; property: "chrome"; from: 0; to: 1; duration: 700; easing.type: Easing.OutCubic }
+    // seguro: si la bienvenida no llega a abrirse, el escritorio aparece igual
+    Timer { interval: 30000; running: root.holdChrome; onTriggered: if (Overlays.active !== "setup") root.reveal() }
 
     // llvmpipe o máquina virtual: la onda sigue, pero sin desenfoque de 9 muestras, agua ni paralaje
     property bool lowPower: true

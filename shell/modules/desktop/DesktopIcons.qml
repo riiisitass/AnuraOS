@@ -32,7 +32,7 @@ PanelWindow {
     // sigue visible mientras vuela el último ícono a la Papelera (si no, se iba con él)
     property int flying: 0
     visible: Prefs.showDesktopFiles && (files.length > 0 || flying > 0) && Desk.zenFade > 0.01
-    contentItem.opacity: Desk.iconFade
+    contentItem.opacity: Desk.iconFade * Math.min(1, Fusion.chrome * 2)
     // al arrastrar o al renombrar, toda la ventana (renombrando, un clic en el escritorio vacío tiene
     // que llegar aquí para confirmar el nombre); si no, solo la casilla de cada ícono (con íconos
     // sueltos por la pantalla, el recuadro que los envolvía tapaba el escritorio: ni menú ni selección)
