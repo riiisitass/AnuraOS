@@ -61,6 +61,8 @@ PanelWindow {
     property bool dragging: false
     property real rf: 1                  // cuánto se agranda mientras se tira de una esquina
     property bool resizing: false
+    // fijado: no se mueve ni cambia de tamaño hasta soltarlo desde su menú
+    readonly property bool locked: o("locked", false)
     property real dx: 0
     property real dy: 0
     readonly property real minY: Theme.barMargin + Theme.barHeight + Theme.space2
@@ -121,6 +123,7 @@ PanelWindow {
     }
     // arrastre: lo llaman el fondo de la tarjeta y las piezas que la cubren entera (la cara de Ribbit)
     function dragTo(x, y) {
+        if (locked) return
         if (!dragging) startDrag()
         dx = x; dy = y
         Desk.drag = { id: wid, x: px, y: py, w: card.width, h: card.height, ox: 0, oy: 0 }
@@ -146,7 +149,10 @@ PanelWindow {
     implicitWidth: cw
     implicitHeight: ch
     // oculto (también al ocultarse solo) no atrapa clics: quedaba un cuadro invisible sobre el escritorio
-    mask: Region { item: Desk.clean || Desk.zen || !win.onTop || card.hiddenByWindows ? null : card }
+    // la zona de clics sale de una pieza que no se escala: la tarjeta entra creciendo desde 0,9 y la región se
+    // quedaba con ese tamaño, así que los 14 px del borde (esquinas incluidas) le llegaban al escritorio de atrás
+    mask: Region { item: Desk.clean || Desk.zen || !win.onTop || card.hiddenByWindows ? null : hit }
+    Item { id: hit; width: win.cw; height: win.ch }
 
     GlassPanel {
         id: card
@@ -186,7 +192,7 @@ PanelWindow {
         MouseArea {
             anchors.fill: parent
             acceptedButtons: Qt.LeftButton | Qt.RightButton
-            cursorShape: win.dragging ? Qt.ClosedHandCursor : (containsMouse ? Qt.OpenHandCursor : Qt.ArrowCursor)
+            cursorShape: win.dragging ? Qt.ClosedHandCursor : (containsMouse && !win.locked ? Qt.OpenHandCursor : Qt.ArrowCursor)
             hoverEnabled: true
             // posición en pantalla = local + posición de la tarjeta + margen de la capa
             function g(m) { return Qt.point(m.x + win.margins.left, m.y + win.margins.top) }
@@ -263,19 +269,29 @@ PanelWindow {
             }
         }
 
-        // esquinas: tirar de cualquiera cambia el tamaño (la opuesta no se mueve)
+        // esquinas y bordes: tirar de cualquiera cambia el tamaño (el lado opuesto no se mueve). El widget
+        // crece parejo: en un borde solo cuenta cuánto avanzó ese lado
         Repeater {
-            model: [[0, 0], [1, 0], [0, 1], [1, 1]]
+            model: [[0, 0, 1, 1], [1, 0, 1, 1], [0, 1, 1, 1], [1, 1, 1, 1],        // esquinas
+                    [1, 1, 1, 0], [0, 1, 1, 0], [1, 1, 0, 1], [1, 0, 0, 1]]        // derecha, izquierda, abajo, arriba
             MouseArea {
                 id: grip
                 required property var modelData
+                required property int index
                 readonly property int sx: modelData[0]
                 readonly property int sy: modelData[1]
+                readonly property int ux: modelData[2]
+                readonly property int uy: modelData[3]
+                readonly property bool corner: index < 4
+                readonly property int band: 7                    // grosor de un borde que se puede tomar
                 z: 5
-                width: 22; height: 22
-                x: sx * (card.width - width); y: sy * (card.height - height)
+                enabled: !win.locked
+                width: corner ? 22 : ux ? band : card.width - 44
+                height: corner ? 22 : uy ? band : card.height - 44
+                x: corner ? sx * (card.width - width) : ux ? sx * (card.width - band) : 22
+                y: corner ? sy * (card.height - height) : uy ? (index === 6 ? card.height - band : 0) : 22
                 hoverEnabled: true; preventStealing: true
-                cursorShape: sx === sy ? Qt.SizeFDiagCursor : Qt.SizeBDiagCursor
+                cursorShape: !corner ? (ux ? Qt.SizeHorCursor : Qt.SizeVerCursor) : sx === sy ? Qt.SizeFDiagCursor : Qt.SizeBDiagCursor
                 property point start
                 function g(m) { return Qt.point(x + m.x + win.margins.left, y + m.y + win.margins.top) }
                 onPressed: m => { if (dropHold.running) { m.accepted = false; return } start = g(m) }
@@ -284,7 +300,7 @@ PanelWindow {
                     const p = g(m), ddx = (p.x - start.x) * (sx ? 1 : -1), ddy = (p.y - start.y) * (sy ? 1 : -1)
                     if (!win.resizing) { if (Math.hypot(ddx, ddy) < 4) return; win.resizing = true; win.startDrag() }
                     // el lado que más avanzó manda; ni más grande que la pantalla ni fuera de los límites
-                    let f = Math.max((win.cw + ddx) / win.cw, (win.ch + ddy) / win.ch)
+                    let f = Math.max(ux ? (win.cw + ddx) / win.cw : 0, uy ? (win.ch + ddy) / win.ch : 0)
                     f = Math.min(f, (sx ? win.sw - win.edge - win.holdX : win.holdX + win.cw - win.edge) / win.cw,
                                     (sy ? win.sh - win.edge - win.holdY : win.holdY + win.ch - win.minY) / win.ch)
                     f = Math.max(Desk.minScale / win.sz, Math.min(Desk.maxScale / win.sz, f))
@@ -301,11 +317,13 @@ PanelWindow {
                 }
                 onReleased: drop()
                 onCanceled: drop()
+                // esquina: un punto; borde: una rayita que aparece al pasar por encima
                 Rectangle {
                     anchors.centerIn: parent
-                    width: 10; height: 10; radius: 5
-                    color: "white"; border.width: 2; border.color: Theme.accentPurple
-                    opacity: grip.containsMouse || grip.pressed ? 1 : cardHover.hovered ? 0.55 : 0
+                    width: grip.corner ? 10 : grip.ux ? 4 : 28; height: grip.corner ? 10 : grip.uy ? 4 : 28
+                    radius: Math.min(width, height) / 2
+                    color: grip.corner ? "white" : Theme.accentPurple; border.width: grip.corner ? 2 : 0; border.color: Theme.accentPurple
+                    opacity: grip.containsMouse || grip.pressed ? 1 : grip.corner && cardHover.hovered ? 0.55 : 0
                     Behavior on opacity { NumberAnimation { duration: Motion.fast } }
                 }
             }
@@ -1043,6 +1061,17 @@ PanelWindow {
                     HoverHandler { id: dh }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                 onClicked: { wmenu.visible = false; Desk.designTarget = win.wid; Overlays.app("personalizar", "widgets") } }
+                }
+                Rectangle {
+                    width: parent.width; height: 36; radius: Theme.radiusMd
+                    color: lkh.hovered ? Theme.hoverTint : "transparent"
+                    Row {
+                        x: Theme.space2; anchors.verticalCenter: parent.verticalCenter; spacing: Theme.space3
+                        Icon { anchors.verticalCenter: parent.verticalCenter; themeName: win.locked ? "changes-allow-symbolic" : "changes-prevent-symbolic"; size: 16 }
+                        Txt { anchors.verticalCenter: parent.verticalCenter; width: 240; text: win.locked ? "Dejar de fijar" : "Fijar en su sitio"; elide: Text.ElideRight }
+                    }
+                    HoverHandler { id: lkh }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { wmenu.visible = false; Desk.setOpt(win.wid, "locked", !win.locked) } }
                 }
                 Rectangle {
                     visible: Desk.touched(win.wid)
