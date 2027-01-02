@@ -1,0 +1,13 @@
+[Unit]
+Description=AnuraOS: ecualizador
+After=pipewire.service wireplumber.service
+BindsTo=pipewire.service
+
+[Service]
+ExecStart=/usr/bin/pipewire -c /usr/share/anura/ecualizador.conf
+Restart=on-failure
+RestartSec=1
+Slice=session.slice
+
+[Install]
+WantedBy=pipewire.service

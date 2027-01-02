@@ -3384,6 +3384,101 @@ AppWindow {
                         }
                     }
                 }
+
+                // ecualizador de 10 bandas: un filtro aparte que sigue a la salida elegida (Equalizer.qml)
+                SectionTitle { title: "Ecualizador"; sub: "Ajusta graves, voces y agudos de todo lo que suena. Se aplica a la salida que estés usando: parlantes, audífonos o Bluetooth." }
+                ToggleRow { title: "Ecualizador"; icon: "multimedia-equalizer-symbolic"; sub: Equalizer.on ? (Equalizer.presets.find(p => p.id === Prefs.eqPreset) || { t: "Personalizado" }).t : "Desactivado"
+                            checked: Equalizer.on; onToggled: on => Equalizer.setOn(on) }
+                Flow {
+                    width: parent.width; spacing: Theme.space2
+                    opacity: Equalizer.on ? 1 : 0.5
+                    Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+                    Repeater {
+                        model: Equalizer.presets
+                        Rectangle {
+                            id: eqChip
+                            required property var modelData
+                            readonly property bool on: Prefs.eqPreset === modelData.id
+                            width: eqChipT.implicitWidth + Theme.space4 * 2; height: 36; radius: height / 2
+                            color: on ? Theme.accent : eqChipM.containsMouse ? Theme.hoverTint : Theme.cardFill
+                            border.width: on ? 0 : 1; border.color: Theme.border
+                            Behavior on color { ColorAnimation { duration: Motion.fast } }
+                            Txt { id: eqChipT; anchors.centerIn: parent; text: eqChip.modelData.t; font.weight: Font.DemiBold
+                                  color: eqChip.on ? "white" : Theme.textPrimary }
+                            MouseArea { id: eqChipM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                        onClicked: { Equalizer.usePreset(eqChip.modelData.id); if (!Equalizer.on) Equalizer.setOn(true) } }
+                            KeyArea { name: "Ecualizador: " + eqChip.modelData.t; radius: eqChip.radius; onActivated: eqChipM.clicked(null) }
+                        }
+                    }
+                }
+                // las 10 bandas: arrastrar hacia arriba sube, doble clic vuelve a 0; la curva une los puntos
+                Rectangle {
+                    id: eqCard
+                    width: parent.width; height: 236; radius: Theme.radiusMd
+                    color: Theme.cardFill
+                    opacity: Equalizer.on ? 1 : 0.5
+                    Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+                    readonly property real top_: 34
+                    readonly property real track: height - top_ - 40
+                    readonly property real colW: (width - Theme.space4 * 2) / 10
+                    function yOf(db) { return top_ + track * (1 - (db + Equalizer.range) / (Equalizer.range * 2)) }
+                    // línea de 0 dB
+                    Rectangle { x: Theme.space4; width: parent.width - Theme.space4 * 2; height: 1; y: eqCard.yOf(0); color: Theme.border }
+                    Txt { x: 6; y: eqCard.yOf(0) - height / 2; text: "0"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize - 1 }
+                    Txt { x: 6; y: eqCard.top_ - height / 2; text: "+12"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize - 1 }
+                    Txt { x: 6; y: eqCard.top_ + eqCard.track - height / 2; text: "−12"; color: Theme.textSecondary; font.pixelSize: Theme.labelSize - 1 }
+                    Canvas {
+                        id: eqCurve
+                        anchors.fill: parent
+                        readonly property var g: Prefs.eqGains
+                        onGChanged: requestPaint()
+                        onWidthChanged: requestPaint()
+                        onPaint: {
+                            const c = getContext("2d"); c.reset()
+                            const pts = g.map((v, i) => [Theme.space4 + eqCard.colW * (i + 0.5), eqCard.yOf(v)])
+                            c.beginPath(); c.moveTo(pts[0][0], pts[0][1])
+                            for (let i = 1; i < pts.length; i++) {
+                                const mx = (pts[i - 1][0] + pts[i][0]) / 2
+                                c.bezierCurveTo(mx, pts[i - 1][1], mx, pts[i][1], pts[i][0], pts[i][1])
+                            }
+                            c.lineWidth = 2; c.strokeStyle = Theme.accent; c.stroke()
+                            c.lineTo(pts[pts.length - 1][0], eqCard.yOf(0)); c.lineTo(pts[0][0], eqCard.yOf(0)); c.closePath()
+                            c.fillStyle = Qt.alpha(Theme.accent, 0.12); c.fill()
+                        }
+                    }
+                    Repeater {
+                        model: 10
+                        Item {
+                            id: band
+                            required property int index
+                            readonly property real db: Prefs.eqGains[index] ?? 0
+                            x: Theme.space4 + eqCard.colW * index; width: eqCard.colW; height: eqCard.height
+                            Txt { anchors.horizontalCenter: parent.horizontalCenter; y: 8; text: (band.db > 0 ? "+" : "") + band.db.toFixed(band.db % 1 ? 1 : 0)
+                                  color: band.db !== 0 ? Theme.textPrimary : Theme.textSecondary; font.pixelSize: Theme.labelSize; font.features: { "tnum": 1 } }
+                            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: eqCard.top_; width: 4; height: eqCard.track; radius: 2; color: Qt.alpha(Theme.textPrimary, 0.09) }
+                            Rectangle {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: bandM.pressed || bandM.containsMouse ? 18 : 14; height: width; radius: width / 2
+                                y: eqCard.yOf(band.db) - height / 2
+                                color: Theme.accent; border.width: 2; border.color: "white"
+                                Behavior on width { NumberAnimation { duration: Motion.fast } }
+                                Behavior on y { enabled: !bandM.pressed && !Prefs.calm; NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
+                            }
+                            Txt { anchors.horizontalCenter: parent.horizontalCenter; y: eqCard.height - 28; text: Equalizer.freqs[band.index]
+                                  color: Theme.textSecondary; font.pixelSize: Theme.labelSize }
+                            MouseArea {
+                                id: bandM
+                                anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.SizeVerCursor
+                                function at(y) { Equalizer.setGain(band.index, (1 - (y - eqCard.top_) / eqCard.track) * Equalizer.range * 2 - Equalizer.range) }
+                                onPressed: m => { if (!Equalizer.on) Equalizer.setOn(true); at(m.y) }
+                                onPositionChanged: m => { if (pressed) at(m.y) }
+                                onDoubleClicked: Equalizer.setGain(band.index, 0)
+                            }
+                            KeyArea { name: "Banda de " + Equalizer.freqs[band.index] + " hercios"; radius: 8
+                                      onActivated: Equalizer.setGain(band.index, band.db >= Equalizer.range ? 0 : band.db + 1) }
+                        }
+                    }
+                }
             }
 
             // ════ Juegos: ajustes por juego (anura-juego) y «¿El juego no abre?» ════

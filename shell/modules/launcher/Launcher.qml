@@ -155,6 +155,7 @@ OverlayWindow {
         { name: "Servidor DNS", where: "Personalizar › Internet", icon: "preferences-system-symbolic", k: "dns cloudflare google quad9 adguard anuncios bloquear internet lento", run: () => Overlays.app("personalizar", "red") },
         { name: "Límite de carga de la batería", where: "Personalizar › Internet y batería", icon: "preferences-system-symbolic", k: "bateria carga limite 80 cuidar", run: () => Overlays.app("personalizar", "red") },
         { name: "Sonidos del sistema", where: "Personalizar › Sonidos", icon: "preferences-system-symbolic", k: "sonidos efectos silencio", run: () => Overlays.app("personalizar", "sonidos") },
+        { name: "Ecualizador", where: "Personalizar › Sonidos", icon: "multimedia-equalizer-symbolic", k: "ecualizador eq graves agudos bajos voces equalizer bass", run: () => Overlays.app("personalizar", "sonidos") },
         { name: "Velocidad del puntero", where: "Personalizar › Mouse y teclado", icon: "preferences-system-symbolic", k: "puntero mouse velocidad sensibilidad", run: () => Overlays.app("personalizar", "raton") },
         { name: "Desplazamiento natural", where: "Personalizar › Mouse y teclado", icon: "preferences-system-symbolic", k: "desplazamiento natural scroll rueda", run: () => Overlays.app("personalizar", "raton") },
         { name: "Tocar para hacer clic", where: "Personalizar › Mouse y teclado", icon: "preferences-system-symbolic", k: "touchpad tocar clic", run: () => Overlays.app("personalizar", "raton") },
