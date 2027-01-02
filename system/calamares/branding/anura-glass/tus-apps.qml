@@ -128,6 +128,33 @@ Rectangle {
     Component.onCompleted: guardar()
 
     // ── vista: una tarjeta, como «Antes de empezar»; temas a la izquierda y apps en filas a la derecha ──
+    // ícono de la app: el de Flathub (se baja al verlo; identifica la app, la marca es de su dueño).
+    // Sin internet queda una ficha con la inicial
+    component IconoApp: Item {
+        id: ico
+        property string appId: ""
+        property string nombre: ""
+        property int lado: 40
+        width: lado; height: lado
+        Rectangle {
+            anchors.fill: parent; radius: Math.round(ico.lado * 0.26)
+            visible: img.status !== Image.Ready
+            color: pal.acentoFondo
+            Text { anchors.centerIn: parent; text: ico.nombre.replace(/^Google /, "").charAt(0)
+                   color: pal.acentoClaro; font.family: pal.letra; font.pixelSize: Math.round(ico.lado * 0.42); font.bold: true }
+        }
+        Image {
+            id: img
+            anchors.fill: parent
+            source: ico.appId ? "https://dl.flathub.org/repo/appstream/x86_64/icons/128x128/" + ico.appId + ".png" : ""
+            sourceSize: Qt.size(128, 128)
+            asynchronous: true; cache: true; smooth: true; mipmap: true
+            fillMode: Image.PreserveAspectFit
+            opacity: status === Image.Ready ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: pal.medio } }
+        }
+    }
+
     component Interruptor: Rectangle {
         id: sw
         property bool on: false
@@ -238,7 +265,7 @@ Rectangle {
                                 required property int index
                                 readonly property bool incluida: !!modelData.incluida
                                 readonly property bool marcada: !incluida && !!root.marcadas[modelData.id]
-                                width: filas.width; height: 60
+                                width: filas.width; height: 64
                                 Rectangle {
                                     anchors.fill: parent; anchors.margins: 1
                                     radius: 11
@@ -247,11 +274,17 @@ Rectangle {
                                 }
                                 Rectangle {
                                     visible: fila.index > 0
-                                    x: 18; width: parent.width - 36; height: 1
+                                    x: 70; width: parent.width - 88; height: 1
                                     color: pal.borde
                                 }
+                                IconoApp {
+                                    id: iconoFila
+                                    x: 16; anchors.verticalCenter: parent.verticalCenter
+                                    appId: fila.modelData.id; nombre: fila.modelData.nombre
+                                    opacity: fila.incluida ? 0.7 : 1
+                                }
                                 Column {
-                                    anchors { left: parent.left; leftMargin: 18; right: control.left; rightMargin: 16; verticalCenter: parent.verticalCenter }
+                                    anchors { left: iconoFila.right; leftMargin: 14; right: control.left; rightMargin: 16; verticalCenter: parent.verticalCenter }
                                     spacing: 3
                                     Text { width: parent.width; text: fila.modelData.nombre; color: pal.texto; font.family: pal.letra
                                            font.pixelSize: 15; font.weight: Font.DemiBold; elide: Text.ElideRight }
@@ -302,8 +335,19 @@ Rectangle {
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
             height: 72
             Rectangle { x: 20; width: parent.width - 40; height: 1; color: pal.borde }
+            Row {
+                id: minis
+                anchors { left: parent.left; leftMargin: 28; verticalCenter: parent.verticalCenter }
+                spacing: 6
+                visible: root.elegidas.length > 0
+                Repeater {
+                    model: root.elegidas.slice(0, 6)
+                    IconoApp { required property var modelData; appId: modelData.id; nombre: modelData.nombre; lado: 28 }
+                }
+            }
             Column {
-                anchors { left: parent.left; leftMargin: 28; right: cuando.left; rightMargin: 16; verticalCenter: parent.verticalCenter }
+                anchors { left: minis.visible ? minis.right : parent.left; leftMargin: minis.visible ? 14 : 28
+                          right: cuando.left; rightMargin: 16; verticalCenter: parent.verticalCenter }
                 spacing: 3
                 Text {
                     width: parent.width
