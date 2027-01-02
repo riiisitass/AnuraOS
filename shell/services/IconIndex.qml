@@ -70,6 +70,9 @@ Singleton {
         if (!_missed[k]) { _missed[k] = true; Qt.callLater(() => appScan.running = true) }
         return ""
     }
+    // recién instalada desde la Tienda: se vuelve a buscar (un ícono pedido antes de que Flatpak lo exportara
+    // quedaba marcado como inexistente y la app salía sin ícono un buen rato)
+    function rescan() { _missed = ({}); appScan.running = false; appScan.running = true }
     Process {
         id: appScan
         command: ["sh", "-c", 'find -L "${XDG_DATA_HOME:-$HOME/.local/share}/flatpak/exports/share/icons" /var/lib/flatpak/exports/share/icons -path "*/apps/*" \\( -name "*.svg" -o -name "*.png" \\) 2>/dev/null']

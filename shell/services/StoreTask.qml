@@ -69,6 +69,7 @@ Singleton {
     // parecía recién cambiado y el escritorio se recargaba tras cada instalación)
     property string _print: ""
     readonly property var _printCmd: ["sh", "-c", "find -L \"$1\" -name '*.qml' -printf '%p %s %C@\\n' | sort | cksum", "sh", Quickshell.shellDir]
+    Timer { id: iconLater; interval: 4000; onTriggered: IconIndex.rescan() }
     Process { id: before; command: root._printCmd; stdout: StdioCollector { onStreamFinished: root._print = text.trim() } }
     onHoldChanged: {
         if (!hold) { settle.restart(); return }
@@ -137,6 +138,8 @@ Singleton {
             const done = ({ "La instalación": "instalada", "La desinstalación": "desinstalada" })[root.busyVerb] || "actualizada"
             const verb = root.busyVerb
             root.busyId = ""
+            // lo recién instalado trae su ícono: se busca de nuevo, ahora y un momento después (Flatpak exporta al final)
+            if (r === "ok" && verb === "La instalación") { IconIndex.rescan(); iconLater.restart() }
             if (r === "ok" && o.ok) Notifs.toast(o.ok[0], o.ok[1] || root._end[1] || "", "emblem-ok-symbolic")
             else if (r === "ok") Notifs.toast(id === "*" ? "Sistema actualizado" : n + " " + done, id === "*" ? (/^Reinicia/.test(root._end[1] || "") ? root._end[1] : "Actualización completada") : done === "instalada" ? "Lista para usar" : "", "emblem-ok-symbolic")
             else if (r === "err") Notifs.toast("No se pudo completar: " + n, root._end[1] || "", "dialog-warning-symbolic",
