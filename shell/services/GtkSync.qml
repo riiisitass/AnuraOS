@@ -47,6 +47,8 @@ for v in 3.0 4.0; do
     d="\${XDG_CONFIG_HOME:-$HOME/.config}/gtk-$v"; mkdir -p "$d"
     pd=$dark; [ "$v" = 3.0 ] && pd=0
     printf '[Settings]\\ngtk-theme-name=%s\\ngtk-icon-theme-name=%s\\ngtk-font-name=Inter 10\\ngtk-cursor-theme-name=Bibata-Modern-Classic\\ngtk-cursor-theme-size=%s\\ngtk-application-prefer-dark-theme=%s\\ngtk-decoration-layout=%s\\ngtk-enable-animations=%s\\n' "$gtk" "$ico" "$cur" "$pd" "$lay" "$anim_b" > "$d/settings.ini"
+    # GTK 3: íconos en los menús (clic derecho de Archivos); GTK 4 no conoce la clave
+    if [ "$v" = 3.0 ]; then echo "gtk-menu-images=1" >> "$d/settings.ini"; fi
 done
 # cristal ahumado en las apps GTK 3 (Thunar…): vidrio unificado, chrome 44px y radios 14/16/10
 g3="\${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/gtk.css"
