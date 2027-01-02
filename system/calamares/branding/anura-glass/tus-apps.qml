@@ -12,9 +12,9 @@ Rectangle {
 
     QtObject {
         id: pal
-        readonly property color fondo: "#15151D"
-        readonly property color tarjeta: "#1D1D27"
-        readonly property color tarjetaAlta: "#24242F"
+        readonly property color fondo: "#1C1C26"
+        readonly property color tarjeta: "#24242F"
+        readonly property color tarjetaAlta: "#2E2E3A"
         readonly property color borde: Qt.rgba(1, 1, 1, 0.08)
         readonly property color bordeAlto: Qt.rgba(1, 1, 1, 0.16)
         readonly property color texto: "#F2F2F5"
@@ -22,47 +22,50 @@ Rectangle {
         readonly property color apagado: "#6B6B78"
         readonly property color acento: "#3B82F6"
         readonly property color acentoClaro: "#93C5FD"
+        readonly property color acentoFin: "#38BDF8"
+        readonly property color acentoFondo: "#1E3256"
+        readonly property string letra: "Inter"
         readonly property int rapido: 160
         readonly property int medio: 220
     }
 
     // ── catálogo ──
     // incluida: viene en AnuraOS y solo se muestra; unica: en ese tema se elige una como máximo
-    // tono: color de la ficha de la app (no se usan logos de terceros); etiqueta: texto corto opcional
+    // etiqueta: texto corto opcional
     readonly property var temas: [
         { clave: "web", titulo: "Internet", nota: "LibreWolf viene de serie. Puedes sumar otro navegador.", unica: false, apps: [
-            { id: "io.gitlab.librewolf-community", nombre: "LibreWolf", info: "Privado por defecto", tono: "#2B6CB0", incluida: true },
-            { id: "org.mozilla.firefox", nombre: "Firefox", info: "Navegador de Mozilla", tono: "#E8590C" },
-            { id: "com.google.Chrome", nombre: "Google Chrome", info: "Sincroniza con tu cuenta de Google", tono: "#2F9E44" },
-            { id: "com.brave.Browser", nombre: "Brave", info: "Con bloqueo de publicidad", tono: "#E03131" },
-            { id: "com.vivaldi.Vivaldi", nombre: "Vivaldi", info: "Pestañas y paneles a tu gusto", tono: "#C92A2A" },
-            { id: "org.chromium.Chromium", nombre: "Chromium", info: "Base libre de Chrome", tono: "#1971C2" } ] },
+            { id: "io.gitlab.librewolf-community", nombre: "LibreWolf", info: "Privado por defecto", incluida: true },
+            { id: "org.mozilla.firefox", nombre: "Firefox", info: "Navegador de Mozilla" },
+            { id: "com.google.Chrome", nombre: "Google Chrome", info: "Sincroniza con tu cuenta de Google" },
+            { id: "com.brave.Browser", nombre: "Brave", info: "Con bloqueo de publicidad" },
+            { id: "com.vivaldi.Vivaldi", nombre: "Vivaldi", info: "Pestañas y paneles a tu gusto" },
+            { id: "org.chromium.Chromium", nombre: "Chromium", info: "Base libre de Chrome" } ] },
         { clave: "oficina", titulo: "Oficina", nota: "Para documentos, planillas y presentaciones. Abren archivos de Word, Excel y PowerPoint.", unica: true, apps: [
-            { id: "org.libreoffice.LibreOffice", nombre: "LibreOffice", info: "Procesador, planillas y más", tono: "#2F9E44", etiqueta: "Recomendada" },
-            { id: "org.onlyoffice.desktopeditors", nombre: "ONLYOFFICE", info: "Diseño parecido a Office", tono: "#E8590C", etiqueta: "Estilo Office" } ] },
+            { id: "org.libreoffice.LibreOffice", nombre: "LibreOffice", info: "Procesador, planillas y más", etiqueta: "Recomendada" },
+            { id: "org.onlyoffice.desktopeditors", nombre: "ONLYOFFICE", info: "Diseño parecido a Office", etiqueta: "Estilo Office" } ] },
         { clave: "juegos", titulo: "Juegos", nota: "Steam, Heroic y Lutris vienen de serie.", unica: false, apps: [
-            { id: "com.valvesoftware.Steam", nombre: "Steam", info: "Tu biblioteca de Steam", tono: "#1C3D5A", incluida: true },
-            { id: "com.heroicgameslauncher.hgl", nombre: "Heroic", info: "Epic, GOG y Amazon", tono: "#5F3DC4", incluida: true },
-            { id: "net.lutris.Lutris", nombre: "Lutris", info: "Juegos de muchas tiendas", tono: "#E67700", incluida: true },
-            { id: "org.prismlauncher.PrismLauncher", nombre: "Prism Launcher", info: "Minecraft edición Java", tono: "#2F9E44" },
-            { id: "net.davidotek.pupgui2", nombre: "ProtonUp-Qt", info: "Gestiona versiones de Proton", tono: "#495057" } ] },
+            { id: "com.valvesoftware.Steam", nombre: "Steam", info: "Tu biblioteca de Steam", incluida: true },
+            { id: "com.heroicgameslauncher.hgl", nombre: "Heroic", info: "Epic, GOG y Amazon", incluida: true },
+            { id: "net.lutris.Lutris", nombre: "Lutris", info: "Juegos de muchas tiendas", incluida: true },
+            { id: "org.prismlauncher.PrismLauncher", nombre: "Prism Launcher", info: "Minecraft edición Java" },
+            { id: "net.davidotek.pupgui2", nombre: "ProtonUp-Qt", info: "Gestiona versiones de Proton" } ] },
         { clave: "social", titulo: "Comunicación", nota: "Mensajes, llamadas y música.", unica: false, apps: [
-            { id: "com.discordapp.Discord", nombre: "Discord", info: "Servidores y voz", tono: "#5865F2", etiqueta: "Popular" },
-            { id: "org.telegram.desktop", nombre: "Telegram", info: "Mensajes en la nube", tono: "#1C7ED6" },
-            { id: "us.zoom.Zoom", nombre: "Zoom", info: "Reuniones en video", tono: "#1971C2" },
-            { id: "com.spotify.Client", nombre: "Spotify", info: "Música y podcasts", tono: "#2B8A3E" } ] },
+            { id: "com.discordapp.Discord", nombre: "Discord", info: "Servidores y voz", etiqueta: "Popular" },
+            { id: "org.telegram.desktop", nombre: "Telegram", info: "Mensajes en la nube" },
+            { id: "us.zoom.Zoom", nombre: "Zoom", info: "Reuniones en video" },
+            { id: "com.spotify.Client", nombre: "Spotify", info: "Música y podcasts" } ] },
         { clave: "crear", titulo: "Creatividad", nota: "Graba tu pantalla, retoca imágenes y monta videos.", unica: false, apps: [
-            { id: "com.obsproject.Studio", nombre: "OBS Studio", info: "Grabación y streaming", tono: "#343A40" },
-            { id: "org.gimp.GIMP", nombre: "GIMP", info: "Retoque de imágenes", tono: "#866A3C" },
-            { id: "org.kde.kdenlive", nombre: "Kdenlive", info: "Montaje de video", tono: "#1864AB" },
-            { id: "org.videolan.VLC", nombre: "VLC", info: "Reproductor multimedia", tono: "#E8590C" } ] },
+            { id: "com.obsproject.Studio", nombre: "OBS Studio", info: "Grabación y streaming" },
+            { id: "org.gimp.GIMP", nombre: "GIMP", info: "Retoque de imágenes" },
+            { id: "org.kde.kdenlive", nombre: "Kdenlive", info: "Montaje de video" },
+            { id: "org.videolan.VLC", nombre: "VLC", info: "Reproductor multimedia" } ] },
         { clave: "retro", titulo: "Consolas", nota: "Emuladores. Los juegos y las BIOS los pones tú: no vienen incluidos.", unica: false, apps: [
-            { id: "org.libretro.RetroArch", nombre: "RetroArch", info: "Muchas consolas en uno", tono: "#495057", etiqueta: "Todo en uno" },
-            { id: "org.duckstation.DuckStation", nombre: "DuckStation", info: "PlayStation", tono: "#364FC7" },
-            { id: "net.pcsx2.PCSX2", nombre: "PCSX2", info: "PlayStation 2", tono: "#1864AB" },
-            { id: "org.ppsspp.PPSSPP", nombre: "PPSSPP", info: "PlayStation Portable", tono: "#1971C2" },
-            { id: "org.DolphinEmu.dolphin-emu", nombre: "Dolphin", info: "GameCube y Wii", tono: "#0C8599" },
-            { id: "net.kuribo64.melonDS", nombre: "melonDS", info: "Nintendo DS", tono: "#C2255C" } ] }
+            { id: "org.libretro.RetroArch", nombre: "RetroArch", info: "Muchas consolas en uno", etiqueta: "Todo en uno" },
+            { id: "org.duckstation.DuckStation", nombre: "DuckStation", info: "PlayStation" },
+            { id: "net.pcsx2.PCSX2", nombre: "PCSX2", info: "PlayStation 2" },
+            { id: "org.ppsspp.PPSSPP", nombre: "PPSSPP", info: "PlayStation Portable" },
+            { id: "org.DolphinEmu.dolphin-emu", nombre: "Dolphin", info: "GameCube y Wii" },
+            { id: "net.kuribo64.melonDS", nombre: "melonDS", info: "Nintendo DS" } ] }
     ]
 
     property int temaActual: 0
@@ -136,26 +139,35 @@ Rectangle {
             c.reset();
             const r = Math.max(width, height) * 0.85;
             const g = c.createRadialGradient(width * 0.12, -height * 0.05, 0, width * 0.12, -height * 0.05, r);
-            g.addColorStop(0, "rgba(67, 97, 238, 0.20)");
-            g.addColorStop(0.45, "rgba(59, 60, 150, 0.07)");
-            g.addColorStop(1, "rgba(21, 21, 29, 0)");
+            g.addColorStop(0, "rgba(37, 99, 235, 0.13)");
+            g.addColorStop(0.45, "rgba(56, 189, 248, 0.03)");
+            g.addColorStop(1, "rgba(28, 28, 38, 0)");
             c.fillStyle = g;
             c.fillRect(0, 0, width, height);
         }
     }
 
-    // ficha de una app: monograma sobre su color (sin logos de terceros)
+    // ficha de una app: su inicial con la paleta de AnuraOS (sin logos de terceros);
+    // elegida lleva el degradado firma, como el logo del instalador
     component Ficha: Rectangle {
         id: ficha
-        property var app: ({ nombre: "", tono: "#444" })
+        property var app: ({ nombre: "" })
+        property bool elegida: false
+        property bool apagada: false
         property int lado: 48
         width: lado; height: lado; radius: Math.round(lado * 0.28)
-        gradient: Gradient {
-            GradientStop { position: 0; color: Qt.lighter(ficha.app.tono, 1.3) }
-            GradientStop { position: 1; color: ficha.app.tono }
+        color: apagada ? pal.tarjetaAlta : pal.acentoFondo
+        border.width: 1; border.color: elegida ? "transparent" : pal.borde
+        Rectangle {
+            anchors.fill: parent; radius: parent.radius
+            opacity: ficha.elegida ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: pal.medio } }
+            gradient: Gradient { orientation: Gradient.Horizontal
+                GradientStop { position: 0; color: pal.acento } GradientStop { position: 1; color: pal.acentoFin } }
         }
-        border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12)
-        Text { anchors.centerIn: parent; text: root.inicial(ficha.app.nombre); color: "white"; font.pixelSize: Math.round(ficha.lado * 0.44); font.bold: true }
+        Text { anchors.centerIn: parent; text: root.inicial(ficha.app.nombre); font.family: pal.letra; font.weight: Font.Bold
+               font.pixelSize: Math.round(ficha.lado * 0.42)
+               color: ficha.elegida ? "white" : ficha.apagada ? pal.tenue : pal.acentoClaro }
     }
 
     // ── columna central de hasta 900 px ──
@@ -168,11 +180,11 @@ Rectangle {
             id: cabeza
             width: parent.width
             spacing: 10
-            Text { text: "Tus apps"; color: pal.texto; font.pixelSize: 34; font.bold: true; font.letterSpacing: -0.5 }
+            Text { text: "Tus apps"; color: pal.texto; font.family: pal.letra; font.pixelSize: 34; font.bold: true; font.letterSpacing: -0.5 }
             Text {
                 width: parent.width
                 text: "Marca las que quieras tener al empezar. Son gratuitas y puedes quitarlas o sumar otras en Anura Store cuando quieras."
-                color: pal.tenue; font.pixelSize: 15; lineHeight: 1.15; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
+                font.family: pal.letra; color: pal.tenue; font.pixelSize: 15; lineHeight: 1.15; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
             }
         }
 
@@ -208,7 +220,7 @@ Rectangle {
                             id: pesFila
                             anchors.centerIn: parent
                             spacing: 8
-                            Text { anchors.verticalCenter: parent.verticalCenter; text: pes.modelData.titulo; font.pixelSize: 14; font.bold: true
+                            Text { anchors.verticalCenter: parent.verticalCenter; text: pes.modelData.titulo; font.family: pal.letra; font.pixelSize: 14; font.bold: true
                                    color: pes.activa ? "white" : pal.texto }
                             Rectangle {
                                 visible: pes.marcas > 0
@@ -216,7 +228,7 @@ Rectangle {
                                 width: Math.max(20, cuenta.implicitWidth + 10); height: 20; radius: 10
                                 color: pes.activa ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(0.23, 0.51, 0.96, 0.22)
                                 border.width: 1; border.color: pes.activa ? Qt.rgba(1, 1, 1, 0.35) : Qt.rgba(0.58, 0.77, 0.99, 0.35)
-                                Text { id: cuenta; anchors.centerIn: parent; text: pes.marcas; font.pixelSize: 11; font.bold: true
+                                Text { id: cuenta; anchors.centerIn: parent; text: pes.marcas; font.family: pal.letra; font.pixelSize: 11; font.bold: true
                                        color: pes.activa ? "white" : pal.acentoClaro }
                             }
                         }
@@ -247,7 +259,7 @@ Rectangle {
                         width: Math.min(implicitWidth, parent.width - (soloUna.visible ? soloUna.width + 10 : 0))
                         anchors.verticalCenter: parent.verticalCenter
                         text: contenido.tema.nota
-                        color: pal.tenue; font.pixelSize: 13; wrapMode: Text.WordWrap
+                        font.family: pal.letra; color: pal.tenue; font.pixelSize: 13; wrapMode: Text.WordWrap
                     }
                     Rectangle {
                         id: soloUna
@@ -255,7 +267,7 @@ Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
                         width: soloUnaT.implicitWidth + 16; height: 22; radius: 11
                         color: Qt.rgba(0.23, 0.51, 0.96, 0.14); border.width: 1; border.color: Qt.rgba(0.58, 0.77, 0.99, 0.3)
-                        Text { id: soloUnaT; anchors.centerIn: parent; text: "Elige una"; color: pal.acentoClaro; font.pixelSize: 11; font.bold: true }
+                        Text { id: soloUnaT; anchors.centerIn: parent; text: "Elige una"; color: pal.acentoClaro; font.family: pal.letra; font.pixelSize: 11; font.bold: true }
                     }
                 }
                 Flow {
@@ -294,7 +306,7 @@ Rectangle {
                                     }
                                 }
                             }
-                            Ficha { id: fichaApp; app: app.modelData; x: 16; anchors.verticalCenter: parent.verticalCenter; opacity: app.incluida ? 0.75 : 1 }
+                            Ficha { id: fichaApp; app: app.modelData; elegida: app.marcada; apagada: app.incluida; x: 16; anchors.verticalCenter: parent.verticalCenter }
                             Column {
                                 anchors { left: fichaApp.right; leftMargin: 14; right: marca.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
                                 spacing: 4
@@ -302,7 +314,7 @@ Rectangle {
                                     width: parent.width
                                     spacing: 8
                                     Text { id: nom; width: Math.min(implicitWidth, parent.width - (chip.visible ? chip.width + 8 : 0))
-                                           text: app.modelData.nombre; color: pal.texto; font.pixelSize: 15; font.bold: true; elide: Text.ElideRight }
+                                           text: app.modelData.nombre; color: pal.texto; font.family: pal.letra; font.pixelSize: 15; font.bold: true; elide: Text.ElideRight }
                                     Rectangle {
                                         id: chip
                                         readonly property string rotulo: app.incluida ? "De serie" : (app.modelData.etiqueta || "")
@@ -310,11 +322,11 @@ Rectangle {
                                         anchors.verticalCenter: nom.verticalCenter
                                         width: chipT.implicitWidth + 12; height: 18; radius: 9
                                         color: app.incluida ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(0.23, 0.51, 0.96, 0.16)
-                                        Text { id: chipT; anchors.centerIn: parent; text: chip.rotulo; font.pixelSize: 10; font.bold: true
+                                        Text { id: chipT; anchors.centerIn: parent; text: chip.rotulo; font.family: pal.letra; font.pixelSize: 10; font.bold: true
                                                color: app.incluida ? pal.tenue : pal.acentoClaro }
                                     }
                                 }
-                                Text { width: parent.width; text: app.modelData.info; color: pal.tenue; font.pixelSize: 12; elide: Text.ElideRight }
+                                Text { width: parent.width; text: app.modelData.info; color: pal.tenue; font.family: pal.letra; font.pixelSize: 12; elide: Text.ElideRight }
                             }
                             // marca: radio en los temas de una sola, check redondo en los demás
                             Rectangle {
@@ -357,7 +369,7 @@ Rectangle {
         id: pie
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
         height: 84
-        color: Qt.rgba(0.11, 0.11, 0.15, 0.85)
+        color: pal.tarjeta
         Rectangle { width: parent.width; height: 1; color: pal.borde }
         Item {
             width: columna.width
@@ -373,15 +385,15 @@ Rectangle {
                     model: root.elegidas.slice(0, 5)
                     Rectangle {
                         required property var modelData
-                        width: 34; height: 34; radius: 11; color: "#1B1B23"
-                        Ficha { app: parent.modelData; lado: 30; anchors.centerIn: parent }
+                        width: 34; height: 34; radius: 11; color: pal.tarjeta
+                        Ficha { app: parent.modelData; elegida: true; lado: 30; anchors.centerIn: parent }
                     }
                 }
                 Rectangle {
                     visible: root.elegidas.length > 5
-                    width: 34; height: 34; radius: 11; color: "#1B1B23"
+                    width: 34; height: 34; radius: 11; color: pal.tarjeta
                     Rectangle { anchors.centerIn: parent; width: 30; height: 30; radius: 8; color: pal.tarjetaAlta; border.width: 1; border.color: pal.borde
-                                Text { anchors.centerIn: parent; text: "+" + (root.elegidas.length - 5); color: pal.texto; font.pixelSize: 11; font.bold: true } }
+                                Text { anchors.centerIn: parent; text: "+" + (root.elegidas.length - 5); color: pal.texto; font.family: pal.letra; font.pixelSize: 11; font.bold: true } }
                 }
             }
             Column {
@@ -391,7 +403,7 @@ Rectangle {
                 Text {
                     width: parent.width
                     text: root.elegidas.length === 0 ? "Ninguna app extra" : root.elegidas.length === 1 ? "1 app elegida" : root.elegidas.length + " apps elegidas"
-                    color: pal.texto; font.pixelSize: 15; font.bold: true; elide: Text.ElideRight
+                    font.family: pal.letra; color: pal.texto; font.pixelSize: 15; font.bold: true; elide: Text.ElideRight
                 }
                 Text {
                     width: parent.width
@@ -399,7 +411,7 @@ Rectangle {
                         : !root.conInternet ? "Sin internet: se descargarán al entrar por primera vez."
                         : root.ahora ? "Se descargan ahora; la instalación tardará unos minutos más."
                         : "Se descargan cuando entres por primera vez."
-                    color: pal.tenue; font.pixelSize: 12; elide: Text.ElideRight
+                    font.family: pal.letra; color: pal.tenue; font.pixelSize: 12; elide: Text.ElideRight
                 }
             }
             // interruptor «Descargar ahora»
@@ -413,7 +425,7 @@ Rectangle {
                     id: cuandoFila
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 12
-                    Text { anchors.verticalCenter: parent.verticalCenter; text: "Descargar ahora"; color: pal.texto; font.pixelSize: 14 }
+                    Text { anchors.verticalCenter: parent.verticalCenter; text: "Descargar ahora"; color: pal.texto; font.family: pal.letra; font.pixelSize: 14 }
                     Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 48; height: 28; radius: 14

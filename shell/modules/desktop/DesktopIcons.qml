@@ -117,21 +117,36 @@ PanelWindow {
     // ── Ubicación libre en la grilla: cada ícono queda en la casilla donde lo soltaste ──
     // (Prefs.iconPos); los que no tienen casilla guardada ocupan los primeros huecos, por columnas.
     readonly property int cols: Math.max(1, Math.floor((screenRef.width - leftX - Theme.barMargin) / 96))
+    // casilla n-ésima contando por columnas: 0 es arriba a la izquierda, luego hacia abajo
+    function casilla(n) { return { c: Math.floor(n / rows), r: n % rows } }
+    function indice(c, r) { return c * rows + r }
+    // primera casilla libre desde «n» en el mapa de ocupadas (un arreglo de cols × rows), o -1
+    function libreDesde(ocupadas, n) {
+        for (let k = Math.max(0, n); k < ocupadas.length; k++) if (!ocupadas[k]) return k
+        return -1
+    }
     readonly property var place: {
-        const used = {}, out = new Array(files.length), saved = Prefs.iconPos || ({})
-        files.forEach((f, i) => {
-            const p = saved[f.name]
-            if (p && p[0] >= 0 && p[0] < cols && p[1] >= 0 && p[1] < rows && !used[p[0] + "," + p[1]]) {
-                out[i] = { c: p[0], r: p[1] }; used[p[0] + "," + p[1]] = true
-            }
+        const total = cols * rows, ocupadas = new Array(total).fill(false), guardadas = Prefs.iconPos || ({})
+        // primero los que tienen casilla guardada y válida; después el resto, en los huecos que queden
+        const resultado = files.map(f => {
+            const g = guardadas[f.name]
+            if (!g || g[0] < 0 || g[0] >= cols || g[1] < 0 || g[1] >= rows) return null
+            const n = indice(g[0], g[1])
+            if (ocupadas[n]) return null
+            ocupadas[n] = true
+            return { c: g[0], r: g[1] }
         })
-        let k = 0
-        files.forEach((f, i) => {
-            if (out[i]) return
-            while (used[Math.floor(k / rows) + "," + (k % rows)]) k++
-            out[i] = { c: Math.floor(k / rows), r: k % rows }; used[out[i].c + "," + out[i].r] = true
-        })
-        return out
+        let cursor = 0
+        for (let i = 0; i < resultado.length; i++) {
+            if (resultado[i]) continue
+            const n = libreDesde(ocupadas, cursor)
+            // sin huecos (pantalla llena): se apila al final, fuera de la vista, como antes
+            const k = n < 0 ? total + i : n
+            if (n >= 0) ocupadas[n] = true
+            resultado[i] = casilla(k)
+            cursor = k + 1
+        }
+        return resultado
     }
     readonly property int maxCol: place.reduce((m, p) => Math.max(m, p ? p.c : 0), 0)
     readonly property int maxRow: place.reduce((m, p) => Math.max(m, p ? p.r : 0), 0)
@@ -149,19 +164,25 @@ PanelWindow {
     }
     // deja los íconos arrastrados en la casilla elegida (y los siguientes en los huecos que sigan)
     function placeAt(names, c0, r0) {
-        const pos = Object.assign({}, Prefs.iconPos || ({}))
-        const used = {}
-        files.forEach((f, i) => { if (names.indexOf(f.name) < 0) used[place[i].c + "," + place[i].r] = true })
-        // los que no se mueven quedan fijos donde se ven ahora
-        files.forEach((f, i) => { if (names.indexOf(f.name) < 0) pos[f.name] = [place[i].c, place[i].r] })
-        let k = c0 * rows + r0
-        for (const n of names) {
-            while (used[Math.floor(k / rows) + "," + (k % rows)] && k < cols * rows) k++
-            if (k >= cols * rows) break
-            pos[n] = [Math.floor(k / rows), k % rows]; used[pos[n][0] + "," + pos[n][1]] = true; k++
+        const total = cols * rows, ocupadas = new Array(total).fill(false), pos = {}
+        // los que no se mueven se quedan donde se ven ahora y reservan su casilla
+        files.forEach((f, i) => {
+            if (names.indexOf(f.name) >= 0) return
+            pos[f.name] = [place[i].c, place[i].r]
+            const n = indice(place[i].c, place[i].r)
+            if (n < total) ocupadas[n] = true
+        })
+        // los movidos van a la casilla elegida y, si hay varios, a los huecos siguientes
+        let desde = indice(c0, r0)
+        for (const nombre of names) {
+            const n = libreDesde(ocupadas, desde)
+            if (n < 0) break
+            ocupadas[n] = true
+            const k = casilla(n)
+            pos[nombre] = [k.c, k.r]
+            desde = n + 1
         }
-        // se olvida lo de archivos que ya no están
-        for (const n in pos) if (!files.some(f => f.name === n)) delete pos[n]
+        // guardadas de íconos que siguen en pantalla pero no se tocaron quedan; las de archivos que ya no están, no
         Prefs.set("iconPos", pos)
     }
     // orden elegido por el usuario: los acomodados primero, en su lugar; los nuevos al final

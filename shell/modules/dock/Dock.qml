@@ -478,17 +478,16 @@ PanelWindow {
                         property real lift: dock.dragFrom >= 0 ? (slot.dragged ? -Theme.dockHoverLift : 0) : slot.hovered ? -Theme.dockHoverLift : slot.neighbor ? -Theme.dockHoverLift / 2 : 0
                         // lupa continua con resorte; al clic se comprime (0.88) y suelta con rebote elástico
                         property real grow: tap.pressed || gulp.running ? 0.88 : slot.dropHover || (slot.isTrash && Desk.dockTrashHot) ? 1.28 : dock.dragFrom >= 0 ? (slot.dragged ? 1.08 : 1) : slot.hovered ? Theme.dockHoverScale : slot.neighbor ? 1 + (Theme.dockHoverScale - 1) * 0.4 : 1.0
-                        y: lift + bounce
-                        scale: grow
-                        // rebote mientras la app abre
-                        property real bounce: 0
-                        SequentialAnimation on bounce {
-                            running: dock.launching === slot.modelData.id
+                        y: lift
+                        scale: grow * latido
+                        // mientras la app abre, el ícono «respira»: crece y se encoge suave, sin saltar
+                        property real latido: 1
+                        SequentialAnimation on latido {
+                            running: dock.launching === slot.modelData.id && !Prefs.calm
                             loops: Animation.Infinite
                             alwaysRunToEnd: true
-                            NumberAnimation { to: -14; duration: Motion.release; easing.type: Easing.OutQuad }
-                            NumberAnimation { to: 0; duration: Motion.ambient; easing.type: Easing.OutBounce }
-                            PauseAnimation { duration: Motion.press }
+                            NumberAnimation { to: 1.07; duration: Motion.ambient; easing.type: Easing.InOutSine }
+                            NumberAnimation { to: 1; duration: Motion.ambient; easing.type: Easing.InOutSine }
                         }
                         // al soltar: se comprime un instante y vuelve con el resorte de grow
                         Timer { id: gulp; interval: 140 }

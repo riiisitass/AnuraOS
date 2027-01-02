@@ -15,16 +15,23 @@ Singleton {
     id: root
 
     // ── Red ─────────────────────────────────────────────────
-    readonly property var _devices: Networking.devices.values
-    readonly property var _wifiDev: _devices.find(d => d.type === DeviceType.Wifi) ?? null
-    readonly property bool wired: _devices.some(d => d.type === DeviceType.Wired && d.connected)
-    readonly property bool wifiEnabled: Networking.wifiEnabled
-    readonly property var wifi: _wifiDev?.networks.values.find(n => n.connected) ?? null
-    readonly property real wifiStrength: {
-        const s = wifi?.signalStrength ?? 0
-        return s > 1 ? s / 100 : s
+    // una sola pasada por las tarjetas de red: cable enchufado y red inalámbrica en uso
+    readonly property var _enlace: {
+        let cable = false, red = null
+        for (const tarjeta of Networking.devices.values) {
+            if (tarjeta.type === DeviceType.Wired) cable = cable || tarjeta.connected
+            else if (tarjeta.type === DeviceType.Wifi && !red)
+                for (const n of tarjeta.networks.values) if (n.connected) { red = n; break }
+        }
+        return { cable: cable, red: red }
     }
-    readonly property bool online: wired || wifi !== null
+    readonly property var _tarjetaWifi: Networking.devices.values.find(t => t.type === DeviceType.Wifi) ?? null
+    readonly property bool wired: _enlace.cable
+    readonly property bool wifiEnabled: Networking.wifiEnabled
+    readonly property var wifi: _enlace.red
+    // la señal llega en 0..1 o en 0..100 según la versión: siempre se deja en 0..1
+    readonly property real wifiStrength: wifi ? Math.min(1, (wifi.signalStrength || 0) / (wifi.signalStrength > 1 ? 100 : 1)) : 0
+    readonly property bool online: _enlace.cable || _enlace.red !== null
     // conectado al router pero sin salida a internet (lo comprueba NetworkManager). «Portal»: falta iniciar sesión en la red
     readonly property bool noInternet: online && (Networking.connectivity === NetworkConnectivity.None || Networking.connectivity === NetworkConnectivity.Limited)
     // algo falló por la red: que NetworkManager lo compruebe ya, sin esperar su turno. Si el Wi-Fi quedó mudo, lo
@@ -36,9 +43,9 @@ Singleton {
     property string askKey: ""         // red a la que el panel de Red le pide la contraseña al abrirse
     property string joining: ""        // intento hecho a mano: ya lo cuenta quien lo lanzó
     function typeKey(ssid) { askKey = ssid; Overlays.netTab = 0; Overlays.open("network") }
-    function knows(ssid) { return _wifiDev?.networks.values.some(n => n.name === ssid && n.known) ?? false }
+    function knows(ssid) { return _tarjetaWifi?.networks.values.some(n => n.name === ssid && n.known) ?? false }
     Instantiator {
-        model: root._wifiDev?.networks ?? null
+        model: root._tarjetaWifi?.networks ?? null
         delegate: Connections {
             required property var modelData
             target: modelData
@@ -55,7 +62,7 @@ Singleton {
     }
     // "wired" | "wifi" | "wifi-off" | "offline"
     readonly property string netKind: wired ? "wired" : !wifiEnabled ? "wifi-off" : wifi ? "wifi" : "offline"
-    readonly property bool hasWifi: _wifiDev !== null
+    readonly property bool hasWifi: _tarjetaWifi !== null
     // encender también sale del modo avión, espera a que vuelva la tarjeta, busca redes y reconecta la guardada
     readonly property bool wifiWaking: wifiOn.running      // «Encendiendo…» en los paneles
     readonly property bool wifiRestarting: wifiOn.running && wifiOn.mode === "reiniciar"
@@ -619,25 +626,30 @@ Singleton {
     FileView {
         id: statFile; path: "/proc/stat"
         onLoaded: {
-            const f = text().split("\n")[0].trim().split(/\s+/).slice(1).map(Number)
-            const idle = f[3] + (f[4] || 0), total = f.reduce((a, b) => a + b, 0)
-            if (root._cpuPrev) {
-                const dt = total - root._cpuPrev.total, di = idle - root._cpuPrev.idle
-                root.cpu = dt > 0 ? 1 - di / dt : 0
-                root.cpuHistory = root.cpuHistory.concat([root.cpu]).slice(-40)
-            }
-            root._cpuPrev = { total: total, idle: idle }
+            // campos de «cpu»: user nice system idle iowait irq softirq steal
+            const [us, ni, sy, re, es, irq, sirq, robo] = text().slice(3, text().indexOf("\n")).trim().split(" ").filter(Boolean).map(Number)
+            const ocupado = us + ni + sy + irq + sirq + (robo || 0), libre = re + es
+            const antes = root._cpuPrev
+            root._cpuPrev = { ocupado: ocupado, libre: libre }
+            if (!antes) return
+            const hecho = ocupado - antes.ocupado, tiempo = hecho + libre - antes.libre
+            if (tiempo <= 0) return
+            root.cpu = Math.max(0, Math.min(1, hecho / tiempo))
+            const h = root.cpuHistory.length >= 40 ? root.cpuHistory.slice(1) : root.cpuHistory.slice()
+            h.push(root.cpu); root.cpuHistory = h
         }
     }
     FileView {
         id: memFile; path: "/proc/meminfo"
         onLoaded: {
-            const kv = {}
-            for (const l of text().split("\n")) { const m = l.match(/^(\w+):\s+(\d+)/); if (m) kv[m[1]] = parseInt(m[2]) }
-            root.ramTotalGb = kv.MemTotal / 1048576
-            root.ramUsedGb = (kv.MemTotal - kv.MemAvailable) / 1048576
-            root.ram = 1 - kv.MemAvailable / kv.MemTotal
-            root.ramHistory = root.ramHistory.concat([root.ram]).slice(-40)
+            const t = text(), valor = clave => Number((new RegExp("^" + clave + ":\\s*(\\d+)", "m").exec(t) || [0, 0])[1])
+            const totalKb = valor("MemTotal"), usadoKb = totalKb - valor("MemAvailable")
+            if (totalKb <= 0) return
+            root.ramTotalGb = totalKb / 1048576
+            root.ramUsedGb = usadoKb / 1048576
+            root.ram = usadoKb / totalKb
+            const h = root.ramHistory.length >= 40 ? root.ramHistory.slice(1) : root.ramHistory.slice()
+            h.push(root.ram); root.ramHistory = h
         }
     }
     // ── Frame 10B: temperaturas, GPU, disco, historial y perfil de energía ──

@@ -1052,7 +1052,7 @@ AppWindow {
                             id: uses
                             width: parent.width; spacing: Theme.space3
                             Repeater {
-                                model: [["trabajo", "Trabajo y estudio"], ["gaming", "Gaming"], ["completo", "Completo"]]
+                                model: [["gaming", "Para jugar"], ["trabajo", "Estudio y oficina"], ["completo", "Con todo"]]
                                 PickTile {
                                     id: use
                                     required property var modelData
@@ -3310,10 +3310,10 @@ AppWindow {
                     opacity: snd.off ? 0.45 : 1
                     Behavior on opacity { NumberAnimation { duration: Motion.fast } }
                     Repeater {
-                        model: [["original", "Original", "Campanas de cristal suaves"], ["cristal", "Cristal", "Campanas brillantes"],
-                                ["zen", "Zen", "Kalimba y madera"], ["espacial", "Espacial", "Sintetizadores con eco"],
-                                ["minimo", "Mínimo", "Toques cortos y sutiles"], ["burbujas", "Burbujas", "Burbujas de agua"],
-                                ["piano", "Piano", "Notas de piano suaves"], ["synthwave", "Synthwave", "Estilo ochentero"]]
+                        model: [["original", "Anura", "El sonido de la casa"], ["burbujas", "Gotas", "Agua que cae"],
+                                ["piano", "Teclas", "Acordes de piano"], ["cristal", "Vidrio", "Tintineo limpio"],
+                                ["zen", "Bambú", "Madera y kalimba"], ["synthwave", "Neón", "Sintes de los 80"],
+                                ["espacial", "Órbita", "Ecos lejanos"], ["minimo", "Discreto", "Apenas un toque"]]
                         Rectangle {
                             id: pack
                             required property var modelData

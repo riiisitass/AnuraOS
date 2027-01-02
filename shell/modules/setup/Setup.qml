@@ -528,7 +528,7 @@ OverlayWindow {
                 Row {
                     spacing: Theme.space3
                     Repeater {
-                        model: [["trabajo", "Trabajo y estudio"], ["gaming", "Gaming"], ["completo", "Completo"]]
+                        model: [["gaming", "Para jugar"], ["trabajo", "Estudio y oficina"], ["completo", "Con todo"]]
                         Pill { required property var modelData; on: win.profile === modelData[0]; label: modelData[1]; onClicked: win.pick("profile", modelData[0]) }
                     }
                 }
@@ -691,10 +691,10 @@ OverlayWindow {
                     spacing: Theme.space6
                     readonly property real cw: (parent.width - spacing * 3) / 4
                     Repeater {
-                        model: [["original", "Original", "Campanas de cristal suaves."], ["cristal", "Cristal", "Campanas brillantes y claras."],
-                                ["zen", "Zen", "Kalimba y madera, tono sereno."], ["espacial", "Espacial", "Sintetizadores con eco."],
-                                ["minimo", "Mínimo", "Toques cortos y sutiles."], ["burbujas", "Burbujas", "Burbujas de agua, tono ligero."],
-                                ["piano", "Piano", "Notas de piano suaves."], ["synthwave", "Synthwave", "Estilo ochentero y enérgico."]]
+                        model: [["original", "Anura", "El sonido de la casa."], ["burbujas", "Gotas", "Agua que cae, alegre."],
+                                ["piano", "Teclas", "Acordes de piano."], ["cristal", "Vidrio", "Tintineo limpio."],
+                                ["zen", "Bambú", "Madera y kalimba, calmo."], ["synthwave", "Neón", "Sintes de los 80."],
+                                ["espacial", "Órbita", "Ecos lejanos."], ["minimo", "Discreto", "Apenas un toque."]]
                         Rectangle {
                             id: sc
                             required property var modelData

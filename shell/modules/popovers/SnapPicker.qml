@@ -24,13 +24,13 @@ OverlayWindow {
     property int sel: 0                  // diseño elegido con el teclado
     property int zoneSel: 0              // zona dentro de ese diseño
 
-    // fx, fy, fw, fh: fracciones del área libre
+    // zonas de cada diseño como [x, y, ancho, alto] en partes del área libre (1 = todo)
     readonly property var layouts: [
-        { n: "Mitades", z: [[0, 0, 1/2, 1], [1/2, 0, 1/2, 1]] },
-        { n: "Dos tercios", z: [[0, 0, 2/3, 1], [2/3, 0, 1/3, 1]] },
-        { n: "Tercios", z: [[0, 0, 1/3, 1], [1/3, 0, 1/3, 1], [2/3, 0, 1/3, 1]] },
-        { n: "Principal y dos", z: [[0, 0, 1/2, 1], [1/2, 0, 1/2, 1/2], [1/2, 1/2, 1/2, 1/2]] },
-        { n: "Cuartos", z: [[0, 0, 1/2, 1/2], [1/2, 0, 1/2, 1/2], [0, 1/2, 1/2, 1/2], [1/2, 1/2, 1/2, 1/2]] },
+        { n: "Lado a lado", z: [[0, 0, 0.5, 1], [0.5, 0, 0.5, 1]] },
+        { n: "Foco", z: [[0, 0, 0.6, 1], [0.6, 0, 0.4, 1]] },
+        { n: "Arriba y abajo", z: [[0, 0, 1, 0.5], [0, 0.5, 1, 0.5]] },
+        { n: "Columna central", z: [[0.2, 0, 0.6, 1], [0, 0, 0.2, 1], [0.8, 0, 0.2, 1]] },
+        { n: "Rejilla", z: [[0, 0, 0.5, 0.5], [0.5, 0, 0.5, 0.5], [0, 0.5, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5]] },
         { n: "Llenar o centrar", z: [[0, 0, 1, 1], [0.15, 0.1, 0.7, 0.8]] }
     ]
 
