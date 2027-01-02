@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import "../../theme"
 import "../../components"
@@ -14,6 +15,9 @@ OverlayWindow {
     name: "ribbit-welcome"
     fullScreen: true
     dismissable: false          // un clic perdido en el fondo no se lleva el saludo
+    // sin el desenfoque en vivo de Hyprland: al animarse Ribbit, Hyprland volvía a difuminar solo la zona que
+    // cambiaba y se veía un recorte con su forma. El fondo difuminado se dibuja aquí una sola vez.
+    layerName: "anura-overlay-fijo"
 
     readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/anura"
     readonly property bool calm: Prefs.calm || SystemStatus.gameMode
@@ -52,10 +56,43 @@ OverlayWindow {
         orb.cheer()
     }
 
+    // Fondo de pantalla difuminado una sola vez en una lámina chica que se agranda (mismo truco que ArtHalo)
+    Item {
+        id: wallSmall
+        width: 320; height: 180
+        visible: false
+        Image {
+            id: wallImg
+            anchors.fill: parent
+            source: win.shown && Wallpaper.source ? Paths.url(Wallpaper.source) : ""
+            sourceSize: Qt.size(320, 180)
+            fillMode: Image.PreserveAspectCrop; smooth: true; asynchronous: true
+            visible: false
+            onStatusChanged: if (status === Image.Ready) Qt.callLater(wallSheet.scheduleUpdate)
+        }
+        MultiEffect {
+            anchors.fill: parent
+            source: wallImg
+            autoPaddingEnabled: false
+            blurEnabled: true; blur: 1; blurMax: 32
+        }
+    }
+    ShaderEffectSource {
+        id: wallSheet
+        anchors.fill: parent
+        visible: wallImg.status === Image.Ready
+        sourceItem: wallSmall
+        sourceRect: Qt.rect(16, 9, 288, 162)      // sin el borde, que al difuminarse queda transparente
+        textureSize: Qt.size(288, 162)
+        live: false; smooth: true
+        opacity: win.shown ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }
+    }
+
     // Velo: el escritorio queda detrás, en penumbra. Sin desenfoque (Modo Ligero) va más cerrado: lo de atrás distraía
     Rectangle {
         anchors.fill: parent
-        readonly property real veil: Prefs.lightMode ? 0.94 : Theme.isDark ? 0.74 : 0.8
+        readonly property real veil: Prefs.lightMode || !wallSheet.visible ? 0.94 : Theme.isDark ? 0.74 : 0.8   // sin lámina (fondo en video): más cerrado
         color: Theme.isDark ? Qt.rgba(12/255, 15/255, 24/255, veil) : Qt.rgba(236/255, 241/255, 248/255, veil)
         opacity: win.shown ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Motion.ambient; easing.type: Motion.ambientEasing } }

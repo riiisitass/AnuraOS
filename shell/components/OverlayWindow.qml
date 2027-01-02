@@ -37,7 +37,10 @@ PanelWindow {
 
     default property alias content: layer.data
 
-    WlrLayershell.namespace: "anura-overlay"
+    // "anura-overlay" lleva el desenfoque de Hyprland (hypr/glass.lua); "anura-overlay-fijo" no: para las
+    // pantallas que dibujan su propio fondo difuminado
+    property string layerName: "anura-overlay"
+    WlrLayershell.namespace: layerName
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: open && keyboard ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
